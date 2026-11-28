@@ -186,12 +186,12 @@ if(!css.includes('padding-top:max(9px,env(safe-area-inset-top')||
   throw new Error('Android 15/16 top and bottom safe-area padding is missing.');
 }
 if(app.includes('innerHTML'))throw new Error('The app must build DOM nodes with textContent instead of innerHTML.');
-if(!prepareAndroid.includes('maven-central.storage-download.googleapis.com/maven2/')||!prepareAndroid.includes('mavenCentral()')||!prepareAndroid.includes('android_dir.rglob("*.gradle")'))throw new Error('Signed Android releases must place the GCS Maven Central mirror ahead of Maven Central in generated Gradle files and retain the fallback.');
-if(!sw.includes('hubaish-guide-v4.1.7')||!sw.includes("assets/heritage/1183-wood-inscription.webp")||!sw.includes("'splash.js'")||
+if(!prepareAndroid.includes('maven-central.storage-download.googleapis.com/maven2/')||!prepareAndroid.includes('mavenCentral()')||!prepareAndroid.includes('android_dir.rglob("*.gradle")')||!androidPatch.includes('"android:windowSplashScreenBackground": "#081C15"')||!androidPatch.includes('"android:windowBackground": "#081C15"'))throw new Error('Signed Android releases must place the GCS Maven Central mirror ahead of Maven Central in generated Gradle files and retain the fallback.');
+if(!sw.includes('hubaish-guide-v1.0.405-423')||!sw.includes('self.skipWaiting()')||!sw.includes('self.clients.claim()')||!sw.includes("assets/heritage/1183-wood-inscription.webp")||!sw.includes("'splash.js'")||
    !sw.includes("'github-cms.js'")||!sw.includes("'gallery.js'")||!sw.includes("'data/live-content.json'")||!sw.includes("'data/geography-review.json'")) {
   throw new Error('The service-worker cache does not include the updated app shell.');
 }
-if(!worker.includes('LIVE_KEY="live-content:published"')||!worker.includes('/api/live-content')||!worker.includes('/admin/quick-add')||!worker.includes('publishLiveContent(env,live)'))throw new Error('Cloudflare live KV feed or Quick Add endpoint is missing.');
+if(!worker.includes('LIVE_KEY="live-content:published"')||!worker.includes('/api/live-content')||!worker.includes('s-maxage=900')||!cms.includes('LIVE_FEED_TTL=15*60*1000')||!cms.includes('LIVE_FEED_CACHE_KEY')||!worker.includes('/admin/quick-add')||!worker.includes('publishLiveContent(env,live)'))throw new Error('Cloudflare live KV feed or Quick Add endpoint is missing.');
 if(!cms.includes("DEFAULT_WORKER_URL+'/api/live-content'")||!cms.includes("workerRequest('/admin/quick-add'")||!cms.includes('function stampQuickImage')||!cms.includes("setInterval(()=>{if(document.visibilityState==='visible'){sync(true);refreshSetupStatus();window.HubaishKnowledge?.load?.()}},15000)"))throw new Error('Client live-feed polling, offline refresh or Quick Add publishing path is incomplete.');
 if(!knowledgeJs.includes("setInterval(()=>{if(document.visibilityState==='visible')refreshPublished()},15000)"))throw new Error('Approved archive/family/market content is not refreshed while the app is open.');
 if(!html.includes('id="cloudQuickAddForm"')||!html.includes('id="cloudQuickImageFile"')||!html.includes('id="cloudQuickRights"')||!html.includes('id="cloudQuickPreviewBtn"'))throw new Error('Admin Quick Add Studio or rights confirmation is missing.');
@@ -200,7 +200,7 @@ if(!androidPatch.includes('android.permission.RECORD_AUDIO')||!androidPatch.incl
 if(!app.includes('window.HubaishNativeSpeech')||!app.includes("hubaish:native-speech")||!app.includes('permission-denied'))throw new Error('Search/assistant controls are not wired to the native Android speech bridge.');
 if(!html.includes('data-query="حصن يريس"')||!html.includes('data-query="عزلة شباع"')||!html.includes('data-query="مسجد مروحة"')||!html.includes('data-query="مدرسة وحاظة"')||
    html.includes('data-query="صهبان"')||html.includes('data-query="وادي بناء"'))throw new Error('Home quick-search chips must stay within documented Hubaish localities.');
-if(!html.includes('<meta name="application-release" content="1.0.403">')||!html.includes('<meta name="application-version-code" content="420">')||!html.includes('id="hubaishGallery"')||!html.includes('id="galleryFromPlaces"')||
+if(!html.includes('<meta name="application-release" content="1.0.405">')||!html.includes('<meta name="application-version-code" content="423">')||!html.includes('v1.0.405 • Build 423')||!html.includes('Tap to Skip')||!html.includes('id="hubaishGallery"')||!html.includes('id="galleryFromPlaces"')||
    !html.includes('id="galleryHomeOpen"')||!html.includes('id="cloudImageFile"')||
    !html.includes('id="cloudImageVerified"')||!app.includes("window.HubaishGallery?.render?.()")||
    !app.includes("move('#hubaishGallery',pane('explore'))")||
@@ -320,6 +320,7 @@ const playStoreVerifier = await read('scripts/verify-play-store.mjs');
 const playPromoter = await read('scripts/promote-play-draft.py');
 const playRetirer = await read('scripts/retire-obsolete-play-draft.py');
 const play420Retirer = await read('scripts/retire-preview-419-draft.py');
+const play423Workflow = await read('.github/workflows/google-play-closed-testing.yml');
 if (!playWorkflow.includes('workflow_dispatch:') ||
     playWorkflow.includes('pull_request:') ||
     !playWorkflow.includes('  push:') || !playWorkflow.includes('branches: [main]') ||
@@ -499,4 +500,7 @@ if(!knowledge.researchNotes?.some(x=>x.id==='al-hajri-tribal-reference-scope')||
 if(app.includes('editDistanceAtMostOne(word,term)')||!app.includes('words.some(word=>word.includes(term))'))throw new Error('Arabic search must avoid one-character edit-distance matches that can mix geographically distinct names.');
 if(!html.includes('class="search-results-dock"')||!html.includes('id="knowledgePublicPlacesList"')||!html.includes('id="knowledgePublicPlaceFilters"')||!knowledgeJs.includes('renderPublicPlaces')||!app.includes('window.HubaishOpenKnowledgeRecord')||!app.includes('fuzzyArabicMatch')||!app.includes('navigateByVoiceIntent')||!app.includes('assistant-action-row')||!knowledgeJs.includes('getLiveData')||!knowledgeJs.includes('getReviewRecords'))throw new Error('Instant search, voice intent, assistant actions or live/review knowledge wiring is missing.');
 if(!playReleaseWorkflow.includes('.publish-422')||!playReleaseWorkflow.includes('publish_422_release')||!playReleaseWorkflow.includes('Validate guarded 422 release helpers')||!playReleaseWorkflow.includes('id: google-auth')||!playReleaseWorkflow.includes('id: play-release')||!playReleaseWorkflow.includes('id: signed-release')||!playReleaseWorkflow.includes('Verify completed 422, zero pending drafts and unchanged Production')||!playResolver.includes('version_code = 422')||!playResolver.includes('highest_code != 421')||!playPromoter.includes('expected == 422'))throw new Error('Guarded Google Play versionCode 422 is missing validation, auth, discovery, signing, upload or promotion wiring.');
-console.log('Build check passed: Hubaish 22-name reference list, 15 sourced core landmarks, separate geography-review register, live KV knowledge index, voice/search assistant, offline assets, four locales and guarded 422 Closed Test workflow.');
+if(!play423Workflow.includes('.publish-423')||!play423Workflow.includes('publish_423_release')||!play423Workflow.includes('Verify completed 423, zero pending drafts and unchanged Production')||!playResolver.includes('version_code = 423')||!playResolver.includes('highest_code != 422')||!playPromoter.includes('expected == 423'))throw new Error('Guarded Google Play versionCode 423 release path is incomplete.');
+if(!app.includes("'مدرسه'")||!app.includes("'قريه'")||!app.includes("'حصن'")||!app.includes("'مسجد'")||!app.includes("'عزله'")||!knowledgeJs.includes("kind==='school'"))throw new Error('Generic Arabic search must restore complete district, landmark, school, mosque and fort catalogues.');
+if(!html.includes('id="globalSearchResults" aria-live="polite"'))throw new Error('Live search result region is missing.');
+console.log('Build check passed: Hubaish 22-name reference list, generic Arabic search, post-load 1.8s welcome, 15-minute live cache, native splash colors, offline assets and guarded versionCode 423 Closed Test workflow.');

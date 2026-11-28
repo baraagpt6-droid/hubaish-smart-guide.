@@ -249,11 +249,10 @@ function normalizeArabic(value) {
     .replace(/[\u064B-\u065F\u0670\u06D6-\u06EDـ]/g, '')
     .replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim();
 }
-const ARABIC_SEARCH_STOP_WORDS = new Set(['ابحث','اعطني','اعطيني','اعرض','وين','فين','ايش','ماذا','ما','هي','هو','عن','لي','من','في','هل','قصة','صورة','افتح','انتقل','اذهب','روح','اريد','اريدك','لو','سمحت','ممكن','فضلا','رجاء','اخبرني','عرفني','علمني','عزله']);
+const ARABIC_SEARCH_STOP_WORDS = new Set(['ابحث','اعطني','اعطيني','اعرض','وين','فين','ايش','ماذا','ما','هي','هو','عن','لي','من','في','هل','قصة','صورة','افتح','انتقل','اذهب','روح','اريد','اريدك','لو','سمحت','ممكن','فضلا','رجاء','اخبرني','عرفني','علمني','عزله','عزل','عز','قريه','قر','معلم','معالم','حصن','حصون','مسجد','مساجد','مدرسه','مدرس','مدارس','اعلام','علم']);
 function normalizeSearchQuery(value) {
   const parts=normalizeArabic(value).split(/\s+/).filter(Boolean);
-  const useful=parts.filter(x=>!ARABIC_SEARCH_STOP_WORDS.has(x));
-  return (useful.length?useful:parts).join(' ');
+  return parts.filter(x=>!ARABIC_SEARCH_STOP_WORDS.has(x)).join(' ');
 }
 function editDistanceAtMostOne(a,b) {
   if(a===b)return 0;
@@ -419,7 +418,7 @@ function renderSpotlight() {
 
 function renderHistory(era = currentEra, query = '') {
   const target = document.getElementById('historyList');
-  const needle = normalizeArabic(query);
+  const needle = normalizeSearchQuery(query);
   const items = state.history.filter(item => item.scope === 'hubaish_district').filter(item => {
     const view = localizedDirectoryItem(item);
     return (era === 'all' || item.era === era) && (!needle || normalizeArabic(`${item.title} ${item.period} ${item.body} ${view.title} ${view.period} ${view.body}`).includes(needle));
@@ -431,7 +430,7 @@ function renderHistory(era = currentEra, query = '') {
 
 function renderPlaces(category = currentPlaceCategory, query = '') {
   const target = document.getElementById('placesList');
-  const needle = normalizeArabic(query);
+  const needle = normalizeSearchQuery(query);
   const items = state.places.filter(item => item.scope === 'hubaish_district').filter(item => {
     const view = localizedDirectoryItem(item);
     return (category === 'all' || item.cat === category) &&
@@ -470,9 +469,9 @@ function renderUnverifiedHistoricalRecords() {
 
 function renderUzal(query = '') {
   const target = document.getElementById('uzalList');
-  const needle = normalizeArabic(query);
+  const needle = normalizeSearchQuery(query);
   const directoryNames = window.HubaishFeatures?.getUzal?.() || UZAL_22;
-  if (window.HubaishCatalog?.renderDistricts) return window.HubaishCatalog.renderDistricts(target, directoryNames, query, state.lang);
+  if (window.HubaishCatalog?.renderDistricts) return window.HubaishCatalog.renderDistricts(target, directoryNames, needle, state.lang);
   const labels = {
     AR:{district:'عزلة',number:'عزلة',explore:'استكشف',question:'في مديرية حبيش'},
     EN:{district:'Sub-district',number:'Sub-district',explore:'Explore',question:'in Hubaish District'},
@@ -719,21 +718,60 @@ window.HubaishOpenKnowledgeRecord=openKnowledgeRecord;
 function renderGlobalSearch(query) {
   const target=document.getElementById('globalSearchResults');
   const needle=normalizeSearchQuery(query);
+  const rawQuery=normalizeArabic(query);
+  const hasInput=String(query??'').trim().length>0;
   target.replaceChildren();
-  if(!needle)return;
-  const matchedPlaces=state.places.filter(item=>item.scope==='hubaish_district'&&fuzzyArabicMatch(`${item.title} ${item.loc} ${item.body}`,needle));
-  const matchedHistory=state.history.filter(item=>item.scope==='hubaish_district'&&fuzzyArabicMatch(`${item.title} ${item.period} ${item.body}`,needle));
-  const matchedUnverified=[...state.places,...state.history].filter(item=>item.scope==='unverified_location'&&fuzzyArabicMatch(`${item.title} ${item.loc||''} ${item.period||''} ${item.body}`,needle));
+  if(!hasInput)return;
+  const genericMode=!needle;
+  const prefixWords=new Set(['ابحث','اعرض','اعطني','اعطيني','وين','فين','ايش','ماذا','ما','هي','هو','عن','لي','من','في','هل','قصة','صورة','افتح','انتقل','اذهب','روح','اريد','اريدك','لو','سمحت','ممكن','فضلا','رجاء','اخبرني','عرفني','علمني']);
+  const genericRaw=rawQuery.split(/\s+/).filter(Boolean).filter(x=>!prefixWords.has(x)).join(' ');
+  let genericKind='all';
+  if(genericMode){
+    if(/^عز/.test(genericRaw))genericKind='district';
+    else if(/^قر/.test(genericRaw))genericKind='village';
+    else if(/^معلم/.test(genericRaw))genericKind='landmark';
+    else if(/^حصن/.test(genericRaw))genericKind='fort';
+    else if(/^مسجد/.test(genericRaw))genericKind='mosque';
+    else if(/^مدرس/.test(genericRaw))genericKind='school';
+    else if(/^اعلام|^علم/.test(genericRaw))genericKind='people';
+  }
+  const genericIncludes=(item)=>{
+    if(!genericMode)return false;
+    const hay=normalizeArabic([item.title,item.body,item.loc,item.meta,item.category].filter(Boolean).join(' '));
+    if(genericKind==='all')return true;
+    if(genericKind==='district')return item.category==='district'||/^عزلة\s/.test(String(item.title||''));
+    if(genericKind==='village')return item.category==='district'||item.category==='landmarkRecords'||item.category==='additionalMosques'||item.cat==='school';
+    if(genericKind==='landmark')return item.category==='landmarkRecords'||item.category==='additionalMosques'||item.cat==='fort'||item.cat==='mosque'||item.cat==='school';
+    if(genericKind==='fort')return item.cat==='fort'||/حصن|حصون|قلعه|قلاع/.test(hay);
+    if(genericKind==='mosque')return item.cat==='mosque'||item.category==='additionalMosques'||/مسجد|جامع|قبه/.test(hay);
+    if(genericKind==='school')return item.category==='schools'||item.cat==='school'||/مدرسه|مدارس|مدرس/.test(hay);
+    if(genericKind==='people')return item.category==='people';
+    return true;
+  };
   const directoryNames=window.HubaishFeatures?.getUzal?.()||UZAL_22;
-  const matchedUzal=directoryNames.filter(name=>fuzzyArabicMatch(name,needle)).map((name,index)=>({title:`عزلة ${name}`,body:'إحدى العزل الواردة في القائمة المرجعية لمديرية حبيش؛ لا تزال القائمة بانتظار اعتماد المديرية.',id:`uzal-search-${index}`}));
-  const matchedKnowledge=(window.HubaishKnowledge?.search?.(query)||[]).map(item=>({title:item.title,body:item.body,id:item.id,meta:item.meta,source:item.source,searchKind:item.category}));
-  const matchedPeople=(window.HubaishFeatures?.getPeople?.()||[]).filter(item=>fuzzyArabicMatch(`${item.title} ${item.body}`,needle)).map(item=>({title:item.title,body:item.body,id:`person-${normalizeArabic(item.title)}`}));
-  const refs=[
+  const allKnowledge=window.HubaishKnowledge?.allRecords?.()||[];
+  const isMatch=(haystack)=>genericMode?true:fuzzyArabicMatch(haystack,needle);
+  const matchedPlaces=state.places.filter(item=>item.scope==='hubaish_district'&&(
+    genericMode ? genericIncludes({...item,category:item.cat}) : isMatch(`${item.title} ${item.loc} ${item.body}`)
+  ));
+  const matchedHistory=state.history.filter(item=>item.scope==='hubaish_district'&&(
+    genericMode ? genericKind==='all' : isMatch(`${item.title} ${item.period} ${item.body}`)
+  ));
+  const matchedUnverified=genericMode?[]:[...state.places,...state.history].filter(item=>item.scope==='unverified_location'&&isMatch(`${item.title} ${item.loc||''} ${item.period||''} ${item.body}`));
+  const matchedUzal=(genericMode ? ['district','village','all'].includes(genericKind) : true)
+    ? directoryNames.filter(name=>genericMode||isMatch(name)).map((name,index)=>({title:`عزلة ${name}`,body:'إحدى العزل الواردة في القائمة المرجعية لمديرية حبيش؛ لا تزال القائمة بانتظار اعتماد المديرية.',id:`uzal-search-${index}`}))
+    : [];
+  const knowledgeRows=genericMode?allKnowledge.filter(genericIncludes):(window.HubaishKnowledge?.search?.(query)||[]);
+  const matchedKnowledge=knowledgeRows.map(item=>({title:item.title,body:item.body,id:item.id,meta:item.meta,source:item.source,searchKind:item.category}));
+  const peopleSource=window.HubaishFeatures?.getPeople?.()||[];
+  const matchedPeople=peopleSource.filter(item=>genericMode?genericKind==='people':isMatch(`${item.title} ${item.body}`)).map(item=>({title:item.title,body:item.body,id:`person-${normalizeArabic(item.title)}`}));
+  const referenceRows=[
     {title:'التعداد السكاني 2004',body:'105,998 نسمة وفق تعداد 2004 — المركز الوطني للمعلومات اليمني.'},
     {title:'تقدير السكان 2025',body:'162,023 نسمة وفق تقدير HNRP/OCHA لعام 2025، ويشمل السكان المقيمين والنازحين داخلياً؛ ليس تعداداً جديداً.'},
     {title:'مساحة المديرية',body:'228 كم² وفق المركز الوطني للمعلومات ومنصة الحكم المحلي/OCHA.'},
     {title:'التقسيم الإداري',body:'قائمة مرجعية تضم 22 عزلة، بانتظار اعتماد مديرية حبيش وتصويبها.'}
-  ].filter(item=>fuzzyArabicMatch(`${item.title} ${item.body}`,needle)).map((item,index)=>({...item,id:`ref-${index}`}));
+  ];
+  const refs=referenceRows.filter(item=>genericMode?genericKind==='all'||genericKind==='district':isMatch(`${item.title} ${item.body}`)).map((item,index)=>({...item,id:`ref-${index}`}));
   const groups=[
     {label:'المعالم',kind:'landmark',items:matchedPlaces},
     {label:'التاريخ',kind:'history',items:matchedHistory},
@@ -743,7 +781,8 @@ function renderGlobalSearch(query) {
     {label:'سجلات جغرافية قيد التحقق',kind:'unverified-region',items:matchedUnverified},
     {label:'المراجع والإحصاءات',kind:'reference',items:refs}
   ].filter(group=>group.items.length);
-  const all=groups.flatMap(group=>group.items.map(item=>({...item,searchKind:item.searchKind||group.kind,searchLabel:group.label}))).slice(0,24);
+  const limit=genericMode&&genericKind==='district'?40:genericMode?36:24;
+  const all=groups.flatMap(group=>group.items.map(item=>({...item,searchKind:item.searchKind||group.kind,searchLabel:group.label}))).slice(0,limit);
   if(!all.length){
     appendEmpty(target,'لا توجد نتائج مطابقة.');
     target.append(createAction('اسأل المساعد عن: '+cleanText(query,80),'ask',query,'btn-primary'));

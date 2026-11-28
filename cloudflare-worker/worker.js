@@ -130,7 +130,7 @@ async function route(req,env){
   try{
    const content=await readLiveContent(env);
    const updatedAt=String(content.updatedAt||"");
-   return json({content,updatedAt,revision:updatedAt||"initial",source:"cloudflare-kv"},200,{"Cache-Control":"no-store","X-Hubaish-Live-Feed":"1"});
+   return json({content,updatedAt,revision:updatedAt||"initial",source:"cloudflare-kv"},200,{"Cache-Control":"public, max-age=0, s-maxage=900, stale-while-revalidate=300","Cloudflare-CDN-Cache-Control":"public, max-age=900, stale-while-revalidate=300","X-Hubaish-Live-Feed":"1"});
   }catch{
    return json({error:"Live content is temporarily unavailable."},503,{"Cache-Control":"no-store"});
   }

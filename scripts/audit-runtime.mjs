@@ -200,6 +200,9 @@ try {
       !(await page.locator('#welcomeCopy').innerText()).includes('موسوعة رقمية لتاريخ ومعالم وعُزل')) {
     throw new Error('The cinematic intro is missing its approved Hubaish title or subtitle.');
   }
+  await page.waitForFunction(() => document.querySelector('#appSplash')?.classList.contains('is-ready') === true, { timeout: 10000 });
+  await page.waitForTimeout(300);
+  if (!(await page.locator('#appSplash').isVisible())) throw new Error('The cinematic intro ended before its post-load display window.');
   await page.locator('#welcomeSkipBtn').click();
   await page.locator('#appSplash').waitFor({ state: 'detached', timeout: 3000 });
 
@@ -258,6 +261,10 @@ try {
   if (!(await page.locator('#globalSearchResults').innerText()).includes('مصنعة وحاظة')) {
     throw new Error('Unified search did not return the Wuhaza heritage record.');
   }
+  await globalSearch.fill('عزله');
+  await page.waitForFunction(() => document.querySelectorAll('#globalSearchResults .search-result-card').length >= 22, { timeout: 10000 });
+  const districtResultCount = await page.locator('#globalSearchResults .search-result-card').count();
+  if (districtResultCount < 22) throw new Error('Standalone generic عزله must restore all 22 Hubaish district entries; found ' + districtResultCount + '.');
   await globalSearch.fill('عزله جبل عميقه');
   await page.locator('#globalSearchResults .search-result-card').first().waitFor({ state: 'visible', timeout: 10000 });
   if (!(await page.locator('#globalSearchResults').innerText()).includes('جبل عميقة')) {
@@ -292,6 +299,13 @@ try {
     throw new Error('Voice search did not normalize ظلمه into the local ظُلمة spelling.');
   }
   await globalSearch.fill('');
+  await page.locator('.nav-btn[data-tab="uzal"]').click();
+  await page.locator('#view-uzal.active').waitFor({ state: 'visible', timeout: 5000 });
+  await page.locator('#uzalSearchInput').fill('عزله');
+  if (await page.locator('#uzalList .uzal-card').count() !== 22) throw new Error('Standalone عزله in the district tab must restore all 22 entries.');
+  await page.locator('#uzalSearchInput').fill('عز');
+  if (await page.locator('#uzalList .uzal-card').count() !== 22) throw new Error('The partial generic query عز must restore all 22 district entries.');
+  await page.locator('.nav-btn[data-tab="home"]').click();
 
   // Verify the language picker and navigation without changing persistent content.
   await page.locator('#languagePickerButton').click();

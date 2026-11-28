@@ -88,11 +88,11 @@
     modal.addEventListener('contextmenu',e=>e.preventDefault());canvas.addEventListener('contextmenu',e=>e.preventDefault());canvas.addEventListener('dragstart',e=>e.preventDefault());
     document.addEventListener('keydown',function esc(e){if(e.key==='Escape'&&document.body.contains(modal)){dismiss();document.removeEventListener('keydown',esc)}});
   }
-  const STOP_WORDS=new Set(['ابحث','اعطني','اعطيني','اعرض','وين','فين','ايش','ماذا','ما','هي','هو','عن','لي','من','في','هل','قصة','صورة','افتح','اريد','اريدك','لو','سمحت','ممكن','فضلا','رجاء','اخبرني','عرفني','علمني','هذا','هذه']);
+  const STOP_WORDS=new Set(['ابحث','اعطني','اعطيني','اعرض','وين','فين','ايش','ماذا','ما','هي','هو','عن','لي','من','في','هل','قصة','صورة','افتح','اريد','اريدك','لو','سمحت','ممكن','فضلا','رجاء','اخبرني','عرفني','علمني','هذا','هذه','عز','عزل','عزله','قر','قريه','معلم','معالم','حصن','حصون','مسجد','مساجد','مدرسه','مدرس','مدارس','اعلام','علم']);
   function queryForSearch(value){
     const raw=norm(value);if(!raw)return'';
-    const parts=raw.split(/\s+/).filter(Boolean),terms=parts.filter(x=>!STOP_WORDS.has(x));
-    return(terms.length?terms:parts).join(' ');
+    const parts=raw.split(/\s+/).filter(Boolean);
+    return parts.filter(x=>!STOP_WORDS.has(x)).join(' ');
   }
   function matches(haystack,query){
     const q=queryForSearch(query);if(!q)return false;
@@ -129,7 +129,26 @@
   function getRecord(id){return allRecords().find(x=>x.id===String(id))||null;}
   function search(query){
     if(!data)return[];
-    const q=queryForSearch(query);if(!q)return[];
+    const raw=norm(query);if(!raw)return[];
+    const q=queryForSearch(query);
+    if(!q){
+      const prefixWords=new Set(['ابحث','اعرض','اعطني','اعطيني','وين','فين','ايش','ماذا','ما','هي','هو','عن','لي','من','في','هل','قصة','صورة','افتح','اريد','اريدك','لو','سمحت','ممكن','فضلا','رجاء','اخبرني','عرفني','علمني']);
+      const core=raw.split(/\s+/).filter(Boolean).filter(x=>!prefixWords.has(x)).join(' ');
+      let kind='all';
+      if(/^عز/.test(core))kind='district';else if(/^قر/.test(core))kind='village';else if(/^معلم/.test(core))kind='landmark';else if(/^حصن/.test(core))kind='fort';else if(/^مسجد/.test(core))kind='mosque';else if(/^مدرس/.test(core))kind='school';else if(/^اعلام|^علم/.test(core))kind='people';
+      const rows=allRecords();
+      const filtered=kind==='all'?rows:rows.filter(x=>{
+        const hay=norm([x.title,x.body,x.meta,x.category].filter(Boolean).join(' '));
+        if(kind==='district')return x.category==='district';
+        if(kind==='village')return ['district','landmarkRecords','additionalMosques'].includes(x.category);
+        if(kind==='landmark')return ['landmarkRecords','additionalMosques'].includes(x.category);
+        if(kind==='fort')return /حصن|حصون|قلعه|قلاع/.test(hay);
+        if(kind==='mosque')return x.category==='additionalMosques'||/مسجد|جامع|قبه/.test(hay);
+        if(kind==='school')return x.category==='schools'||/مدرسه|مدارس|مدرس/.test(hay);
+        return x.category==='people';
+      });
+      return filtered.slice(0,kind==='district'?40:36);
+    }
     return allRecords().filter(x=>matches([x.title,x.body,x.meta,x.source,x.location,x.cuzla,x.era].filter(Boolean).join(' '),q)).slice(0,16);
   }
   function heritageCategory(x){

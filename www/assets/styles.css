@@ -805,7 +805,7 @@ html{background:var(--hubaish-emerald)}
 
 /* Hubaish 1.0.403 verify-only Pages sync and preview deployment */
 
-/* Cinematic welcome, voice-search results and safe tab spacing — v1.0.404 */
+/* Cinematic welcome, voice-search results and safe tab spacing — v1.0.405 / Build 423 */
 :root{--hubaish-emerald:#081C15;--hubaish-gold:#d4af37}
 .app-splash{background:radial-gradient(ellipse at 50% 38%,rgba(21,94,62,.72),transparent 48%),radial-gradient(ellipse at 50% 90%,rgba(212,175,55,.09),transparent 54%),#081C15}
 .app-splash-inner{position:relative;width:min(100%,480px);gap:8px;overflow:hidden}
@@ -836,5 +836,10 @@ html{background:var(--hubaish-emerald)}
 @keyframes introMountainIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
 @keyframes introTextIn{from{opacity:0;transform:translateY(13px)}to{opacity:1;transform:translateY(0)}}
 @keyframes goldMoteFloat{0%,100%{opacity:0;transform:translateY(9px) scale(.7)}35%,70%{opacity:.75;transform:translateY(-7px) scale(1)}}
+.app-splash:not(.is-ready) *{animation-play-state:paused!important}
+#welcomeTitle{background:linear-gradient(105deg,#fff4c4 0%,#d4af37 28%,#fff8dc 49%,#a77b29 67%,#fff4c4 100%);background-size:220% 100%;background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent;animation:introTextIn .52s cubic-bezier(.2,.9,.2,1) .48s both,welcomeGoldShimmer 2.4s linear .55s infinite}
+@keyframes welcomeGoldShimmer{from{background-position:100% 50%}to{background-position:-120% 50%}}
+.welcome-skip{opacity:1;animation:introTextIn .38s ease .22s both}
+.build-version-label{margin:18px 0 4px;padding:8px 12px;border-top:1px solid rgba(212,175,55,.2);color:#d8c27d;font-size:11px;font-weight:800;letter-spacing:.04em;text-align:center;direction:ltr;font-variant-numeric:tabular-nums}
 @media(max-width:430px){.welcome-graphic{width:min(100%,300px);max-height:220px}.welcome-motes{inset:8% 3% 29%}.search-results-dock{max-height:38vh}}
-@media(prefers-reduced-motion:reduce){.welcome-graphic,.welcome-kicker,#welcomeTitle,#welcomeCopy,.welcome-greeting,.welcome-skip,.welcome-motes i,.welcome-graphic *{animation:none!important}.welcome-progress span{transition:none}}
+@media(prefers-reduced-motion:reduce){.welcome-graphic,.welcome-kicker,#welcomeTitle,#welcomeCopy,.welcome-greeting,.welcome-skip,.welcome-motes i,.welcome-graphic *{animation:none!important}.welcome-progress span{transition:none}.app-splash:not(.is-ready) *{animation-play-state:running!important}}

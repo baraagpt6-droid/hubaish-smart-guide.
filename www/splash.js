@@ -1,16 +1,15 @@
 (() => {
   const splash = document.getElementById('appSplash');
   if (!splash) return;
-  const STORAGE_KEY = 'hubaishIntroSeenSessionV2';
+  const STORAGE_KEY = 'hubaishIntroSeenSessionV3';
   const skip = splash.querySelector('#welcomeSkipBtn');
   const progress = splash.querySelector('.welcome-progress');
   const bar = splash.querySelector('#welcomeProgressBar');
   const greeting = splash.querySelector('#welcomeGreeting');
-  let repeated = false;
-  try { repeated = sessionStorage.getItem(STORAGE_KEY) === '1'; } catch {}
-  const duration = repeated ? 1200 : 2000;
-  const started = performance.now();
+  const duration = 1800;
   let finished = false;
+  let started = false;
+  let frame = 0;
   const hour = new Date().getHours();
   if (greeting) greeting.textContent = hour >= 5 && hour < 11
     ? 'صباح الخير من مرتفعات حبيش'
@@ -22,6 +21,7 @@
   const finish = (instant = false) => {
     if (finished) return;
     finished = true;
+    if (frame) window.cancelAnimationFrame(frame);
     try { sessionStorage.setItem(STORAGE_KEY, '1'); } catch {}
     if (progress) progress.setAttribute('aria-valuenow', '100');
     if (bar) bar.style.width = '100%';
@@ -41,7 +41,26 @@
     if (bar) bar.style.width = (value * 100).toFixed(1) + '%';
     if (progress) progress.setAttribute('aria-valuenow', String(Math.round(value * 100)));
     if (value >= 1) finish(false);
-    else window.requestAnimationFrame(update);
+    else frame = window.requestAnimationFrame(update);
   };
-  window.requestAnimationFrame(update);
+  const beginWhenVisible = () => {
+    if (finished || started || document.visibilityState !== 'visible') return;
+    const rect = splash.getBoundingClientRect();
+    if (!rect.width || !rect.height || !splash.isConnected) return;
+    started = true;
+    splash.classList.add('is-ready');
+    frame = window.requestAnimationFrame(() => {
+      frame = window.requestAnimationFrame(now => {
+        if (finished) return;
+        started = performance.now();
+        update(now);
+      });
+    });
+  };
+  const onVisible = () => {
+    if (document.visibilityState === 'visible') beginWhenVisible();
+  };
+  if (document.readyState === 'complete') beginWhenVisible();
+  else window.addEventListener('load', beginWhenVisible, { once: true });
+  document.addEventListener('visibilitychange', onVisible);
 })();

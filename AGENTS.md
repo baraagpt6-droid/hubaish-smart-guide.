@@ -165,3 +165,12 @@ Do not generate or rotate an upload key without an explicit migration plan. Vali
 - Google Play publish workflow 46162434283 successfully built, signed, uploaded and promoted exact 422, replacing only completed 420. Its final redundant read step hit a transient HTTP 503; the subsequent independent read-only status monitor confirmed the completed 422 state.
 - The legacy `Closed testing` row remains an empty unversioned draft and is not part of the target track. Do not modify it. Tester lists, opt-in state, other tracks and Production remain protected and untouched.
 - `release-version.txt` is `1.0.404`. The next release must resolve to a versionCode strictly greater than 422 after a fresh Play bundle-history and track preflight. Production remains prohibited.
+
+
+## 29 November 2026 — guarded 1.0.405 / versionCode 423
+- The next release candidate is versionName `1.0.405`, versionCode `423`, package `com.hubaish.guide`, and exact track `Hubaish Closed Test`.
+- The one-shot `.publish-423` marker must contain exactly `423`, be newly added in a push to `main`, and must never be reused. The resolver must read current Play state before bundle build and fail closed unless the target track contains exactly one completed 422 release, zero versioned drafts, no in-progress rollout, the Play bundle history ends at 422, code 423 is unused, and Production has no versionCodes.
+- After upload, verify the exact 423 draft, promote only 423 on the existing Hubaish Closed Test track, then read back completed 423, zero versioned drafts and unchanged empty Production. Never access tester lists, opt-in state, track settings or the 14-day requirement.
+- A source-only verification commit must include the `[verify-only]` marker in its commit message so ordinary changes cannot accidentally create a Play preview draft.
+- The service-worker cache is `hubaish-guide-v1.0.405-423`; delete prior `hubaish-guide-*` caches and claim clients after activation.
+- The public live-content endpoint uses a 15-minute localStorage stale-while-revalidate snapshot and public edge cache headers. Keep private CMS endpoints uncached.

@@ -6,6 +6,12 @@
   const FILE='www/data/live-content.json';
   const RAW_URL='https://raw.githubusercontent.com/'+OWNER+'/'+REPO+'/'+BRANCH+'/'+FILE;
   const CACHE_KEY='hubaish_github_live_content_v1';
+  const LIVE_FEED_CACHE_KEY='hubaish_live_feed_v1_0_405_423';
+  const LIVE_FEED_TTL=15*60*1000;
+  const LIVE_FEED_RETRY_DELAY=5*60*1000;
+  let liveFeedRefresh=null;
+  let liveFeedRetryAfter=0;
+  let liveFeedStale=false;
   const TABLES={
     landmark:'landmarks',
     history_event:'historyEvents',
@@ -102,12 +108,26 @@
     const suffix=globalThis.crypto?.randomUUID?crypto.randomUUID():Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10);
     return 'cms-'+type+'-'+suffix;
   }
-  async function publicFetch(){
+  function readLiveFeedCache(){
+    try{
+      const row=JSON.parse(localStorage.getItem(LIVE_FEED_CACHE_KEY)||'null');
+      if(!row||!Number.isFinite(Number(row.savedAt))||!row.content)return null;
+      return {savedAt:Number(row.savedAt),content:normalizeDocument(row.content)};
+    }catch{return null}
+  }
+  function writeLiveFeedCache(content){
+    try{localStorage.setItem(LIVE_FEED_CACHE_KEY,JSON.stringify({savedAt:Date.now(),content}))}catch{}
+  }
+  async function fetchPublicFresh(){
     const candidates=[DEFAULT_WORKER_URL+'/api/live-content',RAW_URL+'?v='+Date.now(),new URL('./data/live-content.json',document.baseURI).href];
     let lastError=null;
     for(const url of candidates){
       try{
-        const response=await fetchWithTimeout(url,{cache:'no-store',headers:{Accept:'application/json','Cache-Control':'no-cache'}},12000);
+        const isWorker=url.startsWith(DEFAULT_WORKER_URL+'/api/live-content');
+        const response=await fetchWithTimeout(url,{
+          cache:isWorker?'default':'no-store',
+          headers:isWorker?{Accept:'application/json'}:{Accept:'application/json','Cache-Control':'no-cache'}
+        },12000);
         if(!response.ok)throw new Error('HTTP '+response.status);
         const incoming=await response.json();const parsed=normalizeDocument(incoming?.content||incoming);
         const incomingTime=parsed.updatedAt?Date.parse(parsed.updatedAt):0;
@@ -117,6 +137,38 @@
       }catch(error){lastError=error}
     }
     throw lastError||new Error('Network unavailable');
+  }
+  async function publicFetch(){
+    const cached=readLiveFeedCache();
+    const age=cached?Math.max(0,Date.now()-cached.savedAt):Infinity;
+    if(cached&&age<LIVE_FEED_TTL){liveFeedStale=false;return cached.content;}
+    if(cached){
+      liveFeedStale=true;
+      if(!liveFeedRefresh&&Date.now()>=liveFeedRetryAfter){
+        liveFeedRefresh=fetchPublicFresh().then(next=>{
+          const incomingTime=next.updatedAt?Date.parse(next.updatedAt):0;
+          const currentTime=documentData.updatedAt?Date.parse(documentData.updatedAt):0;
+          if(incomingTime&&currentTime&&incomingTime<currentTime)return documentData;
+          writeLiveFeedCache(next);
+          liveFeedStale=false;
+          liveFeedRetryAfter=0;
+          const changed=JSON.stringify(next)!==JSON.stringify(documentData);
+          if(changed){
+            documentData=next;
+            saveCache();
+            applyCached();
+            window.HubaishRuntime?.renderAll?.();
+          }
+          return next;
+        }).catch(()=>{liveFeedRetryAfter=Date.now()+LIVE_FEED_RETRY_DELAY;return cached.content;})
+          .finally(()=>{liveFeedRefresh=null;});
+      }
+      return cached.content;
+    }
+    const fresh=await fetchPublicFresh();
+    writeLiveFeedCache(fresh);
+    liveFeedStale=false;
+    return fresh;
   }
   function mapPlace(row,l){
     return {
@@ -211,7 +263,7 @@
       applyCached();
       window.HubaishRuntime?.renderAll?.();
       if(changed&&!silent)toast('تم تحديث محتوى الموسوعة من GitHub.');
-      status('محتوى GitHub محدث · '+new Date().toLocaleTimeString('ar'),false);
+      status(liveFeedStale?'يعرض التطبيق آخر نسخة محفوظة؛ يجري التحقق من التحديثات.':'محتوى GitHub محدث · '+new Date().toLocaleTimeString('ar'),liveFeedStale);
       return true;
     }catch(error){
       applyCached();

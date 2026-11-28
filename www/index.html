@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#071711">
-  <meta name="application-release" content="1.0.403">
-  <meta name="application-version-code" content="420">
+  <meta name="theme-color" content="#081C15">
+  <meta name="application-release" content="1.0.405">
+  <meta name="application-version-code" content="423">
   <meta name="description" content="دليل مديرية حبيش، موسوعة جغرافية وتاريخية للعزل والمعالم والتاريخ والمجتمع ومواقيت الصلاة ومعرض الصور الموثقة والأرشيف الوثائقي.">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://upload.wikimedia.org https://al-jandprovince.com https://hekmahyemanya.com; connect-src 'self' https://api.mymemory.translated.net https://api.github.com https://raw.githubusercontent.com https://*.workers.dev; worker-src 'self'; manifest-src 'self'; upgrade-insecure-requests">
@@ -51,7 +51,7 @@
       <p id="welcomeCopy">موسوعة رقمية لتاريخ ومعالم وعُزل مديرية حبيش — إب</p>
       <p id="welcomeGreeting" class="welcome-greeting" aria-live="polite">أهلاً بك في رحاب جبل حبيش التاريخي</p>
       <div class="welcome-progress" role="progressbar" aria-label="تقدم شاشة الترحيب" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="welcomeProgressBar"></span></div>
-      <button id="welcomeSkipBtn" class="welcome-skip" type="button">تخطي الآن</button>
+      <button id="welcomeSkipBtn" class="welcome-skip" type="button" aria-label="Tap to Skip" title="Tap to Skip">تخطي باللمس · Tap to Skip</button>
     </div>
   </div>
   <div id="offlineIndicator" class="offline-indicator" role="status" hidden>أنت دون اتصال. المحتوى المحفوظ متاح.</div>
@@ -344,6 +344,7 @@
           <section class="cloud-manager-section"><h4 class="item-title">إدارة المحتوى المنشور</h4><div id="cloudContentList" class="cloud-list"><p class="empty-state">يجري تحميل القائمة...</p></div></section>
         </div>
         <p class="cloud-security-note">جلسات المشرفين تمر عبر Cloudflare Worker. لا يُحفظ GitHub Token في التطبيق ولا تظهر أدوات الإدارة للزوار.</p>
+        <p class="build-version-label" aria-label="إصدار التطبيق">v1.0.405 • Build 423</p>
       </article>
     </section>
   </main>
@@ -361,6 +362,6 @@
   <div class="modal-backdrop" id="aiModal" aria-hidden="true"><section class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="aiTitle"><div class="modal-head"><strong id="aiTitle">مساعد حبيش الذكي</strong><button class="btn-sm" data-close="aiModal" aria-label="إغلاق"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div id="aiSuggestions" class="quick-searches"><button class="quick-chip" data-ai-question="ما تاريخ مصنعة وحاظة؟">مصنعة وحاظة</button><button class="quick-chip" data-ai-question="ما تاريخ قبة بين الدور؟">قبة بين الدور</button><button class="quick-chip" data-ai-question="كم عدد عزل حبيش؟">كم عدد العزل</button></div><div id="aiChatLog" class="chat-log"><div class="item-card">مرحباً بك. أبحث في بيانات حبيش المحلية والمحتوى المنشور في الموسوعة، وأوضح مصدر كل معلومة وحدود توثيقها.</div></div><form id="aiForm" class="chat-form"><input id="aiInput" class="search-input" type="text" maxlength="500" placeholder="اسأل عن عزلة أو معلم أو مدرسة أو شخصية أو سوق..."><button class="mic-btn" id="aiMicBtn" type="button" aria-label="إملاء صوتي"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3m-4 0h8"/></svg></button><button class="btn-primary" type="submit">إرسال</button></form></section></div>
   <div class="modal-backdrop" id="favModal" aria-hidden="true"><section class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="favTitle"><div class="modal-head"><strong id="favTitle">المحفوظات والمفضلة</strong><button class="btn-sm" data-close="favModal" aria-label="إغلاق"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div class="search-box"><input id="favSearch" class="search-input" placeholder="تصفية المحفوظات"><select id="favTypeFilter" class="fav-select"><option value="all">الكل</option><option value="place">المعالم</option><option value="history">التاريخ</option></select><button class="btn-sm" id="favExportBtn">تصدير</button></div><div id="favListContainer"></div></section></div>
   <div class="modal-backdrop" id="detailModal" aria-hidden="true"><section class="modal-sheet detail-sheet" role="dialog" aria-modal="true" aria-labelledby="detailTitle"><div class="modal-head"><strong id="detailTitle">تفاصيل العنصر</strong><button class="btn-sm" data-close="detailModal" aria-label="إغلاق"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div id="detailContent"></div></section></div>
-  <footer class="site-footer"><span>دليل مديرية حبيش</span><span id="appVersion">نسخة PWA محلية</span></footer>
+  <footer class="site-footer"><span>دليل مديرية حبيش</span><span id="appVersion">v1.0.405 • Build 423</span></footer>
 </body>
 </html>

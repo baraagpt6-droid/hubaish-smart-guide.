@@ -136,7 +136,7 @@
     return copy;
   }
   function renderDistricts(target,names,query,lang){
-    const q=norm(query);target.replaceChildren();
+    const q=window.HubaishSearch?.query?.(query)||norm(query);target.replaceChildren();
     const items=names.map((name,i)=>{
       const profile=window.HubaishCloud?.getDistrictProfile?.(name,lang)||null;
       const d=D.find(x=>x[0]===name)||[name,name,name,name,'الريف','Rural landscape','Kırsal görünüm','Paysage rural'];
