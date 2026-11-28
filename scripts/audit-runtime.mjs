@@ -385,7 +385,7 @@ try {
   await page.locator('#aiMicBtn').click();
   const assistantReply = page.locator('#aiChatLog .chat-msg.assistant').last();
   await assistantReply.waitFor({ state: 'visible', timeout: 10000 });
-  await page.waitForFunction(() => document.querySelector('#aiChatLog .assistant-action-row button')?.textContent?.includes('مدرسة الزواحي'), { timeout: 10000 }).catch(async error => {
+  await page.waitForFunction(() => [...document.querySelectorAll('#aiChatLog .assistant-action-row button')].some(button => button.textContent?.includes('مدرسة الزواحي')), { timeout: 10000 }).catch(async error => {
     const diagnostic = await page.evaluate(() => ({
       lastAssistant: document.querySelector('#aiChatLog .chat-msg.assistant:last-of-type')?.textContent || '',
       rows: [...document.querySelectorAll('#aiChatLog .assistant-action-row button')].map(button => button.textContent),
@@ -397,7 +397,7 @@ try {
   });
   const assistantReplyText = await assistantReply.innerText();
   if (!assistantReplyText.includes('الزواحي')) throw new Error('Voice recognition did not auto-submit the Zawahi query to the assistant.');
-  const actionChip = page.locator('#aiChatLog .assistant-action-row button').first();
+  const actionChip = page.locator('#aiChatLog .assistant-action-row button').filter({ hasText: 'مدرسة الزواحي' }).first();
   await actionChip.click();
   await page.locator('#detailModal.open').waitFor({ state: 'visible', timeout: 5000 });
   await page.locator('#detailModal [data-close="detailModal"]').click();

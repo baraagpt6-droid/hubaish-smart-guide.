@@ -248,3 +248,8 @@ Successful preview build run 46038091477:
 - Verify-only build and static verifier passed on commit `6a5aad5027740fe247872e5b80ef3169871adbce`.
 - Runtime audit then passed splash/search steps and stopped at the voice-assistant school suggestion wait for `مدرسة الزواحي`. Added a direct normalized-record assertion, diagnostics on failure, and a fallback knowledge-index matcher for assistant action chips.
 - Added explicit `data-build="423"` and `data-version-name="1.0.405"` attributes to the visible version labels. The next verification commit is `[verify-only] [pages-only]`: publish GitHub Pages and rerun Playwright without building a non-423 APK or writing to Google Play.
+
+
+## 29 November 2026 — Playwright voice-assistant selector correction
+- The second runtime audit confirmed direct knowledge search returns `مدرسة الزواحي`, and the assistant creates the corresponding action button. It also returned three suggestions; the school button was second.
+- The failing test used `querySelector(...button)`, which examined only the first suggestion (`قلعة خدد`) and incorrectly timed out. Updated the test to search all assistant action buttons and click the exact school result. This was a test-selector defect, not a failure of voice transcription or knowledge search.
