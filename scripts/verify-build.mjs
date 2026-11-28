@@ -154,7 +154,7 @@ if(/http:\/\/localhost|https:\/\/localhost|127\.0\.0\.1/i.test(stripAndroidWebVi
 if(!worker.includes('"https://localhost"')||!wrangler.includes('https://localhost')) {
   throw new Error('Production Worker CORS must explicitly allow the exact Android Capacitor WebView origin.');
 }
-if(!runtimeAudit.includes("page.route(workerUrl + '/setup/status'")||!runtimeAudit.includes("await fetch(workerUrl + '/setup/status'"))throw new Error('The runtime audit must proxy the real read-only setup-status response through Node instead of widening production CORS.');
+if(!runtimeAudit.includes("page.route(workerUrl + '/setup/status'")||!runtimeAudit.includes("await fetch(workerUrl + '/setup/status'")||!runtimeAudit.includes("page.route(workerUrl + '/api/status'")||!runtimeAudit.includes("await fetch(workerUrl + '/api/status'"))throw new Error('The runtime audit must proxy the real read-only setup-status response through Node instead of widening production CORS.');
 if(!worker.includes('path.startsWith("/review/")&&actor.role!=="super_admin"')||worker.includes('path.startsWith("/review/community-submissions")&&actor.role!=="super_admin"'))throw new Error('Every review endpoint must require super_admin; editor roles must never change moderation state.');
 if(!worker.includes('community-submit-rate:')||!worker.includes('Number(rate.count||0)>=6')||!worker.includes('expirationTtl:86400'))throw new Error('Public community intake must have the hashed-IP daily rate limit.');
 if(!runtimeAudit.includes("const assistantReplyText = await assistantReply.innerText();")||!runtimeAudit.includes("assistantReply: assistantReplyText,"))throw new Error('The runtime audit must snapshot the assistant reply before offline reload.');
@@ -187,7 +187,7 @@ if(!css.includes('padding-top:max(9px,env(safe-area-inset-top')||
 }
 if(app.includes('innerHTML'))throw new Error('The app must build DOM nodes with textContent instead of innerHTML.');
 if(!prepareAndroid.includes('maven-central.storage-download.googleapis.com/maven2/')||!prepareAndroid.includes('mavenCentral()')||!prepareAndroid.includes('android_dir.rglob("*.gradle")')||!androidPatch.includes('"android:windowSplashScreenBackground": "#081C15"')||!androidPatch.includes('"android:windowBackground": "#081C15"'))throw new Error('Signed Android releases must place the GCS Maven Central mirror ahead of Maven Central in generated Gradle files and retain the fallback.');
-if(!sw.includes('hubaish-guide-v1.0.405-423')||!sw.includes('self.skipWaiting()')||!sw.includes('self.clients.claim()')||!sw.includes("assets/heritage/1183-wood-inscription.webp")||!sw.includes("'splash.js'")||
+if(!sw.includes('hubaish-guide-v1.0.406-424')||!sw.includes('self.skipWaiting()')||!sw.includes('self.clients.claim()')||!sw.includes("assets/heritage/1183-wood-inscription.webp")||!sw.includes("'splash.js'")||
    !sw.includes("'github-cms.js'")||!sw.includes("'gallery.js'")||!sw.includes("'data/live-content.json'")||!sw.includes("'data/geography-review.json'")) {
   throw new Error('The service-worker cache does not include the updated app shell.');
 }
@@ -200,10 +200,10 @@ if(!androidPatch.includes('android.permission.RECORD_AUDIO')||!androidPatch.incl
 if(!app.includes('window.HubaishNativeSpeech')||!app.includes("hubaish:native-speech")||!app.includes('permission-denied'))throw new Error('Search/assistant controls are not wired to the native Android speech bridge.');
 if(!html.includes('data-query="حصن يريس"')||!html.includes('data-query="عزلة شباع"')||!html.includes('data-query="مسجد مروحة"')||!html.includes('data-query="مدرسة وحاظة"')||
    html.includes('data-query="صهبان"')||html.includes('data-query="وادي بناء"'))throw new Error('Home quick-search chips must stay within documented Hubaish localities.');
-if(!html.includes('<meta name="application-release" content="1.0.405">')||!html.includes('<meta name="application-version-code" content="423">')||!html.includes('v1.0.405 • Build 423')||!html.includes('data-build="423"')||!html.includes('data-version-name="1.0.405"')||!html.includes('Tap to Skip')||!html.includes('id="hubaishGallery"')||!html.includes('id="galleryFromPlaces"')||
+if(!html.includes('<meta name="application-release" content="1.0.406">')||!html.includes('<meta name="application-version-code" content="424">')||!html.includes('v1.0.406 • Build 424')||!html.includes('data-build="424"')||!html.includes('data-version-name="1.0.406"')||!html.includes('Tap to Skip')||!html.includes('id="hubaishGallery"')||!html.includes('id="galleryFromPlaces"')||
    !html.includes('id="galleryHomeOpen"')||!html.includes('id="cloudImageFile"')||
    !html.includes('id="cloudImageVerified"')||!app.includes("window.HubaishGallery?.render?.()")||
-   !app.includes("move('#hubaishGallery',pane('explore'))")||
+   !app.includes("move('#hubaishGallery',pane('gallery'))")||
    !gallery.includes("image_verified===true")||!gallery.includes('heritage-lightbox-thumb')||
    !gallery.includes("pointerdown")||!gallery.includes("navigator.share")||!gallery.includes('heritage-lightbox-watermark')) {
   throw new Error('Hubaish heritage gallery, lightbox interactions or admin photo provenance form is incomplete.');
@@ -449,7 +449,7 @@ if (!runtimeAudit.includes('context.setOffline(true)') ||
     !runtimeAudit.includes('if (overflow > 0)') ||
     !runtimeAudit.includes('requestFailures.length') ||
     !runtimeAudit.includes('consoleErrors.length') ||
-    !runtimeAudit.includes('mockedSubmissions.length !== 4') ||
+    !runtimeAudit.includes('mockedSubmissions.length !== 8')||!runtimeAudit.includes("checkWorker('/api/status')")||!runtimeAudit.includes('morePanelKeys') ||
     !runtimeAudit.includes('archive-watermarked-canvas') ||
     !runtimeAudit.includes('knowledgeCached') ||
     !runtimeAudit.includes('https://hubaish-cms.baraagpt6.workers.dev') ||
@@ -501,6 +501,12 @@ if(app.includes('editDistanceAtMostOne(word,term)')||!app.includes('words.some(w
 if(!html.includes('class="search-results-dock"')||!html.includes('id="knowledgePublicPlacesList"')||!html.includes('id="knowledgePublicPlaceFilters"')||!knowledgeJs.includes('renderPublicPlaces')||!app.includes('window.HubaishOpenKnowledgeRecord')||!app.includes('fuzzyArabicMatch')||!app.includes('navigateByVoiceIntent')||!app.includes('assistant-action-row')||!knowledgeJs.includes('getLiveData')||!knowledgeJs.includes('getReviewRecords'))throw new Error('Instant search, voice intent, assistant actions or live/review knowledge wiring is missing.');
 if(!playReleaseWorkflow.includes('.publish-422')||!playReleaseWorkflow.includes('publish_422_release')||!playReleaseWorkflow.includes('Validate guarded 422 release helpers')||!playReleaseWorkflow.includes('id: google-auth')||!playReleaseWorkflow.includes('id: play-release')||!playReleaseWorkflow.includes('id: signed-release')||!playReleaseWorkflow.includes('Verify completed 422, zero pending drafts and unchanged Production')||!playResolver.includes('version_code = 422')||!playResolver.includes('highest_code != 421')||!playPromoter.includes('expected == 422'))throw new Error('Guarded Google Play versionCode 422 is missing validation, auth, discovery, signing, upload or promotion wiring.');
 if(!play423Workflow.includes('.publish-423')||!play423Workflow.includes('publish_423_release')||!play423Workflow.includes('Verify completed 423, zero pending drafts and unchanged Production')||!playResolver.includes('version_code = 423')||!playResolver.includes('highest_code != 422')||!playPromoter.includes('expected == 423'))throw new Error('Guarded Google Play versionCode 423 release path is incomplete.');
+if(!play423Workflow.includes('.publish-424')||!play423Workflow.includes('publish_424_release')||!play423Workflow.includes('Verify completed 424, zero pending drafts and unchanged Production')||!playResolver.includes('version_code = 424')||!playResolver.includes('highest_code != 423')||!playPromoter.includes('expected == 424')||!playPromoter.includes('prior_completed_codes != [423]'))throw new Error('Guarded Google Play versionCode 424 release path is incomplete.');
 if(!app.includes("'مدرسه'")||!app.includes("'قريه'")||!app.includes("'حصن'")||!app.includes("'مسجد'")||!app.includes("'عزله'")||!knowledgeJs.includes("kind==='school'"))throw new Error('Generic Arabic search must restore complete district, landmark, school, mosque and fort catalogues.');
 if(!html.includes('id="globalSearchResults"')||!html.includes('aria-live="polite"'))throw new Error('Live search result region is missing.');
-console.log('Build check passed: Hubaish 22-name reference list, generic Arabic search, post-load 1.8s welcome, 15-minute live cache, native splash colors, offline assets and guarded versionCode 423 Closed Test workflow.');
+if(!html.includes('id="workerHealthStatus"')||!html.includes('id="workerHealthRefresh"')||!html.includes('data-contribution-open="landmark"')||!html.includes('data-contribution-open="figure"')||!html.includes('data-contribution-open="photo"')||!html.includes('data-contribution-open="initiative"'))throw new Error('Live Worker status controls or one of the four quick contribution entry points is missing.');
+if(!app.includes("['explore','gallery','contribute','admin']")||!app.includes("move('#hubaishGallery',pane('gallery'))")||!app.includes("refreshAdminConnection"))throw new Error('The four exclusive More panels or admin live-ping trigger is incomplete.');
+if(!worker.includes('path==="/api/status"')||!cms.includes("DEFAULT_WORKER_URL+'/api/status'")||!deployCloudflareWorkflow.includes("check('/api/status')"))throw new Error('A no-store direct Cloudflare connection ping is missing from the app or production verification.');
+if(!worker.includes('"landmark","figure","photo","initiative"')||!knowledgeJs.includes("bindForm('landmarkContributionForm','landmark')")||!knowledgeJs.includes("bindForm('figureContributionForm','figure')")||!knowledgeJs.includes("bindForm('photoContributionForm','photo')")||!knowledgeJs.includes("bindForm('initiativeContributionForm','initiative')")||!knowledgeJs.includes("type==='photo'"))throw new Error('Moderated landmark, person, photo and initiative submission handling is incomplete.');
+if(!css.includes('.ai-fab-wrap.is-scroll-muted{opacity:.12;pointer-events:none')||!css.includes('.container{padding-bottom:calc(88px')||!html.includes('brand-mark-fallback'))throw new Error('Mobile bottom spacing, scroll-aware assistant or resilient gold emblem styling is missing.');
+console.log('Build check passed: Hubaish 22-name reference list, four exclusive More panels, four new moderated submissions, direct Worker ping, no-store cache, mobile assistant and guarded versionCode 424 Closed Test workflow.');
