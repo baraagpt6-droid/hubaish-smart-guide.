@@ -843,3 +843,29 @@ html{background:var(--hubaish-emerald)}
 .build-version-label{margin:18px 0 4px;padding:8px 12px;border-top:1px solid rgba(212,175,55,.2);color:#d8c27d;font-size:11px;font-weight:800;letter-spacing:.04em;text-align:center;direction:ltr;font-variant-numeric:tabular-nums}
 @media(max-width:430px){.welcome-graphic{width:min(100%,300px);max-height:220px}.welcome-motes{inset:8% 3% 29%}.search-results-dock{max-height:38vh}}
 @media(prefers-reduced-motion:reduce){.welcome-graphic,.welcome-kicker,#welcomeTitle,#welcomeCopy,.welcome-greeting,.welcome-skip,.welcome-motes i,.welcome-graphic *{animation:none!important}.welcome-progress span{transition:none}.app-splash:not(.is-ready) *{animation-play-state:running!important}}
+
+
+/* Hubaish 1.0.406 — exclusive More panels and safe mobile actions */
+.container{padding-bottom:calc(88px + env(safe-area-inset-bottom,0px))}
+.more-tabs-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;overflow:visible;overscroll-behavior:auto;padding:8px;margin:0 0 12px}
+.more-tab-button{display:flex;align-items:center;justify-content:center;width:100%;min-width:0;min-height:44px;flex:none;padding:8px 6px;white-space:normal;line-height:1.45;text-align:center;overflow-wrap:anywhere}
+.more-tabs-panels,.more-tab-panel{width:100%;min-width:0;max-width:100%}
+.more-tab-panel{overflow-wrap:anywhere}
+.brand-emblem{position:relative;isolation:isolate}.brand-mark{display:block;width:100%;height:100%;object-fit:contain}
+.brand-mark-fallback{position:absolute;inset:0;width:100%;height:100%;display:block}.brand-mark-fallback.hidden{display:none}
+.cloud-health-actions{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:7px;min-width:0;max-width:100%}
+.cloud-health-actions .cloud-status-pill{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+#workerHealthStatus.cloud-ok{border-color:rgba(52,211,153,.55);background:rgba(16,185,129,.13);color:#68e6ad}
+#workerHealthStatus.cloud-error{border-color:rgba(248,113,113,.55);background:rgba(248,113,113,.1);color:#ff9999}
+.community-share-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:13px}
+.community-share-actions button{width:100%;min-width:0;min-height:44px;justify-content:center}
+.more-legacy-forms{margin:12px 0;padding:11px 13px;border:1px solid var(--border);border-radius:14px;background:var(--surface)}
+.more-legacy-forms>summary{cursor:pointer;color:var(--gold);font-weight:800}.more-legacy-forms-body{display:grid;gap:10px;margin-top:12px}
+.more-legacy-forms-body>.knowledge-submission-panel{margin:0}
+.community-contribution-modal{width:min(100% - 24px,640px);max-height:calc(90dvh - env(safe-area-inset-top,0px));overflow-y:auto;overscroll-behavior:contain;padding:16px}
+.community-contribution-modal .modal-head{position:sticky;top:0;z-index:2;display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin:-16px -16px 12px;padding:13px 16px;border-bottom:1px solid var(--border);background:var(--surface);backdrop-filter:blur(14px)}
+.community-contribution-modal .modal-head p{margin:3px 0 0}.community-contribution-modal .knowledge-form{margin:0}
+.community-contribution-modal .contribution-entry-form.hidden{display:none!important}
+.ai-fab-wrap{transition:opacity .18s ease,transform .18s ease}.ai-fab-wrap.is-scroll-muted{opacity:.12;pointer-events:none;transform:translateY(5px)}
+@media(max-width:430px){.more-tabs-nav{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding:7px}.more-tab-button{min-height:45px;padding:7px 5px;font-size:10px;line-height:1.5}.cloud-health-actions{justify-content:flex-start}.community-contribution-modal{width:calc(100% - 16px);padding:13px}.community-contribution-modal .modal-head{margin:-13px -13px 11px;padding:11px 13px}}
+@media(prefers-reduced-motion:reduce){.ai-fab-wrap{transition:none}.more-tab-panel.active{animation:none}}
