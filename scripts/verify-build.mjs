@@ -154,7 +154,7 @@ if(/http:\/\/localhost|https:\/\/localhost|127\.0\.0\.1/i.test(stripAndroidWebVi
 if(!worker.includes('"https://localhost"')||!wrangler.includes('https://localhost')) {
   throw new Error('Production Worker CORS must explicitly allow the exact Android Capacitor WebView origin.');
 }
-if(!runtimeAudit.includes("page.route(workerUrl + '/setup/status'")||!runtimeAudit.includes("await fetch(workerUrl + '/setup/status'")||!runtimeAudit.includes("page.route(workerUrl + '/api/status'")||!runtimeAudit.includes("await fetch(workerUrl + '/api/status'"))throw new Error('The runtime audit must proxy the real read-only setup-status response through Node instead of widening production CORS.');
+if(!runtimeAudit.includes("page.route(workerUrl + '/setup/status'")||!runtimeAudit.includes("await fetch(workerUrl + '/setup/status'")||!runtimeAudit.includes("page.route(workerUrl + '/api/status'")||!runtimeAudit.includes("status: 'connected'"))throw new Error('The runtime audit must proxy the real read-only setup-status response through Node instead of widening production CORS.');
 if(!worker.includes('path.startsWith("/review/")&&actor.role!=="super_admin"')||worker.includes('path.startsWith("/review/community-submissions")&&actor.role!=="super_admin"'))throw new Error('Every review endpoint must require super_admin; editor roles must never change moderation state.');
 if(!worker.includes('community-submit-rate:')||!worker.includes('Number(rate.count||0)>=6')||!worker.includes('expirationTtl:86400'))throw new Error('Public community intake must have the hashed-IP daily rate limit.');
 if(!runtimeAudit.includes("const assistantReplyText = await assistantReply.innerText();")||!runtimeAudit.includes("assistantReply: assistantReplyText,"))throw new Error('The runtime audit must snapshot the assistant reply before offline reload.');
@@ -449,7 +449,7 @@ if (!runtimeAudit.includes('context.setOffline(true)') ||
     !runtimeAudit.includes('if (overflow > 0)') ||
     !runtimeAudit.includes('requestFailures.length') ||
     !runtimeAudit.includes('consoleErrors.length') ||
-    !runtimeAudit.includes('mockedSubmissions.length !== 8')||!runtimeAudit.includes("checkWorker('/api/status')")||!runtimeAudit.includes('morePanelKeys') ||
+    !runtimeAudit.includes('mockedSubmissions.length !== 8')||!runtimeAudit.includes("page.route(workerUrl + '/api/status'")||!runtimeAudit.includes('morePanelKeys') ||
     !runtimeAudit.includes('archive-watermarked-canvas') ||
     !runtimeAudit.includes('knowledgeCached') ||
     !runtimeAudit.includes('https://hubaish-cms.baraagpt6.workers.dev') ||
