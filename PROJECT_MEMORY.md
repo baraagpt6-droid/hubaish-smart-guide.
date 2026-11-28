@@ -253,3 +253,15 @@ Successful preview build run 46038091477:
 ## 29 November 2026 — Playwright voice-assistant selector correction
 - The second runtime audit confirmed direct knowledge search returns `مدرسة الزواحي`, and the assistant creates the corresponding action button. It also returned three suggestions; the school button was second.
 - The failing test used `querySelector(...button)`, which examined only the first suggestion (`قلعة خدد`) and incorrectly timed out. Updated the test to search all assistant action buttons and click the exact school result. This was a test-selector defect, not a failure of voice transcription or knowledge search.
+
+
+## 28 November 2026 — version 1.0.405 / Google Play versionCode 423 released
+- The one-shot marker `.publish-423` was added by commit `c54b1585bc0ca2963b0f868a18c5cf626217a79a`, consumed by publish workflow run `46174624740`, then removed after verified completion.
+- Release: app `com.hubaish.guide`, versionName `1.0.405`, versionCode `423`, exact Google Play track `Hubaish Closed Test`, status `completed`.
+- Build/publish workflow run `46174624740` completed successfully. Pre-release source build and Playwright were successful, with responsive widths 360, 390, 768 and 1024 and zero horizontal overflow; generic `عزله` search showed all 22 Hubaish districts; voice query/school card suggestion, cinematic splash, SW activation/cache/offline tests passed. Play graphics and eight phone screenshots (Arabic/English) were validated. The signed AAB passed signature validation.
+- The signed `release-out/hubaish-smart-guide.aab` SHA-256 is `6831602c7c62229d013412d8df1726d98464873b38e47fd12d551102b6969224`. The overall release artifact SHA-256 is `98fd2e41f3e922bbe76299bf919229796a4b39fd0ba6fd507eed3973db341e24`.
+- Independent read-only monitor run `46175044254` checked at `2026-11-28T18:17:45+00:00` and confirmed `effectiveVersionCode=423`, active codes `[423]`, `latestActiveRelease.status=completed`, `latestActiveRelease.name=1.0.405`, `draftReleaseCount=0`, `Production.versionCodes=[]`, no alternate tracks with version codes, and `highestSeenVersionCode=423`.
+- The alternate legacy `Closed testing` track still reports a `draft` row without a versionCode. It was deliberately left untouched; “zero drafts” above means zero versioned drafts on the exact Hubaish Closed Test track. No tester lists, tester opt-in, track settings, 14-day closed-test eligibility, other app or Production were touched.
+- GitHub Pages deployment run `46174624707` completed successfully with the published build metadata. The general APK side-build was skipped intentionally; Google Play release workflow produced the signed AAB with code 423.
+- Cloudflare Worker deployment and live health/KV/GitHub/session-secret checks succeeded in run `46173403761`, with follow-up production health run `46173466752`. Worker deployed the 15-minute edge cache policy for `/api/live-content`.
+- Release marker `.publish-423` is consumed and removed. Do not recreate it. Production remains empty and prohibited.

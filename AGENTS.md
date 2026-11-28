@@ -174,3 +174,13 @@ Do not generate or rotate an upload key without an explicit migration plan. Vali
 - A source-only verification commit must include the `[verify-only]` marker in its commit message so ordinary changes cannot accidentally create a Play preview draft.
 - The service-worker cache is `hubaish-guide-v1.0.405-423`; delete prior `hubaish-guide-*` caches and claim clients after activation.
 - The public live-content endpoint uses a 15-minute localStorage stale-while-revalidate snapshot and public edge cache headers. Keep private CMS endpoints uncached.
+
+
+## 28 November 2026 — version 1.0.405 / Google Play versionCode 423 completed
+- The owner-authorized one-shot `.publish-423` marker was consumed by commit `c54b1585bc0ca2963b0f868a18c5cf626217a79a` and is removed in the follow-up documentation-only verification commit. Do not recreate or reuse it.
+- Google Play workflow run `46174624740` successfully built, signed, uploaded, and promoted exact versionCode `423` / versionName `1.0.405` to `completed` on exact track `Hubaish Closed Test`.
+- Independent read-only monitor run `46175044254` (checked at `2026-11-28T18:17:45Z`) confirmed only completed 423 on the target track, zero versioned drafts, Production versionCodes empty, no alternate tracks with version codes, and highestSeenVersionCode 423.
+- The run preserved all tester lists, tester opt-in, closed-test settings, 14-day eligibility and every other track. The legacy alternate `Closed testing` row remained an empty, unversioned draft and was not modified.
+- Signed AAB artifact run SHA-256: `6831602c7c62229d013412d8df1726d98464873b38e47fd12d551102b6969224`. The outer GitHub artifact SHA-256 was `98fd2e41f3e922bbe76299bf919229796a4b39fd0ba6fd507eed3973db341e24`.
+- Playwright/runtime audit, graphics, screenshots and disposable AAB verification passed before the release build. GitHub Pages deploy run `46174624707` succeeded; Android side-build was intentionally skipped to avoid an unrelated generated versionCode.
+- Production remains prohibited. Any future release requires a newly authorized, strictly higher unused code and a fresh read-only Play preflight.
