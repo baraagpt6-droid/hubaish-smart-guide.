@@ -242,3 +242,9 @@ Successful preview build run 46038091477:
 - Implemented the versioned cache key `hubaish-guide-v1.0.405-423`, Android native launch-duration zero and `#081C15` generated styles, post-`window.load` 1.8-second intro gate, generic Arabic search catalogue fallback, 15-minute live-feed local stale-while-revalidate cache and Worker cache headers.
 - Added an exact one-shot `.publish-423` release path. Its resolver performs the live Google Play preflight before building and fails closed unless completed 422 is sole, versioned draft count is zero, bundle history ends at 422, 423 is unused, and Production is empty. The marker has not yet been added.
 - Never change tester lists, closed-test settings or Production. Do not treat the old status report as current proof.
+
+
+## 29 November 2026 — Playwright voice-assistant refinement
+- Verify-only build and static verifier passed on commit `6a5aad5027740fe247872e5b80ef3169871adbce`.
+- Runtime audit then passed splash/search steps and stopped at the voice-assistant school suggestion wait for `مدرسة الزواحي`. Added a direct normalized-record assertion, diagnostics on failure, and a fallback knowledge-index matcher for assistant action chips.
+- Added explicit `data-build="423"` and `data-version-name="1.0.405"` attributes to the visible version labels. The next verification commit is `[verify-only] [pages-only]`: publish GitHub Pages and rerun Playwright without building a non-423 APK or writing to Google Play.

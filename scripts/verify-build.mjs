@@ -200,7 +200,7 @@ if(!androidPatch.includes('android.permission.RECORD_AUDIO')||!androidPatch.incl
 if(!app.includes('window.HubaishNativeSpeech')||!app.includes("hubaish:native-speech")||!app.includes('permission-denied'))throw new Error('Search/assistant controls are not wired to the native Android speech bridge.');
 if(!html.includes('data-query="حصن يريس"')||!html.includes('data-query="عزلة شباع"')||!html.includes('data-query="مسجد مروحة"')||!html.includes('data-query="مدرسة وحاظة"')||
    html.includes('data-query="صهبان"')||html.includes('data-query="وادي بناء"'))throw new Error('Home quick-search chips must stay within documented Hubaish localities.');
-if(!html.includes('<meta name="application-release" content="1.0.405">')||!html.includes('<meta name="application-version-code" content="423">')||!html.includes('v1.0.405 • Build 423')||!html.includes('Tap to Skip')||!html.includes('id="hubaishGallery"')||!html.includes('id="galleryFromPlaces"')||
+if(!html.includes('<meta name="application-release" content="1.0.405">')||!html.includes('<meta name="application-version-code" content="423">')||!html.includes('v1.0.405 • Build 423')||!html.includes('data-build="423"')||!html.includes('data-version-name="1.0.405"')||!html.includes('Tap to Skip')||!html.includes('id="hubaishGallery"')||!html.includes('id="galleryFromPlaces"')||
    !html.includes('id="galleryHomeOpen"')||!html.includes('id="cloudImageFile"')||
    !html.includes('id="cloudImageVerified"')||!app.includes("window.HubaishGallery?.render?.()")||
    !app.includes("move('#hubaishGallery',pane('explore'))")||

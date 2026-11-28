@@ -374,10 +374,27 @@ try {
     Object.defineProperty(window, 'SpeechRecognition', { configurable: true, value: MockSpeechRecognition });
     Object.defineProperty(window, 'webkitSpeechRecognition', { configurable: true, value: undefined });
   });
+  const directSchoolSearch = await page.evaluate(() => ({
+    normalized: window.HubaishSearch?.query?.('مدرسة الزواحي') || '',
+    results: (window.HubaishKnowledge?.search?.('مدرسة الزواحي') || []).map(item => item.title),
+    allRecords: (window.HubaishKnowledge?.allRecords?.() || []).filter(item => String(item.title || '').includes('الزواحي')).map(item => item.title)
+  }));
+  if (!directSchoolSearch.results.some(title => title.includes('الزواحي'))) {
+    throw new Error('Knowledge search did not resolve the named Hubaish school before voice submission: ' + JSON.stringify(directSchoolSearch));
+  }
   await page.locator('#aiMicBtn').click();
   const assistantReply = page.locator('#aiChatLog .chat-msg.assistant').last();
   await assistantReply.waitFor({ state: 'visible', timeout: 10000 });
-  await page.waitForFunction(() => document.querySelector('#aiChatLog .assistant-action-row button')?.textContent?.includes('مدرسة الزواحي'), { timeout: 10000 });
+  await page.waitForFunction(() => document.querySelector('#aiChatLog .assistant-action-row button')?.textContent?.includes('مدرسة الزواحي'), { timeout: 10000 }).catch(async error => {
+    const diagnostic = await page.evaluate(() => ({
+      lastAssistant: document.querySelector('#aiChatLog .chat-msg.assistant:last-of-type')?.textContent || '',
+      rows: [...document.querySelectorAll('#aiChatLog .assistant-action-row button')].map(button => button.textContent),
+      input: document.querySelector('#aiInput')?.value || '',
+      query: window.HubaishSearch?.query?.('مدرسة الزواحي') || '',
+      knowledge: (window.HubaishKnowledge?.search?.('مدرسة الزواحي') || []).map(item => item.title)
+    }));
+    throw new Error('Voice assistant did not expose a school card action: ' + JSON.stringify(diagnostic) + ' (' + error.message + ')');
+  });
   const assistantReplyText = await assistantReply.innerText();
   if (!assistantReplyText.includes('الزواحي')) throw new Error('Voice recognition did not auto-submit the Zawahi query to the assistant.');
   const actionChip = page.locator('#aiChatLog .assistant-action-row button').first();

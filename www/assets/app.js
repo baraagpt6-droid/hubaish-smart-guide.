@@ -868,7 +868,14 @@ function sendAiMessage() {
   appendChatMessage('user', question);
   const answer = window.HubaishFeatures?.assistantAnswer?.(question) || localAssistantAnswer(question);
   appendChatMessage('assistant', answer);
-  const suggestions=(window.HubaishKnowledge?.search?.(question)||[]).slice(0,3);
+  const knowledge=window.HubaishKnowledge;
+  const directSuggestions=knowledge?.search?.(question)||[];
+  const voiceTerms=normalizeArabic(question).split(/\s+/).filter(term=>term.length>2&&!ARABIC_SEARCH_STOP_WORDS.has(term));
+  const fallbackSuggestions=directSuggestions.length?[]:(knowledge?.allRecords?.()||[]).filter(item=>{
+    const hay=normalizeArabic([item.title,item.body,item.meta,item.source,item.location,item.cuzla,item.era].filter(Boolean).join(' '));
+    return voiceTerms.length>0&&voiceTerms.every(term=>hay.includes(term));
+  });
+  const suggestions=(directSuggestions.length?directSuggestions:fallbackSuggestions).slice(0,3);
   if(suggestions.length){
     const row=element('div','assistant-action-row');
     suggestions.forEach(item=>{
