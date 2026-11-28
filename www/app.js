@@ -592,11 +592,13 @@ function navigateByVoiceIntent(command) {
   if(!tab)return false;
   if(document.getElementById('aiModal')?.classList.contains('open'))closeModal('aiModal');
   switchTab(tab);
+  const nestedPanel=target==='cloudAdminCard'?'admin':target==='hubaishGallery'?'explore':null;
+  if(nestedPanel)switchMoreTab(nestedPanel);
   if(target)window.setTimeout(()=>{
     const node=document.getElementById(target);
     node?.scrollIntoView({behavior:'smooth',block:'center'});
     if(target==='cloudAdminCard')document.getElementById('workerUsername')?.focus({preventScroll:true});
-  },120);
+  },180);
   window.showToast?.('تم فتح '+label+'.');
   return true;
 }
