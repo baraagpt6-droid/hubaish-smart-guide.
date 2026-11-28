@@ -375,6 +375,7 @@ try {
   await page.locator('#aiMicBtn').click();
   await page.locator('#aiModal').waitFor({ state: 'hidden', timeout: 5000 });
   await page.locator('#view-more.active').waitFor({ state: 'visible', timeout: 5000 });
+  await page.locator('#view-more [data-more-panel="admin"].active').waitFor({ state: 'visible', timeout: 5000 });
   await page.locator('#cloudAdminCard').waitFor({ state: 'visible', timeout: 5000 });
   if (await page.locator('#workerLoginForm').count() !== 1) throw new Error('Voice navigation to the admin portal must not bypass its login.');
   await page.locator('#openAiBtn').click();
