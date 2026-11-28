@@ -157,3 +157,11 @@ Do not generate or rotate an upload key without an explicit migration plan. Vali
 - The one-shot `.retire-421` action was consumed. Read-only monitor run 46152895865 independently confirmed `Hubaish Closed Test` contains only completed versionCode 420 (version 1.0.403), zero drafts, and Production contains zero versionCodes.
 - Cleanup workflow 46152855285 reached its post-commit read-back; it reported failure only because the final Python result unpack expected three values where the verifier returned two. The helper is corrected and idempotent: a future exact invocation verifies the already-clean 420 state without writing anything.
 - The `.retire-421` marker is removed after completion. Do not repeat cleanup unless a fresh, exact draft 421 is independently observed.
+
+
+## 28 November 2026 — versionCode 422 release completed
+- The one-shot `.publish-422` authorization was consumed and its marker removed. Do not recreate or reuse it.
+- The released version is `1.0.404`, versionCode `422`, on the exact `Hubaish Closed Test` track. Read-only monitor run 46163233658 confirmed 422 as the sole active completed release, zero versioned drafts, empty Production, and no alternate tracks with version codes.
+- Google Play publish workflow 46162434283 successfully built, signed, uploaded and promoted exact 422, replacing only completed 420. Its final redundant read step hit a transient HTTP 503; the subsequent independent read-only status monitor confirmed the completed 422 state.
+- The legacy `Closed testing` row remains an empty unversioned draft and is not part of the target track. Do not modify it. Tester lists, opt-in state, other tracks and Production remain protected and untouched.
+- `release-version.txt` is `1.0.404`. The next release must resolve to a versionCode strictly greater than 422 after a fresh Play bundle-history and track preflight. Production remains prohibited.
