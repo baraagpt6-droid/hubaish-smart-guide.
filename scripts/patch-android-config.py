@@ -407,6 +407,26 @@ public final class HubaishNotificationBridge {
 notification_bridge_source = notification_bridge_source.replace("__PACKAGE__", "package " + package_name + ";")
 notification_bridge_path.write_text(notification_bridge_source, encoding="utf-8")
 
+# Declare AndroidX Core explicitly; the native notification bridge uses
+# ContextCompat and ActivityCompat APIs. Background scheduling uses the
+# platform JobScheduler, so WorkManager is intentionally not required.
+app_gradle = Path("android/app/build.gradle")
+if not app_gradle.is_file():
+    raise SystemExit("Generated android/app/build.gradle was not found.")
+gradle_source = app_gradle.read_text(encoding="utf-8")
+core_dependency = 'implementation "androidx.core:core:1.19.1"'
+if "androidx.core:core:" not in gradle_source:
+    gradle_source, dependency_count = re.subn(
+        r"(?m)^(\\s*dependencies\\s*\\{)",
+        lambda match: match.group(1) + "\\n    " + core_dependency,
+        gradle_source,
+        count=1,
+    )
+    if dependency_count != 1:
+        raise SystemExit("Could not locate generated Gradle dependencies block for AndroidX Core.")
+    app_gradle.write_text(gradle_source, encoding="utf-8")
+elif core_dependency not in gradle_source:
+    raise SystemExit("Unexpected AndroidX Core dependency version already exists in generated Gradle file.")
 updates_job_path = main_activity.parent / "HubaishUpdatesJobService.java"
 updates_job_source = r"""__PACKAGE__
 
