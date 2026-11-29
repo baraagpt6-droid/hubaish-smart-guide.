@@ -256,6 +256,14 @@ const androidNativeGuardChecks = {
 if(Object.values(androidNativeGuardChecks).some(value=>!value)) {
   throw new Error('Android native startup verification failed: '+JSON.stringify(androidNativeGuardChecks));
 }
+const emulatorWorkflowChecks = {
+  kvmFallbackStep: playWorkflow.includes('Enable KVM or allow Android Emulator TCG fallback'),
+  tcgOptIn: playWorkflow.includes('ANDROID_I_WANT_MY_TCG=yes'),
+  bothBootTimeouts: (playWorkflow.match(/emulator-boot-timeout: 1200/g)||[]).length >= 2
+};
+if(Object.values(emulatorWorkflowChecks).some(value=>!value)) {
+  throw new Error('Android emulator CI must enable KVM where available and opt into TCG with extended boot timeouts when KVM is unavailable: '+JSON.stringify(emulatorWorkflowChecks));
+}
 if(!app.includes('window.HubaishNativeSpeech')||!app.includes("hubaish:native-speech")||!app.includes('permission-denied'))throw new Error('Search/assistant controls are not wired to the native Android speech bridge.');
 if(!html.includes('data-query="حصن بريس"')||!html.includes('data-query="عزلة شباع"')||!html.includes('data-query="مسجد بين الدور"')||!html.includes('data-query="مصنعة وحاظة"')||
    html.includes('data-query="صهبان"')||html.includes('data-query="وادي بناء"'))throw new Error('Home quick-search chips must stay within documented Hubaish localities.');
