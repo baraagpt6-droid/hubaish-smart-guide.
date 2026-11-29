@@ -620,8 +620,12 @@ test("visitor image and video submissions are indexed, approved, streamed and re
   const photoRow = liveContent.landmarks.find(item => item.id.includes(photo.id.replace(/-/g, "").slice(0, 18)));
   const videoRow = liveContent.landmarks.find(item => item.id.includes(video.id.replace(/-/g, "").slice(0, 18)));
   assert.equal(photoRow?.media_type, "image");
+  assert.equal(photoRow?.gallery_only, true);
+  assert.equal(photoRow?.category, "gallery_media");
   assert.ok(photoRow?.image_url?.startsWith("https://worker.test/"));
   assert.equal(videoRow?.media_type, "video");
+  assert.equal(videoRow?.gallery_only, true);
+  assert.equal(videoRow?.category, "gallery_media");
   assert.ok(videoRow?.video_url?.startsWith("https://worker.test/"));
 
   const mediaResponse = await worker.fetch(new Request(
