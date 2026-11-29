@@ -757,7 +757,7 @@ function navigateToRecord(id, preferredCategory = '', fallbackTitle = '') {
   }
   const category = String(record?.category || preferredCategory || '');
   const districtName = category === 'district' || key.startsWith('district:')
-    ? String(title || key.slice('district:'.length)).replace(/^عزلة\s*/, '').trim()
+    ? String(title || key.slice('district:'.length)).replace(/^عزل(?:ة|ه)\s*/, '').trim()
     : '';
   let tab = 'places';
   let moreTab = '';
@@ -858,7 +858,7 @@ function openKnowledgeRecord(id) {
 }
 
 function openDistrictProfile(name) {
-  const cleanName = String(name || '').replace(/^عزلة\s*/, '').trim();
+  const cleanName = String(name || '').replace(/^عزل(?:ة|ه)\s*/, '').trim();
   if (!cleanName) return false;
   return navigateToRecord('district:' + cleanName, 'district', 'عزلة ' + cleanName);
 }
