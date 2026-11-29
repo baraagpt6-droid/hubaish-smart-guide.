@@ -1108,8 +1108,10 @@ async function stampQuickImage(file,ownerName){
       const entry=buildAdminRows().find(x=>String(x.row.id)===id);
       if(!entry)return;
       if(button.dataset.cloudAction==='edit'){
+        switchAdminTab('edit');
         put('cloudRecordId',entry.row.id);
         fillEditor(entry.row,entry.type);
+        document.getElementById('cloudContentEditor')?.scrollIntoView({behavior:'smooth',block:'start'});
       }else if(button.dataset.cloudAction==='delete')deleteRecord(id,entry.type,false);
       else if(button.dataset.cloudAction==='reset')deleteRecord(id,entry.type,true);
     });
