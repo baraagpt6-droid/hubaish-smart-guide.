@@ -210,6 +210,7 @@ jobs:
               { path: '/api/status', method: 'GET', expectedStatus: 200 },
               { path: '/auth/login', method: 'POST', body: 'not-json', contentType: 'application/json', expectedStatus: 400 },
               { path: '/api/live-content', method: 'GET', expectedStatus: 200 },
+              { path: '/api/updates', method: 'GET', expectedStatus: 200 },
               { path: '/admin/quick-add', method: 'POST', body: '{}', contentType: 'application/json', expectedStatus: 401 }
             ];
             for (const origin of corsOrigins) {
