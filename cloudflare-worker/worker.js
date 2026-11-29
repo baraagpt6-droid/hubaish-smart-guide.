@@ -367,7 +367,7 @@ async function route(req,env){
   if(mediaType==="photo"&&(!attachment||!source))return json({error:"الصورة تحتاج إلى ملف ومصدر أو بيانات إذن."},400);
   if(mediaType==="video"&&!attachment){
    let parsed;try{parsed=new URL(directVideoUrl)}catch{return json({error:"ارفع فيديو أو أدخل رابط فيديو مباشر صالحاً."},400)}
-   if(parsed.protocol!=="https:"||parsed.username||parsed.password||!\.(?:mp4|webm)$/i.test(parsed.pathname))return json({error:"يجب أن يكون الرابط HTTPS مباشراً لملف MP4 أو WebM."},400);
+   if(parsed.protocol!=="https:"||parsed.username||parsed.password||!/\.(?:mp4|webm)$/i.test(parsed.pathname))return json({error:"يجب أن يكون الرابط HTTPS مباشراً لملف MP4 أو WebM."},400);
   }
   const ip=String(req.headers.get("CF-Connecting-IP")||"unknown"),ipHash=b64u(await crypto.subtle.digest("SHA-256",enc(ip))),rateKey="visitor-media-rate:"+ipHash,rate=await env.ADMINS.get(rateKey,"json")||{count:0};
   if(Number(rate.count||0)>=6)return json({error:"تم بلوغ حد الإرسال اليومي. حاول غداً."},429);
