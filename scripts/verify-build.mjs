@@ -685,7 +685,7 @@ if(!playWorkflow.includes('.publish-429')||!playWorkflow.includes('publish_429_r
    !playWorkflow.includes('Validate guarded 429 release helpers')||
    !playWorkflow.includes('steps.publish-429-release.outputs.release_status')||
    !playWorkflow.includes('Verify completed 429, zero pending drafts and unchanged Production')||
-   !playResolver.includes('release_mode == "publish_429_release"')||
+   !playResolver.includes('release_mode in {"publish_429_release", "preflight_429"}')||
    !playResolver.includes('version_code = 429')||!playResolver.includes('highest_code != 428')||
    !playResolver.includes('versionName 1.0.411')||
    !playPromoter.includes('expected == 429')||!playPromoter.includes('prior_completed_codes != [428]')||
