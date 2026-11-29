@@ -269,7 +269,7 @@ if(verifiedPhotoRows.length!==4||verifiedPhotoRows.some(row=>!row.image_source_u
   throw new Error('The four remaining published photo records must retain source, photographer and licence metadata.');
 }
 if(!html.includes('name="mediaType"')||!html.includes('name="landmarkName"')||!worker.includes('landmarkName=clean(b.landmarkName,160)')||!html.includes('name="videoUrl"')||!html.includes('id="cloudQuickVideoFile"')||!html.includes('id="cloudQuickVideoUrl"')||
-   !cms.includes("submitVisitorMedia")||!cms.includes("async function loadVisitorMedia")||!knowledgeJs.includes("submitVisitorMedia")||
+   !cms.includes("submitVisitorMedia")||!cms.includes("async function loadVisitorMedia")||!knowledgeJs.includes("submitVisitorMedia")||!knowledgeJs.includes("landmarkName:value('landmarkName')")||
    !worker.includes('path==="/public/photo-submissions"')||!worker.includes('/public/photo-submissions/media')||
    !worker.includes('/public/quick-add-video')||!worker.includes('media_type:"video"')||!cms.includes("videoAttachment")) {
   throw new Error('Visitor image/video contributions, moderator uploads, queue previews or published video playback are incomplete.');
