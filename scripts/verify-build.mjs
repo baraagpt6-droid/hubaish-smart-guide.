@@ -251,7 +251,10 @@ const androidNativeGuardChecks = {
   immutablePendingIntent: androidPatch.includes('PendingIntent.FLAG_IMMUTABLE'),
   launcherIconFallback: androidPatch.includes('R.mipmap.ic_launcher'),
   privateComponents: androidPatch.includes('"{" + ANDROID_NS + "}exported": "false"'),
-  protectedJobService: androidPatch.includes('android.permission.BIND_JOB_SERVICE')
+  protectedJobService: androidPatch.includes('android.permission.BIND_JOB_SERVICE'),
+  explicitAndroidxCoreDependency: androidPatch.includes('androidx.core:core:1.19.1'),
+  noWorkManagerNeeded: androidPatch.includes('platform JobScheduler, so WorkManager is intentionally not required'),
+  asyncForegroundNotificationFailSafe: androidPatch.includes('Foreground notification delivery error')
 };
 if(Object.values(androidNativeGuardChecks).some(value=>!value)) {
   throw new Error('Android native startup verification failed: '+JSON.stringify(androidNativeGuardChecks));
