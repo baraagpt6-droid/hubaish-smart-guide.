@@ -379,6 +379,14 @@ try {
   await page.locator('#globalSearchResults .search-result-card').first().waitFor({ state: 'visible', timeout: 5000 });
   const firstDistrictResult=await page.locator('#globalSearchResults .search-result-card .item-title').first().innerText();
   if(firstDistrictResult.trim()!=='عزلة شباع')throw new Error('Exact district search must place عزلة شباع first; received '+firstDistrictResult);
+  const openExactDistrict=page.locator('#globalSearchResults .search-result-card').first().locator('button').filter({hasText:'عرض العزلة'});
+  if(await openExactDistrict.count()!==1)throw new Error('Exact district result must expose a single direct profile action.');
+  await openExactDistrict.click();
+  await page.locator('#detailModal.open').waitFor({state:'visible',timeout:5000});
+  const exactDistrictTitle=(await page.locator('#detailTitle').innerText()).trim();
+  if(exactDistrictTitle!=='عزلة شباع')throw new Error('Exact district profile title was not preserved: '+exactDistrictTitle);
+  await page.locator('#detailModal [data-close="detailModal"]').click();
+  await page.locator('#detailModal').waitFor({state:'hidden',timeout:5000});
   await page.locator('#globalSearchInput').fill('');
   await page.locator('.nav-btn[data-tab="more"]').click();
   await page.locator('#view-more.active').waitFor({ state: 'visible', timeout: 5000 });

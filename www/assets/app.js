@@ -832,7 +832,7 @@ function renderGlobalSearch(query) {
       const open=element('button','btn-sm','فتح البطاقة');open.type='button';open.addEventListener('click',()=>openKnowledgeRecord(item.id));actions.append(open);
     }else if(item.searchKind==='district'){
       const open=element('button','btn-sm','عرض العزلة');open.type='button';
-      open.addEventListener('click',()=>openDistrictProfile(item.title.replace(/^عزلة\\s*/,'')));
+      open.addEventListener('click',()=>openDistrictProfile(item.title.replace(/^عزلة\s*/,'')));
       actions.append(open);
     }
     card.append(actions);
