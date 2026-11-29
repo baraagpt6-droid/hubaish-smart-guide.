@@ -397,7 +397,7 @@ const playRetirer = await read('scripts/retire-obsolete-play-draft.py');
 const play420Retirer = await read('scripts/retire-preview-419-draft.py');
 const play423Workflow = await read('.github/workflows/google-play-closed-testing.yml');
 const playPushTrigger = playWorkflow.split('  workflow_dispatch:')[0];
-const playPushPaths = [...playPushTrigger.matchAll(/^\\s{6}-\\s+(.+)$/gm)].map(match => match[1]);
+const playPushPaths = playPushTrigger.split(String.fromCharCode(10)).filter(line => line.startsWith('      - ')).map(line => line.trim().slice(2));
 if (!playWorkflow.includes('workflow_dispatch:') ||
     playWorkflow.includes('pull_request:') ||
     !playWorkflow.includes('  push:') || !playWorkflow.includes('branches: [main]') ||
