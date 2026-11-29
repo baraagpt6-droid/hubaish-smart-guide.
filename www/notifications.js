@@ -100,6 +100,9 @@
     const body=String(item.label||'إضافة جديدة')+' · '+String(item.title||'');
     try{
       if(native()&&nativePermission()==='granted'){
+        if(native().isNotified?.(String(item.id))){
+          notified.add(String(item.id));storeList(NOTIFIED_KEY,notified);return;
+        }
         native().show(title,body,String(item.id));
       }else if('Notification' in window&&Notification.permission==='granted'){
         const registration=await navigator.serviceWorker?.ready;
