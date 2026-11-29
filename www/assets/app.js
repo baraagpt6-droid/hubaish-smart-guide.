@@ -1710,7 +1710,7 @@ function initAdminSubtabs() {
     ['edit','adminTabEdit','＋',false],
     ['quick','adminTabQuick','▣',false],
     ['review','adminTabReview','◫',true],
-    ['requests','adminTabRequests','≡',true],
+    ['requests','adminTabRequests','≡',false],
     ['list','adminTabList','▦',false],
     ['users','adminTabUsers','♙',true]
   ];
