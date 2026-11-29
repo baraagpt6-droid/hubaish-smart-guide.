@@ -1,0 +1,11 @@
+{
+  "mode": "preflight_429",
+  "package": "com.hubaish.guide",
+  "track": "Hubaish Closed Test",
+  "expectedVersionName": "1.0.411",
+  "expectedCompletedVersionCode": 428,
+  "expectedNextVersionCode": 429,
+  "productionVersionCodesExpected": [],
+  "requiredVersionedDraftCount": 0,
+  "readOnly": true
+}
