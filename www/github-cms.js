@@ -626,6 +626,10 @@
       const stored=documentData.landmarks.find(x=>x.id===item.id);
       return {row:stored||fromBasePlace(item),type:'landmark',core:/^p\d+$/.test(item.id),hasOverride:!!stored,title:(stored?.title_ar)||item.title};
     });
+    const representedPlaceIds=new Set(places.map(item=>String(item.id)));
+    const extraMediaRows=documentData.landmarks
+      .filter(row=>row&&!representedPlaceIds.has(String(row.id||''))&&(row.media_type==='video'||!!row.video_url||(row.image_verified===true&&!!row.image_url)))
+      .map(row=>({row,type:'landmark',core:false,hasOverride:true,title:row.title_ar||row.id||'وسيط منشور'}));
     const historyRows=histories.map(item=>{
       const stored=documentData.historyEvents.find(x=>x.id===item.id);
       return {row:stored||fromBaseHistory(item),type:'history_event',core:/^h\d+$/.test(item.id),hasOverride:!!stored,title:(stored?.title_ar)||item.title};
@@ -646,7 +650,7 @@
     const updates=documentData.subDistrictUpdates.map(row=>({row,type:'sub_district_update',core:false,hasOverride:true,title:(row.district_name_ar||'')+' · '+(row.place_name_ar||'')}));
     const links=[communityMainRow(),...documentData.communityLinks.filter(x=>x.id!=='community-main')];
     const linkRows=links.map(row=>({row,type:'community_link',core:row.id==='community-main',hasOverride:!!documentData.communityLinks.find(x=>x.id===row.id),title:row.label_ar||''}));
-    return [...placeRows,...historyRows,...districtRows,...updates,...peopleRows,...linkRows];
+    return [...placeRows,...extraMediaRows,...historyRows,...districtRows,...updates,...peopleRows,...linkRows];
   }
   function button(label,action,id,cls,disabled){
     const b=document.createElement('button');b.type='button';b.className=cls||'btn-sm';b.textContent=label;b.dataset.cloudAction=action;b.dataset.cloudId=id||'';b.disabled=!!disabled;return b;
