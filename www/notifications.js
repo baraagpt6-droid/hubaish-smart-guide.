@@ -149,15 +149,17 @@
         const incoming=Array.isArray(data.items)?data.items.filter(x=>x&&typeof x.id==='string'):[];
         const fresh=incoming.filter(item=>!known.has(String(item.id)));
         items=incoming.slice(0,30);
-        if(!initialized){
-          initialized=true;
+        const firstRun=!initialized;
+        initialized=true;
+        const newItems=firstRun&&known.size===0?[]:fresh;
+        if(firstRun&&known.size===0){
           for(const item of items){known.add(String(item.id));seen.add(String(item.id))}
           storeList(KNOWN_KEY,known);storeList(SEEN_KEY,seen);
-        }else if(fresh.length){
-          for(const item of fresh)known.add(String(item.id));
+        }else if(newItems.length){
+          for(const item of newItems)known.add(String(item.id));
           storeList(KNOWN_KEY,known);
-          const status=$('updatesPanelStatus');if(status)status.textContent='وصلت '+fresh.length+' إضافة جديدة';
-          for(const item of fresh.slice(0,3))await deliver(item);
+          const status=$('updatesPanelStatus');if(status)status.textContent='وصلت '+newItems.length+' إضافة جديدة';
+          for(const item of newItems.slice(0,3))await deliver(item);
         }else{
           const status=$('updatesPanelStatus');if(status)status.textContent=items.length+' من أحدث الإضافات المنشورة';
         }
@@ -170,13 +172,18 @@
     })();
     return refreshing;
   }
+  function refreshPermission(){renderPermission()}
   function bind(){
     $('updatesBell')?.addEventListener('click',()=>{if($('updatesPanel')?.hidden)openPanel();else closePanel()});
     $('updatesPanelClose')?.addEventListener('click',closePanel);
     $('notificationsPermissionBtn')?.addEventListener('click',requestPermission);
     document.addEventListener('click',event=>{if(!event.target.closest('#updatesCenter'))closePanel()});
     document.addEventListener('keydown',event=>{if(event.key==='Escape')closePanel()});
-    document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refresh()});
+    document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){refreshPermission();refresh()}});
+    navigator.serviceWorker?.addEventListener('message',event=>{
+      const data=event.data||{};
+      if(data.type==='HUBAISH_NOTIFICATION_OPEN')openFromNotificationTarget(String(data.targetId||''));
+    });
     window.addEventListener('online',refresh);
     renderPermission();refresh();
     window.setInterval(()=>{if(document.visibilityState==='visible')refresh()},60000);
