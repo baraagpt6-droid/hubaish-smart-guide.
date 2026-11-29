@@ -417,8 +417,8 @@ gradle_source = app_gradle.read_text(encoding="utf-8")
 core_dependency = 'implementation "androidx.core:core:1.19.1"'
 if "androidx.core:core:" not in gradle_source:
     gradle_source, dependency_count = re.subn(
-        r"(?m)^(\\s*dependencies\\s*\\{)",
-        lambda match: match.group(1) + "\\n    " + core_dependency,
+        r"(?m)^(\s*dependencies\s*\{)",
+        lambda match: match.group(1) + "\n    " + core_dependency,
         gradle_source,
         count=1,
     )
