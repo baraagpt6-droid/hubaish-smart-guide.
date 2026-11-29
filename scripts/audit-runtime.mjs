@@ -250,7 +250,7 @@ try {
   await page.locator('[data-open-assistant="true"]').click();
   await page.locator('#aiModal.open').waitFor({state:'visible',timeout:5000});
   await page.locator('#aiModal [data-close="aiModal"]').click();
-  await page.locator('#aiModal.open').waitFor({state:'visible',timeout:5000});
+  await page.locator('#aiModal').waitFor({state:'hidden',timeout:5000});
   await page.locator('#view-home [data-hero-tab="uzal"]').click();
   await page.locator('#view-uzal.active').waitFor({ state: 'visible', timeout: 5000 });
   await page.locator('.nav-btn[data-tab="home"]').click();
