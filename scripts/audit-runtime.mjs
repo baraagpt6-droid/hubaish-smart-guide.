@@ -1,4 +1,5 @@
 import { spawn } from 'node:child_process';
+import { readFile } from 'node:fs/promises';
 import { setTimeout as delay } from 'node:timers/promises';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -129,22 +130,21 @@ try {
   }));
   await page.route(workerUrl + '/api/live-content', async route => {
     try {
-      const upstream = await fetch(workerUrl + '/api/live-content', { headers: { Accept: 'application/json' }, cache: 'no-store', signal: AbortSignal.timeout(10000) });
-      const payload = await upstream.json();
-      const live = payload.content || payload;
-      live.landmarks = Array.isArray(live.landmarks) ? live.landmarks : [];
-      live.landmarks = live.landmarks.filter(row => row.id !== 'runtime-gallery-video-test');
+      // Keep gallery browser tests deterministic and isolated from the live KV snapshot.
+      const live = JSON.parse(await readFile(resolve(root, 'www/data/live-content.json'), 'utf8'));
+      live.landmarks = Array.isArray(live.landmarks) ? live.landmarks.filter(row => row.id !== 'runtime-gallery-video-test') : [];
       live.landmarks.push({
-        id: 'runtime-gallery-video-test', category: 'mosque', scope: 'hubaish_district',
+        id: 'runtime-gallery-video-test', category: 'gallery_media', gallery_only: true, scope: 'hubaish_district',
         media_type: 'video', video_url: 'https://example.com/hubaish-runtime-video.mp4',
         source_url: 'https://example.com/hubaish-runtime-video.mp4',
         title_ar: 'فيديو اختبار المعرض', title_en: 'Gallery video test',
+        image_title_ar: 'فيديو اختبار المعرض', image_title_en: 'Gallery video test',
         location_ar: 'ربع ظلمة – مديرية حبيش', location_en: 'Ruba Dhulmah – Hubaish District',
         description_ar: 'وسيط فيديو اصطناعي للاختبار المحلي فقط.'
       });
-      return route.fulfill({ status: upstream.status, headers: { 'access-control-allow-origin': baseUrl, 'access-control-allow-methods': 'GET,OPTIONS', 'access-control-allow-headers': 'accept', 'content-type': 'application/json', 'cache-control': 'no-store' }, body: JSON.stringify(payload) });
+      return route.fulfill({ status: 200, headers: { 'access-control-allow-origin': baseUrl, 'access-control-allow-methods': 'GET,OPTIONS', 'access-control-allow-headers': 'accept', 'content-type': 'application/json', 'cache-control': 'no-store' }, body: JSON.stringify({ content: live, updatedAt: live.updatedAt }) });
     } catch (error) {
-      return route.fulfill({ status: 502, contentType: 'application/json', body: JSON.stringify({ error: 'Worker live-feed proxy failed: ' + String(error?.message || 'network error') }) });
+      return route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ error: 'Local gallery fixture failed: ' + String(error?.message || 'read error') }) });
     }
   });
   await page.route('https://example.com/hubaish-runtime-video.mp4', route => route.fulfill({
