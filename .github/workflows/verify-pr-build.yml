@@ -92,6 +92,28 @@ jobs:
           grep -Fq 'setPeriodic(15 * 60 * 1000L)' "$(find android/app/src/main/java -name HubaishUpdatesJobService.java -print -quit)"
           grep -Fq 'android.permission.RECEIVE_BOOT_COMPLETED' android/app/src/main/AndroidManifest.xml
           grep -Fq 'HubaishUpdatesJobService' android/app/src/main/AndroidManifest.xml
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          manifest = ET.parse("android/app/src/main/AndroidManifest.xml").getroot()
+          ns = "{http://schemas.android.com/apk/res/android}"
+          app = manifest.find("application")
+          assert app is not None
+          for tag in ("service", "receiver"):
+              for component in app.findall(tag):
+                  assert component.get(ns + "exported") == "false", f"{tag} must be explicitly non-exported"
+          job = next((item for item in app.findall("service")
+                      if item.get(ns + "name") == ".HubaishUpdatesJobService"), None)
+          assert job is not None
+          assert job.get(ns + "permission") == "android.permission.BIND_JOB_SERVICE"
+          assert job.get(ns + "exported") == "false"
+          java_files = list(Path("android/app/src/main/java").rglob("*.java"))
+          source = "\\n".join(path.read_text(encoding="utf-8") for path in java_files)
+          assert "PendingIntent.FLAG_IMMUTABLE" in source
+          assert "R.mipmap.ic_launcher" in source
+          print("PASS: manifest components are private, JobService is permission-protected, PendingIntents immutable and notification icon nonzero.")
+          PY
           cd android
           ./gradlew --no-daemon :app:assembleDebug
 
