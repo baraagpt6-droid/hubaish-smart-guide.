@@ -246,6 +246,26 @@ def discover_release():
             if any(str(release.get("status", "")).strip().casefold() == "inprogress"
                    for row in selected_rows for release in (row.get("releases") or [])):
                 fail("An in-progress Closed Test release exists. Refusing to overlap rollouts.")
+        elif release_mode == "publish_428_release":
+            if draft_records:
+                fail(
+                    "The one-shot 428 release requires zero versioned drafts on Hubaish Closed Test; "
+                    f"found {[codes_for_release([item]) for item in draft_records]}."
+                )
+            completed_records = [
+                release
+                for row in selected_rows
+                for release in (row.get("releases") or [])
+                if str(release.get("status", "")).strip().casefold() == "completed"
+            ]
+            if len(completed_records) != 1 or codes_for_release([completed_records[0]]) != [427]:
+                fail(
+                    "The one-shot 428 release may replace only the sole completed Hubaish Closed Test versionCode 427; "
+                    f"found {[codes_for_release([item]) for item in completed_records]}."
+                )
+            if any(str(release.get("status", "")).strip().casefold() == "inprogress"
+                   for row in selected_rows for release in (row.get("releases") or [])):
+                fail("An in-progress Closed Test release exists. Refusing to overlap rollouts.")
         elif release_mode == "publish_422_release":
             if draft_records:
                 fail(
@@ -328,6 +348,10 @@ def discover_release():
             if highest_code != 426 or 427 in all_codes:
                 fail(f"The one-shot 427 release requires bundle history to end at completed 426, with no existing 427 bundle; highest={highest_code}.")
             version_code = 427
+        elif release_mode == "publish_428_release":
+            if highest_code != 427 or 428 in all_codes:
+                fail(f"The one-shot 428 release requires bundle history to end at completed 427, with no existing 428 bundle; highest={highest_code}.")
+            version_code = 428
         else:
             version_code = highest_code + 1
         if version_code <= 0 or version_code > 2_100_000_000:
@@ -360,12 +384,18 @@ def discover_release():
             fail(f"The one-shot release is locked to versionCode 427; Play resolved {version_code}.")
         if release_mode == "publish_427_release" and production_codes:
             fail(f"Production must remain empty before the 427 release; found {production_codes}.")
+        if release_mode == "publish_428_release" and version_code != 428:
+            fail(f"The one-shot release is locked to versionCode 428; Play resolved {version_code}.")
+        if release_mode == "publish_428_release" and production_codes:
+            fail(f"Production must remain empty before the 428 release; found {production_codes}.")
 
         version_name = read_release_version()
         if release_mode == "publish_426_release" and version_name != "1.0.408":
             fail(f"The one-shot 426 release is locked to versionName 1.0.408; received {version_name}.")
         if release_mode == "publish_427_release" and version_name != "1.0.409":
             fail(f"The one-shot 427 release is locked to versionName 1.0.409; received {version_name}.")
+        if release_mode == "publish_428_release" and version_name != "1.0.410":
+            fail(f"The one-shot 428 release is locked to versionName 1.0.410; received {version_name}.")
         release_status = "draft"
         output_path = os.environ.get("GITHUB_OUTPUT")
         if not output_path:
