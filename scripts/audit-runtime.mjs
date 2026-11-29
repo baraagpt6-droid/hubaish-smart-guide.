@@ -490,9 +490,11 @@ try {
   if (!assistantReplyText.includes('الزواحي')) throw new Error('Voice recognition did not auto-submit the Zawahi query to the assistant.');
   const actionChip = page.locator('#aiChatLog .assistant-action-row button').filter({ hasText: 'مدرسة الزواحي' }).first();
   await actionChip.click();
-  await page.locator('#detailModal.open').waitFor({ state: 'visible', timeout: 5000 });
-  await page.locator('#detailModal [data-close="detailModal"]').click();
-  await page.locator('#detailModal').waitFor({ state: 'hidden', timeout: 5000 });
+  await page.locator('#view-places.active').waitFor({state:'visible',timeout:5000});
+  await page.locator('#knowledgePublicPlacesList .navigation-highlight').waitFor({state:'visible',timeout:5000});
+  await page.locator('#navigationReturn').click();
+  await page.locator('#view-more.active').waitFor({state:'visible',timeout:5000});
+  await page.locator('#aiModal').waitFor({state:'hidden',timeout:5000});
 
   // Exercise the four explicit Smart Intent chips and their direct entity actions.
   for(const prompt of ['كم عدد عزل حبيش؟','اقترح جولة من المعالم المنشورة','ما الحصون الموثقة؟','ماذا نعرف عن تاريخ حبيش؟']){
@@ -506,17 +508,22 @@ try {
     if(prompt==='كم عدد عزل حبيش؟'){
       if(!replyText.includes('مديرية حبيش')||!replyText.includes('22 عزلة')||await actionRow.locator('button').count()!==22)throw new Error('District count chip failed its 22-item answer and direct action coverage.');
       await actionRow.locator('button').filter({hasText:'شباع'}).click();
-      await page.locator('#detailModal.open').waitFor({state:'visible',timeout:5000});
-      if(!(await page.locator('#detailTitle').innerText()).includes('شباع'))throw new Error('District action did not open the selected district profile.');
-      await page.locator('#detailModal [data-close="detailModal"]').click();
-      await page.locator('#detailModal').waitFor({state:'hidden',timeout:5000});
+      await page.locator('#view-uzal.active').waitFor({state:'visible',timeout:5000});
+      const assistantDistrict=page.locator('#uzalList [data-explore-id="شباع"]');
+      await assistantDistrict.waitFor({state:'visible',timeout:5000});
+      if(!await assistantDistrict.evaluate(node=>node.classList.contains('navigation-highlight')))throw new Error('Assistant district action must highlight the exact selected district card.');
+      await page.locator('#navigationReturn').click();
+      await page.locator('#view-more.active').waitFor({state:'visible',timeout:5000});
+      await page.locator('#aiModal').waitFor({state:'hidden',timeout:5000});
     }else if(prompt==='اقترح جولة من المعالم المنشورة'){
       for(const name of ['مصنعة وحاظة','قلعة خدد','بين الدور','الزواحي'])if(!replyText.includes(name))throw new Error('Published heritage tour is missing '+name);
       if(await actionRow.locator('button').count()!==4)throw new Error('Published heritage tour must provide four direct record actions.');
       await actionRow.locator('button').first().click();
-      await page.locator('#detailModal.open').waitFor({state:'visible',timeout:5000});
-      await page.locator('#detailModal [data-close="detailModal"]').click();
-      await page.locator('#detailModal').waitFor({state:'hidden',timeout:5000});
+      await page.locator('#view-places.active').waitFor({state:'visible',timeout:5000});
+      await page.locator('#placesList .navigation-highlight, #knowledgePublicPlacesList .navigation-highlight').waitFor({state:'visible',timeout:5000});
+      await page.locator('#navigationReturn').click();
+      await page.locator('#view-more.active').waitFor({state:'visible',timeout:5000});
+      await page.locator('#aiModal').waitFor({state:'hidden',timeout:5000});
     }else if(prompt==='ما الحصون الموثقة؟'){
       if(!replyText.includes('مصنعة وحاظة')||!replyText.includes('شباع')||!replyText.includes('قلعة خدد'))throw new Error('Verified-fort answer is missing its mapped record or geographic caveat.');
     }else{
