@@ -279,17 +279,15 @@ public final class HubaishNotificationBridge {
 
     @JavascriptInterface
     public String permissionStatus() {
+        NotificationManager manager = activity.getSystemService(NotificationManager.class);
+        if (manager != null && !manager.areNotificationsEnabled()) return "blocked";
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && manager != null) {
+            NotificationChannel channel = manager.getNotificationChannel(CHANNEL_ID);
+            if (channel != null && channel.getImportance() == NotificationManager.IMPORTANCE_NONE) return "blocked";
+        }
         if (Build.VERSION.SDK_INT < 33) return "granted";
         if (ContextCompat.checkSelfPermission(activity, Manifest.permission.POST_NOTIFICATIONS)
-                == PackageManager.PERMISSION_GRANTED) {
-            NotificationManager manager = activity.getSystemService(NotificationManager.class);
-            if (manager != null && !manager.areNotificationsEnabled()) return "blocked";
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && manager != null) {
-                NotificationChannel channel = manager.getNotificationChannel(CHANNEL_ID);
-                if (channel != null && channel.getImportance() == NotificationManager.IMPORTANCE_NONE) return "blocked";
-            }
-            return "granted";
-        }
+                == PackageManager.PERMISSION_GRANTED) return "granted";
         if (!preferences().getBoolean(REQUESTED, false)) return "not-requested";
         return activity.shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS)
             ? "denied" : "blocked";
