@@ -44,6 +44,32 @@ jobs:
           node <<'NODE'
           const base = process.env.CLOUDFLARE_WORKER_URL;
           const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+          const safeIndexIssues = new Set([
+            'KV_LIST_FAILED',
+            'KV_LIST_RESPONSE_INVALID',
+            'ADMIN_KEY_INVALID',
+            'ADMIN_RECORD_READ_FAILED',
+            'ADMIN_RECORD_INVALID',
+            'ADMIN_INDEX_PAGE_LIMIT',
+            'ADMIN_INDEX_MISSING',
+            'ADMIN_INDEX_INVALID',
+            'ADMIN_INDEX_INCOMPLETE',
+            'ADMIN_INDEX_READ_FAILED',
+            'ADMIN_INDEX_STATE_READ_FAILED',
+            'ADMIN_INDEX_WRITE_FAILED',
+            'ADMIN_INDEX_MIGRATION_FAILED'
+          ]);
+
+          function validateAdminIndex(payload, endpoint) {
+            if (payload.adminIndexReady === true) {
+              if (payload.adminIndexIssue) throw new Error(endpoint + ' reports an issue despite a complete index.');
+              return 'ready';
+            }
+            if (!safeIndexIssues.has(payload.adminIndexIssue)) {
+              throw new Error(endpoint + ' reports an incomplete index without a recognized diagnostic.');
+            }
+            return payload.adminIndexIssue;
+          }
 
           async function getJson(path) {
             let lastError;
@@ -58,8 +84,7 @@ jobs:
                 let body;
                 try { body = raw ? JSON.parse(raw) : {}; }
                 catch { throw new Error(path + ' returned non-JSON HTTP ' + response.status + ': ' + raw.slice(0, 300)); }
-                console.log('\n' + path + ' — HTTP ' + response.status);
-                console.log(JSON.stringify(body, null, 2));
+                console.log(path + ' — HTTP ' + response.status);
                 return { status: response.status, ok: response.ok, body };
               } catch (error) {
                 lastError = error;
@@ -74,6 +99,21 @@ jobs:
             const healthResult = await getJson('/health');
             const setupResult = await getJson('/setup/status');
             const failures = [];
+            const healthIndexState = validateAdminIndex(healthResult.body, '/health');
+            const setupIndexState = validateAdminIndex(setupResult.body, '/setup/status');
+            console.log('/health administrator-index state: ' + healthIndexState);
+            console.log('/setup/status administrator-index state: ' + setupIndexState);
+
+            if (typeof healthResult.body.kvGetOk !== 'boolean' ||
+                (typeof healthResult.body.kvListOk !== 'boolean' && healthResult.body.kvListOk !== null) ||
+                typeof healthResult.body.kvIndexReadOk !== 'boolean') {
+              failures.push('/health administrator-index diagnostics are incomplete.');
+            }
+            if (healthResult.body.kvGetOk !== true) {
+              failures.push('Base Cloudflare KV connectivity check failed.');
+            }
+
+            if (!healthResult.ok || healthResult.body.ok !== true) {
 
             if (!healthResult.ok || healthResult.body.ok !== true) {
               for (const key of ['kv', 'githubContentsRead', 'sessionSecret']) {
