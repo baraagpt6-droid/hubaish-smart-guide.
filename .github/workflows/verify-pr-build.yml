@@ -80,11 +80,15 @@ jobs:
           python3 scripts/patch-android-config.py
           python3 scripts/apply-android-icons.py
 
+      - name: Validate Android emulator test script syntax
+        run: bash -n scripts/test-android-emulator.sh
+
       - name: Compile generated Android app and verify notification permission
         shell: bash
         run: |
           set -euo pipefail
           grep -Fq 'android.permission.POST_NOTIFICATIONS' android/app/src/main/AndroidManifest.xml
+          grep -Fq 'implementation "androidx.core:core:1.16.0"' android/app/build.gradle
           test -f "$(find android/app/src/main/java -name HubaishNotificationBridge.java -print -quit)"
           test -f "$(find android/app/src/main/java -name HubaishUpdatesJobService.java -print -quit)"
           grep -Fq 'تحديثات دليل حبيش' "$(find android/app/src/main/java -name HubaishNotificationBridge.java -print -quit)"
@@ -92,8 +96,90 @@ jobs:
           grep -Fq 'setPeriodic(15 * 60 * 1000L)' "$(find android/app/src/main/java -name HubaishUpdatesJobService.java -print -quit)"
           grep -Fq 'android.permission.RECEIVE_BOOT_COMPLETED' android/app/src/main/AndroidManifest.xml
           grep -Fq 'HubaishUpdatesJobService' android/app/src/main/AndroidManifest.xml
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          manifest = ET.parse("android/app/src/main/AndroidManifest.xml").getroot()
+          ns = "{http://schemas.android.com/apk/res/android}"
+          app = manifest.find("application")
+          assert app is not None
+          for tag in ("service", "receiver"):
+              for component in app.findall(tag):
+                  assert component.get(ns + "exported") == "false", f"{tag} must be explicitly non-exported"
+          job = next((item for item in app.findall("service")
+                      if item.get(ns + "name") == ".HubaishUpdatesJobService"), None)
+          assert job is not None
+          assert job.get(ns + "permission") == "android.permission.BIND_JOB_SERVICE"
+          assert job.get(ns + "exported") == "false"
+          java_files = list(Path("android/app/src/main/java").rglob("*.java"))
+          source = "\\n".join(path.read_text(encoding="utf-8") for path in java_files)
+          assert "PendingIntent.FLAG_IMMUTABLE" in source
+          assert "R.mipmap.ic_launcher" in source
+          print("PASS: manifest components are private, JobService is permission-protected, PendingIntents immutable and notification icon nonzero.")
+          PY
           cd android
           ./gradlew --no-daemon :app:assembleDebug
+
+      - name: Stage generated debug APK for emulator installation
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK_SOURCE="$(find "$GITHUB_WORKSPACE/android/app/build/outputs/apk" -type f -name '*.apk' ! -path '*/androidTest/*' -print -quit)"
+          if [[ -z "$APK_SOURCE" || ! -s "$APK_SOURCE" ]]; then
+            echo "::error::Gradle completed but no non-empty debug APK was found."
+            find "$GITHUB_WORKSPACE/android/app/build" -type f -name '*.apk' -print || true
+            exit 1
+          fi
+          APK_DEST="$RUNNER_TEMP/hubaish-guide-debug.apk"
+          cp "$APK_SOURCE" "$APK_DEST"
+          test -s "$APK_DEST"
+          echo "HUBAISH_DEBUG_APK=$APK_DEST" >> "$GITHUB_ENV"
+          echo "Staged APK: $APK_SOURCE -> $APK_DEST"
+          sha256sum "$APK_DEST"
+
+      - name: Enable KVM or allow Android Emulator TCG fallback
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -e /dev/kvm ]]; then
+            echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+            sudo udevadm control --reload-rules
+            sudo udevadm trigger --name-match=kvm || true
+            sudo chmod 0666 /dev/kvm || true
+          fi
+          if [[ -r /dev/kvm && -w /dev/kvm ]]; then
+            echo "KVM is available to the runner; Android Emulator will use hardware acceleration."
+          else
+            echo "ANDROID_I_WANT_MY_TCG=yes" >> "$GITHUB_ENV"
+            echo "::warning::/dev/kvm is unavailable. Enabling the Android Emulator TCG software CPU fallback."
+          fi
+
+      - name: Launch APK on Android 15 emulator and inspect logcat
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          emulator-boot-timeout: 1200
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            bash "$GITHUB_WORKSPACE/scripts/test-android-emulator.sh" "$HUBAISH_DEBUG_APK" "35" "$RUNNER_TEMP/hubaish-api35-logcat.txt"
+
+      - name: Launch APK on Android 14 emulator and inspect logcat
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          emulator-boot-timeout: 1200
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            bash "$GITHUB_WORKSPACE/scripts/test-android-emulator.sh" "$HUBAISH_DEBUG_APK" "34" "$RUNNER_TEMP/hubaish-api34-logcat.txt"
 
       - name: Install Playwright for runtime verification
         run: npm install --no-save --package-lock=false playwright@1.56.1
@@ -109,13 +195,14 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          [[ "$(tr -d '[:space:]' < release-version.txt)" == "1.0.410" ]]
-          grep -Fq '<meta name="application-release" content="1.0.410">' www/index.html
-          grep -Fq '<meta name="application-version-code" content="428">' www/index.html
-          grep -Fq 'v1.0.410 • Build 428' www/index.html
-          [[ "$(tr -d '[:space:]' < .publish-428)" == "428" ]]
+          [[ "$(tr -d '[:space:]' < release-version.txt)" == "1.0.411" ]]
+          grep -Fq '<meta name="application-release" content="1.0.411">' www/index.html
+          grep -Fq '<meta name="application-version-code" content="429">' www/index.html
+          grep -Fq 'v1.0.411 • Build 429' www/index.html
+          ! test -e .publish-429
+          ! test -e .publish-428
           ! test -e .publish-424
           ! test -e .publish-425
           ! test -e .publish-426
           ! test -e .publish-427
-          echo "PASS: release metadata is 1.0.410 / 428 and the one-shot marker contains exactly 428."
+          echo "PASS: release metadata is 1.0.411 / 429 and the one-shot marker contains exactly 429."

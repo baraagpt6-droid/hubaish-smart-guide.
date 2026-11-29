@@ -230,7 +230,7 @@ if(!css.includes('padding-top:max(9px,env(safe-area-inset-top')||
 }
 if(app.includes('innerHTML'))throw new Error('The app must build DOM nodes with textContent instead of innerHTML.');
 if(!prepareAndroid.includes('maven-central.storage-download.googleapis.com/maven2/')||!prepareAndroid.includes('mavenCentral()')||!prepareAndroid.includes('android_dir.rglob("*.gradle")')||!androidPatch.includes('"android:windowSplashScreenBackground": "#081C15"')||!androidPatch.includes('"android:windowBackground": "#081C15"'))throw new Error('Signed Android releases must place the GCS Maven Central mirror ahead of Maven Central in generated Gradle files and retain the fallback.');
-if(!sw.includes('hubaish-guide-v1.0.410-428')||!sw.includes('self.skipWaiting()')||!sw.includes('self.clients.claim()')||sw.includes("1183-wood-inscription.webp")||!sw.includes("'splash.js'")||
+if(!sw.includes('hubaish-guide-v1.0.411-429')||!sw.includes('self.skipWaiting()')||!sw.includes('self.clients.claim()')||sw.includes("1183-wood-inscription.webp")||!sw.includes("'splash.js'")||
    !sw.includes("'github-cms.js'")||!sw.includes("'gallery.js'")||!sw.includes("'notifications.js'")||!sw.includes("'data/live-content.json'")||!sw.includes("'data/geography-review.json'")) {
   throw new Error('The service-worker cache does not include the updated app shell.');
 }
@@ -240,10 +240,29 @@ if(!knowledgeJs.includes("setInterval(()=>{if(document.visibilityState==='visibl
 if(!html.includes('id="cloudQuickAddForm"')||!html.includes('id="cloudQuickImageFile"')||!html.includes('id="cloudQuickRights"')||!html.includes('id="cloudQuickPreviewBtn"'))throw new Error('Admin Quick Add Studio or rights confirmation is missing.');
 if(!html.includes('value="figure"')||!html.includes('value="work"')||!worker.includes('"figure","work"')||!knowledgeJs.includes("published.filter(x=>x.type==='figure')")||!knowledgeJs.includes("published.filter(x=>x.type==='work')"))throw new Error('Quick Add historical-figure or library records are not connected to the knowledge index.');
 if(!androidPatch.includes('android.permission.RECORD_AUDIO')||!androidPatch.includes('HubaishSpeechBridge.java')||!androidPatch.includes('SpeechRecognizer')||!androidPatch.includes('HubaishNativeSpeech'))throw new Error('Native Android microphone permission or SpeechRecognizer bridge is missing.');
+const androidNativeGuardChecks = {
+  onStart: androidPatch.includes('public void onStart()'),
+  startupHelper: androidPatch.includes('initializeHubaishNativeFeatures()'),
+  noEagerWebViewBridge: !androidPatch.includes('getBridge().getWebView().addJavascriptInterface'),
+  channelFailSafe: androidPatch.includes('Notification channel init error'),
+  permissionFailSafe: androidPatch.includes('Notification permission init error'),
+  schedulerFailSafe: androidPatch.includes('Background update job scheduling error'),
+  speechBridgeFailSafe: androidPatch.includes('Speech bridge registration error'),
+  immutablePendingIntent: androidPatch.includes('PendingIntent.FLAG_IMMUTABLE'),
+  launcherIconFallback: androidPatch.includes('R.mipmap.ic_launcher'),
+  privateComponents: androidPatch.includes('"{" + ANDROID_NS + "}exported": "false"'),
+  protectedJobService: androidPatch.includes('android.permission.BIND_JOB_SERVICE'),
+  explicitAndroidxCoreDependency: androidPatch.includes('androidx.core:core:1.16.0'),
+  noWorkManagerNeeded: androidPatch.includes('platform JobScheduler, so WorkManager is intentionally not required'),
+  asyncForegroundNotificationFailSafe: androidPatch.includes('Foreground notification delivery error')
+};
+if(Object.values(androidNativeGuardChecks).some(value=>!value)) {
+  throw new Error('Android native startup verification failed: '+JSON.stringify(androidNativeGuardChecks));
+}
 if(!app.includes('window.HubaishNativeSpeech')||!app.includes("hubaish:native-speech")||!app.includes('permission-denied'))throw new Error('Search/assistant controls are not wired to the native Android speech bridge.');
 if(!html.includes('data-query="حصن بريس"')||!html.includes('data-query="عزلة شباع"')||!html.includes('data-query="مسجد بين الدور"')||!html.includes('data-query="مصنعة وحاظة"')||
    html.includes('data-query="صهبان"')||html.includes('data-query="وادي بناء"'))throw new Error('Home quick-search chips must stay within documented Hubaish localities.');
-if(!html.includes('<meta name="application-release" content="1.0.410">')||!html.includes('<meta name="application-version-code" content="428">')||!html.includes('v1.0.410 • Build 428')||!html.includes('data-build="428"')||!html.includes('data-version-name="1.0.410"')||html.includes('data-build="427"')||!html.includes('id="appVersion" data-build="428" data-version-name="1.0.410"')||!html.includes('Tap to Skip')||!html.includes('id="hubaishGallery"')||!html.includes('id="galleryFromPlaces"')||
+if(!html.includes('<meta name="application-release" content="1.0.411">')||!html.includes('<meta name="application-version-code" content="429">')||!html.includes('v1.0.411 • Build 429')||!html.includes('data-build="429"')||!html.includes('data-version-name="1.0.411"')||html.includes('data-build="427"')||!html.includes('id="appVersion" data-build="429" data-version-name="1.0.411"')||!html.includes('Tap to Skip')||!html.includes('id="hubaishGallery"')||!html.includes('id="galleryFromPlaces"')||
    !html.includes('id="galleryHomeOpen"')||!html.includes('id="cloudImageFile"')||
    !html.includes('id="cloudImageVerified"')||!app.includes("window.HubaishGallery?.render?.()")||
    !app.includes("move('#hubaishGallery',pane('gallery'))")||
@@ -394,6 +413,25 @@ if(readme.includes('الدخول المباشر الاحتياطي باستخد�
 if(!html.includes('upgrade-400.js')||!css.includes('F7F5EE')||!css.includes('0D2B22')||!app.includes("['review','adminTabReview','◫',true]")||!app.includes("['users','adminTabUsers','♙',true]")||!app.includes('if (def[3]) paneNode.dataset.adminRoleRequired = \'true\'')||!worker.includes('/public/photo-submissions')||!worker.includes('/review/photo-submissions')||!html.includes('cloudPhotoReviewPanel')||!worker.includes('community-submit-rate:')||!worker.includes('visitor-media-rate:')||!html.includes('id="cloudQuickVideoWrap"')||!html.includes('communitySubmissionReview')||!sw.includes("'upgrade-400.js'"))throw new Error('v1.0.400 theme, six-tab admin role separation, offline app shell or visitor photo moderation queue is incomplete.');
 
 const playWorkflow = await read('.github/workflows/google-play-closed-testing.yml');
+const androidVerifyWorkflow = await read('.github/workflows/verify-pr-build.yml');
+const androidEmulatorTestScript = await read('scripts/test-android-emulator.sh');
+const emulatorWorkflowChecks = {
+  kvmFallbackStep: androidVerifyWorkflow.includes('Enable KVM or allow Android Emulator TCG fallback'),
+  tcgOptIn: androidVerifyWorkflow.includes('ANDROID_I_WANT_MY_TCG=yes'),
+  bothBootTimeouts: (androidVerifyWorkflow.match(/emulator-boot-timeout: 1200/g)||[]).length >= 2,
+  stagedDebugApk: androidVerifyWorkflow.includes('Stage generated debug APK for emulator installation'),
+  runnerTempApkCopy: androidVerifyWorkflow.includes('RUNNER_TEMP/hubaish-guide-debug.apk'),
+  bothEmulatorsUseStagedApk: (androidVerifyWorkflow.match(/HUBAISH_DEBUG_APK/g)||[]).length >= 2,
+  eachEmulatorUsesOneBashProcess: (androidVerifyWorkflow.split('bash "$GITHUB_WORKSPACE/scripts/test-android-emulator.sh"').length - 1) >= 2,
+  emulatorScriptInstallsApk: androidEmulatorTestScript.includes('adb install -r "$APK_PATH"'),
+  emulatorScriptLaunchesPackage: androidEmulatorTestScript.includes('adb shell monkey -p "$PACKAGE_NAME" 1'),
+  emulatorScriptWaitsTenSeconds: androidEmulatorTestScript.includes('sleep 10'),
+  emulatorScriptChecksPid: androidEmulatorTestScript.includes('pidof "$PACKAGE_NAME"'),
+  emulatorScriptChecksLogcatFatal: androidEmulatorTestScript.includes('FATAL EXCEPTION') && androidEmulatorTestScript.includes('adb logcat -d -v threadtime')
+};
+if(Object.values(emulatorWorkflowChecks).some(value=>!value)) {
+  throw new Error('Android emulator CI must enable KVM where available and opt into TCG with extended boot timeouts when KVM is unavailable: '+JSON.stringify(emulatorWorkflowChecks));
+}
 const playFastfile = await read('fastlane/Fastfile');
 const playResolver = await read('scripts/resolve-play-release.py');
 const playStoreVerifier = await read('scripts/verify-play-store.mjs');
@@ -414,6 +452,7 @@ if (!playWorkflow.includes('workflow_dispatch:') ||
      !playWorkflow.includes('if [[ "$mode" == "verify_only" && -f ".publish-426" ]]') ||
      !playWorkflow.includes('if [[ "$mode" == "verify_only" && -f ".publish-427" ]]') ||
      !playWorkflow.includes('if [[ "$mode" == "verify_only" && -f ".publish-428" ]]') ||
+     !playWorkflow.includes('if [[ "$mode" == "verify_only" && -f ".publish-429" ]]') ||
      playWorkflow.includes('if [[ "$mode" == "preview_draft" && -f ".retire-421" ]]') ||
      playWorkflow.includes('if [[ "$mode" == "preview_draft" && ( -f ".promote-416"') ||
     !playWorkflow.includes("inputs.mode || 'verify_only'") ||
@@ -638,6 +677,21 @@ if(!playWorkflow.includes('.publish-428')||!playWorkflow.includes('publish_428_r
    playWorkflow.indexOf('Authenticate to Google Cloud using GitHub OIDC and WIF')>playWorkflow.indexOf('Install icon rendering dependencies')) {
   throw new Error('VersionCode 428 must require completed 427, zero versioned drafts, bundle history ending at 427 and empty Production before any app build.');
 }
+if(!playWorkflow.includes('.publish-429')||!playWorkflow.includes('publish_429_release')||
+   !playWorkflow.includes('Validate guarded 429 release helpers')||
+   !playWorkflow.includes('steps.publish-429-release.outputs.release_status')||
+   !playWorkflow.includes('Verify completed 429, zero pending drafts and unchanged Production')||
+   !playResolver.includes('release_mode == "publish_429_release"')||
+   !playResolver.includes('version_code = 429')||!playResolver.includes('highest_code != 428')||
+   !playResolver.includes('versionName 1.0.411')||
+   !playPromoter.includes('expected == 429')||!playPromoter.includes('prior_completed_codes != [428]')||
+   !prepareAndroid.includes('version_code != "429"')||!prepareAndroid.includes('version_name != "1.0.411"')||
+   !playWorkflow.includes('PLAY_RELEASE_MODE: ${{ steps.release-mode.outputs.mode }}')||
+   !playWorkflow.includes('steps.publish-429-release.outputs.release_status')||
+   playWorkflow.indexOf('Discover actual Closed-testing track and next Play versionCode')>playWorkflow.indexOf('Run project build and verification')||
+   playWorkflow.indexOf('Authenticate to Google Cloud using GitHub OIDC and WIF')>playWorkflow.indexOf('Install icon rendering dependencies')) {
+  throw new Error('VersionCode 429 must require completed 428, zero versioned drafts, bundle history ending at 428 and empty Production before any app build.');
+}
 if(!app.includes("'مدرسه'")||!app.includes("'قريه'")||!app.includes("'حصن'")||!app.includes("'مسجد'")||!app.includes("'عزله'")||!knowledgeJs.includes("kind==='school'"))throw new Error('Generic Arabic search must restore complete district, landmark, school, mosque and fort catalogues.');
 if(!html.includes('id="globalSearchResults"')||!html.includes('aria-live="polite"'))throw new Error('Live search result region is missing.');
 if(!html.includes('id="workerHealthStatus"')||!html.includes('id="workerHealthRefresh"')||!html.includes('data-contribution-open="landmark"')||!html.includes('data-contribution-open="figure"')||!html.includes('data-contribution-open="photo"')||!html.includes('data-contribution-open="initiative"'))throw new Error('Live Worker status controls or one of the four quick contribution entry points is missing.');
@@ -671,4 +725,4 @@ if(!html.includes('aria-label="إحصاءات دليل حبيش"')||
 }
 const prVerificationWorkflow = await read('.github/workflows/verify-pr.yml');
 if(!prVerificationWorkflow.includes('name: Verify Build')||!prVerificationWorkflow.includes('name: Playwright 360px–1024px')||!prVerificationWorkflow.includes('node scripts/audit-runtime.mjs'))throw new Error('Pull requests must run credential-free Verify Build and Playwright 360px–1024px checks.');
-console.log('Build check passed: Hubaish 1.0.410/428 metadata, 22/54/17/105,998 home stats, four gateways, accordion details, instant tabs, direct highlighted card navigation with return, school-first filter results, eight-item compass and 96px FAB safe area.');
+console.log('Build check passed: Hubaish 1.0.411/429 metadata, 22/54/17/105,998 home stats, four gateways, accordion details, instant tabs, direct highlighted card navigation with return, school-first filter results, eight-item compass and 96px FAB safe area.');

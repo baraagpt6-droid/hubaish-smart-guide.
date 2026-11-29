@@ -54,6 +54,8 @@ if main_activity is None:
 source = main_activity.read_text(encoding="utf-8")
 for import_line in (
     "import android.graphics.Color;\n",
+    "import android.util.Log;\n",
+    "import android.webkit.WebView;\n",
     "import android.os.Bundle;\n",
     "import android.content.Intent;\n",
     "import androidx.core.view.WindowCompat;\n",
@@ -295,14 +297,23 @@ public final class HubaishNotificationBridge {
     }
 
     @JavascriptInterface
-    public void requestPermission() { activity.runOnUiThread(this::requestPermissionOnUiThread); }
+    public void requestPermission() {
+        activity.runOnUiThread(() -> {
+            try { requestPermissionOnUiThread(); }
+            catch (Throwable t) { android.util.Log.e("HubaishNotify", "Notification permission request failed", t); }
+        });
+    }
 
     public void requestPermissionIfNeeded() {
         activity.runOnUiThread(() -> {
-            if (Build.VERSION.SDK_INT >= 33
-                    && !preferences().getBoolean(REQUESTED, false)
-                    && ContextCompat.checkSelfPermission(activity, Manifest.permission.POST_NOTIFICATIONS)
-                        != PackageManager.PERMISSION_GRANTED) requestPermissionOnUiThread();
+            try {
+                if (Build.VERSION.SDK_INT >= 33
+                        && !preferences().getBoolean(REQUESTED, false)
+                        && ContextCompat.checkSelfPermission(activity, Manifest.permission.POST_NOTIFICATIONS)
+                            != PackageManager.PERMISSION_GRANTED) requestPermissionOnUiThread();
+            } catch (Throwable t) {
+                android.util.Log.e("HubaishNotify", "Initial notification permission request failed", t);
+            }
         });
     }
 
@@ -322,13 +333,17 @@ public final class HubaishNotificationBridge {
     @JavascriptInterface
     public void openSettings() {
         activity.runOnUiThread(() -> {
-            Intent intent = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                .putExtra(Settings.EXTRA_APP_PACKAGE, activity.getPackageName());
-            if (intent.resolveActivity(activity.getPackageManager()) == null) {
-                intent = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                    Uri.parse("package:" + activity.getPackageName()));
+            try {
+                Intent intent = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                    .putExtra(Settings.EXTRA_APP_PACKAGE, activity.getPackageName());
+                if (intent.resolveActivity(activity.getPackageManager()) == null) {
+                    intent = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                        Uri.parse("package:" + activity.getPackageName()));
+                }
+                activity.startActivity(intent);
+            } catch (Throwable t) {
+                android.util.Log.e("HubaishNotify", "Could not open notification settings", t);
             }
-            activity.startActivity(intent);
         });
     }
 
@@ -340,7 +355,10 @@ public final class HubaishNotificationBridge {
 
     @JavascriptInterface
     public void show(String title, String body, String targetId) {
-        activity.runOnUiThread(() -> showOnUiThread(title, body, targetId));
+        activity.runOnUiThread(() -> {
+            try { showOnUiThread(title, body, targetId); }
+            catch (Throwable t) { android.util.Log.e("HubaishNotify", "Foreground notification delivery error", t); }
+        });
     }
 
     private void showOnUiThread(String title, String body, String targetId) {
@@ -359,7 +377,7 @@ public final class HubaishNotificationBridge {
         Notification.Builder builder = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
             ? new Notification.Builder(activity, CHANNEL_ID) : new Notification.Builder(activity);
         int icon = activity.getApplicationInfo().icon;
-        builder.setSmallIcon(icon != 0 ? icon : android.R.drawable.ic_dialog_info)
+        builder.setSmallIcon(icon != 0 ? icon : R.mipmap.ic_launcher)
             .setContentTitle(title == null ? "إضافة جديدة في دليل حبيش" : title)
             .setContentText(body == null ? "" : body)
             .setStyle(new Notification.BigTextStyle().bigText(body == null ? "" : body))
@@ -396,6 +414,26 @@ public final class HubaishNotificationBridge {
 notification_bridge_source = notification_bridge_source.replace("__PACKAGE__", "package " + package_name + ";")
 notification_bridge_path.write_text(notification_bridge_source, encoding="utf-8")
 
+# Declare AndroidX Core explicitly; the native notification bridge uses
+# ContextCompat and ActivityCompat APIs. Background scheduling uses the
+# platform JobScheduler, so WorkManager is intentionally not required.
+app_gradle = Path("android/app/build.gradle")
+if not app_gradle.is_file():
+    raise SystemExit("Generated android/app/build.gradle was not found.")
+gradle_source = app_gradle.read_text(encoding="utf-8")
+core_dependency = 'implementation "androidx.core:core:1.16.0"'
+if "androidx.core:core:" not in gradle_source:
+    gradle_source, dependency_count = re.subn(
+        r"(?m)^(\s*dependencies\s*\{)",
+        lambda match: match.group(1) + "\n    " + core_dependency,
+        gradle_source,
+        count=1,
+    )
+    if dependency_count != 1:
+        raise SystemExit("Could not locate generated Gradle dependencies block for AndroidX Core.")
+    app_gradle.write_text(gradle_source, encoding="utf-8")
+elif core_dependency not in gradle_source:
+    raise SystemExit("Unexpected AndroidX Core dependency version already exists in generated Gradle file.")
 updates_job_path = main_activity.parent / "HubaishUpdatesJobService.java"
 updates_job_source = r"""__PACKAGE__
 
@@ -454,8 +492,11 @@ public final class HubaishUpdatesJobService extends JobService {
     public boolean onStartJob(JobParameters params) {
         Thread worker = new Thread(() -> {
             try { fetchAndNotify(); }
-            catch (Exception ignored) { }
-            jobFinished(params, false);
+            catch (Throwable error) { android.util.Log.e("HubaishNotify", "Background update poll failed", error); }
+            finally {
+                try { jobFinished(params, false); }
+                catch (Throwable error) { android.util.Log.e("HubaishNotify", "Could not finish background update job", error); }
+            }
         }, "HubaishUpdatesBackgroundPoll");
         worker.start();
         return true;
@@ -556,7 +597,7 @@ public final class HubaishUpdatesJobService extends JobService {
         Notification.Builder builder = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
             ? new Notification.Builder(this, CHANNEL_ID) : new Notification.Builder(this);
         int icon = getApplicationInfo().icon;
-        builder.setSmallIcon(icon != 0 ? icon : android.R.drawable.ic_dialog_info)
+        builder.setSmallIcon(icon != 0 ? icon : R.mipmap.ic_launcher)
             .setContentTitle("إضافة جديدة في دليل حبيش")
             .setContentText(message)
             .setStyle(new Notification.BigTextStyle().bigText(message))
@@ -569,23 +610,7 @@ public final class HubaishUpdatesJobService extends JobService {
 updates_job_source = updates_job_source.replace("__PACKAGE__", "package " + package_name + ";")
 updates_job_path.write_text(updates_job_source, encoding="utf-8")
 
-# Register the native bridge in the generated Capacitor MainActivity.
-if "HubaishNativeSpeech" not in source:
-    anchor = "WindowCompat.setDecorFitsSystemWindows(getWindow(), false);"
-    if anchor not in source:
-        raise SystemExit("Unable to locate MainActivity onCreate insertion point.")
-    source = source.replace(
-        anchor,
-        'hubaishSpeechBridge = new HubaishSpeechBridge(this, getBridge().getWebView());\n'
-        '        getBridge().getWebView().addJavascriptInterface(hubaishSpeechBridge, "HubaishNativeSpeech");\n'
-        '        hubaishNotificationBridge = new HubaishNotificationBridge(this);\n'
-        '        getBridge().getWebView().addJavascriptInterface(hubaishNotificationBridge, "HubaishNativeNotify");\n'
-        '        hubaishNotificationBridge.createNotificationChannel();\n'
-        '        hubaishNotificationBridge.requestPermissionIfNeeded();\n'
-        '        HubaishUpdatesJobService.schedule(this);\n'
-        + anchor,
-        1,
-    )
+# Native bridges are registered after Capacitor creates its WebView.
 if "private HubaishSpeechBridge hubaishSpeechBridge;" not in source:
     class_match = re.search(r"(public\s+class\s+MainActivity\s+extends\s+BridgeActivity\s*\{)", source)
     if not class_match:
@@ -596,44 +621,81 @@ if "private HubaishNotificationBridge hubaishNotificationBridge;" not in source:
     if not class_match:
         raise SystemExit("Unable to locate MainActivity for notification bridge field.")
     source = source[:class_match.end()] + "\n    private HubaishNotificationBridge hubaishNotificationBridge;\n" + source[class_match.end():]
+if "private WebView hubaishSpeechRegisteredWebView;" not in source:
+    class_match = re.search(r"(public\s+class\s+MainActivity\s+extends\s+BridgeActivity\s*\{)", source)
+    if not class_match:
+        raise SystemExit("Unable to locate MainActivity for registered WebView fields.")
+    fields = """
+    private WebView hubaishSpeechRegisteredWebView;
+    private WebView hubaishNotificationRegisteredWebView;
+"""
+    source = source[:class_match.end()] + fields + source[class_match.end():]
 if "hubaishSpeechBridge.onRequestPermissionsResult" not in source:
     close_index = source.rfind("}")
     if close_index < 0:
         raise SystemExit("Unable to locate MainActivity class closing brace.")
     callback = """
+    @Override public void onStart() { super.onStart(); initializeHubaishNativeFeatures(); }
+
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        if (hubaishSpeechBridge != null) {
-            hubaishSpeechBridge.onRequestPermissionsResult(requestCode, grantResults);
-        }
-        if (hubaishNotificationBridge != null) {
-            hubaishNotificationBridge.onRequestPermissionsResult(requestCode, grantResults);
-        }
-        if (getBridge() != null && getBridge().getWebView() != null) {
-            getBridge().getWebView().evaluateJavascript(
-                "window.HubaishNotifications?.refreshPermissionStatus?.()", null);
-        }
+        try { if (hubaishSpeechBridge != null) hubaishSpeechBridge.onRequestPermissionsResult(requestCode, grantResults); }
+        catch (Throwable t) { Log.e("HubaishNative", "Speech permission callback error", t); }
+        try { if (hubaishNotificationBridge != null) hubaishNotificationBridge.onRequestPermissionsResult(requestCode, grantResults); }
+        catch (Throwable t) { Log.e("HubaishNative", "Notification permission callback error", t); }
+        try { if (getBridge() != null && getBridge().getWebView() != null) getBridge().getWebView().evaluateJavascript("window.HubaishNotifications?.refreshPermissionStatus?.()", null); }
+        catch (Throwable t) { Log.e("HubaishNative", "Permission UI refresh error", t); }
     }
 
     @Override
     public void onResume() {
         super.onResume();
-        if (getBridge() != null && getBridge().getWebView() != null) {
-            getBridge().getWebView().evaluateJavascript(
-                "window.HubaishNotifications?.refreshPermissionStatus?.()", null);
-        }
+        initializeHubaishNativeFeatures();
+        try { if (getBridge() != null && getBridge().getWebView() != null) getBridge().getWebView().evaluateJavascript("window.HubaishNotifications?.refreshPermissionStatus?.()", null); }
+        catch (Throwable t) { Log.e("HubaishNative", "Resume UI refresh error", t); }
     }
 
     @Override
     public void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
-        String target = intent == null ? "" : intent.getStringExtra("HUBAISH_NOTIFICATION_TARGET");
-        if (target != null && !target.isEmpty() && getBridge() != null && getBridge().getWebView() != null) {
-            getBridge().getWebView().evaluateJavascript(
-                "window.HubaishNotifications?.openTargetFromNative(" + org.json.JSONObject.quote(target) + ")", null);
-        }
+        try {
+            String target = intent == null ? "" : intent.getStringExtra("HUBAISH_NOTIFICATION_TARGET");
+            if (target != null && !target.isEmpty() && getBridge() != null && getBridge().getWebView() != null)
+                getBridge().getWebView().evaluateJavascript("window.HubaishNotifications?.openTargetFromNative(" + org.json.JSONObject.quote(target) + ")", null);
+        } catch (Throwable t) { Log.e("HubaishNative", "Notification deep-link error", t); }
+    }
+
+    private void initializeHubaishNativeFeatures() {
+        try { if (hubaishNotificationBridge == null) hubaishNotificationBridge = new HubaishNotificationBridge(this); }
+        catch (Throwable t) { Log.e("HubaishNative", "Notification bridge creation error", t); }
+        try { if (hubaishNotificationBridge != null) hubaishNotificationBridge.createNotificationChannel(); }
+        catch (Throwable t) { Log.e("HubaishNative", "Notification channel init error", t); }
+        try { if (hubaishNotificationBridge != null) hubaishNotificationBridge.requestPermissionIfNeeded(); }
+        catch (Throwable t) { Log.e("HubaishNative", "Notification permission init error", t); }
+        try { HubaishUpdatesJobService.schedule(this); }
+        catch (Throwable t) { Log.e("HubaishNative", "Background update job scheduling error", t); }
+        try {
+            if (getBridge() != null) {
+                WebView webView = getBridge().getWebView();
+                if (webView != null && webView != hubaishSpeechRegisteredWebView) {
+                    if (hubaishSpeechBridge == null) hubaishSpeechBridge = new HubaishSpeechBridge(this, webView);
+                    webView.addJavascriptInterface(hubaishSpeechBridge, "HubaishNativeSpeech");
+                    hubaishSpeechRegisteredWebView = webView;
+                }
+            }
+        } catch (Throwable t) { Log.e("HubaishNative", "Speech bridge registration error", t); }
+        try {
+            if (getBridge() != null) {
+                WebView webView = getBridge().getWebView();
+                if (webView != null && webView != hubaishNotificationRegisteredWebView) {
+                    if (hubaishNotificationBridge == null) hubaishNotificationBridge = new HubaishNotificationBridge(this);
+                    webView.addJavascriptInterface(hubaishNotificationBridge, "HubaishNativeNotify");
+                    hubaishNotificationRegisteredWebView = webView;
+                }
+            }
+        } catch (Throwable t) { Log.e("HubaishNative", "Notification bridge registration error", t); }
     }
 """
     source = source[:close_index] + callback + source[close_index:]
@@ -678,8 +740,13 @@ if not any(item.get(android_name) == ".HubaishUpdatesJobService" for item in app
     ET.SubElement(application_node, "service", {
         android_name: ".HubaishUpdatesJobService",
         "{" + ANDROID_NS + "}permission": "android.permission.BIND_JOB_SERVICE",
-        "{" + ANDROID_NS + "}exported": "true"
+        "{" + ANDROID_NS + "}exported": "false"
     })
+tree.write(manifest, encoding="utf-8", xml_declaration=True)
+exported_attr = "{" + ANDROID_NS + "}exported"
+for component_tag in ("service", "receiver"):
+    for component in application_node.findall(component_tag):
+        component.set(exported_attr, "false")
 tree.write(manifest, encoding="utf-8", xml_declaration=True)
 print("Android app label, system bars, RECORD_AUDIO, POST_NOTIFICATIONS and RECEIVE_BOOT_COMPLETED permissions, native notification bridge, channel and persistent 15-minute update job configured.")
 
