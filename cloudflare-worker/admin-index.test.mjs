@@ -158,6 +158,7 @@ test("failed KV list falls back safely and never reopens first-admin setup", asy
   assert.equal(status.status, 200);
   assert.equal(statusBody.setupRequired, false);
   assert.equal(statusBody.adminIndexReady, false);
+  assert.equal(statusBody.kvListOk, false);
   assert.equal(statusBody.adminIndexIssue, "KV_LIST_FAILED");
   assert.deepEqual((await kv.get("admins:index", "json")).usernames, ["owner"]);
   assert.equal((await kv.get("admins:index:state", "json")).kvListOk, false);
@@ -300,6 +301,7 @@ test("health exposes safe index and list diagnostics without performing a KV lis
     assert.equal(body.kvListOk, false);
     assert.equal(body.adminIndexReady, false);
     assert.equal(body.adminIndexIssue, "KV_LIST_FAILED");
+    assert.equal(JSON.stringify(body).includes("root"), false);
     assert.equal(kv.listCalls, 0);
   } finally {
     globalThis.fetch = originalFetch;
