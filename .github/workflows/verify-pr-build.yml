@@ -65,12 +65,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          [[ "$(tr -d '[:space:]' < release-version.txt)" == "1.0.407" ]]
-          grep -Fq '<meta name="application-release" content="1.0.407">' www/index.html
-          grep -Fq '<meta name="application-version-code" content="425">' www/index.html
-          ! grep -Fq '1.0.406 • Build 424' www/index.html
+          [[ "$(tr -d '[:space:]' < release-version.txt)" == "1.0.408" ]]
+          grep -Fq '<meta name="application-release" content="1.0.408">' www/index.html
+          grep -Fq '<meta name="application-version-code" content="426">' www/index.html
+          ! grep -Fq '1.0.407 • Build 425' www/index.html
           ! test -e .publish-424
-          if [[ -f .publish-425 ]]; then
-            [[ "$(tr -d '[:space:]' < .publish-425)" == "425" ]]
-          fi
-          echo "PASS: candidate metadata is 1.0.407 / 425; any one-shot 425 marker has the exact authorized code."
+          ! test -e .publish-425
+          [[ -f .publish-426 ]]
+          [[ "$(tr -d '[:space:]' < .publish-426)" == "426" ]]
+          echo "PASS: candidate metadata is 1.0.408 / 426 and the one-shot 426 marker is exact."
