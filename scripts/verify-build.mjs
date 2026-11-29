@@ -187,7 +187,7 @@ if(setupStatusRouteIndex<0||workerSecretsGuardIndex<setupStatusRouteIndex||
    !worker.includes('const ADMIN_INDEX_KEY="admins:index"')||!worker.includes('async function loadAdminIndex')||
    !setupStatusRoute.includes('loadAdminIndex(env,req)')||!setupPostRoute.includes('loadAdminIndex(env,req)')||
    !adminUsersRoutes.includes('loadAdminIndex(env,req,[actor.username])')||
-   /env\\.ADMINS\\.list\\(/.test(setupStatusRoute+setupPostRoute+adminUsersRoutes)) {
+   (setupStatusRoute+setupPostRoute+adminUsersRoutes).includes('env.ADMINS.list(')) {
   throw new Error('Setup status, first-admin setup and administrator account-management routes must use admins:index and must not call KV list directly.');
 }
 if(!runtimeAudit.includes("page.route(workerUrl + '/setup/status'")||
