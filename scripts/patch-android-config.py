@@ -421,7 +421,7 @@ app_gradle = Path("android/app/build.gradle")
 if not app_gradle.is_file():
     raise SystemExit("Generated android/app/build.gradle was not found.")
 gradle_source = app_gradle.read_text(encoding="utf-8")
-core_dependency = 'implementation "androidx.core:core:1.19.1"'
+core_dependency = 'implementation "androidx.core:core:1.16.0"'
 if "androidx.core:core:" not in gradle_source:
     gradle_source, dependency_count = re.subn(
         r"(?m)^(\s*dependencies\s*\{)",
