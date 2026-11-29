@@ -56,6 +56,9 @@ if os.environ.get("PLAY_RELEASE_MODE", "").strip() == "publish_427_release":
 if os.environ.get("PLAY_RELEASE_MODE", "").strip() == "publish_428_release":
     if version_code != "428" or version_name != "1.0.410":
         raise SystemExit("The authorized 428 build is locked to versionCode 428 and versionName 1.0.410.")
+if os.environ.get("PLAY_RELEASE_MODE", "").strip() == "publish_429_release":
+    if version_code != "429" or version_name != "1.0.411":
+        raise SystemExit("The authorized 429 build is locked to versionCode 429 and versionName 1.0.411.")
 
 source, code_count = re.subn(
     r"(?m)^(\s*versionCode\s*(?:=\s*)?).+$",
