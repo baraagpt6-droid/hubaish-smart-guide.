@@ -161,7 +161,16 @@ if(/http:\/\/localhost|https:\/\/localhost|127\.0\.0\.1/i.test(stripAndroidWebVi
 if(!worker.includes('"https://localhost"')||!wrangler.includes('https://localhost')) {
   throw new Error('Production Worker CORS must explicitly allow the exact Android Capacitor WebView origin.');
 }
-if(!runtimeAudit.includes("page.route(workerUrl + '/setup/status'")||!runtimeAudit.includes("await fetch(workerUrl + '/setup/status'")||!runtimeAudit.includes("page.route(workerUrl + '/api/status'")||!runtimeAudit.includes("status: 'connected'"))throw new Error('The runtime audit must proxy the real read-only setup-status response through Node instead of widening production CORS.');
+const setupStatusRouteIndex=worker.indexOf('if(req.method==="GET"&&path==="/setup/status")');
+const workerSecretsGuardIndex=worker.indexOf('if(!env.ADMINS||!env.GITHUB_TOKEN||!env.SESSION_SECRET)');
+if(setupStatusRouteIndex<0||workerSecretsGuardIndex<setupStatusRouteIndex||!worker.includes('env.ADMINS.list({prefix:UP,limit:1})'))throw new Error('Read-only /setup/status must use only the ADMINS KV binding before the GitHub/session-secret guard.');
+if(!runtimeAudit.includes("page.route(workerUrl + '/setup/status'")||
+   !runtimeAudit.includes('const setupStatusFixture = {')||
+   !runtimeAudit.includes('setupRequired: false')||
+   !runtimeAudit.includes("page.route(workerUrl + '/api/status'")||
+   !runtimeAudit.includes("checkWorker('/health')")||
+   !runtimeAudit.includes("checkWorker('/api/status')")||
+   runtimeAudit.includes("checkWorker('/setup/status')"))throw new Error('Runtime UI audit must use deterministic setup state, retain live Worker health/connectivity tests, and leave real setup-status validation to the production Worker workflow.');
 if(!worker.includes('path.startsWith("/review/")&&actor.role!=="super_admin"')||worker.includes('path.startsWith("/review/community-submissions")&&actor.role!=="super_admin"'))throw new Error('Every review endpoint must require super_admin; editor roles must never change moderation state.');
 if(!worker.includes('community-submit-rate:')||!worker.includes('Number(rate.count||0)>=6')||!worker.includes('expirationTtl:86400'))throw new Error('Public community intake must have the hashed-IP daily rate limit.');
 if(!runtimeAudit.includes("const assistantReplyText = await assistantReply.innerText();")||!runtimeAudit.includes("assistantReply: assistantReplyText,"))throw new Error('The runtime audit must snapshot the assistant reply before offline reload.');
