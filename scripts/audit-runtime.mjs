@@ -94,6 +94,9 @@ try {
     reducedMotion: 'reduce'
   });
   const page = await context.newPage();
+  await page.addInitScript(() => {
+    localStorage.setItem('hubaish_notifications_known_v1', JSON.stringify(['runtime-prior-update']));
+  });
   // The local UI test uses a deterministic first-admin state. Live Worker
   // readiness and the real /setup/status endpoint are checked by the dedicated
   // production Worker workflow after this PR deploys cloudflare-worker/worker.js.
@@ -126,6 +129,30 @@ try {
     body: JSON.stringify({
       ok: true, status: 'connected', service: 'hubaish-cms',
       checkedAt: new Date().toISOString()
+    })
+  }));
+  await page.route(workerUrl + '/api/updates', async route => route.fulfill({
+    status: 200,
+    headers: {
+      'access-control-allow-origin': baseUrl,
+      'access-control-allow-methods': 'GET,OPTIONS',
+      'access-control-allow-headers': 'accept',
+      'content-type': 'application/json',
+      'cache-control': 'no-store'
+    },
+    body: JSON.stringify({
+      latestUpdateId: 'runtime-update-video',
+      updatedAt: new Date().toISOString(),
+      items: [{
+        id: 'runtime-update-video',
+        updateKey: 'video:runtime-gallery-video-test',
+        title: 'فيديو اختبار المعرض',
+        kind: 'video',
+        label: 'فيديو جديد',
+        targetId: 'runtime-gallery-video-test',
+        targetKind: 'gallery',
+        publishedAt: new Date().toISOString()
+      }]
     })
   }));
   await page.route(workerUrl + '/api/live-content', async route => {
@@ -264,6 +291,20 @@ try {
     throw new Error('The Facebook group must have one join button and one share button in the same row. '+diagnostic);
   }
   if(await communityActionRow.locator(':scope > *').count()!==2)throw new Error('The Facebook group action row must contain exactly two controls.');
+  if(await page.locator('.hub-community .card-actions #copyCommunityBtn').count()!==1)throw new Error('The Facebook group card must show the share-link action exactly once beside the join action.');
+  await page.waitForFunction(()=>document.querySelector('#updatesUnreadCount')?.textContent==='1'&&!document.querySelector('#updatesUnreadCount')?.hidden,{timeout:10000});
+  if(await page.locator('#notificationsPermissionBtn').count()!==1)throw new Error('The notification permission control is missing.');
+  await page.locator('#updatesBell').click();
+  await page.locator('#updatesPanel').waitFor({state:'visible',timeout:5000});
+  const notificationItem=page.locator('[data-update-id="runtime-update-video"]');
+  await notificationItem.waitFor({state:'visible',timeout:5000});
+  await notificationItem.click();
+  await page.locator('.heritage-lightbox:not([hidden])').waitFor({state:'visible',timeout:10000});
+  if(!(await page.locator('.heritage-lightbox').innerText()).includes('فيديو اختبار المعرض'))throw new Error('A notification tap must open its published gallery item.');
+  await page.locator('.heritage-lightbox-close').click();
+  await page.locator('.heritage-lightbox').waitFor({state:'hidden',timeout:5000});
+  await page.locator('.nav-btn[data-tab="home"]').click();
+  await page.locator('#view-home.active').waitFor({state:'visible',timeout:5000});
   const quickSearchLabels=(await page.locator('#view-home .quick-searches [data-query]').allTextContents()).map(x=>x.trim());
   if(JSON.stringify(quickSearchLabels)!==JSON.stringify(['حصن بريس','عزلة شباع','مسجد بين الدور','مصنعة وحاظة']))throw new Error('Home quick-search suggestions do not match the approved four local destinations.');
   const geoSummary=await page.locator('#geoProfileIntro').evaluate(node=>({clamp:getComputedStyle(node).webkitLineClamp,lines:node.getBoundingClientRect().height/parseFloat(getComputedStyle(node).lineHeight)}));
@@ -453,6 +494,14 @@ try {
   await page.waitForFunction(() => Number(document.querySelector('#heritageGalleryCount')?.textContent) === 5, { timeout: 10000 });
   if (await galleryCards.count() !== 5) throw new Error('The gallery must show four verified photos and one test video.');
   if (await galleryCards.filter({ hasText: 'نقش مسجد مروحة الأثري' }).count()) throw new Error('The withdrawn Marwaha inscription image card is still visible.');
+  const galleryImages=page.locator('#heritageGalleryGrid .heritage-gallery-card img');
+  for(let imageIndex=0;imageIndex<await galleryImages.count();imageIndex++){
+    const image=galleryImages.nth(imageIndex);
+    await image.scrollIntoViewIfNeeded();
+    await image.evaluate(node=>node.decode().catch(()=>{}));
+  }
+  const imageWidths=await galleryImages.evaluateAll(nodes=>nodes.map(node=>({src:node.currentSrc||node.src,naturalWidth:node.naturalWidth,complete:node.complete})));
+  if(imageWidths.some(image=>!image.complete||image.naturalWidth===0))throw new Error('A visible gallery image is broken (naturalWidth === 0): '+JSON.stringify(imageWidths));
   if (!(await page.locator('#knowledgeLandmarksList').innerText()).includes('مسجد مروحة')) throw new Error('The Marwaha Mosque landmark record must remain available.');
   await page.locator('#hubaishGallery [data-gallery-filter="photos"]').click();
   if (await galleryCards.count() !== 4) throw new Error('The Photos filter must show four remaining verified images.');
@@ -655,7 +704,12 @@ try {
   await visitorVideoForm.locator('[name="landmarkName"]').fill('مسجد الاختبار');
   await visitorVideoForm.locator('[name="location"]').fill('ربع ظلمة');
   await visitorVideoForm.locator('[name="body"]').fill('فيديو اصطناعي لا يمثل حقيقة منشورة.');
-  await visitorVideoForm.locator('[name="videoUrl"]').fill('https://example.com/qa-video.mp4');
+  await visitorVideoForm.locator('input[name="attachment"]').setInputFiles({
+    name: 'hubaish-runtime-video.mp4',
+    mimeType: 'video/mp4',
+    buffer: Buffer.from('synthetic-video-upload-for-runtime-test')
+  });
+  await visitorVideoForm.locator('[name="videoUrl"]').fill('');
   await visitorVideoForm.locator('[aria-live="polite"]').evaluate(node => { node.textContent = ''; });
   await visitorVideoForm.locator('[name="publishConsent"]').check();
   await visitorVideoForm.locator('button[type="submit"]').click();
@@ -699,8 +753,8 @@ try {
     throw new Error('Visitor photo intake must send a watermarked WebP, source, location and explicit rights consent.');
   }
   const videoPayload=mockedVisitorMedia.find(item=>item.mediaType==='video');
-  if(!videoPayload||videoPayload.videoUrl!=='https://example.com/qa-video.mp4'||videoPayload.publishConsent!==true) {
-    throw new Error('Visitor video intake must send a direct MP4/WebM URL and explicit rights consent.');
+  if(!videoPayload||videoPayload.videoUrl!==''||!videoPayload.attachment?.dataUrl?.startsWith('data:video/mp4;base64,')||videoPayload.publishConsent!==true) {
+    throw new Error('Visitor video file intake must send the original MP4 bytes without image canvas compression and include rights consent.');
   }
 
   // Check zero horizontal overflow across all major views and target widths.

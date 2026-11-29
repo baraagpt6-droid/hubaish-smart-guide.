@@ -16,6 +16,10 @@
   const safeImage=value=>http(value)||/^\.\/assets\/heritage\/[A-Za-z0-9._-]+\.(?:jpg|jpeg|png|webp)$/i.test(String(value||''))||/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(String(value||''));
   const safeVideo=value=>{try{const u=new URL(String(value||''),location.href);return ['https:','http:'].includes(u.protocol)&&(/\.(?:mp4|webm)$/i.test(u.pathname)||/\/public\/(?:photo-submissions|quick-add)-video(?:\/|$)/.test(u.pathname)||/\/public\/photo-submissions\/media$/.test(u.pathname))}catch{return false}};
   const isVideo=row=>row?.media_type==='video'||!!row?.video_url;
+  const isWithdrawnMarwahaInscription=row=>{
+    const fields=[row?.id,row?.title_ar,row?.title_en,row?.image_title_ar,row?.image_alt_ar,row?.image_caption_ar,row?.description_ar,row?.image_url,row?.source_url,row?.image_source_url].filter(Boolean).join(' ');
+    return /marwaha-wood-inscription-1183|1183-wood-inscription\.webp|نقش\s*مسجد\s*مروحة\s*الأثري|لوح\s*خشبي\s*يحمل\s*نقشاً?\s*عربياً?\s*في\s*مسجد\s*مروحة/i.test(fields);
+  };
   const localized=(row,key)=>String(row?.[key+'_'+lang().toLowerCase()]||row?.[key+'_ar']||row?.[key+'_en']||'');
   const galleryTitle=row=>String(row?.['image_title_'+lang().toLowerCase()]||row?.image_title_ar||localized(row,'title'));
   const district=row=>String(row['image_district_'+lang().toLowerCase()]||row.image_district_ar||localized(row,'location')||'');
@@ -24,7 +28,7 @@
   function galleryRows(){
     const rows=window.HubaishCloud?.exportData?.()?.landmarks;
     if(!Array.isArray(rows))return [];
-    return rows.filter(r=>r&&source(r)&&String(r.title_ar||'').trim()&&(isVideo(r)?safeVideo(r.video_url):r.image_verified===true&&safeImage(r.image_url)))
+    return rows.filter(r=>r&&!isWithdrawnMarwahaInscription(r)&&source(r)&&String(r.title_ar||'').trim()&&(isVideo(r)?safeVideo(r.video_url):r.image_verified===true&&safeImage(r.image_url)))
       .map(r=>({...r,_source:source(r)}))
       .sort((a,b)=>galleryTitle(a).localeCompare(galleryTitle(b),'ar'));
   }
@@ -73,7 +77,14 @@
         button.append(el('span','heritage-gallery-video-badge','فيديو'),el('span','heritage-gallery-play','▶'));
       }else{
         const img=el('img','heritage-gallery-card-image');img.src=row.image_url;img.alt=String(row['image_alt_'+lang().toLowerCase()]||row.image_alt_ar||galleryTitle(row));img.loading='lazy';img.decoding='async';img.draggable=false;
-        img.addEventListener('error',()=>{button.classList.add('image-missing');img.removeAttribute('src')},{once:true});button.append(img);
+        img.addEventListener('error',()=>{
+          button.classList.add('image-missing');
+          img.removeAttribute('src');
+          button.remove();
+          items=items.filter(item=>String(item.id)!==String(row.id));
+          const counter=root.querySelector('#heritageGalleryCount');if(counter)counter.textContent=String(items.length);
+          if(!grid.querySelector('.heritage-gallery-card'))grid.append(el('p','empty-state heritage-gallery-filter-empty',t().emptyFilter));
+        },{once:true});button.append(img);
       }
       const caption=el('span','heritage-gallery-card-copy');caption.append(el('strong','',galleryTitle(row)),el('small','',district(row)||t().unknown));
       button.append(caption);button.addEventListener('click',()=>openAt(i));grid.append(button);
@@ -130,6 +141,12 @@
     document.body.append(overlay);
   }
   function openAt(i){if(!items.length)return;buildOverlay();if(overlayCloseTimer){window.clearTimeout(overlayCloseTimer);overlayCloseTimer=null}index=(i+items.length)%items.length;overlay.classList.remove('is-closing');overlay.hidden=false;document.body.classList.add('gallery-lightbox-open');renderCurrent();overlay.querySelector('.heritage-lightbox-close')?.focus({preventScroll:true})}
+  function openItem(id){
+    active='all';render();
+    const target=items.findIndex(row=>String(row.id)===String(id));
+    if(target>=0){openAt(target);return true}
+    open();return false;
+  }
   function closeOverlay(){if(!overlay||overlay.hidden||overlay.classList.contains('is-closing'))return;overlay.classList.add('is-closing');overlay.querySelector('.heritage-lightbox-video')?.pause();document.body.classList.remove('gallery-lightbox-open');resetZoom();overlayCloseTimer=window.setTimeout(()=>{if(overlay){overlay.hidden=true;overlay.classList.remove('is-closing')}overlayCloseTimer=null},220)}
   function move(delta){if(!items.length)return;index=(index+delta+items.length)%items.length;renderCurrent()}
   function renderCurrent(){
@@ -176,5 +193,5 @@
   function open(){active='all';if(typeof window.switchTab==='function')window.switchTab('more');if(typeof window.switchMoreTab==='function')window.switchMoreTab('explore');render();document.getElementById('hubaishGallery')?.scrollIntoView({behavior:'smooth',block:'start'})}
   document.addEventListener('keydown',event=>{if(!overlay||overlay.hidden)return;if(event.key==='Escape')closeOverlay();else if(event.key==='ArrowLeft')move(lang()==='AR'?1:-1);else if(event.key==='ArrowRight')move(lang()==='AR'?-1:1)});
   window.addEventListener('hubaish:languagechange',()=>{if(document.getElementById('hubaishGallery'))render();if(overlay&&!overlay.hidden)renderCurrent()});
-  window.HubaishGallery={render,open,close:closeOverlay};
+  window.HubaishGallery={render,open,openItem,close:closeOverlay};
 })();

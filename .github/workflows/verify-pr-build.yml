@@ -24,7 +24,7 @@ jobs:
   verify:
     name: Static build and release-guard verification
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 45
     steps:
       - name: Checkout pull request
         uses: actions/checkout@v7
@@ -60,6 +60,41 @@ jobs:
       - name: Verify source, mirrored Android assets, scripts and guarded Play release paths
         run: npm run build
 
+      - name: Set up Java 21 for generated Android project
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools'
+
+      - name: Generate Capacitor Android project and native notification bridge
+        run: |
+          set -euo pipefail
+          npx cap add android
+          npx capacitor-assets generate --android
+          npx cap sync android
+          python3 scripts/patch-android-config.py
+          python3 scripts/apply-android-icons.py
+
+      - name: Compile generated Android app and verify notification permission
+        shell: bash
+        run: |
+          set -euo pipefail
+          grep -Fq 'android.permission.POST_NOTIFICATIONS' android/app/src/main/AndroidManifest.xml
+          test -f "$(find android/app/src/main/java -name HubaishNotificationBridge.java -print -quit)"
+          test -f "$(find android/app/src/main/java -name HubaishUpdatesJobService.java -print -quit)"
+          grep -Fq 'تحديثات دليل حبيش' "$(find android/app/src/main/java -name HubaishNotificationBridge.java -print -quit)"
+          grep -Fq 'HubaishNativeNotify' "$(find android/app/src/main/java -name MainActivity.java -print -quit)"
+          grep -Fq 'setPeriodic(15 * 60 * 1000L)' "$(find android/app/src/main/java -name HubaishUpdatesJobService.java -print -quit)"
+          grep -Fq 'android.permission.RECEIVE_BOOT_COMPLETED' android/app/src/main/AndroidManifest.xml
+          grep -Fq 'HubaishUpdatesJobService' android/app/src/main/AndroidManifest.xml
+          cd android
+          ./gradlew --no-daemon :app:assembleDebug
+
       - name: Install Playwright for runtime verification
         run: npm install --no-save --package-lock=false playwright@1.56.1
 
@@ -74,12 +109,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          [[ "$(tr -d '[:space:]' < release-version.txt)" == "1.0.409" ]]
-          grep -Fq '<meta name="application-release" content="1.0.409">' www/index.html
-          grep -Fq '<meta name="application-version-code" content="427">' www/index.html
-          grep -Fq 'v1.0.409 • Build 427' www/index.html
-          [[ "$(tr -d '[:space:]' < .publish-427)" == "427" ]]
+          [[ "$(tr -d '[:space:]' < release-version.txt)" == "1.0.410" ]]
+          grep -Fq '<meta name="application-release" content="1.0.410">' www/index.html
+          grep -Fq '<meta name="application-version-code" content="428">' www/index.html
+          grep -Fq 'v1.0.410 • Build 428' www/index.html
+          [[ "$(tr -d '[:space:]' < .publish-428)" == "428" ]]
           ! test -e .publish-424
           ! test -e .publish-425
           ! test -e .publish-426
-          echo "PASS: release metadata is 1.0.409 / 427 and the one-shot marker contains exactly 427."
+          ! test -e .publish-427
+          echo "PASS: release metadata is 1.0.410 / 428 and the one-shot marker contains exactly 428."

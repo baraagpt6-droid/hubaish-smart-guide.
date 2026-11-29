@@ -607,6 +607,8 @@ test("visitor image and video submissions are indexed, approved, streamed and re
     }), { status: 200, headers: { "Content-Type": "application/json" } });
   };
   try {
+    const pendingFeed = await worker.fetch(makeRequest("/api/updates"), env);
+    assert.deepEqual((await pendingFeed.json()).items, [], "pending visitor media must not generate public notifications");
     for (const item of [photo, video]) {
       const response = await worker.fetch(makeRequest("/review/photo-submissions", "PATCH", {
         id: item.id,
@@ -627,6 +629,12 @@ test("visitor image and video submissions are indexed, approved, streamed and re
   assert.equal(videoRow?.gallery_only, true);
   assert.equal(videoRow?.category, "gallery_media");
   assert.ok(videoRow?.video_url?.startsWith("https://worker.test/"));
+  const approvedFeedResponse = await worker.fetch(makeRequest("/api/updates"), env);
+  const approvedFeed = await approvedFeedResponse.json();
+  assert.equal(approvedFeedResponse.status, 200);
+  assert.equal(approvedFeed.items.length, 2);
+  assert.deepEqual(approvedFeed.items.map(item => item.kind).sort(), ["photo", "video"]);
+  assert.ok(approvedFeed.items.every(item => item.targetKind === "gallery" && item.targetId.startsWith("visitor-")));
 
   const mediaResponse = await worker.fetch(new Request(
     "https://worker.test/public/photo-submissions/media?id=" + encodeURIComponent(video.id),
@@ -665,6 +673,10 @@ test("moderator Quick Add publishes uploaded and direct MP4/WebM video media", a
     historicalFigures: [],
     communityLinks: []
   };
+  await kv.put("live-content:published", JSON.stringify(liveContent));
+  const initialUpdates = await worker.fetch(makeRequest("/api/updates"), env);
+  assert.equal(initialUpdates.status, 200);
+  assert.deepEqual((await initialUpdates.json()).items, []);
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async (url, options = {}) => {
     if (options.method === "PUT") {
@@ -703,6 +715,16 @@ test("moderator Quick Add publishes uploaded and direct MP4/WebM video media", a
     assert.equal(uploadedRow.video_mime_type, "video/mp4");
     assert.ok(uploadedRow.video_url.includes("/public/quick-add-video?id="));
     assert.ok(await kv.get("quick-video:" + uploaded.id, "json"));
+    const updateResponse = await worker.fetch(makeRequest("/api/updates"), env);
+    const updateFeed = await updateResponse.json();
+    assert.equal(updateResponse.status, 200);
+    assert.equal(updateFeed.items.length, 1);
+    assert.equal(updateFeed.items[0].kind, "video");
+    assert.equal(updateFeed.items[0].label, "فيديو جديد");
+    assert.equal(updateFeed.items[0].title, "Synthetic moderator video upload");
+    assert.equal(updateFeed.items[0].targetId, uploaded.id);
+    assert.equal(updateFeed.items[0].targetKind, "gallery");
+    assert.equal(updateFeed.latestUpdateId, updateFeed.items[0].id);
 
     const uploadMedia = await worker.fetch(new Request(
       "https://worker.test/public/quick-add-video?id=" + encodeURIComponent(uploaded.id),

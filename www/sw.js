@@ -1,12 +1,12 @@
 'use strict';
 
-const CACHE_NAME = 'hubaish-guide-v1.0.409-427';
+const CACHE_NAME = 'hubaish-guide-v1.0.410-428';
 const BASE_URL = new URL('./', self.registration.scope);
 const INDEX_URL = new URL('index.html', BASE_URL).href;
 const REMOTE_IMAGE_HOSTS = new Set(['upload.wikimedia.org', 'al-jandprovince.com', 'hekmahyemanya.com', 'hubaish-cms.baraagpt6.workers.dev']);
 const APP_SHELL = [
   '', 'index.html', 'styles.css', 'splash.js', 'app.js', 'catalog.js', 'features.js', 'gallery.js', 'upgrade-400.js', 'manifest.json',
-  'manifest.webmanifest', 'github-cms.js', 'knowledge.js', 'data/live-content.json', 'data/heritage-knowledge.json', 'data/geography-review.json', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-32.png', 'icons/photo-fallback.svg'
+  'manifest.webmanifest', 'github-cms.js', 'knowledge.js', 'notifications.js', 'data/live-content.json', 'data/heritage-knowledge.json', 'data/geography-review.json', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-32.png', 'icons/photo-fallback.svg'
 ].map(path => new URL(path, BASE_URL).href);
 
 self.addEventListener('install', event => {
@@ -87,4 +87,22 @@ self.addEventListener('fetch', event => {
       }
     })
   );
+});
+
+self.addEventListener('notificationclick', event => {
+  const data = event.notification?.data || {};
+  const targetId = String(data.targetId || '');
+  event.notification?.close();
+  if (!targetId) return;
+  event.waitUntil((async () => {
+    const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const client of windows) {
+      if ('focus' in client) {
+        await client.focus();
+        client.postMessage({ type: 'HUBAISH_NOTIFICATION_OPEN', targetId });
+        return;
+      }
+    }
+    await self.clients.openWindow('./#update=' + encodeURIComponent(targetId));
+  })());
 });

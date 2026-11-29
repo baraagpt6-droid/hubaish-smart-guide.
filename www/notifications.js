@@ -1,0 +1,209 @@
+'use strict';
+(() => {
+  const API='https://hubaish-cms.baraagpt6.workers.dev/api/updates';
+  const SEEN_KEY='hubaish_notifications_seen_v1';
+  const KNOWN_KEY='hubaish_notifications_known_v1';
+  const NOTIFIED_KEY='hubaish_notifications_notified_v1';
+  const $=id=>document.getElementById(id);
+  let items=[],seen=new Set(readList(SEEN_KEY)),known=new Set(readList(KNOWN_KEY)),notified=new Set(readList(NOTIFIED_KEY));
+  let initialized=false,refreshing=null,permissionBusy=false;
+  function readList(key){try{const value=JSON.parse(localStorage.getItem(key)||'[]');return Array.isArray(value)?value.map(String).slice(0,300):[]}catch{return[]}}
+  function storeList(key,set){try{localStorage.setItem(key,JSON.stringify([...set].slice(-300)))}catch{}}
+  function native(){return window.HubaishNativeNotify&&typeof window.HubaishNativeNotify==='object'?window.HubaishNativeNotify:null}
+  function nativePermission(){
+    try{return native()?.permissionStatus?.()||'unavailable'}catch{return'unavailable'}
+  }
+  function webPermission(){return 'Notification' in window?Notification.permission:'unavailable'}
+  function permissionLabel(value){
+    if(value==='granted')return'إشعارات الجهاز مفعّلة';
+    if(value==='blocked')return'الإشعارات محظورة. افتح إعدادات التطبيق.';
+    if(value==='denied')return'لم يُسمح بإرسال الإشعارات.';
+    if(value==='not-requested'||value==='default')return'لم يُطلب إذن الإشعارات بعد.';
+    return'إشعارات النظام غير متاحة في هذا المتصفح.';
+  }
+  function permissionValue(){return native()?nativePermission():webPermission()}
+  function renderPermission(){
+    const state=permissionValue(),label=$('updatesPermissionStatus'),button=$('notificationsPermissionBtn');
+    if(label)label.textContent=permissionLabel(state);
+    if(button){
+      button.hidden=state==='granted';
+      button.disabled=permissionBusy;
+      button.textContent=state==='blocked'?'فتح إعدادات الإشعارات':state==='denied'?'إعدادات الإشعارات':'تفعيل الإشعارات';
+    }
+  }
+  function render(){
+    const root=$('updatesList'),badge=$('updatesUnreadCount');
+    const count=items.filter(item=>!seen.has(String(item.id))).length;
+    if(badge){badge.textContent=count>99?'99+':String(count);badge.hidden=count===0}
+    if(!root)return;
+    root.replaceChildren();
+    if(!items.length){const empty=document.createElement('p');empty.className='empty-state';empty.textContent='لا توجد إضافات منشورة حديثاً.';root.append(empty);return}
+    for(const item of items){
+      const button=document.createElement('button');button.type='button';button.className='updates-item'+(seen.has(String(item.id))?'':' is-unread');button.dataset.updateId=String(item.id);
+      const heading=document.createElement('strong');heading.textContent=String(item.title||'إضافة جديدة في دليل حبيش');
+      const meta=document.createElement('span');meta.className='updates-item-meta';meta.textContent=String(item.label||'إضافة جديدة')+' · '+formatDate(item.publishedAt);
+      const dot=document.createElement('span');dot.className='updates-item-dot';dot.setAttribute('aria-hidden','true');
+      const copy=document.createElement('span');copy.className='updates-item-copy';copy.append(heading,meta);button.append(copy,dot);
+      button.addEventListener('click',()=>{markSeen(item.id);closePanel();openTarget(item.targetKind,item.targetId)});
+      root.append(button);
+    }
+  }
+  function formatDate(value){
+    const date=new Date(value||'');if(!Number.isFinite(date.getTime()))return'';
+    try{return new Intl.DateTimeFormat(document.documentElement.lang||'ar',{dateStyle:'medium',timeStyle:'short'}).format(date)}catch{return date.toLocaleString()}
+  }
+  function markSeen(id){seen.add(String(id));storeList(SEEN_KEY,seen);render()}
+  function markVisibleAsSeen(){for(const item of items)seen.add(String(item.id));storeList(SEEN_KEY,seen);render()}
+  function openPanel(){
+    const panel=$('updatesPanel'),bell=$('updatesBell');if(!panel||!bell)return;
+    panel.hidden=false;bell.setAttribute('aria-expanded','true');
+    markVisibleAsSeen();renderPermission();
+  }
+  function closePanel(){
+    const panel=$('updatesPanel'),bell=$('updatesBell');if(!panel||!bell)return;
+    panel.hidden=true;bell.setAttribute('aria-expanded','false');
+  }
+  function navigateTab(tab){
+    document.querySelector('.nav-btn[data-tab="'+tab+'"]')?.click();
+  }
+  function navigateMorePanel(panel){
+    navigateTab('more');
+    document.querySelector('.more-tab-button[data-more-tab="'+panel+'"]')?.click();
+  }
+  function openTarget(targetKind,targetId){
+    const id=String(targetId||'');if(!id)return;
+    if(targetKind==='gallery'){
+      navigateMorePanel('gallery');
+      requestAnimationFrame(()=>window.HubaishGallery?.openItem?.(id));
+      return;
+    }
+    if(targetKind==='landmark'){
+      const result=window.HubaishNavigateToRecord?.(id);
+      if(result!==false)return;
+      navigateTab('places');
+      return;
+    }
+    if(targetKind==='history'){navigateTab('history');return}
+    if(targetKind==='district'){navigateTab('uzal');return}
+    if(targetKind==='knowledge'){
+      navigateMorePanel('gallery');
+      requestAnimationFrame(()=>$('knowledgePeopleList')?.scrollIntoView({behavior:'smooth',block:'start'}));
+      return;
+    }
+    navigateMorePanel('contribute');
+  }
+  async function deliver(item){
+    if(!item||!item.id||notified.has(String(item.id)))return;
+    const permission=permissionValue();
+    if(permission!=='granted')return;
+    const title='إضافة جديدة في دليل حبيش';
+    const body=String(item.label||'إضافة جديدة')+' · '+String(item.title||'');
+    try{
+      if(native()&&nativePermission()==='granted'){
+        if(native().isNotified?.(String(item.id))){
+          notified.add(String(item.id));storeList(NOTIFIED_KEY,notified);return;
+        }
+        native().show(title,body,String(item.id));
+      }else if('Notification' in window&&Notification.permission==='granted'){
+        const registration=await navigator.serviceWorker?.ready;
+        if(registration?.showNotification){
+          await registration.showNotification(title,{body,tag:'hubaish-'+item.id,data:{targetId:String(item.id),targetKind:String(item.targetKind||'community')},icon:'./icons/icon-192.png',badge:'./icons/icon-192.png'});
+        }else{
+          const notification=new Notification(title,{body,tag:'hubaish-'+item.id});
+          notification.onclick=()=>{window.focus();openTarget(item.targetKind,item.targetId);notification.close()};
+        }
+      }else return;
+      notified.add(String(item.id));storeList(NOTIFIED_KEY,notified);
+    }catch(error){console.warn('Hubaish local notification failed:',error?.message||error)}
+  }
+  async function requestPermission(){
+    if(permissionBusy)return;
+    permissionBusy=true;renderPermission();
+    try{
+      if(native()){
+        const current=nativePermission();
+        if(current==='blocked'||current==='denied'){
+          native().openSettings?.();
+          return;
+        }
+        const value=native().requestPermission?.();
+        if(value&&typeof value.then==='function')await value;
+        await new Promise(resolve=>setTimeout(resolve,350));
+      }else if('Notification' in window){
+        await Notification.requestPermission();
+      }
+      renderPermission();
+      if(permissionValue()==='granted'){
+        const unread=items.filter(item=>!seen.has(String(item.id)));
+        for(const item of unread.slice(0,3))await deliver(item);
+      }else if(permissionValue()==='blocked'){
+        native()?.openSettings?.();
+      }
+    }catch(error){console.warn('Notification permission request failed:',error?.message||error)}
+    finally{permissionBusy=false;renderPermission()}
+  }
+  function openNativeTarget(){
+    try{
+      const target=native()?.takeLaunchTarget?.();
+      if(target)openFromNotificationTarget(String(target));
+    }catch{}
+  }
+  function openFromNotificationTarget(target){
+    let id=target;
+    try{if(target.startsWith('http')){const url=new URL(target);const hash=url.hash.replace(/^#/,'');const hashParams=new URLSearchParams(hash);id=url.searchParams.get('update')||hashParams.get('update')||decodeURIComponent(hash)||target}}catch{}
+    const item=items.find(row=>String(row.id)===String(id));
+    if(item){markSeen(item.id);openTarget(item.targetKind,item.targetId)}
+  }
+  async function refresh(){
+    if(refreshing)return refreshing;
+    if(!navigator.onLine)return false;
+    refreshing=(async()=>{
+      try{
+        const response=await fetch(API,{headers:{Accept:'application/json'},cache:'no-store',signal:AbortSignal.timeout(10000)});
+        if(!response.ok)throw new Error('Updates feed HTTP '+response.status);
+        const data=await response.json();
+        const incoming=Array.isArray(data.items)?data.items.filter(x=>x&&typeof x.id==='string'):[];
+        const fresh=incoming.filter(item=>!known.has(String(item.id)));
+        items=incoming.slice(0,30);
+        const firstRun=!initialized;
+        initialized=true;
+        const newItems=firstRun&&known.size===0?[]:fresh;
+        if(firstRun&&known.size===0){
+          for(const item of items){known.add(String(item.id));seen.add(String(item.id))}
+          storeList(KNOWN_KEY,known);storeList(SEEN_KEY,seen);
+        }else if(newItems.length){
+          for(const item of newItems)known.add(String(item.id));
+          storeList(KNOWN_KEY,known);
+          const status=$('updatesPanelStatus');if(status)status.textContent='وصلت '+newItems.length+' إضافة جديدة';
+          for(const item of newItems.slice(0,3))await deliver(item);
+        }else{
+          const status=$('updatesPanelStatus');if(status)status.textContent=items.length+' من أحدث الإضافات المنشورة';
+        }
+        render();renderPermission();openNativeTarget();
+        return true;
+      }catch(error){
+        const status=$('updatesPanelStatus');if(status)status.textContent='تعذر تحديث سجل الإشعارات. تحقق من الاتصال.';
+        return false;
+      }finally{refreshing=null}
+    })();
+    return refreshing;
+  }
+  function refreshPermission(){renderPermission()}
+  function bind(){
+    $('updatesBell')?.addEventListener('click',()=>{if($('updatesPanel')?.hidden)openPanel();else closePanel()});
+    $('updatesPanelClose')?.addEventListener('click',closePanel);
+    $('notificationsPermissionBtn')?.addEventListener('click',requestPermission);
+    document.addEventListener('click',event=>{if(!event.target.closest('#updatesCenter'))closePanel()});
+    document.addEventListener('keydown',event=>{if(event.key==='Escape')closePanel()});
+    document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){refreshPermission();refresh()}});
+    navigator.serviceWorker?.addEventListener('message',event=>{
+      const data=event.data||{};
+      if(data.type==='HUBAISH_NOTIFICATION_OPEN')openFromNotificationTarget(String(data.targetId||''));
+    });
+    window.addEventListener('online',refresh);
+    renderPermission();refresh();
+    window.setInterval(()=>{if(document.visibilityState==='visible')refresh()},60000);
+  }
+  window.HubaishNotifications={refresh,openPanel,closePanel,openTarget,openTargetFromNative:openFromNotificationTarget,requestPermission,refreshPermissionStatus:renderPermission,getUnreadCount:()=>items.filter(item=>!seen.has(String(item.id))).length};
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bind,{once:true});else bind();
+})();

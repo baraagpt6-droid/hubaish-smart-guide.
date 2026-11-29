@@ -173,7 +173,17 @@ jobs:
               throw new Error('/api/live-content returned an invalid or incomplete live-content KV snapshot');
             }
             console.log('PASS: /api/live-content is public and returns the six Hubaish CMS collections from KV.');
-            console.log('PASS: production /health, /setup/status and /api/live-content checks passed.');
+
+            const updates = await check('/api/updates');
+            if (!Array.isArray(updates.body.items) ||
+                !('latestUpdateId' in updates.body) ||
+                updates.body.items.length > 30 ||
+                updates.body.items.some(item => !item.id || !item.title || !item.kind || !item.publishedAt)) {
+              throw new Error('/api/updates returned an invalid public notification feed.');
+            }
+            console.log('PASS: /api/updates returns the public moderator-approved update feed.');
+
+            console.log('PASS: production /health, /setup/status, /api/live-content and /api/updates checks passed.');
             console.log('PASS: health, ADMINS KV, GitHub CMS read, and SESSION_SECRET checks passed.');
             const photoUpload = await fetch(base + '/public/photo-submissions', {
               method: 'POST',
@@ -200,6 +210,7 @@ jobs:
               { path: '/api/status', method: 'GET', expectedStatus: 200 },
               { path: '/auth/login', method: 'POST', body: 'not-json', contentType: 'application/json', expectedStatus: 400 },
               { path: '/api/live-content', method: 'GET', expectedStatus: 200 },
+              { path: '/api/updates', method: 'GET', expectedStatus: 200 },
               { path: '/admin/quick-add', method: 'POST', body: '{}', contentType: 'application/json', expectedStatus: 401 }
             ];
             for (const origin of corsOrigins) {
