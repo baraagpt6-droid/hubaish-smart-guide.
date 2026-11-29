@@ -254,9 +254,16 @@ try {
   }
   const homeStats=await page.locator('#view-home .bento-stats [data-count]').evaluateAll(nodes=>nodes.map(node=>Number(node.dataset.count)));
   if(JSON.stringify(homeStats)!==JSON.stringify([22,54,17,105998]))throw new Error('Home statistics must show 22 sub-districts, 54 landmarks, 17 history entries and the 2004 population.');
-  const communityActions=page.locator('.hub-community .card-actions > *');
-  if(await communityActions.count()!==2||await page.locator('#copyCommunityBtn').count()!==1||await page.locator('#communityJoinLink').count()!==1)throw new Error('The Facebook group card must display exactly one join action and one share action.');
-  const communityActionLabels=(await communityActions.allTextContents()).map(value=>value.trim());
+  const communityJoin=page.locator('#communityJoinLink');
+  const communityShare=page.locator('#copyCommunityBtn');
+  const communityActionRow=communityJoin.locator('xpath=..');
+  if(await communityJoin.count()!==1||await communityShare.count()!==1||
+     await communityActionRow.locator(':scope > #communityJoinLink').count()!==1||
+     await communityActionRow.locator(':scope > #copyCommunityBtn').count()!==1){
+    const diagnostic=await page.locator('.hub-community').evaluate(node=>node.querySelector('.card-actions')?.outerHTML||node.outerHTML);
+    throw new Error('The Facebook group must have one join button and one share button in the same row. '+diagnostic);
+  }
+  const communityActionLabels=(await communityActionRow.locator(':scope > *').allTextContents()).map(value=>value.trim());
   if(!communityActionLabels.some(value=>value.includes('انضم إلى المجموعة'))||!communityActionLabels.some(value=>value.includes('مشاركة الرابط')))throw new Error('The Facebook group actions must be labelled as join and share.');
   const quickSearchLabels=(await page.locator('#view-home .quick-searches [data-query]').allTextContents()).map(x=>x.trim());
   if(JSON.stringify(quickSearchLabels)!==JSON.stringify(['حصن بريس','عزلة شباع','مسجد بين الدور','مصنعة وحاظة']))throw new Error('Home quick-search suggestions do not match the approved four local destinations.');
