@@ -325,16 +325,25 @@ try {
   await page.locator('.heritage-lightbox').waitFor({state:'hidden',timeout:5000});
   await page.evaluate(() => {
     window.__notificationSettingsCalls = 0;
-    window.HubaishNativeNotify = {
-      permissionStatus: () => 'blocked',
-      openNotificationSettings: () => { window.__notificationSettingsCalls += 1; }
-    };
+    window.__previousNativeNotifyDescriptor = Object.getOwnPropertyDescriptor(window, 'HubaishNativeNotify');
+    Object.defineProperty(window, 'HubaishNativeNotify', {
+      configurable: true,
+      writable: true,
+      value: {
+        permissionStatus: () => 'blocked',
+        openNotificationSettings: () => { window.__notificationSettingsCalls += 1; }
+      }
+    });
     window.HubaishNotifications.refreshPermissionStatus();
+    window.__notificationSettingsState = {
+      permission: window.HubaishNativeNotify.permissionStatus(),
+      hidden: document.getElementById('notificationSettingsBtn')?.hidden
+    };
   });
   await expect(page.locator('#notificationSettingsBtn')).toBeVisible();
   await page.locator('#notificationSettingsBtn').click();
   await expect.poll(() => page.evaluate(() => window.__notificationSettingsCalls)).toBe(1);
-  await page.evaluate(() => { delete window.HubaishNativeNotify; window.HubaishNotifications.refreshPermissionStatus(); });
+  await page.evaluate(() => { const previous = window.__previousNativeNotifyDescriptor; if (previous) Object.defineProperty(window, 'HubaishNativeNotify', previous); else delete window.HubaishNativeNotify; delete window.__previousNativeNotifyDescriptor; window.HubaishNotifications.refreshPermissionStatus(); });
   await page.locator('.nav-btn[data-tab="home"]').click();
   await page.locator('#view-home.active').waitFor({state:'visible',timeout:5000});
   const quickSearchLabels=(await page.locator('#view-home .quick-searches [data-query]').allTextContents()).map(x=>x.trim());
