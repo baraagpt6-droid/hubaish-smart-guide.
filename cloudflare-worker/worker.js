@@ -267,7 +267,7 @@ async function recordPublishedUpdate(env,details){
  const item={
   id:crypto.randomUUID(),
   updateKey,
-  title:String(details?.title||"إضافة جديدة في دليل حبيش").replace(/[\\u0000-\\u001F\\u007F]/g," ").trim().slice(0,180),
+  title:String(details?.title||"إضافة جديدة في دليل حبيش").replace(/[\u0000-\u001F\u007F]/g," ").trim().slice(0,180),
   kind,
   label:String(details?.label||"إضافة جديدة").slice(0,80),
   targetId,
@@ -655,6 +655,7 @@ async function route(req,env){
    if(videoAttachment)await env.ADMINS.put("quick-video:"+id,JSON.stringify(videoAttachment),{expirationTtl:60*60*24*365});
    let result;try{result=await ghWrite(env,live,actor)}catch(error){if(videoAttachment)await env.ADMINS.delete("quick-video:"+id);throw error}
    const liveFeedUpdated=await publishLiveContent(env,live).catch(()=>false);
+   await recordPublishedUpdate(env,{kind:"video",label:"فيديو جديد",title,targetId:id,targetKind:"gallery",updateKey:"video:"+id});
    await log(env,{actor:actor.username,action:"quick_add_video",target:id,location,commit:result.commit?.sha||null,liveFeedUpdated});
    return json({ok:true,id,type,updatedAt:live.updatedAt,liveFeedUpdated},201);
   }
@@ -682,6 +683,7 @@ async function route(req,env){
    let result;
    try{result=await ghWrite(env,live,actor)}catch(error){await env.ADMINS.delete("quick-image:"+id);throw error}
    const liveFeedUpdated=await publishLiveContent(env,live).catch(()=>false);
+   await recordPublishedUpdate(env,{kind:"photo",label:"صورة جديدة",title,targetId:id,targetKind:"gallery",updateKey:"photo:"+id});
    await log(env,{actor:actor.username,action:"quick_add_photo",target:id,location,commit:result.commit?.sha||null,liveFeedUpdated});
    return json({ok:true,id,type,updatedAt:live.updatedAt,liveFeedUpdated},201);
   }
@@ -746,6 +748,8 @@ async function route(req,env){
   await env.ADMINS.put("photo-published:"+id,JSON.stringify(published),{expirationTtl:60*60*24*365});
   try{
    const result=await ghWrite(env,doc,actor),liveFeedUpdated=await publishLiveContent(env,doc).catch(()=>false);
+   const mediaKind=submission.mediaType==="video"?"video":"photo";
+   await recordPublishedUpdate(env,{kind:mediaKind,label:mediaKind==="video"?"فيديو جديد":"صورة جديدة",title:submission.title,targetId:rowId,targetKind:"gallery",updateKey:mediaKind+":"+rowId});
    await env.ADMINS.delete(key);await mutateRecordIndex(env,VISITOR_PHOTOS_INDEX_KEY,visitorPhotoPrefixes,id,"remove");
    await log(env,{actor:actor.username,action:"approve_visitor_media",target:id,mediaType:submission.mediaType,commit:result.commit?.sha||null,liveFeedUpdated});
    return json({ok:true,commit:result.commit?.sha||null,liveFeedUpdated,mediaType:submission.mediaType});
