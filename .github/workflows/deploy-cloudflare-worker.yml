@@ -104,20 +104,31 @@ jobs:
           }
 
           (async () => {
+            // Run setup status first. On first deployment this performs the bounded,
+            // one-time admins:index migration before the health diagnostic is asserted.
+            const setup = await check('/setup/status');
+            if (setup.body.setupRequired !== false) {
+              throw new Error('/setup/status must return setupRequired=false after migration');
+            }
+            if (setup.body.adminIndexReady !== true) {
+              throw new Error('/setup/status did not confirm a complete admins:index');
+            }
+
             const health = await check('/health');
             if (health.body.ok !== true) {
               throw new Error('/health returned HTTP 200 but ok was not true');
+            }
+            if (health.body.kvGetOk !== true) {
+              throw new Error('/health did not confirm kvGetOk=true');
+            }
+            if (health.body.adminIndexReady !== true) {
+              throw new Error('/health did not confirm adminIndexReady=true');
             }
             for (const key of ['kv', 'githubContentsRead', 'sessionSecret']) {
               if (health.body.checks?.[key]?.ok !== true) {
                 throw new Error('/health check failed for ' + key + ': ' +
                   (health.body.checks?.[key]?.error || 'check missing or not ok'));
               }
-            }
-
-            const setup = await check('/setup/status');
-            if (typeof setup.body.setupRequired !== 'boolean') {
-              throw new Error('/setup/status returned HTTP 200 but setupRequired was invalid');
             }
             const ping = await check('/api/status');
             if (ping.body.ok !== true || ping.body.status !== 'connected') {
