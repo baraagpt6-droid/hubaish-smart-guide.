@@ -197,11 +197,16 @@ async function route(req,env){
   await env.ADMINS.put(rateKey,JSON.stringify({count:Number(rate.count||0)+1}),{expirationTtl:86400});
   return json({ok:true,id,status:"pending",message:"تم استلام الطلب وهو بانتظار المراجعة."},201);
  }
- if(!env.ADMINS||!env.GITHUB_TOKEN||!env.SESSION_SECRET) return json({error:"Configure ADMINS KV, GITHUB_TOKEN and SESSION_SECRET."},500);
  if(req.method==="GET"&&path==="/setup/status"){
-  const keys=await env.ADMINS.list({prefix:UP,limit:1});
-  return json({setupRequired:keys.keys.length===0,configured:true,bootstrapKeyConfigured:!!env.BOOTSTRAP_KEY});
+  if(!env.ADMINS)return json({error:"ADMINS KV binding is missing."},503);
+  try{
+   const keys=await env.ADMINS.list({prefix:UP,limit:1});
+   return json({setupRequired:keys.keys.length===0,configured:true,bootstrapKeyConfigured:!!env.BOOTSTRAP_KEY});
+  }catch{
+   return json({error:"Administrator setup state is temporarily unavailable."},503);
+  }
  }
+ if(!env.ADMINS||!env.GITHUB_TOKEN||!env.SESSION_SECRET) return json({error:"Configure ADMINS KV, GITHUB_TOKEN and SESSION_SECRET."},500);
  if(req.method==="POST"&&path==="/setup"){
   const b=await readJson(req,path==="/public/community-submissions"?480000:path==="/content"?700000:16384),keys=await env.ADMINS.list({prefix:UP,limit:1});
   if(keys.keys.length)return json({error:"Initial setup already completed."},409);
