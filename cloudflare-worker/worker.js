@@ -352,12 +352,12 @@ async function route(req,env){
  }
  if(req.method==="POST"&&path==="/public/photo-submissions"){
   if(!env.ADMINS)return json({error:"Visitor media store unavailable."},503);
-  const b=await readJson(req,18*1024*1024),clean=(v,max)=>(typeof v==="string"?v:"").replace(/[\\u0000-\\u001F\\u007F]/g," ").trim().slice(0,max);
+  const b=await readJson(req,18*1024*1024),clean=(v,max)=>(typeof v==="string"?v:"").replace(/[\u0000-\u001F\u007F]/g," ").trim().slice(0,max);
   const mediaType=String(b.mediaType||"photo"),name=clean(b.name,120),title=clean(b.title,180),location=clean(b.location,120),description=clean(b.body,3000),source=clean(b.source,1000),directVideoUrl=clean(b.videoUrl,1200);
   if(!["photo","video"].includes(mediaType)||!name||!title||!location||!description||b.publishConsent!==true)return json({error:"الاسم والعنوان والعزلة والوصف وتأكيد حق النشر مطلوبة."},400);
   let attachment=null;
   if(b.attachment!=null){
-   const file=b.attachment,mime=String(file.mimeType||""),match=String(file.dataUrl||"").match(/^data:((?:image\\/(?:jpeg|png|webp))|(?:video\\/(?:mp4|webm)));base64,([A-Za-z0-9+/]+={0,2})$/);
+   const file=b.attachment,mime=String(file.mimeType||""),match=String(file.dataUrl||"").match(/^data:((?:image\/(?:jpeg|png|webp))|(?:video\/(?:mp4|webm)));base64,([A-Za-z0-9+/]+={0,2})$/);
    if(!match||match[1]!==mime)return json({error:"صيغة الملف لا تطابق نوع الوسائط."},400);
    const encodedLength=match[2].length;
    if(mediaType==="photo"&&(!mime.startsWith("image/")||encodedLength>520000))return json({error:"ارفع صورة JPEG أو PNG أو WebP لا يتجاوز حجمها 380 كيلوبايت."},413);
@@ -367,7 +367,7 @@ async function route(req,env){
   if(mediaType==="photo"&&(!attachment||!source))return json({error:"الصورة تحتاج إلى ملف ومصدر أو بيانات إذن."},400);
   if(mediaType==="video"&&!attachment){
    let parsed;try{parsed=new URL(directVideoUrl)}catch{return json({error:"ارفع فيديو أو أدخل رابط فيديو مباشر صالحاً."},400)}
-   if(parsed.protocol!=="https:"||parsed.username||parsed.password||!\\.(?:mp4|webm)$/i.test(parsed.pathname))return json({error:"يجب أن يكون الرابط HTTPS مباشراً لملف MP4 أو WebM."},400);
+   if(parsed.protocol!=="https:"||parsed.username||parsed.password||!\.(?:mp4|webm)$/i.test(parsed.pathname))return json({error:"يجب أن يكون الرابط HTTPS مباشراً لملف MP4 أو WebM."},400);
   }
   const ip=String(req.headers.get("CF-Connecting-IP")||"unknown"),ipHash=b64u(await crypto.subtle.digest("SHA-256",enc(ip))),rateKey="visitor-media-rate:"+ipHash,rate=await env.ADMINS.get(rateKey,"json")||{count:0};
   if(Number(rate.count||0)>=6)return json({error:"تم بلوغ حد الإرسال اليومي. حاول غداً."},429);
@@ -384,12 +384,12 @@ async function route(req,env){
   if(!/^[0-9a-f-]{20,40}$/i.test(id))return json({error:"Invalid media id."},400);
   const record=await env.ADMINS.get("photo-published:"+id,"json");
   if(!record||record.status!=="approved"||!record.attachment?.dataUrl)return json({error:"Published media not found."},404);
-  const match=String(record.attachment.dataUrl).match(/^data:((?:image\\/(?:jpeg|png|webp))|(?:video\\/(?:mp4|webm)));base64,([A-Za-z0-9+/]+={0,2})$/);
+  const match=String(record.attachment.dataUrl).match(/^data:((?:image\/(?:jpeg|png|webp))|(?:video\/(?:mp4|webm)));base64,([A-Za-z0-9+/]+={0,2})$/);
   if(!match||match[1]!==record.attachment.mimeType)return json({error:"Stored media is invalid."},415);
   const bytes=Uint8Array.from(atob(match[2]),ch=>ch.charCodeAt(0)),range=req.headers.get("Range")||"";
   const headers={...cors(req,env),...SECURITY_HEADERS,"Content-Type":match[1],"Accept-Ranges":"bytes","Cache-Control":"public, max-age=3600","Cross-Origin-Resource-Policy":"cross-origin"};
   if(range&&match[1].startsWith("video/")){
-   const parsed=range.match(/^bytes=(\\d*)-(\\d*)$/);
+   const parsed=range.match(/^bytes=(\d*)-(\d*)$/);
    if(parsed){
     const start=parsed[1]?Number(parsed[1]):0,end=parsed[2]?Math.min(Number(parsed[2]),bytes.length-1):bytes.length-1;
     if(Number.isSafeInteger(start)&&Number.isSafeInteger(end)&&start>=0&&start<=end&&start<bytes.length){
