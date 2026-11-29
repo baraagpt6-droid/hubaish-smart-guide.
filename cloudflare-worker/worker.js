@@ -115,7 +115,7 @@ async function loadAdminIndex(env,req=null,extraKnown=[]){
  const attemptedAt=new Date().toISOString();
  try{
   const migrated=new Set([...(index?.usernames||[]),...(await listAllAdminUsernames(env)),...fallback]);
-  const now=new Date().toISOString(),ready={schemaVersion:1,complete:true,usernames:[...migrated].sort(),migratedAt:index?.migratedAt||now,updatedAt:now};
+  const now=new Date().toISOString(),ready={schemaVersion:1,complete:true,usernames:[...migrated].sort(),migratedAt:index?.migratedAt||now,updatedAt:now,kvListOk:true,kvListCheckedAt:attemptedAt};
   await env.ADMINS.put(ADMIN_INDEX_KEY,JSON.stringify(ready));
   await writeAdminIndexState(env,{kvListOk:true,kvListCheckedAt:attemptedAt,retryAfter:0});
   return {...ready,source:"migration"};
