@@ -163,6 +163,6 @@
   }
   function open(){active='all';if(typeof window.switchTab==='function')window.switchTab('more');if(typeof window.switchMoreTab==='function')window.switchMoreTab('explore');render();document.getElementById('hubaishGallery')?.scrollIntoView({behavior:'smooth',block:'start'})}
   document.addEventListener('keydown',event=>{if(!overlay||overlay.hidden)return;if(event.key==='Escape')closeOverlay();else if(event.key==='ArrowLeft')move(lang()==='AR'?1:-1);else if(event.key==='ArrowRight')move(lang()==='AR'?-1:1)});
-  document.addEventListener('hubaish:languagechange',()=>{if(document.getElementById('hubaishGallery'))render();if(overlay&&!overlay.hidden)renderCurrent()});
+  window.addEventListener('hubaish:languagechange',()=>{if(document.getElementById('hubaishGallery'))render();if(overlay&&!overlay.hidden)renderCurrent()});
   window.HubaishGallery={render,open,close:closeOverlay};
 })();
