@@ -410,10 +410,11 @@ if(readme.includes('الدخول المباشر الاحتياطي باستخد�
 if(!html.includes('upgrade-400.js')||!css.includes('F7F5EE')||!css.includes('0D2B22')||!app.includes("['review','adminTabReview','◫',true]")||!app.includes("['users','adminTabUsers','♙',true]")||!app.includes('if (def[3]) paneNode.dataset.adminRoleRequired = \'true\'')||!worker.includes('/public/photo-submissions')||!worker.includes('/review/photo-submissions')||!html.includes('cloudPhotoReviewPanel')||!worker.includes('community-submit-rate:')||!worker.includes('visitor-media-rate:')||!html.includes('id="cloudQuickVideoWrap"')||!html.includes('communitySubmissionReview')||!sw.includes("'upgrade-400.js'"))throw new Error('v1.0.400 theme, six-tab admin role separation, offline app shell or visitor photo moderation queue is incomplete.');
 
 const playWorkflow = await read('.github/workflows/google-play-closed-testing.yml');
+const androidVerifyWorkflow = await read('.github/workflows/verify-pr-build.yml');
 const emulatorWorkflowChecks = {
-  kvmFallbackStep: playWorkflow.includes('Enable KVM or allow Android Emulator TCG fallback'),
-  tcgOptIn: playWorkflow.includes('ANDROID_I_WANT_MY_TCG=yes'),
-  bothBootTimeouts: (playWorkflow.match(/emulator-boot-timeout: 1200/g)||[]).length >= 2
+  kvmFallbackStep: androidVerifyWorkflow.includes('Enable KVM or allow Android Emulator TCG fallback'),
+  tcgOptIn: androidVerifyWorkflow.includes('ANDROID_I_WANT_MY_TCG=yes'),
+  bothBootTimeouts: (androidVerifyWorkflow.match(/emulator-boot-timeout: 1200/g)||[]).length >= 2
 };
 if(Object.values(emulatorWorkflowChecks).some(value=>!value)) {
   throw new Error('Android emulator CI must enable KVM where available and opt into TCG with extended boot timeouts when KVM is unavailable: '+JSON.stringify(emulatorWorkflowChecks));
