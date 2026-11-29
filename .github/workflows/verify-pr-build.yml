@@ -117,6 +117,22 @@ jobs:
           cd android
           ./gradlew --no-daemon :app:assembleDebug
 
+      - name: Enable KVM or allow Android Emulator TCG fallback
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -e /dev/kvm ]]; then
+            echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+            sudo udevadm control --reload-rules
+            sudo udevadm trigger --name-match=kvm || true
+          fi
+          if [[ -r /dev/kvm && -w /dev/kvm ]]; then
+            echo "KVM is available to the runner; Android Emulator will use hardware acceleration."
+          else
+            echo "ANDROID_I_WANT_MY_TCG=yes" >> "$GITHUB_ENV"
+            echo "::warning::/dev/kvm is unavailable. Enabling the Android Emulator TCG software CPU fallback."
+          fi
+
       - name: Launch APK on Android 15 emulator and inspect logcat
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -125,6 +141,7 @@ jobs:
           arch: x86_64
           profile: pixel_2
           disable-animations: true
+          emulator-boot-timeout: 1200
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: |
             set -euo pipefail
