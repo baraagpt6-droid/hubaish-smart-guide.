@@ -42,7 +42,13 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Install SVG icon renderer
-        run: sudo apt-get update && sudo apt-get install -y python3-cairosvg python3-pil
+        timeout-minutes: 8
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          set -euo pipefail
+          timeout 120s sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20 update
+          timeout 420s sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20 install -y python3-cairosvg python3-pil
       - name: Generate PWA and favicon icons
         run: python3 scripts/generate-icons.py
       - uses: actions/setup-node@v7
