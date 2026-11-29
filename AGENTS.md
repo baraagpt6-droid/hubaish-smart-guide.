@@ -204,7 +204,7 @@ Do not generate or rotate an upload key without an explicit migration plan. Vali
 
 ## One-shot Hubaish Closed Test release authorization — 29 November 2026
 - The owner explicitly authorized one new release: package `com.hubaish.guide`, versionName `1.0.407`, versionCode `425`, on the exact existing `Hubaish Closed Test` track.
-- The only permitted trigger is a newly added root marker `.publish-425` containing exactly `425`. The marker must be absent from the push's parent commit. It is single-use; future pushes must return to `preview_draft`.
+- The only permitted trigger for that historical versionCode 425 release was a newly added root marker `.publish-425` containing exactly `425`. The marker had to be absent from the push's parent commit and was single-use. Current ordinary pushes now return to `verify_only`.
 - The release resolver must re-read Google Play before signing the AAB and require the exact target track, zero versioned drafts, exactly one completed release with versionCode 424, no in-progress release, bundle history with highest versionCode exactly 424, unused versionCode 425, and an empty Production track. Any mismatch aborts before upload.
 - Build and sign the Android App Bundle using the existing JKS upload key and fixed GitHub OIDC/WIF configuration. Upload only to the exact `Hubaish Closed Test` track, then promote only the exact versionCode 425 draft to `completed`.
 - A fresh post-commit Google Play API read-back must show exactly one completed 425 release, zero versioned drafts on the target track, and unchanged empty Production.
