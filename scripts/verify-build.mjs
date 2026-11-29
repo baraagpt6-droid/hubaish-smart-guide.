@@ -737,7 +737,7 @@ if(!playDraftCleanup.includes('DRAFT_CODE = 430') ||
    !playDraftCleanup.includes('PREVIOUS_CODE = 429') ||
    !playDraftCleanup.includes('TRACK = "Hubaish Closed Test"') ||
    !playDraftCleanup.includes('Production must remain empty') ||
-   !playDraftCleanup.includes('Tester list, tester opt-in, 14-day settings and all other tracks were not read or changed.') ||
+   !playDraftCleanup.includes('Tester configuration was not accessed; no other track was modified.') ||
    !playWorkflow.includes('id: upload-closed-testing') ||
    !playWorkflow.includes('Remove only a failed 430 draft and verify the exact Closed Test state') ||
    !playWorkflow.includes('steps.google-auth.outcome == \'success\'')) {
