@@ -422,7 +422,7 @@ const emulatorWorkflowChecks = {
   stagedDebugApk: androidVerifyWorkflow.includes('Stage generated debug APK for emulator installation'),
   runnerTempApkCopy: androidVerifyWorkflow.includes('RUNNER_TEMP/hubaish-guide-debug.apk'),
   bothEmulatorsUseStagedApk: (androidVerifyWorkflow.match(/HUBAISH_DEBUG_APK/g)||[]).length >= 2,
-  eachEmulatorUsesOneBashProcess: (androidVerifyWorkflow.match(/bash "\\$GITHUB_WORKSPACE\\/scripts\\/test-android-emulator\\.sh"/g)||[]).length >= 2,
+  eachEmulatorUsesOneBashProcess: (androidVerifyWorkflow.split('bash "$GITHUB_WORKSPACE/scripts/test-android-emulator.sh"').length - 1) >= 2,
   emulatorScriptInstallsApk: androidEmulatorTestScript.includes('adb install -r "$APK_PATH"'),
   emulatorScriptLaunchesPackage: androidEmulatorTestScript.includes('adb shell monkey -p "$PACKAGE_NAME" 1'),
   emulatorScriptWaitsTenSeconds: androidEmulatorTestScript.includes('sleep 10'),
