@@ -266,7 +266,7 @@ def discover_release():
             if any(str(release.get("status", "")).strip().casefold() == "inprogress"
                    for row in selected_rows for release in (row.get("releases") or [])):
                 fail("An in-progress Closed Test release exists. Refusing to overlap rollouts.")
-        elif release_mode == "publish_429_release":
+        elif release_mode in {"publish_429_release", "preflight_429"}:
             if draft_records:
                 fail(
                     "The one-shot 429 release requires zero versioned drafts on Hubaish Closed Test; "
@@ -372,7 +372,7 @@ def discover_release():
             if highest_code != 427 or 428 in all_codes:
                 fail(f"The one-shot 428 release requires bundle history to end at completed 427, with no existing 428 bundle; highest={highest_code}.")
             version_code = 428
-        elif release_mode == "publish_429_release":
+        elif release_mode in {"publish_429_release", "preflight_429"}:
             if highest_code != 428 or 429 in all_codes:
                 fail(f"The one-shot 429 release requires bundle history to end at completed 428, with no existing 429 bundle; highest={highest_code}.")
             version_code = 429
@@ -412,9 +412,9 @@ def discover_release():
             fail(f"The one-shot release is locked to versionCode 428; Play resolved {version_code}.")
         if release_mode == "publish_428_release" and production_codes:
             fail(f"Production must remain empty before the 428 release; found {production_codes}.")
-        if release_mode == "publish_429_release" and version_code != 429:
+        if release_mode in {"publish_429_release", "preflight_429"} and version_code != 429:
             fail(f"The one-shot release is locked to versionCode 429; Play resolved {version_code}.")
-        if release_mode == "publish_429_release" and production_codes:
+        if release_mode in {"publish_429_release", "preflight_429"} and production_codes:
             fail(f"Production must remain empty before the 429 release; found {production_codes}.")
 
         version_name = read_release_version()
@@ -424,9 +424,9 @@ def discover_release():
             fail(f"The one-shot 427 release is locked to versionName 1.0.409; received {version_name}.")
         if release_mode == "publish_428_release" and version_name != "1.0.410":
             fail(f"The one-shot 428 release is locked to versionName 1.0.410; received {version_name}.")
-        if release_mode == "publish_429_release" and version_name != "1.0.411":
+        if release_mode in {"publish_429_release", "preflight_429"} and version_name != "1.0.411":
             fail(f"The one-shot 429 release is locked to versionName 1.0.411; received {version_name}.")
-        release_status = "draft"
+        release_status = "preflight_only" if release_mode == "preflight_429" else "draft"
         output_path = os.environ.get("GITHUB_OUTPUT")
         if not output_path:
             fail("GITHUB_OUTPUT is missing; cannot pass the resolved Play release to subsequent steps.")
@@ -448,6 +448,10 @@ def discover_release():
             "versionName": version_name,
             "hasPriorReviewedNonInternalRelease": has_reviewed_release,
             "releaseStatus": release_status,
+            "preflightOnly": release_mode == "preflight_429",
+            "playTrackWritePerformed": False,
+            "bundleUploadPerformed": False,
+            "promotionPerformed": False,
             "productionVersionCodesBeforeUpload": production_codes,
             "productionTrackWillBeUploaded": False,
         }, ensure_ascii=False))
