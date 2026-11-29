@@ -71,6 +71,5 @@ jobs:
           ! grep -Fq '1.0.407 • Build 425' www/index.html
           ! test -e .publish-424
           ! test -e .publish-425
-          [[ -f .publish-426 ]]
-          [[ "$(tr -d '[:space:]' < .publish-426)" == "426" ]]
-          echo "PASS: candidate metadata is 1.0.408 / 426 and the one-shot 426 marker is exact."
+          ! test -e .publish-426
+          echo "PASS: release metadata remains 1.0.408 / 426 and the consumed one-shot marker stays absent."
