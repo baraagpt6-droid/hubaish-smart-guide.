@@ -406,6 +406,7 @@ try {
   await page.locator('#view-uzal.active').waitFor({state:'visible',timeout:5000});
   const exactDistrictCard=page.locator('#uzalList [data-explore-id="شباع"]');
   await exactDistrictCard.waitFor({state:'visible',timeout:5000});
+  await page.waitForFunction(() => document.querySelector('#uzalList [data-explore-id="شباع"]')?.classList.contains('navigation-highlight'), {timeout:5000});
   if(!await exactDistrictCard.evaluate(node=>node.classList.contains('navigation-highlight')))throw new Error('Direct district navigation must highlight the exact target card.');
   await page.locator('#navigationReturn').click();
   await page.locator('#view-home.active').waitFor({state:'visible',timeout:5000});
@@ -502,6 +503,7 @@ try {
       await page.locator('#view-uzal.active').waitFor({state:'visible',timeout:5000});
       const assistantDistrict=page.locator('#uzalList [data-explore-id="شباع"]');
       await assistantDistrict.waitFor({state:'visible',timeout:5000});
+      await page.waitForFunction(() => document.querySelector('#uzalList [data-explore-id="شباع"]')?.classList.contains('navigation-highlight'), {timeout:5000});
       if(!await assistantDistrict.evaluate(node=>node.classList.contains('navigation-highlight')))throw new Error('Assistant district action must highlight the exact selected district card.');
       await page.locator('#navigationReturn').click();
       await page.locator('#view-more.active').waitFor({state:'visible',timeout:5000});
