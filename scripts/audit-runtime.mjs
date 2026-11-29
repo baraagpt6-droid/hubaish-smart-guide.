@@ -618,7 +618,7 @@ try {
     await form.locator('[name="publishConsent"]').check();
     await form.locator('button[type="submit"]').click();
     await page.waitForFunction(selector =>
-      document.querySelector(selector)?.querySelector('[aria-live="polite"]')?.textContent?.includes('وصل طلبك'),
+      ((document.querySelector(selector)?.querySelector('[aria-live="polite"]')?.textContent || '').includes('وصلت مساهمتك') || (document.querySelector(selector)?.querySelector('[aria-live="polite"]')?.textContent || '').includes('وصل طلبك')),
       test.selector, { timeout: 15000 }).catch(async error => {
         const diagnostic = await page.evaluate(selector => {
           const form = document.querySelector(selector);
