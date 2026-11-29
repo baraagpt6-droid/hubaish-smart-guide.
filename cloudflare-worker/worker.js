@@ -644,7 +644,7 @@ async function route(req,env){
    title_ar:submission.title,title_en:submission.title,title_tr:submission.title,title_fr:submission.title,
    location_ar:submission.location+" – مديرية حبيش",location_en:submission.location+" – Hubaish District",location_tr:submission.location+" – Hubaish",location_fr:submission.location+" – Hubaish",
    description_ar:submission.body||"مساهمة وسائط زائر راجعها واعتمدها مشرف الدليل.",description_en:submission.body||"Visitor media reviewed and approved by a Hubaish Guide moderator.",description_tr:submission.body||"Ziyaretçi medyası incelendi ve onaylandı.",description_fr:submission.body||"Média de visiteur vérifié et approuvé.",
-   source_text:submission.source||"Visitor-submitted media, reviewed before publication.",source_url:/^https:\/\//i.test(String(submission.source||""))?submission.source:""};
+   source_text:submission.source||"Visitor-submitted media, reviewed before publication.",source_url:/^https:\/\//i.test(String(submission.source||""))?submission.source:mediaUrl};
   if(submission.mediaType==="video"){
    base.video_url=mediaUrl;base.video_mime_type=submission.attachment?.mimeType||"";
    base.video_poster_url="";base.image_alt_ar=submission.title;base.image_caption_ar=base.description_ar;
