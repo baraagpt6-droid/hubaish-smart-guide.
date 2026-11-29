@@ -360,3 +360,20 @@ Version 1.0.408 / Android versionCode 426 for package com.hubaish.guide is compl
 - The separate legacy Closed testing track still has an empty draft row with no versionCode. It was not changed.
 - The release did not read or modify tester memberships, edits.testers, opt-in configuration, 14-day closed-testing settings, other tracks, or Production.
 - The one-shot .publish-427 authorization marker is being removed in a [verify-only] cleanup commit after the independent monitor confirmed completion. Verify-only cleanup must not authenticate to or write Google Play.
+
+
+## Hubaish release checkpoint — 29 November 2026 — 1.0.410 / 428
+
+- PR #17 merged to main as `b3613b324a55b3c97fe8911eee3191517c581942`. Post-release cleanup HEAD before this memory update: `96c6a7e604be1dc71e7b28e6cea03569db1af1bc`.
+- Google Play release run `46254726478`: package `com.hubaish.guide`, track `Hubaish Closed Test`, `1.0.410`, versionCode `428`, status `completed`.
+- Signed AAB SHA-256: `f2c9899727918145e1ad6284ec99993831025bce20f7d361eceb49a48a8daeb7`. Artifact ID `15307911710`, name `hubaish-play-closed-testing`, expiration 2026-12-29.
+- Independent monitor run `46255116359` at `2026-11-29T11:02:49Z` confirmed active 428 completed, target-track `draftReleaseCount=0`, Production empty, and no alternate track version codes. The legacy `Closed testing` empty draft row without versionCodes remains untouched.
+- Tester membership, opt-in, 14-day configuration, Production, alternate tracks and the separate Dalilna app were not accessed or modified.
+- PR verification: run `46254285781` passed Verify Build and Playwright; run `46254285782` passed static/release guards and compiled the generated Android project with `:app:assembleDebug` (`BUILD SUCCESSFUL`). Playwright covered 360, 375, 390, 414, 600, 768, 820 and 1024 px; overflow was 0px and console/request error arrays were empty.
+- Cloudflare Worker tests: 15/15 pass. Production deployment run `46254726430` and health verification run `46254779091` passed, including CORS and live HTTP 200 response from `/api/updates`.
+- Pages/Android workflow run `46254726409` succeeded. Published URL: https://baraag6-droid.github.io/hubaish-smart-guide./
+- Service Worker cache: `hubaish-guide-v1.0.410-428`.
+- Cleanup run `46255375532` succeeded in `verify_only`; Google Play auth/discovery/upload/promotion/read-back were skipped. Marker `.publish-428` is absent from main (Contents API 404). Cleanup generated only a disposable verification AAB.
+- Functional scope: withdrawn Marwaha inscription gallery card removed while the mosque text record remains; visitor/admin upload accepts image/video and bypasses Canvas for original MP4/WebM; Facebook card has one share control next to join; Worker approved-content feed `/api/updates`, app bell/unread panel, Android notification channel `تحديثات دليل حبيش`, `POST_NOTIFICATIONS`, native bridge, settings access and persisted 15-minute network JobScheduler are live.
+- Cloudflare GitHub App PR build entries were red, but explicit production Worker deployment and production health workflows passed. The root cause of the separate App build checks was not established.
+- No subsequent release is authorized. Require separate owner authorization and a new read-only Play preflight before any future version.
