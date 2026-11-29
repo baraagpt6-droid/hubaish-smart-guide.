@@ -723,6 +723,15 @@ if(!runtimeAudit.includes("await expect(communityShare).toHaveCount(1)") ||
   throw new Error('Playwright must assert the exact home share count, gallery file accept/title, bell permission and manual update refresh.');
 }
 
+const uncovered430WorkflowGates = playWorkflow.split(/\\r?\\n/).filter(line =>
+  /^\\s*if:/.test(line) &&
+  line.includes("steps.release-mode.outputs.mode == 'publish_429_release'") &&
+  line.includes('||') &&
+  !line.includes("steps.release-mode.outputs.mode == 'publish_430_release'")
+);
+if(uncovered430WorkflowGates.length) {
+  throw new Error('Every shared Google Play build/upload gate containing 429 must include publish_430_release. Missing gates: '+uncovered430WorkflowGates.join(' | '));
+}
 if(!playWorkflow.includes('.publish-430')||!playWorkflow.includes('publish_430_release')||
    !playWorkflow.includes('Validate guarded 430 release helpers')||
    !playWorkflow.includes('steps.publish-430-release.outputs.release_status')||
