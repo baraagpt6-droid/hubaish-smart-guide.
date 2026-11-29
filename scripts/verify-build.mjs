@@ -538,10 +538,14 @@ if (!playResolver.includes('/tracks') ||
     !playResolver.includes('nextVersionCode') ||
     !playResolver.includes('selectedClosedTestingTrack') ||
     !playResolver.includes('RELEASED_STATUSES') ||
-    !playResolver.includes("release_status = \"draft\"") ||
+    !playResolver.includes('release_status = "preflight_only" if release_mode == "preflight_429" else "draft"') ||
     !playResolver.includes('EXPECTED_TRACK = "Hubaish Closed Test"') ||
     !playResolver.includes('--verify-upload') ||
-    !playResolver.includes('production_version_codes')) {
+    !playResolver.includes('production_version_codes') ||
+    !playResolver.includes('preflight_429') ||
+    !playResolver.includes('"playTrackWritePerformed": False') ||
+    !playResolver.includes('"bundleUploadPerformed": False') ||
+    !playResolver.includes('"promotionPerformed": False')) {
   throw new Error('Google Play track discovery and versionCode resolver is incomplete.');
 }
 
