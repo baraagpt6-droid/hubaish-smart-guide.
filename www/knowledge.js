@@ -322,8 +322,10 @@
     if(!payload.title||!payload.body)throw new Error('أدخل العنوان والتفاصيل.');
     if(type==='photo'&&!payload.landmarkName)throw new Error('أدخل اسم المعلم.');
     if(type==='photo'){
-      const mediaType=value('mediaType')||'photo',mediaFile=form.querySelector('[name=attachment]')?.files?.[0],videoUrl=value('videoUrl');
-      payload.mediaType=mediaType;payload.videoUrl=videoUrl;payload.type=undefined;
+      const mediaFile=form.querySelector('[name=attachment]')?.files?.[0],videoUrl=value('videoUrl');
+      const selectedType=value('mediaType')||'photo';
+      const mediaType=mediaFile?.type?.startsWith('video/')?'video':mediaFile?.type?.startsWith('image/')?'photo':selectedType;
+      payload.mediaType=mediaType;payload.license='CC BY 4.0';payload.videoUrl=videoUrl;payload.type=undefined;
       if(mediaType==='photo'){
         if(!mediaFile)throw new Error('اختر صورة قبل الإرسال.');
         if(!mediaFile.type.startsWith('image/'))throw new Error('اختر ملف صورة عند تحديد نوع المساهمة صورة.');
