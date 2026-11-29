@@ -416,10 +416,10 @@ try {
   }
   await page.locator('#languagePickerButton').click();
   await page.locator('[data-language="EN"]').click();
-  await page.waitForFunction(()=>document.documentElement.lang.toLowerCase()==='en'&&document.querySelector('#hubaishGallery .section-title')?.textContent.includes('Hubaish Heritage Photo Archive'),{timeout:5000});
+  await page.waitForFunction(()=>document.documentElement.lang.toLowerCase()==='en'&&document.querySelector('#hubaishGallery .section-title')?.textContent.includes('Hubaish Heritage Photo & Video Archive'),{timeout:5000});
   await page.locator('#languagePickerButton').click();
   await page.locator('[data-language="AR"]').click();
-  await page.waitForFunction(()=>document.documentElement.lang.toLowerCase()==='ar'&&document.querySelector('#hubaishGallery .section-title')?.textContent.includes('أرشيف صور حبيش التراثي'),{timeout:5000});
+  await page.waitForFunction(()=>document.documentElement.lang.toLowerCase()==='ar'&&document.querySelector('#hubaishGallery .section-title')?.textContent.includes('أرشيف صور وفيديوهات حبيش التراثي'),{timeout:5000});
   const galleryHeading=(await page.locator('#hubaishGallery .section-title').innerText()).trim();
   if(!galleryHeading.includes('أرشيف صور حبيش التراثي'))throw new Error('Gallery heading must read أرشيف صور حبيش التراثي; received: '+galleryHeading);
 
