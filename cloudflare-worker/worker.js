@@ -84,7 +84,10 @@ async function listAllAdminUsernames(env){
   const result=await env.ADMINS.list({prefix:UP,limit:1000,...(cursor?{cursor}:{})});
   for(const key of Array.isArray(result?.keys)?result.keys:[]){
    const raw=String(key?.name||"").slice(UP.length),name=uname(raw);
-   if(raw&&name===raw)names.add(name);
+   if(!raw||name!==raw)continue;
+   const record=await getUser(env,name);
+   if(!record||!ROLES.has(record.role)||uname(record.username)!==name)throw new Error("Administrator record could not be verified during index migration.");
+   names.add(name);
   }
   if(result?.list_complete===true||!result?.cursor)return [...names].sort();
   cursor=result.cursor;
