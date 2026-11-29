@@ -326,6 +326,7 @@
       payload.mediaType=mediaType;payload.videoUrl=videoUrl;payload.type=undefined;
       if(mediaType==='photo'){
         if(!mediaFile)throw new Error('اختر صورة قبل الإرسال.');
+        if(!mediaFile.type.startsWith('image/'))throw new Error('اختر ملف صورة عند تحديد نوع المساهمة صورة.');
         if(!payload.source)throw new Error('أدخل مصدر الصورة أو بيانات إذن صاحبها.');
         payload.attachment=await filePayload(form,type);
       }else{
