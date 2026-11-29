@@ -1,0 +1,59 @@
+name: Google Play Read-only Preflight 429
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.play-preflight/429.json'
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: hubaish-google-play-preflight-429
+  cancel-in-progress: false
+
+jobs:
+  preflight:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      PLAY_PACKAGE_NAME: com.hubaish.guide
+      PLAY_TRACK: Hubaish Closed Test
+      PLAY_RELEASE_MODE: preflight_429
+    steps:
+      - name: Checkout preflight request
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: Validate Play resolver syntax
+        run: python3 -m py_compile scripts/resolve-play-release.py
+
+      - name: Authenticate to Google Cloud using GitHub OIDC and WIF
+        uses: google-github-actions/auth@v3
+        with:
+          project_id: dalilna-play-automation-516000
+          workload_identity_provider: projects/28058491662/locations/global/workloadIdentityPools/github-pool/providers/github-provider
+          service_account: dalilna-play-automation@dalilna-play-automation-516000.iam.gserviceaccount.com
+          create_credentials_file: true
+          export_environment_variables: true
+          access_token_scopes: https://www.googleapis.com/auth/androidpublisher
+
+      - name: Install Google Play API client dependencies
+        run: python3 -m pip install --disable-pip-version-check "google-auth>=2.40,<3" "requests>=2.32,<3"
+
+      - name: Read Google Play state and verify 429 preflight without uploading
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$(tr -d '[:space:]' < release-version.txt)" == "1.0.411" ]]
+          python3 scripts/resolve-play-release.py
