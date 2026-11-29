@@ -324,10 +324,27 @@ try {
   if(!(await page.locator('.heritage-lightbox').innerText()).includes('فيديو اختبار المعرض'))throw new Error('A notification tap must open its published gallery item.');
   await page.locator('.heritage-lightbox-close').click();
   await page.locator('.heritage-lightbox').waitFor({state:'hidden',timeout:5000});
-  await page.evaluate(() => {
+  const notificationSettingsState = await page.evaluate(() => {
     window.__nativeNotificationPermission = 'blocked';
+    const bridge = window.HubaishNativeNotify;
+    const before = {
+      bridgePresent: Boolean(bridge),
+      bridgeType: typeof bridge,
+      permissionStatusType: typeof bridge?.permissionStatus,
+      permission: bridge?.permissionStatus?.(),
+      refreshType: typeof window.HubaishNotifications?.refreshPermissionStatus
+    };
     window.HubaishNotifications.refreshPermissionStatus();
+    return {
+      ...before,
+      nativePermission: window.__nativeNotificationPermission,
+      hidden: document.getElementById('notificationSettingsBtn')?.hidden,
+      text: document.getElementById('updatesPermissionStatus')?.textContent
+    };
   });
+  if (notificationSettingsState.hidden) {
+    throw new Error('Native notification settings UI diagnostic: ' + JSON.stringify(notificationSettingsState));
+  }
   await expect(page.locator('#notificationSettingsBtn')).toBeVisible();
   await page.locator('#notificationSettingsBtn').click();
   await expect.poll(() => page.evaluate(() => window.__notificationSettingsCalls)).toBe(1);
