@@ -491,7 +491,7 @@ try {
   const actionChip = page.locator('#aiChatLog .assistant-action-row button').filter({ hasText: 'مدرسة الزواحي' }).first();
   await actionChip.click();
   await page.locator('#view-places.active').waitFor({state:'visible',timeout:5000});
-  await page.locator('#knowledgePublicPlacesList .navigation-highlight').waitFor({state:'visible',timeout:5000});
+  await page.locator('#placesList .navigation-highlight, #knowledgePublicPlacesList .navigation-highlight').waitFor({state:'visible',timeout:5000});
   await page.locator('#navigationReturn').click();
   await page.locator('#view-more.active').waitFor({state:'visible',timeout:5000});
   await page.locator('#aiModal.open').waitFor({state:'visible',timeout:5000});
