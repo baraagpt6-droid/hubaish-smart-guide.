@@ -174,7 +174,12 @@ if(!worker.includes('"https://localhost"')||!wrangler.includes('https://localhos
 }
 const setupStatusRouteIndex=worker.indexOf('if(req.method==="GET"&&path==="/setup/status")');
 const workerSecretsGuardIndex=worker.indexOf('if(!env.ADMINS||!env.GITHUB_TOKEN||!env.SESSION_SECRET)');
-if(setupStatusRouteIndex<0||workerSecretsGuardIndex<setupStatusRouteIndex||!worker.includes('env.ADMINS.list({prefix:UP,limit:1})'))throw new Error('Read-only /setup/status must use only the ADMINS KV binding before the GitHub/session-secret guard.');
+if(setupStatusRouteIndex<0||workerSecretsGuardIndex<setupStatusRouteIndex||
+   !worker.includes('const ADMIN_INDEX_KEY="admins:index"')||!worker.includes('async function loadAdminIndex')||
+   !worker.includes('const index=await loadAdminIndex(env,req)')||
+   worker.includes('env.ADMINS.list({prefix:UP,limit:1})')) {
+  throw new Error('Read-only /setup/status must read admins:index before the GitHub/session-secret guard and must not depend on KV list.');
+}
 if(!runtimeAudit.includes("page.route(workerUrl + '/setup/status'")||
    !runtimeAudit.includes('const setupStatusFixture = {')||
    !runtimeAudit.includes('setupRequired: false')||
