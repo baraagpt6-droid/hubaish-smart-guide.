@@ -459,10 +459,40 @@ test("submission index tracks community submit, approval, publication and reject
   assert.equal(review.listDegraded, false);
   assert.ok(review.submissions.some(item => item.id === first.id));
 
-  const approveResponse = await worker.fetch(makeRequest("/review/community-submissions", "PATCH", {
-    id: first.id,
-    action: "approve"
-  }, token), env);
+  const originalFetch = globalThis.fetch;
+  let liveContent = {
+    schemaVersion: 1,
+    updatedAt: "2026-11-29T00:00:00.000Z",
+    landmarks: [],
+    historyEvents: [],
+    subDistrictUpdates: [],
+    subDistricts: [],
+    historicalFigures: [],
+    communityLinks: []
+  };
+  globalThis.fetch = async (url, options = {}) => {
+    if (options.method === "PUT") {
+      const payload = JSON.parse(options.body);
+      liveContent = JSON.parse(Buffer.from(payload.content, "base64").toString("utf8"));
+      return new Response(JSON.stringify({ commit: { sha: "synthetic-commit" } }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" }
+      });
+    }
+    return new Response(JSON.stringify({
+      sha: "synthetic-sha",
+      content: Buffer.from(JSON.stringify(liveContent)).toString("base64")
+    }), { status: 200, headers: { "Content-Type": "application/json" } });
+  };
+  let approveResponse;
+  try {
+    approveResponse = await worker.fetch(makeRequest("/review/community-submissions", "PATCH", {
+      id: first.id,
+      action: "approve"
+    }, token), env);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
   assert.equal(approveResponse.status, 200);
   index = await kv.get("submissions:index", "json");
   assert.ok(index.ids.includes(first.id));
@@ -488,37 +518,38 @@ test("submission index tracks community submit, approval, publication and reject
   assert.equal(index.ids.includes(second.id), false);
 });
 
-test("visitor image and video submissions use visitor_photos:index and can be rejected", async () => {
+test("visitor image and video submissions are indexed, approved, streamed and rejected", async () => {
   const kv = new MemoryKV({ "user:root": rootUser() });
   const env = makeEnv(kv);
   const token = await makeToken("root", "super_admin", "root-v1");
-  const photoResponse = await worker.fetch(makeRequest("/public/photo-submissions", "POST", {
-    mediaType: "photo",
-    name: "QA Photographer",
-    title: "Synthetic visitor photo",
-    location: "ربع ظلمة",
-    body: "Synthetic photo for moderation test.",
-    source: "QA permission",
-    attachment: {
-      name: "qa.webp",
-      mimeType: "image/webp",
-      dataUrl: "data:image/webp;base64,UklGRg=="
-    },
-    publishConsent: true
-  }), env);
+  const createVisitorMedia = (mediaType, title, attachment, videoUrl = "") => worker.fetch(
+    makeRequest("/public/photo-submissions", "POST", {
+      mediaType,
+      name: "QA " + mediaType,
+      title,
+      location: "ربع ظلمة",
+      body: "Synthetic " + mediaType + " for moderation test.",
+      source: mediaType === "photo" ? "QA permission" : "QA video source",
+      ...(attachment ? { attachment } : {}),
+      ...(videoUrl ? { videoUrl } : {}),
+      publishConsent: true
+    }),
+    env
+  );
+  const photoResponse = await createVisitorMedia("photo", "Synthetic visitor photo", {
+    name: "qa.webp",
+    mimeType: "image/webp",
+    dataUrl: "data:image/webp;base64,UklGRg=="
+  });
   const photo = await photoResponse.json();
   assert.equal(photoResponse.status, 201);
   assert.equal(photo.mediaType, "photo");
 
-  const videoResponse = await worker.fetch(makeRequest("/public/photo-submissions", "POST", {
-    mediaType: "video",
-    name: "QA Videographer",
-    title: "Synthetic visitor video",
-    location: "ربع ظلمة",
-    body: "Synthetic video for moderation test.",
-    videoUrl: "https://example.com/qa-video.mp4",
-    publishConsent: true
-  }), env);
+  const videoResponse = await createVisitorMedia("video", "Synthetic visitor video", {
+    name: "qa.mp4",
+    mimeType: "video/mp4",
+    dataUrl: "data:video/mp4;base64,AAAA"
+  });
   const video = await videoResponse.json();
   assert.equal(videoResponse.status, 201);
   assert.equal(video.mediaType, "video");
@@ -534,18 +565,70 @@ test("visitor image and video submissions use visitor_photos:index and can be re
   assert.equal(review.listDegraded, false);
   assert.equal(review.submissions.length, 2);
   assert.ok(review.submissions.some(item => item.mediaType === "photo" && item.id === photo.id));
-  assert.ok(review.submissions.some(item => item.mediaType === "video" && item.previewUrl === "https://example.com/qa-video.mp4"));
+  assert.ok(review.submissions.some(item => item.mediaType === "video" && item.previewUrl.includes("/public/photo-submissions/media?id=")));
 
-  const rejectPhoto = await worker.fetch(makeRequest("/review/photo-submissions", "PATCH", {
-    id: photo.id,
-    action: "reject"
-  }, token), env);
-  assert.equal(rejectPhoto.status, 200);
-  const rejectVideo = await worker.fetch(makeRequest("/review/photo-submissions", "DELETE", {
-    id: video.id
-  }, token), env);
-  assert.equal(rejectVideo.status, 200);
+  const originalFetch = globalThis.fetch;
+  let liveContent = {
+    schemaVersion: 1,
+    updatedAt: "2026-11-29T00:00:00.000Z",
+    landmarks: [],
+    historyEvents: [],
+    subDistrictUpdates: [],
+    subDistricts: [],
+    historicalFigures: [],
+    communityLinks: []
+  };
+  globalThis.fetch = async (url, options = {}) => {
+    if (options.method === "PUT") {
+      const payload = JSON.parse(options.body);
+      liveContent = JSON.parse(Buffer.from(payload.content, "base64").toString("utf8"));
+      return new Response(JSON.stringify({ commit: { sha: "synthetic-media-commit" } }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" }
+      });
+    }
+    return new Response(JSON.stringify({
+      sha: "synthetic-media-sha",
+      content: Buffer.from(JSON.stringify(liveContent)).toString("base64")
+    }), { status: 200, headers: { "Content-Type": "application/json" } });
+  };
+  try {
+    for (const item of [photo, video]) {
+      const response = await worker.fetch(makeRequest("/review/photo-submissions", "PATCH", {
+        id: item.id,
+        action: "approve"
+      }, token), env);
+      assert.equal(response.status, 200);
+    }
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+  const photoRow = liveContent.landmarks.find(item => item.id.includes(photo.id.replace(/-/g, "").slice(0, 18)));
+  const videoRow = liveContent.landmarks.find(item => item.id.includes(video.id.replace(/-/g, "").slice(0, 18)));
+  assert.equal(photoRow?.media_type, "image");
+  assert.ok(photoRow?.image_url?.startsWith("https://worker.test/"));
+  assert.equal(videoRow?.media_type, "video");
+  assert.ok(videoRow?.video_url?.startsWith("https://worker.test/"));
+
+  const mediaResponse = await worker.fetch(new Request(
+    "https://worker.test/public/photo-submissions/media?id=" + encodeURIComponent(video.id),
+    { headers: { Range: "bytes=0-1" } }
+  ), env);
+  assert.equal(mediaResponse.status, 206);
+  assert.equal(mediaResponse.headers.get("content-type"), "video/mp4");
+  assert.equal((await mediaResponse.arrayBuffer()).byteLength, 2);
+
   const updated = await kv.get("visitor_photos:index", "json");
   assert.equal(updated.ids.includes(photo.id), false);
   assert.equal(updated.ids.includes(video.id), false);
+
+  const rejectedResponse = await createVisitorMedia("video", "Synthetic rejected video", null, "https://example.com/rejected.mp4");
+  const rejected = await rejectedResponse.json();
+  assert.equal(rejectedResponse.status, 201);
+  const rejectVideo = await worker.fetch(makeRequest("/review/photo-submissions", "DELETE", {
+    id: rejected.id
+  }, token), env);
+  assert.equal(rejectVideo.status, 200);
+  const afterReject = await kv.get("visitor_photos:index", "json");
+  assert.equal(afterReject.ids.includes(rejected.id), false);
 });
