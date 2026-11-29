@@ -1012,7 +1012,7 @@ async function stampQuickImage(file,ownerName){
     if(!title||!body||!location||!$('cloudQuickRights')?.checked){toast('أكمل العنوان والوصف والعزلة وتأكيد حق النشر.');return}
     const file=$('cloudQuickImageFile')?.files?.[0],videoFile=$('cloudQuickVideoFile')?.files?.[0],videoUrl=val('cloudQuickVideoUrl');
     if((type==='photo'||type==='archive')&&!file){toast('اختر صورة أولاً.');return}
-    if(type==='video'&&!videoFile&&!/^https:\/\/.+\\.(?:mp4|webm)(?:[?#].*)?$/i.test(videoUrl)){toast('ارفع فيديو MP4 أو WebM أو أدخل رابطاً مباشراً HTTPS.');return}
+    if(type==='video'&&!videoFile&&!/^https:\/\/.+\.(?:mp4|webm)(?:[?#].*)?$/i.test(videoUrl)){toast('ارفع فيديو MP4 أو WebM أو أدخل رابطاً مباشراً HTTPS.');return}
     if(type==='video'&&videoFile&&(!['video/mp4','video/webm'].includes(videoFile.type)||videoFile.size>10*1024*1024)){toast('الفيديو يجب أن يكون MP4 أو WebM ولا يتجاوز 10 ميغابايت.');return}
     if(type==='photo'&&(!val('cloudQuickSource')||!val('cloudQuickPhotographer')||!val('cloudQuickLicense'))){toast('أدخل مصدر الصورة والمصور والرخصة.');return}
     if(type==='archive'&&!val('cloudQuickOwner')){toast('أدخل مالك الوثيقة أو الجهة التي حفظتها.');return}
