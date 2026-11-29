@@ -191,7 +191,7 @@ async function loadRecordIndex(env,indexKey,prefixes){
   }
   const ready={schemaVersion:1,complete:true,ids:[...ids].slice(-5000),updatedAt:checkedAt,migratedAt:current?.migratedAt||checkedAt};
   await env.ADMINS.put(indexKey,JSON.stringify(ready));
-  return {...ready,listDegraded:ready.ids.length===0};
+  return {...ready,listDegraded:false};
  }catch{
   return {schemaVersion:1,complete:false,ids:[],listDegraded:true,issue:"KV_LIST_FAILED"};
  }
@@ -218,7 +218,7 @@ async function indexedRecords(env,indexKey,prefixes,recordPrefixes,predicate){
   }
  }catch{return {records:[],listDegraded:true}}
  records.sort((a,b)=>String(b.submittedAt||b.reviewedAt||"").localeCompare(String(a.submittedAt||a.reviewedAt||"")));
- return {records,listDegraded:records.length===0};
+ return {records,listDegraded:false};
 }
 const submissionPrefixes=["community-submission:","community-published:"],visitorPhotoPrefixes=["photo-submission:"];
 function visitorMediaUrl(id){return "/public/photo-submissions/media?id="+encodeURIComponent(id)}
