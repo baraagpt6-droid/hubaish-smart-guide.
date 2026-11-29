@@ -588,7 +588,7 @@ function navigateByVoiceIntent(command) {
   if(!tab)return false;
   if(document.getElementById('aiModal')?.classList.contains('open'))closeModal('aiModal');
   switchTab(tab);
-  const nestedPanel=target==='cloudAdminCard'?'admin':target==='hubaishGallery'?'explore':null;
+  const nestedPanel=target==='cloudAdminCard'?'admin':target==='hubaishGallery'||target==='knowledgePeopleList'||target==='knowledgeSchoolsList'?'gallery':null;
   if(nestedPanel)switchMoreTab(nestedPanel);
   if(target)window.setTimeout(()=>{
     const node=document.getElementById(target);
@@ -1229,6 +1229,9 @@ function bindServiceWorkerUpdates() {
 
 function init() {
   state = normalizeState(state);
+  const emblem=document.querySelector('.brand-emblem'),brandMark=emblem?.querySelector('.brand-mark'),fallback=emblem?.querySelector('.brand-mark-fallback');
+  const showFallback=()=>{brandMark?.classList.add('hidden');fallback?.classList.remove('hidden')};
+  if(brandMark&&fallback){brandMark.addEventListener('error',showFallback,{once:true});if(brandMark.complete&&brandMark.naturalWidth===0)showFallback();}
   state.tab = 'home';
   let baselinePlaces = [];
   let baselineHistory = [];
@@ -1327,121 +1330,100 @@ function localizeHomeStaticContent() {
   refreshMoreTabLabels();
 }
 function initMoreSmartTabs() {
-  const view = document.getElementById('view-more');
-  if (!view || view.dataset.smartTabsReady === 'true') return;
-  const header = view.querySelector(':scope > .section-header');
-  if (!header) return;
-  const tabs = document.createElement('div');
-  tabs.className = 'more-tabs-nav';
-  tabs.setAttribute('role', 'tablist');
-  tabs.setAttribute('aria-label', (I18N[state.lang] || I18N.AR).moreSections);
-  const panels = document.createElement('div');
-  panels.className = 'more-tabs-panels';
-  const defs = [
-    ['explore','moreExplore'],
-    ['tools','moreTools'],
-    ['personal','morePersonal'],
-    ['admin','moreAdmin']
-  ];
-  defs.forEach((def,index) => {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'more-tab-button';
-    button.dataset.moreTab = def[0];
-    button.dataset.i18n = def[1];
-    button.setAttribute('role','tab');
-    button.setAttribute('aria-selected',String(index===0));
-    button.addEventListener('click',() => switchMoreTab(def[0]));
-    tabs.append(button);
-    const pane = document.createElement('div');
-    pane.className = 'more-tab-panel' + (index===0?' active':'');
-    pane.dataset.morePanel = def[0];
-    pane.setAttribute('role','tabpanel');
-    panels.append(pane);
+  const view=document.getElementById('view-more');
+  if(!view||view.dataset.smartTabsReady==='true')return;
+  const header=view.querySelector(':scope > .section-header');if(!header)return;
+  const tabs=document.createElement('div');tabs.className='more-tabs-nav';tabs.setAttribute('role','tablist');
+  tabs.setAttribute('aria-label',(I18N[state.lang]||I18N.AR).moreSections);
+  const panels=document.createElement('div');panels.className='more-tabs-panels';
+  const defs=[['explore','moreExplore'],['gallery','moreGallery'],['contribute','moreContribute'],['admin','moreAdmin']];
+  defs.forEach((def,index)=>{
+    const button=document.createElement('button');button.type='button';button.className='more-tab-button';
+    button.dataset.moreTab=def[0];button.dataset.i18n=def[1];button.setAttribute('role','tab');button.setAttribute('aria-selected',String(index===0));
+    button.addEventListener('click',()=>switchMoreTab(def[0]));tabs.append(button);
+    const panel=document.createElement('div');panel.className='more-tab-panel'+(index===0?' active':'');
+    panel.dataset.morePanel=def[0];panel.setAttribute('role','tabpanel');panels.append(panel);
   });
   header.after(tabs,panels);
-  const pane = key => panels.querySelector('[data-more-panel="'+key+'"]');
-  const move = (selector,target,closestSelector) => {
-    const node = view.querySelector(selector);
-    if (!node) return null;
-    const card = closestSelector ? node.closest(closestSelector) : node;
-    if (card && card.parentElement) target.append(card);
+  const pane=key=>panels.querySelector('[data-more-panel="'+key+'"]');
+  const move=(selector,target,closestSelector)=>{
+    const node=view.querySelector(selector);if(!node)return null;
+    const card=closestSelector?node.closest(closestSelector):node;
+    if(card&&card.parentElement)target.append(card);
     return card;
   };
   move('#explorerTitle',pane('explore'),'article');
   move('#quizSectionTitle',pane('explore'),'article');
-  move('#hubaishGallery',pane('explore'));
-  move('.smart-tool-grid',pane('tools'));
-  move('#assistantMoreTitle',pane('tools'),'article');
-  const favorites = document.createElement('article');
-  favorites.className = 'item-card hub-panel more-favorites-card';
-  const favTitle = document.createElement('h3');
-  favTitle.className = 'item-title';
-  favTitle.dataset.i18n = 'moreFavorites';
-  const favButton = document.createElement('button');
-  favButton.type = 'button';
-  favButton.className = 'btn-primary';
-  favButton.dataset.openFavorites = 'true';
-  favButton.addEventListener('click',() => document.getElementById('favOpenBtn')?.click());
-  favorites.append(favTitle,favButton);
-  pane('personal').append(favorites);
-  move('.hub-community',pane('personal'));
-  move('#peopleList',pane('personal'),'article');
-  move('#referenceList',pane('personal'),'article');
-  move('#socialLinksList',pane('personal'),'article');
-  move('#contributionForm',pane('personal'),'article');
-  move('.reading-settings',pane('personal'));
-  move('.privacy-policy',pane('personal'));
-  const about = document.createElement('article');
-  about.className = 'item-card hub-panel more-about-card';
-  const aboutTitle = document.createElement('h3');
-  aboutTitle.className = 'item-title';
-  aboutTitle.dataset.i18n = 'moreDistrict';
-  const aboutButton = document.createElement('button');
-  aboutButton.type = 'button';
-  aboutButton.className = 'btn-secondary';
-  aboutButton.dataset.i18n = 'openGeoProfile';
-  aboutButton.textContent = (I18N[state.lang] || I18N.AR).openGeoProfile;
-  aboutButton.addEventListener('click',() => {
-    switchTab('home');
-    document.getElementById('geoProfileTitle')?.scrollIntoView({behavior:'smooth',block:'start'});
-  });
-  about.append(aboutTitle,aboutButton);
-  pane('personal').append(about);
+  move('.related-region-panel',pane('gallery'));
+  move('#hubaishGallery',pane('gallery'));
+  move('.smart-tool-grid',pane('gallery'));
+  move('#assistantMoreTitle',pane('gallery'),'article');
+  move('.hub-community',pane('gallery'));
+  move('#peopleList',pane('gallery'),'article');
+  move('#heritageKnowledgePanel',pane('gallery'));
+  move('#referenceList',pane('gallery'),'article');
+  move('#socialLinksList',pane('gallery'),'article');
+  const contributeCard=move('#contributionSectionTitle',pane('contribute'),'article');
+  if(contributeCard)contributeCard.classList.add('community-contribute-panel');
+  const initiatives=document.createElement('section');initiatives.className='item-card hub-panel community-initiatives';
+  const initiativesTitle=document.createElement('h3');initiativesTitle.className='item-title';initiativesTitle.textContent='مبادرات المجتمع المعتمدة';
+  const initiativesList=document.createElement('div');initiativesList.id='knowledgeInitiativesList';
+  initiatives.append(initiativesTitle,initiativesList);pane('contribute').append(initiatives);
+  const legacyForms=[...view.querySelectorAll(':scope > .knowledge-submission-panel')];
+  if(legacyForms.length){
+    const details=document.createElement('details');details.className='more-legacy-forms';
+    const summary=document.createElement('summary');summary.textContent='نماذج إضافية للكتب والسير والوثائق والإعلانات';
+    const body=document.createElement('div');body.className='more-legacy-forms-body';
+    details.append(summary,body);legacyForms.forEach(form=>body.append(form));pane('contribute').append(details);
+  }
+  const favorites=document.createElement('article');favorites.className='item-card hub-panel more-favorites-card';
+  const favTitle=document.createElement('h3');favTitle.className='item-title';favTitle.dataset.i18n='moreFavorites';
+  const favButton=document.createElement('button');favButton.type='button';favButton.className='btn-primary';favButton.dataset.openFavorites='true';
+  favButton.addEventListener('click',()=>document.getElementById('favOpenBtn')?.click());
+  favorites.append(favTitle,favButton);pane('contribute').append(favorites);
+  move('.reading-settings',pane('contribute'));move('.privacy-policy',pane('contribute'));
   move('#cloudAdminCard',pane('admin'));
-  view.dataset.smartTabsReady = 'true';
-  refreshMoreTabLabels();
-  switchMoreTab('explore');
+  const titles={
+    landmark:{AR:'إضافة معلم',EN:'Add a landmark',TR:'Yer ekle',FR:'Ajouter un lieu'},
+    figure:{AR:'إضافة شخصية',EN:'Add a person',TR:'Kişi ekle',FR:'Ajouter une personnalité'},
+    photo:{AR:'إضافة صورة',EN:'Add a photo',TR:'Fotoğraf ekle',FR:'Ajouter une photo'},
+    initiative:{AR:'إضافة مبادرة',EN:'Add an initiative',TR:'Girişim ekle',FR:'Ajouter une initiative'}
+  };
+  view.querySelectorAll('[data-contribution-open]').forEach(button=>button.addEventListener('click',()=>{
+    const key=button.dataset.contributionOpen;
+    document.querySelectorAll('[data-community-form]').forEach(form=>form.classList.toggle('hidden',form.dataset.communityForm!==key));
+    const heading=document.getElementById('contributionModalTitle');
+    if(heading)heading.textContent=titles[key]?.[state.lang]||titles[key]?.AR||'شارك بمعرفتك';
+    openModal('contributionModal');
+  }));
+  document.getElementById('contributionModalClose')?.addEventListener('click',()=>closeModal('contributionModal'));
+  document.getElementById('contributionModal')?.addEventListener('click',event=>{if(event.target.id==='contributionModal')closeModal('contributionModal')});
+  const fixed=new Set([header,tabs,panels]);
+  [...view.children].forEach(child=>{if(!fixed.has(child)&&!panels.contains(child))pane('gallery').append(child)});
+  view.dataset.smartTabsReady='true';refreshMoreTabLabels();switchMoreTab('explore');
 }
 function switchMoreTab(key) {
-  const view = document.getElementById('view-more');
-  if (!view) return;
-  const valid = ['explore','tools','personal','admin'];
-  if (!valid.includes(key)) return;
-  view.querySelectorAll('[data-more-tab]').forEach(button => {
-    const active = button.dataset.moreTab === key;
-    button.classList.toggle('active',active);
-    button.setAttribute('aria-selected',String(active));
+  const view=document.getElementById('view-more');if(!view)return;
+  const valid=['explore','gallery','contribute','admin'];if(!valid.includes(key))return;
+  view.querySelectorAll('[data-more-tab]').forEach(button=>{
+    const active=button.dataset.moreTab===key;button.classList.toggle('active',active);button.setAttribute('aria-selected',String(active));
   });
-  view.querySelectorAll('[data-more-panel]').forEach(panel => panel.classList.toggle('active',panel.dataset.morePanel === key));
-  view.dataset.activeMoreTab = key;
+  view.querySelectorAll('[data-more-panel]').forEach(panel=>panel.classList.toggle('active',panel.dataset.morePanel===key));
+  view.dataset.activeMoreTab=key;
+  if(key==='admin')window.HubaishCloud?.refreshAdminConnection?.();
 }
 function refreshMoreTabLabels() {
-  const t = I18N[state.lang] || I18N.AR;
-  document.querySelectorAll('[data-more-tab]').forEach(button => {
-    const key = button.dataset.i18n;
-    if (t[key]) button.textContent = t[key];
-  });
-  document.querySelectorAll('[data-admin-tab]').forEach(button => {
-    const key = button.dataset.i18n;
-    if (t[key]) button.textContent = t[key];
-  });
-  document.querySelectorAll('[data-open-favorites]').forEach(button => {
-    button.textContent = t.moreFavorites || 'Favorites';
-  });
-  document.querySelectorAll('.more-about-card button').forEach(button => {
-    button.textContent = ({AR:'فتح الملف الجغرافي',EN:'Open geographic profile',TR:'Coğrafi profili aç',FR:'Ouvrir le profil géographique'})[state.lang] || 'فتح الملف الجغرافي';
-  });
+  const t=I18N[state.lang]||I18N.AR;
+  const labels={
+    AR:{moreExplore:'الاستكشاف والاختبار',moreGallery:'المعرض والأعلام',moreContribute:'شارك بمعرفتك',moreAdmin:'بوابة المشرفين'},
+    EN:{moreExplore:'Explore & Quiz',moreGallery:'Gallery & People',moreContribute:'Share Knowledge',moreAdmin:'Admin Portal'},
+    TR:{moreExplore:'Keşif ve Test',moreGallery:'Galeri ve Kişiler',moreContribute:'Bilgi Paylaş',moreAdmin:'Yönetici Portalı'},
+    FR:{moreExplore:'Explorer et tester',moreGallery:'Galerie et personnalités',moreContribute:'Partager',moreAdmin:'Portail admin'}
+  };
+  document.querySelectorAll('[data-more-tab]').forEach(button=>{const key=button.dataset.i18n,label=labels[state.lang]?.[key]||t[key];if(label)button.textContent=label});
+  document.querySelectorAll('[data-admin-tab]').forEach(button=>{const key=button.dataset.i18n;if(t[key])button.textContent=t[key]});
+  document.querySelectorAll('[data-open-favorites]').forEach(button=>button.textContent=t.moreFavorites||'Favorites');
+  document.querySelectorAll('.more-about-card button').forEach(button=>button.textContent=({AR:'فتح الملف الجغرافي',EN:'Open geographic profile',TR:'Coğrafi profili aç',FR:'Ouvrir le profil géographique'})[state.lang]||'فتح الملف الجغرافي');
   syncAdminSubtabsVisibility();
 }
 function initAdminSubtabs() {
@@ -1738,6 +1720,15 @@ function initFloatingAssistant() {
   restore.textContent = '✦';
   wrap.append(launch,minimize,restore);
   document.body.append(wrap);
+  let scrollIdleTimer=null;
+  window.addEventListener('scroll',()=>{
+    wrap.classList.add('is-scroll-muted');
+    if(scrollIdleTimer)window.clearTimeout(scrollIdleTimer);
+    scrollIdleTimer=window.setTimeout(()=>{
+      wrap.classList.remove('is-scroll-muted');
+      scrollIdleTimer=null;
+    },550);
+  },{passive:true});
   const labels = {
     AR:['مساعد حبيش','فتح مساعد دليل حبيش','تصغير المساعد','إظهار المساعد'],
     EN:['Hubaish AI','Open Hubaish assistant','Minimize assistant','Show assistant'],

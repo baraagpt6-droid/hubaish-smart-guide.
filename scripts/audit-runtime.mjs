@@ -52,6 +52,9 @@ async function checkWorker(path) {
           }
         }
       }
+      if (path === '/api/status' && (body.ok !== true || body.status !== 'connected')) {
+        throw new Error('/api/status did not confirm the Worker connection.');
+      }
       if (path === '/setup/status' && typeof body.setupRequired !== 'boolean') {
         throw new Error('/setup/status returned an invalid setupRequired field.');
       }
@@ -62,7 +65,8 @@ async function checkWorker(path) {
         ok: true,
         status: response.status,
         attempts: attempt,
-        ...(path === '/health' ? { checks: body.checks } : { setupRequired: body.setupRequired })
+        ...(path === '/health' ? { checks: body.checks } :
+          path === '/api/status' ? { connection: body.status } : { setupRequired: body.setupRequired })
       };
     } catch (error) {
       lastError = error;
@@ -131,6 +135,20 @@ try {
       });
     }
   });
+  await page.route(workerUrl + '/api/status', async route => route.fulfill({
+    status: 200,
+    headers: {
+      'access-control-allow-origin': baseUrl,
+      'access-control-allow-methods': 'GET,OPTIONS',
+      'access-control-allow-headers': 'accept',
+      'content-type': 'application/json',
+      'cache-control': 'no-store'
+    },
+    body: JSON.stringify({
+      ok: true, status: 'connected', service: 'hubaish-cms',
+      checkedAt: new Date().toISOString()
+    })
+  }));
   await page.route(workerUrl + '/api/live-content', async route => {
     try {
       const upstream = await fetch(workerUrl + '/api/live-content', { headers: { Accept: 'application/json' }, cache: 'no-store', signal: AbortSignal.timeout(10000) });
@@ -333,6 +351,26 @@ try {
 
   await page.locator('.nav-btn[data-tab="more"]').click();
   await page.locator('#view-more.active').waitFor({ state: 'visible', timeout: 10000 });
+  const moreTabButtons = page.locator('#view-more .more-tab-button');
+  const morePanelKeys = await page.locator('#view-more [data-more-panel]').evaluateAll(nodes => nodes.map(node => node.dataset.morePanel));
+  if (await moreTabButtons.count() !== 4 ||
+      JSON.stringify(morePanelKeys) !== JSON.stringify(['explore','gallery','contribute','admin'])) {
+    throw new Error('More view must expose exactly four ordered panels: Explore, Gallery, Contribute, Admin. ' +
+      JSON.stringify({ buttons: await moreTabButtons.count(), panels: morePanelKeys }));
+  }
+  await page.locator('#view-more .more-tab-button[data-more-tab="explore"]').click();
+  await page.locator('#view-more [data-more-panel="explore"].active').waitFor({ state: 'visible', timeout: 5000 });
+  if (await page.locator('#view-more [data-more-panel="explore"] #hubaishGallery').count() ||
+      await page.locator('#view-more [data-more-panel="explore"] #unverifiedHistoricalRecordsList').count() ||
+      await page.locator('#view-more [data-more-panel="explore"] #cloudAdminCard').count()) {
+    throw new Error('Explore & Quiz must not contain gallery, geography-review or admin content.');
+  }
+  await page.locator('#view-more .more-tab-button[data-more-tab="gallery"]').click();
+  await page.locator('#view-more [data-more-panel="gallery"].active').waitFor({ state: 'visible', timeout: 5000 });
+  if (!(await page.locator('#view-more [data-more-panel="gallery"] #hubaishGallery').count()) ||
+      !(await page.locator('#view-more [data-more-panel="gallery"] #unverifiedHistoricalRecordsList').count())) {
+    throw new Error('Gallery & People must contain the sourced gallery and geographic-review records.');
+  }
 
   // The photo gallery must expose five sourced Hubaish images, including the Marwaha inscription.
   await page.locator('#heritageGalleryCount').waitFor({ state: 'visible', timeout: 10000 });
@@ -362,8 +400,8 @@ try {
 
   const sadiqText = await page.locator('#knowledgePeopleList').innerText();
   if (!sadiqText.includes('صادق محمد محمد الناهي')) throw new Error('The sourced Sadiq profile is missing.');
-  await page.locator('#view-more .more-tab-button[data-more-tab="tools"]').click();
-  await page.locator('#view-more [data-more-panel="tools"].active').waitFor({ state: 'visible', timeout: 10000 });
+  await page.locator('#view-more .more-tab-button[data-more-tab="gallery"]').click();
+  await page.locator('#view-more [data-more-panel="gallery"].active').waitFor({ state: 'visible', timeout: 10000 });
   await page.locator('#openAiBtn').click();
   await page.locator('#aiModal.open').waitFor({ state: 'visible', timeout: 10000 });
   await page.evaluate(() => {
@@ -409,8 +447,11 @@ try {
   await page.locator('#view-more [data-more-panel="admin"].active').waitFor({ state: 'visible', timeout: 5000 });
   await page.locator('#cloudAdminCard').waitFor({ state: 'visible', timeout: 5000 });
   if (await page.locator('#workerLoginForm').count() !== 1) throw new Error('Voice navigation to the admin portal must not bypass its login.');
-  await page.locator('#view-more .more-tab-button[data-more-tab="tools"]').click();
-  await page.locator('#view-more [data-more-panel="tools"].active').waitFor({ state: 'visible', timeout: 5000 });
+  await page.waitForFunction(() => document.querySelector('#workerHealthStatus')?.textContent?.includes('متصل بسحابة دليل حبيش'), { timeout: 8000 });
+  await page.locator('#workerHealthRefresh').click();
+  await page.waitForFunction(() => document.querySelector('#workerHealthStatus')?.textContent?.includes('متصل بسحابة دليل حبيش'), { timeout: 8000 });
+  await page.locator('#view-more .more-tab-button[data-more-tab="gallery"]').click();
+  await page.locator('#view-more [data-more-panel="gallery"].active').waitFor({ state: 'visible', timeout: 5000 });
   await page.locator('#openAiBtn').click();
   await page.locator('#aiModal.open').waitFor({ state: 'visible', timeout: 5000 });
   await page.evaluate(() => {
@@ -452,14 +493,46 @@ try {
   await page.locator('.archive-viewer-head button').click();
   await page.locator('.archive-viewer').waitFor({ state: 'detached', timeout: 5000 });
 
-  // Exercise each form against the mocked endpoint; no QA data reaches production KV.
-  const forms = [
+  // Exercise four fast modal submissions plus the preserved legacy forms. Requests are mocked.
+  await page.locator('#view-more .more-tab-button[data-more-tab="contribute"]').click();
+  await page.locator('#view-more [data-more-panel="contribute"].active').waitFor({ state: 'visible', timeout: 5000 });
+  const modalForms = [
+    { selector: '#landmarkContributionForm', type: 'landmark' },
+    { selector: '#figureContributionForm', type: 'figure' },
+    { selector: '#photoContributionForm', type: 'photo' },
+    { selector: '#initiativeContributionForm', type: 'initiative' }
+  ];
+  const qaPng = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a2wAAAABJRU5ErkJggg==','base64');
+  for (const test of modalForms) {
+    await page.locator('[data-contribution-open="' + test.type + '"]').click();
+    const form = page.locator(test.selector);
+    await form.waitFor({ state: 'visible', timeout: 5000 });
+    await form.locator('[name="name"]').fill('اختبار آلي');
+    await form.locator('[name="title"]').fill('سجل اختبار آلي');
+    await form.locator('[name="body"]').fill('محتوى اصطناعي لفحص النموذج فقط، ولا يمثل حقيقة منشورة.');
+    if (await form.locator('[name="location"]').count()) await form.locator('[name="location"]').fill('ربع ظلمة');
+    if (await form.locator('[name="source"]').count()) await form.locator('[name="source"]').fill('QA synthetic source');
+    if (test.type === 'photo') {
+      await form.locator('input[type="file"]').setInputFiles({
+        name: 'qa.png', mimeType: 'image/png', buffer: qaPng
+      });
+    }
+    await form.locator('[name="publishConsent"]').check();
+    await form.locator('button[type="submit"]').click();
+    await page.waitForFunction(selector =>
+      document.querySelector(selector)?.querySelector('[aria-live="polite"]')?.textContent?.includes('وصل طلبك'),
+      test.selector, { timeout: 15000 });
+    await page.locator('#contributionModalClose').click();
+    await page.locator('#contributionModal').waitFor({ state: 'hidden', timeout: 5000 });
+  }
+  await page.locator('.more-legacy-forms > summary').click();
+  const legacyForms = [
     { selector: '#authorSubmissionForm', type: 'author' },
     { selector: '#familyCvForm', type: 'family' },
     { selector: '#archiveSubmissionForm', type: 'archive' },
     { selector: '#marketListingForm', type: 'marketplace' }
   ];
-  for (const test of forms) {
+  for (const test of legacyForms) {
     const form = page.locator(test.selector);
     await form.locator('[name="name"]').fill('اختبار آلي');
     await form.locator('[name="title"]').fill('سجل اختبار آلي');
@@ -476,9 +549,14 @@ try {
     }, test.selector, { timeout: 10000 });
   }
   const submittedTypes = mockedSubmissions.map(item => item.type).sort();
-  if (mockedSubmissions.length !== 4 ||
-      JSON.stringify(submittedTypes) !== JSON.stringify(['archive', 'author', 'family', 'marketplace'])) {
-    throw new Error('One or more community forms did not submit all four expected consent-bearing records: ' + JSON.stringify(submittedTypes));
+  const expectedTypes = ['archive','author','family','figure','initiative','landmark','marketplace','photo'];
+  if (mockedSubmissions.length !== 8 || JSON.stringify(submittedTypes) !== JSON.stringify(expectedTypes)) {
+    throw new Error('The four new modal forms and four legacy forms must submit eight consent-bearing records: ' + JSON.stringify(submittedTypes));
+  }
+  const photoPayload=mockedSubmissions.find(item=>item.type==='photo');
+  if(!photoPayload?.attachment?.dataUrl?.startsWith('data:image/webp;base64,')||
+     !photoPayload.location||!photoPayload.source||photoPayload.publishConsent!==true) {
+    throw new Error('Photo intake must send its watermarked WebP, source, location and explicit rights consent.');
   }
 
   // Check zero horizontal overflow across all major views and target widths.
@@ -498,6 +576,23 @@ try {
       if (overflow > 0) throw new Error('Horizontal overflow ' + overflow + 'px at viewport ' + width + 'px in ' + tab + '.');
     }
   }
+
+  const fabCheck = await page.evaluate(async () => {
+    const main=document.querySelector('.container'),fab=document.getElementById('aiFabWrap');
+    const bottomPadding=parseFloat(getComputedStyle(main).paddingBottom||'0');
+    window.scrollTo(0,Math.min(480,Math.max(0,document.body.scrollHeight-innerHeight)));
+    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+    return {bottomPadding,muted:fab?.classList.contains('is-scroll-muted')===true,opacity:fab?Number(getComputedStyle(fab).opacity):1,pointerEvents:fab?getComputedStyle(fab).pointerEvents:'auto'};
+  });
+  if(fabCheck.bottomPadding<88||!fabCheck.muted||fabCheck.opacity>.2||fabCheck.pointerEvents!=='none')throw new Error('Floating assistant must fade and release pointer input while scrolling: '+JSON.stringify(fabCheck));
+  await page.waitForTimeout(700);
+  const fabRestored=await page.locator('#aiFabWrap').evaluate(node=>({
+    muted:node.classList.contains('is-scroll-muted'),
+    opacity:Number(getComputedStyle(node).opacity),
+    pointerEvents:getComputedStyle(node).pointerEvents
+  }));
+  if(fabRestored.muted||fabRestored.opacity<.9||fabRestored.pointerEvents==='none')throw new Error('Floating assistant must return after scrolling stops: '+JSON.stringify(fabRestored));
+  await page.evaluate(()=>window.scrollTo(0,0));
 
   // Wait for the service worker, then reload once to attach its controller.
   const swReady = await page.evaluate(async () => {

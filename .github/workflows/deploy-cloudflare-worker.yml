@@ -119,6 +119,11 @@ jobs:
             if (typeof setup.body.setupRequired !== 'boolean') {
               throw new Error('/setup/status returned HTTP 200 but setupRequired was invalid');
             }
+            const ping = await check('/api/status');
+            if (ping.body.ok !== true || ping.body.status !== 'connected') {
+              throw new Error('/api/status did not confirm a live Worker response');
+            }
+            console.log('PASS: /api/status confirms direct live Worker connectivity without cache.');
 
             const live = await check('/api/live-content');
             const collections = ['landmarks', 'historyEvents', 'subDistrictUpdates', 'subDistricts', 'historicalFigures', 'communityLinks'];
@@ -152,6 +157,7 @@ jobs:
             ];
             const corsRoutes = [
               { path: '/health', method: 'GET', expectedStatus: 200 },
+              { path: '/api/status', method: 'GET', expectedStatus: 200 },
               { path: '/auth/login', method: 'POST', body: 'not-json', contentType: 'application/json', expectedStatus: 400 },
               { path: '/api/live-content', method: 'GET', expectedStatus: 200 },
               { path: '/admin/quick-add', method: 'POST', body: '{}', contentType: 'application/json', expectedStatus: 401 }
@@ -196,7 +202,7 @@ jobs:
                   ' (preflight 204; response ' + actual.status + ').');
               }
             }
-            console.log('PASS: all four Worker routes allow the three exact application origins; no wildcard CORS is used.');
+            console.log('PASS: all five Worker routes allow the three exact application origins; no wildcard CORS is used.');
           })().catch(error => {
             console.error('FAIL: ' + error.message);
             process.exitCode = 1;

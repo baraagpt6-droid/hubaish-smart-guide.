@@ -113,6 +113,7 @@ async function healthStatus(env){
 async function route(req,env){
  const u=new URL(req.url),path=u.pathname;
  if(req.method==="OPTIONS")return new Response(null,{status:204});
+ if(req.method==="GET"&&path==="/api/status")return json({ok:true,status:"connected",service:"hubaish-cms",checkedAt:new Date().toISOString()},200,{"Cache-Control":"no-store"});
  if(req.method==="GET"&&(path==="/health"||path==="/api/health"))return healthStatus(env);
  if(req.method==="GET"&&path==="/public/quick-add-image"){
   if(!env.ADMINS)return json({error:"Image store unavailable."},503);
@@ -143,7 +144,7 @@ async function route(req,env){
   const id=String(u.searchParams.get("id")||"");
   if(!/^[0-9a-f-]{20,40}$/i.test(id))return json({error:"Invalid attachment id."},400);
   const value=await env.ADMINS.get("community-published:"+id,"json");
-  if(!value||value.status!=="approved"||value.type!=="archive"||!value.attachment?.dataUrl)return json({error:"Published image not found."},404);
+  if(!value||value.status!=="approved"||(value.type!=="archive"&&value.type!=="photo")||!value.attachment?.dataUrl)return json({error:"Published image not found."},404);
   const match=String(value.attachment.dataUrl).match(/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/]+={0,2})$/);
   if(!match)return json({error:"Only approved archive images may be displayed."},415);
   const esc=s=>String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&apos;");
@@ -161,8 +162,8 @@ async function route(req,env){
    if(value&&value.status==="approved")submissions.push({
     id:value.id,type:value.type,name:value.name,title:value.title,body:value.body,source:value.source,
     createdAt:value.reviewedAt||value.submittedAt,
-    contactPublic:value.type==="marketplace"&&value.contactPublic===true?value.contactPublicValue:"",ownerName:value.type==="archive"?(value.ownerName||""):"",marketCategory:value.marketCategory||"",location:value.location||"",
-    hasAttachment:!!value.attachment,attachmentName:value.attachment?.name||"",attachmentUrl:value.type==="archive"&&["image/jpeg","image/png","image/webp"].includes(value.attachment?.mimeType)?"/public/community-submissions/attachment?id="+encodeURIComponent(value.id):""
+    contactPublic:value.type==="marketplace"&&value.contactPublic===true?value.contactPublicValue:"",ownerName:(value.type==="archive"||value.type==="photo")?(value.ownerName||value.name||""):"",marketCategory:value.marketCategory||"",location:value.location||"",
+    hasAttachment:!!value.attachment,attachmentName:value.attachment?.name||"",attachmentUrl:(value.type==="archive"||value.type==="photo")&&["image/jpeg","image/png","image/webp"].includes(value.attachment?.mimeType)?"/public/community-submissions/attachment?id="+encodeURIComponent(value.id):""
    });
   }
   submissions.sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)));
@@ -171,10 +172,10 @@ async function route(req,env){
  if(req.method==="POST"&&path==="/public/community-submissions"){
   if(!env.ADMINS)return json({error:"Submission store unavailable."},503);
   const b=await readJson(req,path==="/public/community-submissions"?480000:path==="/content"?700000:16384);
-  const types=new Set(["author","family","archive","marketplace"]);
+  const types=new Set(["author","family","archive","marketplace","landmark","figure","photo","initiative"]);
   const clean=(v,max)=>(typeof v==="string"?v:"").replace(/[\u0000-\u001F\u007F]/g," ").trim().slice(0,max);
   const type=String(b.type||"");
-  const name=clean(b.name,120),title=clean(b.title,180),body=clean(b.body,5000),source=clean(b.source,1000),contact=clean(b.contact,160),ownerName=clean(b.ownerName,160),marketCategory=clean(b.marketCategory,40);
+  const name=clean(b.name,120),title=clean(b.title,180),body=clean(b.body,5000),source=clean(b.source,1000),location=clean(b.location,120),contact=clean(b.contact,160),ownerName=clean(b.ownerName,160),marketCategory=clean(b.marketCategory,40);
   if(!types.has(type)||!name||!title||!body||b.publishConsent!==true)return json({error:"A valid category, name, title, content and rights consent are required."},400);
   if(type==="marketplace"&&!contact)return json({error:"A contact method is required for a marketplace listing."},400);
   if(type==="marketplace"&&!["shop","artisan","service","weekly_market","sale","wanted"].includes(marketCategory))return json({error:"A marketplace category is required."},400);
@@ -186,11 +187,12 @@ async function route(req,env){
    if(!allowed.has(mime)||!match||match[1]!==mime||match[2].length>420000)return json({error:"Unsupported or oversized attachment."},400);
    attachment={name:clean(file.name,120)||"attachment",mimeType:mime,dataUrl:file.dataUrl};
   }
+  if(type==="photo"&&(!attachment||!/^image\/(?:jpeg|png|webp)$/.test(attachment.mimeType)||!source))return json({error:"A photo needs an image file and source details."},400);
   const ip=String(req.headers.get("CF-Connecting-IP")||"unknown"),ipHash=b64u(await crypto.subtle.digest("SHA-256",enc(ip)));
   const rateKey="community-submit-rate:"+ipHash,rate=await env.ADMINS.get(rateKey,"json")||{count:0};
   if(Number(rate.count||0)>=6)return json({error:"تم بلوغ حد الإرسال اليومي. حاول غداً."},429);
   const id=crypto.randomUUID(),submittedAt=new Date().toISOString();
-  const record={id,type,name,title,body,source,contact,ownerName:type==="archive"?ownerName:"",marketCategory:type==="marketplace"?marketCategory:"",publicContact:b.publicContact===true&&type==="marketplace",publishConsent:true,attachment,submittedAt,status:"pending"};
+  const record={id,type,name,title,body,source,location,contact,ownerName:type==="archive"?ownerName:type==="photo"?(ownerName||name):"",marketCategory:type==="marketplace"?marketCategory:"",publicContact:b.publicContact===true&&type==="marketplace",publishConsent:true,attachment,submittedAt,status:"pending"};
   await env.ADMINS.put("community-submission:"+id,JSON.stringify(record),{expirationTtl:60*60*24*90});
   await env.ADMINS.put(rateKey,JSON.stringify({count:Number(rate.count||0)+1}),{expirationTtl:86400});
   return json({ok:true,id,status:"pending",message:"تم استلام الطلب وهو بانتظار المراجعة."},201);
@@ -243,7 +245,7 @@ async function route(req,env){
   for(const key of keys.keys){
    const value=await env.ADMINS.get(key.name,"json");
    if(value&&value.status==="pending")submissions.push({
-    id:value.id,type:value.type,name:value.name,title:value.title,body:value.body,source:value.source,contact:value.contact,ownerName:value.ownerName||"",marketCategory:value.marketCategory||"",
+    id:value.id,type:value.type,name:value.name,title:value.title,body:value.body,source:value.source,contact:value.contact,location:value.location||"",ownerName:value.ownerName||"",marketCategory:value.marketCategory||"",
     publicContact:!!value.publicContact,submittedAt:value.submittedAt,
     attachment:value.attachment?{name:value.attachment.name,mimeType:value.attachment.mimeType}:null
    });

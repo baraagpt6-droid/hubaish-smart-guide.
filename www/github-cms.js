@@ -6,7 +6,7 @@
   const FILE='www/data/live-content.json';
   const RAW_URL='https://raw.githubusercontent.com/'+OWNER+'/'+REPO+'/'+BRANCH+'/'+FILE;
   const CACHE_KEY='hubaish_github_live_content_v1';
-  const LIVE_FEED_CACHE_KEY='hubaish_live_feed_v1_0_405_423';
+  const LIVE_FEED_CACHE_KEY='hubaish_live_feed_v1_0_406_424';
   const LIVE_FEED_TTL=15*60*1000;
   const LIVE_FEED_RETRY_DELAY=5*60*1000;
   let liveFeedRefresh=null;
@@ -283,6 +283,25 @@
     if(!response.ok)throw new Error(result.error||fallback||('تعذر تنفيذ الطلب (HTTP '+response.status+').'));
     return result;
   }
+  let workerHealthPromise=null;
+  async function pingWorker(){
+    const badge=$('workerHealthStatus');if(!badge)return null;
+    const paint=(message,error)=>{badge.textContent=message;badge.classList.toggle('cloud-error',!!error);badge.classList.toggle('cloud-ok',!error);badge.classList.toggle('cloud-offline',!!error)};
+    if(!navigator.onLine){paint('لا يوجد اتصال بالإنترنت',true);return null}
+    if(workerHealthPromise)return workerHealthPromise;
+    paint('يجري فحص اتصال السحابة...',false);
+    workerHealthPromise=(async()=>{
+      try{
+        const response=await fetchWithTimeout(DEFAULT_WORKER_URL+'/api/status',{headers:{Accept:'application/json'},cache:'no-store'},7000);
+        const result=await readWorkerJson(response,'تعذر الوصول إلى Cloudflare Worker.');
+        if(result.ok!==true||result.status!=='connected')throw new Error('لم يؤكد الخادم حالة الاتصال.');
+        paint('متصل بسحابة دليل حبيش',false);badge.removeAttribute('title');return result;
+      }catch(error){paint('تعذر الاتصال بسحابة دليل حبيش',true);badge.title=String(error?.message||'').slice(0,180);return null}
+      finally{workerHealthPromise=null}
+    })();
+    return workerHealthPromise;
+  }
+  async function refreshAdminConnection(){const health=await pingWorker();if(!health)return null;return refreshSetupStatus()}
   async function refreshSetupStatus(){
     try{
       const response=await fetchWithTimeout(DEFAULT_WORKER_URL+'/setup/status',{headers:{Accept:'application/json'},cache:'no-store'},10000);
@@ -408,9 +427,9 @@
       for(const item of result.submissions||[]){
         const row=document.createElement('article');row.className='cloud-admin-row';
         const body=document.createElement('div'),heading=document.createElement('strong'),meta=document.createElement('p'),details=document.createElement('p'),source=document.createElement('p'),actions=document.createElement('div');
-        heading.textContent=item.title+' · '+({author:'كتاب/بحث',family:'سيرة/أسرة',archive:'وثيقة/مخطوط',marketplace:'إعلان تجاري'}[item.type]||item.type);
+        heading.textContent=item.title+' · '+({author:'كتاب/بحث',family:'سيرة/أسرة',archive:'وثيقة/مخطوط',marketplace:'إعلان تجاري',landmark:'معلم',figure:'شخصية',photo:'صورة',initiative:'مبادرة'}[item.type]||item.type);
         meta.className='small muted';meta.textContent=(item.name||'')+' · '+(item.submittedAt||'')+(item.contact?' · تواصل خاص: '+item.contact:'');
-        details.className='small';details.textContent=String(item.body||'').slice(0,1400)+(item.ownerName?' · صاحب الوثيقة/المحقق: '+item.ownerName:'')+(item.marketCategory?' · التصنيف: '+item.marketCategory:'');
+        details.className='small';details.textContent=String(item.body||'').slice(0,1400)+(item.location?' · الموقع: '+item.location:'')+(item.ownerName?' · صاحب الوثيقة/المحقق: '+item.ownerName:'')+(item.marketCategory?' · التصنيف: '+item.marketCategory:'');
         source.className='small muted';source.textContent=item.source||'لم يرفق مصدر';
         body.append(heading,meta,details,source);actions.className='cloud-row-actions';
         if(item.attachment){
@@ -944,6 +963,7 @@ async function stampQuickImage(file,ownerName){
     $('cloudQuickImageFile')?.addEventListener('change',()=>{quickPreparedAttachment=null;quickPreparedFile=null;quickPreparedOwner='';$('cloudQuickPreviewPanel')?.classList.add('hidden')});
     quickAddTypeChanged();
     $('workerLoginForm')?.addEventListener('submit',workerLogin);
+    $('workerHealthRefresh')?.addEventListener('click',refreshAdminConnection);
     $('workerSetupForm')?.addEventListener('submit',firstAdminSetup);
     $('cloudCreateAdminForm')?.addEventListener('submit',createWorkerAdmin);
     $('cloudAdminUsersList')?.addEventListener('click',event=>{toggleWorkerAdmin(event);handleAdminUserAction(event)});
@@ -1017,14 +1037,14 @@ async function stampQuickImage(file,ownerName){
     if(started)return;started=true;
     localStorage.removeItem('hubaish_direct_github_token');localStorage.removeItem('hubaish_worker_url');
     applyCached();bind();setTimeout(applyCached,0);
-    if(navigator.onLine){sync(true);refreshSetupStatus()}
+    if(navigator.onLine){sync(true);refreshAdminConnection()}
     window.setInterval(()=>{if(document.visibilityState==='visible'){sync(true);refreshSetupStatus();window.HubaishKnowledge?.load?.()}},15000);
-    window.addEventListener('online',()=>{sync(true);refreshSetupStatus()});
-    document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')sync(true)});
+    window.addEventListener('online',()=>{sync(true);refreshAdminConnection()});
+    document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){sync(true);if(document.getElementById('view-more')?.dataset.activeMoreTab==='admin')refreshAdminConnection()}});
     renderAdminList();adminStatus();restoreWorkerSession();
   }
   window.HubaishCloud={
-    start,isAdmin,applyCached,sync,signOut,
+    start,isAdmin,applyCached,sync,signOut,refreshAdminConnection,
     submitCommunitySubmission,getPublishedCommunitySubmissions,
     publicAttachmentUrl:id=>DEFAULT_WORKER_URL+'/public/community-submissions/attachment?id='+encodeURIComponent(id),
     getDistrictUpdates:districtUpdates,
