@@ -673,7 +673,7 @@ async function route(req,env){
    base.video_url=mediaUrl;base.video_mime_type=submission.attachment?.mimeType||"";
    base.video_poster_url="";base.image_alt_ar=submission.title;base.image_caption_ar=base.description_ar;
   }else{
-   base.category="mosque";base.image_url=mediaUrl;base.image_category=category;base.image_verified=true;
+   base.image_url=mediaUrl;base.image_category=category;base.image_verified=true;
    base.image_photographer=submission.name;base.image_credit="Photo: "+submission.name;base.image_license="Visitor permission granted and approved";
    base.image_source_url=base.source_url;base.image_alt_ar=submission.title;base.image_alt_en=submission.title;base.image_alt_tr=submission.title;base.image_alt_fr=submission.title;
    base.image_caption_ar=base.description_ar;base.image_caption_en=base.description_en;base.image_caption_tr=base.description_tr;base.image_caption_fr=base.description_fr;
