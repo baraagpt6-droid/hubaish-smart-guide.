@@ -118,6 +118,23 @@ jobs:
           cd android
           ./gradlew --no-daemon :app:assembleDebug
 
+      - name: Stage generated debug APK for emulator installation
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK_SOURCE="$(find "$GITHUB_WORKSPACE/android/app/build/outputs/apk" -type f -name '*.apk' ! -path '*/androidTest/*' -print -quit)"
+          if [[ -z "$APK_SOURCE" || ! -s "$APK_SOURCE" ]]; then
+            echo "::error::Gradle completed but no non-empty debug APK was found."
+            find "$GITHUB_WORKSPACE/android/app/build" -type f -name '*.apk' -print || true
+            exit 1
+          fi
+          APK_DEST="$RUNNER_TEMP/hubaish-guide-debug.apk"
+          cp "$APK_SOURCE" "$APK_DEST"
+          test -s "$APK_DEST"
+          echo "HUBAISH_DEBUG_APK=$APK_DEST" >> "$GITHUB_ENV"
+          echo "Staged APK: $APK_SOURCE -> $APK_DEST"
+          sha256sum "$APK_DEST"
+
       - name: Enable KVM or allow Android Emulator TCG fallback
         shell: bash
         run: |
@@ -147,8 +164,13 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: |
             set -eu
-            APK="$GITHUB_WORKSPACE/android/app/build/outputs/apk/debug/app-debug.apk"
-            test -s "$APK"
+            APK="${HUBAISH_DEBUG_APK:-}"
+            if [ -z "$APK" ] || [ ! -s "$APK" ]; then
+              echo "::error::Staged debug APK is missing inside Android 15 emulator action."
+              echo "HUBAISH_DEBUG_APK=${APK:-<empty>}"
+              find "$GITHUB_WORKSPACE/android/app/build" -type f -name '*.apk' -print || true
+              exit 1
+            fi
             adb wait-for-device
             adb install -r "$APK"
             adb logcat -c
@@ -181,8 +203,13 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: |
             set -eu
-            APK="$GITHUB_WORKSPACE/android/app/build/outputs/apk/debug/app-debug.apk"
-            test -s "$APK"
+            APK="${HUBAISH_DEBUG_APK:-}"
+            if [ -z "$APK" ] || [ ! -s "$APK" ]; then
+              echo "::error::Staged debug APK is missing inside Android 15 emulator action."
+              echo "HUBAISH_DEBUG_APK=${APK:-<empty>}"
+              find "$GITHUB_WORKSPACE/android/app/build" -type f -name '*.apk' -print || true
+              exit 1
+            fi
             adb wait-for-device
             adb install -r "$APK"
             adb logcat -c
