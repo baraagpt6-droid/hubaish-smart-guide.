@@ -5,7 +5,7 @@
  * BOOTSTRAP_KEY is required only for first-admin setup and must be removed afterward.
  */
 const OWNER="baraagpt6-droid",REPO="hubaish-smart-guide.",BRANCH="main",FILE="www/data/live-content.json";
-const ROLES=new Set(["super_admin","editor"]),ITER=100000,UP="user:",AUDIT="audit:latest",LIVE_KEY="live-content:published";
+const ROLES=new Set(["super_admin","editor"]),ITER=100000,UP="user:",AUDIT="audit:latest",LIVE_KEY="live-content:published",UPDATES_KEY="updates:latest";
 const ADMIN_INDEX_KEY="admins:index",ADMIN_INDEX_STATE_KEY="admins:index:state",ADMIN_INDEX_RETRY_MS=5*60*1000,ADMIN_INDEX_MAX_PAGES=25;
 const ADMIN_INDEX_ISSUES=new Set(["KV_LIST_FAILED","KV_LIST_RESPONSE_INVALID","ADMIN_KEY_INVALID","ADMIN_RECORD_READ_FAILED","ADMIN_RECORD_INVALID","ADMIN_INDEX_PAGE_LIMIT","ADMIN_INDEX_MISSING","ADMIN_INDEX_INVALID","ADMIN_INDEX_INCOMPLETE","ADMIN_INDEX_READ_FAILED","ADMIN_INDEX_STATE_READ_FAILED","ADMIN_INDEX_WRITE_FAILED","ADMIN_INDEX_MIGRATION_FAILED"]);
 function adminIndexError(code,kvListOk=null){const error=new Error("Administrator index migration failed.");error.code=ADMIN_INDEX_ISSUES.has(code)?code:"ADMIN_INDEX_MIGRATION_FAILED";if(typeof kvListOk==="boolean")error.kvListOk=kvListOk;return error;}
@@ -244,10 +244,59 @@ function cors(req,env){
 async function auth(req,env){const t=(req.headers.get("Authorization")||"").replace(/^Bearer\s+/i,""),p=await check(t,env.SESSION_SECRET);if(!p?.sub)return null;const u=await getUser(env,p.sub);if(!u||u.disabled||u.role!==p.role||String(p.ver||"legacy")!==versionOf(u))return null;return {username:u.username,displayName:u.displayName,role:u.role}}
 async function ghRead(env){const url="https://api.github.com/repos/"+OWNER+"/"+REPO+"/contents/"+FILE+"?ref="+BRANCH;const r=await fetch(url,{headers:{Authorization:"Bearer "+env.GITHUB_TOKEN,Accept:"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28","User-Agent":"Hubaish-CMS-Worker"}}),p=await r.json();if(!r.ok)throw Error("GitHub read failed: "+(p.message||r.status));const raw=atob(p.content.replace(/\s/g,"")),bytes=Uint8Array.from(raw,c=>c.charCodeAt(0));return {sha:p.sha,data:JSON.parse(dec(bytes))}}
 async function ghWrite(env,data,actor){const old=await ghRead(env),url="https://api.github.com/repos/"+OWNER+"/"+REPO+"/contents/"+FILE,content=b64bytes(enc(JSON.stringify(data,null,2)+"\n"));const r=await fetch(url,{method:"PUT",headers:{Authorization:"Bearer "+env.GITHUB_TOKEN,Accept:"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28","Content-Type":"application/json","User-Agent":"Hubaish-CMS-Worker"},body:JSON.stringify({message:"CMS: update live content by "+actor.username,content,sha:old.sha,branch:BRANCH,committer:{name:"Hubaish CMS — "+(actor.displayName||actor.username),email:"41898282+github-actions[bot]@users.noreply.github.com"}})}),p=await r.json();if(!r.ok)throw Error("GitHub write failed: "+(p.message||r.status));return p}
+function notificationKind(collection,row){
+ if(collection==="landmarks"){
+  if(row?.media_type==="video"||row?.video_url)return {kind:"video",label:"فيديو جديد",targetKind:"gallery"};
+  if(row?.image_url)return {kind:"photo",label:"صورة جديدة",targetKind:"gallery"};
+  return {kind:"landmark",label:"معلم جديد",targetKind:"landmark"};
+ }
+ if(collection==="historyEvents")return {kind:"history",label:"محطة تاريخية جديدة",targetKind:"history"};
+ if(collection==="historicalFigures")return {kind:"figure",label:"شخصية جديدة",targetKind:"knowledge"};
+ if(collection==="subDistrictUpdates"||collection==="subDistricts")return {kind:"district",label:"معلومة جغرافية جديدة",targetKind:"district"};
+ if(collection==="communityLinks")return {kind:"community",label:"إضافة مجتمعية جديدة",targetKind:"community"};
+ return {kind:"update",label:"إضافة جديدة",targetKind:"community"};
+}
+async function recordPublishedUpdate(env,details){
+ if(!env.ADMINS)return false;
+ const kind=String(details?.kind||"update").slice(0,32);
+ const targetId=String(details?.targetId||"").slice(0,120);
+ const updateKey=String(details?.updateKey||kind+":"+targetId).slice(0,180);
+ const feed=await env.ADMINS.get(UPDATES_KEY,"json")||{schemaVersion:1,items:[]};
+ const items=Array.isArray(feed.items)?feed.items:[];
+ if(updateKey&&items.some(item=>item.updateKey===updateKey))return false;
+ const item={
+  id:crypto.randomUUID(),
+  updateKey,
+  title:String(details?.title||"إضافة جديدة في دليل حبيش").replace(/[\\u0000-\\u001F\\u007F]/g," ").trim().slice(0,180),
+  kind,
+  label:String(details?.label||"إضافة جديدة").slice(0,80),
+  targetId,
+  targetKind:String(details?.targetKind||"community").slice(0,32),
+  publishedAt:new Date().toISOString()
+ };
+ const next=[item,...items].slice(0,30);
+ await env.ADMINS.put(UPDATES_KEY,JSON.stringify({schemaVersion:1,latestUpdateId:item.id,updatedAt:item.publishedAt,items:next}));
+ return true;
+}
 async function publishLiveContent(env,data){
  if(!env.ADMINS)return false;
+ const previous=await env.ADMINS.get(LIVE_KEY,"json");
  const snapshot={...data,schemaVersion:1,updatedAt:data.updatedAt||new Date().toISOString()};
  await env.ADMINS.put(LIVE_KEY,JSON.stringify(snapshot));
+ if(previous&&previous.schemaVersion===1){
+  const collections=["landmarks","historyEvents","subDistrictUpdates","subDistricts","historicalFigures","communityLinks"];
+  const updates=[];
+  for(const collection of collections){
+   const before=new Set((Array.isArray(previous[collection])?previous[collection]:[]).map(row=>String(row?.id||"")).filter(Boolean));
+   for(const row of Array.isArray(snapshot[collection])?snapshot[collection]:[]){
+    const id=String(row?.id||"");
+    if(!id||before.has(id))continue;
+    const meta=notificationKind(collection,row);
+    updates.push({kind:meta.kind,label:meta.label,targetKind:meta.targetKind,targetId:id,title:row.title_ar||row.image_title_ar||row.name_ar||row.district_name_ar||id,updateKey:meta.kind+":"+id});
+   }
+  }
+  for(const item of updates.slice(-20))await recordPublishedUpdate(env,item);
+ }
  return true;
 }
 async function readLiveContent(env){
@@ -307,6 +356,12 @@ async function route(req,env){
  const u=new URL(req.url),path=u.pathname;
  if(req.method==="OPTIONS")return new Response(null,{status:204});
  if(req.method==="GET"&&path==="/api/status")return json({ok:true,status:"connected",service:"hubaish-cms",checkedAt:new Date().toISOString()},200,{"Cache-Control":"no-store"});
+ if(req.method==="GET"&&path==="/api/updates"){
+  if(!env.ADMINS)return json({items:[],latestUpdateId:"",updatedAt:null},200,{"Cache-Control":"no-store"});
+  const feed=await env.ADMINS.get(UPDATES_KEY,"json")||{items:[]};
+  const items=Array.isArray(feed.items)?feed.items.slice(0,30):[];
+  return json({items,latestUpdateId:String(feed.latestUpdateId||items[0]?.id||""),updatedAt:feed.updatedAt||null},200,{"Cache-Control":"no-store","X-Hubaish-Update-Feed":"1"});
+ }
  if(req.method==="GET"&&(path==="/health"||path==="/api/health"))return healthStatus(env);
  if(req.method==="GET"&&path==="/public/quick-add-image"){
   if(!env.ADMINS)return json({error:"Image store unavailable."},503);
@@ -559,7 +614,10 @@ async function route(req,env){
    contactPublicValue:record.type==="marketplace"&&record.publicContact===true?record.contact:"",
    attachment:record.attachment||null,location:record.location||"",submittedAt:record.submittedAt,reviewedAt:new Date().toISOString(),reviewedBy:actor.username,status:"approved"};
   await env.ADMINS.put("community-published:"+id,JSON.stringify(approved),{expirationTtl:60*60*24*365});
-  await env.ADMINS.delete(key);await mutateRecordIndex(env,SUBMISSIONS_INDEX_KEY,submissionPrefixes,id,"add");await log(env,{actor:actor.username,action:"approve_community_submission",target:id,type:record.type});
+  await env.ADMINS.delete(key);await mutateRecordIndex(env,SUBMISSIONS_INDEX_KEY,submissionPrefixes,id,"add");
+  const communityMeta={archive:{kind:"archive",label:"وثيقة جديدة"},photo:{kind:"photo",label:"صورة جديدة"},marketplace:{kind:"marketplace",label:"إعلان سوق جديد"},figure:{kind:"figure",label:"شخصية جديدة"},author:{kind:"author",label:"مؤلف جديد"},family:{kind:"family",label:"ملف أسرة جديد"},initiative:{kind:"initiative",label:"مبادرة جديدة"},landmark:{kind:"landmark",label:"معلم جديد"}}[record.type]||{kind:"community",label:"إضافة مجتمعية جديدة"};
+  await recordPublishedUpdate(env,{...communityMeta,title:record.title,targetId:id,targetKind:"community",updateKey:communityMeta.kind+":"+id});
+  await log(env,{actor:actor.username,action:"approve_community_submission",target:id,type:record.type});
   return json({ok:true,status:"approved",id});
  }
  if(req.method==="POST"&&path==="/admin/quick-add"){
@@ -638,6 +696,8 @@ async function route(req,env){
   const record={id,type,name:name||String(b.ownerName||actor.displayName||actor.username).slice(0,120),title,body,source,location,ownerName:type==="archive"?String(b.ownerName).trim().slice(0,160):"",marketCategory:type==="marketplace"?marketCategory:"",publicContact,contact,contactPublic:publicContact,contactPublicValue:publicContact?contact:"",attachment,submittedAt:now,reviewedAt:now,reviewedBy:actor.username,status:"approved",publishConsent:true};
   await env.ADMINS.put("community-published:"+id,JSON.stringify(record),{expirationTtl:60*60*24*365});
   await mutateRecordIndex(env,SUBMISSIONS_INDEX_KEY,submissionPrefixes,id,"add");
+  const quickMeta={archive:{kind:"archive",label:"وثيقة جديدة"},author:{kind:"author",label:"مؤلف جديد"},figure:{kind:"figure",label:"شخصية جديدة"},work:{kind:"work",label:"مادة مكتبية جديدة"},family:{kind:"family",label:"ملف أسرة جديد"},marketplace:{kind:"marketplace",label:"إعلان سوق جديد"}}[type]||{kind:"community",label:"إضافة جديدة"};
+  await recordPublishedUpdate(env,{...quickMeta,title,targetId:id,targetKind:"community",updateKey:quickMeta.kind+":"+id});
   await log(env,{actor:actor.username,action:"quick_add_"+type,target:id,location});
   return json({ok:true,id,type,updatedAt:now},201);
  }
