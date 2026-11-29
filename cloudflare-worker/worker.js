@@ -591,7 +591,7 @@ async function route(req,env){
    const live=(await ghRead(env)).data,known=(live.subDistricts||[]).map(x=>String(x.district_name_ar||"").trim()).filter(Boolean);
    if(!known.includes(location))return json({error:"اختر عزلة من قائمة مديرية حبيش المعتمدة داخل التطبيق."},400);
    const id="quick-"+crypto.randomUUID(),now=new Date().toISOString(),storedVideoUrl=videoAttachment?new URL("/public/quick-add-video?id="+encodeURIComponent(id),u.origin).href:videoUrl;
-   live.landmarks.push({id,category:"mosque",scope:"hubaish_district",media_type:"video",video_url:storedVideoUrl,video_mime_type:videoAttachment?.mimeType||"",title_ar:title,title_en:title,title_tr:title,title_fr:title,location_ar:location+"، مديرية حبيش",location_en:location+", Hubaish District",location_tr:location+", Hubaish",location_fr:location+", Hubaish",description_ar:body,description_en:body,description_tr:body,description_fr:body,source_text:source||"فيديو أضيف من استوديو المشرفين.",source_url:/^https:\/\//i.test(source)?source:"",image_caption_ar:body,image_alt_ar:title,image_district_ar:location});
+   live.landmarks.push({id,category:"gallery_media",gallery_only:true,scope:"hubaish_district",media_type:"video",video_url:storedVideoUrl,video_mime_type:videoAttachment?.mimeType||"",title_ar:title,title_en:title,title_tr:title,title_fr:title,location_ar:location+"، مديرية حبيش",location_en:location+", Hubaish District",location_tr:location+", Hubaish",location_fr:location+", Hubaish",description_ar:body,description_en:body,description_tr:body,description_fr:body,source_text:source||"فيديو أضيف من استوديو المشرفين.",source_url:/^https:\/\//i.test(source)?source:"",image_caption_ar:body,image_alt_ar:title,image_district_ar:location});
    if(JSON.stringify(live).length>700000)return json({error:"ملف المحتوى تجاوز الحد المسموح."},413);
    live.updatedAt=now;live.updatedBy={username:actor.username,displayName:actor.displayName,role:actor.role};
    if(videoAttachment)await env.ADMINS.put("quick-video:"+id,JSON.stringify(videoAttachment),{expirationTtl:60*60*24*365});
@@ -663,7 +663,7 @@ async function route(req,env){
   const rowId="visitor-"+(submission.mediaType==="video"?"video-":"photo-")+id.replace(/-/g,"").slice(0,18);
   if(doc.landmarks.some(item=>item.id===rowId))return json({error:"Media already published."},409);
   const category="heritage",mediaUrl=submission.attachment?new URL(visitorMediaUrl(id),u.origin).href:submission.mediaUrl;
-  const base={id:rowId,scope:"hubaish_district",media_type:submission.mediaType==="video"?"video":"image",
+  const base={id:rowId,scope:"hubaish_district",category:"gallery_media",gallery_only:true,media_type:submission.mediaType==="video"?"video":"image",
    title_ar:submission.landmarkName||submission.title,title_en:submission.landmarkName||submission.title,title_tr:submission.landmarkName||submission.title,title_fr:submission.landmarkName||submission.title,
     image_title_ar:submission.title,image_title_en:submission.title,image_title_tr:submission.title,image_title_fr:submission.title,
    location_ar:submission.location+" – مديرية حبيش",location_en:submission.location+" – Hubaish District",location_tr:submission.location+" – Hubaish",location_fr:submission.location+" – Hubaish",
