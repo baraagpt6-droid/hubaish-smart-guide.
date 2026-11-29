@@ -63,26 +63,34 @@
     const panel=$('updatesPanel'),bell=$('updatesBell');if(!panel||!bell)return;
     panel.hidden=true;bell.setAttribute('aria-expanded','false');
   }
+  function navigateTab(tab){
+    document.querySelector('.nav-btn[data-tab="'+tab+'"]')?.click();
+  }
+  function navigateMorePanel(panel){
+    navigateTab('more');
+    document.querySelector('.more-tab-button[data-more-tab="'+panel+'"]')?.click();
+  }
   function openTarget(targetKind,targetId){
     const id=String(targetId||'');if(!id)return;
     if(targetKind==='gallery'){
-      window.switchTab?.('more');window.switchMoreTab?.('gallery');
+      navigateMorePanel('gallery');
       requestAnimationFrame(()=>window.HubaishGallery?.openItem?.(id));
       return;
     }
     if(targetKind==='landmark'){
       const result=window.HubaishNavigateToRecord?.(id);
       if(result!==false)return;
-      window.switchTab?.('places');
+      navigateTab('places');
       return;
     }
-    if(targetKind==='history'){window.switchTab?.('history');return}
-    if(targetKind==='district'){window.switchTab?.('uzal');return}
+    if(targetKind==='history'){navigateTab('history');return}
+    if(targetKind==='district'){navigateTab('uzal');return}
     if(targetKind==='knowledge'){
-      window.switchTab?.('more');window.switchMoreTab?.('gallery');
-      $('knowledgePeopleList')?.scrollIntoView({behavior:'smooth',block:'start'});return;
+      navigateMorePanel('gallery');
+      requestAnimationFrame(()=>$('knowledgePeopleList')?.scrollIntoView({behavior:'smooth',block:'start'}));
+      return;
     }
-    window.switchTab?.('more');window.switchMoreTab?.('contribute');
+    navigateMorePanel('contribute');
   }
   async function deliver(item){
     if(!item||!item.id||notified.has(String(item.id)))return;
