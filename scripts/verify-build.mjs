@@ -291,7 +291,7 @@ const serializedData=JSON.stringify(data);
 if(blockedImageTerms.some(term=>html.includes(term)||serializedData.includes(term))) {
   throw new Error('A regional photo that is not identified as Hubaish remains in the gallery or data file.');
 }
-if(!cms.includes('safeImageSource')||!cms.includes('bundledHeritageImage')||!cms.includes("image_verified:!!v.imageVerified")||
+if(!cms.includes('safeImageSource')||!cms.includes('bundledHeritageImage')||!cms.includes("image_verified:v.mediaType==='video'?false:!!v.imageVerified")||
    !cms.includes('cloudImageFile')||!cms.includes('180*1024')||
    !cms.includes("localeFields(row,'image_caption',v.imageCaption)")) {
   throw new Error('Verified image upload, compression, attribution or locale fields are incomplete.');
