@@ -739,8 +739,21 @@ function navigateToRecord(id, preferredCategory = '', fallbackTitle = '') {
   const record = window.HubaishKnowledge?.getRecord?.(key) ||
     (window.HubaishKnowledge?.allRecords?.() || []).find(item => String(item.id) === key) || null;
   const localPlace = state.places.find(item => String(item.id) === key) || null;
-  const localHistory = state.history.find(item => String(item.id) === key) || null;
+  let localHistory = state.history.find(item => String(item.id) === key) || null;
   const title = String(record?.title || fallbackTitle || localPlace?.title || localHistory?.title || '');
+  if (!localHistory && record && (record.category === 'historyEvents' || preferredCategory === 'history')) {
+    localHistory = {
+      id: key,
+      era: /1919|1915|1938|حديث|معاصر/.test(String(record.meta||record.era||'')) ? 'modern' : 'ancient',
+      period: String(record.meta||record.era||'محطة تاريخية'),
+      title: record.title,
+      body: String(record.body||''),
+      source: String(record.source||''),
+      status: String(record.status||''),
+      scope: 'hubaish_district'
+    };
+    state.history = [...state.history.filter(item=>String(item.id)!==key), localHistory];
+  }
   const category = String(record?.category || preferredCategory || '');
   const districtName = category === 'district' || key.startsWith('district:')
     ? String(title || key.slice('district:'.length)).replace(/^عزلة\s*/, '').trim()
