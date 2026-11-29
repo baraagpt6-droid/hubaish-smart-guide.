@@ -731,6 +731,7 @@ function restoreNavigationPosition() {
   if (button) button.hidden = true;
   switchTab(previous.tab || 'home');
   if (previous.tab === 'more' && previous.moreTab) switchMoreTab(previous.moreTab);
+  (previous.openModals || []).forEach(id => openModal(id));
   window.requestAnimationFrame(() => window.scrollTo({ top: previous.scrollY || 0, behavior: 'smooth' }));
 }
 
@@ -778,7 +779,8 @@ function navigateToRecord(id, preferredCategory = '', fallbackTitle = '') {
   navigationReturnState = {
     tab: state.tab || 'home',
     moreTab: document.getElementById('view-more')?.dataset.activeMoreTab || 'explore',
-    scrollY: window.scrollY
+    scrollY: window.scrollY,
+    openModals: [...document.querySelectorAll('.modal-backdrop.open')].map(modal => modal.id)
   };
   const back = document.getElementById('navigationReturn');
   if (back) back.hidden = true;
