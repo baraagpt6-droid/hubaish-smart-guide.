@@ -447,6 +447,9 @@ try {
   await page.locator('#view-more [data-more-panel="admin"].active').waitFor({ state: 'visible', timeout: 5000 });
   await page.locator('#cloudAdminCard').waitFor({ state: 'visible', timeout: 5000 });
   if (await page.locator('#workerLoginForm').count() !== 1) throw new Error('Voice navigation to the admin portal must not bypass its login.');
+  await page.waitForFunction(() => document.querySelector('#workerHealthStatus')?.textContent?.includes('متصل بسحابة دليل حبيش'), { timeout: 8000 });
+  await page.locator('#workerHealthRefresh').click();
+  await page.waitForFunction(() => document.querySelector('#workerHealthStatus')?.textContent?.includes('متصل بسحابة دليل حبيش'), { timeout: 8000 });
   await page.locator('#view-more .more-tab-button[data-more-tab="gallery"]').click();
   await page.locator('#view-more [data-more-panel="gallery"].active').waitFor({ state: 'visible', timeout: 5000 });
   await page.locator('#openAiBtn').click();
@@ -549,6 +552,11 @@ try {
   const expectedTypes = ['archive','author','family','figure','initiative','landmark','marketplace','photo'];
   if (mockedSubmissions.length !== 8 || JSON.stringify(submittedTypes) !== JSON.stringify(expectedTypes)) {
     throw new Error('The four new modal forms and four legacy forms must submit eight consent-bearing records: ' + JSON.stringify(submittedTypes));
+  }
+  const photoPayload=mockedSubmissions.find(item=>item.type==='photo');
+  if(!photoPayload?.attachment?.dataUrl?.startsWith('data:image/webp;base64,')||
+     !photoPayload.location||!photoPayload.source||photoPayload.publishConsent!==true) {
+    throw new Error('Photo intake must send its watermarked WebP, source, location and explicit rights consent.');
   }
 
   // Check zero horizontal overflow across all major views and target widths.
