@@ -28,6 +28,7 @@ const required = [
 for (const file of required) await access(resolve(root,file));
 const read = file => readFile(resolve(root,file),'utf8');
 const prepareAndroid = await read('scripts/prepare-android-release.py');
+const notifications = await read('www/notifications.js');
 const [html,css,app,catalog,features,cms,sw,worker,wrangler,workflow,readme,workerReadme,androidPatch,cloudflareDeployWorkflow,kvSetupScript,gallery,knowledgeJs,playMonitorWorkflow,playMonitorScript,runtimeAudit,workerHealthWorkflow,workerUrlResolver,serve] = await Promise.all([
   read('www/index.html'),read('www/styles.css'),read('www/app.js'),read('www/catalog.js'),
   read('www/features.js'),read('www/github-cms.js'),read('www/sw.js'),
@@ -643,7 +644,7 @@ if(!html.includes('id="workerHealthStatus"')||!html.includes('id="workerHealthRe
 if(!app.includes("['explore','gallery','contribute','admin']")||!app.includes("move('#hubaishGallery',pane('gallery'))")||!app.includes("refreshAdminConnection"))throw new Error('The four exclusive More panels or admin live-ping trigger is incomplete.');
 if(!worker.includes('path==="/api/status"')||!cms.includes("DEFAULT_WORKER_URL+'/api/status'")||!cloudflareDeployWorkflow.includes("check('/api/status')"))throw new Error('A no-store direct Cloudflare connection ping is missing from the app or production verification.');
 if(!html.includes('id="updatesBell"')||!html.includes('id="updatesPanel"')||!html.includes('id="updatesUnreadCount"')||!html.includes('id="notificationsPermissionBtn"')||
-   !notifications.includes("'/api/updates'")||!notifications.includes('localStorage')||!notifications.includes('HubaishNativeNotify')||
+   !notifications.includes("hubaish-cms.baraagpt6.workers.dev/api/updates")||!notifications.includes('localStorage')||!notifications.includes('HubaishNativeNotify')||
    !worker.includes('UPDATES_KEY="updates:latest"')||!worker.includes('path==="/api/updates"')||!worker.includes('async function recordPublishedUpdate')||
    !worker.includes('await recordPublishedUpdate(env')||!worker.includes('targetKind:"gallery"')||
    !androidPatch.includes('android.permission.POST_NOTIFICATIONS')||!androidPatch.includes('HubaishNotificationBridge.java')||
