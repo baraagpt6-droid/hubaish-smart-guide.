@@ -512,6 +512,14 @@ if (!runtimeAudit.includes('context.setOffline(true)') ||
   throw new Error('Runtime audit must enforce zero horizontal overflow, zero JS/network errors, interactive search/assistant/forms/archive, offline knowledge assets and Worker health.');
 }
 
+if(!workerHealthWorkflow.includes("const safeIndexIssues = new Set(")||
+    !workerHealthWorkflow.includes("validateAdminIndex(healthResult.body, '/health')")||
+    !workerHealthWorkflow.includes("validateAdminIndex(setupResult.body, '/setup/status')")||
+    !workerHealthWorkflow.includes("setupIndexState !== 'ready' && setupResult.body.setupRequired !== false")||
+    workerHealthWorkflow.includes("JSON.stringify(body, null, 2")) {
+   throw new Error('Production Worker health monitoring must accept only known safe index diagnostics and keep first-admin setup closed during index failures.');
+ }
+
 if (!cms.includes("https://hubaish-cms.baraagpt6.workers.dev") ||
     !runtimeAudit.includes('attempt <= 6') ||
     !workerUrlResolver.includes('/workers/subdomain') ||
