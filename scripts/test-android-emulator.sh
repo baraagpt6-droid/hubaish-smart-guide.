@@ -9,7 +9,7 @@ PACKAGE_NAME="com.hubaish.guide"
 if [[ -z "$APK_PATH" || ! -s "$APK_PATH" ]]; then
   echo "::error::A non-empty debug APK is required for Android API $API_LEVEL."
   echo "APK_PATH=$APK_PATH"
-  find "$GITHUB_WORKSPACE/android/app/build" -type f -name '*.apk' -print 2>/dev/null || true
+  find "${GITHUB_WORKSPACE:-.}/android/app/build" -type f -name '*.apk' -print 2>/dev/null || true
   exit 1
 fi
 
