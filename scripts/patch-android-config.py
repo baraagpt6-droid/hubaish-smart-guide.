@@ -54,7 +54,7 @@ if main_activity is None:
 source = main_activity.read_text(encoding="utf-8")
 for import_line in (
     "import android.graphics.Color;\n",
-    "import android.os.Bundle;\n",    "import android.content.Intent;\n",
+    "import android.os.Bundle;\n",\n    "import android.content.Intent;\n",
     "import androidx.core.view.WindowCompat;\n",
     "import androidx.core.view.WindowInsetsControllerCompat;\n",
 ):
