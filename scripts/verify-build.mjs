@@ -648,6 +648,10 @@ if(!html.includes('id="updatesBell"')||!html.includes('id="updatesPanel"')||!htm
    !worker.includes('UPDATES_KEY="updates:latest"')||!worker.includes('path==="/api/updates"')||!worker.includes('async function recordPublishedUpdate')||
    !worker.includes('await recordPublishedUpdate(env')||!worker.includes('targetKind:"gallery"')||
    !androidPatch.includes('android.permission.POST_NOTIFICATIONS')||!androidPatch.includes('HubaishNotificationBridge.java')||
+   !androidPatch.includes('HubaishUpdatesJobService.java')||
+   !androidPatch.includes('setPeriodic(15 * 60 * 1000L)')||
+   !androidPatch.includes('android.permission.RECEIVE_BOOT_COMPLETED')||
+   !notifications.includes('isNotified')||
    !androidPatch.includes('NotificationChannel')||!androidPatch.includes('"HubaishNativeNotify"')||
    !androidPatch.includes('Settings.ACTION_APP_NOTIFICATION_SETTINGS')||!css.includes('.updates-panel')||!sw.includes('notificationclick')) {
   throw new Error('Smart moderator update feed, notification bell, Android notification channel/permission bridge or notification click routing is incomplete.');
