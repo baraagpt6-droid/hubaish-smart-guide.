@@ -286,6 +286,26 @@ def discover_release():
             if any(str(release.get("status", "")).strip().casefold() == "inprogress"
                    for row in selected_rows for release in (row.get("releases") or [])):
                 fail("An in-progress Closed Test release exists. Refusing to overlap rollouts.")
+        elif release_mode in {"publish_430_release", "preflight_430"}:
+            if draft_records:
+                fail(
+                    "The one-shot 430 release requires zero versioned drafts on Hubaish Closed Test; "
+                    f"found {[codes_for_release([item]) for item in draft_records]}."
+                )
+            completed_records = [
+                release
+                for row in selected_rows
+                for release in (row.get("releases") or [])
+                if str(release.get("status", "")).strip().casefold() == "completed"
+            ]
+            if len(completed_records) != 1 or codes_for_release([completed_records[0]]) != [429]:
+                fail(
+                    "The one-shot 430 release may replace only the sole completed Hubaish Closed Test versionCode 429; "
+                    f"found {[codes_for_release([item]) for item in completed_records]}."
+                )
+            if any(str(release.get("status", "")).strip().casefold() == "inprogress"
+                   for row in selected_rows for release in (row.get("releases") or [])):
+                fail("An in-progress Closed Test release exists. Refusing to overlap rollouts.")
         elif release_mode == "publish_422_release":
             if draft_records:
                 fail(
@@ -376,6 +396,10 @@ def discover_release():
             if highest_code != 428 or 429 in all_codes:
                 fail(f"The one-shot 429 release requires bundle history to end at completed 428, with no existing 429 bundle; highest={highest_code}.")
             version_code = 429
+        elif release_mode in {"publish_430_release", "preflight_430"}:
+            if highest_code != 429 or 430 in all_codes:
+                fail(f"The one-shot 430 release requires bundle history to end at completed 429, with no existing 430 bundle; highest={highest_code}.")
+            version_code = 430
         else:
             version_code = highest_code + 1
         if version_code <= 0 or version_code > 2_100_000_000:
@@ -416,6 +440,10 @@ def discover_release():
             fail(f"The one-shot release is locked to versionCode 429; Play resolved {version_code}.")
         if release_mode in {"publish_429_release", "preflight_429"} and production_codes:
             fail(f"Production must remain empty before the 429 release; found {production_codes}.")
+        if release_mode in {"publish_430_release", "preflight_430"} and version_code != 430:
+            fail(f"The one-shot release is locked to versionCode 430; Play resolved {version_code}.")
+        if release_mode in {"publish_430_release", "preflight_430"} and production_codes:
+            fail(f"Production must remain empty before the 430 release; found {production_codes}.")
 
         version_name = read_release_version()
         if release_mode == "publish_426_release" and version_name != "1.0.408":
@@ -426,7 +454,9 @@ def discover_release():
             fail(f"The one-shot 428 release is locked to versionName 1.0.410; received {version_name}.")
         if release_mode in {"publish_429_release", "preflight_429"} and version_name != "1.0.411":
             fail(f"The one-shot 429 release is locked to versionName 1.0.411; received {version_name}.")
-        release_status = "preflight_only" if release_mode == "preflight_429" else "draft"
+        if release_mode in {"publish_430_release", "preflight_430"} and version_name != "1.0.412":
+            fail(f"The one-shot 430 release is locked to versionName 1.0.412; received {version_name}.")
+        release_status = "preflight_only" if release_mode in {"preflight_429", "preflight_430"} else "draft"
         output_path = os.environ.get("GITHUB_OUTPUT")
         if not output_path:
             fail("GITHUB_OUTPUT is missing; cannot pass the resolved Play release to subsequent steps.")
@@ -448,7 +478,7 @@ def discover_release():
             "versionName": version_name,
             "hasPriorReviewedNonInternalRelease": has_reviewed_release,
             "releaseStatus": release_status,
-            "preflightOnly": release_mode == "preflight_429",
+            "preflightOnly": release_mode in {"preflight_429", "preflight_430"},
             "playTrackWritePerformed": False,
             "bundleUploadPerformed": False,
             "promotionPerformed": False,
