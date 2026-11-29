@@ -448,9 +448,9 @@ try {
   if (await galleryCards.count() !== 5) throw new Error('The gallery must show four verified photos and one test video.');
   if (await galleryCards.filter({ hasText: 'نقش مسجد مروحة الأثري' }).count()) throw new Error('The withdrawn Marwaha inscription image card is still visible.');
   if (!(await page.locator('#knowledgeLandmarksList').innerText()).includes('مسجد مروحة')) throw new Error('The Marwaha Mosque landmark record must remain available.');
-  await page.locator('#heritageGalleryGrid [data-gallery-filter="photos"]').click();
+  await page.locator('#hubaishGallery [data-gallery-filter="photos"]').click();
   if (await galleryCards.count() !== 4) throw new Error('The Photos filter must show four remaining verified images.');
-  await page.locator('#heritageGalleryGrid [data-gallery-filter="videos"]').click();
+  await page.locator('#hubaishGallery [data-gallery-filter="videos"]').click();
   if (await galleryCards.count() !== 1) throw new Error('The Videos filter must show one isolated test video.');
   const videoCard = page.locator('#heritageGalleryGrid .is-video-card').filter({ hasText: 'فيديو اختبار المعرض' }).first();
   await videoCard.waitFor({ state: 'visible', timeout: 10000 });
@@ -464,7 +464,7 @@ try {
   }
   await page.locator('.heritage-lightbox-close').click();
   await page.locator('.heritage-lightbox').waitFor({ state: 'hidden', timeout: 5000 });
-  await page.locator('#heritageGalleryGrid [data-gallery-filter="all"]').click();
+  await page.locator('#hubaishGallery [data-gallery-filter="all"]').click();
   if (await galleryCards.count() !== 5) throw new Error('The All filter must restore all gallery media.');
 
   const sadiqText = await page.locator('#knowledgePeopleList').innerText();
@@ -648,6 +648,7 @@ try {
   await visitorVideoForm.locator('[name="location"]').fill('ربع ظلمة');
   await visitorVideoForm.locator('[name="body"]').fill('فيديو اصطناعي لا يمثل حقيقة منشورة.');
   await visitorVideoForm.locator('[name="videoUrl"]').fill('https://example.com/qa-video.mp4');
+  await visitorVideoForm.locator('[aria-live="polite"]').evaluate(node => { node.textContent = ''; });
   await visitorVideoForm.locator('[name="publishConsent"]').check();
   await visitorVideoForm.locator('button[type="submit"]').click();
   await page.waitForFunction(() => {
