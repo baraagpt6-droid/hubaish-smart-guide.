@@ -508,7 +508,7 @@ async function route(req,env){
   if(!record||record.status!=="pending"||!record.attachment?.dataUrl)return json({error:"Pending media not found."},404);
   const match=String(record.attachment.dataUrl).match(/^data:((?:image\/(?:jpeg|png|webp))|(?:video\/(?:mp4|webm)));base64,([A-Za-z0-9+/]+={0,2})$/);
   if(!match||match[1]!==record.attachment.mimeType)return json({error:"Stored media is invalid."},415);
-  const bytes=Uint8Array.from(atob(match[3]),ch=>ch.charCodeAt(0)),range=req.headers.get("Range")||"";
+  const bytes=Uint8Array.from(atob(match[2]),ch=>ch.charCodeAt(0)),range=req.headers.get("Range")||"";
   const headers={...SECURITY_HEADERS,"Content-Type":match[1],"Accept-Ranges":"bytes","Cache-Control":"private, no-store","Content-Disposition":"inline"};
   if(range&&match[1].startsWith("video/")){
    const parsed=range.match(/^bytes=(\d*)-(\d*)$/);
