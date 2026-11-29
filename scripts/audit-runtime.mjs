@@ -4,6 +4,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
+import { expect } from '@playwright/test';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const port = 4174;
@@ -96,6 +97,19 @@ try {
   const page = await context.newPage();
   await page.addInitScript(() => {
     localStorage.setItem('hubaish_notifications_known_v1', JSON.stringify(['runtime-prior-update']));
+    window.__notificationPermissionRequests = 0;
+    let runtimeNotificationPermission = 'default';
+    try {
+      const NativeNotification = window.Notification;
+      if (NativeNotification) {
+        Object.defineProperty(NativeNotification, 'permission', { configurable: true, get: () => runtimeNotificationPermission });
+        Object.defineProperty(NativeNotification, 'requestPermission', { configurable: true, value: () => {
+          window.__notificationPermissionRequests += 1;
+          runtimeNotificationPermission = 'granted';
+          return Promise.resolve('granted');
+        }});
+      }
+    } catch (error) { window.__notificationPermissionStubError = String(error?.message || error); }
   });
   // The local UI test uses a deterministic first-admin state. Live Worker
   // readiness and the real /setup/status endpoint are checked by the dedicated
@@ -131,7 +145,10 @@ try {
       checkedAt: new Date().toISOString()
     })
   }));
-  await page.route(workerUrl + '/api/updates', async route => route.fulfill({
+  let updateFeedRequests = 0;
+  await page.route(workerUrl + '/api/updates', async route => {
+    updateFeedRequests += 1;
+    return route.fulfill({
     status: 200,
     headers: {
       'access-control-allow-origin': baseUrl,
@@ -154,7 +171,8 @@ try {
         publishedAt: new Date().toISOString()
       }]
     })
-  }));
+    });
+  });
   await page.route(workerUrl + '/api/live-content', async route => {
     try {
       // Keep gallery browser tests deterministic and isolated from the live KV snapshot.
@@ -184,6 +202,7 @@ try {
   const httpErrors = [];
   const mockedSubmissions = [];
   const mockedVisitorMedia = [];
+  window.__runtimeMockedVisitorMedia = mockedVisitorMedia;
   let intentionalOffline = false;
   page.on('pageerror', error => pageErrors.push(error.message));
   page.on('console', message => {
@@ -211,7 +230,7 @@ try {
     try { payload = request.postDataJSON(); }
     catch { return route.fulfill({ status: 400, headers: corsHeaders, body: 'Invalid test JSON.' }); }
     mockedVisitorMedia.push(payload);
-    if (!['photo','video'].includes(payload?.mediaType) || !payload?.title || !payload?.landmarkName || !payload?.location || payload.publishConsent !== true) {
+    if (!['photo','video'].includes(payload?.mediaType) || !payload?.title || !payload?.landmarkName || !payload?.location || payload.license !== 'CC BY 4.0' || payload.publishConsent !== true) {
       return route.fulfill({ status: 400, headers: corsHeaders, contentType: 'application/json', body: JSON.stringify({ ok:false,error:'Incomplete visitor media test payload.' }) });
     }
     return route.fulfill({ status: 201, headers: corsHeaders, contentType: 'application/json', body: JSON.stringify({ ok:true,id:'runtime-test-media-'+mockedVisitorMedia.length,status:'pending',mediaType:payload.mediaType }) });
@@ -281,21 +300,23 @@ try {
   }
   const homeStats=await page.locator('#view-home .bento-stats [data-count]').evaluateAll(nodes=>nodes.map(node=>Number(node.dataset.count)));
   if(JSON.stringify(homeStats)!==JSON.stringify([22,54,17,105998]))throw new Error('Home statistics must show 22 sub-districts, 54 landmarks, 17 history entries and the 2004 population.');
-  const communityJoin=page.locator('#communityJoinLink');
-  const communityShare=page.locator('#copyCommunityBtn');
-  const communityActionRow=communityJoin.locator('xpath=..');
-  if(await communityJoin.count()!==1||await communityShare.count()!==1||
-     await communityActionRow.locator(':scope > #communityJoinLink').count()!==1||
-     await communityActionRow.locator(':scope > #copyCommunityBtn').count()!==1){
-    const diagnostic=await page.locator('.hub-community').evaluate(node=>node.querySelector('.card-actions')?.outerHTML||node.outerHTML);
-    throw new Error('The Facebook group must have one join button and one share button in the same row. '+diagnostic);
-  }
-  if(await communityActionRow.locator(':scope > *').count()!==2)throw new Error('The Facebook group action row must contain exactly two controls.');
-  if(await page.locator('.hub-community .card-actions #copyCommunityBtn').count()!==1)throw new Error('The Facebook group card must show the share-link action exactly once beside the join action.');
+  const homeCommunity=page.locator('#homeCommunityCard');
+  const communityShare=homeCommunity.locator('.card-actions button').filter({hasText:'مشاركة الرابط'});
+  await expect(homeCommunity).toHaveCount(1);
+  await expect(homeCommunity.locator('.community-join')).toHaveCount(1);
+  await expect(communityShare).toHaveCount(1);
+  await expect(homeCommunity.locator('.card-actions > *')).toHaveCount(2);
+  await expect(communityShare).toHaveAttribute('data-community-share-action','true');
+  await expect(communityShare).toContainText('مشاركة الرابط');
   await page.waitForFunction(()=>document.querySelector('#updatesUnreadCount')?.textContent==='1'&&!document.querySelector('#updatesUnreadCount')?.hidden,{timeout:10000});
   if(await page.locator('#notificationsPermissionBtn').count()!==1)throw new Error('The notification permission control is missing.');
+  const permissionRequestsBeforeBell = await page.evaluate(() => window.__notificationPermissionRequests);
   await page.locator('#updatesBell').click();
   await page.locator('#updatesPanel').waitFor({state:'visible',timeout:5000});
+  await expect.poll(() => page.evaluate(() => window.__notificationPermissionRequests)).toBe(permissionRequestsBeforeBell + 1);
+  const updatesBeforeManualRefresh = updateFeedRequests;
+  await page.locator('#updatesRefreshBtn').click();
+  await expect.poll(() => updateFeedRequests).toBeGreaterThan(updatesBeforeManualRefresh);
   const notificationItem=page.locator('[data-update-id="runtime-update-video"]');
   await notificationItem.waitFor({state:'visible',timeout:5000});
   await notificationItem.click();
@@ -303,6 +324,18 @@ try {
   if(!(await page.locator('.heritage-lightbox').innerText()).includes('فيديو اختبار المعرض'))throw new Error('A notification tap must open its published gallery item.');
   await page.locator('.heritage-lightbox-close').click();
   await page.locator('.heritage-lightbox').waitFor({state:'hidden',timeout:5000});
+  await page.evaluate(() => {
+    window.__notificationSettingsCalls = 0;
+    window.HubaishNativeNotify = {
+      permissionStatus: () => 'blocked',
+      openNotificationSettings: () => { window.__notificationSettingsCalls += 1; }
+    };
+    window.HubaishNotifications.refreshPermissionStatus();
+  });
+  await expect(page.locator('#notificationSettingsBtn')).toBeVisible();
+  await page.locator('#notificationSettingsBtn').click();
+  await expect.poll(() => page.evaluate(() => window.__notificationSettingsCalls)).toBe(1);
+  await page.evaluate(() => { delete window.HubaishNativeNotify; window.HubaishNotifications.refreshPermissionStatus(); });
   await page.locator('.nav-btn[data-tab="home"]').click();
   await page.locator('#view-home.active').waitFor({state:'visible',timeout:5000});
   const quickSearchLabels=(await page.locator('#view-home .quick-searches [data-query]').allTextContents()).map(x=>x.trim());
@@ -698,7 +731,7 @@ try {
   await page.locator('[data-contribution-open="photo"]').click();
   const visitorVideoForm = page.locator('#photoContributionForm');
   await visitorVideoForm.waitFor({ state: 'visible', timeout: 5000 });
-  await visitorVideoForm.locator('[name="mediaType"]').selectOption('video');
+  await visitorVideoForm.locator('[name="mediaType"]').selectOption('photo');
   await visitorVideoForm.locator('[name="name"]').fill('اختبار آلي');
   await visitorVideoForm.locator('[name="title"]').fill('فيديو اختبار الزوار');
   await visitorVideoForm.locator('[name="landmarkName"]').fill('مسجد الاختبار');
@@ -749,12 +782,42 @@ try {
   }
   const photoPayload=mockedVisitorMedia.find(item=>item.mediaType==='photo');
   if(!photoPayload?.attachment?.dataUrl?.startsWith('data:image/webp;base64,')||
-     !photoPayload.location||!photoPayload.source||photoPayload.publishConsent!==true) {
+     !photoPayload.location||!photoPayload.source||photoPayload.license!=='CC BY 4.0'||photoPayload.publishConsent!==true) {
     throw new Error('Visitor photo intake must send a watermarked WebP, source, location and explicit rights consent.');
   }
   const videoPayload=mockedVisitorMedia.find(item=>item.mediaType==='video');
-  if(!videoPayload||videoPayload.videoUrl!==''||!videoPayload.attachment?.dataUrl?.startsWith('data:video/mp4;base64,')||videoPayload.publishConsent!==true) {
+  if(!videoPayload||videoPayload.mediaType!=='video'||videoPayload.videoUrl!==''||!videoPayload.attachment?.dataUrl?.startsWith('data:video/mp4;base64,')||videoPayload.license!=='CC BY 4.0'||videoPayload.publishConsent!==true) {
     throw new Error('Visitor video file intake must send the original MP4 bytes without image canvas compression and include rights consent.');
+  }
+
+  // Verify the actual dynamically injected gallery visitor form, not only the secondary contribution modal.
+  await page.locator('.nav-btn[data-tab="more"]').click();
+  await page.locator('#view-more.active').waitFor({ state: 'visible', timeout: 5000 });
+  const galleryVisitor = page.locator('#hubaishGallery [data-visitor-form]');
+  await expect(galleryVisitor).toHaveCount(1);
+  await galleryVisitor.locator('summary').click();
+  await expect(galleryVisitor.locator('summary')).toContainText('أضف صورتك أو فيديوك من حبيش');
+  await expect(galleryVisitor).toContainText('ارفع صورة أو فيديو تملك حقوقه أو لديك إذن بنشره. سيضغط التطبيق الصور تلقائياً قبل الإرسال.');
+  await expect(galleryVisitor).toContainText('أملك الصورة أو الفيديو أو أملك إذناً بنشره، وأوافق على نشره برخصة CC BY 4.0 مع ذكر اسمي.');
+  const galleryVisitorForm = galleryVisitor.locator('form.visitor-photo-form');
+  const galleryVisitorFile = galleryVisitorForm.locator('input[type="file"]');
+  await expect(galleryVisitorFile).toHaveAttribute('accept', /video\\/\\*/);
+  await galleryVisitorForm.locator('input').nth(0).fill('فيديو الاختبار العام');
+  await galleryVisitorForm.locator('select').selectOption({ label: 'حصن صهبان' });
+  await galleryVisitorForm.locator('input').nth(1).fill('اختبار آلي');
+  await galleryVisitorFile.setInputFiles({
+    name: 'hubaish-public-gallery-video.mp4',
+    mimeType: 'video/mp4',
+    buffer: Buffer.from('synthetic-public-gallery-video-upload')
+  });
+  await galleryVisitorForm.locator('input[type="checkbox"]').check();
+  await galleryVisitorForm.locator('button[type="submit"]').click();
+  await expect(galleryVisitorForm.locator('[aria-live="polite"]')).toContainText('وصلت الوسائط', { timeout: 10000 });
+  const galleryVideoPayload = mockedVisitorMedia.find(item => item.title === 'فيديو الاختبار العام');
+  if (!galleryVideoPayload || galleryVideoPayload.mediaType !== 'video' ||
+      galleryVideoPayload.license !== 'CC BY 4.0' ||
+      !galleryVideoPayload.attachment?.dataUrl?.startsWith('data:video/mp4;base64,')) {
+    throw new Error('The public gallery intake must upload original MP4 bytes as video media with explicit CC BY 4.0 attribution.');
   }
 
   // Check zero horizontal overflow across all major views and target widths.
