@@ -1,0 +1,52 @@
+name: Verify Hubaish Pull Request
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'www/**'
+      - 'cloudflare-worker/**'
+      - 'scripts/**'
+      - 'release-version.txt'
+      - 'capacitor.config.json'
+      - '.github/workflows/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hubaish-pr-verify-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Static build and release-guard verification
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Checkout pull request
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+
+      - name: Check patch whitespace
+        run: git diff --check origin/main...HEAD
+
+      - name: Verify source, mirrored Android assets, scripts and guarded Play release paths
+        run: npm run build
+
+      - name: Confirm staged release identity
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$(tr -d '[:space:]' < release-version.txt)" == "1.0.406" ]]
+          grep -Fq '<meta name="application-release" content="1.0.406">' www/index.html
+          grep -Fq '<meta name="application-version-code" content="424">' www/index.html
+          ! grep -Fq '1.0.405' www/index.html
+          ! test -e .publish-424
+          echo "PASS: candidate metadata is 1.0.406 / 424; no Play approval marker exists."
