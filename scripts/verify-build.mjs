@@ -240,6 +240,14 @@ if(!knowledgeJs.includes("setInterval(()=>{if(document.visibilityState==='visibl
 if(!html.includes('id="cloudQuickAddForm"')||!html.includes('id="cloudQuickImageFile"')||!html.includes('id="cloudQuickRights"')||!html.includes('id="cloudQuickPreviewBtn"'))throw new Error('Admin Quick Add Studio or rights confirmation is missing.');
 if(!html.includes('value="figure"')||!html.includes('value="work"')||!worker.includes('"figure","work"')||!knowledgeJs.includes("published.filter(x=>x.type==='figure')")||!knowledgeJs.includes("published.filter(x=>x.type==='work')"))throw new Error('Quick Add historical-figure or library records are not connected to the knowledge index.');
 if(!androidPatch.includes('android.permission.RECORD_AUDIO')||!androidPatch.includes('HubaishSpeechBridge.java')||!androidPatch.includes('SpeechRecognizer')||!androidPatch.includes('HubaishNativeSpeech'))throw new Error('Native Android microphone permission or SpeechRecognizer bridge is missing.');
+if(!androidPatch.includes('public void onStart()')||!androidPatch.includes('initializeHubaishNativeFeatures()')||
+   androidPatch.includes('getBridge().getWebView().addJavascriptInterface')||
+   !androidPatch.includes('Notification channel init error')||!androidPatch.includes('Notification permission init error')||
+   !androidPatch.includes('Background update job scheduling error')||!androidPatch.includes('Speech bridge registration error')||
+   !androidPatch.includes('PendingIntent.FLAG_IMMUTABLE')||!androidPatch.includes('R.mipmap.ic_launcher')||
+   !androidPatch.includes('"android:exported": "false"')||!androidPatch.includes('android.permission.BIND_JOB_SERVICE')) {
+  throw new Error('Android native startup must defer WebView bridge registration, isolate optional features, use immutable PendingIntents and private JobService components.');
+}
 if(!app.includes('window.HubaishNativeSpeech')||!app.includes("hubaish:native-speech")||!app.includes('permission-denied'))throw new Error('Search/assistant controls are not wired to the native Android speech bridge.');
 if(!html.includes('data-query="حصن بريس"')||!html.includes('data-query="عزلة شباع"')||!html.includes('data-query="مسجد بين الدور"')||!html.includes('data-query="مصنعة وحاظة"')||
    html.includes('data-query="صهبان"')||html.includes('data-query="وادي بناء"'))throw new Error('Home quick-search chips must stay within documented Hubaish localities.');
