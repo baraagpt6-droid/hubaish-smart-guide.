@@ -213,6 +213,14 @@ test("unknown administrator state degrades to setupRequired false instead of HTT
   assert.deepEqual((await kv.get("admins:index", "json")).usernames, []);
   assert.equal((await kv.get("admins:index", "json")).complete, false);
   assert.equal(kv.listCalls, 1);
+
+  const setup = await worker.fetch(makeRequest("/setup", "POST", {
+    bootstrapKey: "temporary-bootstrap-secret",
+    username: "intruder",
+    password: "a-secure-password-123"
+  }), env);
+  assert.equal(setup.status, 409);
+  assert.equal(await kv.get("user:intruder"), null);
 });
 
 test("admin create, edit, disable, password reset and delete keep the index synchronized", async () => {
@@ -297,7 +305,11 @@ test("health exposes safe index and list diagnostics without performing a KV lis
     const body = await response.json();
 
     assert.equal(response.status, 200);
+    assert.equal(body.ok, true);
+    assert.equal(body.status, "degraded");
     assert.equal(body.kvGetOk, true);
+    assert.equal(body.kvIndexReadOk, true);
+    assert.equal(body.adminIndexStateReadOk, true);
     assert.equal(body.kvListOk, false);
     assert.equal(body.adminIndexReady, false);
     assert.equal(body.adminIndexIssue, "KV_LIST_FAILED");
@@ -331,7 +343,11 @@ test("health distinguishes a missing admin index without attempting KV.list", as
     const response = await worker.fetch(makeRequest("/health"), env);
     const body = await response.json();
     assert.equal(response.status, 200);
+    assert.equal(body.ok, true);
+    assert.equal(body.status, "degraded");
     assert.equal(body.kvGetOk, true);
+    assert.equal(body.kvIndexReadOk, true);
+    assert.equal(body.adminIndexStateReadOk, true);
     assert.equal(body.kvListOk, null);
     assert.equal(body.adminIndexReady, false);
     assert.equal(body.adminIndexIssue, "ADMIN_INDEX_MISSING");
