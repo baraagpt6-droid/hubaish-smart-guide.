@@ -182,7 +182,7 @@ async function loadRecordIndex(env,indexKey,prefixes){
      const name=String(item?.name||"");
      if(!name.startsWith(prefix))throw new Error("KV list returned an invalid key");
      const id=name.slice(prefix.length);
-     if(/^[0-9a-f-]{20,40}$/i.test(id))ids.add(id);
+     if(/^(?:quick-)?[0-9a-f-]{20,40}$/i.test(id))ids.add(id);
     }
     if(result.list_complete===true||!result.cursor)break;
     cursor=result.cursor;
