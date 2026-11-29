@@ -167,9 +167,9 @@
   function heritageCategory(x){
     const kind=safe(x.kind||x.category||x.title);
     if(x.category==='school'||/مدرسة|مدرسه|مدارس/.test(kind))return'school';
-    if(/حصن|قلعة|قلعه/.test(kind))return'fort';
-    if(/مسجد|قبة|قبه|جامع/.test(kind))return'mosque';
-    if(/جبل|وادي|مدرج|منظر/.test(kind))return'landform';
+    if(x.category==='fort'||/حصن|قلعة|قلعه/.test(kind))return'fort';
+    if(x.category==='mosque'||/مسجد|قبة|قبه|جامع/.test(kind))return'mosque';
+    if(['mountain','valley','landform'].includes(x.category)||/جبل|وادي|مدرج|منظر/.test(kind))return'landform';
     return'heritage';
   }
   function renderPublicPlaces(){
@@ -188,9 +188,28 @@
       category:'school',
       kind:'مدرسة تاريخية'
     }));
-    const source=[...(data.landmarkRecords||[]),...(data.additionalMosques||[]),...schoolRows,...liveSchools];
-    const seen=new Set();
-    const rows=source.filter(x=>{const key=norm(x.title);if(!key||seen.has(key))return false;seen.add(key);return true;});
+    const liveLandmarks=(liveData?.landmarks||[]).map(x=>({
+      id:x.id,
+      title:x.title_ar,
+      summary:x.description_ar||x.summary_ar||'',
+      location:x.location_ar||'',
+      cuzla:x.cuzla||x.subdistrict_ar||'',
+      era_year_ar:x.era_year_ar||'',
+      source:x.source_text||'',
+      status:x.status||'',
+      category:x.category||'',
+      kind:({fort:'حصن وقلاع',mountain:'جبال ومرتفعات',valley:'أودية ومياه',mosque:'مساجد',school:'مدارس تاريخية',market:'أسواق شعبية'})[x.category]||x.category||''
+    }));
+    const source=[...(data.landmarkRecords||[]),...(data.additionalMosques||[]),...liveLandmarks,...schoolRows,...liveSchools];
+    const seenIds=new Set(),seenTitles=new Set();
+    const rows=source.filter(x=>{
+      const id=String(x.id||'');
+      const title=norm(x.title);
+      if(!title||(id&&seenIds.has(id))||seenTitles.has(title))return false;
+      if(id)seenIds.add(id);
+      seenTitles.add(title);
+      return true;
+    });
     const labels={all:'الكل',fort:'الحصون والقلاع',mosque:'المساجد والقباب',landform:'الجبال والأودية',heritage:'معالم أخرى',school:'مدارس تاريخية'};
     const types=['all','fort','mosque','landform','heritage','school'];
     filters.replaceChildren();
