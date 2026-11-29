@@ -180,6 +180,21 @@ test("failed KV list falls back safely and never reopens first-admin setup", asy
   assert.equal(await kv.get("user:intruder"), null);
 });
 
+test("unknown administrator state degrades to setupRequired false instead of HTTP 503", async () => {
+  const kv = new MemoryKV({}, true);
+  const env = makeEnv(kv);
+
+  const response = await worker.fetch(makeRequest("/setup/status"), env);
+  const body = await response.json();
+
+  assert.equal(response.status, 200);
+  assert.equal(body.setupRequired, false);
+  assert.equal(body.adminIndexReady, false);
+  assert.deepEqual((await kv.get("admins:index", "json")).usernames, []);
+  assert.equal((await kv.get("admins:index", "json")).complete, false);
+  assert.equal(kv.listCalls, 1);
+});
+
 test("admin create, edit, disable, password reset and delete keep the index synchronized", async () => {
   const kv = new MemoryKV({ "user:root": rootUser() });
   const env = makeEnv(kv);
