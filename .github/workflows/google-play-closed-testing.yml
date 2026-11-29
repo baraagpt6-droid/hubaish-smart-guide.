@@ -2,6 +2,9 @@ name: Google Play Closed Testing
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - 'AGENTS.md'
+      - 'PROJECT_MEMORY.md'
   workflow_dispatch:
     inputs:
       mode:
