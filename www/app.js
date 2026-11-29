@@ -785,7 +785,7 @@ function renderGlobalSearch(query) {
     genericMode ? genericKind==='all' : isMatch(`${item.title} ${item.period} ${item.body}`)
   ));
   const matchedUnverified=genericMode?[]:[...state.places,...state.history].filter(item=>item.scope==='unverified_location'&&isMatch(`${item.title} ${item.loc||''} ${item.period||''} ${item.body}`));
-  const exactDistrictQuery=rawQuery.replace(/^عزله\\s*/,'').trim();
+  const exactDistrictQuery=rawQuery.replace(/^عزله\s*/,'').trim();
   const exactDistrictName=exactDistrictQuery
     ? directoryNames.find(name=>normalizeArabic(name)===exactDistrictQuery)
     : null;
@@ -848,7 +848,8 @@ function resolveSmartIntent(question){
   const actions=[];
   const districtNames=UZAL_22.slice();
   const districtIntent=/(كم عدد.*عزل|عدد العزل|عزل حبيش|عزل مديريه حبيش|عرفني على عزل|عرفني بعزل)/.test(q);
-  if(districtIntent&&!/^عزله\s+[^ ]+$/.test(q)){
+  const specificDistrictQuestion=districtNames.some(name=>q.endsWith('عزله '+normalizeArabic(name)));
+  if(districtIntent&&!specificDistrictQuestion){
     const answer='مديرية حبيش في محافظة إب تتكون من 22 عزلة وفق القائمة المرجعية الحالية. هذه القائمة بانتظار اعتماد مديرية حبيش وتصويبها.\n\n'+districtNames.map((name,index)=>(index+1)+'. '+name).join('\n');
     districtNames.forEach(name=>actions.push({type:'district',name,label:'فتح عزلة '+name}));
     return {kind:'district-list',answer,actions};
