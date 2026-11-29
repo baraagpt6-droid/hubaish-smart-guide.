@@ -281,7 +281,9 @@ if((html.match(/id="copyCommunityBtn"/g)||[]).length!==1||(html.match(/id="commu
 if(!worker.includes('const SUBMISSIONS_INDEX_KEY="submissions:index"')||!worker.includes('const VISITOR_PHOTOS_INDEX_KEY="visitor_photos:index"')||
    !worker.includes('async function indexedRecords')||!worker.includes('async function mutateRecordIndex')||
    !worker.includes('listDegraded:result.listDegraded')||
-   !cms.includes('cloudPhotoReviewRefresh')||!cms.includes('communitySubmissionRefresh')) {
+   !cms.includes('cloudPhotoReviewRefresh')||!cms.includes('communitySubmissionRefresh')||
+   !cms.includes('const extraMediaRows=documentData.landmarks')||!cms.includes('...extraMediaRows')||
+   !cms.includes("path.startsWith('/review/photo-submissions/media?')")||!worker.includes('path==="/review/photo-submissions/media"')) {
   throw new Error('Indexed KV review queues, safe empty responses or moderation refresh controls are incomplete.');
 }
 const blockedImageTerms=['Ibb_1987_01.jpg','Yemen_-_Ibb_IMG_2929A1-1600.jpg','Wide-angle_view_of_Ibb_city','جبلة – محافظة إب'];
