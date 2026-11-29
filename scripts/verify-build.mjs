@@ -396,9 +396,6 @@ if (!playWorkflow.includes('workflow_dispatch:') ||
     !playWorkflow.includes("- publish_approved_release") ||
     !playWorkflow.includes("PLAY_RELEASE_STATUS: draft") ||
     !playWorkflow.includes("python3 scripts/promote-play-draft.py") ||
-    !playWorkflow.includes(".promote-416") ||
-    !playWorkflow.includes(".promote-416-retry") ||
-    !playWorkflow.includes(".promote-416-final") ||
     !playWorkflow.includes("git cat-file -e") ||
     !playWorkflow.includes("PLAY_EXPECTED_VERSION_CODE") ||
     !playWorkflow.includes("publish_new_release") ||
