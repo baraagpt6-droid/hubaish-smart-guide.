@@ -215,3 +215,12 @@ Do not generate or rotate an upload key without an explicit migration plan. Vali
 - Cloudflare GitHub Check Runs expose only the external build ID and service link in GitHub API. If the build log is not available through GitHub API, state that the root error cannot be determined from available evidence; do not guess and do not use browser login as a workaround.
 - Keep the app hosting model unchanged: the PWA is deployed through GitHub Pages. The CMS Worker is separately defined by `cloudflare-worker/wrangler.toml` and deployed/health-checked by the repository's dedicated GitHub Actions workflow. Do not add a root `wrangler.toml`, change GitHub Pages output, or configure a duplicate Worker merely to silence an unrelated Cloudflare integration check.
 - Cloudflare Workers Builds checks created by the external GitHub App are distinguishable from repository GitHub Actions checks. Do not interpret their failure as a failed GitHub Pages build or a failed live CMS Worker health check without matching evidence.
+
+
+## Latest verified release checkpoint — 29 November 2026
+- Release `1.0.407`, Android `versionCode 425`, package `com.hubaish.guide`, exact track `Hubaish Closed Test`, Google Play API status `completed`.
+- Signed Play AAB SHA-256: `09b1e9ab1586f0c050a848e5cd0f0235101359b0d3a996c38a1e9413f8bd7718`.
+- Publish workflow run `46214620589` completed successfully; it uploaded and promoted only versionCode 425 on Hubaish Closed Test, then verified the committed state through a fresh Google Play API read-back.
+- Independent read-only Play monitor run `46215011676`, checked at `2026-11-29T02:16:35Z`, confirmed activeVersionCodes `[425]`, latestActiveRelease `completed`, `draftReleaseCount=0`, Production versionCodes `[]`, and highestSeenVersionCode `425`.
+- The one-shot `.publish-425` marker is consumed and must be retired in the verification-only follow-up commit. Never recreate or reuse it.
+- Keep tester lists, opt-in configuration, Closed Test settings, other tracks, Production, and the separate app `دليلنا` untouched.
