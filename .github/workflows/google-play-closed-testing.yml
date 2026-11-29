@@ -306,7 +306,7 @@ jobs:
         run: python3 -m py_compile scripts/resolve-play-release.py scripts/promote-play-draft.py scripts/monitor-play-status.py
 
       - name: Authenticate to Google Cloud using GitHub OIDC and WIF
-        if: steps.release-mode.outputs.mode == 'preview_draft' || steps.release-mode.outputs.mode == 'publish_approved_release' || steps.release-mode.outputs.mode == 'publish_new_release' || steps.release-mode.outputs.mode == 'publish_420_release' || steps.release-mode.outputs.mode == 'publish_422_release' || steps.release-mode.outputs.mode == 'publish_423_release' || steps.release-mode.outputs.mode == 'publish_424_release' || steps.release-mode.outputs.mode == 'publish_425_release' || steps.release-mode.outputs.mode == 'retire_421_preview_draft'
+        if: steps.release-mode.outputs.mode == 'preview_draft' || steps.release-mode.outputs.mode == 'publish_approved_release' || steps.release-mode.outputs.mode == 'publish_new_release' || steps.release-mode.outputs.mode == 'publish_420_release' || steps.release-mode.outputs.mode == 'publish_422_release' || steps.release-mode.outputs.mode == 'publish_423_release' || steps.release-mode.outputs.mode == 'publish_424_release' || steps.release-mode.outputs.mode == 'publish_425_release' || steps.release-mode.outputs.mode == 'publish_426_release' || steps.release-mode.outputs.mode == 'retire_421_preview_draft'
         id: google-auth
         uses: google-github-actions/auth@v3
         with:
@@ -318,7 +318,7 @@ jobs:
           access_token_scopes: https://www.googleapis.com/auth/androidpublisher
 
       - name: Install Google Play API client dependencies
-        if: steps.release-mode.outputs.mode == 'preview_draft' || steps.release-mode.outputs.mode == 'publish_approved_release' || steps.release-mode.outputs.mode == 'publish_new_release' || steps.release-mode.outputs.mode == 'publish_420_release' || steps.release-mode.outputs.mode == 'publish_422_release' || steps.release-mode.outputs.mode == 'publish_423_release' || steps.release-mode.outputs.mode == 'publish_424_release' || steps.release-mode.outputs.mode == 'publish_425_release' || steps.release-mode.outputs.mode == 'retire_421_preview_draft'
+        if: steps.release-mode.outputs.mode == 'preview_draft' || steps.release-mode.outputs.mode == 'publish_approved_release' || steps.release-mode.outputs.mode == 'publish_new_release' || steps.release-mode.outputs.mode == 'publish_420_release' || steps.release-mode.outputs.mode == 'publish_422_release' || steps.release-mode.outputs.mode == 'publish_423_release' || steps.release-mode.outputs.mode == 'publish_424_release' || steps.release-mode.outputs.mode == 'publish_425_release' || steps.release-mode.outputs.mode == 'publish_426_release' || steps.release-mode.outputs.mode == 'retire_421_preview_draft'
         run: python3 -m pip install --disable-pip-version-check "google-auth>=2.40,<3" "requests>=2.32,<3"
 
       - name: Remove only the exact accidental 421 draft and verify completed 420
@@ -332,7 +332,7 @@ jobs:
 
 
       - name: Discover actual Closed-testing track and next Play versionCode
-        if: steps.release-mode.outputs.mode == 'preview_draft' || steps.release-mode.outputs.mode == 'publish_new_release' || steps.release-mode.outputs.mode == 'publish_420_release' || steps.release-mode.outputs.mode == 'publish_422_release' || steps.release-mode.outputs.mode == 'publish_423_release' || steps.release-mode.outputs.mode == 'publish_424_release' || steps.release-mode.outputs.mode == 'publish_425_release'
+        if: steps.release-mode.outputs.mode == 'preview_draft' || steps.release-mode.outputs.mode == 'publish_new_release' || steps.release-mode.outputs.mode == 'publish_420_release' || steps.release-mode.outputs.mode == 'publish_422_release' || steps.release-mode.outputs.mode == 'publish_423_release' || steps.release-mode.outputs.mode == 'publish_424_release' || steps.release-mode.outputs.mode == 'publish_425_release' || steps.release-mode.outputs.mode == 'publish_426_release'
         id: play-release
         env:
           PLAY_PACKAGE_NAME: ${{ env.PLAY_PACKAGE_NAME }}
