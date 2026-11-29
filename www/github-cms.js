@@ -968,6 +968,7 @@ async function stampQuickImage(file,ownerName){
     const type=val('cloudQuickType');
     const show=(id,on)=>$(id)?.classList.toggle('hidden',!on);
     show('cloudQuickImageWrap',type==='photo'||type==='archive');
+    show('cloudQuickVideoWrap',type==='video');
     show('cloudQuickOwnerWrap',type==='archive');
     show('cloudQuickPhotoMeta',type==='photo');
     show('cloudQuickPhotoLicense',type==='photo');
@@ -984,7 +985,11 @@ async function stampQuickImage(file,ownerName){
     const meta=document.createElement('p');meta.textContent=val('cloudQuickLocation')+' · '+val('cloudQuickType');
     const body=document.createElement('p');body.textContent=val('cloudQuickDescription')||'سيظهر الوصف هنا.';
     root.append(title,meta,body);
-    const file=$('cloudQuickImageFile')?.files?.[0];
+    const file=$('cloudQuickImageFile')?.files?.[0],videoFile=$('cloudQuickVideoFile')?.files?.[0];
+    if(val('cloudQuickType')==='video'){
+      if(videoFile){const video=document.createElement('video');video.className='cloud-quick-preview-video';video.controls=true;video.playsInline=true;video.src=URL.createObjectURL(videoFile);root.append(video)}
+      else if(val('cloudQuickVideoUrl')){const link=document.createElement('a');link.href=val('cloudQuickVideoUrl');link.target='_blank';link.rel='noopener noreferrer';link.textContent='فتح رابط الفيديو المباشر';root.append(link)}
+    }
     if(file){
       try{
         const owner=val('cloudQuickType')==='archive'?val('cloudQuickOwner'):val('cloudQuickPhotographer');
@@ -1003,8 +1008,10 @@ async function stampQuickImage(file,ownerName){
     if(!isAdmin()){toast('سجّل الدخول إلى بوابة المشرفين أولاً.');return}
     const type=val('cloudQuickType'),title=val('cloudQuickTitle'),body=val('cloudQuickDescription'),location=val('cloudQuickLocation');
     if(!title||!body||!location||!$('cloudQuickRights')?.checked){toast('أكمل العنوان والوصف والعزلة وتأكيد حق النشر.');return}
-    const file=$('cloudQuickImageFile')?.files?.[0];
+    const file=$('cloudQuickImageFile')?.files?.[0],videoFile=$('cloudQuickVideoFile')?.files?.[0],videoUrl=val('cloudQuickVideoUrl');
     if((type==='photo'||type==='archive')&&!file){toast('اختر صورة أولاً.');return}
+    if(type==='video'&&!videoFile&&!/^https:\/\/.+\\.(?:mp4|webm)(?:[?#].*)?$/i.test(videoUrl)){toast('ارفع فيديو MP4 أو WebM أو أدخل رابطاً مباشراً HTTPS.');return}
+    if(type==='video'&&videoFile&&(!['video/mp4','video/webm'].includes(videoFile.type)||videoFile.size>10*1024*1024)){toast('الفيديو يجب أن يكون MP4 أو WebM ولا يتجاوز 10 ميغابايت.');return}
     if(type==='photo'&&(!val('cloudQuickSource')||!val('cloudQuickPhotographer')||!val('cloudQuickLicense'))){toast('أدخل مصدر الصورة والمصور والرخصة.');return}
     if(type==='archive'&&!val('cloudQuickOwner')){toast('أدخل مالك الوثيقة أو الجهة التي حفظتها.');return}
     if((type==='author'||type==='figure'||type==='work'||type==='family'||type==='marketplace')&&!val('cloudQuickName')){toast('أدخل الاسم المطلوب لهذا السجل.');return}
@@ -1012,16 +1019,17 @@ async function stampQuickImage(file,ownerName){
     try{
       const stampOwner=type==='archive'?val('cloudQuickOwner'):val('cloudQuickPhotographer');
       const attachment=file?(quickPreparedFile===file&&quickPreparedOwner===stampOwner&&quickPreparedAttachment?quickPreparedAttachment:await stampQuickImage(file,stampOwner)):null;
+      const videoAttachment=videoFile?await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve({name:videoFile.name,mimeType:videoFile.type,dataUrl:String(reader.result||'')});reader.onerror=()=>reject(new Error('تعذرت قراءة الفيديو.'));reader.readAsDataURL(videoFile)}):null;
       const payload={
         type,title,body,location,name:val('cloudQuickName'),source:val('cloudQuickSource'),
         ownerName:val('cloudQuickOwner'),photographer:val('cloudQuickPhotographer'),license:val('cloudQuickLicense'),
         category:val('cloudQuickPhotoCategory'),marketCategory:val('cloudQuickMarketCategory'),
         contact:val('cloudQuickContact'),publicContact:$('cloudQuickPublicContact')?.checked===true,
-        rightsConsent:true,attachment
+        rightsConsent:true,attachment,videoAttachment,videoUrl
       };
       const response=await workerRequest('/admin/quick-add',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
       const result=await readWorkerJson(response,'تعذر حفظ الإضافة السريعة.');
-      if(type==='photo'){
+      if(type==='photo'||type==='video'){
         documentData=await publicFetch();saveCache();applyCached();renderAdminList();window.HubaishRuntime?.renderAll?.();window.HubaishGallery?.render?.();
       }else await window.HubaishKnowledge?.load?.();
       quickPreparedAttachment=null;quickPreparedFile=null;quickPreparedOwner='';$('cloudQuickAddForm')?.reset();quickAddTypeChanged();$('cloudQuickPreviewPanel')?.classList.add('hidden');
@@ -1041,6 +1049,7 @@ async function stampQuickImage(file,ownerName){
     $('cloudQuickPreviewBtn')?.addEventListener('click',renderQuickAddPreview);
     $('cloudQuickAddForm')?.addEventListener('submit',submitQuickAdd);
     $('cloudQuickImageFile')?.addEventListener('change',()=>{quickPreparedAttachment=null;quickPreparedFile=null;quickPreparedOwner='';$('cloudQuickPreviewPanel')?.classList.add('hidden')});
+    $('cloudQuickVideoFile')?.addEventListener('change',()=>$('cloudQuickPreviewPanel')?.classList.add('hidden'));
     quickAddTypeChanged();
     $('workerLoginForm')?.addEventListener('submit',workerLogin);
     $('workerHealthRefresh')?.addEventListener('click',refreshAdminConnection);
@@ -1125,7 +1134,7 @@ async function stampQuickImage(file,ownerName){
   }
   window.HubaishCloud={
     start,isAdmin,applyCached,sync,signOut,refreshAdminConnection,
-    submitCommunitySubmission,getPublishedCommunitySubmissions,
+    submitCommunitySubmission,submitVisitorMedia,getPublishedCommunitySubmissions,
     publicAttachmentUrl:id=>DEFAULT_WORKER_URL+'/public/community-submissions/attachment?id='+encodeURIComponent(id),
     getDistrictUpdates:districtUpdates,
     getDistrictProfile:districtProfile,
