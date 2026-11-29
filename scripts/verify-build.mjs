@@ -252,7 +252,7 @@ if(!html.includes('<meta name="application-release" content="1.0.408">')||!html.
   throw new Error('The photo/video gallery filters, responsive video lightbox or admin photo provenance form is incomplete.');
 }
 if(data.historyEvents.length!==12||!html.includes('data-count="17"')||!html.includes('17 محطة تاريخية من 12 سجلاً حياً و5 سجلات أساسية'))throw new Error('The 17 historical stations total must equal the 12 live records plus five core records.');
-if(!app.includes("adminTabReview:'")&&!app.includes("adminTabReview:"))throw new Error('Admin review tab label translations are missing.');
+if(!app.includes("review:'وسائط الزوار'")||!app.includes("requests:'الطلبات والبلاغات'"))throw new Error('Admin review and request tab translations are missing.');
 if(!app.includes("إضافة / تعديل")||!app.includes("استوديو الوسائط")||!app.includes("وسائط الزوار")||!app.includes("الطلبات والبلاغات")||!app.includes("المحتوى المنشور")||!app.includes("المشرفون"))throw new Error('The six moderator tabs must have clear Arabic labels.');
 if(!cms.includes("scrollIntoView({behavior:'smooth',block:'start'})")||!html.includes('id="cloudBackToContentList"')||!cms.includes("switchAdminTab('list')"))throw new Error('Editing published content must scroll to the edit form and expose a back-to-list action.');
 const marwahaLive=data.landmarks.find(row=>row.id==='marwaha-mosque');
