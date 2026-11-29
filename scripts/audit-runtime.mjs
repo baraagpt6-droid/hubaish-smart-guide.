@@ -419,31 +419,31 @@ try {
   await page.locator('#view-more .more-tab-button[data-more-tab="gallery"]').click();
   await page.locator('#view-more [data-more-panel="gallery"].active').waitFor({ state: 'visible', timeout: 5000 });
 
-  // The photo gallery must expose five sourced Hubaish images, including the Marwaha inscription.
+  // Gallery must hide the withdrawn Marwaha image and support a responsive video lightbox.
   await page.locator('#heritageGalleryCount').waitFor({ state: 'visible', timeout: 10000 });
   const galleryCards = page.locator('#heritageGalleryGrid .heritage-gallery-card');
   await page.waitForFunction(() => Number(document.querySelector('#heritageGalleryCount')?.textContent) === 5, { timeout: 10000 });
-  if (await galleryCards.count() !== 5) throw new Error('The verified Hubaish gallery must contain five photo cards.');
-  const marwahaGalleryCard = galleryCards.filter({ hasText: 'نقش مسجد مروحة الأثري' }).first();
-  await marwahaGalleryCard.waitFor({ state: 'visible', timeout: 10000 });
-  await page.waitForFunction(() => {
-    const card = [...document.querySelectorAll('#heritageGalleryGrid .heritage-gallery-card')]
-      .find(node => node.textContent.includes('نقش مسجد مروحة الأثري'));
-    const image = card?.querySelector('img');
-    return !!image && image.complete && image.naturalWidth > 0;
-  }, { timeout: 10000 });
-  await marwahaGalleryCard.click();
+  if (await galleryCards.count() !== 5) throw new Error('The gallery must show four verified photos and one test video.');
+  if (await galleryCards.filter({ hasText: 'نقش مسجد مروحة الأثري' }).count()) throw new Error('The withdrawn Marwaha inscription image card is still visible.');
+  if (!(await page.locator('#knowledgeLandmarksList').innerText()).includes('مسجد مروحة')) throw new Error('The Marwaha Mosque landmark record must remain available.');
+  await page.locator('#heritageGalleryGrid [data-gallery-filter="photos"]').click();
+  if (await galleryCards.count() !== 4) throw new Error('The Photos filter must show four remaining verified images.');
+  await page.locator('#heritageGalleryGrid [data-gallery-filter="videos"]').click();
+  if (await galleryCards.count() !== 1) throw new Error('The Videos filter must show one isolated test video.');
+  const videoCard = page.locator('#heritageGalleryGrid .is-video-card').filter({ hasText: 'فيديو اختبار المعرض' }).first();
+  await videoCard.waitFor({ state: 'visible', timeout: 10000 });
+  if (!(await videoCard.innerText()).includes('فيديو')) throw new Error('Video cards must show the Arabic video badge.');
+  await videoCard.click();
   await page.locator('.heritage-lightbox:not([hidden])').waitFor({ state: 'visible', timeout: 10000 });
-  if (!(await page.locator('#heritageLightboxTitle').innerText()).includes('١١٨٣ هـ') ||
-      await page.locator('.heritage-lightbox-watermark-primary').count() !== 1 ||
-      await page.locator('.heritage-lightbox-watermark-secondary').count() !== 1) {
-    throw new Error('The Marwaha gallery viewer is missing its title or double watermark.');
-  }
-  if (await page.locator('.heritage-lightbox a[href*="1183-wood-inscription"]').count()) {
-    throw new Error('The protected Marwaha gallery exposes a raw local-image link.');
+  const videoPlayer = page.locator('.heritage-lightbox-video');
+  if (!(await videoPlayer.isVisible()) || await videoPlayer.getAttribute('controls') === null ||
+      await videoPlayer.getAttribute('playsinline') === null) {
+    throw new Error('The responsive video lightbox must expose controls and playsinline.');
   }
   await page.locator('.heritage-lightbox-close').click();
   await page.locator('.heritage-lightbox').waitFor({ state: 'hidden', timeout: 5000 });
+  await page.locator('#heritageGalleryGrid [data-gallery-filter="all"]').click();
+  if (await galleryCards.count() !== 5) throw new Error('The All filter must restore all gallery media.');
 
   const sadiqText = await page.locator('#knowledgePeopleList').innerText();
   if (!sadiqText.includes('صادق محمد محمد الناهي')) throw new Error('The sourced Sadiq profile is missing.');
