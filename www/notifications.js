@@ -27,7 +27,7 @@
     const state=permissionValue(),label=$('updatesPermissionStatus'),button=$('notificationsPermissionBtn');
     if(label)label.textContent=permissionLabel(state);
     if(button){button.hidden=state==='granted'||Boolean(native());button.disabled=permissionBusy;button.textContent=state==='blocked'?'فتح إعدادات الإشعارات':state==='denied'?'إعدادات الإشعارات':'تفعيل الإشعارات';}
-    const settings=$('notificationSettingsBtn');if(settings){settings.hidden=!native()||state==='granted';settings.disabled=permissionBusy;}
+    const settings=$('notificationSettingsBtn');if(settings){settings.hidden=!native()||!['blocked','denied'].includes(state);settings.disabled=permissionBusy;}
   }
   function render(){
     const root=$('updatesList'),badge=$('updatesUnreadCount');
