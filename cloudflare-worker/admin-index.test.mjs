@@ -6,9 +6,10 @@ const SESSION_SECRET = "unit-test-session-secret-with-at-least-32-bytes";
 const encoder = new TextEncoder();
 
 class MemoryKV {
-  constructor(seed = {}, failList = false) {
+  constructor(seed = {}, failList = false, pageSize = 1000) {
     this.values = new Map(Object.entries(seed).map(([key, value]) => [key, typeof value === "string" ? value : JSON.stringify(value)]));
     this.failList = failList;
+    this.pageSize = pageSize;
     this.listCalls = 0;
   }
   async get(key, type) {
@@ -22,15 +23,18 @@ class MemoryKV {
   async delete(key) {
     this.values.delete(key);
   }
-  async list({ prefix = "", limit = 1000 } = {}) {
+  async list({ prefix = "", limit = 1000, cursor } = {}) {
     this.listCalls += 1;
     if (this.failList) throw new Error("KV list quota unavailable");
-    const keys = [...this.values.keys()]
-      .filter(key => key.startsWith(prefix))
-      .sort()
-      .slice(0, limit)
-      .map(name => ({ name }));
-    return { keys, list_complete: true };
+    const all = [...this.values.keys()].filter(key => key.startsWith(prefix)).sort();
+    const offset = Number(cursor || 0);
+    const page = all.slice(offset, offset + Math.min(limit, this.pageSize));
+    const nextOffset = offset + page.length;
+    return {
+      keys: page.map(name => ({ name })),
+      list_complete: nextOffset >= all.length,
+      ...(nextOffset < all.length ? { cursor: String(nextOffset) } : {})
+    };
   }
 }
 
@@ -107,6 +111,41 @@ test("setup status migrates existing user keys once, then reads only admins:inde
   assert.equal(kv.listCalls, 1);
 });
 
+test("bounded migration follows KV cursors and indexes every existing administrator", async () => {
+  const seed = Object.fromEntries(Array.from({ length: 1005 }, (_, index) => {
+    const username = "admin" + String(index).padStart(4, "0");
+    return ["user:" + username, { ...rootUser(), username, role: index === 0 ? "super_admin" : "editor" }];
+  }));
+  const kv = new MemoryKV(seed, false, 250);
+  const env = makeEnv(kv);
+
+  const response = await worker.fetch(makeRequest("/setup/status"), env);
+  const body = await response.json();
+  const index = await kv.get("admins:index", "json");
+
+  assert.equal(response.status, 200);
+  assert.equal(body.setupRequired, false);
+  assert.equal(body.adminIndexReady, true);
+  assert.equal(index.usernames.length, 1005);
+  assert.equal(index.usernames[0], "admin0000");
+  assert.equal(kv.listCalls, 5);
+});
+
+test("legacy admin keys can be resolved through a configured username", async () => {
+  const legacy = { ...rootUser(), username: "legacyowner" };
+  const kv = new MemoryKV({ "admin:legacyowner": legacy });
+  const env = makeEnv(kv, { SUPER_ADMIN_USERNAME: "legacyowner" });
+
+  const response = await worker.fetch(makeRequest("/setup/status"), env);
+  const body = await response.json();
+
+  assert.equal(response.status, 200);
+  assert.equal(body.setupRequired, false);
+  assert.equal(body.adminIndexReady, true);
+  assert.deepEqual((await kv.get("admins:index", "json")).usernames, ["legacyowner"]);
+  assert.equal(kv.listCalls, 1);
+});
+
 test("failed KV list falls back safely and never reopens first-admin setup", async () => {
   const kv = new MemoryKV({ "user:owner": { ...rootUser(), username: "owner" } }, true);
   const env = makeEnv(kv, { ADMIN_USERNAME: "owner" });
@@ -123,6 +162,14 @@ test("failed KV list falls back safely and never reopens first-admin setup", asy
   const retry = await worker.fetch(makeRequest("/setup/status"), env);
   assert.equal(retry.status, 200);
   assert.equal(kv.listCalls, 1);
+
+  const adminToken = await makeToken("owner", "super_admin", "root-v1");
+  const accountList = await worker.fetch(makeRequest("/admin/users", "GET", undefined, adminToken), env);
+  const accountListBody = await accountList.json();
+  assert.equal(accountList.status, 200);
+  assert.equal(accountListBody.adminIndexReady, false);
+  assert.equal(accountListBody.listingDegraded, true);
+  assert.deepEqual(accountListBody.users.map(user => user.username), ["owner"]);
 
   const setup = await worker.fetch(makeRequest("/setup", "POST", {
     bootstrapKey: "temporary-bootstrap-secret",
