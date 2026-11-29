@@ -101,12 +101,13 @@ async function loadAdminIndex(env,req=null,extraKnown=[]){
   const merged=[...new Set([...index.usernames,...fallback])].sort();
   if(merged.length!==index.usernames.length){
    const healed={...index,usernames:merged,updatedAt:new Date().toISOString()};
-   try{await env.ADMINS.put(ADMIN_INDEX_KEY,JSON.stringify(healed));return {...healed,source:"index"}}catch{}
+   try{await env.ADMINS.put(ADMIN_INDEX_KEY,JSON.stringify(healed))}catch{}
+   return {...healed,source:"index"};
   }
   return {...index,source:"index"};
  }
  const state=await adminIndexState(env);
- if(Number(state?.retryAfter||0)>Date.now()){
+ if(Number(index?.retryAfter||state?.retryAfter||0)>Date.now()){
   const partial={schemaVersion:1,complete:false,usernames:[...new Set([...(index?.usernames||[]),...fallback])].sort(),updatedAt:index?.updatedAt||new Date().toISOString()};
   if(!index)try{await env.ADMINS.put(ADMIN_INDEX_KEY,JSON.stringify(partial))}catch{}
   return {...partial,source:"fallback"};
@@ -119,9 +120,10 @@ async function loadAdminIndex(env,req=null,extraKnown=[]){
   await writeAdminIndexState(env,{kvListOk:true,kvListCheckedAt:attemptedAt,retryAfter:0});
   return {...ready,source:"migration"};
  }catch{
-  const partial={schemaVersion:1,complete:false,usernames:[...new Set([...(index?.usernames||[]),...fallback])].sort(),updatedAt:new Date().toISOString()};
+  const retryAfter=Date.now()+ADMIN_INDEX_RETRY_MS;
+  const partial={schemaVersion:1,complete:false,usernames:[...new Set([...(index?.usernames||[]),...fallback])].sort(),updatedAt:new Date().toISOString(),kvListOk:false,kvListCheckedAt:attemptedAt,retryAfter};
   try{await env.ADMINS.put(ADMIN_INDEX_KEY,JSON.stringify(partial))}catch{}
-  await writeAdminIndexState(env,{kvListOk:false,kvListCheckedAt:attemptedAt,retryAfter:Date.now()+ADMIN_INDEX_RETRY_MS});
+  await writeAdminIndexState(env,{kvListOk:false,kvListCheckedAt:attemptedAt,retryAfter});
   return {...partial,source:"fallback"};
  }
 }
@@ -129,7 +131,7 @@ async function syncAdminIndex(env,username,action="add",req=null){
  const name=uname(username);if(!name)throw new Error("Invalid administrator index key.");
  const current=await loadAdminIndex(env,req,[name]),names=new Set(current.usernames);
  if(action==="remove")names.delete(name);else names.add(name);
- const next={schemaVersion:1,complete:current.complete,usernames:[...names].sort(),updatedAt:new Date().toISOString(),...(current.migratedAt?{migratedAt:current.migratedAt}:{})};
+ const next={schemaVersion:1,complete:current.complete,usernames:[...names].sort(),updatedAt:new Date().toISOString(),...(current.migratedAt?{migratedAt:current.migratedAt}:{}),...(current.retryAfter?{retryAfter:current.retryAfter}:{}),...(typeof current.kvListOk==="boolean"?{kvListOk:current.kvListOk}:{}),...(current.kvListCheckedAt?{kvListCheckedAt:current.kvListCheckedAt}:{})};
  await env.ADMINS.put(ADMIN_INDEX_KEY,JSON.stringify(next));return next;
 }
 async function saveUser(env,user,password,req=null){
@@ -194,7 +196,7 @@ async function healthAdminIndicators(env){
  try{
   const [indexValue,state]=await Promise.all([env.ADMINS.get(ADMIN_INDEX_KEY,"json"),adminIndexState(env)]);
   const index=normalizeAdminIndex(indexValue);
-  return {kvIndexReadOk:true,kvListOk:typeof state?.kvListOk==="boolean"?state.kvListOk:null,kvListCheckedAt:state?.kvListCheckedAt||null,adminIndexReady:!!index?.complete};
+  return {kvIndexReadOk:true,kvListOk:typeof state?.kvListOk==="boolean"?state.kvListOk:(typeof index?.kvListOk==="boolean"?index.kvListOk:null),kvListCheckedAt:state?.kvListCheckedAt||index?.kvListCheckedAt||null,adminIndexReady:!!index?.complete};
  }catch{return {kvIndexReadOk:false,kvListOk:null,adminIndexReady:false}}
 }
 async function healthStatus(env){
@@ -512,7 +514,7 @@ async function route(req,env){
   const b=await readJson(req,path==="/public/community-submissions"?480000:path==="/content"?700000:16384),username=uname(b.username),password=String(b.password||""),user=await getUser(env,username);
   if(!user)return json({error:"الحساب غير موجود."},404);
   if(password.length<12)return json({error:"كلمة المرور يجب أن تتكون من 12 حرفاً على الأقل."},400);
-  user.sessionVersion=sessionVersion();await saveUser(env,user,password);await log(env,{actor:actor.username,action:"reset_admin_password",target:username});return json({ok:true})
+  user.sessionVersion=sessionVersion();await saveUser(env,user,password,req);await log(env,{actor:actor.username,action:"reset_admin_password",target:username});return json({ok:true})
  }
  if(path==="/admin/users"&&actor.role==="super_admin"&&req.method==="DELETE"){
   const b=await readJson(req,path==="/public/community-submissions"?480000:path==="/content"?700000:16384),username=uname(b.username);if(!username)return json({error:"اسم المستخدم غير صالح."},400);
