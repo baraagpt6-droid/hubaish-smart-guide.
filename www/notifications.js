@@ -22,14 +22,12 @@
     return'إشعارات النظام غير متاحة في هذا المتصفح.';
   }
   function permissionValue(){return native()?nativePermission():webPermission()}
+  function openNativeNotificationSettings(){const bridge=native();if(!bridge)return false;if(typeof bridge.openNotificationSettings==='function')bridge.openNotificationSettings();else bridge.openSettings?.();return true;}
   function renderPermission(){
     const state=permissionValue(),label=$('updatesPermissionStatus'),button=$('notificationsPermissionBtn');
     if(label)label.textContent=permissionLabel(state);
-    if(button){
-      button.hidden=state==='granted';
-      button.disabled=permissionBusy;
-      button.textContent=state==='blocked'?'فتح إعدادات الإشعارات':state==='denied'?'إعدادات الإشعارات':'تفعيل الإشعارات';
-    }
+    if(button){button.hidden=state==='granted'||Boolean(native());button.disabled=permissionBusy;button.textContent=state==='blocked'?'فتح إعدادات الإشعارات':state==='denied'?'إعدادات الإشعارات':'تفعيل الإشعارات';}
+    const settings=$('notificationSettingsBtn');if(settings){settings.hidden=!native()||state==='granted';settings.disabled=permissionBusy;}
   }
   function render(){
     const root=$('updatesList'),badge=$('updatesUnreadCount');
@@ -123,7 +121,7 @@
       if(native()){
         const current=nativePermission();
         if(current==='blocked'||current==='denied'){
-          native().openSettings?.();
+          openNativeNotificationSettings();
           return;
         }
         const value=native().requestPermission?.();
@@ -137,7 +135,7 @@
         const unread=items.filter(item=>!seen.has(String(item.id)));
         for(const item of unread.slice(0,3))await deliver(item);
       }else if(permissionValue()==='blocked'){
-        native()?.openSettings?.();
+        openNativeNotificationSettings();
       }
     }catch(error){console.warn('Notification permission request failed:',error?.message||error)}
     finally{permissionBusy=false;renderPermission()}
@@ -190,9 +188,11 @@
   }
   function refreshPermission(){renderPermission()}
   function bind(){
-    $('updatesBell')?.addEventListener('click',()=>{if($('updatesPanel')?.hidden)openPanel();else closePanel()});
+    $('updatesBell')?.addEventListener('click',()=>{if($('updatesPanel')?.hidden){openPanel();if(permissionValue()!=='granted')requestPermission();}else closePanel();});
     $('updatesPanelClose')?.addEventListener('click',closePanel);
     $('notificationsPermissionBtn')?.addEventListener('click',requestPermission);
+    $('notificationSettingsBtn')?.addEventListener('click',openNativeNotificationSettings);
+    $('updatesRefreshBtn')?.addEventListener('click',async()=>{const button=$('updatesRefreshBtn');if(button)button.disabled=true;await refresh();if(button)button.disabled=false;});
     document.addEventListener('click',event=>{if(!event.target.closest('#updatesCenter'))closePanel()});
     document.addEventListener('keydown',event=>{if(event.key==='Escape')closePanel()});
     document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){refreshPermission();refresh()}});
