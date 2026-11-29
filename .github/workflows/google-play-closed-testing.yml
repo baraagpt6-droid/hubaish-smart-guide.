@@ -381,7 +381,7 @@ jobs:
           access_token_scopes: https://www.googleapis.com/auth/androidpublisher
 
       - name: Install Google Play API client dependencies
-        if: steps.release-mode.outputs.mode == 'preview_draft' || steps.release-mode.outputs.mode == 'publish_approved_release' || steps.release-mode.outputs.mode == 'publish_new_release' || steps.release-mode.outputs.mode == 'publish_420_release' || steps.release-mode.outputs.mode == 'publish_422_release' || steps.release-mode.outputs.mode == 'publish_423_release' || steps.release-mode.outputs.mode == 'publish_424_release' || steps.release-mode.outputs.mode == 'publish_425_release' || steps.release-mode.outputs.mode == 'publish_426_release' || steps.release-mode.outputs.mode == 'publish_427_release' || steps.release-mode.outputs.mode == 'retire_421_preview_draft' || steps.release-mode.outputs.mode == 'publish_428_release' || steps.release-mode.outputs.mode == 'publish_429_release'
+        if: steps.release-mode.outputs.mode == 'preview_draft' || steps.release-mode.outputs.mode == 'publish_approved_release' || steps.release-mode.outputs.mode == 'publish_new_release' || steps.release-mode.outputs.mode == 'publish_420_release' || steps.release-mode.outputs.mode == 'publish_422_release' || steps.release-mode.outputs.mode == 'publish_423_release' || steps.release-mode.outputs.mode == 'publish_424_release' || steps.release-mode.outputs.mode == 'publish_425_release' || steps.release-mode.outputs.mode == 'publish_426_release' || steps.release-mode.outputs.mode == 'publish_427_release' || steps.release-mode.outputs.mode == 'retire_421_preview_draft' || steps.release-mode.outputs.mode == 'publish_428_release' || steps.release-mode.outputs.mode == 'publish_429_release' || steps.release-mode.outputs.mode == 'publish_430_release'
         run: python3 -m pip install --disable-pip-version-check "google-auth>=2.40,<3" "requests>=2.32,<3"
 
       - name: Remove only the exact accidental 421 draft and verify completed 420
@@ -395,7 +395,7 @@ jobs:
 
 
       - name: Discover actual Closed-testing track and next Play versionCode
-        if: steps.release-mode.outputs.mode == 'preview_draft' || steps.release-mode.outputs.mode == 'publish_new_release' || steps.release-mode.outputs.mode == 'publish_420_release' || steps.release-mode.outputs.mode == 'publish_422_release' || steps.release-mode.outputs.mode == 'publish_423_release' || steps.release-mode.outputs.mode == 'publish_424_release' || steps.release-mode.outputs.mode == 'publish_425_release' || steps.release-mode.outputs.mode == 'publish_426_release' || steps.release-mode.outputs.mode == 'publish_427_release' || steps.release-mode.outputs.mode == 'publish_428_release' || steps.release-mode.outputs.mode == 'publish_429_release'
+        if: steps.release-mode.outputs.mode == 'preview_draft' || steps.release-mode.outputs.mode == 'publish_new_release' || steps.release-mode.outputs.mode == 'publish_420_release' || steps.release-mode.outputs.mode == 'publish_422_release' || steps.release-mode.outputs.mode == 'publish_423_release' || steps.release-mode.outputs.mode == 'publish_424_release' || steps.release-mode.outputs.mode == 'publish_425_release' || steps.release-mode.outputs.mode == 'publish_426_release' || steps.release-mode.outputs.mode == 'publish_427_release' || steps.release-mode.outputs.mode == 'publish_428_release' || steps.release-mode.outputs.mode == 'publish_429_release' || steps.release-mode.outputs.mode == 'publish_430_release'
         id: play-release
         env:
           PLAY_PACKAGE_NAME: ${{ env.PLAY_PACKAGE_NAME }}
@@ -475,7 +475,7 @@ jobs:
         run: node scripts/verify-play-store.mjs --require-screenshots
 
       - name: Confirm target and existing upload-signing setup
-        if: steps.release-mode.outputs.mode == 'preview_draft' || steps.release-mode.outputs.mode == 'publish_new_release' || steps.release-mode.outputs.mode == 'publish_420_release' || steps.release-mode.outputs.mode == 'publish_422_release' || steps.release-mode.outputs.mode == 'publish_423_release' || steps.release-mode.outputs.mode == 'publish_424_release' || steps.release-mode.outputs.mode == 'publish_425_release' || steps.release-mode.outputs.mode == 'publish_426_release' || steps.release-mode.outputs.mode == 'publish_427_release' || steps.release-mode.outputs.mode == 'publish_428_release' || steps.release-mode.outputs.mode == 'publish_429_release'
+        if: steps.release-mode.outputs.mode == 'preview_draft' || steps.release-mode.outputs.mode == 'publish_new_release' || steps.release-mode.outputs.mode == 'publish_420_release' || steps.release-mode.outputs.mode == 'publish_422_release' || steps.release-mode.outputs.mode == 'publish_423_release' || steps.release-mode.outputs.mode == 'publish_424_release' || steps.release-mode.outputs.mode == 'publish_425_release' || steps.release-mode.outputs.mode == 'publish_426_release' || steps.release-mode.outputs.mode == 'publish_427_release' || steps.release-mode.outputs.mode == 'publish_428_release' || steps.release-mode.outputs.mode == 'publish_429_release' || steps.release-mode.outputs.mode == 'publish_430_release'
         shell: bash
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
@@ -537,7 +537,7 @@ jobs:
         run: python3 scripts/apply-android-icons.py
 
       - name: Build and sign the Android App Bundle for Closed testing
-        if: steps.release-mode.outputs.mode == 'preview_draft' || steps.release-mode.outputs.mode == 'publish_new_release' || steps.release-mode.outputs.mode == 'publish_420_release' || steps.release-mode.outputs.mode == 'publish_422_release' || steps.release-mode.outputs.mode == 'publish_423_release' || steps.release-mode.outputs.mode == 'publish_424_release' || steps.release-mode.outputs.mode == 'publish_425_release' || steps.release-mode.outputs.mode == 'publish_426_release' || steps.release-mode.outputs.mode == 'publish_427_release' || steps.release-mode.outputs.mode == 'publish_428_release' || steps.release-mode.outputs.mode == 'publish_429_release'
+        if: steps.release-mode.outputs.mode == 'preview_draft' || steps.release-mode.outputs.mode == 'publish_new_release' || steps.release-mode.outputs.mode == 'publish_420_release' || steps.release-mode.outputs.mode == 'publish_422_release' || steps.release-mode.outputs.mode == 'publish_423_release' || steps.release-mode.outputs.mode == 'publish_424_release' || steps.release-mode.outputs.mode == 'publish_425_release' || steps.release-mode.outputs.mode == 'publish_426_release' || steps.release-mode.outputs.mode == 'publish_427_release' || steps.release-mode.outputs.mode == 'publish_428_release' || steps.release-mode.outputs.mode == 'publish_429_release' || steps.release-mode.outputs.mode == 'publish_430_release'
         id: signed-release
         shell: bash
         env:
@@ -748,7 +748,7 @@ jobs:
           retention-days: 7
 
       - name: Upload the AAB and bilingual Play listing artifacts
-        if: steps.release-mode.outputs.mode == 'preview_draft' || steps.release-mode.outputs.mode == 'publish_new_release' || steps.release-mode.outputs.mode == 'publish_420_release' || steps.release-mode.outputs.mode == 'publish_422_release' || steps.release-mode.outputs.mode == 'publish_423_release' || steps.release-mode.outputs.mode == 'publish_424_release' || steps.release-mode.outputs.mode == 'publish_425_release' || steps.release-mode.outputs.mode == 'publish_426_release' || steps.release-mode.outputs.mode == 'publish_427_release' || steps.release-mode.outputs.mode == 'publish_428_release' || steps.release-mode.outputs.mode == 'publish_429_release'
+        if: steps.release-mode.outputs.mode == 'preview_draft' || steps.release-mode.outputs.mode == 'publish_new_release' || steps.release-mode.outputs.mode == 'publish_420_release' || steps.release-mode.outputs.mode == 'publish_422_release' || steps.release-mode.outputs.mode == 'publish_423_release' || steps.release-mode.outputs.mode == 'publish_424_release' || steps.release-mode.outputs.mode == 'publish_425_release' || steps.release-mode.outputs.mode == 'publish_426_release' || steps.release-mode.outputs.mode == 'publish_427_release' || steps.release-mode.outputs.mode == 'publish_428_release' || steps.release-mode.outputs.mode == 'publish_429_release' || steps.release-mode.outputs.mode == 'publish_430_release'
         uses: actions/upload-artifact@v7
         with:
           name: hubaish-play-closed-testing
@@ -760,7 +760,7 @@ jobs:
           retention-days: 30
 
       - name: Upload the signed AAB, listing, graphics and screenshots to Closed testing
-        if: steps.release-mode.outputs.mode == 'preview_draft' || steps.release-mode.outputs.mode == 'publish_new_release' || steps.release-mode.outputs.mode == 'publish_420_release' || steps.release-mode.outputs.mode == 'publish_422_release' || steps.release-mode.outputs.mode == 'publish_423_release' || steps.release-mode.outputs.mode == 'publish_424_release' || steps.release-mode.outputs.mode == 'publish_425_release' || steps.release-mode.outputs.mode == 'publish_426_release' || steps.release-mode.outputs.mode == 'publish_427_release' || steps.release-mode.outputs.mode == 'publish_428_release' || steps.release-mode.outputs.mode == 'publish_429_release'
+        if: steps.release-mode.outputs.mode == 'preview_draft' || steps.release-mode.outputs.mode == 'publish_new_release' || steps.release-mode.outputs.mode == 'publish_420_release' || steps.release-mode.outputs.mode == 'publish_422_release' || steps.release-mode.outputs.mode == 'publish_423_release' || steps.release-mode.outputs.mode == 'publish_424_release' || steps.release-mode.outputs.mode == 'publish_425_release' || steps.release-mode.outputs.mode == 'publish_426_release' || steps.release-mode.outputs.mode == 'publish_427_release' || steps.release-mode.outputs.mode == 'publish_428_release' || steps.release-mode.outputs.mode == 'publish_429_release' || steps.release-mode.outputs.mode == 'publish_430_release'
         env:
           AAB_PATH: release-out/hubaish-smart-guide.aab
           PLAY_TRACK: ${{ steps.play-release.outputs.track }}
@@ -769,7 +769,7 @@ jobs:
         run: bundle exec fastlane android upload_closed_testing
 
       - name: Verify the uploaded Closed-testing draft and protect Production
-        if: steps.release-mode.outputs.mode == 'preview_draft' || steps.release-mode.outputs.mode == 'publish_new_release' || steps.release-mode.outputs.mode == 'publish_420_release' || steps.release-mode.outputs.mode == 'publish_422_release' || steps.release-mode.outputs.mode == 'publish_423_release' || steps.release-mode.outputs.mode == 'publish_424_release' || steps.release-mode.outputs.mode == 'publish_425_release' || steps.release-mode.outputs.mode == 'publish_426_release' || steps.release-mode.outputs.mode == 'publish_427_release' || steps.release-mode.outputs.mode == 'publish_428_release' || steps.release-mode.outputs.mode == 'publish_429_release'
+        if: steps.release-mode.outputs.mode == 'preview_draft' || steps.release-mode.outputs.mode == 'publish_new_release' || steps.release-mode.outputs.mode == 'publish_420_release' || steps.release-mode.outputs.mode == 'publish_422_release' || steps.release-mode.outputs.mode == 'publish_423_release' || steps.release-mode.outputs.mode == 'publish_424_release' || steps.release-mode.outputs.mode == 'publish_425_release' || steps.release-mode.outputs.mode == 'publish_426_release' || steps.release-mode.outputs.mode == 'publish_427_release' || steps.release-mode.outputs.mode == 'publish_428_release' || steps.release-mode.outputs.mode == 'publish_429_release' || steps.release-mode.outputs.mode == 'publish_430_release'
         env:
           PLAY_PACKAGE_NAME: com.hubaish.guide
           PLAY_TRACK: ${{ steps.play-release.outputs.track }}
