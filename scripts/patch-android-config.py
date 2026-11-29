@@ -280,7 +280,7 @@ public final class HubaishNotificationBridge {
     @JavascriptInterface
     public String permissionStatus() {
         NotificationManager manager = activity.getSystemService(NotificationManager.class);
-        if (manager != null && !manager.areNotificationsEnabled()) return "blocked";
+        if (Build.VERSION.SDK_INT >= 24 && manager != null && !manager.areNotificationsEnabled()) return "blocked";
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && manager != null) {
             NotificationChannel channel = manager.getNotificationChannel(CHANNEL_ID);
             if (channel != null && channel.getImportance() == NotificationManager.IMPORTANCE_NONE) return "blocked";
