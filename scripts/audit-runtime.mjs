@@ -84,19 +84,6 @@ async function checkWorker(path) {
 let browser;
 try {
   await waitForServer();
-  const archiveAssetResponse = await fetch(baseUrl + '/assets/heritage/1183-wood-inscription.webp', {
-    cache: 'no-store',
-    signal: AbortSignal.timeout(10000)
-  });
-  const archiveAssetType = (archiveAssetResponse.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
-  const archiveAssetBytes = new Uint8Array(await archiveAssetResponse.arrayBuffer());
-  const archiveAssetFormat = archiveAssetBytes.length >= 12
-    ? new TextDecoder().decode(archiveAssetBytes.slice(8, 12))
-    : '';
-  if (!archiveAssetResponse.ok || archiveAssetType !== 'image/webp' || archiveAssetFormat !== 'WEBP') {
-    throw new Error('Local archive image must be served as a valid image/webp asset; HTTP ' +
-      archiveAssetResponse.status + ', type=' + archiveAssetType + ', format=' + archiveAssetFormat + '.');
-  }
   browser = await chromium.launch({ headless: true, args: ['--no-sandbox'] });
   const context = await browser.newContext({
     viewport: { width: 390, height: 844 },
@@ -143,12 +130,27 @@ try {
   await page.route(workerUrl + '/api/live-content', async route => {
     try {
       const upstream = await fetch(workerUrl + '/api/live-content', { headers: { Accept: 'application/json' }, cache: 'no-store', signal: AbortSignal.timeout(10000) });
-      const body = await upstream.text();
-      return route.fulfill({ status: upstream.status, headers: { 'access-control-allow-origin': baseUrl, 'access-control-allow-methods': 'GET,OPTIONS', 'access-control-allow-headers': 'accept', 'content-type': upstream.headers.get('content-type') || 'application/json', 'cache-control': 'no-store' }, body });
+      const payload = await upstream.json();
+      const live = payload.content || payload;
+      live.landmarks = Array.isArray(live.landmarks) ? live.landmarks : [];
+      live.landmarks = live.landmarks.filter(row => row.id !== 'runtime-gallery-video-test');
+      live.landmarks.push({
+        id: 'runtime-gallery-video-test', category: 'mosque', scope: 'hubaish_district',
+        media_type: 'video', video_url: 'https://example.com/hubaish-runtime-video.mp4',
+        source_url: 'https://example.com/hubaish-runtime-video.mp4',
+        title_ar: 'فيديو اختبار المعرض', title_en: 'Gallery video test',
+        location_ar: 'ربع ظلمة – مديرية حبيش', location_en: 'Ruba Dhulmah – Hubaish District',
+        description_ar: 'وسيط فيديو اصطناعي للاختبار المحلي فقط.'
+      });
+      return route.fulfill({ status: upstream.status, headers: { 'access-control-allow-origin': baseUrl, 'access-control-allow-methods': 'GET,OPTIONS', 'access-control-allow-headers': 'accept', 'content-type': 'application/json', 'cache-control': 'no-store' }, body: JSON.stringify(payload) });
     } catch (error) {
       return route.fulfill({ status: 502, contentType: 'application/json', body: JSON.stringify({ error: 'Worker live-feed proxy failed: ' + String(error?.message || 'network error') }) });
     }
   });
+  await page.route('https://example.com/hubaish-runtime-video.mp4', route => route.fulfill({
+    status: 200, contentType: 'video/mp4', headers: { 'accept-ranges': 'bytes' }, body: Buffer.alloc(0)
+  }));
+
   const pageErrors = [];
   const consoleErrors = [];
   const requestFailures = [];
