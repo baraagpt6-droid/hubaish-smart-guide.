@@ -12,7 +12,7 @@
   const t=()=>T[lang()]||T.AR;
   const el=(tag,cls,value)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(value!==undefined)n.textContent=String(value);return n};
   const http=value=>{try{const u=new URL(String(value||''));return u.protocol==='https:'||u.protocol==='http:'}catch{return false}};
-  const source=row=>http(row.image_source_url)?row.image_source_url:(http(row.source_url)?row.source_url:'');
+  const source=row=>http(row.image_source_url)?row.image_source_url:(http(row.source_url)?row.source_url:(row?.media_type==='video'||row?.video_url?String(row.video_url||''):''));
   const safeImage=value=>http(value)||/^\.\/assets\/heritage\/[A-Za-z0-9._-]+\.(?:jpg|jpeg|png|webp)$/i.test(String(value||''))||/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(String(value||''));
   const safeVideo=value=>{try{const u=new URL(String(value||''),location.href);return ['https:','http:'].includes(u.protocol)&&(/\.(?:mp4|webm)$/i.test(u.pathname)||/\/public\/(?:photo-submissions|quick-add)-video(?:\/|$)/.test(u.pathname)||/\/public\/photo-submissions\/media$/.test(u.pathname))}catch{return false}};
   const isVideo=row=>row?.media_type==='video'||!!row?.video_url;
