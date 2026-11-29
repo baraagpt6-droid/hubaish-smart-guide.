@@ -569,6 +569,23 @@ try {
     }
   }
 
+  const fabCheck = await page.evaluate(async () => {
+    const main=document.querySelector('.container'),fab=document.getElementById('aiFabWrap');
+    const bottomPadding=parseFloat(getComputedStyle(main).paddingBottom||'0');
+    window.scrollTo(0,Math.min(480,Math.max(0,document.body.scrollHeight-innerHeight)));
+    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+    return {bottomPadding,muted:fab?.classList.contains('is-scroll-muted')===true,opacity:fab?Number(getComputedStyle(fab).opacity):1,pointerEvents:fab?getComputedStyle(fab).pointerEvents:'auto'};
+  });
+  if(fabCheck.bottomPadding<88||!fabCheck.muted||fabCheck.opacity>.2||fabCheck.pointerEvents!=='none')throw new Error('Floating assistant must fade and release pointer input while scrolling: '+JSON.stringify(fabCheck));
+  await page.waitForTimeout(700);
+  const fabRestored=await page.locator('#aiFabWrap').evaluate(node=>({
+    muted:node.classList.contains('is-scroll-muted'),
+    opacity:Number(getComputedStyle(node).opacity),
+    pointerEvents:getComputedStyle(node).pointerEvents
+  }));
+  if(fabRestored.muted||fabRestored.opacity<.9||fabRestored.pointerEvents==='none')throw new Error('Floating assistant must return after scrolling stops: '+JSON.stringify(fabRestored));
+  await page.evaluate(()=>window.scrollTo(0,0));
+
   // Wait for the service worker, then reload once to attach its controller.
   const swReady = await page.evaluate(async () => {
     if (!('serviceWorker' in navigator)) return { supported: false };

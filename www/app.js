@@ -1720,15 +1720,14 @@ function initFloatingAssistant() {
   restore.textContent = '✦';
   wrap.append(launch,minimize,restore);
   document.body.append(wrap);
-  let lastScrollY=Math.max(0,window.scrollY||0),scrollQueued=false;
+  let scrollIdleTimer=null;
   window.addEventListener('scroll',()=>{
-    if(scrollQueued)return;scrollQueued=true;
-    window.requestAnimationFrame(()=>{
-      const currentY=Math.max(0,window.scrollY||0);
-      wrap.classList.toggle('is-scroll-muted',currentY>72&&currentY>lastScrollY);
-      if(currentY<40)wrap.classList.remove('is-scroll-muted');
-      lastScrollY=currentY;scrollQueued=false;
-    });
+    wrap.classList.add('is-scroll-muted');
+    if(scrollIdleTimer)window.clearTimeout(scrollIdleTimer);
+    scrollIdleTimer=window.setTimeout(()=>{
+      wrap.classList.remove('is-scroll-muted');
+      scrollIdleTimer=null;
+    },550);
   },{passive:true});
   const labels = {
     AR:['مساعد حبيش','فتح مساعد دليل حبيش','تصغير المساعد','إظهار المساعد'],

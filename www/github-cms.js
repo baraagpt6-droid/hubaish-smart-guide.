@@ -1039,8 +1039,8 @@ async function stampQuickImage(file,ownerName){
     applyCached();bind();setTimeout(applyCached,0);
     if(navigator.onLine){sync(true);refreshAdminConnection()}
     window.setInterval(()=>{if(document.visibilityState==='visible'){sync(true);refreshSetupStatus();window.HubaishKnowledge?.load?.()}},15000);
-    window.addEventListener('online',()=>{sync(true);refreshSetupStatus()});
-    document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')sync(true)});
+    window.addEventListener('online',()=>{sync(true);refreshAdminConnection()});
+    document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){sync(true);if(document.getElementById('view-more')?.dataset.activeMoreTab==='admin')refreshAdminConnection()}});
     renderAdminList();adminStatus();restoreWorkerSession();
   }
   window.HubaishCloud={
