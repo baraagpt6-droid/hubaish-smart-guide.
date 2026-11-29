@@ -134,7 +134,7 @@
   }
   function openFromNotificationTarget(target){
     let id=target;
-    try{if(target.startsWith('http')){const url=new URL(target);id=url.searchParams.get('update')||decodeURIComponent(url.hash.replace(/^#/,''))||target}}catch{}
+    try{if(target.startsWith('http')){const url=new URL(target);const hash=url.hash.replace(/^#/,'');const hashParams=new URLSearchParams(hash);id=url.searchParams.get('update')||hashParams.get('update')||decodeURIComponent(hash)||target}}catch{}
     const item=items.find(row=>String(row.id)===String(id));
     if(item){markSeen(item.id);openTarget(item.targetKind,item.targetId)}
   }
