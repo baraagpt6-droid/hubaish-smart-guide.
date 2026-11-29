@@ -314,6 +314,24 @@
     const value=name=>safe(form.querySelector('[name='+name+']')?.value);
     const payload={type,name:value('name'),title:value('title'),body:value('body'),source:value('source'),location:value('location'),contact:value('contact'),ownerName:value('ownerName'),marketCategory:value('marketCategory'),publicContact:form.querySelector('[name=publicContact]')?.checked===true,publishConsent:consent};
     if(!payload.title||!payload.body)throw new Error('أدخل العنوان والتفاصيل.');
+    if(type==='photo'){
+      const mediaType=value('mediaType')||'photo',mediaFile=form.querySelector('[name=attachment]')?.files?.[0],videoUrl=value('videoUrl');
+      payload.mediaType=mediaType;payload.videoUrl=videoUrl;payload.type=undefined;
+      if(mediaType==='photo'){
+        if(!mediaFile)throw new Error('اختر صورة قبل الإرسال.');
+        if(!payload.source)throw new Error('أدخل مصدر الصورة أو بيانات إذن صاحبها.');
+        payload.attachment=await filePayload(form,type);
+      }else{
+        if(!mediaFile&&!videoUrl)throw new Error('ارفع فيديو أو أدخل رابط MP4 / WebM مباشر.');
+        if(mediaFile){
+          if(!['video/mp4','video/webm'].includes(mediaFile.type)||mediaFile.size>10*1024*1024)throw new Error('الفيديو يجب أن يكون MP4 أو WebM ولا يتجاوز 10 ميغابايت.');
+          payload.attachment=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve({name:mediaFile.name,mimeType:mediaFile.type,dataUrl:String(reader.result||'')});reader.onerror=()=>reject(new Error('تعذرت قراءة الفيديو.'));reader.readAsDataURL(mediaFile)});
+        }else payload.attachment=null;
+      }
+      const result=await window.HubaishCloud?.submitVisitorMedia?.(payload);
+      if(!result?.ok)throw new Error(result?.error||'تعذر إرسال الوسائط إلى قائمة المراجعة.');
+      form.reset();return result;
+    }
     payload.attachment=await filePayload(form,type);
     const result=await window.HubaishCloud?.submitCommunitySubmission?.(payload);
     if(!result?.ok)throw new Error(result?.error||'تعذر إرسال الطلب إلى الخادم.');
