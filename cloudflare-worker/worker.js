@@ -161,6 +161,67 @@ async function syncAdminIndex(env,username,action="add",req=null){
  const next={schemaVersion:1,complete:current.complete,usernames:[...names].sort(),updatedAt:new Date().toISOString(),...(current.migratedAt?{migratedAt:current.migratedAt}:{}),...(current.retryAfter?{retryAfter:current.retryAfter}:{}),...(typeof current.kvListOk==="boolean"?{kvListOk:current.kvListOk}:{}),...(current.kvListCheckedAt?{kvListCheckedAt:current.kvListCheckedAt}:{}),...(ADMIN_INDEX_ISSUES.has(current.migrationIssue)?{migrationIssue:current.migrationIssue}:{})};
  await env.ADMINS.put(ADMIN_INDEX_KEY,JSON.stringify(next));return next;
 }
+const SUBMISSIONS_INDEX_KEY="submissions:index",VISITOR_PHOTOS_INDEX_KEY="visitor_photos:index",SUBMISSION_INDEX_MAX_PAGES=30;
+function normalizeRecordIndex(value){
+ if(!value||value.schemaVersion!==1||typeof value.complete!=="boolean"||!Array.isArray(value.ids))return null;
+ return {...value,ids:[...new Set(value.ids.map(x=>String(x||"").trim()).filter(x=>/^[0-9a-f-]{20,40}$/i.test(x)))].slice(-5000)};
+}
+async function loadRecordIndex(env,indexKey,prefixes){
+ let stored=null;
+ try{stored=await env.ADMINS.get(indexKey,"json")}catch{return {schemaVersion:1,complete:false,ids:[],listDegraded:true,issue:"INDEX_READ_FAILED"}}
+ const current=normalizeRecordIndex(stored);
+ if(current?.complete)return {...current,listDegraded:false};
+ const ids=new Set(current?.ids||[]),checkedAt=new Date().toISOString();
+ try{
+  for(const prefix of prefixes){
+   let cursor=null;
+   for(let page=0;page<SUBMISSION_INDEX_MAX_PAGES;page++){
+    const result=await env.ADMINS.list({prefix,limit:1000,...(cursor?{cursor}:{})});
+    if(!result||!Array.isArray(result.keys))throw new Error("KV list response is invalid");
+    for(const item of result.keys){
+     const name=String(item?.name||"");
+     if(!name.startsWith(prefix))throw new Error("KV list returned an invalid key");
+     const id=name.slice(prefix.length);
+     if(/^[0-9a-f-]{20,40}$/i.test(id))ids.add(id);
+    }
+    if(result.list_complete===true||!result.cursor)break;
+    cursor=result.cursor;
+    if(page===SUBMISSION_INDEX_MAX_PAGES-1)throw new Error("KV list page limit reached");
+   }
+  }
+  const ready={schemaVersion:1,complete:true,ids:[...ids].slice(-5000),updatedAt:checkedAt,migratedAt:current?.migratedAt||checkedAt};
+  await env.ADMINS.put(indexKey,JSON.stringify(ready));
+  return {...ready,listDegraded:ready.ids.length===0};
+ }catch{
+  return {schemaVersion:1,complete:false,ids:[],listDegraded:true,issue:"KV_LIST_FAILED"};
+ }
+}
+async function mutateRecordIndex(env,indexKey,prefixes,id,action="add"){
+ const clean=String(id||"").trim();if(!/^[0-9a-f-]{20,40}$/i.test(clean))return false;
+ const current=await loadRecordIndex(env,indexKey,prefixes),ids=new Set(current.ids||[]);
+ if(action==="remove")ids.delete(clean);else ids.add(clean);
+ const next={schemaVersion:1,complete:current.complete===true,ids:[...ids].slice(-5000),updatedAt:new Date().toISOString(),...(current.migratedAt?{migratedAt:current.migratedAt}:{})};
+ try{await env.ADMINS.put(indexKey,JSON.stringify(next));return true}catch{return false}
+}
+async function indexedRecords(env,indexKey,prefixes,recordPrefixes,predicate){
+ const index=await loadRecordIndex(env,indexKey,prefixes);
+ if(index.listDegraded)return {records:[],listDegraded:true};
+ const records=[];
+ try{
+  for(const id of index.ids){
+   let value=null;
+   for(const prefix of recordPrefixes){
+    value=await env.ADMINS.get(prefix+id,"json");
+    if(value)break;
+   }
+   if(value&&predicate(value))records.push(value);
+  }
+ }catch{return {records:[],listDegraded:true}}
+ records.sort((a,b)=>String(b.submittedAt||b.reviewedAt||"").localeCompare(String(a.submittedAt||a.reviewedAt||"")));
+ return {records,listDegraded:records.length===0};
+}
+const submissionPrefixes=["community-submission:","community-published:"],visitorPhotoPrefixes=["photo-submission:"];
+function visitorMediaUrl(id){return "/public/photo-submissions/media?id="+encodeURIComponent(id)}
 async function saveUser(env,user,password,req=null){
  const salt=random(16);await syncAdminIndex(env,user.username,"add",req);
  await env.ADMINS.put(UP+user.username,JSON.stringify({...user,sessionVersion:user.sessionVersion||sessionVersion(),hashIterations:ITER,salt:b64u(salt),passwordHash:await passHash(password,salt),updatedAt:new Date().toISOString()}));
@@ -269,7 +330,56 @@ async function route(req,env){
   }
  }
  if(req.method==="POST"&&path==="/public/photo-submissions"){
-  return json({ok:false,error:"Visitor photo submissions are temporarily disabled."},410);
+  if(!env.ADMINS)return json({error:"Visitor media store unavailable."},503);
+  const b=await readJson(req,18*1024*1024),clean=(v,max)=>(typeof v==="string"?v:"").replace(/[\\u0000-\\u001F\\u007F]/g," ").trim().slice(0,max);
+  const mediaType=String(b.mediaType||"photo"),name=clean(b.name,120),title=clean(b.title,180),location=clean(b.location,120),description=clean(b.body,3000),source=clean(b.source,1000),directVideoUrl=clean(b.videoUrl,1200);
+  if(!["photo","video"].includes(mediaType)||!name||!title||!location||!description||b.publishConsent!==true)return json({error:"الاسم والعنوان والعزلة والوصف وتأكيد حق النشر مطلوبة."},400);
+  let attachment=null;
+  if(b.attachment!=null){
+   const file=b.attachment,mime=String(file.mimeType||""),match=String(file.dataUrl||"").match(/^data:((?:image\\/(?:jpeg|png|webp))|(?:video\\/(?:mp4|webm)));base64,([A-Za-z0-9+/]+={0,2})$/);
+   if(!match||match[1]!==mime)return json({error:"صيغة الملف لا تطابق نوع الوسائط."},400);
+   const encodedLength=match[2].length;
+   if(mediaType==="photo"&&(!mime.startsWith("image/")||encodedLength>520000))return json({error:"ارفع صورة JPEG أو PNG أو WebP لا يتجاوز حجمها 380 كيلوبايت."},413);
+   if(mediaType==="video"&&(!["video/mp4","video/webm"].includes(mime)||encodedLength>14*1024*1024))return json({error:"الفيديو يجب أن يكون MP4 أو WebM ولا يتجاوز 10 ميغابايت."},413);
+   attachment={name:clean(file.name,120)||("visitor-"+mediaType),mimeType:mime,dataUrl:file.dataUrl};
+  }
+  if(mediaType==="photo"&&(!attachment||!source))return json({error:"الصورة تحتاج إلى ملف ومصدر أو بيانات إذن."},400);
+  if(mediaType==="video"&&!attachment){
+   let parsed;try{parsed=new URL(directVideoUrl)}catch{return json({error:"ارفع فيديو أو أدخل رابط فيديو مباشر صالحاً."},400)}
+   if(parsed.protocol!=="https:"||parsed.username||parsed.password||!\\.(?:mp4|webm)$/i.test(parsed.pathname))return json({error:"يجب أن يكون الرابط HTTPS مباشراً لملف MP4 أو WebM."},400);
+  }
+  const ip=String(req.headers.get("CF-Connecting-IP")||"unknown"),ipHash=b64u(await crypto.subtle.digest("SHA-256",enc(ip))),rateKey="visitor-media-rate:"+ipHash,rate=await env.ADMINS.get(rateKey,"json")||{count:0};
+  if(Number(rate.count||0)>=6)return json({error:"تم بلوغ حد الإرسال اليومي. حاول غداً."},429);
+  const id=crypto.randomUUID(),submittedAt=new Date().toISOString();
+  const record={id,name,title,location,body:description,source,mediaType,mediaUrl:mediaType==="video"?directVideoUrl:"",attachment,publishConsent:true,submittedAt,status:"pending"};
+  await env.ADMINS.put("photo-submission:"+id,JSON.stringify(record),{expirationTtl:60*60*24*90});
+  await mutateRecordIndex(env,VISITOR_PHOTOS_INDEX_KEY,visitorPhotoPrefixes,id,"add");
+  await env.ADMINS.put(rateKey,JSON.stringify({count:Number(rate.count||0)+1}),{expirationTtl:86400});
+  return json({ok:true,id,status:"pending",mediaType,message:"تم استلام الوسائط وإرسالها إلى قائمة المراجعة."},201);
+ }
+ if(req.method==="GET"&&path==="/public/photo-submissions/media"){
+  if(!env.ADMINS)return json({error:"Visitor media store unavailable."},503);
+  const id=String(u.searchParams.get("id")||"");
+  if(!/^[0-9a-f-]{20,40}$/i.test(id))return json({error:"Invalid media id."},400);
+  const record=await env.ADMINS.get("photo-published:"+id,"json");
+  if(!record||record.status!=="approved"||!record.attachment?.dataUrl)return json({error:"Published media not found."},404);
+  const match=String(record.attachment.dataUrl).match(/^data:((?:image\\/(?:jpeg|png|webp))|(?:video\\/(?:mp4|webm)));base64,([A-Za-z0-9+/]+={0,2})$/);
+  if(!match||match[1]!==record.attachment.mimeType)return json({error:"Stored media is invalid."},415);
+  const bytes=Uint8Array.from(atob(match[2]),ch=>ch.charCodeAt(0)),range=req.headers.get("Range")||"";
+  const headers={...cors(req,env),...SECURITY_HEADERS,"Content-Type":match[1],"Accept-Ranges":"bytes","Cache-Control":"public, max-age=3600","Cross-Origin-Resource-Policy":"cross-origin"};
+  if(range&&match[1].startsWith("video/")){
+   const parsed=range.match(/^bytes=(\\d*)-(\\d*)$/);
+   if(parsed){
+    const start=parsed[1]?Number(parsed[1]):0,end=parsed[2]?Math.min(Number(parsed[2]),bytes.length-1):bytes.length-1;
+    if(Number.isSafeInteger(start)&&Number.isSafeInteger(end)&&start>=0&&start<=end&&start<bytes.length){
+     const part=bytes.slice(start,end+1);headers["Content-Range"]="bytes "+start+"-"+end+"/"+bytes.length;headers["Content-Length"]=String(part.length);
+     return new Response(part,{status:206,headers});
+    }
+    return new Response(null,{status:416,headers:{"Content-Range":"bytes */"+bytes.length,...headers}});
+   }
+  }
+  headers["Content-Length"]=String(bytes.length);
+  return new Response(bytes,{status:200,headers});
  }
  if(req.method==="GET"&&path==="/public/community-submissions/attachment"){
   if(!env.ADMINS)return json({error:"Public archive unavailable."},503);
@@ -288,18 +398,13 @@ async function route(req,env){
  }
  if(req.method==="GET"&&path==="/public/community-submissions"){
   if(!env.ADMINS)return json({error:"Public submissions store unavailable."},503);
-  const keys=await env.ADMINS.list({prefix:"community-published:",limit:100}),submissions=[];
-  for(const key of keys.keys){
-   const value=await env.ADMINS.get(key.name,"json");
-   if(value&&value.status==="approved")submissions.push({
-    id:value.id,type:value.type,name:value.name,title:value.title,body:value.body,source:value.source,
-    createdAt:value.reviewedAt||value.submittedAt,
-    contactPublic:value.type==="marketplace"&&value.contactPublic===true?value.contactPublicValue:"",ownerName:(value.type==="archive"||value.type==="photo")?(value.ownerName||value.name||""):"",marketCategory:value.marketCategory||"",location:value.location||"",
-    hasAttachment:!!value.attachment,attachmentName:value.attachment?.name||"",attachmentUrl:(value.type==="archive"||value.type==="photo")&&["image/jpeg","image/png","image/webp"].includes(value.attachment?.mimeType)?"/public/community-submissions/attachment?id="+encodeURIComponent(value.id):""
-   });
-  }
-  submissions.sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)));
-  return json({submissions});
+  const result=await indexedRecords(env,SUBMISSIONS_INDEX_KEY,submissionPrefixes,["community-published:"],value=>value.status==="approved"),submissions=result.records.map(value=>({
+   id:value.id,type:value.type,name:value.name,title:value.title,body:value.body,source:value.source,
+   createdAt:value.reviewedAt||value.submittedAt,
+   contactPublic:value.type==="marketplace"&&value.contactPublic===true?value.contactPublicValue:"",ownerName:(value.type==="archive"||value.type==="photo")?(value.ownerName||value.name||""):"",marketCategory:value.marketCategory||"",location:value.location||"",
+   hasAttachment:!!value.attachment,attachmentName:value.attachment?.name||"",attachmentUrl:(value.type==="archive"||value.type==="photo")&&["image/jpeg","image/png","image/webp"].includes(value.attachment?.mimeType)?"/public/community-submissions/attachment?id="+encodeURIComponent(value.id):""
+  }));
+  return json({submissions,listDegraded:result.listDegraded});
  }
  if(req.method==="POST"&&path==="/public/community-submissions"){
   if(!env.ADMINS)return json({error:"Submission store unavailable."},503);
@@ -326,6 +431,7 @@ async function route(req,env){
   const id=crypto.randomUUID(),submittedAt=new Date().toISOString();
   const record={id,type,name,title,body,source,location,contact,ownerName:type==="archive"?ownerName:type==="photo"?(ownerName||name):"",marketCategory:type==="marketplace"?marketCategory:"",publicContact:b.publicContact===true&&type==="marketplace",publishConsent:true,attachment,submittedAt,status:"pending"};
   await env.ADMINS.put("community-submission:"+id,JSON.stringify(record),{expirationTtl:60*60*24*90});
+  await mutateRecordIndex(env,SUBMISSIONS_INDEX_KEY,submissionPrefixes,id,"add");
   await env.ADMINS.put(rateKey,JSON.stringify({count:Number(rate.count||0)+1}),{expirationTtl:86400});
   return json({ok:true,id,status:"pending",message:"تم استلام الطلب وهو بانتظار المراجعة."},201);
  }
@@ -375,17 +481,13 @@ async function route(req,env){
  const actor=await auth(req,env);if(!actor)return json({error:"انتهت الجلسة أو بيانات الدخول غير صالحة."},401);
  if(path.startsWith("/review/")&&actor.role!=="super_admin")return json({error:"يتطلب هذا الإجراء صلاحية المشرف العام."},403);
  if(req.method==="GET"&&path==="/review/community-submissions"){
-  const keys=await env.ADMINS.list({prefix:"community-submission:",limit:100}),submissions=[];
-  for(const key of keys.keys){
-   const value=await env.ADMINS.get(key.name,"json");
-   if(value&&value.status==="pending")submissions.push({
-    id:value.id,type:value.type,name:value.name,title:value.title,body:value.body,source:value.source,contact:value.contact,location:value.location||"",ownerName:value.ownerName||"",marketCategory:value.marketCategory||"",
-    publicContact:!!value.publicContact,submittedAt:value.submittedAt,
-    attachment:value.attachment?{name:value.attachment.name,mimeType:value.attachment.mimeType}:null
-   });
-  }
-  submissions.sort((a,b)=>String(b.submittedAt).localeCompare(String(a.submittedAt)));
-  return json({submissions});
+  const result=await indexedRecords(env,SUBMISSIONS_INDEX_KEY,submissionPrefixes,["community-submission:"],value=>value.status==="pending");
+  const submissions=result.records.map(value=>({
+   id:value.id,type:value.type,name:value.name,title:value.title,body:value.body,source:value.source,contact:value.contact,location:value.location||"",ownerName:value.ownerName||"",marketCategory:value.marketCategory||"",
+   publicContact:!!value.publicContact,submittedAt:value.submittedAt,
+   attachment:value.attachment?{name:value.attachment.name,mimeType:value.attachment.mimeType}:null
+  }));
+  return json({submissions,listDegraded:result.listDegraded});
  }
  if(req.method==="GET"&&path==="/review/community-submissions/attachment"){
   const id=String(u.searchParams.get("id")||"");
@@ -404,7 +506,7 @@ async function route(req,env){
   const record=await env.ADMINS.get(key,"json");
   if(!record||record.status!=="pending")return json({error:"Pending submission not found."},404);
   if(b.action==="reject"){
-   await env.ADMINS.delete(key);await log(env,{actor:actor.username,action:"reject_community_submission",target:id,type:record.type});
+   await env.ADMINS.delete(key);await mutateRecordIndex(env,SUBMISSIONS_INDEX_KEY,submissionPrefixes,id,"remove");await log(env,{actor:actor.username,action:"reject_community_submission",target:id,type:record.type});
    return json({ok:true,status:"rejected"});
   }
   if(b.action!=="approve"||record.publishConsent!==true)return json({error:"Explicit rights approval is required."},400);
@@ -413,7 +515,7 @@ async function route(req,env){
    contactPublicValue:record.type==="marketplace"&&record.publicContact===true?record.contact:"",
    attachment:record.attachment||null,location:record.location||"",submittedAt:record.submittedAt,reviewedAt:new Date().toISOString(),reviewedBy:actor.username,status:"approved"};
   await env.ADMINS.put("community-published:"+id,JSON.stringify(approved),{expirationTtl:60*60*24*365});
-  await env.ADMINS.delete(key);await log(env,{actor:actor.username,action:"approve_community_submission",target:id,type:record.type});
+  await env.ADMINS.delete(key);await mutateRecordIndex(env,SUBMISSIONS_INDEX_KEY,submissionPrefixes,id,"add");await log(env,{actor:actor.username,action:"approve_community_submission",target:id,type:record.type});
   return json({ok:true,status:"approved",id});
  }
  if(req.method==="POST"&&path==="/admin/quick-add"){
@@ -469,35 +571,58 @@ async function route(req,env){
   const publicContact=b.publicContact===true&&type==="marketplace"&&!!contact;
   const record={id,type,name:name||String(b.ownerName||actor.displayName||actor.username).slice(0,120),title,body,source,location,ownerName:type==="archive"?String(b.ownerName).trim().slice(0,160):"",marketCategory:type==="marketplace"?marketCategory:"",publicContact,contact,contactPublic:publicContact,contactPublicValue:publicContact?contact:"",attachment,submittedAt:now,reviewedAt:now,reviewedBy:actor.username,status:"approved",publishConsent:true};
   await env.ADMINS.put("community-published:"+id,JSON.stringify(record),{expirationTtl:60*60*24*365});
+  await mutateRecordIndex(env,SUBMISSIONS_INDEX_KEY,submissionPrefixes,id,"add");
   await log(env,{actor:actor.username,action:"quick_add_"+type,target:id,location});
   return json({ok:true,id,type,updatedAt:now},201);
  }
  if(path.startsWith("/admin/")&&actor.role!=="super_admin")return json({error:"يتطلب هذا الإجراء صلاحية المشرف العام."},403);
  if(req.method==="GET"&&path==="/review/photo-submissions"){
-  const keys=await env.ADMINS.list({prefix:"photo-submission:",limit:100}),submissions=[];
-  for(const key of keys.keys){const value=await env.ADMINS.get(key.name,"json");if(value&&value.status==="pending")submissions.push(value)}
-  submissions.sort((a,b)=>String(b.submittedAt).localeCompare(String(a.submittedAt)));return json({submissions})
+  const result=await indexedRecords(env,VISITOR_PHOTOS_INDEX_KEY,visitorPhotoPrefixes,["photo-submission:"],value=>value.status==="pending");
+  const submissions=result.records.map(value=>({
+   id:value.id,name:value.name,title:value.title,location:value.location,body:value.body,source:value.source,mediaType:value.mediaType||"photo",mediaUrl:value.mediaUrl||"",
+   previewUrl:value.attachment?visitorMediaUrl(value.id):value.mediaUrl||"",attachment:value.attachment?{name:value.attachment.name,mimeType:value.attachment.mimeType}:null,submittedAt:value.submittedAt
+  }));
+  return json({submissions,listDegraded:result.listDegraded});
  }
  if((req.method==="PATCH"||req.method==="DELETE")&&path==="/review/photo-submissions"){
   const b=await readJson(req,path==="/public/community-submissions"?480000:path==="/content"?700000:16384),id=String(b.id||"").trim(),key="photo-submission:"+id;
   if(!/^[0-9a-f-]{20,40}$/i.test(id))return json({error:"Invalid submission id."},400);
   const submission=await env.ADMINS.get(key,"json");if(!submission||submission.status!=="pending")return json({error:"Photo submission not found."},404);
-  if(req.method==="DELETE"){await env.ADMINS.delete(key);await log(env,{actor:actor.username,action:"reject_visitor_photo",target:id});return json({ok:true})}
+  if(req.method==="DELETE"||b.action==="reject"){
+   await env.ADMINS.delete(key);await mutateRecordIndex(env,VISITOR_PHOTOS_INDEX_KEY,visitorPhotoPrefixes,id,"remove");
+   await log(env,{actor:actor.username,action:"reject_visitor_media",target:id});return json({ok:true,status:"rejected"});
+  }
   if(b.action!=="approve")return json({error:"Unsupported review action."},400);
   const doc=(await ghRead(env)).data;if(!doc||!Array.isArray(doc.landmarks))return json({error:"Live content unavailable."},503);
-  const rowId="visitor-photo-"+id.replace(/-/g,"").slice(0,18);if(doc.landmarks.some(item=>item.id===rowId))return json({error:"Photo already published."},409);
-  const category=submission.placeType==="fort"?"forts":submission.placeType==="mountain"||submission.placeType==="valley"?"valleys":"villages";
-  doc.landmarks.push({id:rowId,category:category==="forts"?"fort":category==="valleys"?"valley":"village",title_ar:submission.title,title_en:submission.title,title_tr:submission.title,title_fr:submission.title,
+  const rowId="visitor-"+(submission.mediaType==="video"?"video-":"photo-")+id.replace(/-/g,"").slice(0,18);
+  if(doc.landmarks.some(item=>item.id===rowId))return json({error:"Media already published."},409);
+  const category="heritage",mediaUrl=submission.attachment?visitorMediaUrl(id):submission.mediaUrl;
+  const base={id:rowId,scope:"hubaish_district",media_type:submission.mediaType==="video"?"video":"image",
+   title_ar:submission.title,title_en:submission.title,title_tr:submission.title,title_fr:submission.title,
    location_ar:submission.location+" – مديرية حبيش",location_en:submission.location+" – Hubaish District",location_tr:submission.location+" – Hubaish",location_fr:submission.location+" – Hubaish",
-   description_ar:"صورة زائر راجعها واعتمدها مشرف الدليل بعد التحقق من موقعها.",description_en:"Visitor photo reviewed and approved by a Hubaish Guide moderator.",description_tr:"Hubaish Rehberi yöneticisi tarafından incelenip onaylanan ziyaretçi fotoğrafı.",description_fr:"Photo de visiteur vérifiée et approuvée par un modérateur du guide Hubaish.",
-   source_text:"Visitor-submitted photo. Contributor confirmed ownership or permission and granted CC BY 4.0 publication permission.",source_url:"https://github.com/baraagpt6-droid/hubaish-smart-guide./blob/main/www/data/live-content.json",
-   image_url:submission.imageData,image_category:category,image_photographer:submission.photographer,image_credit:"Photo: "+submission.photographer,image_license:"CC BY 4.0",
-   image_source_url:"https://github.com/baraagpt6-droid/hubaish-smart-guide./blob/main/www/data/live-content.json",image_verified:true,image_alt_ar:submission.title,image_alt_en:submission.title,image_alt_tr:submission.title,image_alt_fr:submission.title,
-   image_caption_ar:"صورة زائر معتمدة من إدارة دليل حبيش.",image_caption_en:"Visitor photo approved by Hubaish Guide.",image_caption_tr:"Hubaish Rehberi tarafından onaylanan ziyaretçi fotoğrafı.",image_caption_fr:"Photo de visiteur approuvée par le guide Hubaish.",
-   image_district_ar:submission.location,image_district_en:submission.location,image_district_tr:submission.location,image_district_fr:submission.location});
-  if(JSON.stringify(doc).length>680000)return json({error:"Photo exceeds live content storage limit."},413);
+   description_ar:submission.body||"مساهمة وسائط زائر راجعها واعتمدها مشرف الدليل.",description_en:submission.body||"Visitor media reviewed and approved by a Hubaish Guide moderator.",description_tr:submission.body||"Ziyaretçi medyası incelendi ve onaylandı.",description_fr:submission.body||"Média de visiteur vérifié et approuvé.",
+   source_text:submission.source||"Visitor-submitted media, reviewed before publication.",source_url:/^https:\/\//i.test(String(submission.source||""))?submission.source:""};
+  if(submission.mediaType==="video"){
+   base.video_url=mediaUrl;base.video_mime_type=submission.attachment?.mimeType||"";
+   base.video_poster_url="";base.image_alt_ar=submission.title;base.image_caption_ar=base.description_ar;
+  }else{
+   base.category="mosque";base.image_url=mediaUrl;base.image_category=category;base.image_verified=true;
+   base.image_photographer=submission.name;base.image_credit="Photo: "+submission.name;base.image_license="Visitor permission granted and approved";
+   base.image_source_url=base.source_url;base.image_alt_ar=submission.title;base.image_alt_en=submission.title;base.image_alt_tr=submission.title;base.image_alt_fr=submission.title;
+   base.image_caption_ar=base.description_ar;base.image_caption_en=base.description_en;base.image_caption_tr=base.description_tr;base.image_caption_fr=base.description_fr;
+   base.image_district_ar=submission.location;base.image_district_en=submission.location;
+  }
+  doc.landmarks.push(base);
+  if(JSON.stringify(doc).length>680000)return json({error:"Media exceeds live content storage limit."},413);
   doc.updatedAt=new Date().toISOString();doc.updatedBy={username:actor.username,displayName:actor.displayName,role:actor.role};
-  const result=await ghWrite(env,doc,actor);const liveFeedUpdated=await publishLiveContent(env,doc).catch(()=>false);await env.ADMINS.delete(key);await log(env,{actor:actor.username,action:"approve_visitor_photo",target:id,commit:result.commit?.sha||null,liveFeedUpdated});return json({ok:true,commit:result.commit?.sha||null,liveFeedUpdated})
+  const published={...submission,status:"approved",reviewedAt:doc.updatedAt,reviewedBy:actor.username};
+  await env.ADMINS.put("photo-published:"+id,JSON.stringify(published),{expirationTtl:60*60*24*365});
+  try{
+   const result=await ghWrite(env,doc,actor),liveFeedUpdated=await publishLiveContent(env,doc).catch(()=>false);
+   await env.ADMINS.delete(key);await mutateRecordIndex(env,VISITOR_PHOTOS_INDEX_KEY,visitorPhotoPrefixes,id,"remove");
+   await log(env,{actor:actor.username,action:"approve_visitor_media",target:id,mediaType:submission.mediaType,commit:result.commit?.sha||null,liveFeedUpdated});
+   return json({ok:true,commit:result.commit?.sha||null,liveFeedUpdated,mediaType:submission.mediaType});
+  }catch(error){await env.ADMINS.delete("photo-published:"+id);throw error}
  }
  if(req.method==="GET"&&path==="/auth/me")return json({user:actor});
  if(req.method==="PUT"&&path==="/content"){
