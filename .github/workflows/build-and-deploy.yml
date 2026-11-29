@@ -23,6 +23,7 @@ on:
       - '.publish-426'
       - '.publish-427'
       - '.publish-428'
+      - '.publish-430'
       - 'scripts/resolve-cloudflare-worker-url.mjs'
       - 'cloudflare-worker/**'
   workflow_dispatch:

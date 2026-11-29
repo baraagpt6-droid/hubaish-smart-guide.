@@ -182,7 +182,7 @@ jobs:
             bash "$GITHUB_WORKSPACE/scripts/test-android-emulator.sh" "$HUBAISH_DEBUG_APK" "34" "$RUNNER_TEMP/hubaish-api34-logcat.txt"
 
       - name: Install Playwright for runtime verification
-        run: npm install --no-save --package-lock=false playwright@1.56.1
+        run: npm install --no-save --package-lock=false playwright@1.56.1 @playwright/test@1.56.1
 
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
@@ -195,14 +195,15 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          [[ "$(tr -d '[:space:]' < release-version.txt)" == "1.0.411" ]]
-          grep -Fq '<meta name="application-release" content="1.0.411">' www/index.html
-          grep -Fq '<meta name="application-version-code" content="429">' www/index.html
-          grep -Fq 'v1.0.411 • Build 429' www/index.html
+          [[ "$(tr -d '[:space:]' < release-version.txt)" == "1.0.412" ]]
+          grep -Fq '<meta name="application-release" content="1.0.412">' www/index.html
+          grep -Fq '<meta name="application-version-code" content="430">' www/index.html
+          grep -Fq 'v1.0.412 • Build 430' www/index.html
+          ! test -e .publish-430
           ! test -e .publish-429
           ! test -e .publish-428
           ! test -e .publish-424
           ! test -e .publish-425
           ! test -e .publish-426
           ! test -e .publish-427
-          echo "PASS: release metadata is 1.0.411 / 429 and the one-shot marker contains exactly 429."
+          echo "PASS: release metadata is 1.0.412 / 430 and no publish marker was committed in the feature PR."

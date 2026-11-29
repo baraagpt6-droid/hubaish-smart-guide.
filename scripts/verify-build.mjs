@@ -21,7 +21,7 @@ const required = [
   'Gemfile','fastlane/Appfile','fastlane/Fastfile',
   'fastlane/metadata/android/ar/title.txt','fastlane/metadata/android/ar/short_description.txt','fastlane/metadata/android/ar/full_description.txt','fastlane/metadata/android/ar/changelogs/default.txt',
   'fastlane/metadata/android/en-US/title.txt','fastlane/metadata/android/en-US/short_description.txt','fastlane/metadata/android/en-US/full_description.txt','fastlane/metadata/android/en-US/changelogs/default.txt',
-  'play-store/feature-graphic.svg','scripts/render-play-feature-graphic.mjs','scripts/prepare-play-store-assets.py','scripts/normalize-play-screenshots.py','scripts/capture-play-screenshots.mjs','scripts/normalize-play-screenshots.py','scripts/verify-play-store.mjs','scripts/prepare-android-release.py','scripts/resolve-play-release.py','scripts/retire-obsolete-play-draft.py','scripts/retire-preview-419-draft.py',
+  'play-store/feature-graphic.svg','scripts/render-play-feature-graphic.mjs','scripts/prepare-play-store-assets.py','scripts/normalize-play-screenshots.py','scripts/capture-play-screenshots.mjs','scripts/normalize-play-screenshots.py','scripts/verify-play-store.mjs','scripts/prepare-android-release.py','scripts/resolve-play-release.py','scripts/retire-obsolete-play-draft.py','scripts/retire-preview-419-draft.py','scripts/cleanup-430-draft.py',
   '.github/workflows/google-play-closed-testing.yml','.github/workflows/play-status-monitor.yml',
   'scripts/monitor-play-status.py','scripts/audit-runtime.mjs','docs/google-play-setup.md'
 ];
@@ -29,6 +29,8 @@ for (const file of required) await access(resolve(root,file));
 const read = file => readFile(resolve(root,file),'utf8');
 const prepareAndroid = await read('scripts/prepare-android-release.py');
 const notifications = await read('www/notifications.js');
+const upgrade400 = await read('www/upgrade-400.js');
+const releaseVersion = (await read('release-version.txt')).trim();
 const [html,css,app,catalog,features,cms,sw,worker,wrangler,workflow,readme,workerReadme,androidPatch,cloudflareDeployWorkflow,kvSetupScript,gallery,knowledgeJs,playMonitorWorkflow,playMonitorScript,runtimeAudit,workerHealthWorkflow,workerUrlResolver,serve] = await Promise.all([
   read('www/index.html'),read('www/styles.css'),read('www/app.js'),read('www/catalog.js'),
   read('www/features.js'),read('www/github-cms.js'),read('www/sw.js'),
@@ -230,7 +232,7 @@ if(!css.includes('padding-top:max(9px,env(safe-area-inset-top')||
 }
 if(app.includes('innerHTML'))throw new Error('The app must build DOM nodes with textContent instead of innerHTML.');
 if(!prepareAndroid.includes('maven-central.storage-download.googleapis.com/maven2/')||!prepareAndroid.includes('mavenCentral()')||!prepareAndroid.includes('android_dir.rglob("*.gradle")')||!androidPatch.includes('"android:windowSplashScreenBackground": "#081C15"')||!androidPatch.includes('"android:windowBackground": "#081C15"'))throw new Error('Signed Android releases must place the GCS Maven Central mirror ahead of Maven Central in generated Gradle files and retain the fallback.');
-if(!sw.includes('hubaish-guide-v1.0.411-429')||!sw.includes('self.skipWaiting()')||!sw.includes('self.clients.claim()')||sw.includes("1183-wood-inscription.webp")||!sw.includes("'splash.js'")||
+if(!sw.includes('hubaish-guide-v1.0.412-430')||!sw.includes('self.skipWaiting()')||!sw.includes('self.clients.claim()')||sw.includes("1183-wood-inscription.webp")||!sw.includes("'splash.js'")||
    !sw.includes("'github-cms.js'")||!sw.includes("'gallery.js'")||!sw.includes("'notifications.js'")||!sw.includes("'data/live-content.json'")||!sw.includes("'data/geography-review.json'")) {
   throw new Error('The service-worker cache does not include the updated app shell.');
 }
@@ -262,7 +264,7 @@ if(Object.values(androidNativeGuardChecks).some(value=>!value)) {
 if(!app.includes('window.HubaishNativeSpeech')||!app.includes("hubaish:native-speech")||!app.includes('permission-denied'))throw new Error('Search/assistant controls are not wired to the native Android speech bridge.');
 if(!html.includes('data-query="حصن بريس"')||!html.includes('data-query="عزلة شباع"')||!html.includes('data-query="مسجد بين الدور"')||!html.includes('data-query="مصنعة وحاظة"')||
    html.includes('data-query="صهبان"')||html.includes('data-query="وادي بناء"'))throw new Error('Home quick-search chips must stay within documented Hubaish localities.');
-if(!html.includes('<meta name="application-release" content="1.0.411">')||!html.includes('<meta name="application-version-code" content="429">')||!html.includes('v1.0.411 • Build 429')||!html.includes('data-build="429"')||!html.includes('data-version-name="1.0.411"')||html.includes('data-build="427"')||!html.includes('id="appVersion" data-build="429" data-version-name="1.0.411"')||!html.includes('Tap to Skip')||!html.includes('id="hubaishGallery"')||!html.includes('id="galleryFromPlaces"')||
+if(!html.includes('<meta name="application-release" content="1.0.412">')||!html.includes('<meta name="application-version-code" content="430">')||!html.includes('v1.0.412 • Build 430')||!html.includes('data-build="430"')||!html.includes('data-version-name="1.0.412"')||html.includes('data-build="427"')||!html.includes('id="appVersion" data-build="430" data-version-name="1.0.412"')||!html.includes('Tap to Skip')||!html.includes('id="hubaishGallery"')||!html.includes('id="galleryFromPlaces"')||
    !html.includes('id="galleryHomeOpen"')||!html.includes('id="cloudImageFile"')||
    !html.includes('id="cloudImageVerified"')||!app.includes("window.HubaishGallery?.render?.()")||
    !app.includes("move('#hubaishGallery',pane('gallery'))")||
@@ -515,7 +517,7 @@ if (!playWorkflow.includes('workflow_dispatch:') ||
     playWorkflow.includes("approve_draft")) {
   throw new Error('Google Play workflow must run automatically on main only for explicit .publish-* markers, preserve manual dispatch, require explicit release approval, use WIF, verify signing and read back the release.');
 }
-const pythonSyntax = spawnSync('python3', ['-m','py_compile','scripts/patch-android-config.py','scripts/prepare-android-release.py','scripts/resolve-play-release.py','scripts/promote-play-draft.py','scripts/retire-obsolete-play-draft.py','scripts/retire-preview-419-draft.py'], { encoding: 'utf8' });
+const pythonSyntax = spawnSync('python3', ['-m','py_compile','scripts/patch-android-config.py','scripts/prepare-android-release.py','scripts/resolve-play-release.py','scripts/promote-play-draft.py','scripts/retire-obsolete-play-draft.py','scripts/retire-preview-419-draft.py','scripts/cleanup-430-draft.py'], { encoding: 'utf8' });
 if(pythonSyntax.status!==0)throw new Error('Python release/native build script syntax error: '+(pythonSyntax.stderr||pythonSyntax.stdout));
 if(!playResolver.includes('version_code = 420')||!playResolver.includes('allowed_highest = 419 if draft_records')||!playPromoter.includes('expected == 420'))throw new Error('One-shot versionCode 420 must skip unused 419, require bundle history to end at 418, and replace only completed 418.');
 if (!playWorkflow.includes('status code 429') ||
@@ -538,7 +540,7 @@ if (!playResolver.includes('/tracks') ||
     !playResolver.includes('nextVersionCode') ||
     !playResolver.includes('selectedClosedTestingTrack') ||
     !playResolver.includes('RELEASED_STATUSES') ||
-    !playResolver.includes('release_status = "preflight_only" if release_mode == "preflight_429" else "draft"') ||
+    !playResolver.includes('release_status = "preflight_only" if release_mode in {"preflight_429", "preflight_430"} else "draft"') ||
     !playResolver.includes('EXPECTED_TRACK = "Hubaish Closed Test"') ||
     !playResolver.includes('--verify-upload') ||
     !playResolver.includes('production_version_codes') ||
@@ -696,12 +698,71 @@ if(!playWorkflow.includes('.publish-429')||!playWorkflow.includes('publish_429_r
    playWorkflow.indexOf('Authenticate to Google Cloud using GitHub OIDC and WIF')>playWorkflow.indexOf('Install icon rendering dependencies')) {
   throw new Error('VersionCode 429 must require completed 428, zero versioned drafts, bundle history ending at 428 and empty Production before any app build.');
 }
+if(releaseVersion !== '1.0.412' ||
+   !html.includes('<meta name="application-release" content="1.0.412">') ||
+   !html.includes('<meta name="application-version-code" content="430">') ||
+   !html.includes('data-build="430" data-version-name="1.0.412"')) {
+  throw new Error('App metadata must consistently identify release 1.0.412 / versionCode 430.');
+}
+if(!upgrade400.includes("galleryAddVisitor:'أضف صورتك أو فيديوك من حبيش'") ||
+   !upgrade400.includes("gallerySubmitHint:'ارفع صورة أو فيديو تملك حقوقه أو لديك إذن بنشره. سيضغط التطبيق الصور تلقائياً قبل الإرسال.'") ||
+   !upgrade400.includes("galleryPhotoFile:'الصورة أو الفيديو'") ||
+   !upgrade400.includes("galleryPhotoConsent:'أملك الصورة أو الفيديو أو أملك إذناً بنشره، وأوافق على نشره برخصة CC BY 4.0 مع ذكر اسمي.'") ||
+   !upgrade400.includes("file.setAttribute('accept','image/*,video/*')") ||
+   !upgrade400.includes("if(selected.type.startsWith('video/'))") ||
+   !upgrade400.includes("mediaType='video'") ||
+   !upgrade400.includes("const dataUrl=await compress(selected)") ||
+   upgrade400.includes("const share=el('button'")) {
+  throw new Error('The live visitor gallery form must accept video, bypass Canvas for video, show the requested rights text and create only one Facebook share action.');
+}
+if(!runtimeAudit.includes("await expect(communityShare).toHaveCount(1)") ||
+   !runtimeAudit.includes("await expect(galleryVisitorFile).toHaveAttribute('accept', 'image/*,video/*')") ||
+   !runtimeAudit.includes("أضف صورتك أو فيديوك من حبيش") ||
+   !runtimeAudit.includes("permissionRequestsBeforeBell") ||
+   !runtimeAudit.includes("updatesBeforeManualRefresh")) {
+  throw new Error('Playwright must assert the exact home share count, gallery file accept/title, bell permission and manual update refresh.');
+}
+
+const uncovered430WorkflowGates = playWorkflow.split(/\\r?\\n/).filter(line =>
+  /^\\s*if:/.test(line) &&
+  line.includes("steps.release-mode.outputs.mode == 'publish_429_release'") &&
+  line.includes('||') &&
+  !line.includes("steps.release-mode.outputs.mode == 'publish_430_release'")
+);
+if(uncovered430WorkflowGates.length) {
+  throw new Error('Every shared Google Play build/upload gate containing 429 must include publish_430_release. Missing gates: '+uncovered430WorkflowGates.join(' | '));
+}
+const playDraftCleanup = await read('scripts/cleanup-430-draft.py');
+if(!playDraftCleanup.includes('DRAFT_CODE = 430') ||
+   !playDraftCleanup.includes('PREVIOUS_CODE = 429') ||
+   !playDraftCleanup.includes('TRACK = "Hubaish Closed Test"') ||
+   !playDraftCleanup.includes('Production must remain empty') ||
+   !playDraftCleanup.includes('Tester configuration was not accessed; no other track was modified.') ||
+   !playWorkflow.includes('id: upload-closed-testing') ||
+   !playWorkflow.includes('Remove only a failed 430 draft and verify the exact Closed Test state') ||
+   !playWorkflow.includes('steps.google-auth.outcome == \'success\'')) {
+  throw new Error('Failed 430 uploads must remove only the exact 430 draft, preserve completed 429, keep Production empty and leave testers and every other track untouched.');
+}
+if(!playWorkflow.includes('.publish-430')||!playWorkflow.includes('publish_430_release')||
+   !playWorkflow.includes('Validate guarded 430 release helpers')||
+   !playWorkflow.includes('steps.publish-430-release.outputs.release_status')||
+   !playWorkflow.includes('Verify completed 430, zero pending drafts and unchanged Production')||
+   !playWorkflow.includes('Independently verify 430, zero drafts and empty Production')||
+   !playResolver.includes('release_mode in {"publish_430_release", "preflight_430"}')||
+   !playResolver.includes('version_code = 430')||!playResolver.includes('highest_code != 429')||
+   !playResolver.includes('versionName 1.0.412')||
+   !playPromoter.includes('expected == 430')||!playPromoter.includes('prior_completed_codes != [429]')||
+   !prepareAndroid.includes('version_code != "430"')||!prepareAndroid.includes('version_name != "1.0.412"')||
+   !(await read('.github/workflows/google-play-preflight.yml')).includes('preflight_430')||
+   !(await read('.github/workflows/google-play-preflight.yml')).includes('.play-preflight/430.json')) {
+  throw new Error('Guarded 430 release must require sole completed 429, zero drafts, bundle history ending 429, 1.0.412 identity, empty Production and independent API read-back.');
+}
 if(!app.includes("'مدرسه'")||!app.includes("'قريه'")||!app.includes("'حصن'")||!app.includes("'مسجد'")||!app.includes("'عزله'")||!knowledgeJs.includes("kind==='school'"))throw new Error('Generic Arabic search must restore complete district, landmark, school, mosque and fort catalogues.');
 if(!html.includes('id="globalSearchResults"')||!html.includes('aria-live="polite"'))throw new Error('Live search result region is missing.');
 if(!html.includes('id="workerHealthStatus"')||!html.includes('id="workerHealthRefresh"')||!html.includes('data-contribution-open="landmark"')||!html.includes('data-contribution-open="figure"')||!html.includes('data-contribution-open="photo"')||!html.includes('data-contribution-open="initiative"'))throw new Error('Live Worker status controls or one of the four quick contribution entry points is missing.');
 if(!app.includes("['explore','gallery','contribute','admin']")||!app.includes("move('#hubaishGallery',pane('gallery'))")||!app.includes("refreshAdminConnection"))throw new Error('The four exclusive More panels or admin live-ping trigger is incomplete.');
 if(!worker.includes('path==="/api/status"')||!cms.includes("DEFAULT_WORKER_URL+'/api/status'")||!cloudflareDeployWorkflow.includes("check('/api/status')"))throw new Error('A no-store direct Cloudflare connection ping is missing from the app or production verification.');
-if(!html.includes('id="updatesBell"')||!html.includes('id="updatesPanel"')||!html.includes('id="updatesUnreadCount"')||!html.includes('id="notificationsPermissionBtn"')||
+if(!html.includes('id="updatesBell"')||!html.includes('id="updatesPanel"')||!html.includes('id="updatesUnreadCount"')||!html.includes('id="notificationsPermissionBtn"')||!html.includes('id="notificationSettingsBtn"')||!html.includes('id="updatesRefreshBtn"')||
    !notifications.includes("hubaish-cms.baraagpt6.workers.dev/api/updates")||!notifications.includes('localStorage')||!notifications.includes('HubaishNativeNotify')||
    !worker.includes('UPDATES_KEY="updates:latest"')||!worker.includes('path==="/api/updates"')||!worker.includes('async function recordPublishedUpdate')||
    !worker.includes('await recordPublishedUpdate(env')||!worker.includes('targetKind:"gallery"')||
@@ -709,7 +770,7 @@ if(!html.includes('id="updatesBell"')||!html.includes('id="updatesPanel"')||!htm
    !androidPatch.includes('HubaishUpdatesJobService.java')||
    !androidPatch.includes('setPeriodic(15 * 60 * 1000L)')||
    !androidPatch.includes('android.permission.RECEIVE_BOOT_COMPLETED')||
-   !notifications.includes('isNotified')||
+   !notifications.includes('isNotified')||!notifications.includes('openNotificationSettings')||!notifications.includes('updatesRefreshBtn')||
    !androidPatch.includes('NotificationChannel')||!androidPatch.includes('"HubaishNativeNotify"')||
    !androidPatch.includes('Settings.ACTION_APP_NOTIFICATION_SETTINGS')||!css.includes('.updates-panel')||!sw.includes('notificationclick')) {
   throw new Error('Smart moderator update feed, notification bell, Android notification channel/permission bridge or notification click routing is incomplete.');
@@ -729,4 +790,4 @@ if(!html.includes('aria-label="إحصاءات دليل حبيش"')||
 }
 const prVerificationWorkflow = await read('.github/workflows/verify-pr.yml');
 if(!prVerificationWorkflow.includes('name: Verify Build')||!prVerificationWorkflow.includes('name: Playwright 360px–1024px')||!prVerificationWorkflow.includes('node scripts/audit-runtime.mjs'))throw new Error('Pull requests must run credential-free Verify Build and Playwright 360px–1024px checks.');
-console.log('Build check passed: Hubaish 1.0.411/429 metadata, 22/54/17/105,998 home stats, four gateways, accordion details, instant tabs, direct highlighted card navigation with return, school-first filter results, eight-item compass and 96px FAB safe area.');
+console.log('Build check passed: Hubaish 1.0.412/430 metadata, 22/54/17/105,998 home stats, four gateways, accordion details, instant tabs, direct highlighted card navigation with return, school-first filter results, eight-item compass and 96px FAB safe area.');

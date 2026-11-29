@@ -348,6 +348,9 @@ public final class HubaishNotificationBridge {
     }
 
     @JavascriptInterface
+    public void openNotificationSettings() { openSettings(); }
+
+    @JavascriptInterface
     public boolean isNotified(String targetId) {
         if (targetId == null || targetId.isEmpty()) return false;
         return preferences().getStringSet(NOTIFIED_KEY, java.util.Collections.emptySet()).contains(targetId);
