@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 const root = resolve(fileURLToPath(new URL('../', import.meta.url)));
 const required = [
   'www/index.html','www/styles.css','www/app.js','www/upgrade-400.js','www/catalog.js','www/features.js',
-  'www/github-cms.js','www/gallery.js','www/knowledge.js','www/splash.js','www/data/live-content.json','www/data/heritage-knowledge.json','www/data/geography-review.json','www/assets/heritage/1183-wood-inscription.webp','www/sw.js',
+  'www/github-cms.js','www/gallery.js','www/knowledge.js','www/splash.js','www/data/live-content.json','www/data/heritage-knowledge.json','www/data/geography-review.json','www/sw.js',
   'www/manifest.json','www/manifest.webmanifest','www/icons/icon.svg',
   'www/icons/icon-192.png','www/icons/icon-512.png','www/icons/apple-touch-icon.png',
   'www/icons/favicon-32.png','www/icons/photo-fallback.svg','www/assets/app.js',
@@ -229,7 +229,7 @@ if(!css.includes('padding-top:max(9px,env(safe-area-inset-top')||
 }
 if(app.includes('innerHTML'))throw new Error('The app must build DOM nodes with textContent instead of innerHTML.');
 if(!prepareAndroid.includes('maven-central.storage-download.googleapis.com/maven2/')||!prepareAndroid.includes('mavenCentral()')||!prepareAndroid.includes('android_dir.rglob("*.gradle")')||!androidPatch.includes('"android:windowSplashScreenBackground": "#081C15"')||!androidPatch.includes('"android:windowBackground": "#081C15"'))throw new Error('Signed Android releases must place the GCS Maven Central mirror ahead of Maven Central in generated Gradle files and retain the fallback.');
-if(!sw.includes('hubaish-guide-v1.0.408-426')||!sw.includes('self.skipWaiting()')||!sw.includes('self.clients.claim()')||!sw.includes("assets/heritage/1183-wood-inscription.webp")||!sw.includes("'splash.js'")||
+if(!sw.includes('hubaish-guide-v1.0.408-426-media')||!sw.includes('self.skipWaiting()')||!sw.includes('self.clients.claim()')||sw.includes("1183-wood-inscription.webp")||!sw.includes("'splash.js'")||
    !sw.includes("'github-cms.js'")||!sw.includes("'gallery.js'")||!sw.includes("'data/live-content.json'")||!sw.includes("'data/geography-review.json'")) {
   throw new Error('The service-worker cache does not include the updated app shell.');
 }
@@ -246,18 +246,39 @@ if(!html.includes('<meta name="application-release" content="1.0.408">')||!html.
    !html.includes('id="galleryHomeOpen"')||!html.includes('id="cloudImageFile"')||
    !html.includes('id="cloudImageVerified"')||!app.includes("window.HubaishGallery?.render?.()")||
    !app.includes("move('#hubaishGallery',pane('gallery'))")||
-   !gallery.includes("image_verified===true")||!gallery.includes('heritage-lightbox-thumb')||
-   !gallery.includes("pointerdown")||!gallery.includes("navigator.share")||!gallery.includes('heritage-lightbox-watermark')) {
-  throw new Error('Hubaish heritage gallery, lightbox interactions or admin photo provenance form is incomplete.');
+   !gallery.includes("const categories=['all','photos','videos']")||!gallery.includes('video.controls=true')||!gallery.includes('video.playsInline=true')||
+   !gallery.includes('heritage-gallery-video-badge')||!gallery.includes('heritage-lightbox-thumb')||
+   !gallery.includes('pointerdown')||!gallery.includes('navigator.share')||!gallery.includes('heritage-lightbox-watermark')) {
+  throw new Error('The photo/video gallery filters, responsive video lightbox or admin photo provenance form is incomplete.');
 }
-const verifiedPhotoRows=data.landmarks.filter(row=>row.image_url);
-const marwahaGalleryRow=data.landmarks.find(row=>row.id==='marwaha-mosque');
-if(!marwahaGalleryRow?.image_title_ar?.includes('نقيل العقاب')||!marwahaGalleryRow?.image_title_ar?.includes('١١٨٣ هـ')||
-   !marwahaGalleryRow?.image_caption_ar?.includes('811هـ')||!marwahaGalleryRow?.image_caption_ar?.includes('1183هـ')) {
-  throw new Error('Marwaha image must distinguish the reported 811 AH inscription date from the 1183 AH current-building date and use Naqil al-Aqab locality.');
+const marwahaLive=data.landmarks.find(row=>row.id==='marwaha-mosque');
+if(!marwahaLive||Object.keys(marwahaLive).some(key=>key.startsWith('image_'))||/نقش مسجد مروحة الأثري/.test(JSON.stringify(marwahaLive))) {
+  throw new Error('The Marwaha landmark must remain published while its withdrawn wood-inscription image is absent.');
 }
-if(verifiedPhotoRows.length!==5||verifiedPhotoRows.some(row=>row.image_verified!==true||!row.image_source_url||!row.image_photographer||!row.image_license)) {
-  throw new Error('The published image catalogue must contain exactly five sourced and attributed Hubaish photo records.');
+if(knowledge.archives?.some(row=>row.id==='marwaha-wood-inscription-1183')||
+   JSON.stringify(knowledge).includes('1183-wood-inscription.webp')||
+   html.includes('1183-wood-inscription.webp')||sw.includes('1183-wood-inscription.webp')) {
+  throw new Error('The inaccurate Marwaha wood-inscription image or archive card remains referenced.');
+}
+const verifiedPhotoRows=data.landmarks.filter(row=>row.image_url&&row.image_verified===true);
+if(verifiedPhotoRows.length!==4||verifiedPhotoRows.some(row=>!row.image_source_url||!row.image_photographer||!row.image_license)) {
+  throw new Error('The four remaining published photo records must retain source, photographer and licence metadata.');
+}
+if(!html.includes('name="mediaType"')||!html.includes('name="videoUrl"')||!html.includes('id="cloudQuickVideoFile"')||!html.includes('id="cloudQuickVideoUrl"')||
+   !cms.includes("submitVisitorMedia")||!cms.includes("async function loadVisitorMedia")||!knowledgeJs.includes("submitVisitorMedia")||
+   !worker.includes('path===" /public/photo-submissions"'.trim())||!worker.includes('/public/photo-submissions/media')||
+   !worker.includes('/public/quick-add-video')||!worker.includes('media_type:"video"')||!cms.includes("videoAttachment")) {
+  throw new Error('Visitor image/video contributions, moderator uploads, queue previews or published video playback are incomplete.');
+}
+if((html.match(/id="copyCommunityBtn"/g)||[]).length!==1||(html.match(/id="communityJoinLink"/g)||[]).length!==1||
+   !html.includes('id="communityJoinLink"')||!html.includes('id="copyCommunityBtn">مشاركة الرابط</button>')) {
+  throw new Error('The Facebook group card must expose one join action and exactly one share action.');
+}
+if(!worker.includes('const SUBMISSIONS_INDEX_KEY="submissions:index"')||!worker.includes('const VISITOR_PHOTOS_INDEX_KEY="visitor_photos:index"')||
+   !worker.includes('async function indexedRecords')||!worker.includes('async function mutateRecordIndex')||
+   !worker.includes('listDegraded:result.listDegraded')||
+   !cms.includes('cloudPhotoReviewRefresh')||!cms.includes('communitySubmissionRefresh')) {
+  throw new Error('Indexed KV review queues, safe empty responses or moderation refresh controls are incomplete.');
 }
 const blockedImageTerms=['Ibb_1987_01.jpg','Yemen_-_Ibb_IMG_2929A1-1600.jpg','Wide-angle_view_of_Ibb_city','جبلة – محافظة إب'];
 const serializedData=JSON.stringify(data);
@@ -351,16 +372,15 @@ if(!knowledgeJs.includes("ctx.fillText('أرشيف دليل حبيش الذكي'
 if(!cms.includes('DEFAULT_WORKER_URL+item.attachmentUrl')||!cms.includes('item.marketCategory'))throw new Error('Published archive URL or marketplace category mapping is missing.');
 const liveWorkerUrl=cms.match(/const DEFAULT_WORKER_URL\s*=\s*['"]([^'"]+)['"]/);
 const liveWorkerHost=liveWorkerUrl?.[1]?.split('://')[1]?.split('/')[0];
-if(!liveWorkerHost||!sw.includes(liveWorkerHost))throw new Error('Service Worker does not cache approved archive images from the configured Cloudflare Worker host: '+(liveWorkerHost||'missing Worker URL')+'.');
-const archiveImage=await readFile(resolve(root,'www/assets/heritage/1183-wood-inscription.webp'));
-if(archiveImage.toString('ascii',0,4)!=='RIFF'||archiveImage.toString('ascii',8,12)!=='WEBP'||archiveImage.length>15000)throw new Error('The branded Marwaha WebP image is missing, invalid or exceeds its size target.');
+if(!liveWorkerHost||!sw.includes(liveWorkerHost))throw new Error('Service Worker does not cache approved archive media from the configured Cloudflare Worker host: '+(liveWorkerHost||'missing Worker URL')+'.');
+
 for(const [file,expected] of [['www/icons/icon-192.png',192],['www/icons/icon-512.png',512]]) {
   const image=await readFile(resolve(root,file));
   if(image.toString('hex',0,8)!=='89504e470d0a1a0a'||image.readUInt32BE(16)!==expected||image.readUInt32BE(20)!==expected)
     throw new Error(file+' must be a valid '+expected+'x'+expected+' PNG.');
 }
 if(readme.includes('الدخول المباشر الاحتياطي باستخدام GitHub Token')||workerReadme.includes('emergency fallback')||workerReadme.includes('GitHub Personal Access Token login'))throw new Error('Documentation still advertises the removed direct-token login.');
-if(!html.includes('upgrade-400.js')||!css.includes('F7F5EE')||!css.includes('0D2B22')||!app.includes("['review','adminTabReview','◫',false]")||!app.includes("['users','adminTabUsers','♙',true]")||!app.includes('if (def[3]) paneNode.dataset.adminRoleRequired = \'true\'')||!worker.includes('/public/photo-submissions')||!worker.includes('/review/photo-submissions')||!html.includes('cloudPhotoReviewPanel')||!worker.includes('community-submit-rate:')||!html.includes('communitySubmissionReview')||!sw.includes("'upgrade-400.js'"))throw new Error('v1.0.400 theme, six-tab admin role separation, offline app shell or visitor photo moderation queue is incomplete.');
+if(!html.includes('upgrade-400.js')||!css.includes('F7F5EE')||!css.includes('0D2B22')||!app.includes("['review','adminTabReview','◫',true]")||!app.includes("['users','adminTabUsers','♙',true]")||!app.includes('if (def[3]) paneNode.dataset.adminRoleRequired = \'true\'')||!worker.includes('/public/photo-submissions')||!worker.includes('/review/photo-submissions')||!html.includes('cloudPhotoReviewPanel')||!worker.includes('community-submit-rate:')||!worker.includes('visitor-media-rate:')||!html.includes('id="cloudQuickVideoWrap"')||!html.includes('communitySubmissionReview')||!sw.includes("'upgrade-400.js'"))throw new Error('v1.0.400 theme, six-tab admin role separation, offline app shell or visitor photo moderation queue is incomplete.');
 
 const playWorkflow = await read('.github/workflows/google-play-closed-testing.yml');
 const playFastfile = await read('fastlane/Fastfile');
