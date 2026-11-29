@@ -252,7 +252,7 @@ const androidNativeGuardChecks = {
   launcherIconFallback: androidPatch.includes('R.mipmap.ic_launcher'),
   privateComponents: androidPatch.includes('"{" + ANDROID_NS + "}exported": "false"'),
   protectedJobService: androidPatch.includes('android.permission.BIND_JOB_SERVICE'),
-  explicitAndroidxCoreDependency: androidPatch.includes('androidx.core:core:1.19.1'),
+  explicitAndroidxCoreDependency: androidPatch.includes('androidx.core:core:1.16.0'),
   noWorkManagerNeeded: androidPatch.includes('platform JobScheduler, so WorkManager is intentionally not required'),
   asyncForegroundNotificationFailSafe: androidPatch.includes('Foreground notification delivery error')
 };
