@@ -278,7 +278,7 @@ if((html.match(/id="copyCommunityBtn"/g)||[]).length!==1||(html.match(/id="commu
    !html.includes('id="communityJoinLink"')||!html.includes('id="copyCommunityBtn">مشاركة الرابط</button>')) {
   throw new Error('The Facebook group card must expose one join action and exactly one share action.');
 }
-if(!worker.includes('const SUBMISSIONS_INDEX_KEY="submissions:index"')||!worker.includes('const VISITOR_PHOTOS_INDEX_KEY="visitor_photos:index"')||
+if(!worker.includes('const SUBMISSIONS_INDEX_KEY="submissions:index"')||!worker.includes('VISITOR_PHOTOS_INDEX_KEY="visitor_photos:index"')||
    !worker.includes('async function indexedRecords')||!worker.includes('async function mutateRecordIndex')||
    !worker.includes('listDegraded:result.listDegraded')||
    !cms.includes('cloudPhotoReviewRefresh')||!cms.includes('communitySubmissionRefresh')||
