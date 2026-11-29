@@ -31,8 +31,17 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
       - name: Install SVG icon renderer
-        run: sudo apt-get update && sudo apt-get install -y python3-cairosvg python3-pil
+        timeout-minutes: 4
+        run: |
+          set -euo pipefail
+          python -m pip install --disable-pip-version-check --no-warn-script-location --target "$RUNNER_TEMP/hubaish-icon-deps" cairosvg pillow
+          echo "PYTHONPATH=$RUNNER_TEMP/hubaish-icon-deps${PYTHONPATH:+:$PYTHONPATH}" >> "$GITHUB_ENV"
 
       - name: Generate PWA icons and Capacitor source assets
         run: python3 scripts/generate-icons.py

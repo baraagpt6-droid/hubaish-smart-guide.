@@ -186,10 +186,10 @@ jobs:
             let photoBody = {};
             try { photoBody = photoRaw ? JSON.parse(photoRaw) : {}; } catch {}
             console.log('POST /public/photo-submissions — HTTP ' + photoUpload.status);
-            if (photoUpload.status !== 410 || photoBody.ok !== false) {
-              throw new Error('Visitor photo route must reject submissions with HTTP 410.');
+            if (photoUpload.status !== 400 || typeof photoBody.error !== 'string' || !photoBody.error) {
+              throw new Error('Visitor media route must safely reject an incomplete payload with HTTP 400.');
             }
-            console.log('PASS: visitor photo submissions are disabled (HTTP 410).');
+            console.log('PASS: visitor media submission route validates required fields and rejects an incomplete payload (HTTP 400).');
             const corsOrigins = [
               'https://localhost',
               'capacitor://localhost',

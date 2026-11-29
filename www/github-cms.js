@@ -229,7 +229,7 @@
   }
   function applyCached(){
     const l=lang();
-    const landmarks=documentData.landmarks.map(x=>mapPlace(x,l)).filter(x=>x.title&&x.body);
+    const landmarks=documentData.landmarks.filter(x=>x.gallery_only!==true).map(x=>mapPlace(x,l)).filter(x=>x.title&&x.body);
     const history=documentData.historyEvents.map(x=>mapHistory(x,l)).filter(x=>x.title&&x.body);
     const links=documentData.communityLinks.filter(x=>x.id!=='community-main').map(x=>({id:x.id,cloudId:x.id,name:localized(x,'label',l),url:x.url})).filter(x=>x.name&&safeUrl(x.url));
     const people=documentData.historicalFigures.map(x=>mapPerson(x,l)).filter(x=>x.title&&x.body);
@@ -383,7 +383,10 @@
           !networkFailure);
       }
     }
-    await loadCommunitySubmissions();
+    if(workerUser.role==='super_admin'){
+      await loadCommunitySubmissions();
+      await loadVisitorMedia();
+    }
     adminStatus();status('تم تسجيل الدخول والتحقق من الصلاحيات.',false);toast('مرحباً '+(workerUser.displayName||workerUser.username));
   }
   async function workerLogin(event){
@@ -402,7 +405,7 @@
   }
   async function restoreWorkerSession(){
     if(!workerToken){adminStatus();return}
-    try{const verified=await readWorkerJson(await workerRequest('/auth/me'),'انتهت صلاحية الجلسة.');workerUser=verified.user;if(workerUser.role==='super_admin')await loadWorkerAdminData();await loadCommunitySubmissions();adminStatus()}catch{signOut()}
+    try{const verified=await readWorkerJson(await workerRequest('/auth/me'),'انتهت صلاحية الجلسة.');workerUser=verified.user;if(workerUser.role==='super_admin'){await loadWorkerAdminData();await loadCommunitySubmissions();await loadVisitorMedia()}adminStatus()}catch{signOut()}
   }
   function signOut(){
     workerToken='';workerUser=null;['hubaish_worker_session','hubaish_worker_user'].forEach(key=>{localStorage.removeItem(key);sessionStorage.removeItem(key)});
@@ -414,18 +417,26 @@
     },20000);
     return readWorkerJson(response,'تعذر إرسال الطلب إلى قائمة المراجعة.');
   }
+  async function submitVisitorMedia(payload){
+    const response=await fetchWithTimeout(DEFAULT_WORKER_URL+'/public/photo-submissions',{
+      method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify(payload),cache:'no-store'
+    },45000);
+    return readWorkerJson(response,'تعذر إرسال الوسائط إلى قائمة مراجعة المشرفين.');
+  }
   async function getPublishedCommunitySubmissions(){
     const response=await fetchWithTimeout(DEFAULT_WORKER_URL+'/public/community-submissions',{headers:{Accept:'application/json'},cache:'no-store'},12000);
     const result=await readWorkerJson(response,'تعذر تحميل المساهمات المعتمدة.');
     return Array.isArray(result.submissions)?result.submissions.map(item=>({...item,attachmentUrl:item.attachmentUrl?(DEFAULT_WORKER_URL+item.attachmentUrl):'',ownerName:item.ownerName||''})):[];
   }
   async function loadCommunitySubmissions(){
-    if(!isAdmin())return;
+    if(!isAdmin()||workerUser?.role!=='super_admin')return;
     const root=$('communitySubmissionList');if(!root)return;
     const statusNode=$('communitySubmissionStatus');if(statusNode)statusNode.textContent='جارٍ تحميل الطلبات...';
     try{
       const result=await readWorkerJson(await workerRequest('/review/community-submissions'),'تعذر تحميل طلبات المجتمع.');
       root.replaceChildren();
+      const requestCount=(result.submissions||[]).length,requestTab=$('cloudAdminPanel')?.querySelector('[data-admin-tab="requests"]');
+      if(requestTab){let badge=requestTab.querySelector('[data-admin-count]');if(!badge){badge=document.createElement('span');badge.className='admin-subtab-count';badge.dataset.adminCount='true';requestTab.append(badge)}badge.textContent=String(requestCount);badge.hidden=requestCount===0}
       for(const item of result.submissions||[]){
         const row=document.createElement('article');row.className='cloud-admin-row';
         const body=document.createElement('div'),heading=document.createElement('strong'),meta=document.createElement('p'),details=document.createElement('p'),source=document.createElement('p'),actions=document.createElement('div');
@@ -452,8 +463,67 @@
         row.append(body,actions);root.append(row);
       }
       if(!(result.submissions||[]).length){const empty=document.createElement('p');empty.className='empty-state';empty.textContent='لا توجد طلبات معلقة.';root.append(empty)}
-      if(statusNode)statusNode.textContent='طلبات معلقة: '+(result.submissions||[]).length;
+      if(statusNode)statusNode.textContent=(result.listDegraded?'فهرس KV غير جاهز مؤقتاً · ':'')+'طلبات معلقة: '+(result.submissions||[]).length;
     }catch(error){if(statusNode)statusNode.textContent=error.message}
+  }
+  async function loadVisitorMedia(){
+    if(!isAdmin()||workerUser?.role!=='super_admin')return;
+    const root=$('cloudPhotoReviewList');if(!root)return;
+    const statusNode=$('cloudPhotoReviewStatus');if(statusNode)statusNode.textContent='جارٍ تحميل الصور والفيديوهات...';
+    try{
+      const result=await readWorkerJson(await workerRequest('/review/photo-submissions'),'تعذر تحميل وسائط الزوار.');
+      const items=Array.isArray(result.submissions)?result.submissions:[];
+      const tab=$('cloudAdminPanel')?.querySelector('[data-admin-tab="review"]');
+      if(tab){let badge=tab.querySelector('[data-admin-count]');if(!badge){badge=document.createElement('span');badge.className='admin-subtab-count';badge.dataset.adminCount='true';tab.append(badge)}badge.textContent=String(items.length);badge.hidden=items.length===0}
+      root.querySelectorAll('[data-preview-blob]').forEach(node=>{node.pause?.();URL.revokeObjectURL(node.dataset.previewBlob)});
+      const previewSources=await Promise.all(items.map(async item=>{
+        const path=String(item.previewUrl||'');
+        if(!path)return '';
+        if(path.startsWith('/review/photo-submissions/media?')){
+          try{
+            const response=await workerRequest(path);
+            if(!response.ok)return '';
+            return URL.createObjectURL(await response.blob());
+          }catch{return ''}
+        }
+        return /^https?:\/\//i.test(path)?path:DEFAULT_WORKER_URL+path;
+      }));
+      root.replaceChildren();
+      for(const [item,itemIndex] of items.map((value,index)=>[value,index])){
+        const row=document.createElement('article');row.className='cloud-admin-row visitor-media-review-row';
+        const body=document.createElement('div'),heading=document.createElement('strong'),meta=document.createElement('p'),description=document.createElement('p'),actions=document.createElement('div');
+        const video=item.mediaType==='video';heading.textContent=(video?'فيديو · ':'صورة · ')+String(item.title||'وسائط زائر');
+        meta.className='small muted';meta.textContent='المعلم: '+(item.landmarkName||item.title||'')+' · العزلة: '+(item.location||'')+' · مقدم الوسائط: '+(item.name||'')+' · '+(item.submittedAt||'');
+        description.className='small';description.textContent=String(item.body||'')+(item.source?' · المصدر: '+item.source:'');
+        body.append(heading,meta,description);
+        const mediaUrl=previewSources[itemIndex]||'';
+        if(mediaUrl){
+          const preview=video?document.createElement('video'):document.createElement('img');
+          preview.className='visitor-media-review-preview';
+          if(video){preview.controls=true;preview.playsInline=true;preview.preload='metadata';preview.setAttribute('playsinline','')}
+          else{preview.alt=item.title||'صورة زائر';preview.loading='lazy'}
+          if(mediaUrl.startsWith('blob:'))preview.dataset.previewBlob=mediaUrl;
+          preview.src=mediaUrl;body.append(preview);
+        }
+        actions.className='cloud-row-actions';
+        for(const [action,label] of [['approve','اعتماد ونشر'],['reject','رفض']]){
+          const button=document.createElement('button');button.type='button';button.className=action==='approve'?'btn-primary':'btn-sm mini-danger';button.textContent=label;
+          button.addEventListener('click',async()=>{
+            if(action==='reject'&&!window.confirm('رفض الوسائط وحذفها من قائمة المراجعة؟'))return;
+            button.disabled=true;
+            try{
+              await readWorkerJson(await workerRequest('/review/photo-submissions',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:item.id,action})}),'تعذر تحديث الوسائط.');
+              toast(action==='approve'?'تم اعتماد الوسائط ونشرها في المعرض.':'تم رفض الوسائط.');
+              await loadVisitorMedia();window.HubaishRuntime?.renderAll?.();window.HubaishGallery?.render?.();
+            }catch(error){button.disabled=false;toast(error.message)}
+          });
+          actions.append(button);
+        }
+        row.append(body,actions);root.append(row);
+      }
+      if(!items.length){const empty=document.createElement('p');empty.className='empty-state';empty.textContent=result.listDegraded?'فهرس الوسائط غير جاهز مؤقتاً. لم يتم حذف أي سجل. حاول التحديث لاحقاً.':'لا توجد صور أو فيديوهات معلقة للمراجعة.';root.append(empty)}
+      if(statusNode)statusNode.textContent=(result.listDegraded?'القائمة متدهورة مؤقتاً · ':'')+'وسائط معلقة: '+items.length;
+    }catch(error){if(statusNode)statusNode.textContent=error.message||'تعذر تحميل قائمة الوسائط.'}
   }
   async function loadWorkerAdminData(){
     if(workerUser?.role!=='super_admin')return;
@@ -514,7 +584,7 @@
     return {ar:row?.[key+'_ar']||'',en:row?.[key+'_en']||'',tr:row?.[key+'_tr']||'',fr:row?.[key+'_fr']||''};
   }
   function fromBasePlace(item){
-    const result={id:item.id,category:item.cat||'fort',scope:item.scope||'hubaish_district',source_text:item.source||'',source_url:item.sourceUrl||'',source_title:item.sourceTitle||'',source_author:item.sourceAuthor||'',source_page:item.sourcePage||null,evidence_level:item.evidenceLevel||'',elevation:item.elevation||'',image_url:item.imageUrl||'',image_alt_ar:item.imageAlt||'',image_credit:item.imageCredit||'',image_source_url:item.imageSourceUrl||'',status:item.status||'documented'};
+    const result={id:item.id,category:item.cat||'fort',scope:item.scope||'hubaish_district',source_text:item.source||'',source_url:item.sourceUrl||'',source_title:item.sourceTitle||'',source_author:item.sourceAuthor||'',source_page:item.sourcePage||null,evidence_level:item.evidenceLevel||'',elevation:item.elevation||'',media_type:item.mediaType||'image',video_url:item.videoUrl||'',image_url:item.imageUrl||'',image_alt_ar:item.imageAlt||'',image_credit:item.imageCredit||'',image_source_url:item.imageSourceUrl||'',status:item.status||'documented'};
     for(const l of ['AR','EN','TR','FR']){
       const x=window.HubaishCatalog?.localizeItem?.(item,l)||item;
       const suffix=l.toLowerCase();
@@ -570,6 +640,10 @@
       const stored=documentData.landmarks.find(x=>x.id===item.id);
       return {row:stored||fromBasePlace(item),type:'landmark',core:/^p\d+$/.test(item.id),hasOverride:!!stored,title:(stored?.title_ar)||item.title};
     });
+    const representedPlaceIds=new Set(places.map(item=>String(item.id)));
+    const extraMediaRows=documentData.landmarks
+      .filter(row=>row&&!representedPlaceIds.has(String(row.id||''))&&(row.media_type==='video'||!!row.video_url||(row.image_verified===true&&!!row.image_url)))
+      .map(row=>({row,type:'landmark',core:false,hasOverride:true,title:row.title_ar||row.id||'وسيط منشور'}));
     const historyRows=histories.map(item=>{
       const stored=documentData.historyEvents.find(x=>x.id===item.id);
       return {row:stored||fromBaseHistory(item),type:'history_event',core:/^h\d+$/.test(item.id),hasOverride:!!stored,title:(stored?.title_ar)||item.title};
@@ -590,7 +664,7 @@
     const updates=documentData.subDistrictUpdates.map(row=>({row,type:'sub_district_update',core:false,hasOverride:true,title:(row.district_name_ar||'')+' · '+(row.place_name_ar||'')}));
     const links=[communityMainRow(),...documentData.communityLinks.filter(x=>x.id!=='community-main')];
     const linkRows=links.map(row=>({row,type:'community_link',core:row.id==='community-main',hasOverride:!!documentData.communityLinks.find(x=>x.id===row.id),title:row.label_ar||''}));
-    return [...placeRows,...historyRows,...districtRows,...updates,...peopleRows,...linkRows];
+    return [...placeRows,...extraMediaRows,...historyRows,...districtRows,...updates,...peopleRows,...linkRows];
   }
   function button(label,action,id,cls,disabled){
     const b=document.createElement('button');b.type='button';b.className=cls||'btn-sm';b.textContent=label;b.dataset.cloudAction=action;b.dataset.cloudId=id||'';b.disabled=!!disabled;return b;
@@ -674,7 +748,7 @@
       period:{ar:val('cloudPeriodAr'),en:val('cloudPeriodEn'),tr:val('cloudPeriodTr'),fr:val('cloudPeriodFr')},
       category:val('cloudCategory')||'fort',scope:val('cloudScope')||'hubaish_district',url:val('cloudUrl'),source:val('cloudSource'),sourceUrl:val('cloudSourceUrl'),
       sourceTitle:val('cloudSourceTitle'),sourceAuthor:val('cloudSourceAuthor'),sourcePage:val('cloudSourcePage'),evidenceLevel:val('cloudEvidenceLevel'),
-      imageUrl:val('cloudImageUrl'),
+      imageUrl:val('cloudImageUrl'),mediaType:val('cloudMediaType')||'image',videoUrl:val('cloudVideoUrl'),galleryOnly:val('cloudGalleryOnly')==='true',
       imageAlt:{ar:val('cloudImageAlt'),en:val('cloudImageAltEn'),tr:val('cloudImageAltTr'),fr:val('cloudImageAltFr')},
       imageCaption:{ar:val('cloudImageCaptionAr'),en:val('cloudImageCaptionEn'),tr:val('cloudImageCaptionTr'),fr:val('cloudImageCaptionFr')},
       imageCategory:val('cloudImageCategory'),imagePhotographer:val('cloudImagePhotographer'),imageVerified:!!$('cloudImageVerified')?.checked,
@@ -706,7 +780,7 @@
     target[key+'_fr']=group.fr||'';
   }
   function payload(v){
-    const common={id:v.id||makeId(v.type),source_text:v.source||'',source_url:safeUrl(v.sourceUrl)?v.sourceUrl:'',status:'documented'};
+    const common={id:v.id||makeId(v.type),source_text:v.source||'',source_url:safeUrl(v.sourceUrl)?v.sourceUrl:(v.mediaType==='video'&&safeUrl(v.videoUrl)?v.videoUrl:''),status:'documented'};
     if(v.type==='landmark'){
       const row=Object.assign(common,{
         category:['fort','mosque','valley','mountain','market','school'].includes(v.category)?v.category:'fort',
@@ -714,11 +788,12 @@
         source_title:String(v.sourceTitle||''),source_author:String(v.sourceAuthor||''),source_page:Number.isInteger(Number(v.sourcePage))&&Number(v.sourcePage)>0?Number(v.sourcePage):null,evidence_level:String(v.evidenceLevel||''),
         elevation:v.elevation!==''?Number(v.elevation):'غير موثق ميدانياً',
         latitude:v.latitude!==''?Number(v.latitude):null,longitude:v.longitude!==''?Number(v.longitude):null,
-        image_url:safeImageSource(v.imageUrl)?v.imageUrl:'',
+        media_type:v.mediaType==='video'?'video':'image',gallery_only:!!v.galleryOnly,video_url:v.mediaType==='video'&&safeUrl(v.videoUrl)?v.videoUrl:'',
+        image_url:v.mediaType==='video'?'':(safeImageSource(v.imageUrl)?v.imageUrl:''),
         image_category:['forts','valleys','villages','heritage'].includes(v.imageCategory)?v.imageCategory:'valleys',
         image_photographer:v.imagePhotographer||'',image_credit:v.imageCredit||'',
         image_license:v.imageLicense||'',image_source_url:safeUrl(v.imageSourceUrl)?v.imageSourceUrl:(safeUrl(v.sourceUrl)?v.sourceUrl:''),
-        image_verified:!!v.imageVerified
+        image_verified:v.mediaType==='video'?false:!!v.imageVerified
       });
       localeFields(row,'title',v.title);localeFields(row,'location',v.location);localeFields(row,'description',v.details);localeFields(row,'importance',v.importance);
       localeFields(row,'image_alt',v.imageAlt);localeFields(row,'image_caption',v.imageCaption);localeFields(row,'image_district',v.district);
@@ -775,7 +850,7 @@
       put('cloudDistrict'+s,district[l]);put('cloudPlace'+s,'');put('cloudPeriod'+s,period[l]);
     });
     put('cloudCategory',category);put('cloudScope',row?.scope||'hubaish_district');put('cloudSourceTitle',row?.source_title||'');put('cloudSourceAuthor',row?.source_author||'');put('cloudSourcePage',row?.source_page||'');put('cloudEvidenceLevel',row?.evidence_level||'');put('cloudUrl',url);put('cloudElevation',elevation);put('cloudLatitude',latitude);put('cloudLongitude',longitude);put('cloudSource',row?.source_text||'');put('cloudSourceUrl',row?.source_url||'');
-    put('cloudImageUrl',row?.image_url||'');
+    put('cloudImageUrl',row?.image_url||'');put('cloudMediaType',row?.media_type||(row?.video_url?'video':'image'));put('cloudGalleryOnly',row?.gallery_only===true?'true':'false');put('cloudVideoUrl',row?.video_url||'');
     const imageAlt=allLocales(row,'image_alt'),imageCaption=allLocales(row,'image_caption'),imageDistrict=allLocales(row,'image_district');
     put('cloudImageAlt',imageAlt.ar);put('cloudImageAltEn',imageAlt.en);put('cloudImageAltTr',imageAlt.tr);put('cloudImageAltFr',imageAlt.fr);
     put('cloudImageCaptionAr',imageCaption.ar);put('cloudImageCaptionEn',imageCaption.en);put('cloudImageCaptionTr',imageCaption.tr);put('cloudImageCaptionFr',imageCaption.fr);
@@ -816,6 +891,7 @@
     if(v.type==='community_link'&&!safeUrl(v.url)){toast('أدخل رابط HTTPS أو HTTP صحيحاً.');return}
     if(v.sourceUrl&&!safeUrl(v.sourceUrl)){toast('رابط المصدر غير صالح.');return}
     if(v.type==='landmark'&&v.category==='school'&&(!v.source||!safeUrl(v.sourceUrl)||!v.sourceTitle||!v.sourceAuthor||!Number.isInteger(Number(v.sourcePage))||Number(v.sourcePage)<=0)){toast('يتطلب سجل المدرسة التاريخية عنوان المصدر ومؤلفه ورقم الصفحة الصحيحة ورابطه.');return}
+    if(v.mediaType==='video'&&(!safeUrl(v.videoUrl)||!/\.(?:mp4|webm)(?:[?#].*)?$/i.test(v.videoUrl))){toast('أدخل رابط HTTPS مباشر لفيديو MP4 أو WebM.');return}
     if(v.imageUrl&&!safeImageSource(v.imageUrl)){toast('ملف الصورة أو رابطها غير صالح أو أكبر من الحد المسموح.');return}
     if(v.imageUrl&&(!v.imageVerified||!v.imagePhotographer||!v.imageCredit||!safeUrl(v.imageSourceUrl||v.sourceUrl)||!v.imageLicense)){toast('لتوثيق صورة المعرض، أكّد انتماءها لحبيش وأدخل المصور والنسبة والرخصة ورابط المصدر.');return}
     if(v.type==='landmark'){
@@ -912,6 +988,7 @@ async function stampQuickImage(file,ownerName){
     const type=val('cloudQuickType');
     const show=(id,on)=>$(id)?.classList.toggle('hidden',!on);
     show('cloudQuickImageWrap',type==='photo'||type==='archive');
+    show('cloudQuickVideoWrap',type==='video');
     show('cloudQuickOwnerWrap',type==='archive');
     show('cloudQuickPhotoMeta',type==='photo');
     show('cloudQuickPhotoLicense',type==='photo');
@@ -928,7 +1005,11 @@ async function stampQuickImage(file,ownerName){
     const meta=document.createElement('p');meta.textContent=val('cloudQuickLocation')+' · '+val('cloudQuickType');
     const body=document.createElement('p');body.textContent=val('cloudQuickDescription')||'سيظهر الوصف هنا.';
     root.append(title,meta,body);
-    const file=$('cloudQuickImageFile')?.files?.[0];
+    const file=$('cloudQuickImageFile')?.files?.[0],videoFile=$('cloudQuickVideoFile')?.files?.[0];
+    if(val('cloudQuickType')==='video'){
+      if(videoFile){const video=document.createElement('video');video.className='cloud-quick-preview-video';video.controls=true;video.playsInline=true;video.src=URL.createObjectURL(videoFile);root.append(video)}
+      else if(val('cloudQuickVideoUrl')){const link=document.createElement('a');link.href=val('cloudQuickVideoUrl');link.target='_blank';link.rel='noopener noreferrer';link.textContent='فتح رابط الفيديو المباشر';root.append(link)}
+    }
     if(file){
       try{
         const owner=val('cloudQuickType')==='archive'?val('cloudQuickOwner'):val('cloudQuickPhotographer');
@@ -947,25 +1028,28 @@ async function stampQuickImage(file,ownerName){
     if(!isAdmin()){toast('سجّل الدخول إلى بوابة المشرفين أولاً.');return}
     const type=val('cloudQuickType'),title=val('cloudQuickTitle'),body=val('cloudQuickDescription'),location=val('cloudQuickLocation');
     if(!title||!body||!location||!$('cloudQuickRights')?.checked){toast('أكمل العنوان والوصف والعزلة وتأكيد حق النشر.');return}
-    const file=$('cloudQuickImageFile')?.files?.[0];
+    const file=$('cloudQuickImageFile')?.files?.[0],videoFile=$('cloudQuickVideoFile')?.files?.[0],videoUrl=val('cloudQuickVideoUrl');
     if((type==='photo'||type==='archive')&&!file){toast('اختر صورة أولاً.');return}
+    if(type==='video'&&!videoFile&&!/^https:\/\/.+\.(?:mp4|webm)(?:[?#].*)?$/i.test(videoUrl)){toast('ارفع فيديو MP4 أو WebM أو أدخل رابطاً مباشراً HTTPS.');return}
+    if(type==='video'&&videoFile&&(!['video/mp4','video/webm'].includes(videoFile.type)||videoFile.size>10*1024*1024)){toast('الفيديو يجب أن يكون MP4 أو WebM ولا يتجاوز 10 ميغابايت.');return}
     if(type==='photo'&&(!val('cloudQuickSource')||!val('cloudQuickPhotographer')||!val('cloudQuickLicense'))){toast('أدخل مصدر الصورة والمصور والرخصة.');return}
     if(type==='archive'&&!val('cloudQuickOwner')){toast('أدخل مالك الوثيقة أو الجهة التي حفظتها.');return}
     if((type==='author'||type==='figure'||type==='work'||type==='family'||type==='marketplace')&&!val('cloudQuickName')){toast('أدخل الاسم المطلوب لهذا السجل.');return}
     const button=$('cloudQuickSubmitBtn');if(button)button.disabled=true;
     try{
       const stampOwner=type==='archive'?val('cloudQuickOwner'):val('cloudQuickPhotographer');
-      const attachment=file?(quickPreparedFile===file&&quickPreparedOwner===stampOwner&&quickPreparedAttachment?quickPreparedAttachment:await stampQuickImage(file,stampOwner)):null;
+      const attachment=(type==='photo'||type==='archive')&&file?(quickPreparedFile===file&&quickPreparedOwner===stampOwner&&quickPreparedAttachment?quickPreparedAttachment:await stampQuickImage(file,stampOwner)):null;
+      const videoAttachment=videoFile?await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve({name:videoFile.name,mimeType:videoFile.type,dataUrl:String(reader.result||'')});reader.onerror=()=>reject(new Error('تعذرت قراءة الفيديو.'));reader.readAsDataURL(videoFile)}):null;
       const payload={
         type,title,body,location,name:val('cloudQuickName'),source:val('cloudQuickSource'),
         ownerName:val('cloudQuickOwner'),photographer:val('cloudQuickPhotographer'),license:val('cloudQuickLicense'),
         category:val('cloudQuickPhotoCategory'),marketCategory:val('cloudQuickMarketCategory'),
         contact:val('cloudQuickContact'),publicContact:$('cloudQuickPublicContact')?.checked===true,
-        rightsConsent:true,attachment
+        rightsConsent:true,attachment,videoAttachment,videoUrl
       };
       const response=await workerRequest('/admin/quick-add',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
       const result=await readWorkerJson(response,'تعذر حفظ الإضافة السريعة.');
-      if(type==='photo'){
+      if(type==='photo'||type==='video'){
         documentData=await publicFetch();saveCache();applyCached();renderAdminList();window.HubaishRuntime?.renderAll?.();window.HubaishGallery?.render?.();
       }else await window.HubaishKnowledge?.load?.();
       quickPreparedAttachment=null;quickPreparedFile=null;quickPreparedOwner='';$('cloudQuickAddForm')?.reset();quickAddTypeChanged();$('cloudQuickPreviewPanel')?.classList.add('hidden');
@@ -979,10 +1063,13 @@ async function stampQuickImage(file,ownerName){
   }
     function bind(){
     $('communitySubmissionRefresh')?.addEventListener('click',loadCommunitySubmissions);
+    $('cloudPhotoReviewRefresh')?.addEventListener('click',loadVisitorMedia);
+    $('cloudBackToContentList')?.addEventListener('click',()=>{switchAdminTab('list');$('cloudContentList')?.scrollIntoView({behavior:'smooth',block:'start'})});
     $('cloudQuickType')?.addEventListener('change',quickAddTypeChanged);
     $('cloudQuickPreviewBtn')?.addEventListener('click',renderQuickAddPreview);
     $('cloudQuickAddForm')?.addEventListener('submit',submitQuickAdd);
     $('cloudQuickImageFile')?.addEventListener('change',()=>{quickPreparedAttachment=null;quickPreparedFile=null;quickPreparedOwner='';$('cloudQuickPreviewPanel')?.classList.add('hidden')});
+    $('cloudQuickVideoFile')?.addEventListener('change',()=>$('cloudQuickPreviewPanel')?.classList.add('hidden'));
     quickAddTypeChanged();
     $('workerLoginForm')?.addEventListener('submit',workerLogin);
     $('workerHealthRefresh')?.addEventListener('click',refreshAdminConnection);
@@ -1022,12 +1109,12 @@ async function stampQuickImage(file,ownerName){
     $('cloudPreviewBtn')?.addEventListener('click',renderContentPreview);
     $('cloudContentClearBtn')?.addEventListener('click',()=>{
       const type=val('cloudRecordType');['cloudRecordId','cloudContributionId'].forEach(id=>put(id,''));
-      ['cloudTitleAr','cloudTitleEn','cloudTitleTr','cloudTitleFr','cloudDetailsAr','cloudDetailsEn','cloudDetailsTr','cloudDetailsFr','cloudLocationAr','cloudLocationEn','cloudLocationTr','cloudLocationFr','cloudDistrictAr','cloudDistrictEn','cloudDistrictTr','cloudDistrictFr','cloudPlaceAr','cloudPlaceEn','cloudPlaceTr','cloudPlaceFr','cloudPeriodAr','cloudPeriodEn','cloudPeriodTr','cloudPeriodFr','cloudCategory','cloudScope','cloudSourceTitle','cloudSourceAuthor','cloudSourcePage','cloudEvidenceLevel','cloudUrl','cloudSource','cloudSourceUrl','cloudImportanceAr','cloudImportanceEn','cloudImportanceTr','cloudImportanceFr','cloudImageUrl','cloudImageAlt','cloudImageAltEn','cloudImageAltTr','cloudImageAltFr','cloudImageCaptionAr','cloudImageCaptionEn','cloudImageCaptionTr','cloudImageCaptionFr','cloudImageCategory','cloudImagePhotographer','cloudImageCredit','cloudImageLicense','cloudImageSourceUrl','cloudLinkPlacement','cloudSocialPlatform','cloudElevation','cloudLatitude','cloudLongitude'].forEach(id=>put(id,''));
-      put('cloudRecordType',type);if($('cloudImageVerified'))$('cloudImageVerified').checked=false;if($('cloudImageFile'))$('cloudImageFile').value='';updateImagePreview('');$('cloudImageCompressionStatus')?.replaceChildren();$('cloudPreviewContent')?.replaceChildren();$('cloudPreviewPanel')?.classList.add('hidden');
+      ['cloudMediaType','cloudVideoUrl','cloudTitleAr','cloudTitleEn','cloudTitleTr','cloudTitleFr','cloudDetailsAr','cloudDetailsEn','cloudDetailsTr','cloudDetailsFr','cloudLocationAr','cloudLocationEn','cloudLocationTr','cloudLocationFr','cloudDistrictAr','cloudDistrictEn','cloudDistrictTr','cloudDistrictFr','cloudPlaceAr','cloudPlaceEn','cloudPlaceTr','cloudPlaceFr','cloudPeriodAr','cloudPeriodEn','cloudPeriodTr','cloudPeriodFr','cloudCategory','cloudScope','cloudSourceTitle','cloudSourceAuthor','cloudSourcePage','cloudEvidenceLevel','cloudUrl','cloudSource','cloudSourceUrl','cloudImportanceAr','cloudImportanceEn','cloudImportanceTr','cloudImportanceFr','cloudImageUrl','cloudImageAlt','cloudImageAltEn','cloudImageAltTr','cloudImageAltFr','cloudImageCaptionAr','cloudImageCaptionEn','cloudImageCaptionTr','cloudImageCaptionFr','cloudImageCategory','cloudImagePhotographer','cloudImageCredit','cloudImageLicense','cloudImageSourceUrl','cloudLinkPlacement','cloudSocialPlatform','cloudElevation','cloudLatitude','cloudLongitude'].forEach(id=>put(id,''));
+      put('cloudRecordType',type);put('cloudMediaType','image');if($('cloudVideoFile'))$('cloudVideoFile').value='';if($('cloudImageVerified'))$('cloudImageVerified').checked=false;if($('cloudImageFile'))$('cloudImageFile').value='';updateImagePreview('');$('cloudImageCompressionStatus')?.replaceChildren();$('cloudPreviewContent')?.replaceChildren();$('cloudPreviewPanel')?.classList.add('hidden');
     });
     $('cloudRefreshBtn')?.addEventListener('click',async()=>{
       if(workerToken){
-        try{documentData=await publicFetch();saveCache();applyCached();renderAdminList();await loadWorkerAdminData();await loadCommunitySubmissions();status('تم تحديث لوحة المشرف.',false)}catch(error){status(error.message,true)}
+        try{documentData=await publicFetch();saveCache();applyCached();renderAdminList();if(workerUser?.role==='super_admin'){await loadWorkerAdminData();await loadCommunitySubmissions();await loadVisitorMedia()}status('تم تحديث لوحة المشرف.',false)}catch(error){status(error.message,true)}
       }else await sync(false);
     });
     $('cloudTranslateBtn')?.addEventListener('click',async()=>{
@@ -1041,8 +1128,10 @@ async function stampQuickImage(file,ownerName){
       const entry=buildAdminRows().find(x=>String(x.row.id)===id);
       if(!entry)return;
       if(button.dataset.cloudAction==='edit'){
+        switchAdminTab('edit');
         put('cloudRecordId',entry.row.id);
         fillEditor(entry.row,entry.type);
+        document.getElementById('cloudContentEditor')?.scrollIntoView({behavior:'smooth',block:'start'});
       }else if(button.dataset.cloudAction==='delete')deleteRecord(id,entry.type,false);
       else if(button.dataset.cloudAction==='reset')deleteRecord(id,entry.type,true);
     });
@@ -1067,7 +1156,7 @@ async function stampQuickImage(file,ownerName){
   }
   window.HubaishCloud={
     start,isAdmin,applyCached,sync,signOut,refreshAdminConnection,
-    submitCommunitySubmission,getPublishedCommunitySubmissions,
+    submitCommunitySubmission,submitVisitorMedia,getPublishedCommunitySubmissions,
     publicAttachmentUrl:id=>DEFAULT_WORKER_URL+'/public/community-submissions/attachment?id='+encodeURIComponent(id),
     getDistrictUpdates:districtUpdates,
     getDistrictProfile:districtProfile,
