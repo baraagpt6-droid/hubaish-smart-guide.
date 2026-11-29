@@ -7,6 +7,8 @@
 const OWNER="baraagpt6-droid",REPO="hubaish-smart-guide.",BRANCH="main",FILE="www/data/live-content.json";
 const ROLES=new Set(["super_admin","editor"]),ITER=100000,UP="user:",AUDIT="audit:latest",LIVE_KEY="live-content:published";
 const ADMIN_INDEX_KEY="admins:index",ADMIN_INDEX_STATE_KEY="admins:index:state",ADMIN_INDEX_RETRY_MS=5*60*1000,ADMIN_INDEX_MAX_PAGES=25;
+const ADMIN_INDEX_ISSUES=new Set(["KV_LIST_FAILED","KV_LIST_RESPONSE_INVALID","ADMIN_KEY_INVALID","ADMIN_RECORD_READ_FAILED","ADMIN_RECORD_INVALID","ADMIN_INDEX_PAGE_LIMIT","ADMIN_INDEX_MISSING","ADMIN_INDEX_INVALID","ADMIN_INDEX_INCOMPLETE","ADMIN_INDEX_READ_FAILED","ADMIN_INDEX_STATE_READ_FAILED","ADMIN_INDEX_WRITE_FAILED","ADMIN_INDEX_MIGRATION_FAILED"]);
+function adminIndexError(code,kvListOk=null){const error=new Error("Administrator index migration failed.");error.code=ADMIN_INDEX_ISSUES.has(code)?code:"ADMIN_INDEX_MIGRATION_FAILED";if(typeof kvListOk==="boolean")error.kvListOk=kvListOk;return error;}
 function b64bytes(bytes){let binary='';for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,Math.min(i+0x8000,bytes.length)));return btoa(binary)}
 const SECURITY_HEADERS={"X-Content-Type-Options":"nosniff","X-Frame-Options":"DENY","Referrer-Policy":"strict-origin-when-cross-origin","Permissions-Policy":"microphone=(self)","Strict-Transport-Security":"max-age=31536000; includeSubDomains","Cross-Origin-Resource-Policy":"same-site","Content-Security-Policy":"default-src 'none'; frame-ancestors 'none'; base-uri 'none'"};
 const json=(d,s=200,h={})=>new Response(JSON.stringify(d),{status:s,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store",...SECURITY_HEADERS,...h}});
@@ -57,7 +59,7 @@ function normalizeAdminIndex(value){
 }
 async function adminIndexState(env){try{return await env.ADMINS.get(ADMIN_INDEX_STATE_KEY,"json")}catch{return null}}
 async function writeAdminIndexState(env,state){
- try{await env.ADMINS.put(ADMIN_INDEX_STATE_KEY,JSON.stringify({schemaVersion:1,...state}),{expirationTtl:86400})}catch{}
+ try{await env.ADMINS.put(ADMIN_INDEX_STATE_KEY,JSON.stringify({schemaVersion:1,...state}),{expirationTtl:86400});return true}catch{return false}
 }
 async function knownAdminUsernames(env,req=null,extraKnown=[]){
  const candidates=new Set();
@@ -81,52 +83,74 @@ async function knownAdminUsernames(env,req=null,extraKnown=[]){
 async function listAllAdminUsernames(env){
  const names=new Set();let cursor=null;
  for(let page=0;page<ADMIN_INDEX_MAX_PAGES;page++){
-  const result=await env.ADMINS.list({prefix:UP,limit:1000,...(cursor?{cursor}:{})});
-  for(const key of Array.isArray(result?.keys)?result.keys:[]){
-   const raw=String(key?.name||"").slice(UP.length),name=uname(raw);
-   if(!raw||name!==raw)continue;
-   const record=await getUser(env,name);
-   if(!record||!ROLES.has(record.role)||uname(record.username)!==name)throw new Error("Administrator record could not be verified during index migration.");
+  let result;
+  try{result=await env.ADMINS.list({prefix:UP,limit:1000,...(cursor?{cursor}:{})})}
+  catch{throw adminIndexError("KV_LIST_FAILED",false)}
+  if(!result||!Array.isArray(result.keys))throw adminIndexError("KV_LIST_RESPONSE_INVALID",false);
+  for(const key of result.keys){
+   const keyName=String(key?.name||"");
+   if(!keyName.startsWith(UP))throw adminIndexError("KV_LIST_RESPONSE_INVALID",false);
+   const raw=keyName.slice(UP.length),name=uname(raw);
+   if(!raw||name!==raw)throw adminIndexError("ADMIN_KEY_INVALID",true);
+   let record;
+   try{record=await getUser(env,name)}catch{throw adminIndexError("ADMIN_RECORD_READ_FAILED",true)}
+   if(!record||!ROLES.has(record.role)||uname(record.username)!==name)throw adminIndexError("ADMIN_RECORD_INVALID",true);
    names.add(name);
   }
-  if(result?.list_complete===true||!result?.cursor)return [...names].sort();
+  if(result.list_complete===true||!result.cursor)return [...names].sort();
   cursor=result.cursor;
  }
- throw new Error("Administrator index migration exceeded the bounded KV page limit.");
+ throw adminIndexError("ADMIN_INDEX_PAGE_LIMIT",false);
 }
 async function loadAdminIndex(env,req=null,extraKnown=[]){
  let stored=null;
  try{stored=await env.ADMINS.get(ADMIN_INDEX_KEY,"json")}catch{
-  return {schemaVersion:1,complete:false,usernames:await knownAdminUsernames(env,req,extraKnown),source:"fallback"};
+  const fallback=await knownAdminUsernames(env,req,extraKnown),retryAfter=Date.now()+ADMIN_INDEX_RETRY_MS;
+  await writeAdminIndexState(env,{kvListOk:null,kvListCheckedAt:null,retryAfter,migrationIssue:"ADMIN_INDEX_READ_FAILED"});
+  return {schemaVersion:1,complete:false,usernames:fallback,source:"fallback",kvListOk:null,migrationIssue:"ADMIN_INDEX_READ_FAILED"};
  }
  const index=normalizeAdminIndex(stored),fallback=await knownAdminUsernames(env,req,extraKnown);
  if(index?.complete){
   const merged=[...new Set([...index.usernames,...fallback])].sort();
   if(merged.length!==index.usernames.length){
    const healed={...index,usernames:merged,updatedAt:new Date().toISOString()};
-   try{await env.ADMINS.put(ADMIN_INDEX_KEY,JSON.stringify(healed))}catch{}
-   return {...healed,source:"index"};
+   try{await env.ADMINS.put(ADMIN_INDEX_KEY,JSON.stringify(healed));return {...healed,source:"index"}}
+   catch{
+    const issue="ADMIN_INDEX_WRITE_FAILED";
+    await writeAdminIndexState(env,{kvListOk:typeof index.kvListOk==="boolean"?index.kvListOk:null,kvListCheckedAt:index.kvListCheckedAt||null,retryAfter:Date.now()+ADMIN_INDEX_RETRY_MS,migrationIssue:issue});
+    return {...index,source:"index",migrationIssue:issue};
+   }
   }
   return {...index,source:"index"};
  }
  const state=await adminIndexState(env);
  if(Number(index?.retryAfter||state?.retryAfter||0)>Date.now()){
-  const partial={schemaVersion:1,complete:false,usernames:[...new Set([...(index?.usernames||[]),...fallback])].sort(),updatedAt:index?.updatedAt||new Date().toISOString()};
+  const issue=ADMIN_INDEX_ISSUES.has(index?.migrationIssue)?index.migrationIssue:(ADMIN_INDEX_ISSUES.has(state?.migrationIssue)?state.migrationIssue:(!stored?"ADMIN_INDEX_MISSING":!index?"ADMIN_INDEX_INVALID":"ADMIN_INDEX_INCOMPLETE"));
+  const storedListOk=typeof index?.kvListOk==="boolean"?index.kvListOk:(typeof state?.kvListOk==="boolean"?state.kvListOk:null);
+  const partial={schemaVersion:1,complete:false,usernames:[...new Set([...(index?.usernames||[]),...fallback])].sort(),updatedAt:index?.updatedAt||new Date().toISOString(),kvListOk:storedListOk,...(index?.kvListCheckedAt||state?.kvListCheckedAt?{kvListCheckedAt:index?.kvListCheckedAt||state?.kvListCheckedAt}:{}),retryAfter:Number(index?.retryAfter||state?.retryAfter),migrationIssue:issue};
   if(!index)try{await env.ADMINS.put(ADMIN_INDEX_KEY,JSON.stringify(partial))}catch{}
   return {...partial,source:"fallback"};
  }
  const attemptedAt=new Date().toISOString();
+ let kvListOk=null;
  try{
-  const migrated=new Set([...(index?.usernames||[]),...(await listAllAdminUsernames(env)),...fallback]);
+  let listedNames;
+  try{listedNames=await listAllAdminUsernames(env);kvListOk=true}
+  catch(error){if(typeof error?.kvListOk==="boolean")kvListOk=error.kvListOk;throw error}
+  const migrated=new Set([...(index?.usernames||[]),...listedNames,...fallback]);
   const now=new Date().toISOString(),ready={schemaVersion:1,complete:true,usernames:[...migrated].sort(),migratedAt:index?.migratedAt||now,updatedAt:now,kvListOk:true,kvListCheckedAt:attemptedAt};
-  await env.ADMINS.put(ADMIN_INDEX_KEY,JSON.stringify(ready));
-  await writeAdminIndexState(env,{kvListOk:true,kvListCheckedAt:attemptedAt,retryAfter:0});
+  try{await env.ADMINS.put(ADMIN_INDEX_KEY,JSON.stringify(ready))}
+  catch{throw adminIndexError("ADMIN_INDEX_WRITE_FAILED",true)}
+  await writeAdminIndexState(env,{kvListOk:true,kvListCheckedAt:attemptedAt,retryAfter:0,migrationIssue:null});
   return {...ready,source:"migration"};
- }catch{
+ }catch(error){
   const retryAfter=Date.now()+ADMIN_INDEX_RETRY_MS;
-  const partial={schemaVersion:1,complete:false,usernames:[...new Set([...(index?.usernames||[]),...fallback])].sort(),updatedAt:new Date().toISOString(),kvListOk:false,kvListCheckedAt:attemptedAt,retryAfter};
+  const issue=ADMIN_INDEX_ISSUES.has(error?.code)?error.code:"ADMIN_INDEX_MIGRATION_FAILED";
+  if(kvListOk===null&&typeof error?.kvListOk==="boolean")kvListOk=error.kvListOk;
+  if(kvListOk===null&&issue==="ADMIN_INDEX_WRITE_FAILED")kvListOk=true;
+  const partial={schemaVersion:1,complete:false,usernames:[...new Set([...(index?.usernames||[]),...fallback])].sort(),updatedAt:new Date().toISOString(),kvListOk,kvListCheckedAt:attemptedAt,retryAfter,migrationIssue:issue};
   try{await env.ADMINS.put(ADMIN_INDEX_KEY,JSON.stringify(partial))}catch{}
-  await writeAdminIndexState(env,{kvListOk:false,kvListCheckedAt:attemptedAt,retryAfter});
+  await writeAdminIndexState(env,{kvListOk,kvListCheckedAt:attemptedAt,retryAfter,migrationIssue:issue});
   return {...partial,source:"fallback"};
  }
 }
@@ -134,7 +158,7 @@ async function syncAdminIndex(env,username,action="add",req=null){
  const name=uname(username);if(!name)throw new Error("Invalid administrator index key.");
  const current=await loadAdminIndex(env,req,[name]),names=new Set(current.usernames);
  if(action==="remove")names.delete(name);else names.add(name);
- const next={schemaVersion:1,complete:current.complete,usernames:[...names].sort(),updatedAt:new Date().toISOString(),...(current.migratedAt?{migratedAt:current.migratedAt}:{}),...(current.retryAfter?{retryAfter:current.retryAfter}:{}),...(typeof current.kvListOk==="boolean"?{kvListOk:current.kvListOk}:{}),...(current.kvListCheckedAt?{kvListCheckedAt:current.kvListCheckedAt}:{})};
+ const next={schemaVersion:1,complete:current.complete,usernames:[...names].sort(),updatedAt:new Date().toISOString(),...(current.migratedAt?{migratedAt:current.migratedAt}:{}),...(current.retryAfter?{retryAfter:current.retryAfter}:{}),...(typeof current.kvListOk==="boolean"?{kvListOk:current.kvListOk}:{}),...(current.kvListCheckedAt?{kvListCheckedAt:current.kvListCheckedAt}:{}),...(ADMIN_INDEX_ISSUES.has(current.migrationIssue)?{migrationIssue:current.migrationIssue}:{})};
  await env.ADMINS.put(ADMIN_INDEX_KEY,JSON.stringify(next));return next;
 }
 async function saveUser(env,user,password,req=null){
@@ -195,18 +219,28 @@ async function healthSession(env){
  await hkey(env.SESSION_SECRET);
 }
 async function healthAdminIndicators(env){
- if(!env.ADMINS)return {kvIndexReadOk:false,kvListOk:null,adminIndexReady:false};
- try{
-  const [indexValue,state]=await Promise.all([env.ADMINS.get(ADMIN_INDEX_KEY,"json"),adminIndexState(env)]);
-  const index=normalizeAdminIndex(indexValue);
-  return {kvIndexReadOk:true,kvListOk:typeof state?.kvListOk==="boolean"?state.kvListOk:(typeof index?.kvListOk==="boolean"?index.kvListOk:null),kvListCheckedAt:state?.kvListCheckedAt||index?.kvListCheckedAt||null,adminIndexReady:!!index?.complete};
- }catch{return {kvIndexReadOk:false,kvListOk:null,adminIndexReady:false}}
+ if(!env.ADMINS)return {kvIndexReadOk:false,adminIndexStateReadOk:false,kvListOk:null,adminIndexReady:false,adminIndexIssue:"ADMINS_BINDING_MISSING"};
+ const [indexResult,stateResult]=await Promise.allSettled([env.ADMINS.get(ADMIN_INDEX_KEY,"json"),env.ADMINS.get(ADMIN_INDEX_STATE_KEY,"json")]);
+ const state=stateResult.status==="fulfilled"?stateResult.value:null;
+ const indexValue=indexResult.status==="fulfilled"?indexResult.value:null;
+ const index=normalizeAdminIndex(indexValue);
+ const stateIssue=ADMIN_INDEX_ISSUES.has(state?.migrationIssue)?state.migrationIssue:null;
+ const indexIssue=ADMIN_INDEX_ISSUES.has(index?.migrationIssue)?index.migrationIssue:null;
+ let issue=index?.complete?indexIssue:(stateIssue||indexIssue);
+ if(indexResult.status!=="fulfilled")issue="ADMIN_INDEX_READ_FAILED";
+ else if(!issue&&stateResult.status!=="fulfilled")issue="ADMIN_INDEX_STATE_READ_FAILED";
+ else if(!issue&&indexValue===null)issue="ADMIN_INDEX_MISSING";
+ else if(!issue&&!index)issue="ADMIN_INDEX_INVALID";
+ else if(!issue&&!index.complete)issue="ADMIN_INDEX_INCOMPLETE";
+ const kvListOk=index?.complete&&typeof index.kvListOk==="boolean"?index.kvListOk:(typeof state?.kvListOk==="boolean"?state.kvListOk:(typeof index?.kvListOk==="boolean"?index.kvListOk:null));
+ return {kvIndexReadOk:indexResult.status==="fulfilled",adminIndexStateReadOk:stateResult.status==="fulfilled",kvListOk,kvListCheckedAt:state?.kvListCheckedAt||index?.kvListCheckedAt||null,adminIndexReady:!!index?.complete,adminIndexIssue:issue};
 }
 async function healthStatus(env){
  const run=async fn=>{try{await fn();return {ok:true}}catch(error){return {ok:false,error:String(error?.message||"check failed").slice(0,180)}}};
  const checks={kv:await run(()=>healthKV(env)),githubContentsRead:await run(()=>healthGitHub(env)),sessionSecret:await run(()=>healthSession(env))};
  const indicators=await healthAdminIndicators(env),ok=Object.values(checks).every(check=>check.ok);
- return json({ok,status:ok?"healthy":"degraded",checks,kvGetOk:checks.kv.ok&&indicators.kvIndexReadOk,kvListOk:indicators.kvListOk,kvListCheckedAt:indicators.kvListCheckedAt||null,adminIndexReady:indicators.adminIndexReady,bootstrapKeyConfigured:!!env.BOOTSTRAP_KEY,checkedAt:new Date().toISOString()},ok?200:503);
+ const status=ok&&indicators.adminIndexReady&&indicators.adminIndexStateReadOk?"healthy":"degraded";
+ return json({ok,status,checks,kvGetOk:checks.kv.ok,kvIndexReadOk:indicators.kvIndexReadOk,adminIndexStateReadOk:indicators.adminIndexStateReadOk,kvListOk:indicators.kvListOk,kvListCheckedAt:indicators.kvListCheckedAt||null,adminIndexReady:indicators.adminIndexReady,adminIndexIssue:indicators.adminIndexIssue||null,bootstrapKeyConfigured:!!env.BOOTSTRAP_KEY,checkedAt:new Date().toISOString()},ok?200:503);
 }
 async function route(req,env){
  const u=new URL(req.url),path=u.pathname;
@@ -298,7 +332,7 @@ async function route(req,env){
  if(req.method==="GET"&&path==="/setup/status"){
   if(!env.ADMINS)return json({error:"ADMINS KV binding is missing."},503);
   const index=await loadAdminIndex(env,req);
-  return json({setupRequired:index.complete&&index.usernames.length===0,configured:true,adminIndexReady:index.complete,bootstrapKeyConfigured:!!env.BOOTSTRAP_KEY});
+  return json({setupRequired:index.complete&&index.usernames.length===0,configured:true,adminIndexReady:index.complete,kvListOk:typeof index.kvListOk==="boolean"?index.kvListOk:null,kvListCheckedAt:index.kvListCheckedAt||null,adminIndexIssue:ADMIN_INDEX_ISSUES.has(index.migrationIssue)?index.migrationIssue:null,bootstrapKeyConfigured:!!env.BOOTSTRAP_KEY});
  }
  if(!env.ADMINS||!env.GITHUB_TOKEN||!env.SESSION_SECRET) return json({error:"Configure ADMINS KV, GITHUB_TOKEN and SESSION_SECRET."},500);
  if(req.method==="POST"&&path==="/setup"){

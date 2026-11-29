@@ -13,11 +13,13 @@ class MemoryKV {
     this.listCalls = 0;
   }
   async get(key, type) {
+    if (this.failIndexRead && key === "admins:index") throw new Error("KV index read unavailable");
     const value = this.values.get(key);
     if (value === undefined) return null;
     return type === "json" ? JSON.parse(value) : value;
   }
   async put(key, value) {
+    if (this.failIndexWrite && key === "admins:index") throw new Error("KV index write unavailable");
     this.values.set(key, String(value));
   }
   async delete(key) {
@@ -156,6 +158,8 @@ test("failed KV list falls back safely and never reopens first-admin setup", asy
   assert.equal(status.status, 200);
   assert.equal(statusBody.setupRequired, false);
   assert.equal(statusBody.adminIndexReady, false);
+  assert.equal(statusBody.kvListOk, false);
+  assert.equal(statusBody.adminIndexIssue, "KV_LIST_FAILED");
   assert.deepEqual((await kv.get("admins:index", "json")).usernames, ["owner"]);
   assert.equal((await kv.get("admins:index:state", "json")).kvListOk, false);
 
@@ -180,6 +184,22 @@ test("failed KV list falls back safely and never reopens first-admin setup", asy
   assert.equal(await kv.get("user:intruder"), null);
 });
 
+test("invalid administrator record blocks completion and reports only a safe issue code", async () => {
+  const invalid = { ...rootUser(), username: "not-root", role: "viewer" };
+  const kv = new MemoryKV({ "user:root": invalid });
+  const env = makeEnv(kv);
+
+  const response = await worker.fetch(makeRequest("/setup/status"), env);
+  const body = await response.json();
+
+  assert.equal(response.status, 200);
+  assert.equal(body.setupRequired, false);
+  assert.equal(body.adminIndexReady, false);
+  assert.equal(body.adminIndexIssue, "ADMIN_RECORD_INVALID");
+  assert.deepEqual((await kv.get("admins:index", "json")).usernames, []);
+  assert.equal(kv.listCalls, 1);
+});
+
 test("unknown administrator state degrades to setupRequired false instead of HTTP 503", async () => {
   const kv = new MemoryKV({}, true);
   const env = makeEnv(kv);
@@ -193,6 +213,14 @@ test("unknown administrator state degrades to setupRequired false instead of HTT
   assert.deepEqual((await kv.get("admins:index", "json")).usernames, []);
   assert.equal((await kv.get("admins:index", "json")).complete, false);
   assert.equal(kv.listCalls, 1);
+
+  const setup = await worker.fetch(makeRequest("/setup", "POST", {
+    bootstrapKey: "temporary-bootstrap-secret",
+    username: "intruder",
+    password: "a-secure-password-123"
+  }), env);
+  assert.equal(setup.status, 409);
+  assert.equal(await kv.get("user:intruder"), null);
 });
 
 test("admin create, edit, disable, password reset and delete keep the index synchronized", async () => {
@@ -254,7 +282,7 @@ test("admin create, edit, disable, password reset and delete keep the index sync
 test("health exposes safe index and list diagnostics without performing a KV list", async () => {
   const kv = new MemoryKV({
     "admins:index": { schemaVersion: 1, complete: false, usernames: ["root"] },
-    "admins:index:state": { schemaVersion: 1, kvListOk: false, kvListCheckedAt: "2026-11-29T00:00:00.000Z" }
+    "admins:index:state": { schemaVersion: 1, kvListOk: false, kvListCheckedAt: "2026-11-29T00:00:00.000Z", migrationIssue: "KV_LIST_FAILED" }
   });
   const env = makeEnv(kv);
   const originalFetch = globalThis.fetch;
@@ -277,11 +305,107 @@ test("health exposes safe index and list diagnostics without performing a KV lis
     const body = await response.json();
 
     assert.equal(response.status, 200);
+    assert.equal(body.ok, true);
+    assert.equal(body.status, "degraded");
     assert.equal(body.kvGetOk, true);
+    assert.equal(body.kvIndexReadOk, true);
+    assert.equal(body.adminIndexStateReadOk, true);
     assert.equal(body.kvListOk, false);
     assert.equal(body.adminIndexReady, false);
+    assert.equal(body.adminIndexIssue, "KV_LIST_FAILED");
+    assert.equal(JSON.stringify(body).includes("root"), false);
     assert.equal(kv.listCalls, 0);
   } finally {
     globalThis.fetch = originalFetch;
   }
+});
+
+
+test("health distinguishes a missing admin index without attempting KV.list", async () => {
+  const kv = new MemoryKV();
+  const env = makeEnv(kv);
+  const originalFetch = globalThis.fetch;
+  const liveContent = {
+    schemaVersion: 1,
+    landmarks: [],
+    historyEvents: [],
+    subDistrictUpdates: [],
+    subDistricts: [],
+    historicalFigures: [],
+    communityLinks: []
+  };
+  globalThis.fetch = async () => new Response(JSON.stringify({
+    sha: "test-sha",
+    content: Buffer.from(JSON.stringify(liveContent)).toString("base64")
+  }), { status: 200, headers: { "Content-Type": "application/json" } });
+
+  try {
+    const response = await worker.fetch(makeRequest("/health"), env);
+    const body = await response.json();
+    assert.equal(response.status, 200);
+    assert.equal(body.ok, true);
+    assert.equal(body.status, "degraded");
+    assert.equal(body.kvGetOk, true);
+    assert.equal(body.kvIndexReadOk, true);
+    assert.equal(body.adminIndexStateReadOk, true);
+    assert.equal(body.kvListOk, null);
+    assert.equal(body.adminIndexReady, false);
+    assert.equal(body.adminIndexIssue, "ADMIN_INDEX_MISSING");
+    assert.equal(kv.listCalls, 0);
+    assert.equal(JSON.stringify(body).includes("owner"), false);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("failed admins:index write is not misreported as a KV.list failure", async () => {
+  const kv = new MemoryKV({ "user:owner": { ...rootUser(), username: "owner" } });
+  kv.failIndexWrite = true;
+  const env = makeEnv(kv, { ADMIN_USERNAME: "owner" });
+
+  const status = await worker.fetch(makeRequest("/setup/status"), env);
+  const statusBody = await status.json();
+  assert.equal(status.status, 200);
+  assert.equal(statusBody.setupRequired, false);
+  assert.equal(statusBody.adminIndexReady, false);
+  assert.equal(statusBody.kvListOk, true);
+  assert.equal(statusBody.adminIndexIssue, "ADMIN_INDEX_WRITE_FAILED");
+  assert.equal(kv.listCalls, 1);
+  assert.equal(JSON.stringify(statusBody).includes("owner"), false);
+
+  const state = await kv.get("admins:index:state", "json");
+  assert.equal(state.kvListOk, true);
+  assert.equal(state.migrationIssue, "ADMIN_INDEX_WRITE_FAILED");
+
+  const setup = await worker.fetch(makeRequest("/setup", "POST", {
+    bootstrapKey: "temporary-bootstrap-secret",
+    username: "intruder",
+    password: "a-secure-password-123"
+  }), env);
+  assert.equal(setup.status, 409);
+  assert.equal(await kv.get("user:intruder"), null);
+});
+
+test("admin index read failure is distinct and keeps first-admin setup closed", async () => {
+  const kv = new MemoryKV({ "user:owner": { ...rootUser(), username: "owner" } });
+  kv.failIndexRead = true;
+  const env = makeEnv(kv, { ADMIN_USERNAME: "owner" });
+
+  const status = await worker.fetch(makeRequest("/setup/status"), env);
+  const statusBody = await status.json();
+  assert.equal(status.status, 200);
+  assert.equal(statusBody.setupRequired, false);
+  assert.equal(statusBody.adminIndexReady, false);
+  assert.equal(statusBody.kvListOk, null);
+  assert.equal(statusBody.adminIndexIssue, "ADMIN_INDEX_READ_FAILED");
+  assert.equal(kv.listCalls, 0);
+  assert.equal(JSON.stringify(statusBody).includes("owner"), false);
+
+  const setup = await worker.fetch(makeRequest("/setup", "POST", {
+    bootstrapKey: "temporary-bootstrap-secret",
+    username: "intruder",
+    password: "a-secure-password-123"
+  }), env);
+  assert.equal(setup.status, 409);
+  assert.equal(await kv.get("user:intruder"), null);
 });
