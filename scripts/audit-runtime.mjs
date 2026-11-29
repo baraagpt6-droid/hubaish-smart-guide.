@@ -98,18 +98,19 @@ try {
   await page.addInitScript(() => {
     localStorage.setItem('hubaish_notifications_known_v1', JSON.stringify(['runtime-prior-update']));
     window.__notificationPermissionRequests = 0;
-    let runtimeNotificationPermission = 'default';
-    try {
-      const NativeNotification = window.Notification;
-      if (NativeNotification) {
-        Object.defineProperty(NativeNotification, 'permission', { configurable: true, get: () => runtimeNotificationPermission });
-        Object.defineProperty(NativeNotification, 'requestPermission', { configurable: true, value: () => {
-          window.__notificationPermissionRequests += 1;
-          runtimeNotificationPermission = 'granted';
-          return Promise.resolve('granted');
-        }});
-      }
-    } catch (error) { window.__notificationPermissionStubError = String(error?.message || error); }
+    window.__notificationSettingsCalls = 0;
+    window.__nativeNotificationPermission = 'not-requested';
+    window.HubaishNativeNotify = {
+      permissionStatus: () => window.__nativeNotificationPermission,
+      requestPermission: () => {
+        window.__notificationPermissionRequests += 1;
+        window.__nativeNotificationPermission = 'granted';
+      },
+      openNotificationSettings: () => { window.__notificationSettingsCalls += 1; },
+      openSettings: () => { window.__notificationSettingsCalls += 1; },
+      isNotified: () => false,
+      show: () => {}
+    };
   });
   // The local UI test uses a deterministic first-admin state. Live Worker
   // readiness and the real /setup/status endpoint are checked by the dedicated
@@ -324,31 +325,13 @@ try {
   await page.locator('.heritage-lightbox-close').click();
   await page.locator('.heritage-lightbox').waitFor({state:'hidden',timeout:5000});
   await page.evaluate(() => {
-    window.__notificationSettingsCalls = 0;
-    window.__previousNativeNotifyDescriptor = Object.getOwnPropertyDescriptor(window, 'HubaishNativeNotify');
-    Object.defineProperty(window, 'HubaishNativeNotify', {
-      configurable: true,
-      writable: true,
-      value: {
-        permissionStatus: () => 'blocked',
-        openNotificationSettings: () => { window.__notificationSettingsCalls += 1; }
-      }
-    });
+    window.__nativeNotificationPermission = 'blocked';
     window.HubaishNotifications.refreshPermissionStatus();
-    window.__notificationSettingsState = {
-      hasBridge: Boolean(window.HubaishNativeNotify),
-      bridgeType: typeof window.HubaishNativeNotify,
-      permissionStatusType: typeof window.HubaishNativeNotify.permissionStatus,
-      permission: window.HubaishNativeNotify.permissionStatus(),
-      refreshType: typeof window.HubaishNotifications?.refreshPermissionStatus,
-      hidden: document.getElementById('notificationSettingsBtn')?.hidden
-    };
-    console.log('Notification settings test state:', JSON.stringify(window.__notificationSettingsState));
   });
   await expect(page.locator('#notificationSettingsBtn')).toBeVisible();
   await page.locator('#notificationSettingsBtn').click();
   await expect.poll(() => page.evaluate(() => window.__notificationSettingsCalls)).toBe(1);
-  await page.evaluate(() => { const previous = window.__previousNativeNotifyDescriptor; if (previous) Object.defineProperty(window, 'HubaishNativeNotify', previous); else delete window.HubaishNativeNotify; delete window.__previousNativeNotifyDescriptor; window.HubaishNotifications.refreshPermissionStatus(); });
+  await page.evaluate(() => { window.__nativeNotificationPermission = 'granted'; window.HubaishNotifications.refreshPermissionStatus(); });
   await page.locator('.nav-btn[data-tab="home"]').click();
   await page.locator('#view-home.active').waitFor({state:'visible',timeout:5000});
   const quickSearchLabels=(await page.locator('#view-home .quick-searches [data-query]').allTextContents()).map(x=>x.trim());
