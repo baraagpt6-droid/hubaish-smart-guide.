@@ -21,7 +21,7 @@ const required = [
   'Gemfile','fastlane/Appfile','fastlane/Fastfile',
   'fastlane/metadata/android/ar/title.txt','fastlane/metadata/android/ar/short_description.txt','fastlane/metadata/android/ar/full_description.txt','fastlane/metadata/android/ar/changelogs/default.txt',
   'fastlane/metadata/android/en-US/title.txt','fastlane/metadata/android/en-US/short_description.txt','fastlane/metadata/android/en-US/full_description.txt','fastlane/metadata/android/en-US/changelogs/default.txt',
-  'play-store/feature-graphic.svg','scripts/render-play-feature-graphic.mjs','scripts/prepare-play-store-assets.py','scripts/normalize-play-screenshots.py','scripts/capture-play-screenshots.mjs','scripts/normalize-play-screenshots.py','scripts/verify-play-store.mjs','scripts/prepare-android-release.py','scripts/resolve-play-release.py','scripts/retire-obsolete-play-draft.py','scripts/retire-preview-419-draft.py',
+  'play-store/feature-graphic.svg','scripts/render-play-feature-graphic.mjs','scripts/prepare-play-store-assets.py','scripts/normalize-play-screenshots.py','scripts/capture-play-screenshots.mjs','scripts/normalize-play-screenshots.py','scripts/verify-play-store.mjs','scripts/prepare-android-release.py','scripts/resolve-play-release.py','scripts/retire-obsolete-play-draft.py','scripts/retire-preview-419-draft.py','scripts/cleanup-430-draft.py',
   '.github/workflows/google-play-closed-testing.yml','.github/workflows/play-status-monitor.yml',
   'scripts/monitor-play-status.py','scripts/audit-runtime.mjs','docs/google-play-setup.md'
 ];
@@ -517,7 +517,7 @@ if (!playWorkflow.includes('workflow_dispatch:') ||
     playWorkflow.includes("approve_draft")) {
   throw new Error('Google Play workflow must run automatically on main only for explicit .publish-* markers, preserve manual dispatch, require explicit release approval, use WIF, verify signing and read back the release.');
 }
-const pythonSyntax = spawnSync('python3', ['-m','py_compile','scripts/patch-android-config.py','scripts/prepare-android-release.py','scripts/resolve-play-release.py','scripts/promote-play-draft.py','scripts/retire-obsolete-play-draft.py','scripts/retire-preview-419-draft.py'], { encoding: 'utf8' });
+const pythonSyntax = spawnSync('python3', ['-m','py_compile','scripts/patch-android-config.py','scripts/prepare-android-release.py','scripts/resolve-play-release.py','scripts/promote-play-draft.py','scripts/retire-obsolete-play-draft.py','scripts/retire-preview-419-draft.py','scripts/cleanup-430-draft.py'], { encoding: 'utf8' });
 if(pythonSyntax.status!==0)throw new Error('Python release/native build script syntax error: '+(pythonSyntax.stderr||pythonSyntax.stdout));
 if(!playResolver.includes('version_code = 420')||!playResolver.includes('allowed_highest = 419 if draft_records')||!playPromoter.includes('expected == 420'))throw new Error('One-shot versionCode 420 must skip unused 419, require bundle history to end at 418, and replace only completed 418.');
 if (!playWorkflow.includes('status code 429') ||
@@ -731,6 +731,17 @@ const uncovered430WorkflowGates = playWorkflow.split(/\\r?\\n/).filter(line =>
 );
 if(uncovered430WorkflowGates.length) {
   throw new Error('Every shared Google Play build/upload gate containing 429 must include publish_430_release. Missing gates: '+uncovered430WorkflowGates.join(' | '));
+}
+const playDraftCleanup = await read('scripts/cleanup-430-draft.py');
+if(!playDraftCleanup.includes('DRAFT_CODE = 430') ||
+   !playDraftCleanup.includes('PREVIOUS_CODE = 429') ||
+   !playDraftCleanup.includes('TRACK = "Hubaish Closed Test"') ||
+   !playDraftCleanup.includes('Production must remain empty') ||
+   !playDraftCleanup.includes('Tester list, tester opt-in, 14-day settings and all other tracks were not read or changed.') ||
+   !playWorkflow.includes('id: upload-closed-testing') ||
+   !playWorkflow.includes('Remove only a failed 430 draft and verify the exact Closed Test state') ||
+   !playWorkflow.includes('steps.google-auth.outcome == \'success\'')) {
+  throw new Error('Failed 430 uploads must remove only the exact 430 draft, preserve completed 429, keep Production empty and leave testers and every other track untouched.');
 }
 if(!playWorkflow.includes('.publish-430')||!playWorkflow.includes('publish_430_release')||
    !playWorkflow.includes('Validate guarded 430 release helpers')||
