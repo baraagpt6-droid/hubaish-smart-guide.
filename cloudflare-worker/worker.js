@@ -616,7 +616,7 @@ async function route(req,env){
   await env.ADMINS.put("community-published:"+id,JSON.stringify(approved),{expirationTtl:60*60*24*365});
   await env.ADMINS.delete(key);await mutateRecordIndex(env,SUBMISSIONS_INDEX_KEY,submissionPrefixes,id,"add");
   const communityMeta={archive:{kind:"archive",label:"وثيقة جديدة"},photo:{kind:"photo",label:"صورة جديدة"},marketplace:{kind:"marketplace",label:"إعلان سوق جديد"},figure:{kind:"figure",label:"شخصية جديدة"},author:{kind:"author",label:"مؤلف جديد"},family:{kind:"family",label:"ملف أسرة جديد"},initiative:{kind:"initiative",label:"مبادرة جديدة"},landmark:{kind:"landmark",label:"معلم جديد"}}[record.type]||{kind:"community",label:"إضافة مجتمعية جديدة"};
-  await recordPublishedUpdate(env,{...communityMeta,title:record.title,targetId:id,targetKind:"community",updateKey:communityMeta.kind+":"+id});
+  await recordPublishedUpdate(env,{...communityMeta,title:record.title,targetId:id,targetKind:"community",updateKey:communityMeta.kind+":"+id}).catch(()=>false);
   await log(env,{actor:actor.username,action:"approve_community_submission",target:id,type:record.type});
   return json({ok:true,status:"approved",id});
  }
@@ -699,7 +699,7 @@ async function route(req,env){
   await env.ADMINS.put("community-published:"+id,JSON.stringify(record),{expirationTtl:60*60*24*365});
   await mutateRecordIndex(env,SUBMISSIONS_INDEX_KEY,submissionPrefixes,id,"add");
   const quickMeta={archive:{kind:"archive",label:"وثيقة جديدة"},author:{kind:"author",label:"مؤلف جديد"},figure:{kind:"figure",label:"شخصية جديدة"},work:{kind:"work",label:"مادة مكتبية جديدة"},family:{kind:"family",label:"ملف أسرة جديد"},marketplace:{kind:"marketplace",label:"إعلان سوق جديد"}}[type]||{kind:"community",label:"إضافة جديدة"};
-  await recordPublishedUpdate(env,{...quickMeta,title,targetId:id,targetKind:"community",updateKey:quickMeta.kind+":"+id});
+  await recordPublishedUpdate(env,{...quickMeta,title,targetId:id,targetKind:"community",updateKey:quickMeta.kind+":"+id}).catch(()=>false);
   await log(env,{actor:actor.username,action:"quick_add_"+type,target:id,location});
   return json({ok:true,id,type,updatedAt:now},201);
  }
