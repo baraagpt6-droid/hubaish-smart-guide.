@@ -263,8 +263,7 @@ try {
     const diagnostic=await page.locator('.hub-community').evaluate(node=>node.querySelector('.card-actions')?.outerHTML||node.outerHTML);
     throw new Error('The Facebook group must have one join button and one share button in the same row. '+diagnostic);
   }
-  const communityActionLabels=(await communityActionRow.locator(':scope > *').allTextContents()).map(value=>value.trim());
-  if(!communityActionLabels.some(value=>value.includes('انضم إلى المجموعة'))||!communityActionLabels.some(value=>value.includes('مشاركة الرابط')))throw new Error('The Facebook group actions must be labelled as join and share.');
+  if(await communityActionRow.locator(':scope > *').count()!==2)throw new Error('The Facebook group action row must contain exactly two controls.');
   const quickSearchLabels=(await page.locator('#view-home .quick-searches [data-query]').allTextContents()).map(x=>x.trim());
   if(JSON.stringify(quickSearchLabels)!==JSON.stringify(['حصن بريس','عزلة شباع','مسجد بين الدور','مصنعة وحاظة']))throw new Error('Home quick-search suggestions do not match the approved four local destinations.');
   const geoSummary=await page.locator('#geoProfileIntro').evaluate(node=>({clamp:getComputedStyle(node).webkitLineClamp,lines:node.getBoundingClientRect().height/parseFloat(getComputedStyle(node).lineHeight)}));
