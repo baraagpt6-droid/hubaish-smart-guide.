@@ -85,6 +85,7 @@ jobs:
         run: |
           set -euo pipefail
           grep -Fq 'android.permission.POST_NOTIFICATIONS' android/app/src/main/AndroidManifest.xml
+          grep -Fq 'implementation "androidx.core:core:1.19.1"' android/app/build.gradle
           test -f "$(find android/app/src/main/java -name HubaishNotificationBridge.java -print -quit)"
           test -f "$(find android/app/src/main/java -name HubaishUpdatesJobService.java -print -quit)"
           grep -Fq 'تحديثات دليل حبيش' "$(find android/app/src/main/java -name HubaishNotificationBridge.java -print -quit)"
