@@ -698,6 +698,8 @@ test("moderator Quick Add publishes uploaded and direct MP4/WebM video media", a
     assert.equal(uploaded.type, "video");
     const uploadedRow = liveContent.landmarks.find(item => item.id === uploaded.id);
     assert.equal(uploadedRow.media_type, "video");
+    assert.equal(uploadedRow.gallery_only, true);
+    assert.equal(uploadedRow.category, "gallery_media");
     assert.equal(uploadedRow.video_mime_type, "video/mp4");
     assert.ok(uploadedRow.video_url.includes("/public/quick-add-video?id="));
     assert.ok(await kv.get("quick-video:" + uploaded.id, "json"));
