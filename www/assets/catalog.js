@@ -200,7 +200,27 @@
   }
   function renderRefs(target,lang){
     if(!target)return;target.replaceChildren();
-    REFS.forEach(r=>{const card=document.createElement('article');card.className='reference-card';const h=document.createElement('h4');h.className='item-title';h.textContent=r.t[LANGS.indexOf(lang)];const p=document.createElement('p');p.className='item-body';p.textContent=r.d[LANGS.indexOf(lang)];const details=document.createElement('details');details.className='reference-preview';const sum=document.createElement('summary');sum.textContent=txt('preview',lang);const q=document.createElement('blockquote');q.textContent='«'+r.q+'»';const label=document.createElement('small');label.className='muted';label.textContent=r.l[LANGS.indexOf(lang)];details.append(sum,q,label);const link=document.createElement('a');link.className='btn-sm';link.href=r.u;link.target='_blank';link.rel='noopener noreferrer';link.textContent=txt('source',lang)+' ↗';const source=document.createElement('span');source.className='source-pill';source.textContent=r.s;const row=document.createElement('div');row.className='card-actions';row.append(link,source);card.append(h,p,details,row);target.append(card)});
+    const fullLabel=lang==='AR'?'اقرأ التفاصيل الكاملة':lang==='EN'?'Read full details':lang==='TR'?'Ayrıntıların tamamını oku':'Lire tous les détails';
+    REFS.forEach(r=>{
+      const card=document.createElement('article');card.className='reference-card';
+      const h=document.createElement('h4');h.className='item-title';h.textContent=r.t[LANGS.indexOf(lang)];
+      const fullText=String(r.d[LANGS.indexOf(lang)]||'');
+      if(fullText.length>260){
+        const p=document.createElement('p');p.className='item-body';p.textContent=fullText.slice(0,235).trimEnd()+'…';
+        const disclosure=document.createElement('details');disclosure.className='reference-full-details';
+        const summary=document.createElement('summary');summary.textContent=fullLabel;
+        const body=document.createElement('p');body.className='item-body';body.textContent=fullText;
+        disclosure.append(summary,body);card.append(h,p,disclosure);
+      }else{const p=document.createElement('p');p.className='item-body';p.textContent=fullText;card.append(h,p);}
+      const details=document.createElement('details');details.className='reference-preview';
+      const sum=document.createElement('summary');sum.textContent=txt('preview',lang);
+      const q=document.createElement('blockquote');q.textContent='«'+r.q+'»';
+      const label=document.createElement('small');label.className='muted';label.textContent=r.l[LANGS.indexOf(lang)];
+      details.append(sum,q,label);
+      const link=document.createElement('a');link.className='btn-sm';link.href=r.u;link.target='_blank';link.rel='noopener noreferrer';link.textContent=txt('source',lang)+' ↗';
+      const source=document.createElement('span');source.className='source-pill';source.textContent=r.s;
+      const row=document.createElement('div');row.className='card-actions';row.append(link,source);card.append(details,row);target.append(card);
+    });
   }
   function compass(box,places,lang){
     if(!box)return;const title=document.createElement('h3');title.className='item-title';title.textContent=txt('compass',lang);const note=document.createElement('p');note.className='small muted';note.textContent=txt('compassNote',lang);const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 240 240');svg.classList.add('compass-radar');
