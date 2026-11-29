@@ -342,3 +342,15 @@ Version 1.0.408 / Android versionCode 426 for package com.hubaish.guide is compl
 - The one-shot release must not inspect or modify tester lists, edits.testers, tester opt-in, the 14-day cohort settings, any other track, the legacy empty track, or Production.
 - Remove .publish-427 only in a [verify-only] cleanup commit after Google Play read-back confirms completion. Cleanup remains verify-only and must not authenticate to or write Google Play.
 - PR verification is isolated in .github/workflows/verify-pr.yml; Verify Build runs source checks and Playwright 360px–1024px checks responsive layouts, offline behavior, JS/network errors and the read-only Worker endpoints.
+
+
+## Completed release — Hubaish 1.0.409 / versionCode 427 — 29 November 2026
+- Google Play Closed Testing workflow run: 46246858192 (completed successfully).
+- Package: com.hubaish.guide.
+- Track: Hubaish Closed Test only.
+- Active release: 1.0.409 / versionCode 427, status completed. VersionCode 426 is superseded on that track.
+- Signed AAB SHA-256: f8da7a29473e13d524e761534ce46660ec6db4c76ec232fa3a62baa6a41c24b5.
+- Independent read-only Play monitor: run 46247268884, checkedAt 2026-11-29T09:25:01+00:00. It confirmed activeVersionCodes [427], latestActiveRelease name 1.0.409/status completed/versionCodes [427], latestDraftRelease found=false, draftReleaseCount=0, highestSeenVersionCode=427, Production versionCodes=[], and alternateTracksWithVersionCodes=[].
+- The separate legacy Closed testing track still has an empty draft row with no versionCode. It was not changed.
+- The release did not read or modify tester memberships, edits.testers, opt-in configuration, 14-day closed-testing settings, other tracks, or Production.
+- The one-shot .publish-427 authorization marker is being removed in a [verify-only] cleanup commit after the independent monitor confirmed completion. Verify-only cleanup must not authenticate to or write Google Play.
