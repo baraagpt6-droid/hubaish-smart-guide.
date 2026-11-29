@@ -23,7 +23,11 @@
   function fill(root,rows,mapper,empty){
     if(!root)return;root.replaceChildren();
     if(!rows?.length){root.append(el('p','knowledge-empty',empty));return}
-    rows.forEach(row=>root.append(mapper(row)));
+    rows.forEach(row=>{
+      const node=mapper(row);
+      if(row?.id && node?.dataset) node.dataset.knowledgeId=String(row.id);
+      root.append(node);
+    });
   }
   function render(){
     if(!data)return;
@@ -162,26 +166,61 @@
   }
   function heritageCategory(x){
     const kind=safe(x.kind||x.category||x.title);
-    if(/حصن|قلعة|قلعه/.test(kind))return'fort';
-    if(/مسجد|قبة|قبه|جامع/.test(kind))return'mosque';
-    if(/جبل|وادي|مدرج|منظر/.test(kind))return'landform';
+    if(x.category==='school'||/مدرسة|مدرسه|مدارس/.test(kind))return'school';
+    if(x.category==='fort'||/حصن|قلعة|قلعه/.test(kind))return'fort';
+    if(x.category==='mosque'||/مسجد|قبة|قبه|جامع/.test(kind))return'mosque';
+    if(['mountain','valley','landform'].includes(x.category)||/جبل|وادي|مدرج|منظر/.test(kind))return'landform';
     return'heritage';
   }
   function renderPublicPlaces(){
     const root=$('knowledgePublicPlacesList'),filters=$('knowledgePublicPlaceFilters');
     if(!root||!filters||!data)return;
-    const source=[...(data.landmarkRecords||[]),...(data.additionalMosques||[])],seen=new Set();
-    const rows=source.filter(x=>{const key=norm(x.title);if(!key||seen.has(key))return false;seen.add(key);return true;});
-    const labels={all:'الكل',fort:'الحصون والقلاع',mosque:'المساجد والقباب',landform:'الجبال والأودية',heritage:'معالم أخرى'};
-    const types=['all','fort','mosque','landform','heritage'];
+    const schoolRows=(data.schools||[]).map(x=>({...x,category:'school',kind:x.kind||'مدرسة تاريخية'}));
+    const liveSchools=(liveData?.educationalRecords||[]).map(x=>({
+      id:x.id,
+      title:x.title_ar,
+      summary:[x.activity_ar,x.summary_ar,(x.subject_claims_pending_verification_ar||[]).join(' ')].filter(Boolean).join('؛ '),
+      location:x.location_ar||'',
+      cuzla:x.cuzla||x.subdistrict_ar||'',
+      period:x.period_ar||x.era_year_ar||'',
+      source:x.source_text||'',
+      status:x.status||'school_record',
+      category:'school',
+      kind:'مدرسة تاريخية'
+    }));
+    const liveLandmarks=(liveData?.landmarks||[]).map(x=>({
+      id:x.id,
+      title:x.title_ar,
+      summary:x.description_ar||x.summary_ar||'',
+      location:x.location_ar||'',
+      cuzla:x.cuzla||x.subdistrict_ar||'',
+      era_year_ar:x.era_year_ar||'',
+      source:x.source_text||'',
+      status:x.status||'',
+      category:x.category||'',
+      kind:({fort:'حصن وقلاع',mountain:'جبال ومرتفعات',valley:'أودية ومياه',mosque:'مساجد',school:'مدارس تاريخية',market:'أسواق شعبية'})[x.category]||x.category||''
+    }));
+    const source=[...(data.landmarkRecords||[]),...(data.additionalMosques||[]),...liveLandmarks,...schoolRows,...liveSchools];
+    const seenIds=new Set(),seenTitles=new Set();
+    const rows=source.filter(x=>{
+      const id=String(x.id||'');
+      const title=norm(x.title);
+      if(!title||(id&&seenIds.has(id))||seenTitles.has(title))return false;
+      if(id)seenIds.add(id);
+      seenTitles.add(title);
+      return true;
+    });
+    const labels={all:'الكل',fort:'الحصون والقلاع',mosque:'المساجد والقباب',landform:'الجبال والأودية',heritage:'معالم أخرى',school:'مدارس تاريخية'};
+    const types=['all','fort','mosque','landform','heritage','school'];
     filters.replaceChildren();
     let active='all';
     const draw=()=>{
       const visible=active==='all'?rows:rows.filter(x=>heritageCategory(x)===active);
       fill(root,visible,x=>{
-        const meta=[x.kind,x.location,x.cuzla?'العزلة: '+x.cuzla:'',x.era_year_ar,x.source].filter(Boolean).join(' · ');
-        const n=card(x.title,x.summary,meta,x.evidence||x.status||'إحالة تاريخية');
+        const meta=[x.kind,x.location,x.cuzla?'العزلة: '+x.cuzla:'',x.era_year_ar||x.period,x.source||x.source_text].filter(Boolean).join(' · ');
+        const n=card(x.title,x.summary||x.activity_ar,meta,x.evidence||x.status||'إحالة تاريخية');
         n.dataset.knowledgeCategory=heritageCategory(x);
+        if(x.id)n.dataset.knowledgeId=String(x.id);
         const actions=el('div','card-actions');
         const open=el('button','btn-sm','فتح البطاقة');open.type='button';
         open.addEventListener('click',()=>window.HubaishOpenKnowledgeRecord?.(x.id));
@@ -195,6 +234,10 @@
       b.type='button';b.dataset.heritageFilter=type;
       b.addEventListener('click',()=>{active=type;draw();});filters.append(b);
     });
+    window.HubaishKnowledgeSetPublicPlaceFilter=type=>{
+      if(!types.includes(type))return;
+      active=type;draw();
+    };
     draw();
   }
   function renderReviewRecords(){
@@ -304,7 +347,7 @@
     try{published=JSON.parse(localStorage.getItem(CACHE_KEY)||'[]')}catch{published=[]}
     render();await refreshPublished();window.dispatchEvent(new CustomEvent('hubaish:knowledge-ready'));
   }
-  window.HubaishKnowledge={search,answer,load,getData:()=>data,getLiveData:()=>liveData,getRecord,allRecords,getReviewRecords:()=>reviewData?.records||[]};
+  window.HubaishKnowledge={search,answer,load,getData:()=>data,getLiveData:()=>liveData,getRecord,allRecords,getReviewRecords:()=>reviewData?.records||[],setPublicPlaceFilter:type=>window.HubaishKnowledgeSetPublicPlaceFilter?.(type)};
   document.addEventListener('DOMContentLoaded',()=>{
     load();
     bindForm('authorSubmissionForm','author');

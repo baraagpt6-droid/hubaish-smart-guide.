@@ -223,13 +223,29 @@
     });
   }
   function compass(box,places,lang){
-    if(!box)return;const title=document.createElement('h3');title.className='item-title';title.textContent=txt('compass',lang);const note=document.createElement('p');note.className='small muted';note.textContent=txt('compassNote',lang);const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 240 240');svg.classList.add('compass-radar');
+    if(!box)return;
+    const title=document.createElement('h3');title.className='item-title';title.textContent=txt('compass',lang);
+    const note=document.createElement('p');note.className='small muted';note.textContent=txt('compassNote',lang);
+    const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 240 240');svg.classList.add('compass-radar');
     [42,78,108].forEach(r=>{const c=document.createElementNS(svg.namespaceURI,'circle');c.setAttribute('cx','120');c.setAttribute('cy','120');c.setAttribute('r',r);c.setAttribute('fill','none');c.setAttribute('stroke','currentColor');c.setAttribute('stroke-opacity','.3');svg.append(c)});
     for(let i=0;i<8;i++){const a=i*Math.PI/4;const l=document.createElementNS(svg.namespaceURI,'line');l.setAttribute('x1',120+Math.cos(a)*12);l.setAttribute('y1',120+Math.sin(a)*12);l.setAttribute('x2',120+Math.cos(a)*108);l.setAttribute('y2',120+Math.sin(a)*108);l.setAttribute('stroke','currentColor');l.setAttribute('stroke-opacity','.2');svg.append(l)}
     const c=document.createElementNS(svg.namespaceURI,'circle');c.setAttribute('cx','120');c.setAttribute('cy','120');c.setAttribute('r','7');c.setAttribute('fill','currentColor');svg.append(c);
     const dirs=lang==='AR'?['شمال','شرق','جنوب','غرب']:lang==='TR'?['K','D','G','B']:lang==='FR'?['N','E','S','O']:['N','E','S','W'];
     [[dirs[0],120,12],[dirs[1],228,124],[dirs[2],120,236],[dirs[3],12,124]].forEach(x=>{const t=document.createElementNS(svg.namespaceURI,'text');t.setAttribute('x',x[1]);t.setAttribute('y',x[2]);t.setAttribute('text-anchor','middle');t.setAttribute('fill','currentColor');t.setAttribute('font-size','10');t.textContent=x[0];svg.append(t)});
-    const wrap=document.createElement('div');wrap.className='radar-visual';wrap.append(svg);const list=document.createElement('div');list.className='radar-landmark-list';places.forEach(item=>{const b=document.createElement('button');b.type='button';b.className='radar-chip';b.textContent=localize(item,lang).title;b.dataset.ask=b.textContent;list.append(b)});box.replaceChildren(title,note,wrap,list);
+    const wrap=document.createElement('div');wrap.className='radar-visual';wrap.append(svg);
+    const list=document.createElement('div');list.className='radar-landmark-list';
+    const rows=Array.isArray(places)?places:[];
+    const createChip=item=>{
+      const button=document.createElement('button');button.type='button';button.className='radar-chip';button.textContent=localize(item,lang).title;button.dataset.ask=button.textContent;return button;
+    };
+    rows.slice(0,8).forEach(item=>list.append(createChip(item)));
+    const remaining=document.createElement('div');remaining.className='radar-landmark-rest';remaining.hidden=true;
+    rows.slice(8).forEach(item=>remaining.append(createChip(item)));
+    const showMore=document.createElement('button');showMore.type='button';showMore.className='btn-sm radar-show-more';
+    showMore.textContent=lang==='EN'?'Show remaining landmarks':lang==='TR'?'Diğer yerleri göster':lang==='FR'?'Afficher les autres lieux':'عرض باقي المعالم';
+    showMore.hidden=rows.length<=8;
+    showMore.addEventListener('click',()=>{remaining.hidden=false;showMore.hidden=true;});
+    box.replaceChildren(title,note,wrap,list,remaining,showMore);
   }
   function assistant(question,fallback,lang){
     const extended=window.HubaishKnowledge?.answer?.(question);if(extended)return extended;

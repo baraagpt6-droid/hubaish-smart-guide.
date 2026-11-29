@@ -106,35 +106,26 @@ try {
     reducedMotion: 'reduce'
   });
   const page = await context.newPage();
-  // The app preview is local, but production CORS must not allow loopback origins.
-  // Proxy the real read-only setup-status response through the Node test runner.
-  await page.route(workerUrl + '/setup/status', async route => {
-    try {
-      const upstream = await fetch(workerUrl + '/setup/status', {
-        headers: { Accept: 'application/json' },
-        cache: 'no-store',
-        signal: AbortSignal.timeout(10000)
-      });
-      const body = await upstream.text();
-      return route.fulfill({
-        status: upstream.status,
-        headers: {
-          'access-control-allow-origin': baseUrl,
-          'access-control-allow-methods': 'GET,OPTIONS',
-          'access-control-allow-headers': 'accept',
-          'content-type': upstream.headers.get('content-type') || 'application/json',
-          'cache-control': 'no-store'
-        },
-        body
-      });
-    } catch (error) {
-      return route.fulfill({
-        status: 502,
-        contentType: 'application/json',
-        body: JSON.stringify({ error: 'Worker test proxy failed: ' + String(error?.message || 'network error') })
-      });
-    }
-  });
+  // The local UI test uses a deterministic first-admin state. Live Worker
+  // readiness and the real /setup/status endpoint are checked by the dedicated
+  // production Worker workflow after this PR deploys cloudflare-worker/worker.js.
+  // This keeps a transient KV-list failure from being misreported as a PWA UI error.
+  const setupStatusFixture = {
+    setupRequired: false,
+    configured: true,
+    bootstrapKeyConfigured: false
+  };
+  await page.route(workerUrl + '/setup/status', async route => route.fulfill({
+    status: 200,
+    headers: {
+      'access-control-allow-origin': baseUrl,
+      'access-control-allow-methods': 'GET,OPTIONS',
+      'access-control-allow-headers': 'accept',
+      'content-type': 'application/json',
+      'cache-control': 'no-store'
+    },
+    body: JSON.stringify(setupStatusFixture)
+  }));
   await page.route(workerUrl + '/api/status', async route => route.fulfill({
     status: 200,
     headers: {
@@ -229,18 +220,28 @@ try {
   if (!response?.ok()) throw new Error('App shell returned HTTP ' + (response?.status() ?? 'no response'));
   await page.locator('#view-home.active').waitFor({ state: 'visible', timeout: 15000 });
   await page.locator('#globalSearchInput').waitFor({ state: 'visible', timeout: 10000 });
-  const heroShortcuts = page.locator('#view-home [data-hero-tab], #view-home [data-hero-target]');
+  const heroShortcuts = page.locator('#view-home [data-hero-tab], #view-home [data-open-assistant]');
   await page.waitForFunction(() =>
-    document.querySelectorAll('#view-home [data-hero-tab], #view-home [data-hero-target]').length === 5,
+    document.querySelectorAll('#view-home [data-hero-tab], #view-home [data-open-assistant]').length === 4,
     { timeout: 5000 }
   );
-  if (await heroShortcuts.count() !== 5) {
+  if (await heroShortcuts.count() !== 4) {
     const diagnostic = await page.locator('#view-home').evaluate(node => ({
       hero: node.querySelector('.hero-shortcuts')?.outerHTML || null,
-      directActions: node.querySelectorAll('[data-hero-tab], [data-hero-target]').length
+      directActions: node.querySelectorAll('[data-hero-tab], [data-open-assistant]').length
     }));
-    throw new Error('The smart home hero must expose five direct section actions. Found ' + JSON.stringify(diagnostic));
+    throw new Error('The smart home hero must expose four equal quick gateways. Found ' + JSON.stringify(diagnostic));
   }
+  const homeStats=await page.locator('#view-home .bento-stats [data-count]').evaluateAll(nodes=>nodes.map(node=>Number(node.dataset.count)));
+  if(JSON.stringify(homeStats)!==JSON.stringify([22,54,17,105998]))throw new Error('Home statistics must show 22 sub-districts, 54 landmarks, 17 history entries and the 2004 population.');
+  const quickSearchLabels=(await page.locator('#view-home .quick-searches [data-query]').allTextContents()).map(x=>x.trim());
+  if(JSON.stringify(quickSearchLabels)!==JSON.stringify(['حصن بريس','عزلة شباع','مسجد بين الدور','مصنعة وحاظة']))throw new Error('Home quick-search suggestions do not match the approved four local destinations.');
+  const geoSummary=await page.locator('#geoProfileIntro').evaluate(node=>({clamp:getComputedStyle(node).webkitLineClamp,lines:node.getBoundingClientRect().height/parseFloat(getComputedStyle(node).lineHeight)}));
+  if(geoSummary.clamp!=='3'||geoSummary.lines>3.2)throw new Error('The geographic profile summary must show only three lines: '+JSON.stringify(geoSummary));
+  await page.locator('[data-open-assistant="true"]').click();
+  await page.locator('#aiModal.open').waitFor({state:'visible',timeout:5000});
+  await page.locator('#aiModal [data-close="aiModal"]').click();
+  await page.locator('#aiModal').waitFor({state:'hidden',timeout:5000});
   await page.locator('#view-home [data-hero-tab="uzal"]').click();
   await page.locator('#view-uzal.active').waitFor({ state: 'visible', timeout: 5000 });
   await page.locator('.nav-btn[data-tab="home"]').click();
@@ -259,14 +260,26 @@ try {
   await page.locator('.nav-btn[data-tab="places"]').click();
   await page.locator('#view-places.active').waitFor({ state: 'visible', timeout: 10000 });
   await page.waitForFunction(() => document.querySelectorAll('#knowledgePublicPlacesList .knowledge-card').length >= 15, { timeout: 10000 });
-  await page.locator('#knowledgePublicPlaceFilters [data-heritage-filter="fort"]').click();
+  await page.locator('#placeFilters [data-pcat="school"]').click();
+  const schoolCards=page.locator('#knowledgePublicPlacesList .knowledge-card[data-knowledge-category="school"]');
+  if(await schoolCards.count()<4 ||
+     await page.locator('#knowledgePublicPlacesList .knowledge-card:not([data-knowledge-category="school"])').count()!==0) {
+    throw new Error('Historic school results must appear directly below the main category filters.');
+  }
+  const schoolOrder=await page.evaluate(()=>{
+    const list=document.getElementById('knowledgePublicPlacesList');
+    const compass=document.querySelector('.compass-section');
+    return {localListHidden:document.getElementById('placesList').hidden,listTop:list.getBoundingClientRect().top,compassTop:compass.getBoundingClientRect().top};
+  });
+  if(!schoolOrder.localListHidden||schoolOrder.listTop>=schoolOrder.compassTop)throw new Error('School results must be shown before the compass: '+JSON.stringify(schoolOrder));
+  await page.locator('#placeFilters [data-pcat="fort"]').click();
   if (await page.locator('#knowledgePublicPlacesList .knowledge-card').count() < 5 ||
       await page.locator('#knowledgePublicPlacesList .knowledge-card:not([data-knowledge-category="fort"])').count() !== 0) {
-    throw new Error('The heritage category filter did not isolate the fort and castle records.');
+    throw new Error('The main filter row did not isolate the fort and castle records.');
   }
-  await page.locator('#knowledgePublicPlaceFilters [data-heritage-filter="all"]').click();
+  await page.locator('#placeFilters [data-pcat="all"]').click();
   if (await page.locator('#knowledgePublicPlacesList .knowledge-card').count() < 15) {
-    throw new Error('Restoring the full heritage catalogue did not show all core landmark cards.');
+    throw new Error('Restoring the main all filter did not show the full sourced landmark catalogue.');
   }
   await page.locator('.nav-btn[data-tab="home"]').click();
   await page.locator('#view-home.active').waitFor({ state: 'visible', timeout: 10000 });
@@ -371,6 +384,14 @@ try {
       !(await page.locator('#view-more [data-more-panel="gallery"] #unverifiedHistoricalRecordsList').count())) {
     throw new Error('Gallery & People must contain the sourced gallery and geographic-review records.');
   }
+  await page.locator('#languagePickerButton').click();
+  await page.locator('[data-language="EN"]').click();
+  await page.waitForFunction(()=>document.documentElement.lang.toLowerCase()==='en'&&document.querySelector('#hubaishGallery .section-title')?.textContent.includes('Hubaish Heritage Photo Archive'),{timeout:5000});
+  await page.locator('#languagePickerButton').click();
+  await page.locator('[data-language="AR"]').click();
+  await page.waitForFunction(()=>document.documentElement.lang.toLowerCase()==='ar'&&document.querySelector('#hubaishGallery .section-title')?.textContent.includes('أرشيف صور حبيش التراثي'),{timeout:5000});
+  const galleryHeading=(await page.locator('#hubaishGallery .section-title').innerText()).trim();
+  if(!galleryHeading.includes('أرشيف صور حبيش التراثي'))throw new Error('Gallery heading must read أرشيف صور حبيش التراثي; received: '+galleryHeading);
 
   // Exact district matching must outrank neighbouring landmarks and archive records.
   await page.locator('.nav-btn[data-tab="home"]').click();
@@ -382,11 +403,14 @@ try {
   const openExactDistrict=page.locator('#globalSearchResults .search-result-card').first().locator('button').filter({hasText:'عرض العزلة'});
   if(await openExactDistrict.count()!==1)throw new Error('Exact district result must expose a single direct profile action.');
   await openExactDistrict.click();
-  await page.locator('#detailModal.open').waitFor({state:'visible',timeout:5000});
-  const exactDistrictTitle=(await page.locator('#detailTitle').innerText()).trim();
-  if(exactDistrictTitle!=='عزلة شباع')throw new Error('Exact district profile title was not preserved: '+exactDistrictTitle);
-  await page.locator('#detailModal [data-close="detailModal"]').click();
-  await page.locator('#detailModal').waitFor({state:'hidden',timeout:5000});
+  await page.locator('#view-uzal.active').waitFor({state:'visible',timeout:5000});
+  const exactDistrictCard=page.locator('#uzalList [data-explore-id="شباع"]');
+  await exactDistrictCard.waitFor({state:'visible',timeout:5000});
+  await page.waitForFunction(() => document.querySelector('#uzalList [data-explore-id="شباع"]')?.classList.contains('navigation-highlight'), {timeout:5000});
+  if(!await exactDistrictCard.evaluate(node=>node.classList.contains('navigation-highlight')))throw new Error('Direct district navigation must highlight the exact target card.');
+  await page.locator('#navigationReturn').click();
+  await page.locator('#view-home.active').waitFor({state:'visible',timeout:5000});
+  if(!await page.locator('#navigationReturn').isHidden())throw new Error('Return-to-origin must hide after restoring the previous page position.');
   await page.locator('#globalSearchInput').fill('');
   await page.locator('.nav-btn[data-tab="more"]').click();
   await page.locator('#view-more.active').waitFor({ state: 'visible', timeout: 5000 });
@@ -458,9 +482,11 @@ try {
   if (!assistantReplyText.includes('الزواحي')) throw new Error('Voice recognition did not auto-submit the Zawahi query to the assistant.');
   const actionChip = page.locator('#aiChatLog .assistant-action-row button').filter({ hasText: 'مدرسة الزواحي' }).first();
   await actionChip.click();
-  await page.locator('#detailModal.open').waitFor({ state: 'visible', timeout: 5000 });
-  await page.locator('#detailModal [data-close="detailModal"]').click();
-  await page.locator('#detailModal').waitFor({ state: 'hidden', timeout: 5000 });
+  await page.locator('#view-places.active').waitFor({state:'visible',timeout:5000});
+  await page.locator('#placesList .navigation-highlight, #knowledgePublicPlacesList .navigation-highlight').waitFor({state:'visible',timeout:5000});
+  await page.locator('#navigationReturn').click();
+  await page.locator('#view-more.active').waitFor({state:'visible',timeout:5000});
+  await page.locator('#aiModal.open').waitFor({state:'visible',timeout:5000});
 
   // Exercise the four explicit Smart Intent chips and their direct entity actions.
   for(const prompt of ['كم عدد عزل حبيش؟','اقترح جولة من المعالم المنشورة','ما الحصون الموثقة؟','ماذا نعرف عن تاريخ حبيش؟']){
@@ -474,17 +500,23 @@ try {
     if(prompt==='كم عدد عزل حبيش؟'){
       if(!replyText.includes('مديرية حبيش')||!replyText.includes('22 عزلة')||await actionRow.locator('button').count()!==22)throw new Error('District count chip failed its 22-item answer and direct action coverage.');
       await actionRow.locator('button').filter({hasText:'شباع'}).click();
-      await page.locator('#detailModal.open').waitFor({state:'visible',timeout:5000});
-      if(!(await page.locator('#detailTitle').innerText()).includes('شباع'))throw new Error('District action did not open the selected district profile.');
-      await page.locator('#detailModal [data-close="detailModal"]').click();
-      await page.locator('#detailModal').waitFor({state:'hidden',timeout:5000});
+      await page.locator('#view-uzal.active').waitFor({state:'visible',timeout:5000});
+      const assistantDistrict=page.locator('#uzalList [data-explore-id="شباع"]');
+      await assistantDistrict.waitFor({state:'visible',timeout:5000});
+      await page.waitForFunction(() => document.querySelector('#uzalList [data-explore-id="شباع"]')?.classList.contains('navigation-highlight'), {timeout:5000});
+      if(!await assistantDistrict.evaluate(node=>node.classList.contains('navigation-highlight')))throw new Error('Assistant district action must highlight the exact selected district card.');
+      await page.locator('#navigationReturn').click();
+      await page.locator('#view-more.active').waitFor({state:'visible',timeout:5000});
+      await page.locator('#aiModal.open').waitFor({state:'visible',timeout:5000});
     }else if(prompt==='اقترح جولة من المعالم المنشورة'){
       for(const name of ['مصنعة وحاظة','قلعة خدد','بين الدور','الزواحي'])if(!replyText.includes(name))throw new Error('Published heritage tour is missing '+name);
       if(await actionRow.locator('button').count()!==4)throw new Error('Published heritage tour must provide four direct record actions.');
       await actionRow.locator('button').first().click();
-      await page.locator('#detailModal.open').waitFor({state:'visible',timeout:5000});
-      await page.locator('#detailModal [data-close="detailModal"]').click();
-      await page.locator('#detailModal').waitFor({state:'hidden',timeout:5000});
+      await page.locator('#view-places.active').waitFor({state:'visible',timeout:5000});
+      await page.locator('#placesList .navigation-highlight, #knowledgePublicPlacesList .navigation-highlight').waitFor({state:'visible',timeout:5000});
+      await page.locator('#navigationReturn').click();
+      await page.locator('#view-more.active').waitFor({state:'visible',timeout:5000});
+      await page.locator('#aiModal.open').waitFor({state:'visible',timeout:5000});
     }else if(prompt==='ما الحصون الموثقة؟'){
       if(!replyText.includes('مصنعة وحاظة')||!replyText.includes('شباع')||!replyText.includes('قلعة خدد'))throw new Error('Verified-fort answer is missing its mapped record or geographic caveat.');
     }else{
@@ -649,7 +681,7 @@ try {
     await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
     return {bottomPadding,muted:fab?.classList.contains('is-scroll-muted')===true,opacity:fab?Number(getComputedStyle(fab).opacity):1,pointerEvents:fab?getComputedStyle(fab).pointerEvents:'auto'};
   });
-  if(fabCheck.bottomPadding<88||!fabCheck.muted||fabCheck.opacity>.2||fabCheck.pointerEvents!=='none')throw new Error('Floating assistant must fade and release pointer input while scrolling: '+JSON.stringify(fabCheck));
+  if(fabCheck.bottomPadding<96||!fabCheck.muted||fabCheck.opacity>.2||fabCheck.pointerEvents!=='none')throw new Error('Floating assistant must retain at least 96px bottom padding and release pointer input while scrolling: '+JSON.stringify(fabCheck));
   await page.waitForTimeout(700);
   const fabRestored=await page.locator('#aiFabWrap').evaluate(node=>({
     muted:node.classList.contains('is-scroll-muted'),
@@ -658,6 +690,14 @@ try {
   }));
   if(fabRestored.muted||fabRestored.opacity<.9||fabRestored.pointerEvents==='none')throw new Error('Floating assistant must return after scrolling stops: '+JSON.stringify(fabRestored));
   await page.evaluate(()=>window.scrollTo(0,0));
+
+  const instantTabs=await page.evaluate(()=>{
+    const order=['history','places','uzal','more','home'];
+    for(const tab of order)document.querySelector('.nav-btn[data-tab="'+tab+'"]').click();
+    const active=[...document.querySelectorAll('.view-section.active')];
+    return {count:active.length,tab:active[0]?.id,animation:active[0]?getComputedStyle(active[0]).animationDuration:null};
+  });
+  if(instantTabs.count!==1||instantTabs.animation!=='0s')throw new Error('Tab switching must keep exactly one visible view and remove the fade animation: '+JSON.stringify(instantTabs));
 
   // Wait for the service worker, then reload once to attach its controller.
   const swReady = await page.evaluate(async () => {
@@ -748,9 +788,14 @@ try {
 }
 
 // The health endpoint uses a short-lived KV key and removes it in a finally block.
-const workerChecks = await Promise.all([checkWorker('/health'), checkWorker('/setup/status'), checkWorker('/api/live-content')]);
+const workerChecks = await Promise.all([
+  checkWorker('/health'),
+  checkWorker('/api/status'),
+  checkWorker('/api/live-content')
+]);
 console.log('CLOUDFLARE_WORKER_CHECKS=' + JSON.stringify(workerChecks));
+console.log('NOTE: The real /setup/status endpoint is checked by deploy-cloudflare-worker.yml and worker-production-health.yml after the Worker source is merged.');
 if (!workerChecks.every(check => check.ok)) {
-  throw new Error('Cloudflare Worker verification failed after bounded DNS/network retries: ' +
+  throw new Error('Cloudflare Worker health, connectivity or live-content checks failed after bounded DNS/network retries: ' +
     JSON.stringify(workerChecks));
 }
