@@ -527,6 +527,7 @@ test("visitor image and video submissions are indexed, approved, streamed and re
       mediaType,
       name: "QA " + mediaType,
       title,
+      landmarkName: "مسجد الاختبار",
       location: "ربع ظلمة",
       body: "Synthetic " + mediaType + " for moderation test.",
       source: mediaType === "photo" ? "QA permission" : "QA video source",
