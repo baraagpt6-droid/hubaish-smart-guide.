@@ -1672,10 +1672,10 @@ function refreshMoreTabLabels() {
   };
   document.querySelectorAll('[data-more-tab]').forEach(button=>{const key=button.dataset.i18n,label=labels[state.lang]?.[key]||t[key];if(label)button.textContent=label});
   const adminLabels={
-    AR:{edit:'إضافة/تعديل',quick:'استوديو سريع',review:'مراجعة الصور',requests:'طلبات النصوص',list:'المحتوى المنشور',users:'المشرفون والسجل'},
-    EN:{edit:'Add / Edit',quick:'Quick Studio',review:'Photo Review',requests:'Text Requests',list:'Published Content',users:'Admins & Audit'},
-    TR:{edit:'Ekle / Düzenle',quick:'Hızlı Stüdyo',review:'Fotoğraf İncelemesi',requests:'Metin Talepleri',list:'Yayımlanan İçerik',users:'Yöneticiler ve Kayıt'},
-    FR:{edit:'Ajouter / Modifier',quick:'Studio rapide',review:'Photos à vérifier',requests:'Demandes de texte',list:'Contenu publié',users:'Admins et journal'}
+    AR:{edit:'إضافة / تعديل',quick:'استوديو الوسائط',review:'وسائط الزوار',requests:'الطلبات والبلاغات',list:'المحتوى المنشور',users:'المشرفون'},
+    EN:{edit:'Add / Edit',quick:'Media Studio',review:'Visitor Media',requests:'Requests & Reports',list:'Published Content',users:'Administrators'},
+    TR:{edit:'Ekle / Düzenle',quick:'Medya Stüdyosu',review:'Ziyaretçi Medyası',requests:'İstekler ve Bildirimler',list:'Yayımlanan İçerik',users:'Yöneticiler'},
+    FR:{edit:'Ajouter / Modifier',quick:'Studio média',review:'Médias visiteurs',requests:'Demandes et signalements',list:'Contenu publié',users:'Administrateurs'}
   };
   document.querySelectorAll('[data-admin-tab]').forEach(button=>{
     const label=button.querySelector('[data-admin-label]');
@@ -1709,8 +1709,8 @@ function initAdminSubtabs() {
   const definitions = [
     ['edit','adminTabEdit','＋',false],
     ['quick','adminTabQuick','▣',false],
-    ['review','adminTabReview','◫',false],
-    ['requests','adminTabRequests','≡',false],
+    ['review','adminTabReview','◫',true],
+    ['requests','adminTabRequests','≡',true],
     ['list','adminTabList','▦',false],
     ['users','adminTabUsers','♙',true]
   ];
