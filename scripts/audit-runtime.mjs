@@ -336,9 +336,14 @@ try {
     });
     window.HubaishNotifications.refreshPermissionStatus();
     window.__notificationSettingsState = {
+      hasBridge: Boolean(window.HubaishNativeNotify),
+      bridgeType: typeof window.HubaishNativeNotify,
+      permissionStatusType: typeof window.HubaishNativeNotify.permissionStatus,
       permission: window.HubaishNativeNotify.permissionStatus(),
+      refreshType: typeof window.HubaishNotifications?.refreshPermissionStatus,
       hidden: document.getElementById('notificationSettingsBtn')?.hidden
     };
+    console.log('Notification settings test state:', JSON.stringify(window.__notificationSettingsState));
   });
   await expect(page.locator('#notificationSettingsBtn')).toBeVisible();
   await page.locator('#notificationSettingsBtn').click();
