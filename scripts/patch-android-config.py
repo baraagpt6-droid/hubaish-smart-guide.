@@ -262,6 +262,7 @@ public final class HubaishNotificationBridge {
     private static final String CHANNEL_ID = "hubaish_updates";
     private static final String PREFS = "hubaish_notification_permissions";
     private static final String REQUESTED = "post_notifications_requested";
+    private static final String NOTIFIED_KEY = "notified_update_ids";
     private static final String TARGET_EXTRA = "HUBAISH_NOTIFICATION_TARGET";
     private final Activity activity;
 
@@ -332,6 +333,12 @@ public final class HubaishNotificationBridge {
     }
 
     @JavascriptInterface
+    public boolean isNotified(String targetId) {
+        if (targetId == null || targetId.isEmpty()) return false;
+        return preferences().getStringSet(NOTIFIED_KEY, java.util.Collections.emptySet()).contains(targetId);
+    }
+
+    @JavascriptInterface
     public void show(String title, String body, String targetId) {
         activity.runOnUiThread(() -> showOnUiThread(title, body, targetId));
     }
@@ -358,7 +365,14 @@ public final class HubaishNotificationBridge {
             .setStyle(new Notification.BigTextStyle().bigText(body == null ? "" : body))
             .setAutoCancel(true).setContentIntent(pending);
         NotificationManager manager = activity.getSystemService(NotificationManager.class);
-        if (manager != null) manager.notify((int)(System.currentTimeMillis() & 0x7fffffff), builder.build());
+        if (manager != null) {
+            manager.notify(targetId == null ? (int)(System.currentTimeMillis() & 0x7fffffff) : targetId.hashCode() & 0x7fffffff, builder.build());
+            if (targetId != null && !targetId.isEmpty()) {
+                java.util.Set<String> sent = new java.util.HashSet<>(preferences().getStringSet(NOTIFIED_KEY, java.util.Collections.emptySet()));
+                sent.add(targetId);
+                preferences().edit().putStringSet(NOTIFIED_KEY, sent).apply();
+            }
+        }
     }
 
     @JavascriptInterface
