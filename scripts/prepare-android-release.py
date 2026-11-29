@@ -53,6 +53,9 @@ if not keystore_path:
 if os.environ.get("PLAY_RELEASE_MODE", "").strip() == "publish_427_release":
     if version_code != "427" or version_name != "1.0.409":
         raise SystemExit("The authorized 427 build is locked to versionCode 427 and versionName 1.0.409.")
+if os.environ.get("PLAY_RELEASE_MODE", "").strip() == "publish_428_release":
+    if version_code != "428" or version_name != "1.0.410":
+        raise SystemExit("The authorized 428 build is locked to versionCode 428 and versionName 1.0.410.")
 
 source, code_count = re.subn(
     r"(?m)^(\s*versionCode\s*(?:=\s*)?).+$",
