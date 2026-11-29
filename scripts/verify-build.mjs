@@ -282,7 +282,7 @@ if(!worker.includes('const SUBMISSIONS_INDEX_KEY="submissions:index"')||!worker.
    !worker.includes('async function indexedRecords')||!worker.includes('async function mutateRecordIndex')||
    !worker.includes('listDegraded:result.listDegraded')||
    !cms.includes('cloudPhotoReviewRefresh')||!cms.includes('communitySubmissionRefresh')||
-   !cms.includes('const extraMediaRows=documentData.landmarks')||!cms.includes('...extraMediaRows')||
+   !cms.includes('const extraMediaRows=documentData.landmarks')||!cms.includes('...extraMediaRows')||!cms.includes('filter(x=>x.gallery_only!==true)')||!worker.includes('gallery_only:true')||!html.includes('id="cloudGalleryOnly"')||
    !cms.includes("path.startsWith('/review/photo-submissions/media?')")||!worker.includes('path==="/review/photo-submissions/media"')) {
   throw new Error('Indexed KV review queues, safe empty responses or moderation refresh controls are incomplete.');
 }
