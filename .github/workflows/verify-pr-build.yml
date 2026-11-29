@@ -95,6 +95,72 @@ jobs:
           cd android
           ./gradlew --no-daemon :app:assembleDebug
 
+      - name: Launch APK on Android 15 emulator and inspect logcat
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            set -euo pipefail
+            APK="$GITHUB_WORKSPACE/android/app/build/outputs/apk/debug/app-debug.apk"
+            test -s "$APK"
+            adb wait-for-device
+            adb install -r "$APK"
+            adb logcat -c
+            adb shell monkey -p com.hubaish.guide 1
+            sleep 10
+            LOG="$RUNNER_TEMP/hubaish-api35-logcat.txt"
+            adb logcat -d -v threadtime > "$LOG"
+            PID="$(adb shell pidof com.hubaish.guide | tr -d '\\r')"
+            if [[ -z "$PID" ]]; then
+              echo "::error::com.hubaish.guide is not running after 10 seconds on API 35."
+              cat "$LOG"
+              exit 1
+            fi
+            if grep -E 'FATAL EXCEPTION|AndroidRuntime.*FATAL|Process: com\\.hubaish\\.guide.*has died' "$LOG"; then
+              echo "::error::Android runtime crash detected on API 35. Full logcat follows."
+              cat "$LOG"
+              exit 1
+            fi
+            echo "PASS: API 35 app process $PID remained alive for 10 seconds with no AndroidRuntime fatal crash."
+
+      - name: Launch APK on Android 14 emulator and inspect logcat
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            set -euo pipefail
+            APK="$GITHUB_WORKSPACE/android/app/build/outputs/apk/debug/app-debug.apk"
+            test -s "$APK"
+            adb wait-for-device
+            adb install -r "$APK"
+            adb logcat -c
+            adb shell monkey -p com.hubaish.guide 1
+            sleep 10
+            LOG="$RUNNER_TEMP/hubaish-api34-logcat.txt"
+            adb logcat -d -v threadtime > "$LOG"
+            PID="$(adb shell pidof com.hubaish.guide | tr -d '\\r')"
+            if [[ -z "$PID" ]]; then
+              echo "::error::com.hubaish.guide is not running after 10 seconds on API 34."
+              cat "$LOG"
+              exit 1
+            fi
+            if grep -E 'FATAL EXCEPTION|AndroidRuntime.*FATAL|Process: com\\.hubaish\\.guide.*has died' "$LOG"; then
+              echo "::error::Android runtime crash detected on API 34. Full logcat follows."
+              cat "$LOG"
+              exit 1
+            fi
+            echo "PASS: API 34 app process $PID remained alive for 10 seconds with no AndroidRuntime fatal crash."
+
       - name: Install Playwright for runtime verification
         run: npm install --no-save --package-lock=false playwright@1.56.1
 
@@ -109,13 +175,14 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          [[ "$(tr -d '[:space:]' < release-version.txt)" == "1.0.410" ]]
-          grep -Fq '<meta name="application-release" content="1.0.410">' www/index.html
-          grep -Fq '<meta name="application-version-code" content="428">' www/index.html
-          grep -Fq 'v1.0.410 • Build 428' www/index.html
-          [[ "$(tr -d '[:space:]' < .publish-428)" == "428" ]]
+          [[ "$(tr -d '[:space:]' < release-version.txt)" == "1.0.411" ]]
+          grep -Fq '<meta name="application-release" content="1.0.411">' www/index.html
+          grep -Fq '<meta name="application-version-code" content="429">' www/index.html
+          grep -Fq 'v1.0.411 • Build 429' www/index.html
+          ! test -e .publish-429
+          ! test -e .publish-428
           ! test -e .publish-424
           ! test -e .publish-425
           ! test -e .publish-426
           ! test -e .publish-427
-          echo "PASS: release metadata is 1.0.410 / 428 and the one-shot marker contains exactly 428."
+          echo "PASS: release metadata is 1.0.411 / 429 and the one-shot marker contains exactly 429."
