@@ -417,7 +417,10 @@ const androidVerifyWorkflow = await read('.github/workflows/verify-pr-build.yml'
 const emulatorWorkflowChecks = {
   kvmFallbackStep: androidVerifyWorkflow.includes('Enable KVM or allow Android Emulator TCG fallback'),
   tcgOptIn: androidVerifyWorkflow.includes('ANDROID_I_WANT_MY_TCG=yes'),
-  bothBootTimeouts: (androidVerifyWorkflow.match(/emulator-boot-timeout: 1200/g)||[]).length >= 2
+  bothBootTimeouts: (androidVerifyWorkflow.match(/emulator-boot-timeout: 1200/g)||[]).length >= 2,
+  stagedDebugApk: androidVerifyWorkflow.includes('Stage generated debug APK for emulator installation'),
+  runnerTempApkCopy: androidVerifyWorkflow.includes('RUNNER_TEMP/hubaish-guide-debug.apk'),
+  bothEmulatorsUseStagedApk: (androidVerifyWorkflow.match(/HUBAISH_DEBUG_APK:-/g)||[]).length >= 2
 };
 if(Object.values(emulatorWorkflowChecks).some(value=>!value)) {
   throw new Error('Android emulator CI must enable KVM where available and opt into TCG with extended boot timeouts when KVM is unavailable: '+JSON.stringify(emulatorWorkflowChecks));
