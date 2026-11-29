@@ -297,14 +297,23 @@ public final class HubaishNotificationBridge {
     }
 
     @JavascriptInterface
-    public void requestPermission() { activity.runOnUiThread(this::requestPermissionOnUiThread); }
+    public void requestPermission() {
+        activity.runOnUiThread(() -> {
+            try { requestPermissionOnUiThread(); }
+            catch (Throwable t) { android.util.Log.e("HubaishNotify", "Notification permission request failed", t); }
+        });
+    }
 
     public void requestPermissionIfNeeded() {
         activity.runOnUiThread(() -> {
-            if (Build.VERSION.SDK_INT >= 33
-                    && !preferences().getBoolean(REQUESTED, false)
-                    && ContextCompat.checkSelfPermission(activity, Manifest.permission.POST_NOTIFICATIONS)
-                        != PackageManager.PERMISSION_GRANTED) requestPermissionOnUiThread();
+            try {
+                if (Build.VERSION.SDK_INT >= 33
+                        && !preferences().getBoolean(REQUESTED, false)
+                        && ContextCompat.checkSelfPermission(activity, Manifest.permission.POST_NOTIFICATIONS)
+                            != PackageManager.PERMISSION_GRANTED) requestPermissionOnUiThread();
+            } catch (Throwable t) {
+                android.util.Log.e("HubaishNotify", "Initial notification permission request failed", t);
+            }
         });
     }
 
