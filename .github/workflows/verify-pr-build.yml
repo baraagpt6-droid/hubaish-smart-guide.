@@ -74,12 +74,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          [[ "$(tr -d '[:space:]' < release-version.txt)" == "1.0.409" ]]
-          grep -Fq '<meta name="application-release" content="1.0.409">' www/index.html
-          grep -Fq '<meta name="application-version-code" content="427">' www/index.html
-          grep -Fq 'v1.0.409 • Build 427' www/index.html
-          [[ "$(tr -d '[:space:]' < .publish-427)" == "427" ]]
+          [[ "$(tr -d '[:space:]' < release-version.txt)" == "1.0.410" ]]
+          grep -Fq '<meta name="application-release" content="1.0.410">' www/index.html
+          grep -Fq '<meta name="application-version-code" content="428">' www/index.html
+          grep -Fq 'v1.0.410 • Build 428' www/index.html
+          [[ "$(tr -d '[:space:]' < .publish-428)" == "428" ]]
           ! test -e .publish-424
           ! test -e .publish-425
           ! test -e .publish-426
-          echo "PASS: release metadata is 1.0.409 / 427 and the one-shot marker contains exactly 427."
+          ! test -e .publish-427
+          echo "PASS: release metadata is 1.0.410 / 428 and the one-shot marker contains exactly 428."
