@@ -80,6 +80,9 @@ jobs:
           python3 scripts/patch-android-config.py
           python3 scripts/apply-android-icons.py
 
+      - name: Validate Android emulator test script syntax
+        run: bash -n scripts/test-android-emulator.sh
+
       - name: Compile generated Android app and verify notification permission
         shell: bash
         run: |
@@ -163,33 +166,7 @@ jobs:
           emulator-boot-timeout: 1200
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: |
-            set -eu
-            APK="${HUBAISH_DEBUG_APK:-}"
-            if [ -z "$APK" ] || [ ! -s "$APK" ]; then
-              echo "::error::Staged debug APK is missing inside Android 15 emulator action."
-              echo "HUBAISH_DEBUG_APK=${APK:-<empty>}"
-              find "$GITHUB_WORKSPACE/android/app/build" -type f -name '*.apk' -print || true
-              exit 1
-            fi
-            adb wait-for-device
-            adb install -r "$APK"
-            adb logcat -c
-            adb shell monkey -p com.hubaish.guide 1
-            sleep 10
-            LOG="$RUNNER_TEMP/hubaish-api35-logcat.txt"
-            adb logcat -d -v threadtime > "$LOG"
-            PID="$(adb shell pidof com.hubaish.guide | tr -d '\r' || true)"
-            if [ -z "$PID" ]; then
-              echo "::error::com.hubaish.guide is not running after 10 seconds on API 35."
-              cat "$LOG"
-              exit 1
-            fi
-            if grep -E 'FATAL EXCEPTION|AndroidRuntime.*FATAL|Process: com.hubaish.guide.*has died' "$LOG"; then
-              echo "::error::Android runtime crash detected on API 35. Full logcat follows."
-              cat "$LOG"
-              exit 1
-            fi
-            echo "PASS: API 35 app process $PID remained alive for 10 seconds with no AndroidRuntime fatal crash."
+            bash "$GITHUB_WORKSPACE/scripts/test-android-emulator.sh" "$HUBAISH_DEBUG_APK" "35" "$RUNNER_TEMP/hubaish-api35-logcat.txt"
 
       - name: Launch APK on Android 14 emulator and inspect logcat
         uses: reactivecircus/android-emulator-runner@v2
@@ -202,33 +179,7 @@ jobs:
           emulator-boot-timeout: 1200
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: |
-            set -eu
-            APK="${HUBAISH_DEBUG_APK:-}"
-            if [ -z "$APK" ] || [ ! -s "$APK" ]; then
-              echo "::error::Staged debug APK is missing inside Android 15 emulator action."
-              echo "HUBAISH_DEBUG_APK=${APK:-<empty>}"
-              find "$GITHUB_WORKSPACE/android/app/build" -type f -name '*.apk' -print || true
-              exit 1
-            fi
-            adb wait-for-device
-            adb install -r "$APK"
-            adb logcat -c
-            adb shell monkey -p com.hubaish.guide 1
-            sleep 10
-            LOG="$RUNNER_TEMP/hubaish-api34-logcat.txt"
-            adb logcat -d -v threadtime > "$LOG"
-            PID="$(adb shell pidof com.hubaish.guide | tr -d '\r' || true)"
-            if [ -z "$PID" ]; then
-              echo "::error::com.hubaish.guide is not running after 10 seconds on API 34."
-              cat "$LOG"
-              exit 1
-            fi
-            if grep -E 'FATAL EXCEPTION|AndroidRuntime.*FATAL|Process: com.hubaish.guide.*has died' "$LOG"; then
-              echo "::error::Android runtime crash detected on API 34. Full logcat follows."
-              cat "$LOG"
-              exit 1
-            fi
-            echo "PASS: API 34 app process $PID remained alive for 10 seconds with no AndroidRuntime fatal crash."
+            bash "$GITHUB_WORKSPACE/scripts/test-android-emulator.sh" "$HUBAISH_DEBUG_APK" "34" "$RUNNER_TEMP/hubaish-api34-logcat.txt"
 
       - name: Install Playwright for runtime verification
         run: npm install --no-save --package-lock=false playwright@1.56.1
