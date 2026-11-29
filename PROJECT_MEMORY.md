@@ -265,3 +265,17 @@ Successful preview build run 46038091477:
 - GitHub Pages deployment run `46174624707` completed successfully with the published build metadata. The general APK side-build was skipped intentionally; Google Play release workflow produced the signed AAB with code 423.
 - Cloudflare Worker deployment and live health/KV/GitHub/session-secret checks succeeded in run `46173403761`, with follow-up production health run `46173466752`. Worker deployed the 15-minute edge cache policy for `/api/live-content`.
 - Release marker `.publish-423` is consumed and removed. Do not recreate it. Production remains empty and prohibited.
+
+
+## 29 November 2026 — 1.0.406 / Google Play versionCode 424 completed
+- Repository: `baraagpt6-droid/hubaish-smart-guide.`, branch `main`; app package `com.hubaish.guide`.
+- Release authorization commit: `73b06cb1fcfba1e13938962881b727c7d763ea08` added the exact one-shot `.publish-424` marker with content `424`.
+- Google Play Closed Testing workflow run `46205622053` (run #124) completed successfully. It built and signed versionName `1.0.406`, versionCode `424`, uploaded the bundle and listing assets, promoted only `424` to `completed` on `Hubaish Closed Test`, and verified the committed result with a fresh Play API read-back.
+- Signed AAB SHA-256: `2c839f40dedba245690770f628372c3443fbab7c062c0ec42758fec7cd3e39fe`.
+- Independent read-only Google Play monitor run `46205986390` (run #104) completed successfully at `2026-11-29T00:21:42Z`. It reported effectiveVersionCode `424`, activeVersionCodes `[424]`, latest active release `1.0.406 / completed`, no target-track draft (`draftReleaseCount=0)), Production versionCodes `[]`, no alternate track with version codes, and highestSeenVersionCode `424`.
+- The legacy alternate `Closed testing` track still has an empty unversioned draft row. Leave it untouched. It is not a versioned draft on `Hubaish Closed Test`.
+- Production remained empty. The workflow did not access or modify tester lists, `edits.testers`, tester opt-in, closed-test settings, other tracks, or the separate app `دليلنا`. The API monitor cannot independently show tester allow-list state or a distinct policy-review queue.
+- The consumed `.publish-424` marker is removed in the follow-up documentation/cleanup commit marked `[verify-only]`. Do not recreate or reuse it.
+- `release-version.txt` is `1.0.406`; `www/sw.js` uses cache name `hubaish-guide-v1.0.406-424`. Source UI changes were already on `main`; the runtime audit passed in run #124 for More-tab isolation, four contribution modals, admin connectivity and refresh, responsive widths, and floating-assistant spacing.
+- Android APK / GitHub Pages workflow run `46205622067` (run #489) completed successfully.
+- Next release: require explicit authorization, a strictly higher unused versionCode, and a fresh read-only Play preflight. Never modify Production, tester lists, tester opt-in, the 14-day closed-testing requirement, other tracks, or another application.
