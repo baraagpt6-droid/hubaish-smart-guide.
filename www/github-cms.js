@@ -873,7 +873,7 @@
     if(v.type==='community_link'&&!safeUrl(v.url)){toast('أدخل رابط HTTPS أو HTTP صحيحاً.');return}
     if(v.sourceUrl&&!safeUrl(v.sourceUrl)){toast('رابط المصدر غير صالح.');return}
     if(v.type==='landmark'&&v.category==='school'&&(!v.source||!safeUrl(v.sourceUrl)||!v.sourceTitle||!v.sourceAuthor||!Number.isInteger(Number(v.sourcePage))||Number(v.sourcePage)<=0)){toast('يتطلب سجل المدرسة التاريخية عنوان المصدر ومؤلفه ورقم الصفحة الصحيحة ورابطه.');return}
-    if(v.mediaType==='video'&&(!safeUrl(v.videoUrl)||!/\\.(?:mp4|webm)(?:[?#].*)?$/i.test(v.videoUrl))){toast('أدخل رابط HTTPS مباشر لفيديو MP4 أو WebM.');return}
+    if(v.mediaType==='video'&&(!safeUrl(v.videoUrl)||!/\.(?:mp4|webm)(?:[?#].*)?$/i.test(v.videoUrl))){toast('أدخل رابط HTTPS مباشر لفيديو MP4 أو WebM.');return}
     if(v.imageUrl&&!safeImageSource(v.imageUrl)){toast('ملف الصورة أو رابطها غير صالح أو أكبر من الحد المسموح.');return}
     if(v.imageUrl&&(!v.imageVerified||!v.imagePhotographer||!v.imageCredit||!safeUrl(v.imageSourceUrl||v.sourceUrl)||!v.imageLicense)){toast('لتوثيق صورة المعرض، أكّد انتماءها لحبيش وأدخل المصور والنسبة والرخصة ورابط المصدر.');return}
     if(v.type==='landmark'){
