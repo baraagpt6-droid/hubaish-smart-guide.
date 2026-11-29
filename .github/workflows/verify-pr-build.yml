@@ -10,6 +10,8 @@ on:
       - 'release-version.txt'
       - 'capacitor.config.json'
       - '.github/workflows/**'
+      - 'AGENTS.md'
+      - 'PROJECT_MEMORY.md'
 
 permissions:
   contents: read
