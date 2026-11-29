@@ -11,7 +11,7 @@ const required = [
   'www/icons/icon-192.png','www/icons/icon-512.png','www/icons/apple-touch-icon.png',
   'www/icons/favicon-32.png','www/icons/photo-fallback.svg','www/assets/app.js',
   'www/assets/catalog.js','www/assets/features.js','www/assets/styles.css',
-  'cloudflare-worker/worker.js','cloudflare-worker/wrangler.toml',
+  'cloudflare-worker/worker.js','cloudflare-worker/admin-index.test.mjs','cloudflare-worker/wrangler.toml',
   'capacitor.config.json','package.json','scripts/generate-icons.py',
   'scripts/apply-android-icons.py','scripts/patch-android-config.py',
   'scripts/serve.mjs','scripts/configure-cloudflare-kv.mjs','scripts/resolve-cloudflare-worker-url.mjs','.github/workflows/deploy-cloudflare-worker.yml','.github/workflows/build-and-deploy.yml',
@@ -59,10 +59,21 @@ const assets = {
 if (assets.app!==app || assets.catalog!==catalog || assets.features!==features || assets.styles!==css) {
   throw new Error('Android duplicate web assets do not match the current web sources.');
 }
-for (const file of ['www/app.js','www/catalog.js','www/features.js','www/github-cms.js','www/gallery.js','www/knowledge.js','www/sw.js','www/upgrade-400.js','cloudflare-worker/worker.js','scripts/audit-runtime.mjs','scripts/resolve-cloudflare-worker-url.mjs']) {
+for (const file of ['www/app.js','www/catalog.js','www/features.js','www/github-cms.js','www/gallery.js','www/knowledge.js','www/sw.js','www/upgrade-400.js','cloudflare-worker/worker.js','cloudflare-worker/admin-index.test.mjs','scripts/audit-runtime.mjs','scripts/resolve-cloudflare-worker-url.mjs']) {
   const result=spawnSync(process.execPath,['--check',resolve(root,file)],{encoding:'utf8'});
   if(result.status!==0)throw new Error('JavaScript syntax error in '+file+': '+(result.stderr||result.stdout));
 }
+const workerUnitTests=spawnSync(process.execPath,['--test',resolve(root,'cloudflare-worker/admin-index.test.mjs')],{encoding:'utf8'});
+if(workerUnitTests.status!==0)throw new Error('Cloudflare Worker administrator-index unit tests failed: '+(workerUnitTests.stdout||'')+(workerUnitTests.stderr||''));
+console.log(workerUnitTests.stdout.trim());
+if(!worker.includes('const ADMIN_INDEX_KEY="admins:index"')||
+   !worker.includes('async function listAllAdminUsernames')||
+   !worker.includes('adminIndexReady')||!worker.includes('kvGetOk')||!worker.includes('kvListOk')||
+   worker.includes('env.ADMINS.list({prefix:UP,limit:1})')||
+   worker.includes('env.ADMINS.list({prefix:UP,limit:100})')) {
+  throw new Error('Cloudflare admin/setup routes must use admins:index and must not depend on direct KV list calls.');
+}
+
 for (const fragment of ['./styles.css','./splash.js','./app.js','./catalog.js','./features.js','./github-cms.js','./gallery.js','./knowledge.js','./manifest.webmanifest']) {
   if(!html.includes(fragment))throw new Error('Missing app reference: '+fragment);
 }
