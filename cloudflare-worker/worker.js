@@ -6,6 +6,7 @@
  */
 const OWNER="baraagpt6-droid",REPO="hubaish-smart-guide.",BRANCH="main",FILE="www/data/live-content.json";
 const ROLES=new Set(["super_admin","editor"]),ITER=100000,UP="user:",AUDIT="audit:latest",LIVE_KEY="live-content:published";
+const ADMIN_INDEX_KEY="admins:index",ADMIN_INDEX_STATE_KEY="admins:index:state",ADMIN_INDEX_RETRY_MS=5*60*1000,ADMIN_INDEX_MAX_PAGES=25;
 function b64bytes(bytes){let binary='';for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,Math.min(i+0x8000,bytes.length)));return btoa(binary)}
 const SECURITY_HEADERS={"X-Content-Type-Options":"nosniff","X-Frame-Options":"DENY","Referrer-Policy":"strict-origin-when-cross-origin","Permissions-Policy":"microphone=(self)","Strict-Transport-Security":"max-age=31536000; includeSubDomains","Cross-Origin-Resource-Policy":"same-site","Content-Security-Policy":"default-src 'none'; frame-ancestors 'none'; base-uri 'none'"};
 const json=(d,s=200,h={})=>new Response(JSON.stringify(d),{status:s,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store",...SECURITY_HEADERS,...h}});
@@ -49,8 +50,92 @@ async function issue(payload,secret){const body=b64u(enc(JSON.stringify(payload)
 async function check(token,secret){try{const [body,sig]=String(token||"").split(".");if(!body||!sig)return null;if(!await crypto.subtle.verify("HMAC",await hkey(secret),un64(sig),enc(body)))return null;const p=JSON.parse(dec(un64(body)));return p.exp>Date.now()?p:null}catch{return null}}
 async function passHash(password,salt,iterations=ITER){if(!Number.isInteger(iterations)||iterations<10000||iterations>ITER)throw Error("Unsupported password hash parameters.");const m=await crypto.subtle.importKey("raw",enc(password),"PBKDF2",false,["deriveBits"]);return b64u(await crypto.subtle.deriveBits({name:"PBKDF2",salt,iterations,hash:"SHA-256"},m,256))}
 async function passwordMatches(password,user){const iterations=Number(user.hashIterations||ITER);if(iterations>ITER)return false;return await passHash(password,un64(user.salt),iterations)===user.passwordHash}
-async function saveUser(env,user,password){const salt=random(16);await env.ADMINS.put(UP+user.username,JSON.stringify({...user,sessionVersion:user.sessionVersion||sessionVersion(),hashIterations:ITER,salt:b64u(salt),passwordHash:await passHash(password,salt),updatedAt:new Date().toISOString()}))}
 const getUser=(env,name)=>env.ADMINS.get(UP+name,"json");
+function normalizeAdminIndex(value){
+ if(!value||value.schemaVersion!==1||typeof value.complete!=="boolean"||!Array.isArray(value.usernames))return null;
+ return {...value,usernames:[...new Set(value.usernames.map(uname).filter(Boolean))].sort()};
+}
+async function adminIndexState(env){try{return await env.ADMINS.get(ADMIN_INDEX_STATE_KEY,"json")}catch{return null}}
+async function writeAdminIndexState(env,state){
+ try{await env.ADMINS.put(ADMIN_INDEX_STATE_KEY,JSON.stringify({schemaVersion:1,...state}),{expirationTtl:86400})}catch{}
+}
+async function knownAdminUsernames(env,req=null,extraKnown=[]){
+ const candidates=new Set();
+ for(const item of extraKnown)if(uname(item))candidates.add(uname(item));
+ for(const key of ["ADMIN_USERNAME","SUPER_ADMIN_USERNAME","BOOTSTRAP_ADMIN_USERNAME","ADMIN_USERNAMES"])
+  for(const item of String(env[key]||"").split(","))if(uname(item))candidates.add(uname(item));
+ if(req&&env.SESSION_SECRET){
+  const token=(req.headers.get("Authorization")||"").replace(/^Bearer[ ]+/i,"");
+  const session=await check(token,env.SESSION_SECRET);
+  if(session?.sub&&uname(session.sub))candidates.add(uname(session.sub));
+ }
+ const found=[];
+ for(const name of candidates){
+  let record=null;
+  try{record=await env.ADMINS.get(UP+name,"json")}catch{}
+  if(!record)try{record=await env.ADMINS.get("admin:"+name,"json")}catch{}
+  if(record&&ROLES.has(record.role))found.push(name);
+ }
+ return [...new Set(found)].sort();
+}
+async function listAllAdminUsernames(env){
+ const names=new Set();let cursor=null;
+ for(let page=0;page<ADMIN_INDEX_MAX_PAGES;page++){
+  const result=await env.ADMINS.list({prefix:UP,limit:1000,...(cursor?{cursor}:{})});
+  for(const key of Array.isArray(result?.keys)?result.keys:[]){
+   const raw=String(key?.name||"").slice(UP.length),name=uname(raw);
+   if(raw&&name===raw)names.add(name);
+  }
+  if(result?.list_complete===true||!result?.cursor)return [...names].sort();
+  cursor=result.cursor;
+ }
+ throw new Error("Administrator index migration exceeded the bounded KV page limit.");
+}
+async function loadAdminIndex(env,req=null,extraKnown=[]){
+ let stored=null;
+ try{stored=await env.ADMINS.get(ADMIN_INDEX_KEY,"json")}catch{
+  return {schemaVersion:1,complete:false,usernames:await knownAdminUsernames(env,req,extraKnown),source:"fallback"};
+ }
+ const index=normalizeAdminIndex(stored),fallback=await knownAdminUsernames(env,req,extraKnown);
+ if(index?.complete){
+  const merged=[...new Set([...index.usernames,...fallback])].sort();
+  if(merged.length!==index.usernames.length){
+   const healed={...index,usernames:merged,updatedAt:new Date().toISOString()};
+   try{await env.ADMINS.put(ADMIN_INDEX_KEY,JSON.stringify(healed));return {...healed,source:"index"}}catch{}
+  }
+  return {...index,source:"index"};
+ }
+ const state=await adminIndexState(env);
+ if(Number(state?.retryAfter||0)>Date.now()){
+  const partial={schemaVersion:1,complete:false,usernames:[...new Set([...(index?.usernames||[]),...fallback])].sort(),updatedAt:index?.updatedAt||new Date().toISOString()};
+  if(!index)try{await env.ADMINS.put(ADMIN_INDEX_KEY,JSON.stringify(partial))}catch{}
+  return {...partial,source:"fallback"};
+ }
+ const attemptedAt=new Date().toISOString();
+ try{
+  const migrated=new Set([...(index?.usernames||[]),...(await listAllAdminUsernames(env)),...fallback]);
+  const now=new Date().toISOString(),ready={schemaVersion:1,complete:true,usernames:[...migrated].sort(),migratedAt:index?.migratedAt||now,updatedAt:now};
+  await env.ADMINS.put(ADMIN_INDEX_KEY,JSON.stringify(ready));
+  await writeAdminIndexState(env,{kvListOk:true,kvListCheckedAt:attemptedAt,retryAfter:0});
+  return {...ready,source:"migration"};
+ }catch{
+  const partial={schemaVersion:1,complete:false,usernames:[...new Set([...(index?.usernames||[]),...fallback])].sort(),updatedAt:new Date().toISOString()};
+  try{await env.ADMINS.put(ADMIN_INDEX_KEY,JSON.stringify(partial))}catch{}
+  await writeAdminIndexState(env,{kvListOk:false,kvListCheckedAt:attemptedAt,retryAfter:Date.now()+ADMIN_INDEX_RETRY_MS});
+  return {...partial,source:"fallback"};
+ }
+}
+async function syncAdminIndex(env,username,action="add",req=null){
+ const name=uname(username);if(!name)throw new Error("Invalid administrator index key.");
+ const current=await loadAdminIndex(env,req,[name]),names=new Set(current.usernames);
+ if(action==="remove")names.delete(name);else names.add(name);
+ const next={schemaVersion:1,complete:current.complete,usernames:[...names].sort(),updatedAt:new Date().toISOString(),...(current.migratedAt?{migratedAt:current.migratedAt}:{})};
+ await env.ADMINS.put(ADMIN_INDEX_KEY,JSON.stringify(next));return next;
+}
+async function saveUser(env,user,password){
+ const salt=random(16);await syncAdminIndex(env,user.username,"add");
+ await env.ADMINS.put(UP+user.username,JSON.stringify({...user,sessionVersion:user.sessionVersion||sessionVersion(),hashIterations:ITER,salt:b64u(salt),passwordHash:await passHash(password,salt),updatedAt:new Date().toISOString()}));
+}
 async function log(env,event){const a=await env.ADMINS.get(AUDIT,"json")||[];a.unshift({at:new Date().toISOString(),...event});await env.ADMINS.put(AUDIT,JSON.stringify(a.slice(0,200)))}
 function cors(req,env){
  const origin=req.headers.get("Origin")||"";
@@ -104,11 +189,19 @@ async function healthSession(env){
  if(typeof env.SESSION_SECRET!=="string"||new TextEncoder().encode(env.SESSION_SECRET).length<32)throw Error("SESSION_SECRET must contain at least 32 bytes.");
  await hkey(env.SESSION_SECRET);
 }
+async function healthAdminIndicators(env){
+ if(!env.ADMINS)return {kvIndexReadOk:false,kvListOk:null,adminIndexReady:false};
+ try{
+  const [indexValue,state]=await Promise.all([env.ADMINS.get(ADMIN_INDEX_KEY,"json"),adminIndexState(env)]);
+  const index=normalizeAdminIndex(indexValue);
+  return {kvIndexReadOk:true,kvListOk:typeof state?.kvListOk==="boolean"?state.kvListOk:null,kvListCheckedAt:state?.kvListCheckedAt||null,adminIndexReady:!!index?.complete};
+ }catch{return {kvIndexReadOk:false,kvListOk:null,adminIndexReady:false}}
+}
 async function healthStatus(env){
  const run=async fn=>{try{await fn();return {ok:true}}catch(error){return {ok:false,error:String(error?.message||"check failed").slice(0,180)}}};
  const checks={kv:await run(()=>healthKV(env)),githubContentsRead:await run(()=>healthGitHub(env)),sessionSecret:await run(()=>healthSession(env))};
- const ok=Object.values(checks).every(check=>check.ok);
- return json({ok,status:ok?"healthy":"degraded",checks,bootstrapKeyConfigured:!!env.BOOTSTRAP_KEY,checkedAt:new Date().toISOString()},ok?200:503);
+ const indicators=await healthAdminIndicators(env),ok=Object.values(checks).every(check=>check.ok);
+ return json({ok,status:ok?"healthy":"degraded",checks,kvGetOk:checks.kv.ok&&indicators.kvIndexReadOk,kvListOk:indicators.kvListOk,kvListCheckedAt:indicators.kvListCheckedAt||null,adminIndexReady:indicators.adminIndexReady,bootstrapKeyConfigured:!!env.BOOTSTRAP_KEY,checkedAt:new Date().toISOString()},ok?200:503);
 }
 async function route(req,env){
  const u=new URL(req.url),path=u.pathname;
@@ -199,17 +292,14 @@ async function route(req,env){
  }
  if(req.method==="GET"&&path==="/setup/status"){
   if(!env.ADMINS)return json({error:"ADMINS KV binding is missing."},503);
-  try{
-   const keys=await env.ADMINS.list({prefix:UP,limit:1});
-   return json({setupRequired:keys.keys.length===0,configured:true,bootstrapKeyConfigured:!!env.BOOTSTRAP_KEY});
-  }catch{
-   return json({error:"Administrator setup state is temporarily unavailable."},503);
-  }
+  const index=await loadAdminIndex(env,req);
+  return json({setupRequired:index.complete&&index.usernames.length===0,configured:true,adminIndexReady:index.complete,bootstrapKeyConfigured:!!env.BOOTSTRAP_KEY});
  }
  if(!env.ADMINS||!env.GITHUB_TOKEN||!env.SESSION_SECRET) return json({error:"Configure ADMINS KV, GITHUB_TOKEN and SESSION_SECRET."},500);
  if(req.method==="POST"&&path==="/setup"){
-  const b=await readJson(req,path==="/public/community-submissions"?480000:path==="/content"?700000:16384),keys=await env.ADMINS.list({prefix:UP,limit:1});
-  if(keys.keys.length)return json({error:"Initial setup already completed."},409);
+  const b=await readJson(req,path==="/public/community-submissions"?480000:path==="/content"?700000:16384),adminIndex=await loadAdminIndex(env,req);
+  if(!adminIndex.complete)return json({error:"Initial setup is closed because the administrator index is not yet reliable. Try again after KV recovery."},409);
+  if(adminIndex.usernames.length)return json({error:"Initial setup already completed."},409);
   const setupIp=String(req.headers.get("CF-Connecting-IP")||"unknown");
   const setupIpHash=b64u(await crypto.subtle.digest("SHA-256",enc(setupIp)));
   const setupRateKey="setup-fail:"+setupIpHash;
@@ -392,7 +482,9 @@ async function route(req,env){
  }
 
  if(path==="/admin/users"&&actor.role==="super_admin"&&req.method==="GET"){
-  const keys=await env.ADMINS.list({prefix:UP,limit:100}),users=[];for(const k of keys.keys){const x=await getUser(env,k.name.slice(UP.length));if(x)users.push({username:x.username,displayName:x.displayName,role:x.role,disabled:!!x.disabled,createdAt:x.createdAt})}return json({users})
+  const index=await loadAdminIndex(env,req,[actor.username]),users=[];
+  for(const username of index.usernames){const x=await getUser(env,username);if(x)users.push({username:x.username,displayName:x.displayName,role:x.role,disabled:!!x.disabled,createdAt:x.createdAt})}
+  return json({users,adminIndexReady:index.complete,listingDegraded:!index.complete});
  }
  if(path==="/admin/users"&&actor.role==="super_admin"&&req.method==="POST"){
   const b=await readJson(req,path==="/public/community-submissions"?480000:path==="/content"?700000:16384),username=uname(b.username),password=String(b.password||""),role=String(b.role||"editor");
@@ -402,7 +494,7 @@ async function route(req,env){
  }
  if(path==="/admin/users"&&actor.role==="super_admin"&&req.method==="PATCH"){
   const b=await readJson(req,path==="/public/community-submissions"?480000:path==="/content"?700000:16384),username=uname(b.username),user=await getUser(env,username);if(!user)return json({error:"الحساب غير موجود."},404);if(username===actor.username)return json({error:"لا يمكنك تعطيل حسابك الحالي."},400);
-  const wasDisabled=!!user.disabled;user.disabled=b.disabled===true;if(user.disabled!==wasDisabled)user.sessionVersion=sessionVersion();user.updatedAt=new Date().toISOString();await env.ADMINS.put(UP+username,JSON.stringify(user));await log(env,{actor:actor.username,action:user.disabled?"disable_admin":"enable_admin",target:username});return json({ok:true})
+  const wasDisabled=!!user.disabled;user.disabled=b.disabled===true;if(user.disabled!==wasDisabled)user.sessionVersion=sessionVersion();user.updatedAt=new Date().toISOString();await syncAdminIndex(env,username,"add",req);await env.ADMINS.put(UP+username,JSON.stringify(user));await log(env,{actor:actor.username,action:user.disabled?"disable_admin":"enable_admin",target:username});return json({ok:true})
  }
  if(path==="/admin/users"&&actor.role==="super_admin"&&req.method==="PUT"){
   const b=await readJson(req,path==="/public/community-submissions"?480000:path==="/content"?700000:16384),username=uname(b.username),user=await getUser(env,username);
@@ -413,7 +505,7 @@ async function route(req,env){
   if(typeof b.displayName==="string"&&b.displayName.trim())user.displayName=b.displayName.trim().slice(0,80);
   if(typeof b.disabled==="boolean")user.disabled=b.disabled;
   if(user.role!==previousRole||!!user.disabled!==previousDisabled)user.sessionVersion=sessionVersion();
-  user.updatedAt=new Date().toISOString();await env.ADMINS.put(UP+username,JSON.stringify(user));
+  user.updatedAt=new Date().toISOString();await syncAdminIndex(env,username,"add",req);await env.ADMINS.put(UP+username,JSON.stringify(user));
   await log(env,{actor:actor.username,action:"update_admin",target:username,role});return json({ok:true})
  }
  if(path==="/admin/users/password"&&actor.role==="super_admin"&&req.method==="POST"){
@@ -426,7 +518,7 @@ async function route(req,env){
   const b=await readJson(req,path==="/public/community-submissions"?480000:path==="/content"?700000:16384),username=uname(b.username);if(!username)return json({error:"اسم المستخدم غير صالح."},400);
   if(username===actor.username)return json({error:"لا يمكنك حذف حسابك الحالي."},400);
   if(!await getUser(env,username))return json({error:"الحساب غير موجود."},404);
-  await env.ADMINS.delete(UP+username);await log(env,{actor:actor.username,action:"delete_admin",target:username});return json({ok:true})
+  await env.ADMINS.delete(UP+username);await syncAdminIndex(env,username,"remove",req);await log(env,{actor:actor.username,action:"delete_admin",target:username});return json({ok:true})
  }
  if(path==="/admin/audit"&&actor.role==="super_admin"&&req.method==="GET")return json({events:(await env.ADMINS.get(AUDIT,"json")||[]).slice(0,100)});
  return json({error:"Not found."},404)
