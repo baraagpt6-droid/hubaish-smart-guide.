@@ -531,6 +531,7 @@ test("visitor image and video submissions are indexed, approved, streamed and re
       location: "ربع ظلمة",
       body: "Synthetic " + mediaType + " for moderation test.",
       source: mediaType === "photo" ? "QA permission" : "QA video source",
+      license: "CC BY 4.0",
       ...(attachment ? { attachment } : {}),
       ...(videoUrl ? { videoUrl } : {}),
       publishConsent: true
@@ -565,8 +566,8 @@ test("visitor image and video submissions are indexed, approved, streamed and re
   assert.equal(reviewResponse.status, 200);
   assert.equal(review.listDegraded, false);
   assert.equal(review.submissions.length, 2);
-  assert.ok(review.submissions.some(item => item.mediaType === "photo" && item.id === photo.id));
-  assert.ok(review.submissions.some(item => item.mediaType === "video" && item.previewUrl.includes("/review/photo-submissions/media?id=")));
+  assert.ok(review.submissions.some(item => item.mediaType === "photo" && item.id === photo.id && item.license === "CC BY 4.0"));
+  assert.ok(review.submissions.some(item => item.mediaType === "video" && item.id === video.id && item.license === "CC BY 4.0" && item.previewUrl.includes("/review/photo-submissions/media?id=")));
 
   const pendingPublic = await worker.fetch(new Request(
     "https://worker.test/public/photo-submissions/media?id=" + encodeURIComponent(video.id),
@@ -625,10 +626,15 @@ test("visitor image and video submissions are indexed, approved, streamed and re
   assert.equal(photoRow?.gallery_only, true);
   assert.equal(photoRow?.category, "gallery_media");
   assert.ok(photoRow?.image_url?.startsWith("https://worker.test/"));
+  assert.equal(photoRow?.image_photographer, "QA photo");
+  assert.equal(photoRow?.image_license, "CC BY 4.0");
   assert.equal(videoRow?.media_type, "video");
   assert.equal(videoRow?.gallery_only, true);
   assert.equal(videoRow?.category, "gallery_media");
   assert.ok(videoRow?.video_url?.startsWith("https://worker.test/"));
+  assert.equal(videoRow?.image_photographer, "QA video");
+  assert.equal(videoRow?.image_credit, "Video: QA video");
+  assert.equal(videoRow?.image_license, "CC BY 4.0");
   const approvedFeedResponse = await worker.fetch(makeRequest("/api/updates"), env);
   const approvedFeed = await approvedFeedResponse.json();
   assert.equal(approvedFeedResponse.status, 200);
