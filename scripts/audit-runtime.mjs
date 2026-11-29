@@ -335,9 +335,11 @@ try {
       refreshType: typeof window.HubaishNotifications?.refreshPermissionStatus
     };
     window.HubaishNotifications.refreshPermissionStatus();
+    window.HubaishNotifications.openPanel();
     return {
       ...before,
       nativePermission: window.__nativeNotificationPermission,
+      panelHidden: document.getElementById('updatesPanel')?.hidden,
       hidden: document.getElementById('notificationSettingsBtn')?.hidden,
       text: document.getElementById('updatesPermissionStatus')?.textContent
     };
