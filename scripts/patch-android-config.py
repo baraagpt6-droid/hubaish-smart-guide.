@@ -424,6 +424,19 @@ if "hubaishSpeechBridge.onRequestPermissionsResult" not in source:
         if (hubaishNotificationBridge != null) {
             hubaishNotificationBridge.onRequestPermissionsResult(requestCode, grantResults);
         }
+        if (getBridge() != null && getBridge().getWebView() != null) {
+            getBridge().getWebView().evaluateJavascript(
+                "window.HubaishNotifications?.refreshPermissionStatus?.()", null);
+        }
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        if (getBridge() != null && getBridge().getWebView() != null) {
+            getBridge().getWebView().evaluateJavascript(
+                "window.HubaishNotifications?.refreshPermissionStatus?.()", null);
+        }
     }
 
     @Override
