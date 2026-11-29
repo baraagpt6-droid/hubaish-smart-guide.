@@ -28,7 +28,7 @@ permissions:
 
 concurrency:
   group: hubaish-google-play-closed-testing
-  cancel-in-progress: ${{ contains(github.event.head_commit.message || '', '[verify-only]') }}
+  cancel-in-progress: true
 
 jobs:
   build-and-publish:
