@@ -194,7 +194,7 @@ if(!css.includes('padding-top:max(9px,env(safe-area-inset-top')||
 }
 if(app.includes('innerHTML'))throw new Error('The app must build DOM nodes with textContent instead of innerHTML.');
 if(!prepareAndroid.includes('maven-central.storage-download.googleapis.com/maven2/')||!prepareAndroid.includes('mavenCentral()')||!prepareAndroid.includes('android_dir.rglob("*.gradle")')||!androidPatch.includes('"android:windowSplashScreenBackground": "#081C15"')||!androidPatch.includes('"android:windowBackground": "#081C15"'))throw new Error('Signed Android releases must place the GCS Maven Central mirror ahead of Maven Central in generated Gradle files and retain the fallback.');
-if(!sw.includes('hubaish-guide-v1.0.407-425')||!sw.includes('self.skipWaiting()')||!sw.includes('self.clients.claim()')||!sw.includes("assets/heritage/1183-wood-inscription.webp")||!sw.includes("'splash.js'")||
+if(!sw.includes('hubaish-guide-v1.0.408-426')||!sw.includes('self.skipWaiting()')||!sw.includes('self.clients.claim()')||!sw.includes("assets/heritage/1183-wood-inscription.webp")||!sw.includes("'splash.js'")||
    !sw.includes("'github-cms.js'")||!sw.includes("'gallery.js'")||!sw.includes("'data/live-content.json'")||!sw.includes("'data/geography-review.json'")) {
   throw new Error('The service-worker cache does not include the updated app shell.');
 }
@@ -205,9 +205,9 @@ if(!html.includes('id="cloudQuickAddForm"')||!html.includes('id="cloudQuickImage
 if(!html.includes('value="figure"')||!html.includes('value="work"')||!worker.includes('"figure","work"')||!knowledgeJs.includes("published.filter(x=>x.type==='figure')")||!knowledgeJs.includes("published.filter(x=>x.type==='work')"))throw new Error('Quick Add historical-figure or library records are not connected to the knowledge index.');
 if(!androidPatch.includes('android.permission.RECORD_AUDIO')||!androidPatch.includes('HubaishSpeechBridge.java')||!androidPatch.includes('SpeechRecognizer')||!androidPatch.includes('HubaishNativeSpeech'))throw new Error('Native Android microphone permission or SpeechRecognizer bridge is missing.');
 if(!app.includes('window.HubaishNativeSpeech')||!app.includes("hubaish:native-speech")||!app.includes('permission-denied'))throw new Error('Search/assistant controls are not wired to the native Android speech bridge.');
-if(!html.includes('data-query="حصن يريس"')||!html.includes('data-query="عزلة شباع"')||!html.includes('data-query="مسجد مروحة"')||!html.includes('data-query="مدرسة وحاظة"')||
+if(!html.includes('data-query="حصن بريس"')||!html.includes('data-query="عزلة شباع"')||!html.includes('data-query="مسجد بين الدور"')||!html.includes('data-query="مصنعة وحاظة"')||
    html.includes('data-query="صهبان"')||html.includes('data-query="وادي بناء"'))throw new Error('Home quick-search chips must stay within documented Hubaish localities.');
-if(!html.includes('<meta name="application-release" content="1.0.407">')||!html.includes('<meta name="application-version-code" content="425">')||!html.includes('v1.0.407 • Build 425')||!html.includes('data-build="425"')||!html.includes('data-version-name="1.0.407"')||html.includes('data-build="424"')||!html.includes('id="appVersion" data-build="425" data-version-name="1.0.407"')||!html.includes('Tap to Skip')||!html.includes('id="hubaishGallery"')||!html.includes('id="galleryFromPlaces"')||
+if(!html.includes('<meta name="application-release" content="1.0.408">')||!html.includes('<meta name="application-version-code" content="426">')||!html.includes('v1.0.408 • Build 426')||!html.includes('data-build="426"')||!html.includes('data-version-name="1.0.408"')||html.includes('data-build="425"')||!html.includes('id="appVersion" data-build="426" data-version-name="1.0.408"')||!html.includes('Tap to Skip')||!html.includes('id="hubaishGallery"')||!html.includes('id="galleryFromPlaces"')||
    !html.includes('id="galleryHomeOpen"')||!html.includes('id="cloudImageFile"')||
    !html.includes('id="cloudImageVerified"')||!app.includes("window.HubaishGallery?.render?.()")||
    !app.includes("move('#hubaishGallery',pane('gallery'))")||
@@ -509,6 +509,18 @@ if(!html.includes('class="search-results-dock"')||!html.includes('id="knowledgeP
 if(!playReleaseWorkflow.includes('.publish-422')||!playReleaseWorkflow.includes('publish_422_release')||!playReleaseWorkflow.includes('Validate guarded 422 release helpers')||!playReleaseWorkflow.includes('id: google-auth')||!playReleaseWorkflow.includes('id: play-release')||!playReleaseWorkflow.includes('id: signed-release')||!playReleaseWorkflow.includes('Verify completed 422, zero pending drafts and unchanged Production')||!playResolver.includes('version_code = 422')||!playResolver.includes('highest_code != 421')||!playPromoter.includes('expected == 422'))throw new Error('Guarded Google Play versionCode 422 is missing validation, auth, discovery, signing, upload or promotion wiring.');
 if(!play423Workflow.includes('.publish-423')||!play423Workflow.includes('publish_423_release')||!play423Workflow.includes('Verify completed 423, zero pending drafts and unchanged Production')||!playResolver.includes('version_code = 423')||!playResolver.includes('highest_code != 422')||!playPromoter.includes('expected == 423'))throw new Error('Guarded Google Play versionCode 423 release path is incomplete.');
 if(!play423Workflow.includes('.publish-424')||!play423Workflow.includes('publish_424_release')||!play423Workflow.includes('Verify completed 424, zero pending drafts and unchanged Production')||!playResolver.includes('version_code = 424')||!playResolver.includes('highest_code != 423')||!playPromoter.includes('expected == 424')||!playPromoter.includes('prior_completed_codes != [423]'))throw new Error('Guarded Google Play versionCode 424 release path is incomplete.');
+if(!playWorkflow.includes('.publish-426')||!playWorkflow.includes('publish_426_release')||
+   !playWorkflow.includes('Validate guarded 426 release helpers')||
+   !playWorkflow.includes('steps.publish-426-release.outputs.release_status')||
+   !playWorkflow.includes('Verify completed 426, zero pending drafts and unchanged Production')||
+   !playResolver.includes('release_mode == "publish_426_release"')||
+   !playResolver.includes('version_code = 426')||!playResolver.includes('highest_code != 425')||
+   !playResolver.includes('versionName 1.0.408')||
+   !playPromoter.includes('expected == 426')||!playPromoter.includes('prior_completed_codes != [425]')||
+   playWorkflow.indexOf('Discover actual Closed-testing track and next Play versionCode')>playWorkflow.indexOf('Run project build and verification')||
+   playWorkflow.indexOf('Authenticate to Google Cloud using GitHub OIDC and WIF')>playWorkflow.indexOf('Install icon rendering dependencies')) {
+  throw new Error('VersionCode 426 must require live Play preflight for completed 425, zero numbered drafts, bundle history ending at 425 and empty Production before any app build.');
+}
 if(!app.includes("'مدرسه'")||!app.includes("'قريه'")||!app.includes("'حصن'")||!app.includes("'مسجد'")||!app.includes("'عزله'")||!knowledgeJs.includes("kind==='school'"))throw new Error('Generic Arabic search must restore complete district, landmark, school, mosque and fort catalogues.');
 if(!html.includes('id="globalSearchResults"')||!html.includes('aria-live="polite"'))throw new Error('Live search result region is missing.');
 if(!html.includes('id="workerHealthStatus"')||!html.includes('id="workerHealthRefresh"')||!html.includes('data-contribution-open="landmark"')||!html.includes('data-contribution-open="figure"')||!html.includes('data-contribution-open="photo"')||!html.includes('data-contribution-open="initiative"'))throw new Error('Live Worker status controls or one of the four quick contribution entry points is missing.');
@@ -516,4 +528,15 @@ if(!app.includes("['explore','gallery','contribute','admin']")||!app.includes("m
 if(!worker.includes('path==="/api/status"')||!cms.includes("DEFAULT_WORKER_URL+'/api/status'")||!cloudflareDeployWorkflow.includes("check('/api/status')"))throw new Error('A no-store direct Cloudflare connection ping is missing from the app or production verification.');
 if(!html.includes('id="contributionModal"')||!html.includes('id="landmarkContributionForm"')||!html.includes('id="figureContributionForm"')||!html.includes('id="photoContributionForm"')||!html.includes('id="initiativeContributionForm"')||!worker.includes('"landmark","figure","photo","initiative"')||!knowledgeJs.includes("bindForm('landmarkContributionForm','landmark')")||!knowledgeJs.includes("bindForm('figureContributionForm','figure')")||!knowledgeJs.includes("bindForm('photoContributionForm','photo')")||!knowledgeJs.includes("bindForm('initiativeContributionForm','initiative')")||!knowledgeJs.includes("type==='photo'"))throw new Error('Moderated landmark, person, photo and initiative submission handling is incomplete.');
 if(!css.includes('.ai-fab-wrap.is-scroll-muted{opacity:.12;pointer-events:none')||!css.includes('.container{padding-bottom:calc(88px')||!html.includes('brand-mark-fallback'))throw new Error('Mobile bottom spacing, scroll-aware assistant or resilient gold emblem styling is missing.');
-console.log('Build check passed: Hubaish 22-name reference list, four exclusive More panels, four new moderated submissions, direct Worker ping, no-store cache, mobile assistant and guarded versionCode 425 Closed Test workflow.');
+if(!html.includes('aria-label="إحصاءات دليل حبيش"')||
+   !html.includes('data-count="22"')||!html.includes('data-count="54"')||!html.includes('data-count="17"')||!html.includes('data-count="105998"')||
+   !html.includes('data-open-assistant="true"')||!html.includes('id="navigationReturn"')||
+   !app.includes('window.HubaishNavigateToRecord')||!app.includes("scrollIntoView({ behavior: 'smooth', block: 'center' })")||
+   !app.includes("move('.community-links-accordion',pane('gallery'))")||
+   !knowledgeJs.includes('window.HubaishKnowledgeSetPublicPlaceFilter')||!knowledgeJs.includes("x.category==='school'")||
+   !catalog.includes('rows.slice(0,8)')||!catalog.includes('عرض باقي المعالم')||
+   !css.includes('.view-section{display:none;animation:none!important}')||!css.includes('padding-bottom:calc(96px')||
+   !css.includes('min-width:46px!important')||!css.includes('.navigation-highlight')) {
+  throw new Error('1.0.408 home layout, school-first filter, eight-place compass, instant tabs, deep navigation/return or floating-assistant safe area is incomplete.');
+}
+console.log('Build check passed: Hubaish 1.0.408/426 metadata, 22/54/17/105,998 home stats, four gateways, accordion details, instant tabs, direct highlighted card navigation with return, school-first filter results, eight-item compass and 96px FAB safe area.');
