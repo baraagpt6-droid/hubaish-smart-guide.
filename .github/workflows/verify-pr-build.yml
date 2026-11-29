@@ -137,13 +137,13 @@ jobs:
             sleep 10
             LOG="$RUNNER_TEMP/hubaish-api35-logcat.txt"
             adb logcat -d -v threadtime > "$LOG"
-            PID="$(adb shell pidof com.hubaish.guide | tr -d '\\r')"
+            PID="$(adb shell pidof com.hubaish.guide | tr -d '\r' || true)"
             if [[ -z "$PID" ]]; then
               echo "::error::com.hubaish.guide is not running after 10 seconds on API 35."
               cat "$LOG"
               exit 1
             fi
-            if grep -E 'FATAL EXCEPTION|AndroidRuntime.*FATAL|Process: com\\.hubaish\\.guide.*has died' "$LOG"; then
+            if grep -E 'FATAL EXCEPTION|AndroidRuntime.*FATAL|Process: com.hubaish.guide.*has died' "$LOG"; then
               echo "::error::Android runtime crash detected on API 35. Full logcat follows."
               cat "$LOG"
               exit 1
@@ -170,13 +170,13 @@ jobs:
             sleep 10
             LOG="$RUNNER_TEMP/hubaish-api34-logcat.txt"
             adb logcat -d -v threadtime > "$LOG"
-            PID="$(adb shell pidof com.hubaish.guide | tr -d '\\r')"
+            PID="$(adb shell pidof com.hubaish.guide | tr -d '\r' || true)"
             if [[ -z "$PID" ]]; then
               echo "::error::com.hubaish.guide is not running after 10 seconds on API 34."
               cat "$LOG"
               exit 1
             fi
-            if grep -E 'FATAL EXCEPTION|AndroidRuntime.*FATAL|Process: com\\.hubaish\\.guide.*has died' "$LOG"; then
+            if grep -E 'FATAL EXCEPTION|AndroidRuntime.*FATAL|Process: com.hubaish.guide.*has died' "$LOG"; then
               echo "::error::Android runtime crash detected on API 34. Full logcat follows."
               cat "$LOG"
               exit 1
