@@ -174,11 +174,21 @@ if(!worker.includes('"https://localhost"')||!wrangler.includes('https://localhos
 }
 const setupStatusRouteIndex=worker.indexOf('if(req.method==="GET"&&path==="/setup/status")');
 const workerSecretsGuardIndex=worker.indexOf('if(!env.ADMINS||!env.GITHUB_TOKEN||!env.SESSION_SECRET)');
+const setupPostRouteIndex=worker.indexOf('if(req.method==="POST"&&path==="/setup")');
+const loginRouteIndex=worker.indexOf('if(req.method==="POST"&&path==="/auth/login")');
+const adminUsersRouteIndex=worker.indexOf('if(path==="/admin/users"&&actor.role==="super_admin"&&req.method==="GET")');
+const auditRouteIndex=worker.indexOf('if(path==="/admin/audit"');
+const setupStatusRoute=worker.slice(setupStatusRouteIndex,workerSecretsGuardIndex);
+const setupPostRoute=worker.slice(setupPostRouteIndex,loginRouteIndex);
+const adminUsersRoutes=worker.slice(adminUsersRouteIndex,auditRouteIndex);
 if(setupStatusRouteIndex<0||workerSecretsGuardIndex<setupStatusRouteIndex||
+   setupPostRouteIndex<0||loginRouteIndex<setupPostRouteIndex||
+   adminUsersRouteIndex<0||auditRouteIndex<adminUsersRouteIndex||
    !worker.includes('const ADMIN_INDEX_KEY="admins:index"')||!worker.includes('async function loadAdminIndex')||
-   !worker.includes('const index=await loadAdminIndex(env,req)')||
-   worker.includes('env.ADMINS.list({prefix:UP,limit:1})')) {
-  throw new Error('Read-only /setup/status must read admins:index before the GitHub/session-secret guard and must not depend on KV list.');
+   !setupStatusRoute.includes('loadAdminIndex(env,req)')||!setupPostRoute.includes('loadAdminIndex(env,req)')||
+   !adminUsersRoutes.includes('loadAdminIndex(env,req,[actor.username])')||
+   /env\\.ADMINS\\.list\\(/.test(setupStatusRoute+setupPostRoute+adminUsersRoutes)) {
+  throw new Error('Setup status, first-admin setup and administrator account-management routes must use admins:index and must not call KV list directly.');
 }
 if(!runtimeAudit.includes("page.route(workerUrl + '/setup/status'")||
    !runtimeAudit.includes('const setupStatusFixture = {')||
