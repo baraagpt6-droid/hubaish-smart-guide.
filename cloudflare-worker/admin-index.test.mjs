@@ -565,7 +565,20 @@ test("visitor image and video submissions are indexed, approved, streamed and re
   assert.equal(review.listDegraded, false);
   assert.equal(review.submissions.length, 2);
   assert.ok(review.submissions.some(item => item.mediaType === "photo" && item.id === photo.id));
-  assert.ok(review.submissions.some(item => item.mediaType === "video" && item.previewUrl.includes("/public/photo-submissions/media?id=")));
+  assert.ok(review.submissions.some(item => item.mediaType === "video" && item.previewUrl.includes("/review/photo-submissions/media?id=")));
+
+  const pendingPublic = await worker.fetch(new Request(
+    "https://worker.test/public/photo-submissions/media?id=" + encodeURIComponent(video.id),
+    { headers: { Range: "bytes=0-1" } }
+  ), env);
+  assert.equal(pendingPublic.status, 404);
+  const pendingPreview = await worker.fetch(new Request(
+    "https://worker.test/review/photo-submissions/media?id=" + encodeURIComponent(video.id),
+    { headers: { Authorization: "Bearer " + token, Range: "bytes=0-1" } }
+  ), env);
+  assert.equal(pendingPreview.status, 206);
+  assert.equal(pendingPreview.headers.get("content-type"), "video/mp4");
+  assert.equal((await pendingPreview.arrayBuffer()).byteLength, 2);
 
   const originalFetch = globalThis.fetch;
   let liveContent = {
