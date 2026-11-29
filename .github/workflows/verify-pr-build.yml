@@ -24,7 +24,7 @@ jobs:
   verify:
     name: Static build and release-guard verification
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 45
     steps:
       - name: Checkout pull request
         uses: actions/checkout@v7
@@ -59,6 +59,37 @@ jobs:
 
       - name: Verify source, mirrored Android assets, scripts and guarded Play release paths
         run: npm run build
+
+      - name: Set up Java 21 for generated Android project
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools'
+
+      - name: Generate Capacitor Android project and native notification bridge
+        run: |
+          set -euo pipefail
+          npx cap add android
+          npx capacitor-assets generate --android
+          npx cap sync android
+          python3 scripts/patch-android-config.py
+          python3 scripts/apply-android-icons.py
+
+      - name: Compile generated Android app and verify notification permission
+        shell: bash
+        run: |
+          set -euo pipefail
+          grep -Fq 'android.permission.POST_NOTIFICATIONS' android/app/src/main/AndroidManifest.xml
+          test -f "$(find android/app/src/main/java -name HubaishNotificationBridge.java -print -quit)"
+          grep -Fq 'تحديثات دليل حبيش' "$(find android/app/src/main/java -name HubaishNotificationBridge.java -print -quit)"
+          grep -Fq 'HubaishNativeNotify' "$(find android/app/src/main/java -name MainActivity.java -print -quit)"
+          cd android
+          ./gradlew --no-daemon :app:assembleDebug
 
       - name: Install Playwright for runtime verification
         run: npm install --no-save --package-lock=false playwright@1.56.1
