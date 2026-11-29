@@ -156,6 +156,7 @@ test("failed KV list falls back safely and never reopens first-admin setup", asy
   assert.equal(status.status, 200);
   assert.equal(statusBody.setupRequired, false);
   assert.equal(statusBody.adminIndexReady, false);
+  assert.equal(statusBody.adminIndexIssue, "KV_LIST_FAILED");
   assert.deepEqual((await kv.get("admins:index", "json")).usernames, ["owner"]);
   assert.equal((await kv.get("admins:index:state", "json")).kvListOk, false);
 
@@ -178,6 +179,22 @@ test("failed KV list falls back safely and never reopens first-admin setup", asy
   }), env);
   assert.equal(setup.status, 409);
   assert.equal(await kv.get("user:intruder"), null);
+});
+
+test("invalid administrator record blocks completion and reports only a safe issue code", async () => {
+  const invalid = { ...rootUser(), username: "not-root", role: "viewer" };
+  const kv = new MemoryKV({ "user:root": invalid });
+  const env = makeEnv(kv);
+
+  const response = await worker.fetch(makeRequest("/setup/status"), env);
+  const body = await response.json();
+
+  assert.equal(response.status, 200);
+  assert.equal(body.setupRequired, false);
+  assert.equal(body.adminIndexReady, false);
+  assert.equal(body.adminIndexIssue, "ADMIN_RECORD_INVALID");
+  assert.deepEqual((await kv.get("admins:index", "json")).usernames, []);
+  assert.equal(kv.listCalls, 1);
 });
 
 test("unknown administrator state degrades to setupRequired false instead of HTTP 503", async () => {
@@ -254,7 +271,7 @@ test("admin create, edit, disable, password reset and delete keep the index sync
 test("health exposes safe index and list diagnostics without performing a KV list", async () => {
   const kv = new MemoryKV({
     "admins:index": { schemaVersion: 1, complete: false, usernames: ["root"] },
-    "admins:index:state": { schemaVersion: 1, kvListOk: false, kvListCheckedAt: "2026-11-29T00:00:00.000Z" }
+    "admins:index:state": { schemaVersion: 1, kvListOk: false, kvListCheckedAt: "2026-11-29T00:00:00.000Z", migrationIssue: "KV_LIST_FAILED" }
   });
   const env = makeEnv(kv);
   const originalFetch = globalThis.fetch;
@@ -280,6 +297,7 @@ test("health exposes safe index and list diagnostics without performing a KV lis
     assert.equal(body.kvGetOk, true);
     assert.equal(body.kvListOk, false);
     assert.equal(body.adminIndexReady, false);
+    assert.equal(body.adminIndexIssue, "KV_LIST_FAILED");
     assert.equal(kv.listCalls, 0);
   } finally {
     globalThis.fetch = originalFetch;
