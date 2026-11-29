@@ -29,10 +29,19 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Install SVG icon renderer
+        run: sudo apt-get update && sudo apt-get install -y python3-cairosvg python3-pil
+
+      - name: Generate PWA icons and Capacitor source assets
+        run: python3 scripts/generate-icons.py
+
       - name: Set up Node.js 22
         uses: actions/setup-node@v7
         with:
           node-version: '22'
+
+      - name: Install project dependencies
+        run: npm install --no-audit --no-fund
 
       - name: Check patch whitespace
         run: git diff --check origin/main...HEAD
