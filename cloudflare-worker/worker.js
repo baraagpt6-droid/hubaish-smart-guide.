@@ -164,7 +164,7 @@ async function syncAdminIndex(env,username,action="add",req=null){
 const SUBMISSIONS_INDEX_KEY="submissions:index",VISITOR_PHOTOS_INDEX_KEY="visitor_photos:index",SUBMISSION_INDEX_MAX_PAGES=30;
 function normalizeRecordIndex(value){
  if(!value||value.schemaVersion!==1||typeof value.complete!=="boolean"||!Array.isArray(value.ids))return null;
- return {...value,ids:[...new Set(value.ids.map(x=>String(x||"").trim()).filter(x=>/^[0-9a-f-]{20,40}$/i.test(x)))].slice(-5000)};
+ return {...value,ids:[...new Set(value.ids.map(x=>String(x||"").trim()).filter(x=>/^(?:quick-)?[0-9a-f-]{20,40}$/i.test(x)))].slice(-5000)};
 }
 async function loadRecordIndex(env,indexKey,prefixes){
  let stored=null;
@@ -197,7 +197,7 @@ async function loadRecordIndex(env,indexKey,prefixes){
  }
 }
 async function mutateRecordIndex(env,indexKey,prefixes,id,action="add"){
- const clean=String(id||"").trim();if(!/^[0-9a-f-]{20,40}$/i.test(clean))return false;
+ const clean=String(id||"").trim();if(!/^(?:quick-)?[0-9a-f-]{20,40}$/i.test(clean))return false;
  const current=await loadRecordIndex(env,indexKey,prefixes),ids=new Set(current.ids||[]);
  if(action==="remove")ids.delete(clean);else ids.add(clean);
  const next={schemaVersion:1,complete:current.complete===true,ids:[...ids].slice(-5000),updatedAt:new Date().toISOString(),...(current.migratedAt?{migratedAt:current.migratedAt}:{})};
@@ -319,6 +319,27 @@ async function route(req,env){
   const bytes=Uint8Array.from(atob(match[2]),ch=>ch.charCodeAt(0));
   const headers={...cors(req,env),...SECURITY_HEADERS,"Content-Type":match[1],"Content-Length":String(bytes.length),"Cache-Control":"public, max-age=86400, immutable","Cross-Origin-Resource-Policy":"cross-origin","X-Content-Type-Options":"nosniff"};
   return new Response(bytes,{status:200,headers});
+ }
+ if(req.method==="GET"&&path==="/public/quick-add-video"){
+  if(!env.ADMINS)return json({error:"Video store unavailable."},503);
+  const id=String(u.searchParams.get("id")||"");
+  if(!/^quick-[0-9a-f-]{36}$/i.test(id))return json({error:"Invalid video id."},400);
+  const stored=await env.ADMINS.get("quick-video:"+id,"json");
+  const match=String(stored?.dataUrl||"").match(/^data:(video\/(?:mp4|webm));base64,([A-Za-z0-9+/]+={0,2})$/);
+  if(!stored||!match||match[1]!==stored.mimeType)return json({error:"Published video not found."},404);
+  const bytes=Uint8Array.from(atob(match[2]),ch=>ch.charCodeAt(0)),range=req.headers.get("Range")||"";
+  const headers={...cors(req,env),...SECURITY_HEADERS,"Content-Type":match[1],"Accept-Ranges":"bytes","Cache-Control":"public, max-age=86400, immutable","Cross-Origin-Resource-Policy":"cross-origin"};
+  if(range){
+   const parsed=range.match(/^bytes=(\d*)-(\d*)$/);
+   if(parsed){
+    const start=parsed[1]?Number(parsed[1]):0,end=parsed[2]?Math.min(Number(parsed[2]),bytes.length-1):bytes.length-1;
+    if(Number.isSafeInteger(start)&&Number.isSafeInteger(end)&&start>=0&&start<=end&&start<bytes.length){
+     const part=bytes.slice(start,end+1);headers["Content-Range"]="bytes "+start+"-"+end+"/"+bytes.length;headers["Content-Length"]=String(part.length);return new Response(part,{status:206,headers});
+    }
+    return new Response(null,{status:416,headers:{"Content-Range":"bytes */"+bytes.length,...headers}});
+   }
+  }
+  headers["Content-Length"]=String(bytes.length);return new Response(bytes,{status:200,headers});
  }
  if(req.method==="GET"&&path==="/api/live-content"){
   try{
@@ -520,9 +541,9 @@ async function route(req,env){
  }
  if(req.method==="POST"&&path==="/admin/quick-add"){
   if(!["super_admin","editor"].includes(actor.role))return json({error:"لا تملك صلاحية إضافة المحتوى."},403);
-  const b=await readJson(req,700000);
+  const b=await readJson(req,18*1024*1024);
   const type=String(b.type||"").trim(),title=String(b.title||"").trim().slice(0,180),name=String(b.name||"").trim().slice(0,120),body=String(b.body||"").trim().slice(0,5000),location=String(b.location||"").trim().slice(0,120),source=String(b.source||"").trim().slice(0,1000);
-  if(!["photo","archive","author","figure","work","family","marketplace"].includes(type)||!title||!body||!location||b.rightsConsent!==true)return json({error:"أكمل النوع والعنوان والوصف والعزلة وتأكيد حق النشر."},400);
+  if(!["photo","video","archive","author","figure","work","family","marketplace"].includes(type)||!title||!body||!location||b.rightsConsent!==true)return json({error:"أكمل النوع والعنوان والوصف والعزلة وتأكيد حق النشر."},400);
   let attachment=null;
   if(type==="photo"||type==="archive"){
    const file=b.attachment||{},mime=String(file.mimeType||"");
@@ -534,6 +555,28 @@ async function route(req,env){
   const knownDistricts=(live.subDistricts||[]).map(x=>String(x.district_name_ar||"").trim()).filter(Boolean);
   if(!knownDistricts.includes(location))return json({error:"اختر عزلة من قائمة مديرية حبيش المعتمدة داخل التطبيق."},400);
   const id="quick-"+crypto.randomUUID(),now=new Date().toISOString();
+  if(type==="video"){
+   let videoAttachment=null,videoUrl=String(b.videoUrl||"").trim();
+   if(b.videoAttachment){
+    const file=b.videoAttachment,mime=String(file.mimeType||""),match=String(file.dataUrl||"").match(/^data:(video\/(?:mp4|webm));base64,([A-Za-z0-9+/]+={0,2})$/);
+    if(!match||match[1]!==mime||match[2].length>14*1024*1024)return json({error:"ارفع فيديو MP4 أو WebM لا يتجاوز 10 ميغابايت."},413);
+    videoAttachment={name:String(file.name||"video").slice(0,120),mimeType:mime,dataUrl:file.dataUrl};
+   }else{
+    let parsed;try{parsed=new URL(videoUrl)}catch{return json({error:"ارفع فيديو أو أدخل رابط MP4/WebM مباشر."},400)}
+    if(parsed.protocol!=="https:"||parsed.username||parsed.password||!/\.(?:mp4|webm)$/i.test(parsed.pathname))return json({error:"رابط الفيديو يجب أن يكون HTTPS مباشراً بصيغة MP4 أو WebM."},400);
+   }
+   const live=(await ghRead(env)).data,known=(live.subDistricts||[]).map(x=>String(x.district_name_ar||"").trim()).filter(Boolean);
+   if(!known.includes(location))return json({error:"اختر عزلة من قائمة مديرية حبيش المعتمدة داخل التطبيق."},400);
+   const id="quick-"+crypto.randomUUID(),now=new Date().toISOString(),storedVideoUrl=videoAttachment?new URL("/public/quick-add-video?id="+encodeURIComponent(id),u.origin).href:videoUrl;
+   live.landmarks.push({id,category:"mosque",scope:"hubaish_district",media_type:"video",video_url:storedVideoUrl,video_mime_type:videoAttachment?.mimeType||"",title_ar:title,title_en:title,title_tr:title,title_fr:title,location_ar:location+"، مديرية حبيش",location_en:location+", Hubaish District",location_tr:location+", Hubaish",location_fr:location+", Hubaish",description_ar:body,description_en:body,description_tr:body,description_fr:body,source_text:source||"فيديو أضيف من استوديو المشرفين.",source_url:/^https:\/\//i.test(source)?source:"",image_caption_ar:body,image_alt_ar:title,image_district_ar:location});
+   if(JSON.stringify(live).length>700000)return json({error:"ملف المحتوى تجاوز الحد المسموح."},413);
+   live.updatedAt=now;live.updatedBy={username:actor.username,displayName:actor.displayName,role:actor.role};
+   if(videoAttachment)await env.ADMINS.put("quick-video:"+id,JSON.stringify(videoAttachment),{expirationTtl:60*60*24*365});
+   let result;try{result=await ghWrite(env,live,actor)}catch(error){if(videoAttachment)await env.ADMINS.delete("quick-video:"+id);throw error}
+   const liveFeedUpdated=await publishLiveContent(env,live).catch(()=>false);
+   await log(env,{actor:actor.username,action:"quick_add_video",target:id,location,commit:result.commit?.sha||null,liveFeedUpdated});
+   return json({ok:true,id,type,updatedAt:live.updatedAt,liveFeedUpdated},201);
+  }
   if(type==="photo"){
    if(!attachment||!source||!/^https?:\/\//i.test(source)||!String(b.photographer||"").trim()||!String(b.license||"").trim())return json({error:"الصورة تحتاج مصدراً ومصوراً ورخصة موثقة."},400);
    const category=String(b.category||"heritage");
