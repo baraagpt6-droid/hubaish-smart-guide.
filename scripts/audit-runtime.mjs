@@ -421,7 +421,7 @@ try {
   await page.locator('[data-language="AR"]').click();
   await page.waitForFunction(()=>document.documentElement.lang.toLowerCase()==='ar'&&document.querySelector('#hubaishGallery .section-title')?.textContent.includes('أرشيف صور وفيديوهات حبيش التراثي'),{timeout:5000});
   const galleryHeading=(await page.locator('#hubaishGallery .section-title').innerText()).trim();
-  if(!galleryHeading.includes('أرشيف صور حبيش التراثي'))throw new Error('Gallery heading must read أرشيف صور حبيش التراثي; received: '+galleryHeading);
+  if(!galleryHeading.includes('أرشيف صور وفيديوهات حبيش التراثي'))throw new Error('Gallery heading must read أرشيف صور وفيديوهات حبيش التراثي; received: '+galleryHeading);
 
   // Exact district matching must outrank neighbouring landmarks and archive records.
   await page.locator('.nav-btn[data-tab="home"]').click();
