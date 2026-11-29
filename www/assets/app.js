@@ -808,20 +808,26 @@ function navigateToRecord(id, preferredCategory = '', fallbackTitle = '') {
   }
 
   const findTarget = () => {
+    const titleKey = normalizeArabic(title);
+    const byTitle = node => {
+      const heading = node.querySelector('.item-title, h2, h3, h4');
+      return !!heading && normalizeArabic(heading.textContent) === titleKey;
+    };
     if (tab === 'uzal') {
-      return [...document.querySelectorAll('#uzalList [data-explore-id]')].find(node =>
-        normalizeArabic(node.dataset.exploreId) === normalizeArabic(districtName)
-      );
+      const candidates = [...document.querySelectorAll('#uzalList [data-explore-id]')];
+      return candidates.find(node => normalizeArabic(node.dataset.exploreId) === normalizeArabic(districtName)) ||
+        candidates.find(node => normalizeArabic(node.querySelector('.item-title, h2, h3')?.textContent || '') === normalizeArabic('عزلة ' + districtName));
     }
     if (tab === 'history') {
-      return [...document.querySelectorAll('#historyList [data-explore-id]')].find(node => node.dataset.exploreId === key);
+      const candidates = [...document.querySelectorAll('#historyList [data-explore-id]')];
+      return candidates.find(node => node.dataset.exploreId === key) || candidates.find(byTitle);
     }
     if (tab === 'places') {
-      const candidates = document.querySelectorAll('#placesList [data-explore-id], #knowledgePublicPlacesList [data-knowledge-id]');
-      return [...candidates].find(node => node.dataset.exploreId === key || node.dataset.knowledgeId === key);
+      const candidates = [...document.querySelectorAll('#placesList [data-explore-id], #knowledgePublicPlacesList [data-knowledge-id]')];
+      return candidates.find(node => node.dataset.exploreId === key || node.dataset.knowledgeId === key) || candidates.find(byTitle);
     }
-    const candidates = document.querySelectorAll('#view-more [data-knowledge-id]');
-    return [...candidates].find(node => node.dataset.knowledgeId === key);
+    const candidates = [...document.querySelectorAll('#view-more [data-knowledge-id]')];
+    return candidates.find(node => node.dataset.knowledgeId === key) || candidates.find(byTitle);
   };
 
   window.requestAnimationFrame(() => window.requestAnimationFrame(() => {
