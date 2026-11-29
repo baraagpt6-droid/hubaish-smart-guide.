@@ -192,7 +192,7 @@ def main():
         f"VERIFIED: Hubaish Closed Test draft 430 removed={removed}; "
         f"sole completed versionCode={active_code}; Production versionCodes=0."
     )
-    print("Tester list, tester opt-in, 14-day settings and all other tracks were not read or changed.")
+    print("Tester configuration was not accessed; no other track was modified.")
     output = os.environ.get("GITHUB_OUTPUT")
     if output:
         with open(output, "a", encoding="utf-8") as handle:
