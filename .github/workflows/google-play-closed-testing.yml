@@ -366,7 +366,7 @@ jobs:
 
       - name: Validate guarded 430 release helpers
         if: steps.release-mode.outputs.mode == 'publish_430_release'
-        run: python3 -m py_compile scripts/resolve-play-release.py scripts/promote-play-draft.py scripts/prepare-android-release.py scripts/monitor-play-status.py
+        run: python3 -m py_compile scripts/resolve-play-release.py scripts/promote-play-draft.py scripts/prepare-android-release.py scripts/monitor-play-status.py scripts/cleanup-430-draft.py
 
       - name: Authenticate to Google Cloud using GitHub OIDC and WIF
         if: steps.release-mode.outputs.mode == 'preview_draft' || steps.release-mode.outputs.mode == 'publish_approved_release' || steps.release-mode.outputs.mode == 'publish_new_release' || steps.release-mode.outputs.mode == 'publish_420_release' || steps.release-mode.outputs.mode == 'publish_422_release' || steps.release-mode.outputs.mode == 'publish_423_release' || steps.release-mode.outputs.mode == 'publish_424_release' || steps.release-mode.outputs.mode == 'publish_425_release' || steps.release-mode.outputs.mode == 'publish_426_release' || steps.release-mode.outputs.mode == 'publish_427_release' || steps.release-mode.outputs.mode == 'retire_421_preview_draft' || steps.release-mode.outputs.mode == 'publish_428_release' || steps.release-mode.outputs.mode == 'publish_429_release' || steps.release-mode.outputs.mode == 'publish_430_release'
@@ -760,6 +760,7 @@ jobs:
           retention-days: 30
 
       - name: Upload the signed AAB, listing, graphics and screenshots to Closed testing
+        id: upload-closed-testing
         if: steps.release-mode.outputs.mode == 'preview_draft' || steps.release-mode.outputs.mode == 'publish_new_release' || steps.release-mode.outputs.mode == 'publish_420_release' || steps.release-mode.outputs.mode == 'publish_422_release' || steps.release-mode.outputs.mode == 'publish_423_release' || steps.release-mode.outputs.mode == 'publish_424_release' || steps.release-mode.outputs.mode == 'publish_425_release' || steps.release-mode.outputs.mode == 'publish_426_release' || steps.release-mode.outputs.mode == 'publish_427_release' || steps.release-mode.outputs.mode == 'publish_428_release' || steps.release-mode.outputs.mode == 'publish_429_release' || steps.release-mode.outputs.mode == 'publish_430_release'
         env:
           AAB_PATH: release-out/hubaish-smart-guide.aab
@@ -1091,6 +1092,14 @@ jobs:
           assert report["production"]["versionCodes"] == []
           print("PASS: versionCode 430 completed, zero numbered drafts, Production empty.")
           PY
+
+      - name: Remove only a failed 430 draft and verify the exact Closed Test state
+        id: cleanup-430-draft
+        if: failure() && steps.release-mode.outputs.mode == 'publish_430_release' && steps.google-auth.outcome == 'success'
+        env:
+          PLAY_PACKAGE_NAME: com.hubaish.guide
+          PLAY_TRACK: Hubaish Closed Test
+        run: python3 scripts/cleanup-430-draft.py
 
       - name: Publish the result summary
         if: success()
