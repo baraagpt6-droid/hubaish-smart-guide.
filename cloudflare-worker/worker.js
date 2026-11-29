@@ -132,8 +132,8 @@ async function syncAdminIndex(env,username,action="add",req=null){
  const next={schemaVersion:1,complete:current.complete,usernames:[...names].sort(),updatedAt:new Date().toISOString(),...(current.migratedAt?{migratedAt:current.migratedAt}:{})};
  await env.ADMINS.put(ADMIN_INDEX_KEY,JSON.stringify(next));return next;
 }
-async function saveUser(env,user,password){
- const salt=random(16);await syncAdminIndex(env,user.username,"add");
+async function saveUser(env,user,password,req=null){
+ const salt=random(16);await syncAdminIndex(env,user.username,"add",req);
  await env.ADMINS.put(UP+user.username,JSON.stringify({...user,sessionVersion:user.sessionVersion||sessionVersion(),hashIterations:ITER,salt:b64u(salt),passwordHash:await passHash(password,salt),updatedAt:new Date().toISOString()}));
 }
 async function log(env,event){const a=await env.ADMINS.get(AUDIT,"json")||[];a.unshift({at:new Date().toISOString(),...event});await env.ADMINS.put(AUDIT,JSON.stringify(a.slice(0,200)))}
@@ -311,7 +311,7 @@ async function route(req,env){
   }
   await env.ADMINS.delete(setupRateKey);
   const username=uname(b.username),password=String(b.password||"");if(!username||password.length<12)return json({error:"Username required; password must be at least 12 characters."},400);
-  await saveUser(env,{username,displayName:String(b.displayName||username).slice(0,80),role:"super_admin",disabled:false,sessionVersion:sessionVersion(),createdAt:new Date().toISOString()},password);
+  await saveUser(env,{username,displayName:String(b.displayName||username).slice(0,80),role:"super_admin",disabled:false,sessionVersion:sessionVersion(),createdAt:new Date().toISOString()},password,req);
   await log(env,{actor:username,action:"bootstrap_super_admin"});return json({ok:true,message:"Admin created. Remove BOOTSTRAP_KEY secret now."},201)
  }
  if(req.method==="POST"&&path==="/auth/login"){
@@ -490,7 +490,7 @@ async function route(req,env){
   const b=await readJson(req,path==="/public/community-submissions"?480000:path==="/content"?700000:16384),username=uname(b.username),password=String(b.password||""),role=String(b.role||"editor");
   if(!username||password.length<12||!ROLES.has(role))return json({error:"اسم المستخدم مطلوب وكلمة المرور 12 حرفاً على الأقل."},400);
   if(await getUser(env,username))return json({error:"اسم المستخدم مستخدم بالفعل."},409);
-  await saveUser(env,{username,displayName:String(b.displayName||username).slice(0,80),role,disabled:false,sessionVersion:sessionVersion(),createdAt:new Date().toISOString()},password);await log(env,{actor:actor.username,action:"create_admin",target:username,role});return json({ok:true},201)
+  await saveUser(env,{username,displayName:String(b.displayName||username).slice(0,80),role,disabled:false,sessionVersion:sessionVersion(),createdAt:new Date().toISOString()},password,req);await log(env,{actor:actor.username,action:"create_admin",target:username,role});return json({ok:true},201)
  }
  if(path==="/admin/users"&&actor.role==="super_admin"&&req.method==="PATCH"){
   const b=await readJson(req,path==="/public/community-submissions"?480000:path==="/content"?700000:16384),username=uname(b.username),user=await getUser(env,username);if(!user)return json({error:"الحساب غير موجود."},404);if(username===actor.username)return json({error:"لا يمكنك تعطيل حسابك الحالي."},400);
