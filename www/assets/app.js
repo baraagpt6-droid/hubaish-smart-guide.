@@ -769,7 +769,7 @@ function navigateToRecord(id, preferredCategory = '', fallbackTitle = '') {
   };
   const back = document.getElementById('navigationReturn');
   if (back) back.hidden = true;
-  if (document.getElementById('aiModal')?.classList.contains('open')) closeModal('aiModal');
+  document.querySelectorAll('.modal-backdrop.open').forEach(modal => closeModal(modal.id));
   switchTab(tab);
   if (moreTab) switchMoreTab(moreTab);
 
