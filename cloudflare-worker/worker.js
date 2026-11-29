@@ -226,13 +226,13 @@ async function healthAdminIndicators(env){
  const index=normalizeAdminIndex(indexValue);
  const stateIssue=ADMIN_INDEX_ISSUES.has(state?.migrationIssue)?state.migrationIssue:null;
  const indexIssue=ADMIN_INDEX_ISSUES.has(index?.migrationIssue)?index.migrationIssue:null;
- let issue=stateIssue||indexIssue;
+ let issue=index?.complete?indexIssue:(stateIssue||indexIssue);
  if(indexResult.status!=="fulfilled")issue="ADMIN_INDEX_READ_FAILED";
  else if(!issue&&stateResult.status!=="fulfilled")issue="ADMIN_INDEX_STATE_READ_FAILED";
  else if(!issue&&indexValue===null)issue="ADMIN_INDEX_MISSING";
  else if(!issue&&!index)issue="ADMIN_INDEX_INVALID";
  else if(!issue&&!index.complete)issue="ADMIN_INDEX_INCOMPLETE";
- const kvListOk=typeof state?.kvListOk==="boolean"?state.kvListOk:(typeof index?.kvListOk==="boolean"?index.kvListOk:null);
+ const kvListOk=index?.complete&&typeof index.kvListOk==="boolean"?index.kvListOk:(typeof state?.kvListOk==="boolean"?state.kvListOk:(typeof index?.kvListOk==="boolean"?index.kvListOk:null));
  return {kvIndexReadOk:indexResult.status==="fulfilled",adminIndexStateReadOk:stateResult.status==="fulfilled",kvListOk,kvListCheckedAt:state?.kvListCheckedAt||index?.kvListCheckedAt||null,adminIndexReady:!!index?.complete,adminIndexIssue:issue};
 }
 async function healthStatus(env){
