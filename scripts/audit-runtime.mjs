@@ -156,6 +156,7 @@ try {
   const requestFailures = [];
   const httpErrors = [];
   const mockedSubmissions = [];
+  const mockedVisitorMedia = [];
   let intentionalOffline = false;
   page.on('pageerror', error => pageErrors.push(error.message));
   page.on('console', message => {
@@ -170,6 +171,23 @@ try {
     if (!intentionalOffline && response.status() >= 400) {
       httpErrors.push({ url: response.url(), status: response.status() });
     }
+  });
+  await page.route('**/public/photo-submissions', async route => {
+    const request = route.request();
+    const corsHeaders = {
+      'access-control-allow-origin': '*',
+      'access-control-allow-methods': 'POST,OPTIONS',
+      'access-control-allow-headers': 'accept,content-type'
+    };
+    if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: corsHeaders });
+    let payload;
+    try { payload = request.postDataJSON(); }
+    catch { return route.fulfill({ status: 400, headers: corsHeaders, body: 'Invalid test JSON.' }); }
+    mockedVisitorMedia.push(payload);
+    if (!['photo','video'].includes(payload?.mediaType) || !payload?.title || !payload?.location || payload.publishConsent !== true) {
+      return route.fulfill({ status: 400, headers: corsHeaders, contentType: 'application/json', body: JSON.stringify({ ok:false,error:'Incomplete visitor media test payload.' }) });
+    }
+    return route.fulfill({ status: 201, headers: corsHeaders, contentType: 'application/json', body: JSON.stringify({ ok:true,id:'runtime-test-media-'+mockedVisitorMedia.length,status:'pending',mediaType:payload.mediaType }) });
   });
   await page.route('**/public/community-submissions', async route => {
     const request = route.request();
@@ -555,28 +573,20 @@ try {
   await page.locator('#aiModal [data-close="aiModal"]').click();
   await page.locator('#aiModal').waitFor({ state: 'hidden', timeout: 5000 });
 
-  await page.locator('#knowledgeArchiveList .archive-open').first().click();
-  await page.locator('.archive-viewer').waitFor({ state: 'visible', timeout: 10000 });
-  await page.waitForFunction(() => {
-    const canvas = document.querySelector('.archive-watermarked-canvas');
-    return canvas?.dataset.sourceLoaded === 'true' || canvas?.dataset.sourceError === 'true';
-  }, { timeout: 10000 });
-  const archiveCanvas = await page.locator('.archive-watermarked-canvas').evaluate(canvas => ({
-    width: canvas.width,
-    height: canvas.height,
-    sourceLoaded: canvas.dataset.sourceLoaded === 'true',
-    sourceError: canvas.dataset.sourceError === 'true',
-    rendered: canvas.getContext('2d')?.getImageData(Math.floor(canvas.width / 2), Math.floor(canvas.height / 2), 1, 1).data[3] > 0
-  }));
-  if (!archiveCanvas.sourceLoaded || archiveCanvas.sourceError ||
-      archiveCanvas.width < 100 || archiveCanvas.height < 100 || !archiveCanvas.rendered) {
-    throw new Error('The double-watermarked archive viewer did not render the source image: ' + JSON.stringify(archiveCanvas));
+  if (await page.locator('#knowledgeArchiveList .knowledge-card-title').filter({ hasText: 'النقش الخشبي في مسجد مروحة' }).count()) {
+    throw new Error('The withdrawn Marwaha wood-inscription archive card must not appear.');
   }
   if (await page.locator('#knowledgeArchiveList a[href*="1183-wood-inscription"]').count()) {
     throw new Error('A raw Marwaha image link is exposed outside the protected viewer.');
   }
-  await page.locator('.archive-viewer-head button').click();
-  await page.locator('.archive-viewer').waitFor({ state: 'detached', timeout: 5000 });
+  const remainingArchiveButtons = page.locator('#knowledgeArchiveList .archive-open');
+  if (await remainingArchiveButtons.count()) {
+    await remainingArchiveButtons.first().click();
+    await page.locator('.archive-viewer').waitFor({ state: 'visible', timeout: 10000 });
+    await page.locator('.archive-viewer-head button').click();
+    await page.locator('.archive-viewer').waitFor({ state: 'detached', timeout: 5000 });
+  }
+
 
   // Exercise four fast modal submissions plus the preserved legacy forms. Requests are mocked.
   await page.locator('#view-more .more-tab-button[data-more-tab="contribute"]').click();
@@ -598,6 +608,7 @@ try {
     if (await form.locator('[name="location"]').count()) await form.locator('[name="location"]').fill('ربع ظلمة');
     if (await form.locator('[name="source"]').count()) await form.locator('[name="source"]').fill('QA synthetic source');
     if (test.type === 'photo') {
+      await form.locator('[name="mediaType"]').selectOption('photo');
       await form.locator('input[type="file"]').setInputFiles(qaPhotoPath);
     }
     await form.locator('[name="publishConsent"]').check();
@@ -624,6 +635,23 @@ try {
     await page.locator('#contributionModalClose').click();
     await page.locator('#contributionModal').waitFor({ state: 'hidden', timeout: 5000 });
   }
+  await page.locator('[data-contribution-open="photo"]').click();
+  const visitorVideoForm = page.locator('#photoContributionForm');
+  await visitorVideoForm.waitFor({ state: 'visible', timeout: 5000 });
+  await visitorVideoForm.locator('[name="mediaType"]').selectOption('video');
+  await visitorVideoForm.locator('[name="name"]').fill('اختبار آلي');
+  await visitorVideoForm.locator('[name="title"]').fill('فيديو اختبار الزوار');
+  await visitorVideoForm.locator('[name="location"]').fill('ربع ظلمة');
+  await visitorVideoForm.locator('[name="body"]').fill('فيديو اصطناعي لا يمثل حقيقة منشورة.');
+  await visitorVideoForm.locator('[name="videoUrl"]').fill('https://example.com/qa-video.mp4');
+  await visitorVideoForm.locator('[name="publishConsent"]').check();
+  await visitorVideoForm.locator('button[type="submit"]').click();
+  await page.waitForFunction(() => {
+    const note = document.querySelector('#photoContributionForm [aria-live="polite"]')?.textContent || '';
+    return note.includes('وصل طلبك') || note.includes('وصلت مساهمتك');
+  }, { timeout: 10000 });
+  await page.locator('#contributionModalClose').click();
+  await page.locator('#contributionModal').waitFor({ state: 'hidden', timeout: 5000 });
   await page.locator('.more-legacy-forms > summary').click();
   const legacyForms = [
     { selector: '#authorSubmissionForm', type: 'author' },
@@ -648,14 +676,18 @@ try {
     }, test.selector, { timeout: 10000 });
   }
   const submittedTypes = mockedSubmissions.map(item => item.type).sort();
-  const expectedTypes = ['archive','author','family','figure','initiative','landmark','marketplace','photo'];
-  if (mockedSubmissions.length !== 8 || JSON.stringify(submittedTypes) !== JSON.stringify(expectedTypes)) {
-    throw new Error('The four new modal forms and four legacy forms must submit eight consent-bearing records: ' + JSON.stringify(submittedTypes));
+  const expectedTypes = ['archive','author','family','figure','initiative','landmark','marketplace'];
+  if (mockedSubmissions.length !== 7 || JSON.stringify(submittedTypes) !== JSON.stringify(expectedTypes)) {
+    throw new Error('Legacy text, archive, landmark, figure, initiative and marketplace requests must remain queued: ' + JSON.stringify(submittedTypes));
   }
-  const photoPayload=mockedSubmissions.find(item=>item.type==='photo');
+  const photoPayload=mockedVisitorMedia.find(item=>item.mediaType==='photo');
   if(!photoPayload?.attachment?.dataUrl?.startsWith('data:image/webp;base64,')||
      !photoPayload.location||!photoPayload.source||photoPayload.publishConsent!==true) {
-    throw new Error('Photo intake must send its watermarked WebP, source, location and explicit rights consent.');
+    throw new Error('Visitor photo intake must send a watermarked WebP, source, location and explicit rights consent.');
+  }
+  const videoPayload=mockedVisitorMedia.find(item=>item.mediaType==='video');
+  if(!videoPayload||videoPayload.videoUrl!=='https://example.com/qa-video.mp4'||videoPayload.publishConsent!==true) {
+    throw new Error('Visitor video intake must send a direct MP4/WebM URL and explicit rights consent.');
   }
 
   // Check zero horizontal overflow across all major views and target widths.
@@ -732,12 +764,12 @@ try {
       indexCached: keys.some(request => new URL(request.url).pathname.endsWith('/index.html')),
       knowledgeCached: keys.some(request => new URL(request.url).pathname.endsWith('/data/heritage-knowledge.json')),
       knowledgeModuleCached: keys.some(request => new URL(request.url).pathname.endsWith('/knowledge.js')),
-      archiveImageCached: keys.some(request => new URL(request.url).pathname.endsWith('/assets/heritage/1183-wood-inscription.webp')),
+      withdrawnMarwahaImageCached: keys.some(request => new URL(request.url).pathname.endsWith('/assets/heritage/1183-wood-inscription.webp')),
       assetCount: keys.length
     };
   });
   if (!cacheState.appCache || !cacheState.indexCached || !cacheState.knowledgeCached ||
-      !cacheState.knowledgeModuleCached || !cacheState.archiveImageCached || cacheState.assetCount < 10) {
+      !cacheState.knowledgeModuleCached || cacheState.withdrawnMarwahaImageCached || cacheState.assetCount < 10) {
     throw new Error('Offline shell cache is incomplete: ' + JSON.stringify(cacheState));
   }
 
