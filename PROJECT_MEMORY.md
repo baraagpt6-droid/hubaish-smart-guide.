@@ -279,3 +279,11 @@ Successful preview build run 46038091477:
 - `release-version.txt` is `1.0.406`; `www/sw.js` uses cache name `hubaish-guide-v1.0.406-424`. Source UI changes were already on `main`; the runtime audit passed in run #124 for More-tab isolation, four contribution modals, admin connectivity and refresh, responsive widths, and floating-assistant spacing.
 - Android APK / GitHub Pages workflow run `46205622067` (run #489) completed successfully.
 - Next release: require explicit authorization, a strictly higher unused versionCode, and a fresh read-only Play preflight. Never modify Production, tester lists, tester opt-in, the 14-day closed-testing requirement, other tracks, or another application.
+
+
+## Mandatory tool boundary — 29 November 2026
+- TinyFish and external browser automation are prohibited for this repository. Do not open Cloudflare dashboards, request manual sign-in, start an external browser session, or send payment links.
+- Operate through GitHub API, GitHub Actions workflows/jobs/logs/artifacts, and the repository-owned Google Play API scripts only.
+- Cloudflare's external GitHub App check output may provide only a build ID and dashboard URL. If GitHub API does not expose the root build message, record that limitation; never infer the failure cause and never use a browser as a workaround.
+- Keep GitHub Pages as the PWA hosting path. The CMS Worker remains independently configured in cloudflare-worker/wrangler.toml and managed by .github/workflows/deploy-cloudflare-worker.yml. Do not introduce root Wrangler configuration or duplicate Worker deployment unless a verified repository change requires it.
+- Treat external Cloudflare Workers Builds checks separately from GitHub Actions Pages builds and live Worker health checks.
