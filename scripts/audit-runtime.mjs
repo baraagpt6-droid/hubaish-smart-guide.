@@ -792,6 +792,7 @@ try {
   // Verify the actual dynamically injected gallery visitor form, not only the secondary contribution modal.
   await page.locator('.nav-btn[data-tab="more"]').click();
   await page.locator('#view-more.active').waitFor({ state: 'visible', timeout: 5000 });
+  await page.locator('#view-more .more-tab-button[data-more-tab="gallery"]').click();
   const galleryVisitor = page.locator('#hubaishGallery [data-visitor-form]');
   await expect(galleryVisitor).toHaveCount(1);
   await galleryVisitor.locator('summary').click();
