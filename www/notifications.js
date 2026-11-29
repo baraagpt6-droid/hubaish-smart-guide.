@@ -118,6 +118,11 @@
     permissionBusy=true;renderPermission();
     try{
       if(native()){
+        const current=nativePermission();
+        if(current==='blocked'||current==='denied'){
+          native().openSettings?.();
+          return;
+        }
         const value=native().requestPermission?.();
         if(value&&typeof value.then==='function')await value;
         await new Promise(resolve=>setTimeout(resolve,350));
