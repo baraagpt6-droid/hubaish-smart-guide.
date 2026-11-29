@@ -266,3 +266,30 @@ Do not generate or rotate an upload key without an explicit migration plan. Vali
 - The legacy separate Closed testing track continues to have an empty draft record with no versionCode. It was not modified. Do not remove it automatically.
 - No edits.testers resource, tester membership, opt-in configuration, 14-day cohort settings, other testing tracks, or Production were read or modified by the release workflow.
 - The consumed .publish-427 marker is removed in a separate [verify-only] cleanup commit. That run must not authenticate to Google Cloud or write/read a Google Play release; it may create only the disposable verification AAB artifact in GitHub Actions.
+
+
+## Completed Hubaish 1.0.410 / versionCode 428 release — 29 November 2026
+
+- PR #17 merged successfully into main. Merge commit: `b3613b324a55b3c97fe8911eee3191517c581942`.
+- The release marker `.publish-428` was consumed and removed from main. The post-release cleanup commit is `96c6a7e604be1dc71e7b28e6cea03569db1af1bc`. GitHub Contents API returned 404 for `.publish-428` on main.
+- Google Play Closed Testing workflow run `46254726478` completed successfully. Package `com.hubaish.guide`, exact track `Hubaish Closed Test`, versionName `1.0.410`, versionCode `428`, release status `completed`.
+- Signed Play AAB SHA-256: `f2c9899727918145e1ad6284ec99993831025bce20f7d361eceb49a48a8daeb7`. GitHub artifact `15307911710` (`hubaish-play-closed-testing`) expires 2026-12-29.
+- Independent read-only Google Play monitor run `46255116359`, checked at `2026-11-29T11:02:49Z`, confirmed latest active release 1.0.410 / 428 is `completed`, target-track `draftReleaseCount=0`, Production `versionCodes=[]`, and no alternate tracks with version codes.
+- The legacy separate `Closed testing` row still has an empty draft record without versionCodes. It was deliberately left unchanged. Do not remove it automatically.
+- Tester lists, opt-in membership, the existing 14-day Closed Test settings, alternate tracks, Production, and the separate Dalilna app were not accessed or modified by the release workflow.
+- PR checks passed on the final tested head: `Verify Build` and `Playwright 360px–1024px` run `46254285781`; static, release guard, and generated Android compile run `46254285782`. Android CI generated the Capacitor project, verified `POST_NOTIFICATIONS`, `HubaishNotificationBridge.java`, and `HubaishUpdatesJobService.java`, then ran `:app:assembleDebug` successfully (`BUILD SUCCESSFUL`).
+- Playwright exercised widths 360, 375, 390, 414, 600, 768, 820, and 1024 px; all recorded horizontal overflow values were `0px`. Browser console and request failure arrays were empty. Tests covered gallery image decoding (`naturalWidth`), notification unread badge and deep-link opening, visitor MP4 upload without canvas compression, and exactly one Facebook share control beside the group-join control.
+- Cloudflare Worker unit tests: 15 passed, 0 failed. Production Worker deployment workflow run `46254726430` and production health run `46254779091` both succeeded. The health/CORS checks verified `GET /api/updates` returns HTTP 200 for the app's exact configured origins.
+- GitHub Pages and Android APK workflow run `46254726409` succeeded. Website: https://baraag6-droid.github.io/hubaish-smart-guide./
+- Service Worker cache key: `hubaish-guide-v1.0.410-428`.
+- Verification-only marker cleanup workflow run `46255375532` completed successfully in `verify_only` mode. Google Cloud authentication, Google Play discovery, upload, promotion, and release read-back steps were skipped. It built only a disposable validation AAB and did not write to Google Play.
+
+### 1.0.410 functional changes
+- The withdrawn Marwaha wood-inscription image is filtered from the gallery, including stale live-content rows and broken-image recovery. The text landmark record for `مسجد مروحة` and its reported historical details remain in `www/data/live-content.json`.
+- Visitor contribution and moderator quick-add use image/video selection with MIME-aware handling. MP4/WebM video bytes bypass image canvas compression. The visitor file input accepts `image/*,video/*`.
+- The Facebook `HUBAISH DISTRICT` card contains one `copyCommunityBtn` share-link control beside `communityJoinLink`.
+- Cloudflare Worker exposes `GET /api/updates`; published/approved additions are recorded, pending visitor submissions are not exposed. The app has an unread bell, notification feed, local notification handling, and notification deep links.
+- Android contains `POST_NOTIFICATIONS`, the `تحديثات دليل حبيش` channel, `window.HubaishNativeNotify`, permission/settings handling, and a persisted network-constrained JobScheduler poll at Android's 15-minute periodic minimum. Foreground and background paths share notification de-duplication state.
+- Note: Cloudflare's automatic GitHub App PR build checks displayed failures for its two Worker build entries. The explicit GitHub Actions production Worker deploy and production-health checks both succeeded, including the live `/api/updates` endpoint. The cause of those separate Cloudflare App preview/build checks was not diagnosed; do not conflate them with the successful production deployment.
+
+No new release is authorized after 428. The next version requires a separate explicit owner authorization and a fresh read-only Google Play preflight.
