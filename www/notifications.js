@@ -201,6 +201,6 @@
     renderPermission();refresh();
     window.setInterval(()=>{if(document.visibilityState==='visible')refresh()},60000);
   }
-  window.HubaishNotifications={refresh,openPanel,closePanel,openTarget,openTargetFromNative:openFromNotificationTarget,requestPermission,getUnreadCount:()=>items.filter(item=>!seen.has(String(item.id))).length};
+  window.HubaishNotifications={refresh,openPanel,closePanel,openTarget,openTargetFromNative:openFromNotificationTarget,requestPermission,refreshPermissionStatus:renderPermission,getUnreadCount:()=>items.filter(item=>!seen.has(String(item.id))).length};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bind,{once:true});else bind();
 })();
