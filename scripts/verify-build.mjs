@@ -281,7 +281,12 @@ if(!wrangler.includes('workers_dev = true')||
    !cloudflareDeployWorkflow.includes('run: node scripts/configure-cloudflare-kv.mjs')||
    !cloudflareDeployWorkflow.includes('wrangler-action@v3')||
    !cloudflareDeployWorkflow.includes("env.CLOUDFLARE_API_TOKEN != ''")||
-   !cloudflareDeployWorkflow.includes("check('/health')")) {
+   !cloudflareDeployWorkflow.includes("check('/health')")||
+    !cloudflareDeployWorkflow.includes("setup.body.setupRequired !== false")||
+    !cloudflareDeployWorkflow.includes("setup.body.adminIndexReady !== true")||
+    !cloudflareDeployWorkflow.includes("health.body.kvGetOk !== true")||
+    !cloudflareDeployWorkflow.includes("health.body.adminIndexReady !== true")||
+    cloudflareDeployWorkflow.indexOf("const setup = await check('/setup/status')") > cloudflareDeployWorkflow.indexOf("const health = await check('/health')")) {
   throw new Error('The fixed ADMINS KV namespace, credential-independent validation, conditional deployment or production health check is incomplete.');
 }
 if(!workflow.includes('actions/checkout@v7')||!workflow.includes('actions/setup-node@v7')||
@@ -367,7 +372,15 @@ if (!playWorkflow.includes('workflow_dispatch:') ||
     playWorkflow.includes('pull_request:') ||
     !playWorkflow.includes('  push:') || !playWorkflow.includes('branches: [main]') ||
     !playWorkflow.includes("if: github.ref == 'refs/heads/main'") ||
-    !playWorkflow.includes("github.event_name == 'push' && 'preview_draft'") ||
+    !playWorkflow.includes("github.event_name == 'push' && 'verify_only'") ||
+     !playWorkflow.includes("      - '.github/**'") ||
+     !playWorkflow.includes("      - 'cloudflare-worker/**'") ||
+     !playWorkflow.includes("      - 'scripts/**'") ||
+     !playWorkflow.includes("      - '*.md'") ||
+     !playWorkflow.includes("      - 'docs/**'") ||
+     !playWorkflow.includes('if [[ "$mode" == "verify_only" && -f ".publish-426" ]]') ||
+     playWorkflow.includes('if [[ "$mode" == "preview_draft" && -f ".retire-421" ]]') ||
+     playWorkflow.includes('if [[ "$mode" == "preview_draft" && ( -f ".promote-416"') ||
     !playWorkflow.includes("inputs.mode || 'verify_only'") ||
     !playWorkflow.includes('google-github-actions/auth@v3') || playWorkflow.includes('google-github-actions/auth@v2') ||
     !playWorkflow.includes('projects/28058491662/locations/global/workloadIdentityPools/github-pool/providers/github-provider') ||
