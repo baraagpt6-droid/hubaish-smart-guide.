@@ -224,3 +224,12 @@ Do not generate or rotate an upload key without an explicit migration plan. Vali
 - Independent read-only Play monitor run `46215011676`, checked at `2026-11-29T02:16:35Z`, confirmed activeVersionCodes `[425]`, latestActiveRelease `completed`, `draftReleaseCount=0`, Production versionCodes `[]`, and highestSeenVersionCode `425`.
 - The one-shot `.publish-425` marker is consumed and must be retired in the verification-only follow-up commit. Never recreate or reuse it.
 - Keep tester lists, opt-in configuration, Closed Test settings, other tracks, Production, and the separate app `دليلنا` untouched.
+
+
+## Latest release checkpoint — 29 November 2026
+- 1.0.408 / Android versionCode 426 is completed on the exact Hubaish Closed Test track. PR #9 merged to main as 092c69d6cdaad26606f087607da052ac1c747d32. Play workflow 46224434507 completed successfully after fresh preflight, signed AAB upload, exact 426 promotion and read-back.
+- Signed AAB SHA-256: 122df2031553e8dc0b5d33c3cb63eaf14ed927d6f10901d581511312a49b869c. Artifact 15295456284 (hubaish-play-closed-testing) retained until 2026-12-29.
+- Final Play read-back: versionCode 426 completed, zero numbered drafts, Production empty and unchanged. Do not touch tester lists, opt-in/configuration, 14-day requirement, alternate tracks or the separate Dalilna app. Leave the legacy unversioned Closed testing row untouched.
+- PR Playwright 46224246844 passed. Responsive width through 1024 px had zero overflow; browser, console, request and HTTP errors were empty; Service Worker and offline cache hubaish-guide-v1.0.408-426 were verified. Android/Pages run 46224434494 succeeded.
+- Worker remains an unresolved separate issue: /health returned 200 and KV basic operations, GitHub read, SESSION_SECRET checks passed; /setup/status returned 503 on six attempts while ADMINS.list({prefix: user:, limit: 1}) failed. Worker run 46224434557 failed only this live check. Deployment credentials were unavailable, so do not claim the Worker was redeployed. Diagnose via repository-managed diagnostics only.
+- The .publish-426 one-shot marker is consumed. Retire it only in a [verify-only] commit and never recreate it. build-and-deploy.yml now ignores .publish-426 so cleanup will not start another Android/Pages build. No new release is authorized; next release needs explicit authorization and fresh read-only preflight.
