@@ -372,6 +372,19 @@ try {
     throw new Error('Gallery & People must contain the sourced gallery and geographic-review records.');
   }
 
+  // Exact district matching must outrank neighbouring landmarks and archive records.
+  await page.locator('.nav-btn[data-tab="home"]').click();
+  await page.locator('#view-home.active').waitFor({ state: 'visible', timeout: 5000 });
+  await page.locator('#globalSearchInput').fill('عزلة شباع');
+  await page.locator('#globalSearchResults .search-result-card').first().waitFor({ state: 'visible', timeout: 5000 });
+  const firstDistrictResult=await page.locator('#globalSearchResults .search-result-card .item-title').first().innerText();
+  if(firstDistrictResult.trim()!=='عزلة شباع')throw new Error('Exact district search must place عزلة شباع first; received '+firstDistrictResult);
+  await page.locator('#globalSearchInput').fill('');
+  await page.locator('.nav-btn[data-tab="more"]').click();
+  await page.locator('#view-more.active').waitFor({ state: 'visible', timeout: 5000 });
+  await page.locator('#view-more .more-tab-button[data-more-tab="gallery"]').click();
+  await page.locator('#view-more [data-more-panel="gallery"].active').waitFor({ state: 'visible', timeout: 5000 });
+
   // The photo gallery must expose five sourced Hubaish images, including the Marwaha inscription.
   await page.locator('#heritageGalleryCount').waitFor({ state: 'visible', timeout: 10000 });
   const galleryCards = page.locator('#heritageGalleryGrid .heritage-gallery-card');
@@ -440,6 +453,36 @@ try {
   await page.locator('#detailModal.open').waitFor({ state: 'visible', timeout: 5000 });
   await page.locator('#detailModal [data-close="detailModal"]').click();
   await page.locator('#detailModal').waitFor({ state: 'hidden', timeout: 5000 });
+
+  // Exercise the four explicit Smart Intent chips and their direct entity actions.
+  for(const prompt of ['كم عدد عزل حبيش؟','اقترح جولة من المعالم المنشورة','ما الحصون الموثقة؟','ماذا نعرف عن تاريخ حبيش؟']){
+    const chip=page.locator('#aiSuggestions [data-ai-question="'+prompt+'"]');
+    if(await chip.count()!==1)throw new Error('Missing Smart Intent chip: '+prompt);
+    await chip.click();
+    const reply=page.locator('#aiChatLog .chat-msg.assistant').last();
+    await reply.waitFor({state:'visible',timeout:8000});
+    const replyText=await reply.innerText();
+    const actionRow=page.locator('#aiChatLog .assistant-action-row').last();
+    if(prompt==='كم عدد عزل حبيش؟'){
+      if(!replyText.includes('22 عزلة')||!replyText.includes('الناحية')||await actionRow.locator('button').count()!==22)throw new Error('District count chip failed its 22-item answer and direct action coverage.');
+      await actionRow.locator('button').filter({hasText:'شباع'}).click();
+      await page.locator('#detailModal.open').waitFor({state:'visible',timeout:5000});
+      if(!(await page.locator('#detailTitle').innerText()).includes('شباع'))throw new Error('District action did not open the selected district profile.');
+      await page.locator('#detailModal [data-close="detailModal"]').click();
+      await page.locator('#detailModal').waitFor({state:'hidden',timeout:5000});
+    }else if(prompt==='اقترح جولة من المعالم المنشورة'){
+      for(const name of ['مصنعة وحاظة','قلعة خدد','بين الدور','الزواحي'])if(!replyText.includes(name))throw new Error('Published heritage tour is missing '+name);
+      if(await actionRow.locator('button').count()!==4)throw new Error('Published heritage tour must provide four direct record actions.');
+      await actionRow.locator('button').first().click();
+      await page.locator('#detailModal.open').waitFor({state:'visible',timeout:5000});
+      await page.locator('#detailModal [data-close="detailModal"]').click();
+      await page.locator('#detailModal').waitFor({state:'hidden',timeout:5000});
+    }else if(prompt==='ما الحصون الموثقة؟'){
+      if(!replyText.includes('مصنعة وحاظة')||!replyText.includes('شباع')||!replyText.includes('قلعة خدد'))throw new Error('Verified-fort answer is missing its mapped record or geographic caveat.');
+    }else{
+      if(!replyText.includes('تاريخ حبيش')&&!replyText.includes('محطات'))throw new Error('District history intent did not return a sourced history summary.');
+    }
+  }
   await page.evaluate(() => { window.__mockSpeechText = 'افتح بوابة المشرفين'; });
   await page.locator('#aiMicBtn').click();
   await page.locator('#aiModal').waitFor({ state: 'hidden', timeout: 5000 });
@@ -575,7 +618,7 @@ try {
 
   // Check zero horizontal overflow across all major views and target widths.
   const layouts = [];
-  for (const width of [360, 390, 768, 1024]) {
+  for (const width of [360, 375, 390, 414, 600, 768, 820, 1024]) {
     await page.setViewportSize({ width, height: width < 500 ? 800 : 900 });
     for (const tab of ['home', 'history', 'places', 'uzal', 'more']) {
       await page.locator('.nav-btn[data-tab="' + tab + '"]').click();

@@ -95,6 +95,10 @@ if(!html.includes('id="cloudAdminPanel" class="hidden"')||!html.includes('id="cl
 }
 if(!app.includes('function initFloatingAssistant()')||!app.includes('id = \'aiFabWrap\'')||!html.includes('id="openAiBtn"'))throw new Error('Floating AI launcher or More-tab assistant is missing.');
 if(!app.includes('function initMoreSmartTabs()')||!app.includes('function initAdminSubtabs()')||!app.includes('function switchTab(tab) {'))throw new Error('More and administrator smart tabs are missing.');
+if(!app.includes('function resolveSmartIntent(question)')||!app.includes('function appendAssistantActionRow(actions)')||!app.includes('function openDistrictProfile(name)')||!app.includes("['requests','adminTabRequests','≡',false]"))throw new Error('Smart Intent coverage or six-tab admin routing is incomplete.');
+if(!cms.includes('const ADMIN_PAGE_SIZE=10')||!cms.includes('data-page-control')||!cms.includes('adminListPage=1'))throw new Error('Published content must use ten-item pagination.');
+if(!html.includes('data-ai-question="اقترح جولة من المعالم المنشورة"')||!html.includes('data-ai-question="ما الحصون الموثقة؟"')||!html.includes('data-ai-question="ماذا نعرف عن تاريخ حبيش؟"')||!css.includes('#aiModal .modal-head #aiTitle{color:#F8FAFC')||!css.includes('#aiSuggestions.quick-searches{display:flex;flex-wrap:wrap'))throw new Error('Assistant chips, contrast or flexible wrapping are incomplete.');
+if(!knowledgeJs.includes('knowledge-read-more')||!catalog.includes('reference-full-details')||!gallery.includes('أرشيف صور حبيش التراثي'))throw new Error('Long knowledge records or heritage photo archive title are not updated.');
 if(!app.includes('function initCustomSelects()')||!css.includes('.custom-select-sheet')||!css.includes('.custom-select-option.selected'))throw new Error('The emerald/gold custom select sheet is missing.');
 if(!app.includes('state.tab = \'home\'')||!app.includes('function localizeHomeStaticContent()'))throw new Error('Default Home startup or static home translations are missing.');
 if(!html.includes('id="cloudLatitude"')||!html.includes('id="cloudLongitude"')||!html.includes('id="cloudElevation"')||
@@ -187,7 +191,7 @@ if(!css.includes('padding-top:max(9px,env(safe-area-inset-top')||
 }
 if(app.includes('innerHTML'))throw new Error('The app must build DOM nodes with textContent instead of innerHTML.');
 if(!prepareAndroid.includes('maven-central.storage-download.googleapis.com/maven2/')||!prepareAndroid.includes('mavenCentral()')||!prepareAndroid.includes('android_dir.rglob("*.gradle")')||!androidPatch.includes('"android:windowSplashScreenBackground": "#081C15"')||!androidPatch.includes('"android:windowBackground": "#081C15"'))throw new Error('Signed Android releases must place the GCS Maven Central mirror ahead of Maven Central in generated Gradle files and retain the fallback.');
-if(!sw.includes('hubaish-guide-v1.0.406-424')||!sw.includes('self.skipWaiting()')||!sw.includes('self.clients.claim()')||!sw.includes("assets/heritage/1183-wood-inscription.webp")||!sw.includes("'splash.js'")||
+if(!sw.includes('hubaish-guide-v1.0.407-425')||!sw.includes('self.skipWaiting()')||!sw.includes('self.clients.claim()')||!sw.includes("assets/heritage/1183-wood-inscription.webp")||!sw.includes("'splash.js'")||
    !sw.includes("'github-cms.js'")||!sw.includes("'gallery.js'")||!sw.includes("'data/live-content.json'")||!sw.includes("'data/geography-review.json'")) {
   throw new Error('The service-worker cache does not include the updated app shell.');
 }
@@ -200,7 +204,7 @@ if(!androidPatch.includes('android.permission.RECORD_AUDIO')||!androidPatch.incl
 if(!app.includes('window.HubaishNativeSpeech')||!app.includes("hubaish:native-speech")||!app.includes('permission-denied'))throw new Error('Search/assistant controls are not wired to the native Android speech bridge.');
 if(!html.includes('data-query="حصن يريس"')||!html.includes('data-query="عزلة شباع"')||!html.includes('data-query="مسجد مروحة"')||!html.includes('data-query="مدرسة وحاظة"')||
    html.includes('data-query="صهبان"')||html.includes('data-query="وادي بناء"'))throw new Error('Home quick-search chips must stay within documented Hubaish localities.');
-if(!html.includes('<meta name="application-release" content="1.0.406">')||!html.includes('<meta name="application-version-code" content="424">')||!html.includes('v1.0.406 • Build 424')||!html.includes('data-build="424"')||!html.includes('data-version-name="1.0.406"')||html.includes('data-build="423"')||html.includes('1.0.405')||!html.includes('id="appVersion" data-build="424" data-version-name="1.0.406"')||!html.includes('Tap to Skip')||!html.includes('id="hubaishGallery"')||!html.includes('id="galleryFromPlaces"')||
+if(!html.includes('<meta name="application-release" content="1.0.407">')||!html.includes('<meta name="application-version-code" content="425">')||!html.includes('v1.0.407 • Build 425')||!html.includes('data-build="425"')||!html.includes('data-version-name="1.0.407"')||html.includes('data-build="424"')||!html.includes('id="appVersion" data-build="425" data-version-name="1.0.407"')||!html.includes('Tap to Skip')||!html.includes('id="hubaishGallery"')||!html.includes('id="galleryFromPlaces"')||
    !html.includes('id="galleryHomeOpen"')||!html.includes('id="cloudImageFile"')||
    !html.includes('id="cloudImageVerified"')||!app.includes("window.HubaishGallery?.render?.()")||
    !app.includes("move('#hubaishGallery',pane('gallery'))")||
@@ -445,7 +449,7 @@ if (!playMonitorScript.includes('EXPECTED_PACKAGE = "com.hubaish.guide"') ||
 }
 if (!runtimeAudit.includes('context.setOffline(true)') ||
     !runtimeAudit.includes('navigator.serviceWorker.ready') ||
-    !runtimeAudit.includes('[360, 390, 768, 1024]') ||
+    !runtimeAudit.includes('[360, 375, 390, 414, 600, 768, 820, 1024]') ||
     !runtimeAudit.includes('if (overflow > 0)') ||
     !runtimeAudit.includes('requestFailures.length') ||
     !runtimeAudit.includes('consoleErrors.length') ||

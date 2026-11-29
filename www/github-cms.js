@@ -39,6 +39,8 @@
   let syncing=false;
   let saving=false;
   let setupState={checked:false,setupRequired:false,bootstrapKeyConfigured:false,error:''};
+  let adminListPage=1;
+  const ADMIN_PAGE_SIZE=10;
 
   function emptyDocument(){
     return {schemaVersion:1,updatedAt:null,landmarks:[],historyEvents:[],subDistrictUpdates:[],subDistricts:[],historicalFigures:[],communityLinks:[]};
@@ -615,8 +617,12 @@
       const haystack=[entry.title,entry.row.id,entry.row.source_text,entry.row.location_ar,entry.row.description_ar,entry.row.body_ar,entry.row.name_ar].join(' ').toLowerCase();
       return matchesType&&(!query||haystack.includes(query));
     });
+    const pageCount=Math.max(1,Math.ceil(rows.length/ADMIN_PAGE_SIZE));
+    adminListPage=Math.max(1,Math.min(adminListPage,pageCount));
+    const pageStart=(adminListPage-1)*ADMIN_PAGE_SIZE;
+    const pageRows=rows.slice(pageStart,pageStart+ADMIN_PAGE_SIZE);
     box.replaceChildren();
-    rows.forEach(entry=>{
+    pageRows.forEach(entry=>{
       const row=document.createElement('div');row.className='cloud-admin-row';
       const title=document.createElement('strong');title.textContent=entry.title||entry.row.id;
       const meta=document.createElement('span');meta.className='muted small';meta.textContent=entry.type+(entry.core?(entry.hasOverride?' · تعديل سحابي':' · محتوى أساسي'):' · إضافة سحابية');
@@ -627,7 +633,23 @@
       actions.append(button(deleteLabel,deleteAction,entry.row.id,'btn-sm mini-danger',entry.core&&!entry.hasOverride));
       row.append(title,meta,actions);box.append(row);
     });
-    if(!rows.length){const p=document.createElement('p');p.className='empty-state';p.textContent=query?'لا توجد نتائج مطابقة لبحثك.':'لا يوجد محتوى لإدارته.';box.append(p)}
+    if(!rows.length){
+      const p=document.createElement('p');p.className='empty-state';
+      p.textContent=query?'لا توجد نتائج مطابقة لبحثك.':'لا يوجد محتوى لإدارته.';
+      box.append(p);
+    }
+    if(rows.length>ADMIN_PAGE_SIZE){
+      const pagination=document.createElement('nav');pagination.className='cloud-pagination';pagination.setAttribute('aria-label','ترقيم صفحات المحتوى المنشور');
+      const previous=button('السابق','page-previous','','btn-sm',adminListPage===1);
+      previous.dataset.pageControl='previous';
+      const status=document.createElement('span');status.className='cloud-pagination-status';status.dataset.adminPage='true';
+      status.textContent=`الصفحة ${adminListPage} من ${pageCount} · ${rows.length} سجل`;
+      const next=button('التالي','page-next','','btn-sm',adminListPage===pageCount);
+      next.dataset.pageControl='next';
+      previous.addEventListener('click',()=>{if(adminListPage>1){adminListPage-=1;renderAdminList()}});
+      next.addEventListener('click',()=>{if(adminListPage<pageCount){adminListPage+=1;renderAdminList()}});
+      pagination.append(previous,status,next);box.append(pagination);
+    }
   }
   function updateImagePreview(value){
     const preview=$('cloudImagePreview'),link=$('cloudImagePreviewLink');
@@ -968,8 +990,8 @@ async function stampQuickImage(file,ownerName){
     $('cloudCreateAdminForm')?.addEventListener('submit',createWorkerAdmin);
     $('cloudAdminUsersList')?.addEventListener('click',event=>{toggleWorkerAdmin(event);handleAdminUserAction(event)});
     $('cloudAdminUsersList')?.addEventListener('change',changeWorkerAdminRole);
-    $('cloudContentSearch')?.addEventListener('input',renderAdminList);
-    $('cloudContentFilter')?.addEventListener('change',renderAdminList);
+    $('cloudContentSearch')?.addEventListener('input',()=>{adminListPage=1;renderAdminList()});
+    $('cloudContentFilter')?.addEventListener('change',()=>{adminListPage=1;renderAdminList()});
     $('cloudImageUrl')?.addEventListener('input',()=>updateImagePreview(val('cloudImageUrl')));
     $('cloudImageFile')?.addEventListener('change',async event=>{
       const file=event.target.files?.[0];if(!file)return;
