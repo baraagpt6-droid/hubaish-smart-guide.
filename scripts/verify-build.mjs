@@ -251,6 +251,10 @@ if(!html.includes('<meta name="application-release" content="1.0.408">')||!html.
    !gallery.includes('pointerdown')||!gallery.includes('navigator.share')||!gallery.includes('heritage-lightbox-watermark')) {
   throw new Error('The photo/video gallery filters, responsive video lightbox or admin photo provenance form is incomplete.');
 }
+if(data.historyEvents.length!==12||!html.includes('data-count="17"')||!html.includes('17 محطة تاريخية من 12 سجلاً حياً و5 سجلات أساسية'))throw new Error('The 17 historical stations total must equal the 12 live records plus five core records.');
+if(!app.includes("adminTabReview:'")&&!app.includes("adminTabReview:"))throw new Error('Admin review tab label translations are missing.');
+if(!app.includes("إضافة / تعديل")||!app.includes("استوديو الوسائط")||!app.includes("وسائط الزوار")||!app.includes("الطلبات والبلاغات")||!app.includes("المحتوى المنشور")||!app.includes("المشرفون"))throw new Error('The six moderator tabs must have clear Arabic labels.');
+if(!cms.includes("scrollIntoView({behavior:'smooth',block:'start'})")||!html.includes('id="cloudBackToContentList"')||!cms.includes("switchAdminTab('list')"))throw new Error('Editing published content must scroll to the edit form and expose a back-to-list action.');
 const marwahaLive=data.landmarks.find(row=>row.id==='marwaha-mosque');
 if(!marwahaLive||Object.keys(marwahaLive).some(key=>key.startsWith('image_'))||/نقش مسجد مروحة الأثري/.test(JSON.stringify(marwahaLive))) {
   throw new Error('The Marwaha landmark must remain published while its withdrawn wood-inscription image is absent.');
@@ -266,7 +270,7 @@ if(verifiedPhotoRows.length!==4||verifiedPhotoRows.some(row=>!row.image_source_u
 }
 if(!html.includes('name="mediaType"')||!html.includes('name="videoUrl"')||!html.includes('id="cloudQuickVideoFile"')||!html.includes('id="cloudQuickVideoUrl"')||
    !cms.includes("submitVisitorMedia")||!cms.includes("async function loadVisitorMedia")||!knowledgeJs.includes("submitVisitorMedia")||
-   !worker.includes('path===" /public/photo-submissions"'.trim())||!worker.includes('/public/photo-submissions/media')||
+   !worker.includes('path==="/public/photo-submissions"')||!worker.includes('/public/photo-submissions/media')||
    !worker.includes('/public/quick-add-video')||!worker.includes('media_type:"video"')||!cms.includes("videoAttachment")) {
   throw new Error('Visitor image/video contributions, moderator uploads, queue previews or published video playback are incomplete.');
 }
