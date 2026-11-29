@@ -396,16 +396,16 @@ const playPromoter = await read('scripts/promote-play-draft.py');
 const playRetirer = await read('scripts/retire-obsolete-play-draft.py');
 const play420Retirer = await read('scripts/retire-preview-419-draft.py');
 const play423Workflow = await read('.github/workflows/google-play-closed-testing.yml');
+const playPushTrigger = playWorkflow.split('  workflow_dispatch:')[0];
+const playPushPaths = [...playPushTrigger.matchAll(/^\\s{6}-\\s+(.+)$/gm)].map(match => match[1]);
 if (!playWorkflow.includes('workflow_dispatch:') ||
     playWorkflow.includes('pull_request:') ||
     !playWorkflow.includes('  push:') || !playWorkflow.includes('branches: [main]') ||
     !playWorkflow.includes("if: github.ref == 'refs/heads/main'") ||
     !playWorkflow.includes("github.event_name == 'push' && 'verify_only'") ||
-     !playWorkflow.includes("      - '.github/**'") ||
-     !playWorkflow.includes("      - 'cloudflare-worker/**'") ||
-     !playWorkflow.includes("      - 'scripts/**'") ||
-     !playWorkflow.includes("      - '*.md'") ||
-     !playWorkflow.includes("      - 'docs/**'") ||
+     !playPushTrigger.includes('    paths:') ||
+     JSON.stringify(playPushPaths) !== JSON.stringify(["'.publish-*'"]) ||
+     playPushTrigger.includes('paths-ignore:') ||
      !playWorkflow.includes('if [[ "$mode" == "verify_only" && -f ".publish-426" ]]') ||
      playWorkflow.includes('if [[ "$mode" == "preview_draft" && -f ".retire-421" ]]') ||
      playWorkflow.includes('if [[ "$mode" == "preview_draft" && ( -f ".promote-416"') ||
@@ -467,7 +467,7 @@ if (!playWorkflow.includes('workflow_dispatch:') ||
     !playPromoter.includes("completed_after") ||
     playWorkflow.includes("publish_closed_testing") ||
     playWorkflow.includes("approve_draft")) {
-  throw new Error('Google Play workflow must upload draft previews on main pushes, require explicit manual approval, use WIF, verify signing and read back the release.');
+  throw new Error('Google Play workflow must run automatically on main only for explicit .publish-* markers, preserve manual dispatch, require explicit release approval, use WIF, verify signing and read back the release.');
 }
 const pythonSyntax = spawnSync('python3', ['-m','py_compile','scripts/patch-android-config.py','scripts/resolve-play-release.py','scripts/promote-play-draft.py','scripts/retire-obsolete-play-draft.py','scripts/retire-preview-419-draft.py'], { encoding: 'utf8' });
 if(pythonSyntax.status!==0)throw new Error('Python release/native build script syntax error: '+(pythonSyntax.stderr||pythonSyntax.stdout));
