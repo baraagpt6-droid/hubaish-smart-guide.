@@ -645,3 +645,80 @@ test("visitor image and video submissions are indexed, approved, streamed and re
   const afterReject = await kv.get("visitor_photos:index", "json");
   assert.equal(afterReject.ids.includes(rejected.id), false);
 });
+
+test("moderator Quick Add publishes uploaded and direct MP4/WebM video media", async () => {
+  const kv = new MemoryKV({ "user:root": rootUser() });
+  const env = makeEnv(kv);
+  const token = await makeToken("root", "super_admin", "root-v1");
+  let liveContent = {
+    schemaVersion: 1,
+    updatedAt: "2026-11-29T00:00:00.000Z",
+    landmarks: [],
+    historyEvents: [],
+    subDistrictUpdates: [],
+    subDistricts: [{ id: "district-1", district_name_ar: "ربع ظلمة" }],
+    historicalFigures: [],
+    communityLinks: []
+  };
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (url, options = {}) => {
+    if (options.method === "PUT") {
+      const payload = JSON.parse(options.body);
+      liveContent = JSON.parse(Buffer.from(payload.content, "base64").toString("utf8"));
+      return new Response(JSON.stringify({ commit: { sha: "synthetic-quick-video-commit" } }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" }
+      });
+    }
+    return new Response(JSON.stringify({
+      sha: "synthetic-quick-video-sha",
+      content: Buffer.from(JSON.stringify(liveContent)).toString("base64")
+    }), { status: 200, headers: { "Content-Type": "application/json" } });
+  };
+  try {
+    const uploadedResponse = await worker.fetch(makeRequest("/admin/quick-add", "POST", {
+      type: "video",
+      title: "Synthetic moderator video upload",
+      body: "Test upload only.",
+      location: "ربع ظلمة",
+      rightsConsent: true,
+      videoAttachment: {
+        name: "test.mp4",
+        mimeType: "video/mp4",
+        dataUrl: "data:video/mp4;base64,AAAA"
+      }
+    }, token), env);
+    const uploaded = await uploadedResponse.json();
+    assert.equal(uploadedResponse.status, 201);
+    assert.equal(uploaded.type, "video");
+    const uploadedRow = liveContent.landmarks.find(item => item.id === uploaded.id);
+    assert.equal(uploadedRow.media_type, "video");
+    assert.equal(uploadedRow.video_mime_type, "video/mp4");
+    assert.ok(uploadedRow.video_url.includes("/public/quick-add-video?id="));
+    assert.ok(await kv.get("quick-video:" + uploaded.id, "json"));
+
+    const uploadMedia = await worker.fetch(new Request(
+      "https://worker.test/public/quick-add-video?id=" + encodeURIComponent(uploaded.id),
+      { headers: { Range: "bytes=0-1" } }
+    ), env);
+    assert.equal(uploadMedia.status, 206);
+    assert.equal(uploadMedia.headers.get("content-type"), "video/mp4");
+    assert.equal((await uploadMedia.arrayBuffer()).byteLength, 2);
+
+    const directResponse = await worker.fetch(makeRequest("/admin/quick-add", "POST", {
+      type: "video",
+      title: "Synthetic direct video link",
+      body: "Direct video test only.",
+      location: "ربع ظلمة",
+      rightsConsent: true,
+      videoUrl: "https://example.com/hubaish-direct.webm"
+    }, token), env);
+    const direct = await directResponse.json();
+    assert.equal(directResponse.status, 201);
+    const directRow = liveContent.landmarks.find(item => item.id === direct.id);
+    assert.equal(directRow.media_type, "video");
+    assert.equal(directRow.video_url, "https://example.com/hubaish-direct.webm");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
