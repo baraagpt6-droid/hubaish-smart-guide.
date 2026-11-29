@@ -197,3 +197,13 @@ Do not generate or rotate an upload key without an explicit migration plan. Vali
 - `release-version.txt` remains `1.0.406`; `www/sw.js` cache name is `hubaish-guide-v1.0.406-424`. The verified More tabs, contribution modals, cloud admin live status, branding, responsive overflow, and floating-assistant bottom-spacing checks were already present on `main` and passed Chromium runtime audit in run `46205622053`.
 - The Android APK / GitHub Pages workflow run `46205622067` (run #489) also completed successfully.
 - Any future release requires a new explicit authorization, a strictly higher unused versionCode, and a fresh read-only Play preflight. Keep `Hubaish Closed Test` as the only writable track. Production, tester lists, tester opt-in, closed-test settings, the 14-day requirement, other applications and other tracks remain protected.
+
+
+## One-shot Hubaish Closed Test release authorization — 29 November 2026
+- The owner explicitly authorized one new release: package `com.hubaish.guide`, versionName `1.0.407`, versionCode `425`, on the exact existing `Hubaish Closed Test` track.
+- The only permitted trigger is a newly added root marker `.publish-425` containing exactly `425`. The marker must be absent from the push's parent commit. It is single-use; future pushes must return to `preview_draft`.
+- The release resolver must re-read Google Play before signing the AAB and require the exact target track, zero versioned drafts, exactly one completed release with versionCode 424, no in-progress release, bundle history with highest versionCode exactly 424, unused versionCode 425, and an empty Production track. Any mismatch aborts before upload.
+- Build and sign the Android App Bundle using the existing JKS upload key and fixed GitHub OIDC/WIF configuration. Upload only to the exact `Hubaish Closed Test` track, then promote only the exact versionCode 425 draft to `completed`.
+- A fresh post-commit Google Play API read-back must show exactly one completed 425 release, zero versioned drafts on the target track, and unchanged empty Production.
+- This one-shot path must never read or mutate `edits.testers`, tester membership, opt-in configuration, testing-track settings, the 14-day closed-testing clock, alternate tracks, Production, or the separate `baraagpt6-droid/dalilna` app.
+- The CI verification workflow may validate the 1.0.407/425 candidate and verify an exact marker value; it must not upload or promote on pull requests.

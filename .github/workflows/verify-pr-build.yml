@@ -53,9 +53,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          [[ "$(tr -d '[:space:]' < release-version.txt)" == "1.0.406" ]]
-          grep -Fq '<meta name="application-release" content="1.0.406">' www/index.html
-          grep -Fq '<meta name="application-version-code" content="424">' www/index.html
-          ! grep -Fq '1.0.405' www/index.html
+          [[ "$(tr -d '[:space:]' < release-version.txt)" == "1.0.407" ]]
+          grep -Fq '<meta name="application-release" content="1.0.407">' www/index.html
+          grep -Fq '<meta name="application-version-code" content="425">' www/index.html
+          ! grep -Fq '1.0.406 • Build 424' www/index.html
           ! test -e .publish-424
-          echo "PASS: candidate metadata is 1.0.406 / 424; no Play approval marker exists."
+          if [[ -f .publish-425 ]]; then
+            [[ "$(tr -d '[:space:]' < .publish-425)" == "425" ]]
+          fi
+          echo "PASS: candidate metadata is 1.0.407 / 425; any one-shot 425 marker has the exact authorized code."
