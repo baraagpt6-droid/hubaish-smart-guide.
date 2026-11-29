@@ -54,7 +54,7 @@ if main_activity is None:
 source = main_activity.read_text(encoding="utf-8")
 for import_line in (
     "import android.graphics.Color;\n",
-    "import android.os.Bundle;\n",
+    "import android.os.Bundle;\n",    "import android.content.Intent;\n",
     "import androidx.core.view.WindowCompat;\n",
     "import androidx.core.view.WindowInsetsControllerCompat;\n",
 ):
@@ -237,6 +237,144 @@ public final class HubaishSpeechBridge {
 bridge_source = bridge_source.replace("__PACKAGE__", "package " + package_name + ";")
 bridge_path.write_text(bridge_source, encoding="utf-8")
 
+notification_bridge_path = main_activity.parent / "HubaishNotificationBridge.java"
+notification_bridge_source = r"""__PACKAGE__
+
+import android.Manifest;
+import android.app.Activity;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
+import android.net.Uri;
+import android.os.Build;
+import android.provider.Settings;
+import android.webkit.JavascriptInterface;
+import androidx.core.app.ActivityCompat;
+import androidx.core.content.ContextCompat;
+
+public final class HubaishNotificationBridge {
+    private static final int REQUEST_CODE = 48193;
+    private static final String CHANNEL_ID = "hubaish_updates";
+    private static final String PREFS = "hubaish_notification_permissions";
+    private static final String REQUESTED = "post_notifications_requested";
+    private static final String TARGET_EXTRA = "HUBAISH_NOTIFICATION_TARGET";
+    private final Activity activity;
+
+    public HubaishNotificationBridge(Activity activity) { this.activity = activity; }
+
+    public void createNotificationChannel() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            NotificationChannel channel = new NotificationChannel(
+                CHANNEL_ID, "تحديثات دليل حبيش", NotificationManager.IMPORTANCE_DEFAULT);
+            channel.setDescription("تنبيهات عند اعتماد صور أو فيديوهات أو معلومات جديدة في دليل حبيش.");
+            NotificationManager manager = activity.getSystemService(NotificationManager.class);
+            if (manager != null) manager.createNotificationChannel(channel);
+        }
+    }
+
+    @JavascriptInterface
+    public String permissionStatus() {
+        if (Build.VERSION.SDK_INT < 33) return "granted";
+        if (ContextCompat.checkSelfPermission(activity, Manifest.permission.POST_NOTIFICATIONS)
+                == PackageManager.PERMISSION_GRANTED) return "granted";
+        if (!preferences().getBoolean(REQUESTED, false)) return "not-requested";
+        return activity.shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS)
+            ? "denied" : "blocked";
+    }
+
+    @JavascriptInterface
+    public void requestPermission() { activity.runOnUiThread(this::requestPermissionOnUiThread); }
+
+    public void requestPermissionIfNeeded() {
+        activity.runOnUiThread(() -> {
+            if (Build.VERSION.SDK_INT >= 33
+                    && !preferences().getBoolean(REQUESTED, false)
+                    && ContextCompat.checkSelfPermission(activity, Manifest.permission.POST_NOTIFICATIONS)
+                        != PackageManager.PERMISSION_GRANTED) requestPermissionOnUiThread();
+        });
+    }
+
+    private void requestPermissionOnUiThread() {
+        if (Build.VERSION.SDK_INT < 33
+                || ContextCompat.checkSelfPermission(activity, Manifest.permission.POST_NOTIFICATIONS)
+                    == PackageManager.PERMISSION_GRANTED) return;
+        preferences().edit().putBoolean(REQUESTED, true).apply();
+        ActivityCompat.requestPermissions(activity,
+            new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQUEST_CODE);
+    }
+
+    void onRequestPermissionsResult(int code, int[] grantResults) {
+        if (code != REQUEST_CODE) return;
+    }
+
+    @JavascriptInterface
+    public void openSettings() {
+        activity.runOnUiThread(() -> {
+            Intent intent = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                .putExtra(Settings.EXTRA_APP_PACKAGE, activity.getPackageName());
+            if (intent.resolveActivity(activity.getPackageManager()) == null) {
+                intent = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.parse("package:" + activity.getPackageName()));
+            }
+            activity.startActivity(intent);
+        });
+    }
+
+    @JavascriptInterface
+    public void show(String title, String body, String targetId) {
+        activity.runOnUiThread(() -> showOnUiThread(title, body, targetId));
+    }
+
+    private void showOnUiThread(String title, String body, String targetId) {
+        String permission = permissionStatus();
+        if (!permission.equals("granted")) {
+            if (permission.equals("not-requested")) requestPermissionOnUiThread();
+            return;
+        }
+        createNotificationChannel();
+        Intent intent = new Intent(activity, activity.getClass());
+        intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        intent.putExtra(TARGET_EXTRA, targetId == null ? "" : targetId);
+        PendingIntent pending = PendingIntent.getActivity(activity,
+            (int)(System.currentTimeMillis() & 0x7fffffff), intent,
+            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        Notification.Builder builder = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+            ? new Notification.Builder(activity, CHANNEL_ID) : new Notification.Builder(activity);
+        int icon = activity.getApplicationInfo().icon;
+        builder.setSmallIcon(icon != 0 ? icon : android.R.drawable.ic_dialog_info)
+            .setContentTitle(title == null ? "إضافة جديدة في دليل حبيش" : title)
+            .setContentText(body == null ? "" : body)
+            .setStyle(new Notification.BigTextStyle().bigText(body == null ? "" : body))
+            .setAutoCancel(true).setContentIntent(pending);
+        NotificationManager manager = activity.getSystemService(NotificationManager.class);
+        if (manager != null) manager.notify((int)(System.currentTimeMillis() & 0x7fffffff), builder.build());
+    }
+
+    @JavascriptInterface
+    public String takeLaunchTarget() {
+        Intent intent = activity.getIntent();
+        if (intent == null) return "";
+        String value = intent.getStringExtra(TARGET_EXTRA);
+        if (value != null) {
+            intent.removeExtra(TARGET_EXTRA);
+            activity.setIntent(intent);
+            return value;
+        }
+        return "";
+    }
+
+    private SharedPreferences preferences() {
+        return activity.getSharedPreferences(PREFS, Activity.MODE_PRIVATE);
+    }
+}
+"""
+notification_bridge_source = notification_bridge_source.replace("__PACKAGE__", "package " + package_name + ";")
+notification_bridge_path.write_text(notification_bridge_source, encoding="utf-8")
+
 # Register the native bridge in the generated Capacitor MainActivity.
 if "HubaishNativeSpeech" not in source:
     anchor = "WindowCompat.setDecorFitsSystemWindows(getWindow(), false);"
@@ -246,6 +384,10 @@ if "HubaishNativeSpeech" not in source:
         anchor,
         'hubaishSpeechBridge = new HubaishSpeechBridge(this, getBridge().getWebView());\n'
         '        getBridge().getWebView().addJavascriptInterface(hubaishSpeechBridge, "HubaishNativeSpeech");\n'
+        '        hubaishNotificationBridge = new HubaishNotificationBridge(this);\n'
+        '        getBridge().getWebView().addJavascriptInterface(hubaishNotificationBridge, "HubaishNativeNotify");\n'
+        '        hubaishNotificationBridge.createNotificationChannel();\n'
+        '        hubaishNotificationBridge.requestPermissionIfNeeded();\n'
         + anchor,
         1,
     )
@@ -254,6 +396,11 @@ if "private HubaishSpeechBridge hubaishSpeechBridge;" not in source:
     if not class_match:
         raise SystemExit("Unable to locate MainActivity for speech bridge field.")
     source = source[:class_match.end()] + "\n    private HubaishSpeechBridge hubaishSpeechBridge;\n" + source[class_match.end():]
+if "private HubaishNotificationBridge hubaishNotificationBridge;" not in source:
+    class_match = re.search(r"(public\s+class\s+MainActivity\s+extends\s+BridgeActivity\s*\{)", source)
+    if not class_match:
+        raise SystemExit("Unable to locate MainActivity for notification bridge field.")
+    source = source[:class_match.end()] + "\n    private HubaishNotificationBridge hubaishNotificationBridge;\n" + source[class_match.end():]
 if "hubaishSpeechBridge.onRequestPermissionsResult" not in source:
     close_index = source.rfind("}")
     if close_index < 0:
@@ -264,6 +411,20 @@ if "hubaishSpeechBridge.onRequestPermissionsResult" not in source:
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
         if (hubaishSpeechBridge != null) {
             hubaishSpeechBridge.onRequestPermissionsResult(requestCode, grantResults);
+        }
+        if (hubaishNotificationBridge != null) {
+            hubaishNotificationBridge.onRequestPermissionsResult(requestCode, grantResults);
+        }
+    }
+
+    @Override
+    public void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        String target = intent == null ? "" : intent.getStringExtra("HUBAISH_NOTIFICATION_TARGET");
+        if (target != null && !target.isEmpty() && getBridge() != null && getBridge().getWebView() != null) {
+            getBridge().getWebView().evaluateJavascript(
+                "window.HubaishNotifications?.openTargetFromNative(" + org.json.JSONObject.quote(target) + ")", null);
         }
     }
 """
@@ -280,6 +441,9 @@ if application_node is None:
 application_index = list(manifest_root).index(application_node)
 if not any(item.get(android_name) == "android.permission.RECORD_AUDIO" for item in manifest_root.findall("uses-permission")):
     manifest_root.insert(application_index, ET.Element("uses-permission", {android_name: "android.permission.RECORD_AUDIO"}))
+    application_index += 1
+if not any(item.get(android_name) == "android.permission.POST_NOTIFICATIONS" for item in manifest_root.findall("uses-permission")):
+    manifest_root.insert(application_index, ET.Element("uses-permission", {android_name: "android.permission.POST_NOTIFICATIONS"}))
     application_index += 1
 if not any(item.get(android_name) == "android.hardware.microphone" for item in manifest_root.findall("uses-feature")):
     manifest_root.insert(application_index, ET.Element("uses-feature", {android_name: "android.hardware.microphone", "{" + ANDROID_NS + "}required": "false"}))
@@ -300,5 +464,5 @@ application = manifest_root.find("application")
 if application is not None:
     application.set("{" + ANDROID_NS + "}label", "@string/app_name")
 tree.write(manifest, encoding="utf-8", xml_declaration=True)
-print("Android app label, system bars, RECORD_AUDIO runtime permission and native speech bridge configured.")
+print("Android app label, system bars, RECORD_AUDIO and POST_NOTIFICATIONS permissions, native speech bridge and Hubaish notification channel configured.")
 
