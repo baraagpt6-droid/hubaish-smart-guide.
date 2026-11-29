@@ -387,7 +387,14 @@ function createContentCard(item, options = {}) {
     }
     card.append(figure);
   }
-  card.append(element('h3', 'item-title', view.title), element('p', 'item-body', view.body));
+  card.append(element('h3', 'item-title', view.title));
+  const fullBody=String(view.body||'');
+  if(fullBody.length>280){
+    card.append(element('p','item-body',fullBody.slice(0,250).trimEnd()+'…'));
+    const disclosure=element('details','content-details');
+    disclosure.append(element('summary','content-details-summary','اقرأ التفاصيل الكاملة'),element('p','item-body',fullBody));
+    card.append(disclosure);
+  }else card.append(element('p','item-body',fullBody));
   const actions = element('div', 'card-actions');
   const favButton = createAction(isSaved(item.id) ? 'محفوظ' : 'حفظ', 'favId', item.id);
   if (isSaved(item.id)) favButton.classList.add('saved');
@@ -713,7 +720,27 @@ function openKnowledgeRecord(id) {
   }
   openModal('detailModal');return true;
 }
+function openDistrictProfile(name){
+  const cleanName=String(name||'').replace(/^عزلة\\s*/,'').trim();
+  if(!cleanName)return false;
+  const normalized=normalizeArabic(cleanName);
+  const record=(window.HubaishKnowledge?.allRecords?.()||[]).find(item=>
+    item.category==='district'&&normalizeArabic(String(item.title||'').replace(/^عزلة\\s*/,''))===normalized
+  );
+  if(record)return openKnowledgeRecord(record.id);
+  const title=document.getElementById('detailTitle'),content=document.getElementById('detailContent');
+  if(title)title.textContent='عزلة '+cleanName;
+  if(content){
+    content.replaceChildren(
+      element('p','item-body','اسم وارد في القائمة المرجعية لعزل مديرية حبيش. القائمة تضم 22 اسماً وتنتظر اعتماد المديرية وتصويبها.'),
+      element('p','small muted','المصدر: قائمة التقرير المرجعي المؤرخ 27 نوفمبر 2026م')
+    );
+  }
+  openModal('detailModal');
+  return true;
+}
 window.HubaishOpenKnowledgeRecord=openKnowledgeRecord;
+window.HubaishOpenDistrictProfile=openDistrictProfile;
 
 function renderGlobalSearch(query) {
   const target=document.getElementById('globalSearchResults');
@@ -758,9 +785,14 @@ function renderGlobalSearch(query) {
     genericMode ? genericKind==='all' : isMatch(`${item.title} ${item.period} ${item.body}`)
   ));
   const matchedUnverified=genericMode?[]:[...state.places,...state.history].filter(item=>item.scope==='unverified_location'&&isMatch(`${item.title} ${item.loc||''} ${item.period||''} ${item.body}`));
+  const exactDistrictQuery=rawQuery.replace(/^عزله\\s*/,'').trim();
+  const exactDistrictName=exactDistrictQuery
+    ? directoryNames.find(name=>normalizeArabic(name)===exactDistrictQuery)
+    : null;
   const matchedUzal=(genericMode ? ['district','village','all'].includes(genericKind) : true)
-    ? directoryNames.filter(name=>genericMode||isMatch(name)).map((name,index)=>({title:`عزلة ${name}`,body:'إحدى العزل الواردة في القائمة المرجعية لمديرية حبيش؛ لا تزال القائمة بانتظار اعتماد المديرية.',id:`uzal-search-${index}`}))
+    ? directoryNames.filter(name=>(genericMode||isMatch(name))&&(!exactDistrictName||normalizeArabic(name)!==normalizeArabic(exactDistrictName))).map((name,index)=>({title:`عزلة ${name}`,body:'إحدى العزل الواردة في القائمة المرجعية لمديرية حبيش؛ لا تزال القائمة بانتظار اعتماد المديرية.',id:`uzal-search-${index}`}))
     : [];
+  const exactDistrictRows=exactDistrictName?[{title:`عزلة ${exactDistrictName}`,body:'مطابقة مباشرة لاسم العزلة في قائمة مديرية حبيش المرجعية. القائمة بانتظار اعتماد المديرية وتصويبها.',id:`district:${exactDistrictName}`,searchKind:'district'}]:[];
   const knowledgeRows=genericMode?allKnowledge.filter(genericIncludes):(window.HubaishKnowledge?.search?.(query)||[]);
   const matchedKnowledge=knowledgeRows.map(item=>({title:item.title,body:item.body,id:item.id,meta:item.meta,source:item.source,searchKind:item.category}));
   const peopleSource=window.HubaishFeatures?.getPeople?.()||[];
@@ -773,6 +805,7 @@ function renderGlobalSearch(query) {
   ];
   const refs=referenceRows.filter(item=>genericMode?genericKind==='all'||genericKind==='district':isMatch(`${item.title} ${item.body}`)).map((item,index)=>({...item,id:`ref-${index}`}));
   const groups=[
+    ...(exactDistrictRows.length?[{label:'مطابقة مباشرة للعزلة',kind:'district',items:exactDistrictRows}]:[]),
     {label:'المعالم',kind:'landmark',items:matchedPlaces},
     {label:'التاريخ',kind:'history',items:matchedHistory},
     {label:'العزل',kind:'district',items:matchedUzal},
@@ -799,7 +832,7 @@ function renderGlobalSearch(query) {
       const open=element('button','btn-sm','فتح البطاقة');open.type='button';open.addEventListener('click',()=>openKnowledgeRecord(item.id));actions.append(open);
     }else if(item.searchKind==='district'){
       const open=element('button','btn-sm','عرض العزلة');open.type='button';
-      open.addEventListener('click',()=>{switchTab('uzal');const input=document.getElementById('uzalSearchInput');if(input){input.value=item.title.replace('عزلة ','');input.dispatchEvent(new Event('input',{bubbles:true}));}});
+      open.addEventListener('click',()=>openDistrictProfile(item.title.replace(/^عزلة\\s*/,'')));
       actions.append(open);
     }
     card.append(actions);
@@ -808,7 +841,72 @@ function renderGlobalSearch(query) {
   });
 }
 
+function resolveSmartIntent(question){
+  const q=normalizeArabic(question);
+  const knowledge=window.HubaishKnowledge;
+  const getRecord=id=>knowledge?.getRecord?.(id)||(knowledge?.allRecords?.()||[]).find(item=>item.id===id)||null;
+  const actions=[];
+  const districtNames=UZAL_22.slice();
+  const districtIntent=/(كم عدد.*عزل|عدد العزل|عزل حبيش|عزل مديريه حبيش|عرفني على عزل|عرفني بعزل)/.test(q);
+  if(districtIntent&&!/^عزله\\s+[^ ]+$/.test(q)){
+    const answer='مديرية حبيش في محافظة إب تتكون من 22 عزلة وفق القائمة المرجعية الحالية. هذه القائمة بانتظار اعتماد مديرية حبيش وتصويبها.\\n\\n'+districtNames.map((name,index)=>(index+1)+'. '+name).join('\\n');
+    districtNames.forEach(name=>actions.push({type:'district',name,label:'فتح عزلة '+name}));
+    return {kind:'district-list',answer,actions};
+  }
+  if(/اقترح.*جوله.*معالم|جوله.*معالم.*منشوره|جوله من المعالم/.test(q)){
+    const stops=[
+      {id:'wuhaza-fortress',title:'مصنعة وحاظة (القلعة)',note:'أعلى جبل حبيش في عزلة شباع؛ مرجع تاريخي يصف القصور والكروف والمنشآت المائية.'},
+      {id:'khudad-fort',title:'قلعة خدد',note:'محطة تراثية واردة في المراجع؛ تعيين موقعها الإداري التفصيلي ما زال قيد المسح لاختلاف الروايات.'},
+      {id:'bayn-al-dur-dome',title:'مسجد بين الدور',note:'قبة مسجد في قرية بين الدور بعزلة قحزة؛ التاريخ المنقول 359هـ / 963م يحتاج مطابقة النقش الأصلي.'},
+      {id:'al-zawahi-school',title:'الزواحي',note:'مدرسة تاريخية في قرية الزواحي بعزلة كومان؛ خبر إنشائها وروايات مؤسسها محفوظة مع بيان اختلاف المصادر.'}
+    ];
+    const available=stops.map(stop=>({...stop,record:getRecord(stop.id)})).filter(stop=>stop.record);
+    const answer='جولة ثقافية من أربعة سجلات منشورة في موسوعة حبيش. هذا ترتيب تعريفي وليس مسار ملاحة ميدانياً.\\n\\n'+available.map((stop,index)=>(index+1)+'. '+stop.title+' — '+stop.note).join('\\n\\n')+'\\n\\nتحقق من الطرق وإمكانية الوصول ميدانياً قبل الزيارة.';
+    available.forEach(stop=>actions.push({type:'knowledge',id:stop.id,label:'فتح بطاقة '+stop.title}));
+    return {kind:'heritage-tour',answer,actions};
+  }
+  if(/ما الحصون الموثقه|الحصون الموثقه|حصون حبيش الموثقه|قلاع حبيش الموثقه/.test(q)){
+    const mapped=(knowledge?.allRecords?.()||[]).filter(item=>{
+      const isFort=/حصن|قلعه|castle|fort/i.test(String(item.title||''));
+      const location=String(item.cuzla||item.location||'');
+      const locality=UZAL_22.find(name=>normalizeArabic(location).includes(normalizeArabic(name)));
+      return isFort&&locality&&item.status==='documented_reference';
+    });
+    const answerParts=['الحصون والقلاع ذات الإحالة المنشورة والموقع المرتبط بعزلة من قائمة حبيش الحالية:'];
+    if(mapped.length){
+      mapped.forEach((item,index)=>answerParts.push((index+1)+'. '+item.title+' — '+(UZAL_22.find(name=>normalizeArabic(String(item.cuzla||item.location||'')).includes(normalizeArabic(name)))||'')+'؛ '+String(item.source||'مصدر منشور')));
+    }else answerParts.push('لا توجد حالياً بطاقة حصن تجمع بين إحالة منشورة وتعيين واضح لإحدى العزل الـ22.');
+    answerParts.push('قلعة خدد محفوظة في الموسوعة، لكن المصادر تختلف في تعيين موقعها بين العزل، لذلك لا أدرجها ضمن القائمة ذات الموقع الإداري المؤكد. أما بقية الأسماء الواردة في التقارير فتحتاج إلى مطابقة ميدانية أو إدارية قبل تصنيفها.');
+    mapped.forEach(item=>actions.push({type:'knowledge',id:item.id,label:'فتح بطاقة '+item.title}));
+    if(getRecord('khudad-fort'))actions.push({type:'knowledge',id:'khudad-fort',label:'فتح سجل قلعة خدد · قيد التحقق'});
+    return {kind:'fort-list',answer:answerParts.join('\\n\\n'),actions};
+  }
+  if(/ماذا نعرف.*تاريخ حبيش|تاريخ حبيش|تاريخ مديريه حبيش/.test(q)){
+    const events=(Array.isArray(state.history)?state.history:[]).filter(item=>item.scope==='hubaish_district'&&item.status!=='local');
+    const summary=events.slice(0,4).map(item=>{
+      const source=item.source?' المصدر: '+item.source+'.':'';
+      return '• '+item.title+' ('+(item.period||'فترة غير محددة')+'): '+String(item.body||'').slice(0,420)+source;
+    });
+    const answer='تُظهر السجلات المنشورة تاريخ حبيش عبر محطات جغرافية وعلمية وإدارية وحديثة. هذا ملخص لما هو مدرج في دليل المديرية، وليس سرداً نهائياً لكل تاريخها.\\n\\n'+summary.join('\\n\\n')+'\\n\\nتظل الروايات المحلية غير المؤرخة أو التي لم يُحسم نطاقها الجغرافي خارج هذا الملخص حتى تُراجع.';
+    return {kind:'district-history',answer,actions:[]};
+  }
+  return null;
+}
+function appendAssistantActionRow(actions){
+  if(!Array.isArray(actions)||!actions.length)return;
+  const row=element('div','assistant-action-row');
+  actions.forEach(action=>{
+    const button=element('button','btn-sm',action.label);
+    button.type='button';
+    if(action.type==='district')button.addEventListener('click',()=>openDistrictProfile(action.name));
+    else if(action.type==='knowledge')button.addEventListener('click',()=>openKnowledgeRecord(action.id));
+    row.append(button);
+  });
+  document.getElementById('aiChatLog')?.append(row);
+}
 function localAssistantAnswer(question) {
+  const smartIntent=resolveSmartIntent(question);
+  if(smartIntent)return smartIntent.answer;
   const extendedAnswer = window.HubaishKnowledge?.answer?.(question);
   if (extendedAnswer) return extendedAnswer;
   const q = normalizeArabic(question);
@@ -866,8 +964,10 @@ function sendAiMessage() {
   if (!question) return;
   input.value = '';
   appendChatMessage('user', question);
-  const answer = window.HubaishFeatures?.assistantAnswer?.(question) || localAssistantAnswer(question);
+  const smartIntent=resolveSmartIntent(question);
+  const answer = smartIntent?.answer || window.HubaishFeatures?.assistantAnswer?.(question) || localAssistantAnswer(question);
   appendChatMessage('assistant', answer);
+  if(smartIntent?.actions?.length){appendAssistantActionRow(smartIntent.actions);return;}
   const knowledge=window.HubaishKnowledge;
   const directSuggestions=knowledge?.search?.(question)||[];
   const voiceTerms=normalizeArabic(question).split(/\s+/).filter(term=>term.length>2&&!ARABIC_SEARCH_STOP_WORDS.has(term));
@@ -1421,7 +1521,17 @@ function refreshMoreTabLabels() {
     FR:{moreExplore:'Explorer et tester',moreGallery:'Galerie et personnalités',moreContribute:'Partager',moreAdmin:'Portail admin'}
   };
   document.querySelectorAll('[data-more-tab]').forEach(button=>{const key=button.dataset.i18n,label=labels[state.lang]?.[key]||t[key];if(label)button.textContent=label});
-  document.querySelectorAll('[data-admin-tab]').forEach(button=>{const key=button.dataset.i18n;if(t[key])button.textContent=t[key]});
+  const adminLabels={
+    AR:{edit:'إضافة/تعديل',quick:'استوديو سريع',review:'مراجعة الصور',requests:'طلبات النصوص',list:'المحتوى المنشور',users:'المشرفون والسجل'},
+    EN:{edit:'Add / Edit',quick:'Quick Studio',review:'Photo Review',requests:'Text Requests',list:'Published Content',users:'Admins & Audit'},
+    TR:{edit:'Ekle / Düzenle',quick:'Hızlı Stüdyo',review:'Fotoğraf İncelemesi',requests:'Metin Talepleri',list:'Yayımlanan İçerik',users:'Yöneticiler ve Kayıt'},
+    FR:{edit:'Ajouter / Modifier',quick:'Studio rapide',review:'Photos à vérifier',requests:'Demandes de texte',list:'Contenu publié',users:'Admins et journal'}
+  };
+  document.querySelectorAll('[data-admin-tab]').forEach(button=>{
+    const label=button.querySelector('[data-admin-label]');
+    const value=adminLabels[state.lang]?.[button.dataset.adminTab]||t[button.dataset.i18n]||button.dataset.adminTab;
+    if(label)label.textContent=value;else button.textContent=value;
+  });
   document.querySelectorAll('[data-open-favorites]').forEach(button=>button.textContent=t.moreFavorites||'Favorites');
   document.querySelectorAll('.more-about-card button').forEach(button=>button.textContent=({AR:'فتح الملف الجغرافي',EN:'Open geographic profile',TR:'Coğrafi profili aç',FR:'Ouvrir le profil géographique'})[state.lang]||'فتح الملف الجغرافي');
   syncAdminSubtabsVisibility();
@@ -1437,6 +1547,8 @@ function initAdminSubtabs() {
   const auditList = document.getElementById('cloudAuditList');
   const auditTitle = auditList?.previousElementSibling;
   const backup = superPanel.querySelector('.cloud-backup-tools');
+  const quickStudio = document.getElementById('cloudQuickAddStudio');
+  const communityRequests = document.getElementById('communitySubmissionReview');
   const host = document.createElement('div');
   host.className = 'cloud-admin-tabs';
   const nav = document.createElement('div');
@@ -1445,11 +1557,12 @@ function initAdminSubtabs() {
   const panes = document.createElement('div');
   panes.className = 'admin-subtabs-panels';
   const definitions = [
-    ['edit','adminTabEdit',false],
-    ['review','adminTabReview',false],
-    ['list','adminTabList',false],
-    ['users','adminTabUsers',true],
-    ['audit','adminTabAudit',true]
+    ['edit','adminTabEdit','＋',false],
+    ['quick','adminTabQuick','▣',false],
+    ['review','adminTabReview','◫',false],
+    ['requests','adminTabRequests','≡',false],
+    ['list','adminTabList','▦',false],
+    ['users','adminTabUsers','♙',true]
   ];
   definitions.forEach((def,index) => {
     const button = document.createElement('button');
@@ -1459,7 +1572,10 @@ function initAdminSubtabs() {
     button.dataset.i18n = def[1];
     button.setAttribute('role','tab');
     button.setAttribute('aria-selected',String(index===0));
-    if (def[2]) button.dataset.adminRoleRequired = 'true';
+    const icon=document.createElement('span');icon.className='admin-subtab-icon';icon.setAttribute('aria-hidden','true');icon.textContent=def[2];
+    const label=document.createElement('span');label.dataset.adminLabel='true';
+    button.append(icon,label);
+    if (def[3]) button.dataset.adminRoleRequired = 'true';
     button.addEventListener('click',() => switchAdminTab(def[0]));
     nav.append(button);
     const paneNode = document.createElement('div');
@@ -1473,15 +1589,14 @@ function initAdminSubtabs() {
   panel.append(host);
   const target = key => panes.querySelector('[data-admin-panel="'+key+'"]');
   if (editor) target('edit').append(editor);
+  if (quickStudio) target('quick').append(quickStudio);
   const photoReview = document.getElementById('cloudPhotoReviewPanel');
   if (photoReview) target('review').append(photoReview);
+  if (communityRequests) target('requests').append(communityRequests);
   if (overview) target('list').append(overview);
   if (note) target('list').append(note);
   if (manager) target('list').append(manager);
   target('users').append(superPanel);
-  if (auditTitle) target('audit').append(auditTitle);
-  if (auditList) target('audit').append(auditList);
-  if (backup) target('audit').append(backup);
   panel.dataset.smartTabsReady = 'true';
   window.HubaishSyncAdminTabs = syncAdminSubtabsVisibility;
   switchAdminTab('edit');
@@ -1505,7 +1620,7 @@ function syncAdminSubtabsVisibility() {
   if (!panel) return;
   panel.querySelectorAll('[data-admin-role-required]').forEach(node => node.classList.toggle('hidden',!isSuper));
   const active = panel.dataset.activeAdminTab || 'edit';
-  if (!isSuper && ['users','audit'].includes(active)) switchAdminTab('edit');
+  if (!isSuper && active==='users') switchAdminTab('edit');
 }
 function initCmsTranslationDisclosure() {
   const form = document.getElementById('cloudContentForm');

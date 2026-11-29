@@ -869,3 +869,27 @@ html{background:var(--hubaish-emerald)}
 .ai-fab-wrap{transition:opacity .18s ease,transform .18s ease}.ai-fab-wrap.is-scroll-muted{opacity:.12;pointer-events:none;transform:translateY(5px)}
 @media(max-width:430px){.more-tabs-nav{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding:7px}.more-tab-button{min-height:45px;padding:7px 5px;font-size:10px;line-height:1.5}.cloud-health-actions{justify-content:flex-start}.community-contribution-modal{width:calc(100% - 16px);padding:13px}.community-contribution-modal .modal-head{margin:-13px -13px 11px;padding:11px 13px}}
 @media(prefers-reduced-motion:reduce){.ai-fab-wrap{transition:none}.more-tab-panel.active{animation:none}}
+
+
+/* v1.0.407 — assistant readability, collapsible research and six-tab admin workspace */
+#aiModal .modal-head #aiTitle{color:#F8FAFC;font-weight:900;text-shadow:0 1px 12px rgba(234,179,8,.22)}
+#aiSuggestions.quick-searches{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;max-width:100%;min-width:0}
+#aiSuggestions .quick-chip{flex:0 1 auto;max-width:100%;min-width:0;min-height:36px;padding:7px 12px;white-space:normal;overflow-wrap:anywhere;line-height:1.55;text-align:center}
+.content-details,.knowledge-read-more,.reference-full-details{margin-top:8px;padding:8px 10px;border:1px solid rgba(212,175,55,.2);border-radius:12px;background:rgba(4,18,12,.42)}
+.content-details-summary,.knowledge-read-more-summary,.reference-full-details>summary{cursor:pointer;color:#e8cf76;font-weight:800;line-height:1.7}
+.content-details[open],.knowledge-read-more[open],.reference-full-details[open]{background:rgba(4,18,12,.7)}
+.content-details>p,.knowledge-read-more>p,.reference-full-details>p{margin-top:8px}
+.cloud-admin-tabs{display:grid;gap:12px;min-width:0}
+.admin-subtabs-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;min-width:0}
+.admin-subtab-button{display:flex;align-items:center;justify-content:center;gap:7px;min-width:0;min-height:46px;padding:8px 7px;border:1px solid rgba(212,175,55,.27);border-radius:13px;background:rgba(7,29,21,.72);color:var(--text);font:inherit;font-size:clamp(11px,2.7vw,13px);font-weight:800;line-height:1.45;overflow-wrap:anywhere}
+.admin-subtab-button.active,.admin-subtab-button[aria-selected=true]{border-color:var(--gold,#d4af37);background:rgba(11,75,51,.62);color:#f1d989;box-shadow:inset 0 0 0 1px rgba(212,175,55,.12)}
+.admin-subtab-icon{flex:none;color:#e6c75f;font-size:16px;line-height:1}
+.admin-subtabs-panels,.admin-subtab-panel{min-width:0;max-width:100%}
+.admin-subtab-panel{display:none}
+.admin-subtab-panel.active{display:block}
+.admin-subtab-panel>.cloud-editor,.admin-subtab-panel>.cloud-dashboard-overview,.admin-subtab-panel>.cloud-manager-section{min-width:0;max-width:100%}
+.cloud-pagination{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-top:12px;padding:9px;border:1px solid rgba(212,175,55,.2);border-radius:13px}
+.cloud-pagination-status{flex:1 1 130px;text-align:center;font-size:12px;color:var(--muted)}
+.cloud-pagination button{min-width:42px;min-height:36px}
+@media(max-width:390px){.admin-subtabs-nav{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-subtab-button{font-size:11px;padding:7px 5px}.admin-subtab-icon{font-size:14px}}
+@media(min-width:700px){.admin-subtabs-nav{grid-template-columns:repeat(3,minmax(0,1fr))}}
