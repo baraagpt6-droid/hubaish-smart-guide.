@@ -353,8 +353,8 @@ async function route(req,env){
  if(req.method==="POST"&&path==="/public/photo-submissions"){
   if(!env.ADMINS)return json({error:"Visitor media store unavailable."},503);
   const b=await readJson(req,18*1024*1024),clean=(v,max)=>(typeof v==="string"?v:"").replace(/[\u0000-\u001F\u007F]/g," ").trim().slice(0,max);
-  const mediaType=String(b.mediaType||"photo"),name=clean(b.name,120),title=clean(b.title,180),location=clean(b.location,120),description=clean(b.body,3000),source=clean(b.source,1000),directVideoUrl=clean(b.videoUrl,1200);
-  if(!["photo","video"].includes(mediaType)||!name||!title||!location||!description||b.publishConsent!==true)return json({error:"الاسم والعنوان والعزلة والوصف وتأكيد حق النشر مطلوبة."},400);
+  const mediaType=String(b.mediaType||"photo"),name=clean(b.name,120),title=clean(b.title,180),landmarkName=clean(b.landmarkName,160),location=clean(b.location,120),description=clean(b.body,3000),source=clean(b.source,1000),directVideoUrl=clean(b.videoUrl,1200);
+  if(!["photo","video"].includes(mediaType)||!name||!title||!landmarkName||!location||!description||b.publishConsent!==true)return json({error:"الاسم والعنوان والعزلة والوصف وتأكيد حق النشر مطلوبة."},400);
   let attachment=null;
   if(b.attachment!=null){
    const file=b.attachment,mime=String(file.mimeType||""),match=String(file.dataUrl||"").match(/^data:((?:image\/(?:jpeg|png|webp))|(?:video\/(?:mp4|webm)));base64,([A-Za-z0-9+/]+={0,2})$/);
@@ -372,7 +372,7 @@ async function route(req,env){
   const ip=String(req.headers.get("CF-Connecting-IP")||"unknown"),ipHash=b64u(await crypto.subtle.digest("SHA-256",enc(ip))),rateKey="visitor-media-rate:"+ipHash,rate=await env.ADMINS.get(rateKey,"json")||{count:0};
   if(Number(rate.count||0)>=6)return json({error:"تم بلوغ حد الإرسال اليومي. حاول غداً."},429);
   const id=crypto.randomUUID(),submittedAt=new Date().toISOString();
-  const record={id,name,title,location,body:description,source,mediaType,mediaUrl:mediaType==="video"?directVideoUrl:"",attachment,publishConsent:true,submittedAt,status:"pending"};
+  const record={id,name,title,landmarkName,location,body:description,source,mediaType,mediaUrl:mediaType==="video"?directVideoUrl:"",attachment,publishConsent:true,submittedAt,status:"pending"};
   await env.ADMINS.put("photo-submission:"+id,JSON.stringify(record),{expirationTtl:60*60*24*90});
   await mutateRecordIndex(env,VISITOR_PHOTOS_INDEX_KEY,visitorPhotoPrefixes,id,"add");
   await env.ADMINS.put(rateKey,JSON.stringify({count:Number(rate.count||0)+1}),{expirationTtl:86400});
@@ -645,7 +645,7 @@ async function route(req,env){
  if(req.method==="GET"&&path==="/review/photo-submissions"){
   const result=await indexedRecords(env,VISITOR_PHOTOS_INDEX_KEY,visitorPhotoPrefixes,["photo-submission:"],value=>value.status==="pending");
   const submissions=result.records.map(value=>({
-   id:value.id,name:value.name,title:value.title,location:value.location,body:value.body,source:value.source,mediaType:value.mediaType||"photo",mediaUrl:value.mediaUrl||"",
+   id:value.id,name:value.name,title:value.title,landmarkName:value.landmarkName,location:value.location,body:value.body,source:value.source,mediaType:value.mediaType||"photo",mediaUrl:value.mediaUrl||"",
    previewUrl:value.attachment?"/review/photo-submissions/media?id="+encodeURIComponent(value.id):value.mediaUrl||"",attachment:value.attachment?{name:value.attachment.name,mimeType:value.attachment.mimeType}:null,submittedAt:value.submittedAt
   }));
   return json({submissions,listDegraded:result.listDegraded});
@@ -664,7 +664,8 @@ async function route(req,env){
   if(doc.landmarks.some(item=>item.id===rowId))return json({error:"Media already published."},409);
   const category="heritage",mediaUrl=submission.attachment?new URL(visitorMediaUrl(id),u.origin).href:submission.mediaUrl;
   const base={id:rowId,scope:"hubaish_district",media_type:submission.mediaType==="video"?"video":"image",
-   title_ar:submission.title,title_en:submission.title,title_tr:submission.title,title_fr:submission.title,
+   title_ar:submission.landmarkName||submission.title,title_en:submission.landmarkName||submission.title,title_tr:submission.landmarkName||submission.title,title_fr:submission.landmarkName||submission.title,
+    image_title_ar:submission.title,image_title_en:submission.title,image_title_tr:submission.title,image_title_fr:submission.title,
    location_ar:submission.location+" – مديرية حبيش",location_en:submission.location+" – Hubaish District",location_tr:submission.location+" – Hubaish",location_fr:submission.location+" – Hubaish",
    description_ar:submission.body||"مساهمة وسائط زائر راجعها واعتمدها مشرف الدليل.",description_en:submission.body||"Visitor media reviewed and approved by a Hubaish Guide moderator.",description_tr:submission.body||"Ziyaretçi medyası incelendi ve onaylandı.",description_fr:submission.body||"Média de visiteur vérifié et approuvé.",
    source_text:submission.source||"Visitor-submitted media, reviewed before publication.",source_url:/^https:\/\//i.test(String(submission.source||""))?submission.source:mediaUrl};
