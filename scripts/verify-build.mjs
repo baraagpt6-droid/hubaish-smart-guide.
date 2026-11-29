@@ -283,9 +283,11 @@ if(!wrangler.includes('workers_dev = true')||
    !cloudflareDeployWorkflow.includes("env.CLOUDFLARE_API_TOKEN != ''")||
    !cloudflareDeployWorkflow.includes("check('/health')")||
     !cloudflareDeployWorkflow.includes("setup.body.setupRequired !== false")||
-    !cloudflareDeployWorkflow.includes("setup.body.adminIndexReady !== true")||
+    !cloudflareDeployWorkflow.includes("const safeIndexIssues = new Set(")||
+    !cloudflareDeployWorkflow.includes("validateAdminIndex(health.body, '/health')")||
     !cloudflareDeployWorkflow.includes("health.body.kvGetOk !== true")||
-    !cloudflareDeployWorkflow.includes("health.body.adminIndexReady !== true")||
+    cloudflareDeployWorkflow.includes("JSON.stringify(body, null, 2")||
+    !cloudflareDeployWorkflow.includes("validateAdminIndex(setup.body, '/setup/status')")||
     cloudflareDeployWorkflow.indexOf("const setup = await check('/setup/status')") > cloudflareDeployWorkflow.indexOf("const health = await check('/health')")) {
   throw new Error('The fixed ADMINS KV namespace, credential-independent validation, conditional deployment or production health check is incomplete.');
 }
