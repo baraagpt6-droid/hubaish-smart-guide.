@@ -501,6 +501,29 @@ async function route(req,env){
  }
  const actor=await auth(req,env);if(!actor)return json({error:"انتهت الجلسة أو بيانات الدخول غير صالحة."},401);
  if(path.startsWith("/review/")&&actor.role!=="super_admin")return json({error:"يتطلب هذا الإجراء صلاحية المشرف العام."},403);
+ if(req.method==="GET"&&path==="/review/photo-submissions/media"){
+  const id=String(u.searchParams.get("id")||"");
+  if(!/^[0-9a-f-]{20,40}$/i.test(id))return json({error:"Invalid media id."},400);
+  const record=await env.ADMINS.get("photo-submission:"+id,"json");
+  if(!record||record.status!=="pending"||!record.attachment?.dataUrl)return json({error:"Pending media not found."},404);
+  const match=String(record.attachment.dataUrl).match(/^data:((?:image\/(?:jpeg|png|webp))|(?:video\/(?:mp4|webm)));base64,([A-Za-z0-9+/]+={0,2})$/);
+  if(!match||match[1]!==record.attachment.mimeType)return json({error:"Stored media is invalid."},415);
+  const bytes=Uint8Array.from(atob(match[3]),ch=>ch.charCodeAt(0)),range=req.headers.get("Range")||"";
+  const headers={...SECURITY_HEADERS,"Content-Type":match[1],"Accept-Ranges":"bytes","Cache-Control":"private, no-store","Content-Disposition":"inline"};
+  if(range&&match[1].startsWith("video/")){
+   const parsed=range.match(/^bytes=(\d*)-(\d*)$/);
+   if(parsed){
+    const start=parsed[1]?Number(parsed[1]):0,end=parsed[2]?Math.min(Number(parsed[2]),bytes.length-1):bytes.length-1;
+    if(Number.isSafeInteger(start)&&Number.isSafeInteger(end)&&start>=0&&start<=end&&start<bytes.length){
+     const part=bytes.slice(start,end+1);headers["Content-Range"]="bytes "+start+"-"+end+"/"+bytes.length;headers["Content-Length"]=String(part.length);
+     return new Response(part,{status:206,headers});
+    }
+    return new Response(null,{status:416,headers:{"Content-Range":"bytes */"+bytes.length,...headers}});
+   }
+  }
+  headers["Content-Length"]=String(bytes.length);
+  return new Response(bytes,{status:200,headers});
+ }
  if(req.method==="GET"&&path==="/review/community-submissions"){
   const result=await indexedRecords(env,SUBMISSIONS_INDEX_KEY,submissionPrefixes,["community-submission:"],value=>value.status==="pending");
   const submissions=result.records.map(value=>({
@@ -623,7 +646,7 @@ async function route(req,env){
   const result=await indexedRecords(env,VISITOR_PHOTOS_INDEX_KEY,visitorPhotoPrefixes,["photo-submission:"],value=>value.status==="pending");
   const submissions=result.records.map(value=>({
    id:value.id,name:value.name,title:value.title,location:value.location,body:value.body,source:value.source,mediaType:value.mediaType||"photo",mediaUrl:value.mediaUrl||"",
-   previewUrl:value.attachment?visitorMediaUrl(value.id):value.mediaUrl||"",attachment:value.attachment?{name:value.attachment.name,mimeType:value.attachment.mimeType}:null,submittedAt:value.submittedAt
+   previewUrl:value.attachment?"/review/photo-submissions/media?id="+encodeURIComponent(value.id):value.mediaUrl||"",attachment:value.attachment?{name:value.attachment.name,mimeType:value.attachment.mimeType}:null,submittedAt:value.submittedAt
   }));
   return json({submissions,listDegraded:result.listDegraded});
  }
