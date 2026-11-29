@@ -561,7 +561,7 @@ public final class HubaishUpdatesJobService extends JobService {
         Notification.Builder builder = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
             ? new Notification.Builder(this, CHANNEL_ID) : new Notification.Builder(this);
         int icon = getApplicationInfo().icon;
-        builder.setSmallIcon(icon != 0 ? icon : android.R.drawable.ic_dialog_info)
+        builder.setSmallIcon(icon != 0 ? icon : R.mipmap.ic_launcher)
             .setContentTitle("إضافة جديدة في دليل حبيش")
             .setContentText(message)
             .setStyle(new Notification.BigTextStyle().bigText(message))
