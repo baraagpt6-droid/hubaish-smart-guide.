@@ -316,7 +316,7 @@ for(const [file,expected] of [['www/icons/icon-192.png',192],['www/icons/icon-51
     throw new Error(file+' must be a valid '+expected+'x'+expected+' PNG.');
 }
 if(readme.includes('الدخول المباشر الاحتياطي باستخدام GitHub Token')||workerReadme.includes('emergency fallback')||workerReadme.includes('GitHub Personal Access Token login'))throw new Error('Documentation still advertises the removed direct-token login.');
-if(!html.includes('upgrade-400.js')||!css.includes('F7F5EE')||!css.includes('0D2B22')||!app.includes("['review','adminTabReview',false]")||!worker.includes('/public/photo-submissions')||!worker.includes('/review/photo-submissions')||!html.includes('cloudPhotoReviewPanel')||!worker.includes('community-submit-rate:')||!html.includes('communitySubmissionReview')||!sw.includes("'upgrade-400.js'"))throw new Error('v1.0.400 theme, locale extensions, offline app shell or visitor photo moderation queue is incomplete.');
+if(!html.includes('upgrade-400.js')||!css.includes('F7F5EE')||!css.includes('0D2B22')||!app.includes("['review','adminTabReview','◫',false]")||!app.includes("['users','adminTabUsers','♙',true]")||!app.includes('if (def[3]) paneNode.dataset.adminRoleRequired = \'true\'')||!worker.includes('/public/photo-submissions')||!worker.includes('/review/photo-submissions')||!html.includes('cloudPhotoReviewPanel')||!worker.includes('community-submit-rate:')||!html.includes('communitySubmissionReview')||!sw.includes("'upgrade-400.js'"))throw new Error('v1.0.400 theme, six-tab admin role separation, offline app shell or visitor photo moderation queue is incomplete.');
 
 const playWorkflow = await read('.github/workflows/google-play-closed-testing.yml');
 const playFastfile = await read('fastlane/Fastfile');
