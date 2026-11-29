@@ -250,3 +250,13 @@ Do not generate or rotate an upload key without an explicit migration plan. Vali
 - This one-shot route must never read or modify edits.testers, tester membership, opt-in configuration, other testing tracks, the separate legacy empty track, or Production. Do not interrupt the existing 14-day closed-test cohort.
 - After the release succeeds, remove .publish-427 in a [verify-only] cleanup commit. That cleanup run must remain verify-only and must not authenticate with Google Play or upload a release.
 - Pull requests use .github/workflows/verify-pr.yml: Verify Build runs npm run build; Playwright 360px–1024px runs the responsive/offline/Worker runtime audit without Google credentials or Play writes.
+
+
+## Completed Hubaish 1.0.409 / versionCode 427 release — 29 November 2026
+- Google Play Closed Testing workflow run 46246858192 completed successfully. Signed AAB versionName 1.0.409 / versionCode 427 was uploaded and promoted to completed on the exact Hubaish Closed Test track.
+- AAB SHA-256: f8da7a29473e13d524e761534ce46660ec6db4c76ec232fa3a62baa6a41c24b5.
+- Promotion read-back confirmed versionCode 427 completed and versionCode 426 superseded on the same track.
+- Independent read-only Google Play monitor run 46247268884 at 2026-11-29T09:25:01Z confirmed the sole active release is 1.0.409 / 427 with status completed, draftReleaseCount 0, highestSeenVersionCode 427, Production versionCodes empty, and no alternate tracks with version codes.
+- The legacy separate Closed testing track continues to have an empty draft record with no versionCode. It was not modified. Do not remove it automatically.
+- No edits.testers resource, tester membership, opt-in configuration, 14-day cohort settings, other testing tracks, or Production were read or modified by the release workflow.
+- The consumed .publish-427 marker is removed in a separate [verify-only] cleanup commit. That run must not authenticate to Google Cloud or write/read a Google Play release; it may create only the disposable verification AAB artifact in GitHub Actions.
