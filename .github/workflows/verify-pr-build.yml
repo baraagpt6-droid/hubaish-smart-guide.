@@ -86,8 +86,12 @@ jobs:
           set -euo pipefail
           grep -Fq 'android.permission.POST_NOTIFICATIONS' android/app/src/main/AndroidManifest.xml
           test -f "$(find android/app/src/main/java -name HubaishNotificationBridge.java -print -quit)"
+          test -f "$(find android/app/src/main/java -name HubaishUpdatesJobService.java -print -quit)"
           grep -Fq 'تحديثات دليل حبيش' "$(find android/app/src/main/java -name HubaishNotificationBridge.java -print -quit)"
           grep -Fq 'HubaishNativeNotify' "$(find android/app/src/main/java -name MainActivity.java -print -quit)"
+          grep -Fq 'setPeriodic(15 * 60 * 1000L)' "$(find android/app/src/main/java -name HubaishUpdatesJobService.java -print -quit)"
+          grep -Fq 'android.permission.RECEIVE_BOOT_COMPLETED' android/app/src/main/AndroidManifest.xml
+          grep -Fq 'HubaishUpdatesJobService' android/app/src/main/AndroidManifest.xml
           cd android
           ./gradlew --no-daemon :app:assembleDebug
 
