@@ -540,7 +540,7 @@ if (!playResolver.includes('/tracks') ||
     !playResolver.includes('nextVersionCode') ||
     !playResolver.includes('selectedClosedTestingTrack') ||
     !playResolver.includes('RELEASED_STATUSES') ||
-    !playResolver.includes('release_status = "preflight_only" if release_mode == "preflight_429" else "draft"') ||
+    !playResolver.includes('release_status = "preflight_only" if release_mode in {"preflight_429", "preflight_430"} else "draft"') ||
     !playResolver.includes('EXPECTED_TRACK = "Hubaish Closed Test"') ||
     !playResolver.includes('--verify-upload') ||
     !playResolver.includes('production_version_codes') ||
