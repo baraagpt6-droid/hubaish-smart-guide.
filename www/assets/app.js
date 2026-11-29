@@ -51,6 +51,7 @@ let currentEra = 'all';
 let currentPlaceCategory = 'all';
 let state = loadState();
 let toastTimer = 0;
+let navigationReturnState = null;
 
 function cleanText(value, max = 700) {
   return String(value ?? '').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '').trim().slice(0, max);
@@ -437,6 +438,13 @@ function renderHistory(era = currentEra, query = '') {
 
 function renderPlaces(category = currentPlaceCategory, query = '') {
   const target = document.getElementById('placesList');
+  if (target) {
+    target.hidden = category === 'school';
+    if (category === 'school') {
+      target.replaceChildren();
+      return;
+    }
+  }
   const needle = normalizeSearchQuery(query);
   const items = state.places.filter(item => item.scope === 'hubaish_district').filter(item => {
     const view = localizedDirectoryItem(item);
@@ -537,7 +545,12 @@ function renderFavorites() {
   target.replaceChildren();
   const items = state.favs.map(findDirectoryItem).filter(Boolean);
   if (!items.length) return appendEmpty(target, 'لا توجد عناصر محفوظة بعد.');
-  items.forEach(item => { const card = createContentCard(item); card.dataset.kind = state.history.some(entry => entry.id === item.id) ? 'history' : 'place'; target.append(card); });
+  items.forEach(item => {
+    const card = createContentCard(item);
+    card.dataset.kind = state.history.some(entry => entry.id === item.id) ? 'history' : 'place';
+    card.append(createAction('فتح البطاقة', 'navigateId', item.id, 'btn-primary'));
+    target.append(card);
+  });
 }
 
 function toggleFavorite(id) {
@@ -705,42 +718,133 @@ function bindVoiceMic(buttonId, inputId) {
   });
 }
 
-function openKnowledgeRecord(id) {
-  const item=window.HubaishKnowledge?.getRecord?.(id);
-  if(!item)return false;
-  const title=document.getElementById('detailTitle'),content=document.getElementById('detailContent');
-  if(title)title.textContent=item.title;
-  if(content){
-    content.replaceChildren();
-    const body=element('p','item-body',item.body||item.meta||'تفاصيل السجل غير متاحة.');
-    body.dir='auto';content.append(body);
-    if(item.meta)content.append(element('p','small muted',item.meta));
-    if(item.source)content.append(element('p','small muted','المصدر: '+item.source));
-    if(item.status)content.append(element('p','small muted','حالة التوثيق: '+item.status));
-  }
-  openModal('detailModal');return true;
+function clearNavigationHighlight() {
+  document.querySelectorAll('.navigation-highlight').forEach(node => node.classList.remove('navigation-highlight'));
 }
-function openDistrictProfile(name){
-  const cleanName=String(name||'').replace(/^عزلة\s*/,'').trim();
-  if(!cleanName)return false;
-  const normalized=normalizeArabic(cleanName);
-  const record=(window.HubaishKnowledge?.allRecords?.()||[]).find(item=>
-    item.category==='district'&&normalizeArabic(String(item.title||'').replace(/^عزلة\s*/,''))===normalized
-  );
-  if(record)return openKnowledgeRecord(record.id);
-  const title=document.getElementById('detailTitle'),content=document.getElementById('detailContent');
-  if(title)title.textContent='عزلة '+cleanName;
-  if(content){
-    content.replaceChildren(
-      element('p','item-body','اسم وارد في القائمة المرجعية لعزل مديرية حبيش. القائمة تضم 22 اسماً وتنتظر اعتماد المديرية وتصويبها.'),
-      element('p','small muted','المصدر: قائمة التقرير المرجعي المؤرخ 27 نوفمبر 2026م')
-    );
+
+function restoreNavigationPosition() {
+  if (!navigationReturnState) return;
+  const previous = navigationReturnState;
+  navigationReturnState = null;
+  clearNavigationHighlight();
+  const button = document.getElementById('navigationReturn');
+  if (button) button.hidden = true;
+  switchTab(previous.tab || 'home');
+  if (previous.tab === 'more' && previous.moreTab) switchMoreTab(previous.moreTab);
+  window.requestAnimationFrame(() => window.scrollTo({ top: previous.scrollY || 0, behavior: 'smooth' }));
+}
+
+function navigateToRecord(id, preferredCategory = '', fallbackTitle = '') {
+  const key = String(id || '');
+  const record = window.HubaishKnowledge?.getRecord?.(key) ||
+    (window.HubaishKnowledge?.allRecords?.() || []).find(item => String(item.id) === key) || null;
+  const localPlace = state.places.find(item => String(item.id) === key) || null;
+  const localHistory = state.history.find(item => String(item.id) === key) || null;
+  const title = String(record?.title || fallbackTitle || localPlace?.title || localHistory?.title || '');
+  const category = String(record?.category || preferredCategory || '');
+  const districtName = category === 'district' || key.startsWith('district:')
+    ? String(title || key.slice('district:'.length)).replace(/^عزلة\s*/, '').trim()
+    : '';
+  let tab = 'places';
+  let moreTab = '';
+  if (districtName) tab = 'uzal';
+  else if (localHistory || category === 'historyEvents' || preferredCategory === 'history') tab = 'history';
+  else if (localPlace || ['landmarkRecords','additionalMosques','schools','school','landmark'].includes(category)) tab = 'places';
+  else if (['people','works','families','archives','researchNotes','community_link','marketplace','author','figure','archive','photo','districtUpdates'].includes(category)) {
+    tab = 'more';
+    moreTab = 'gallery';
+  } else if (!record && !localPlace && !localHistory) {
+    showToast('لم يتم العثور على البطاقة المطلوبة في الفهرس الحالي.');
+    return false;
+  } else {
+    tab = 'more';
+    moreTab = 'gallery';
   }
-  openModal('detailModal');
+
+  clearNavigationHighlight();
+  navigationReturnState = {
+    tab: state.tab || 'home',
+    moreTab: document.getElementById('view-more')?.dataset.activeMoreTab || 'explore',
+    scrollY: window.scrollY
+  };
+  const back = document.getElementById('navigationReturn');
+  if (back) back.hidden = true;
+  if (document.getElementById('aiModal')?.classList.contains('open')) closeModal('aiModal');
+  switchTab(tab);
+  if (moreTab) switchMoreTab(moreTab);
+
+  if (tab === 'places') {
+    const search = document.getElementById('placeSearchInput');
+    if (search) search.value = '';
+    currentPlaceCategory = 'all';
+    document.querySelectorAll('#placeFilters [data-pcat]').forEach(button => button.classList.toggle('active', button.dataset.pcat === 'all'));
+    renderPlaces('all', '');
+    window.HubaishKnowledge?.setPublicPlaceFilter?.('all');
+  } else if (tab === 'history') {
+    const search = document.getElementById('histSearchInput');
+    if (search) search.value = '';
+    currentEra = 'all';
+    document.querySelectorAll('#histFilters [data-era]').forEach(button => button.classList.toggle('active', button.dataset.era === 'all'));
+    renderHistory('all', '');
+  } else if (tab === 'uzal') {
+    const search = document.getElementById('uzalSearchInput');
+    if (search) search.value = '';
+    renderUzal('');
+  }
+
+  const findTarget = () => {
+    if (tab === 'uzal') {
+      return [...document.querySelectorAll('#uzalList [data-explore-id]')].find(node =>
+        normalizeArabic(node.dataset.exploreId) === normalizeArabic(districtName)
+      );
+    }
+    if (tab === 'history') {
+      return [...document.querySelectorAll('#historyList [data-explore-id]')].find(node => node.dataset.exploreId === key);
+    }
+    if (tab === 'places') {
+      const candidates = document.querySelectorAll('#placesList [data-explore-id], #knowledgePublicPlacesList [data-knowledge-id]');
+      return [...candidates].find(node => node.dataset.exploreId === key || node.dataset.knowledgeId === key);
+    }
+    const candidates = document.querySelectorAll('#view-more [data-knowledge-id]');
+    return [...candidates].find(node => node.dataset.knowledgeId === key);
+  };
+
+  window.requestAnimationFrame(() => window.requestAnimationFrame(() => {
+    const target = findTarget();
+    if (!target) {
+      navigationReturnState = null;
+      if (back) back.hidden = true;
+      showToast('تعذر تحديد موضع البطاقة داخل القسم.');
+      return;
+    }
+    target.classList.add('navigation-highlight');
+    target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    if (back) {
+      back.textContent = state.lang === 'EN' ? 'Return to where you were' :
+        state.lang === 'TR' ? 'Önceki konuma dön' :
+        state.lang === 'FR' ? 'Revenir à votre position' : 'العودة لمكانك';
+      back.hidden = false;
+    }
+    window.setTimeout(() => target.classList.remove('navigation-highlight'), 2000);
+  }));
   return true;
 }
-window.HubaishOpenKnowledgeRecord=openKnowledgeRecord;
-window.HubaishOpenDistrictProfile=openDistrictProfile;
+
+function openKnowledgeRecord(id) {
+  const item = window.HubaishKnowledge?.getRecord?.(id);
+  if (!item) return navigateToRecord(id);
+  return navigateToRecord(id, item.category, item.title);
+}
+
+function openDistrictProfile(name) {
+  const cleanName = String(name || '').replace(/^عزلة\s*/, '').trim();
+  if (!cleanName) return false;
+  return navigateToRecord('district:' + cleanName, 'district', 'عزلة ' + cleanName);
+}
+
+window.HubaishOpenKnowledgeRecord = openKnowledgeRecord;
+window.HubaishOpenDistrictProfile = openDistrictProfile;
+window.HubaishNavigateToRecord = navigateToRecord;
 
 function renderGlobalSearch(query) {
   const target=document.getElementById('globalSearchResults');
@@ -828,11 +932,10 @@ function renderGlobalSearch(query) {
     if(item.meta)card.append(element('p','small muted',item.meta));
     const actions=element('div','search-result-actions');
     actions.append(createAction('اسأل المساعد','ask',item.title,'btn-sm'));
-    if(['knowledge','schools','people','landmarkRecords','historyEvents'].includes(item.searchKind)){
-      const open=element('button','btn-sm','فتح البطاقة');open.type='button';open.addEventListener('click',()=>openKnowledgeRecord(item.id));actions.append(open);
-    }else if(item.searchKind==='district'){
-      const open=element('button','btn-sm','عرض العزلة');open.type='button';
-      open.addEventListener('click',()=>openDistrictProfile(item.title.replace(/^عزلة\s*/,'')));
+    if (item.id && (['knowledge','schools','school','people','landmarkRecords','historyEvents','history','district','landmark'].includes(item.searchKind) || findDirectoryItem(item.id))) {
+      const open = element('button','btn-sm',item.searchKind === 'district' ? 'عرض العزلة' : 'فتح البطاقة');
+      open.type='button';
+      open.addEventListener('click',()=>navigateToRecord(item.id,item.searchKind,item.title));
       actions.append(open);
     }
     card.append(actions);
@@ -1168,7 +1271,11 @@ function setReaderScale(value){
   document.documentElement.style.fontSize=(16*scale)+'px';
 }
 function bindEvents() {
-  document.querySelectorAll('.nav-btn').forEach(button => button.addEventListener('click', () => switchTab(button.dataset.tab)));
+  document.querySelectorAll('.nav-btn').forEach(button => button.addEventListener('click', () => {
+    switchTab(button.dataset.tab);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }));
+  document.getElementById('navigationReturn')?.addEventListener('click', restoreNavigationPosition);
   document.getElementById('homeLogoBtn').addEventListener('click', () => { switchTab('home'); window.scrollTo({ top: 0, behavior: 'smooth' }); });
   document.getElementById('themeToggleBtn').addEventListener('click', () => applyTheme(state.theme === 'dark' ? 'light' : 'dark'));
   setReaderScale(getReaderScale());
@@ -1205,6 +1312,13 @@ function bindEvents() {
     currentPlaceCategory = button.dataset.pcat;
     document.querySelectorAll('#placeFilters [data-pcat]').forEach(item => item.classList.toggle('active', item === button));
     renderPlaces(currentPlaceCategory, document.getElementById('placeSearchInput').value);
+    const sourcedCategory = currentPlaceCategory === 'mountain' || currentPlaceCategory === 'valley'
+      ? 'landform'
+      : currentPlaceCategory === 'market' ? 'heritage' : currentPlaceCategory;
+    window.HubaishKnowledge?.setPublicPlaceFilter?.(sourcedCategory);
+    if (currentPlaceCategory !== 'all') {
+      document.querySelector('#knowledgePublicPlacesList .knowledge-card')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
   }));
   document.getElementById('radarToggleBtn').addEventListener('click', () => {
     const box = document.getElementById('radarBox');
@@ -1258,7 +1372,19 @@ function bindEvents() {
       return;
     }
     const detail = event.target.closest('[data-detail]');
-    if (detail) window.HubaishFeatures?.showDetail?.(detail.dataset.detail);
+    if (detail) {
+      const item = findDirectoryItem(detail.dataset.detail);
+      const kind = item && state.history.some(entry => entry.id === item.id) ? 'history' : 'place';
+      navigateToRecord(detail.dataset.detail, kind, item?.title || '');
+      return;
+    }
+    const navigate = event.target.closest('[data-navigate-id]');
+    if (navigate) {
+      const item = findDirectoryItem(navigate.dataset.navigateId);
+      const kind = item && state.history.some(entry => entry.id === item.id) ? 'history' : 'place';
+      navigateToRecord(navigate.dataset.navigateId, kind, item?.title || '');
+      return;
+    }
     const ask = event.target.closest('[data-ask]');
     if (ask) {
       openModal('aiModal');
@@ -1282,6 +1408,7 @@ function bindEvents() {
       window.scrollTo({ top: 0, behavior: 'smooth' });
     });
   });
+  document.querySelectorAll('[data-open-assistant]').forEach(button => button.addEventListener('click', () => openModal('aiModal')));
   document.querySelectorAll('[data-hero-target]').forEach(button => {
     button.addEventListener('click', () => {
       switchTab('more');
@@ -1460,7 +1587,7 @@ function initMoreSmartTabs() {
   move('#hubaishGallery',pane('gallery'));
   move('.smart-tool-grid',pane('gallery'));
   move('#assistantMoreTitle',pane('gallery'),'article');
-  move('.hub-community',pane('gallery'));
+  move('.community-links-accordion',pane('gallery'));
   move('#peopleList',pane('gallery'),'article');
   move('#heritageKnowledgePanel',pane('gallery'));
   move('#referenceList',pane('gallery'),'article');
