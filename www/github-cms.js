@@ -493,7 +493,7 @@
         const row=document.createElement('article');row.className='cloud-admin-row visitor-media-review-row';
         const body=document.createElement('div'),heading=document.createElement('strong'),meta=document.createElement('p'),description=document.createElement('p'),actions=document.createElement('div');
         const video=item.mediaType==='video';heading.textContent=(video?'فيديو · ':'صورة · ')+String(item.title||'وسائط زائر');
-        meta.className='small muted';meta.textContent='المعلم: '+(item.landmarkName||item.title||'')+' · العزلة: '+(item.location||'')+' · مقدم الوسائط: '+(item.name||'')+' · '+(item.submittedAt||'');
+        meta.className='small muted';meta.textContent='المعلم: '+(item.landmarkName||item.title||'')+' · العزلة: '+(item.location||'')+' · مقدم الوسائط: '+(item.name||'')+' · الرخصة: '+(item.license||'CC BY 4.0')+' · '+(item.submittedAt||'');
         description.className='small';description.textContent=String(item.body||'')+(item.source?' · المصدر: '+item.source:'');
         body.append(heading,meta,description);
         const mediaUrl=previewSources[itemIndex]||'';
