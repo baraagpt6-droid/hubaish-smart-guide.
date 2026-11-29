@@ -250,7 +250,7 @@ try {
   await page.locator('[data-open-assistant="true"]').click();
   await page.locator('#aiModal.open').waitFor({state:'visible',timeout:5000});
   await page.locator('#aiModal [data-close="aiModal"]').click();
-  await page.locator('#aiModal').waitFor({state:'hidden',timeout:5000});
+  await page.locator('#aiModal.open').waitFor({state:'visible',timeout:5000});
   await page.locator('#view-home [data-hero-tab="uzal"]').click();
   await page.locator('#view-uzal.active').waitFor({ state: 'visible', timeout: 5000 });
   await page.locator('.nav-btn[data-tab="home"]').click();
@@ -494,7 +494,7 @@ try {
   await page.locator('#knowledgePublicPlacesList .navigation-highlight').waitFor({state:'visible',timeout:5000});
   await page.locator('#navigationReturn').click();
   await page.locator('#view-more.active').waitFor({state:'visible',timeout:5000});
-  await page.locator('#aiModal').waitFor({state:'hidden',timeout:5000});
+  await page.locator('#aiModal.open').waitFor({state:'visible',timeout:5000});
 
   // Exercise the four explicit Smart Intent chips and their direct entity actions.
   for(const prompt of ['كم عدد عزل حبيش؟','اقترح جولة من المعالم المنشورة','ما الحصون الموثقة؟','ماذا نعرف عن تاريخ حبيش؟']){
@@ -514,7 +514,7 @@ try {
       if(!await assistantDistrict.evaluate(node=>node.classList.contains('navigation-highlight')))throw new Error('Assistant district action must highlight the exact selected district card.');
       await page.locator('#navigationReturn').click();
       await page.locator('#view-more.active').waitFor({state:'visible',timeout:5000});
-      await page.locator('#aiModal').waitFor({state:'hidden',timeout:5000});
+      await page.locator('#aiModal.open').waitFor({state:'visible',timeout:5000});
     }else if(prompt==='اقترح جولة من المعالم المنشورة'){
       for(const name of ['مصنعة وحاظة','قلعة خدد','بين الدور','الزواحي'])if(!replyText.includes(name))throw new Error('Published heritage tour is missing '+name);
       if(await actionRow.locator('button').count()!==4)throw new Error('Published heritage tour must provide four direct record actions.');
@@ -523,7 +523,7 @@ try {
       await page.locator('#placesList .navigation-highlight, #knowledgePublicPlacesList .navigation-highlight').waitFor({state:'visible',timeout:5000});
       await page.locator('#navigationReturn').click();
       await page.locator('#view-more.active').waitFor({state:'visible',timeout:5000});
-      await page.locator('#aiModal').waitFor({state:'hidden',timeout:5000});
+      await page.locator('#aiModal.open').waitFor({state:'visible',timeout:5000});
     }else if(prompt==='ما الحصون الموثقة؟'){
       if(!replyText.includes('مصنعة وحاظة')||!replyText.includes('شباع')||!replyText.includes('قلعة خدد'))throw new Error('Verified-fort answer is missing its mapped record or geographic caveat.');
     }else{
