@@ -230,7 +230,7 @@ if(!css.includes('padding-top:max(9px,env(safe-area-inset-top')||
 }
 if(app.includes('innerHTML'))throw new Error('The app must build DOM nodes with textContent instead of innerHTML.');
 if(!prepareAndroid.includes('maven-central.storage-download.googleapis.com/maven2/')||!prepareAndroid.includes('mavenCentral()')||!prepareAndroid.includes('android_dir.rglob("*.gradle")')||!androidPatch.includes('"android:windowSplashScreenBackground": "#081C15"')||!androidPatch.includes('"android:windowBackground": "#081C15"'))throw new Error('Signed Android releases must place the GCS Maven Central mirror ahead of Maven Central in generated Gradle files and retain the fallback.');
-if(!sw.includes('hubaish-guide-v1.0.410-428')||!sw.includes('self.skipWaiting()')||!sw.includes('self.clients.claim()')||sw.includes("1183-wood-inscription.webp")||!sw.includes("'splash.js'")||
+if(!sw.includes('hubaish-guide-v1.0.411-429')||!sw.includes('self.skipWaiting()')||!sw.includes('self.clients.claim()')||sw.includes("1183-wood-inscription.webp")||!sw.includes("'splash.js'")||
    !sw.includes("'github-cms.js'")||!sw.includes("'gallery.js'")||!sw.includes("'notifications.js'")||!sw.includes("'data/live-content.json'")||!sw.includes("'data/geography-review.json'")) {
   throw new Error('The service-worker cache does not include the updated app shell.');
 }
@@ -243,7 +243,7 @@ if(!androidPatch.includes('android.permission.RECORD_AUDIO')||!androidPatch.incl
 if(!app.includes('window.HubaishNativeSpeech')||!app.includes("hubaish:native-speech")||!app.includes('permission-denied'))throw new Error('Search/assistant controls are not wired to the native Android speech bridge.');
 if(!html.includes('data-query="حصن بريس"')||!html.includes('data-query="عزلة شباع"')||!html.includes('data-query="مسجد بين الدور"')||!html.includes('data-query="مصنعة وحاظة"')||
    html.includes('data-query="صهبان"')||html.includes('data-query="وادي بناء"'))throw new Error('Home quick-search chips must stay within documented Hubaish localities.');
-if(!html.includes('<meta name="application-release" content="1.0.410">')||!html.includes('<meta name="application-version-code" content="428">')||!html.includes('v1.0.410 • Build 428')||!html.includes('data-build="428"')||!html.includes('data-version-name="1.0.410"')||html.includes('data-build="427"')||!html.includes('id="appVersion" data-build="428" data-version-name="1.0.410"')||!html.includes('Tap to Skip')||!html.includes('id="hubaishGallery"')||!html.includes('id="galleryFromPlaces"')||
+if(!html.includes('<meta name="application-release" content="1.0.411">')||!html.includes('<meta name="application-version-code" content="429">')||!html.includes('v1.0.411 • Build 429')||!html.includes('data-build="429"')||!html.includes('data-version-name="1.0.411"')||html.includes('data-build="427"')||!html.includes('id="appVersion" data-build="429" data-version-name="1.0.411"')||!html.includes('Tap to Skip')||!html.includes('id="hubaishGallery"')||!html.includes('id="galleryFromPlaces"')||
    !html.includes('id="galleryHomeOpen"')||!html.includes('id="cloudImageFile"')||
    !html.includes('id="cloudImageVerified"')||!app.includes("window.HubaishGallery?.render?.()")||
    !app.includes("move('#hubaishGallery',pane('gallery'))")||
@@ -414,6 +414,7 @@ if (!playWorkflow.includes('workflow_dispatch:') ||
      !playWorkflow.includes('if [[ "$mode" == "verify_only" && -f ".publish-426" ]]') ||
      !playWorkflow.includes('if [[ "$mode" == "verify_only" && -f ".publish-427" ]]') ||
      !playWorkflow.includes('if [[ "$mode" == "verify_only" && -f ".publish-428" ]]') ||
+     !playWorkflow.includes('if [[ "$mode" == "verify_only" && -f ".publish-429" ]]') ||
      playWorkflow.includes('if [[ "$mode" == "preview_draft" && -f ".retire-421" ]]') ||
      playWorkflow.includes('if [[ "$mode" == "preview_draft" && ( -f ".promote-416"') ||
     !playWorkflow.includes("inputs.mode || 'verify_only'") ||
@@ -638,6 +639,21 @@ if(!playWorkflow.includes('.publish-428')||!playWorkflow.includes('publish_428_r
    playWorkflow.indexOf('Authenticate to Google Cloud using GitHub OIDC and WIF')>playWorkflow.indexOf('Install icon rendering dependencies')) {
   throw new Error('VersionCode 428 must require completed 427, zero versioned drafts, bundle history ending at 427 and empty Production before any app build.');
 }
+if(!playWorkflow.includes('.publish-429')||!playWorkflow.includes('publish_429_release')||
+   !playWorkflow.includes('Validate guarded 429 release helpers')||
+   !playWorkflow.includes('steps.publish-429-release.outputs.release_status')||
+   !playWorkflow.includes('Verify completed 429, zero pending drafts and unchanged Production')||
+   !playResolver.includes('release_mode == "publish_429_release"')||
+   !playResolver.includes('version_code = 429')||!playResolver.includes('highest_code != 428')||
+   !playResolver.includes('versionName 1.0.411')||
+   !playPromoter.includes('expected == 429')||!playPromoter.includes('prior_completed_codes != [428]')||
+   !prepareAndroid.includes('version_code != "429"')||!prepareAndroid.includes('version_name != "1.0.411"')||
+   !playWorkflow.includes('PLAY_RELEASE_MODE: ${{ steps.release-mode.outputs.mode }}')||
+   !playWorkflow.includes('steps.publish-429-release.outputs.release_status')||
+   playWorkflow.indexOf('Discover actual Closed-testing track and next Play versionCode')>playWorkflow.indexOf('Run project build and verification')||
+   playWorkflow.indexOf('Authenticate to Google Cloud using GitHub OIDC and WIF')>playWorkflow.indexOf('Install icon rendering dependencies')) {
+  throw new Error('VersionCode 429 must require completed 428, zero versioned drafts, bundle history ending at 428 and empty Production before any app build.');
+}
 if(!app.includes("'مدرسه'")||!app.includes("'قريه'")||!app.includes("'حصن'")||!app.includes("'مسجد'")||!app.includes("'عزله'")||!knowledgeJs.includes("kind==='school'"))throw new Error('Generic Arabic search must restore complete district, landmark, school, mosque and fort catalogues.');
 if(!html.includes('id="globalSearchResults"')||!html.includes('aria-live="polite"'))throw new Error('Live search result region is missing.');
 if(!html.includes('id="workerHealthStatus"')||!html.includes('id="workerHealthRefresh"')||!html.includes('data-contribution-open="landmark"')||!html.includes('data-contribution-open="figure"')||!html.includes('data-contribution-open="photo"')||!html.includes('data-contribution-open="initiative"'))throw new Error('Live Worker status controls or one of the four quick contribution entry points is missing.');
@@ -671,4 +687,4 @@ if(!html.includes('aria-label="إحصاءات دليل حبيش"')||
 }
 const prVerificationWorkflow = await read('.github/workflows/verify-pr.yml');
 if(!prVerificationWorkflow.includes('name: Verify Build')||!prVerificationWorkflow.includes('name: Playwright 360px–1024px')||!prVerificationWorkflow.includes('node scripts/audit-runtime.mjs'))throw new Error('Pull requests must run credential-free Verify Build and Playwright 360px–1024px checks.');
-console.log('Build check passed: Hubaish 1.0.410/428 metadata, 22/54/17/105,998 home stats, four gateways, accordion details, instant tabs, direct highlighted card navigation with return, school-first filter results, eight-item compass and 96px FAB safe area.');
+console.log('Build check passed: Hubaish 1.0.411/429 metadata, 22/54/17/105,998 home stats, four gateways, accordion details, instant tabs, direct highlighted card navigation with return, school-first filter results, eight-item compass and 96px FAB safe area.');
