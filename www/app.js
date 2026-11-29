@@ -868,7 +868,8 @@ function resolveSmartIntent(question){
   }
   if(/ما الحصون الموثقه|الحصون الموثقه|حصون حبيش الموثقه|قلاع حبيش الموثقه/.test(q)){
     const mapped=(knowledge?.allRecords?.()||[]).filter(item=>{
-      const isFort=/حصن|قلعه|castle|fort/i.test(String(item.title||''));
+      const normalizedTitle=normalizeArabic(String(item.title||''));
+      const isFort=/حصن|قلعه|castle|fort/i.test(normalizedTitle);
       const location=String(item.cuzla||item.location||'');
       const locality=UZAL_22.find(name=>normalizeArabic(location).includes(normalizeArabic(name)));
       return isFort&&locality&&item.status==='documented_reference';
@@ -883,7 +884,7 @@ function resolveSmartIntent(question){
     return {kind:'fort-list',answer:answerParts.join('\n\n'),actions};
   }
   if(/ماذا نعرف.*تاريخ حبيش|تاريخ حبيش|تاريخ مديريه حبيش/.test(q)){
-    const events=(Array.isArray(state.history)?state.history:[]).filter(item=>item.scope!=='unverified_location'&&item.status!=='local');
+    const events=(Array.isArray(state.history)?state.history:[]).filter(item=>item.scope==='hubaish_district'&&item.status!=='local');
     const summary=events.slice(0,4).map(item=>{
       const source=item.source?' المصدر: '+item.source+'.':'';
       return '• '+item.title+' ('+(item.period||'فترة غير محددة')+'): '+String(item.body||'').slice(0,420)+source;

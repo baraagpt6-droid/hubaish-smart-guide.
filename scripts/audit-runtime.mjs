@@ -464,7 +464,7 @@ try {
     const replyText=await reply.innerText();
     const actionRow=page.locator('#aiChatLog .assistant-action-row').last();
     if(prompt==='كم عدد عزل حبيش؟'){
-      if(!replyText.includes('22 عزلة')||!replyText.includes('الناحية')||await actionRow.locator('button').count()!==22)throw new Error('District count chip failed its 22-item answer and direct action coverage.');
+      if(!replyText.includes('مديرية حبيش')||!replyText.includes('22 عزلة')||await actionRow.locator('button').count()!==22)throw new Error('District count chip failed its 22-item answer and direct action coverage.');
       await actionRow.locator('button').filter({hasText:'شباع'}).click();
       await page.locator('#detailModal.open').waitFor({state:'visible',timeout:5000});
       if(!(await page.locator('#detailTitle').innerText()).includes('شباع'))throw new Error('District action did not open the selected district profile.');
