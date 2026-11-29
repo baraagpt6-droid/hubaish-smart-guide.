@@ -278,9 +278,9 @@ async function recordPublishedUpdate(env,details){
  await env.ADMINS.put(UPDATES_KEY,JSON.stringify({schemaVersion:1,latestUpdateId:item.id,updatedAt:item.publishedAt,items:next}));
  return true;
 }
-async function publishLiveContent(env,data){
+async function publishLiveContent(env,data,previousOverride=null){
  if(!env.ADMINS)return false;
- const previous=await env.ADMINS.get(LIVE_KEY,"json");
+ const previous=previousOverride||await env.ADMINS.get(LIVE_KEY,"json");
  const snapshot={...data,schemaVersion:1,updatedAt:data.updatedAt||new Date().toISOString()};
  await env.ADMINS.put(LIVE_KEY,JSON.stringify(snapshot));
  if(previous&&previous.schemaVersion===1){
@@ -655,7 +655,7 @@ async function route(req,env){
    if(videoAttachment)await env.ADMINS.put("quick-video:"+id,JSON.stringify(videoAttachment),{expirationTtl:60*60*24*365});
    let result;try{result=await ghWrite(env,live,actor)}catch(error){if(videoAttachment)await env.ADMINS.delete("quick-video:"+id);throw error}
    const liveFeedUpdated=await publishLiveContent(env,live).catch(()=>false);
-   await recordPublishedUpdate(env,{kind:"video",label:"فيديو جديد",title,targetId:id,targetKind:"gallery",updateKey:"video:"+id});
+   await recordPublishedUpdate(env,{kind:"video",label:"فيديو جديد",title,targetId:id,targetKind:"gallery",updateKey:"video:"+id}).catch(()=>false);
    await log(env,{actor:actor.username,action:"quick_add_video",target:id,location,commit:result.commit?.sha||null,liveFeedUpdated});
    return json({ok:true,id,type,updatedAt:live.updatedAt,liveFeedUpdated},201);
   }
@@ -683,7 +683,7 @@ async function route(req,env){
    let result;
    try{result=await ghWrite(env,live,actor)}catch(error){await env.ADMINS.delete("quick-image:"+id);throw error}
    const liveFeedUpdated=await publishLiveContent(env,live).catch(()=>false);
-   await recordPublishedUpdate(env,{kind:"photo",label:"صورة جديدة",title,targetId:id,targetKind:"gallery",updateKey:"photo:"+id});
+   await recordPublishedUpdate(env,{kind:"photo",label:"صورة جديدة",title,targetId:id,targetKind:"gallery",updateKey:"photo:"+id}).catch(()=>false);
    await log(env,{actor:actor.username,action:"quick_add_photo",target:id,location,commit:result.commit?.sha||null,liveFeedUpdated});
    return json({ok:true,id,type,updatedAt:live.updatedAt,liveFeedUpdated},201);
   }
@@ -749,7 +749,7 @@ async function route(req,env){
   try{
    const result=await ghWrite(env,doc,actor),liveFeedUpdated=await publishLiveContent(env,doc).catch(()=>false);
    const mediaKind=submission.mediaType==="video"?"video":"photo";
-   await recordPublishedUpdate(env,{kind:mediaKind,label:mediaKind==="video"?"فيديو جديد":"صورة جديدة",title:submission.title,targetId:rowId,targetKind:"gallery",updateKey:mediaKind+":"+rowId});
+   await recordPublishedUpdate(env,{kind:mediaKind,label:mediaKind==="video"?"فيديو جديد":"صورة جديدة",title:submission.title,targetId:rowId,targetKind:"gallery",updateKey:mediaKind+":"+rowId}).catch(()=>false);
    await env.ADMINS.delete(key);await mutateRecordIndex(env,VISITOR_PHOTOS_INDEX_KEY,visitorPhotoPrefixes,id,"remove");
    await log(env,{actor:actor.username,action:"approve_visitor_media",target:id,mediaType:submission.mediaType,commit:result.commit?.sha||null,liveFeedUpdated});
    return json({ok:true,commit:result.commit?.sha||null,liveFeedUpdated,mediaType:submission.mediaType});
@@ -772,7 +772,7 @@ async function route(req,env){
    for(const [id,item] of before)if(!after.has(id))changes.push({collection:key,id,action:"delete",title:String(item.title_ar||item.name_ar||item.district_name_ar||id).slice(0,120)});
   }
   d.updatedAt=new Date().toISOString();d.updatedBy={username:actor.username,displayName:actor.displayName,role:actor.role};
-  const result=await ghWrite(env,d,actor);const liveFeedUpdated=await publishLiveContent(env,d).catch(()=>false);await log(env,{actor:actor.username,displayName:actor.displayName,role:actor.role,action:"publish_content",changes:changes.slice(0,100),commit:result.commit?.sha||null,liveFeedUpdated});
+  const result=await ghWrite(env,d,actor);const liveFeedUpdated=await publishLiveContent(env,d,previous).catch(()=>false);await log(env,{actor:actor.username,displayName:actor.displayName,role:actor.role,action:"publish_content",changes:changes.slice(0,100),commit:result.commit?.sha||null,liveFeedUpdated});
   return json({ok:true,updatedAt:d.updatedAt,updatedBy:d.updatedBy,commit:result.commit?.sha||null,liveFeedUpdated})
  }
 
