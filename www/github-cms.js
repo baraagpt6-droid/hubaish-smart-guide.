@@ -475,20 +475,34 @@
       const items=Array.isArray(result.submissions)?result.submissions:[];
       const tab=$('cloudAdminPanel')?.querySelector('[data-admin-tab="review"]');
       if(tab){let badge=tab.querySelector('[data-admin-count]');if(!badge){badge=document.createElement('span');badge.className='admin-subtab-count';badge.dataset.adminCount='true';tab.append(badge)}badge.textContent=String(items.length);badge.hidden=items.length===0}
+      root.querySelectorAll('[data-preview-blob]').forEach(node=>{node.pause?.();URL.revokeObjectURL(node.dataset.previewBlob)});
+      const previewSources=await Promise.all(items.map(async item=>{
+        const path=String(item.previewUrl||'');
+        if(!path)return '';
+        if(path.startsWith('/review/photo-submissions/media?')){
+          try{
+            const response=await workerRequest(path);
+            if(!response.ok)return '';
+            return URL.createObjectURL(await response.blob());
+          }catch{return ''}
+        }
+        return /^https?:\/\//i.test(path)?path:DEFAULT_WORKER_URL+path;
+      }));
       root.replaceChildren();
-      for(const item of items){
+      for(const [item,itemIndex] of items.map((value,index)=>[value,index])){
         const row=document.createElement('article');row.className='cloud-admin-row visitor-media-review-row';
         const body=document.createElement('div'),heading=document.createElement('strong'),meta=document.createElement('p'),description=document.createElement('p'),actions=document.createElement('div');
         const video=item.mediaType==='video';heading.textContent=(video?'فيديو · ':'صورة · ')+String(item.title||'وسائط زائر');
         meta.className='small muted';meta.textContent=(item.name||'')+' · '+(item.location||'')+' · '+(item.submittedAt||'');
         description.className='small';description.textContent=String(item.body||'')+(item.source?' · المصدر: '+item.source:'');
         body.append(heading,meta,description);
-        const mediaUrl=/^https?:\/\//i.test(String(item.previewUrl||''))?item.previewUrl:(item.previewUrl?DEFAULT_WORKER_URL+item.previewUrl:'');
+        const mediaUrl=previewSources[itemIndex]||'';
         if(mediaUrl){
           const preview=video?document.createElement('video'):document.createElement('img');
           preview.className='visitor-media-review-preview';
           if(video){preview.controls=true;preview.playsInline=true;preview.preload='metadata';preview.setAttribute('playsinline','')}
           else{preview.alt=item.title||'صورة زائر';preview.loading='lazy'}
+          if(mediaUrl.startsWith('blob:'))preview.dataset.previewBlob=mediaUrl;
           preview.src=mediaUrl;body.append(preview);
         }
         actions.className='cloud-row-actions';
