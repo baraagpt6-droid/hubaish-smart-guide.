@@ -229,7 +229,7 @@ if(!css.includes('padding-top:max(9px,env(safe-area-inset-top')||
 }
 if(app.includes('innerHTML'))throw new Error('The app must build DOM nodes with textContent instead of innerHTML.');
 if(!prepareAndroid.includes('maven-central.storage-download.googleapis.com/maven2/')||!prepareAndroid.includes('mavenCentral()')||!prepareAndroid.includes('android_dir.rglob("*.gradle")')||!androidPatch.includes('"android:windowSplashScreenBackground": "#081C15"')||!androidPatch.includes('"android:windowBackground": "#081C15"'))throw new Error('Signed Android releases must place the GCS Maven Central mirror ahead of Maven Central in generated Gradle files and retain the fallback.');
-if(!sw.includes('hubaish-guide-v1.0.408-426-media')||!sw.includes('self.skipWaiting()')||!sw.includes('self.clients.claim()')||sw.includes("1183-wood-inscription.webp")||!sw.includes("'splash.js'")||
+if(!sw.includes('hubaish-guide-v1.0.409-427')||!sw.includes('self.skipWaiting()')||!sw.includes('self.clients.claim()')||sw.includes("1183-wood-inscription.webp")||!sw.includes("'splash.js'")||
    !sw.includes("'github-cms.js'")||!sw.includes("'gallery.js'")||!sw.includes("'data/live-content.json'")||!sw.includes("'data/geography-review.json'")) {
   throw new Error('The service-worker cache does not include the updated app shell.');
 }
@@ -242,7 +242,7 @@ if(!androidPatch.includes('android.permission.RECORD_AUDIO')||!androidPatch.incl
 if(!app.includes('window.HubaishNativeSpeech')||!app.includes("hubaish:native-speech")||!app.includes('permission-denied'))throw new Error('Search/assistant controls are not wired to the native Android speech bridge.');
 if(!html.includes('data-query="حصن بريس"')||!html.includes('data-query="عزلة شباع"')||!html.includes('data-query="مسجد بين الدور"')||!html.includes('data-query="مصنعة وحاظة"')||
    html.includes('data-query="صهبان"')||html.includes('data-query="وادي بناء"'))throw new Error('Home quick-search chips must stay within documented Hubaish localities.');
-if(!html.includes('<meta name="application-release" content="1.0.408">')||!html.includes('<meta name="application-version-code" content="426">')||!html.includes('v1.0.408 • Build 426')||!html.includes('data-build="426"')||!html.includes('data-version-name="1.0.408"')||html.includes('data-build="425"')||!html.includes('id="appVersion" data-build="426" data-version-name="1.0.408"')||!html.includes('Tap to Skip')||!html.includes('id="hubaishGallery"')||!html.includes('id="galleryFromPlaces"')||
+if(!html.includes('<meta name="application-release" content="1.0.409">')||!html.includes('<meta name="application-version-code" content="427">')||!html.includes('v1.0.409 • Build 427')||!html.includes('data-build="427"')||!html.includes('data-version-name="1.0.409"')||html.includes('data-build="426"')||!html.includes('id="appVersion" data-build="427" data-version-name="1.0.409"')||!html.includes('Tap to Skip')||!html.includes('id="hubaishGallery"')||!html.includes('id="galleryFromPlaces"')||
    !html.includes('id="galleryHomeOpen"')||!html.includes('id="cloudImageFile"')||
    !html.includes('id="cloudImageVerified"')||!app.includes("window.HubaishGallery?.render?.()")||
    !app.includes("move('#hubaishGallery',pane('gallery'))")||
@@ -407,6 +407,7 @@ if (!playWorkflow.includes('workflow_dispatch:') ||
      JSON.stringify(playPushPaths) !== JSON.stringify(["'.publish-*'"]) ||
      playPushTrigger.includes('paths-ignore:') ||
      !playWorkflow.includes('if [[ "$mode" == "verify_only" && -f ".publish-426" ]]') ||
+     !playWorkflow.includes('if [[ "$mode" == "verify_only" && -f ".publish-427" ]]') ||
      playWorkflow.includes('if [[ "$mode" == "preview_draft" && -f ".retire-421" ]]') ||
      playWorkflow.includes('if [[ "$mode" == "preview_draft" && ( -f ".promote-416"') ||
     !playWorkflow.includes("inputs.mode || 'verify_only'") ||
@@ -469,7 +470,7 @@ if (!playWorkflow.includes('workflow_dispatch:') ||
     playWorkflow.includes("approve_draft")) {
   throw new Error('Google Play workflow must run automatically on main only for explicit .publish-* markers, preserve manual dispatch, require explicit release approval, use WIF, verify signing and read back the release.');
 }
-const pythonSyntax = spawnSync('python3', ['-m','py_compile','scripts/patch-android-config.py','scripts/resolve-play-release.py','scripts/promote-play-draft.py','scripts/retire-obsolete-play-draft.py','scripts/retire-preview-419-draft.py'], { encoding: 'utf8' });
+const pythonSyntax = spawnSync('python3', ['-m','py_compile','scripts/patch-android-config.py','scripts/prepare-android-release.py','scripts/resolve-play-release.py','scripts/promote-play-draft.py','scripts/retire-obsolete-play-draft.py','scripts/retire-preview-419-draft.py'], { encoding: 'utf8' });
 if(pythonSyntax.status!==0)throw new Error('Python release/native build script syntax error: '+(pythonSyntax.stderr||pythonSyntax.stdout));
 if(!playResolver.includes('version_code = 420')||!playResolver.includes('allowed_highest = 419 if draft_records')||!playPromoter.includes('expected == 420'))throw new Error('One-shot versionCode 420 must skip unused 419, require bundle history to end at 418, and replace only completed 418.');
 if (!playWorkflow.includes('status code 429') ||
@@ -602,6 +603,20 @@ if(!playWorkflow.includes('.publish-426')||!playWorkflow.includes('publish_426_r
    playWorkflow.indexOf('Authenticate to Google Cloud using GitHub OIDC and WIF')>playWorkflow.indexOf('Install icon rendering dependencies')) {
   throw new Error('VersionCode 426 must require live Play preflight for completed 425, zero numbered drafts, bundle history ending at 425 and empty Production before any app build.');
 }
+if(!playWorkflow.includes('.publish-427')||!playWorkflow.includes('publish_427_release')||
+   !playWorkflow.includes('Validate guarded 427 release helpers')||
+   !playWorkflow.includes('steps.publish-427-release.outputs.release_status')||
+   !playWorkflow.includes('Verify completed 427, zero pending drafts and unchanged Production')||
+   !playResolver.includes('release_mode == "publish_427_release"')||
+   !playResolver.includes('version_code = 427')||!playResolver.includes('highest_code != 426')||
+   !playResolver.includes('versionName 1.0.409')||
+   !playPromoter.includes('expected == 427')||!playPromoter.includes('prior_completed_codes != [426]')||
+   !prepareAndroid.includes('version_code != "427"')||!prepareAndroid.includes('version_name != "1.0.409"')||
+   !playWorkflow.includes('PLAY_RELEASE_MODE: ${{ steps.release-mode.outputs.mode }}')||
+   playWorkflow.indexOf('Discover actual Closed-testing track and next Play versionCode')>playWorkflow.indexOf('Run project build and verification')||
+   playWorkflow.indexOf('Authenticate to Google Cloud using GitHub OIDC and WIF')>playWorkflow.indexOf('Install icon rendering dependencies')) {
+  throw new Error('VersionCode 427 must require live Play preflight for completed 426, zero numbered drafts, bundle history ending at 426 and empty Production before any app build.');
+}
 if(!app.includes("'مدرسه'")||!app.includes("'قريه'")||!app.includes("'حصن'")||!app.includes("'مسجد'")||!app.includes("'عزله'")||!knowledgeJs.includes("kind==='school'"))throw new Error('Generic Arabic search must restore complete district, landmark, school, mosque and fort catalogues.');
 if(!html.includes('id="globalSearchResults"')||!html.includes('aria-live="polite"'))throw new Error('Live search result region is missing.');
 if(!html.includes('id="workerHealthStatus"')||!html.includes('id="workerHealthRefresh"')||!html.includes('data-contribution-open="landmark"')||!html.includes('data-contribution-open="figure"')||!html.includes('data-contribution-open="photo"')||!html.includes('data-contribution-open="initiative"'))throw new Error('Live Worker status controls or one of the four quick contribution entry points is missing.');
@@ -618,6 +633,8 @@ if(!html.includes('aria-label="إحصاءات دليل حبيش"')||
    !catalog.includes('rows.slice(0,8)')||!catalog.includes('عرض باقي المعالم')||
    !css.includes('.view-section{display:none;animation:none!important}')||!css.includes('padding-bottom:calc(96px')||
    !css.includes('min-width:46px!important')||!css.includes('.navigation-highlight')) {
-  throw new Error('1.0.408 home layout, school-first filter, eight-place compass, instant tabs, deep navigation/return or floating-assistant safe area is incomplete.');
+  throw new Error('1.0.409 home layout, school-first filter, eight-place compass, instant tabs, deep navigation/return or floating-assistant safe area is incomplete.');
 }
-console.log('Build check passed: Hubaish 1.0.408/426 metadata, 22/54/17/105,998 home stats, four gateways, accordion details, instant tabs, direct highlighted card navigation with return, school-first filter results, eight-item compass and 96px FAB safe area.');
+const prVerificationWorkflow = await read('.github/workflows/verify-pr.yml');
+if(!prVerificationWorkflow.includes('name: Verify Build')||!prVerificationWorkflow.includes('name: Playwright 360px–1024px')||!prVerificationWorkflow.includes('node scripts/audit-runtime.mjs'))throw new Error('Pull requests must run credential-free Verify Build and Playwright 360px–1024px checks.');
+console.log('Build check passed: Hubaish 1.0.409/427 metadata, 22/54/17/105,998 home stats, four gateways, accordion details, instant tabs, direct highlighted card navigation with return, school-first filter results, eight-item compass and 96px FAB safe area.');
