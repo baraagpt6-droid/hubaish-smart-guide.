@@ -652,6 +652,7 @@ try {
   await visitorVideoForm.locator('[name="mediaType"]').selectOption('video');
   await visitorVideoForm.locator('[name="name"]').fill('اختبار آلي');
   await visitorVideoForm.locator('[name="title"]').fill('فيديو اختبار الزوار');
+  await visitorVideoForm.locator('[name="landmarkName"]').fill('مسجد الاختبار');
   await visitorVideoForm.locator('[name="location"]').fill('ربع ظلمة');
   await visitorVideoForm.locator('[name="body"]').fill('فيديو اصطناعي لا يمثل حقيقة منشورة.');
   await visitorVideoForm.locator('[name="videoUrl"]').fill('https://example.com/qa-video.mp4');
