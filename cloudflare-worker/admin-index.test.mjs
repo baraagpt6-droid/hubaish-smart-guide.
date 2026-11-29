@@ -409,3 +409,143 @@ test("admin index read failure is distinct and keeps first-admin setup closed", 
   assert.equal(setup.status, 409);
   assert.equal(await kv.get("user:intruder"), null);
 });
+
+
+test("submission review routes return clean HTTP 200 empty arrays when KV.list fails", async () => {
+  const kv = new MemoryKV({ "user:root": rootUser() }, true);
+  const env = makeEnv(kv);
+  const token = await makeToken("root", "super_admin", "root-v1");
+
+  for (const path of ["/review/community-submissions", "/review/photo-submissions"]) {
+    const response = await worker.fetch(makeRequest(path, "GET", undefined, token), env);
+    const body = await response.json();
+    assert.equal(response.status, 200, path + " must not throw a Worker internal error");
+    assert.deepEqual(body.submissions, []);
+    assert.equal(body.listDegraded, true);
+    assert.equal(body.error, undefined);
+    assert.equal(JSON.stringify(body).includes("Worker internal error"), false);
+  }
+  const publicResponse = await worker.fetch(makeRequest("/public/community-submissions"), env);
+  const publicBody = await publicResponse.json();
+  assert.equal(publicResponse.status, 200);
+  assert.deepEqual(publicBody.submissions, []);
+  assert.equal(publicBody.listDegraded, true);
+  assert.equal(kv.listCalls, 3);
+});
+
+test("submission index tracks community submit, approval, publication and rejection", async () => {
+  const kv = new MemoryKV({ "user:root": rootUser() });
+  const env = makeEnv(kv);
+  const token = await makeToken("root", "super_admin", "root-v1");
+  const submit = async title => worker.fetch(makeRequest("/public/community-submissions", "POST", {
+    type: "author",
+    name: "QA",
+    title,
+    body: "Synthetic test request only.",
+    source: "QA",
+    publishConsent: true
+  }), env);
+
+  const firstResponse = await submit("Approval test");
+  const first = await firstResponse.json();
+  assert.equal(firstResponse.status, 201);
+  let index = await kv.get("submissions:index", "json");
+  assert.equal(index.complete, true);
+  assert.ok(index.ids.includes(first.id));
+
+  let reviewResponse = await worker.fetch(makeRequest("/review/community-submissions", "GET", undefined, token), env);
+  let review = await reviewResponse.json();
+  assert.equal(reviewResponse.status, 200);
+  assert.equal(review.listDegraded, false);
+  assert.ok(review.submissions.some(item => item.id === first.id));
+
+  const approveResponse = await worker.fetch(makeRequest("/review/community-submissions", "PATCH", {
+    id: first.id,
+    action: "approve"
+  }, token), env);
+  assert.equal(approveResponse.status, 200);
+  index = await kv.get("submissions:index", "json");
+  assert.ok(index.ids.includes(first.id));
+  reviewResponse = await worker.fetch(makeRequest("/review/community-submissions", "GET", undefined, token), env);
+  review = await reviewResponse.json();
+  assert.equal(review.submissions.some(item => item.id === first.id), false);
+
+  const publicResponse = await worker.fetch(makeRequest("/public/community-submissions"), env);
+  const published = await publicResponse.json();
+  assert.equal(publicResponse.status, 200);
+  assert.equal(published.listDegraded, false);
+  assert.ok(published.submissions.some(item => item.id === first.id));
+
+  const secondResponse = await submit("Rejection test");
+  const second = await secondResponse.json();
+  assert.equal(secondResponse.status, 201);
+  const rejectResponse = await worker.fetch(makeRequest("/review/community-submissions", "PATCH", {
+    id: second.id,
+    action: "reject"
+  }, token), env);
+  assert.equal(rejectResponse.status, 200);
+  index = await kv.get("submissions:index", "json");
+  assert.equal(index.ids.includes(second.id), false);
+});
+
+test("visitor image and video submissions use visitor_photos:index and can be rejected", async () => {
+  const kv = new MemoryKV({ "user:root": rootUser() });
+  const env = makeEnv(kv);
+  const token = await makeToken("root", "super_admin", "root-v1");
+  const photoResponse = await worker.fetch(makeRequest("/public/photo-submissions", "POST", {
+    mediaType: "photo",
+    name: "QA Photographer",
+    title: "Synthetic visitor photo",
+    location: "ربع ظلمة",
+    body: "Synthetic photo for moderation test.",
+    source: "QA permission",
+    attachment: {
+      name: "qa.webp",
+      mimeType: "image/webp",
+      dataUrl: "data:image/webp;base64,UklGRg=="
+    },
+    publishConsent: true
+  }), env);
+  const photo = await photoResponse.json();
+  assert.equal(photoResponse.status, 201);
+  assert.equal(photo.mediaType, "photo");
+
+  const videoResponse = await worker.fetch(makeRequest("/public/photo-submissions", "POST", {
+    mediaType: "video",
+    name: "QA Videographer",
+    title: "Synthetic visitor video",
+    location: "ربع ظلمة",
+    body: "Synthetic video for moderation test.",
+    videoUrl: "https://example.com/qa-video.mp4",
+    publishConsent: true
+  }), env);
+  const video = await videoResponse.json();
+  assert.equal(videoResponse.status, 201);
+  assert.equal(video.mediaType, "video");
+
+  const index = await kv.get("visitor_photos:index", "json");
+  assert.equal(index.complete, true);
+  assert.ok(index.ids.includes(photo.id));
+  assert.ok(index.ids.includes(video.id));
+
+  const reviewResponse = await worker.fetch(makeRequest("/review/photo-submissions", "GET", undefined, token), env);
+  const review = await reviewResponse.json();
+  assert.equal(reviewResponse.status, 200);
+  assert.equal(review.listDegraded, false);
+  assert.equal(review.submissions.length, 2);
+  assert.ok(review.submissions.some(item => item.mediaType === "photo" && item.id === photo.id));
+  assert.ok(review.submissions.some(item => item.mediaType === "video" && item.previewUrl === "https://example.com/qa-video.mp4"));
+
+  const rejectPhoto = await worker.fetch(makeRequest("/review/photo-submissions", "PATCH", {
+    id: photo.id,
+    action: "reject"
+  }, token), env);
+  assert.equal(rejectPhoto.status, 200);
+  const rejectVideo = await worker.fetch(makeRequest("/review/photo-submissions", "DELETE", {
+    id: video.id
+  }, token), env);
+  assert.equal(rejectVideo.status, 200);
+  const updated = await kv.get("visitor_photos:index", "json");
+  assert.equal(updated.ids.includes(photo.id), false);
+  assert.equal(updated.ids.includes(video.id), false);
+});
