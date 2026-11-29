@@ -207,3 +207,11 @@ Do not generate or rotate an upload key without an explicit migration plan. Vali
 - A fresh post-commit Google Play API read-back must show exactly one completed 425 release, zero versioned drafts on the target track, and unchanged empty Production.
 - This one-shot path must never read or mutate `edits.testers`, tester membership, opt-in configuration, testing-track settings, the 14-day closed-testing clock, alternate tracks, Production, or the separate `baraagpt6-droid/dalilna` app.
 - The CI verification workflow may validate the 1.0.407/425 candidate and verify an exact marker value; it must not upload or promote on pull requests.
+
+
+## Tooling boundary — mandatory
+- Never invoke TinyFish or any external browser automation tool for this repository. Never open Cloudflare dashboards through a browser, request a manual sign-in session, or send payment links.
+- Use GitHub REST/API tools, GitHub Actions workflow runs and logs, and the repository's Google Play API automation only.
+- Cloudflare GitHub Check Runs expose only the external build ID and service link in GitHub API. If the build log is not available through GitHub API, state that the root error cannot be determined from available evidence; do not guess and do not use browser login as a workaround.
+- Keep the app hosting model unchanged: the PWA is deployed through GitHub Pages. The CMS Worker is separately defined by `cloudflare-worker/wrangler.toml` and deployed/health-checked by the repository's dedicated GitHub Actions workflow. Do not add a root `wrangler.toml`, change GitHub Pages output, or configure a duplicate Worker merely to silence an unrelated Cloudflare integration check.
+- Cloudflare Workers Builds checks created by the external GitHub App are distinguishable from repository GitHub Actions checks. Do not interpret their failure as a failed GitHub Pages build or a failed live CMS Worker health check without matching evidence.
