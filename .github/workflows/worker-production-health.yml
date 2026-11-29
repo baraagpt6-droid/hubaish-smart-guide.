@@ -113,7 +113,6 @@ jobs:
               failures.push('Base Cloudflare KV connectivity check failed.');
             }
 
-            if (!healthResult.ok || healthResult.body.ok !== true) {
 
             if (!healthResult.ok || healthResult.body.ok !== true) {
               for (const key of ['kv', 'githubContentsRead', 'sessionSecret']) {
@@ -127,6 +126,9 @@ jobs:
             if (!setupResult.ok) {
               failures.push('/setup/status returned HTTP ' + setupResult.status + ': ' + (setupResult.body.error || 'request failed'));
             } else {
+              if (setupIndexState !== 'ready' && setupResult.body.setupRequired !== false) {
+                failures.push('First-admin setup must remain closed while the administrator index is incomplete.');
+              }
               if (typeof setupResult.body.setupRequired !== 'boolean') {
                 failures.push('setupRequired is missing or is not a boolean.');
               } else if (setupResult.body.setupRequired === true && setupResult.body.bootstrapKeyConfigured !== true) {
