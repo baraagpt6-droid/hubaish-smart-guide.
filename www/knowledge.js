@@ -279,10 +279,16 @@
   }
   async function filePayload(form,type){
     const file=form.querySelector('input[type=file]')?.files?.[0];if(!file)return null;
+    let upload=file,mimeType=file.type,name=file.name.slice(0,120);
+    if(file.type.startsWith('video/')){
+      if(type!=='photo'||!['video/mp4','video/webm'].includes(file.type))throw new Error('الفيديو يجب أن يكون MP4 أو WebM ضمن نموذج وسائط الزوار.');
+      if(file.size>10*1024*1024)throw new Error('الفيديو يجب ألا يتجاوز 10 ميغابايت.');
+      const dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||''));reader.onerror=()=>reject(new Error('تعذرت قراءة الفيديو.'));reader.readAsDataURL(file)});
+      return {name,mimeType,dataUrl};
+    }
     if(file.size>300*1024)throw new Error('الملف يجب ألا يتجاوز 300 كيلوبايت في هذه المرحلة.');
     const allowed=['application/pdf','text/plain','image/jpeg','image/png','image/webp','application/vnd.openxmlformats-officedocument.wordprocessingml.document'];
     if(!allowed.includes(file.type))throw new Error('نوع الملف غير مدعوم. استخدم PDF أو DOCX أو TXT أو صورة.');
-    let upload=file,mimeType=file.type,name=file.name.slice(0,120);
     if((type==='archive'||type==='photo')&&file.type.startsWith('image/')){
       if(typeof createImageBitmap!=='function')throw new Error('هذا الجهاز لا يدعم ختم صور الوثائق. استخدم متصفحاً يدعم Canvas أو أرسل ملف PDF.');
       const bitmap=await createImageBitmap(file);
@@ -325,8 +331,8 @@
       }else{
         if(!mediaFile&&!videoUrl)throw new Error('ارفع فيديو أو أدخل رابط MP4 / WebM مباشر.');
         if(mediaFile){
-          if(!['video/mp4','video/webm'].includes(mediaFile.type)||mediaFile.size>10*1024*1024)throw new Error('الفيديو يجب أن يكون MP4 أو WebM ولا يتجاوز 10 ميغابايت.');
-          payload.attachment=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve({name:mediaFile.name,mimeType:mediaFile.type,dataUrl:String(reader.result||'')});reader.onerror=()=>reject(new Error('تعذرت قراءة الفيديو.'));reader.readAsDataURL(mediaFile)});
+          if(!mediaFile.type.startsWith('video/'))throw new Error('اختر ملف فيديو MP4 أو WebM.');
+          payload.attachment=await filePayload(form,type);
         }else payload.attachment=null;
       }
       const result=await window.HubaishCloud?.submitVisitorMedia?.(payload);
