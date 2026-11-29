@@ -408,7 +408,7 @@ async function route(req,env){
  if(req.method==="POST"&&path==="/public/photo-submissions"){
   if(!env.ADMINS)return json({error:"Visitor media store unavailable."},503);
   const b=await readJson(req,18*1024*1024),clean=(v,max)=>(typeof v==="string"?v:"").replace(/[\u0000-\u001F\u007F]/g," ").trim().slice(0,max);
-  const mediaType=String(b.mediaType||"photo"),name=clean(b.name,120),title=clean(b.title,180),landmarkName=clean(b.landmarkName,160),location=clean(b.location,120),description=clean(b.body,3000),source=clean(b.source,1000),directVideoUrl=clean(b.videoUrl,1200);
+  const mediaType=String(b.mediaType||"photo"),name=clean(b.name,120),title=clean(b.title,180),landmarkName=clean(b.landmarkName,160),location=clean(b.location,120),description=clean(b.body,3000),source=clean(b.source,1000),license=clean(b.license,40)||"CC BY 4.0",directVideoUrl=clean(b.videoUrl,1200);
   if(!["photo","video"].includes(mediaType)||!name||!title||!landmarkName||!location||!description||b.publishConsent!==true)return json({error:"الاسم والعنوان والعزلة والوصف وتأكيد حق النشر مطلوبة."},400);
   let attachment=null;
   if(b.attachment!=null){
@@ -427,7 +427,7 @@ async function route(req,env){
   const ip=String(req.headers.get("CF-Connecting-IP")||"unknown"),ipHash=b64u(await crypto.subtle.digest("SHA-256",enc(ip))),rateKey="visitor-media-rate:"+ipHash,rate=await env.ADMINS.get(rateKey,"json")||{count:0};
   if(Number(rate.count||0)>=6)return json({error:"تم بلوغ حد الإرسال اليومي. حاول غداً."},429);
   const id=crypto.randomUUID(),submittedAt=new Date().toISOString();
-  const record={id,name,title,landmarkName,location,body:description,source,mediaType,mediaUrl:mediaType==="video"?directVideoUrl:"",attachment,publishConsent:true,submittedAt,status:"pending"};
+  const record={id,name,title,landmarkName,location,body:description,source,license,mediaType,mediaUrl:mediaType==="video"?directVideoUrl:"",attachment,publishConsent:true,submittedAt,status:"pending"};
   await env.ADMINS.put("photo-submission:"+id,JSON.stringify(record),{expirationTtl:60*60*24*90});
   await mutateRecordIndex(env,VISITOR_PHOTOS_INDEX_KEY,visitorPhotoPrefixes,id,"add");
   await env.ADMINS.put(rateKey,JSON.stringify({count:Number(rate.count||0)+1}),{expirationTtl:86400});
@@ -707,7 +707,7 @@ async function route(req,env){
  if(req.method==="GET"&&path==="/review/photo-submissions"){
   const result=await indexedRecords(env,VISITOR_PHOTOS_INDEX_KEY,visitorPhotoPrefixes,["photo-submission:"],value=>value.status==="pending");
   const submissions=result.records.map(value=>({
-   id:value.id,name:value.name,title:value.title,landmarkName:value.landmarkName,location:value.location,body:value.body,source:value.source,mediaType:value.mediaType||"photo",mediaUrl:value.mediaUrl||"",
+   id:value.id,name:value.name,title:value.title,landmarkName:value.landmarkName,location:value.location,body:value.body,source:value.source,license:value.license||"CC BY 4.0",mediaType:value.mediaType||"photo",mediaUrl:value.mediaUrl||"",
    previewUrl:value.attachment?"/review/photo-submissions/media?id="+encodeURIComponent(value.id):value.mediaUrl||"",attachment:value.attachment?{name:value.attachment.name,mimeType:value.attachment.mimeType}:null,submittedAt:value.submittedAt
   }));
   return json({submissions,listDegraded:result.listDegraded});
@@ -730,13 +730,14 @@ async function route(req,env){
     image_title_ar:submission.title,image_title_en:submission.title,image_title_tr:submission.title,image_title_fr:submission.title,
    location_ar:submission.location+" – مديرية حبيش",location_en:submission.location+" – Hubaish District",location_tr:submission.location+" – Hubaish",location_fr:submission.location+" – Hubaish",
    description_ar:submission.body||"مساهمة وسائط زائر راجعها واعتمدها مشرف الدليل.",description_en:submission.body||"Visitor media reviewed and approved by a Hubaish Guide moderator.",description_tr:submission.body||"Ziyaretçi medyası incelendi ve onaylandı.",description_fr:submission.body||"Média de visiteur vérifié et approuvé.",
-   source_text:submission.source||"Visitor-submitted media, reviewed before publication.",source_url:/^https:\/\//i.test(String(submission.source||""))?submission.source:mediaUrl};
+   source_text:submission.source||"Visitor-submitted media, reviewed before publication.",source_url:/^https:\/\//i.test(String(submission.source||""))?submission.source:mediaUrl,
+   image_photographer:submission.name,image_credit:(submission.mediaType==="video"?"Video: ":"Photo: ")+submission.name,image_license:submission.license||"CC BY 4.0"};
   if(submission.mediaType==="video"){
    base.video_url=mediaUrl;base.video_mime_type=submission.attachment?.mimeType||"";
    base.video_poster_url="";base.image_alt_ar=submission.title;base.image_caption_ar=base.description_ar;
   }else{
    base.image_url=mediaUrl;base.image_category=category;base.image_verified=true;
-   base.image_photographer=submission.name;base.image_credit="Photo: "+submission.name;base.image_license="Visitor permission granted and approved";
+   base.image_photographer=submission.name;base.image_credit="Photo: "+submission.name;base.image_license=submission.license||"CC BY 4.0";
    base.image_source_url=base.source_url;base.image_alt_ar=submission.title;base.image_alt_en=submission.title;base.image_alt_tr=submission.title;base.image_alt_fr=submission.title;
    base.image_caption_ar=base.description_ar;base.image_caption_en=base.description_en;base.image_caption_tr=base.description_tr;base.image_caption_fr=base.description_fr;
    base.image_district_ar=submission.location;base.image_district_en=submission.location;
