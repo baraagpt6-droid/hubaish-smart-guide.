@@ -529,8 +529,8 @@ if (!runtimeAudit.includes('context.setOffline(true)') ||
     !runtimeAudit.includes('if (overflow > 0)') ||
     !runtimeAudit.includes('requestFailures.length') ||
     !runtimeAudit.includes('consoleErrors.length') ||
-    !runtimeAudit.includes('mockedSubmissions.length !== 8')||!runtimeAudit.includes("page.route(workerUrl + '/api/status'")||!runtimeAudit.includes('morePanelKeys') ||
-    !runtimeAudit.includes('archive-watermarked-canvas') ||
+    !runtimeAudit.includes('mockedSubmissions.length !== 7')||!runtimeAudit.includes('mockedVisitorMedia')||!runtimeAudit.includes('qa-video.mp4')||!runtimeAudit.includes("page.route(workerUrl + '/api/status'")||!runtimeAudit.includes('morePanelKeys') ||
+    !runtimeAudit.includes('remainingArchiveButtons') ||
     !runtimeAudit.includes('knowledgeCached') ||
     !runtimeAudit.includes('https://hubaish-cms.baraagpt6.workers.dev') ||
     !runtimeAudit.includes('/health') ||
