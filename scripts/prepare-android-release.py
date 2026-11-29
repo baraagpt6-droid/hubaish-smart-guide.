@@ -50,6 +50,9 @@ if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version_name):
     raise SystemExit("ANDROID_VERSION_NAME must be x.y.z.")
 if not keystore_path:
     raise SystemExit("ANDROID_KEYSTORE_PATH is missing.")
+if os.environ.get("PLAY_RELEASE_MODE", "").strip() == "publish_427_release":
+    if version_code != "427" or version_name != "1.0.409":
+        raise SystemExit("The authorized 427 build is locked to versionCode 427 and versionName 1.0.409.")
 
 source, code_count = re.subn(
     r"(?m)^(\s*versionCode\s*(?:=\s*)?).+$",
