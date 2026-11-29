@@ -229,7 +229,7 @@
   }
   function applyCached(){
     const l=lang();
-    const landmarks=documentData.landmarks.map(x=>mapPlace(x,l)).filter(x=>x.title&&x.body);
+    const landmarks=documentData.landmarks.filter(x=>x.gallery_only!==true).map(x=>mapPlace(x,l)).filter(x=>x.title&&x.body);
     const history=documentData.historyEvents.map(x=>mapHistory(x,l)).filter(x=>x.title&&x.body);
     const links=documentData.communityLinks.filter(x=>x.id!=='community-main').map(x=>({id:x.id,cloudId:x.id,name:localized(x,'label',l),url:x.url})).filter(x=>x.name&&safeUrl(x.url));
     const people=documentData.historicalFigures.map(x=>mapPerson(x,l)).filter(x=>x.title&&x.body);
@@ -748,7 +748,7 @@
       period:{ar:val('cloudPeriodAr'),en:val('cloudPeriodEn'),tr:val('cloudPeriodTr'),fr:val('cloudPeriodFr')},
       category:val('cloudCategory')||'fort',scope:val('cloudScope')||'hubaish_district',url:val('cloudUrl'),source:val('cloudSource'),sourceUrl:val('cloudSourceUrl'),
       sourceTitle:val('cloudSourceTitle'),sourceAuthor:val('cloudSourceAuthor'),sourcePage:val('cloudSourcePage'),evidenceLevel:val('cloudEvidenceLevel'),
-      imageUrl:val('cloudImageUrl'),mediaType:val('cloudMediaType')||'image',videoUrl:val('cloudVideoUrl'),
+      imageUrl:val('cloudImageUrl'),mediaType:val('cloudMediaType')||'image',videoUrl:val('cloudVideoUrl'),galleryOnly:val('cloudGalleryOnly')==='true',
       imageAlt:{ar:val('cloudImageAlt'),en:val('cloudImageAltEn'),tr:val('cloudImageAltTr'),fr:val('cloudImageAltFr')},
       imageCaption:{ar:val('cloudImageCaptionAr'),en:val('cloudImageCaptionEn'),tr:val('cloudImageCaptionTr'),fr:val('cloudImageCaptionFr')},
       imageCategory:val('cloudImageCategory'),imagePhotographer:val('cloudImagePhotographer'),imageVerified:!!$('cloudImageVerified')?.checked,
@@ -788,7 +788,7 @@
         source_title:String(v.sourceTitle||''),source_author:String(v.sourceAuthor||''),source_page:Number.isInteger(Number(v.sourcePage))&&Number(v.sourcePage)>0?Number(v.sourcePage):null,evidence_level:String(v.evidenceLevel||''),
         elevation:v.elevation!==''?Number(v.elevation):'غير موثق ميدانياً',
         latitude:v.latitude!==''?Number(v.latitude):null,longitude:v.longitude!==''?Number(v.longitude):null,
-        media_type:v.mediaType==='video'?'video':'image',video_url:v.mediaType==='video'&&safeUrl(v.videoUrl)?v.videoUrl:'',
+        media_type:v.mediaType==='video'?'video':'image',gallery_only:!!v.galleryOnly,video_url:v.mediaType==='video'&&safeUrl(v.videoUrl)?v.videoUrl:'',
         image_url:v.mediaType==='video'?'':(safeImageSource(v.imageUrl)?v.imageUrl:''),
         image_category:['forts','valleys','villages','heritage'].includes(v.imageCategory)?v.imageCategory:'valleys',
         image_photographer:v.imagePhotographer||'',image_credit:v.imageCredit||'',
@@ -850,7 +850,7 @@
       put('cloudDistrict'+s,district[l]);put('cloudPlace'+s,'');put('cloudPeriod'+s,period[l]);
     });
     put('cloudCategory',category);put('cloudScope',row?.scope||'hubaish_district');put('cloudSourceTitle',row?.source_title||'');put('cloudSourceAuthor',row?.source_author||'');put('cloudSourcePage',row?.source_page||'');put('cloudEvidenceLevel',row?.evidence_level||'');put('cloudUrl',url);put('cloudElevation',elevation);put('cloudLatitude',latitude);put('cloudLongitude',longitude);put('cloudSource',row?.source_text||'');put('cloudSourceUrl',row?.source_url||'');
-    put('cloudImageUrl',row?.image_url||'');put('cloudMediaType',row?.media_type||(row?.video_url?'video':'image'));put('cloudVideoUrl',row?.video_url||'');
+    put('cloudImageUrl',row?.image_url||'');put('cloudMediaType',row?.media_type||(row?.video_url?'video':'image'));put('cloudGalleryOnly',row?.gallery_only===true?'true':'false');put('cloudVideoUrl',row?.video_url||'');
     const imageAlt=allLocales(row,'image_alt'),imageCaption=allLocales(row,'image_caption'),imageDistrict=allLocales(row,'image_district');
     put('cloudImageAlt',imageAlt.ar);put('cloudImageAltEn',imageAlt.en);put('cloudImageAltTr',imageAlt.tr);put('cloudImageAltFr',imageAlt.fr);
     put('cloudImageCaptionAr',imageCaption.ar);put('cloudImageCaptionEn',imageCaption.en);put('cloudImageCaptionTr',imageCaption.tr);put('cloudImageCaptionFr',imageCaption.fr);
