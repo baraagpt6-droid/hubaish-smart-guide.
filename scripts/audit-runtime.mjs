@@ -291,7 +291,7 @@ try {
     throw new Error('The Facebook group must have one join button and one share button in the same row. '+diagnostic);
   }
   if(await communityActionRow.locator(':scope > *').count()!==2)throw new Error('The Facebook group action row must contain exactly two controls.');
-  if(await page.getByRole('button',{name:'مشاركة الرابط'}).count()!==1)throw new Error('The Facebook group must show the share-link action exactly once.');
+  if(await page.locator('.hub-community .card-actions #copyCommunityBtn').count()!==1)throw new Error('The Facebook group card must show the share-link action exactly once beside the join action.');
   await page.waitForFunction(()=>document.querySelector('#updatesUnreadCount')?.textContent==='1'&&!document.querySelector('#updatesUnreadCount')?.hidden,{timeout:10000});
   if(await page.locator('#notificationsPermissionBtn').count()!==1)throw new Error('The notification permission control is missing.');
   await page.locator('#updatesBell').click();
