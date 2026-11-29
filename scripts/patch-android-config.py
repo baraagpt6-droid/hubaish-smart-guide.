@@ -583,7 +583,8 @@ public final class HubaishUpdatesJobService extends JobService {
 updates_job_source = updates_job_source.replace("__PACKAGE__", "package " + package_name + ";")
 updates_job_path.write_text(updates_job_source, encoding="utf-8")
 
-# Native bridges are registered after Capacitor creates its WebView.\nif "private HubaishSpeechBridge hubaishSpeechBridge;" not in source:
+# Native bridges are registered after Capacitor creates its WebView.
+if "private HubaishSpeechBridge hubaishSpeechBridge;" not in source:
     class_match = re.search(r"(public\s+class\s+MainActivity\s+extends\s+BridgeActivity\s*\{)", source)
     if not class_match:
         raise SystemExit("Unable to locate MainActivity for speech bridge field.")
