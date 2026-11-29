@@ -202,7 +202,6 @@ try {
   const httpErrors = [];
   const mockedSubmissions = [];
   const mockedVisitorMedia = [];
-  window.__runtimeMockedVisitorMedia = mockedVisitorMedia;
   let intentionalOffline = false;
   page.on('pageerror', error => pageErrors.push(error.message));
   page.on('console', message => {
@@ -801,7 +800,7 @@ try {
   await expect(galleryVisitor).toContainText('أملك الصورة أو الفيديو أو أملك إذناً بنشره، وأوافق على نشره برخصة CC BY 4.0 مع ذكر اسمي.');
   const galleryVisitorForm = galleryVisitor.locator('form.visitor-photo-form');
   const galleryVisitorFile = galleryVisitorForm.locator('input[type="file"]');
-  await expect(galleryVisitorFile).toHaveAttribute('accept', /video\\/\\*/);
+  await expect(galleryVisitorFile).toHaveAttribute('accept', 'image/*,video/*');
   await galleryVisitorForm.locator('input').nth(0).fill('فيديو الاختبار العام');
   await galleryVisitorForm.locator('select').selectOption({ label: 'حصن صهبان' });
   await galleryVisitorForm.locator('input').nth(1).fill('اختبار آلي');
