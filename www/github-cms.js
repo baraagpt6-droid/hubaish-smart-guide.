@@ -383,8 +383,10 @@
           !networkFailure);
       }
     }
-    await loadCommunitySubmissions();
-    await loadVisitorMedia();
+    if(workerUser.role==='super_admin'){
+      await loadCommunitySubmissions();
+      await loadVisitorMedia();
+    }
     adminStatus();status('تم تسجيل الدخول والتحقق من الصلاحيات.',false);toast('مرحباً '+(workerUser.displayName||workerUser.username));
   }
   async function workerLogin(event){
@@ -403,7 +405,7 @@
   }
   async function restoreWorkerSession(){
     if(!workerToken){adminStatus();return}
-    try{const verified=await readWorkerJson(await workerRequest('/auth/me'),'انتهت صلاحية الجلسة.');workerUser=verified.user;if(workerUser.role==='super_admin')await loadWorkerAdminData();await loadCommunitySubmissions();await loadVisitorMedia();adminStatus()}catch{signOut()}
+    try{const verified=await readWorkerJson(await workerRequest('/auth/me'),'انتهت صلاحية الجلسة.');workerUser=verified.user;if(workerUser.role==='super_admin'){await loadWorkerAdminData();await loadCommunitySubmissions();await loadVisitorMedia()}adminStatus()}catch{signOut()}
   }
   function signOut(){
     workerToken='';workerUser=null;['hubaish_worker_session','hubaish_worker_user'].forEach(key=>{localStorage.removeItem(key);sessionStorage.removeItem(key)});
@@ -427,7 +429,7 @@
     return Array.isArray(result.submissions)?result.submissions.map(item=>({...item,attachmentUrl:item.attachmentUrl?(DEFAULT_WORKER_URL+item.attachmentUrl):'',ownerName:item.ownerName||''})):[];
   }
   async function loadCommunitySubmissions(){
-    if(!isAdmin())return;
+    if(!isAdmin()||workerUser?.role!=='super_admin')return;
     const root=$('communitySubmissionList');if(!root)return;
     const statusNode=$('communitySubmissionStatus');if(statusNode)statusNode.textContent='جارٍ تحميل الطلبات...';
     try{
@@ -1094,7 +1096,7 @@ async function stampQuickImage(file,ownerName){
     });
     $('cloudRefreshBtn')?.addEventListener('click',async()=>{
       if(workerToken){
-        try{documentData=await publicFetch();saveCache();applyCached();renderAdminList();await loadWorkerAdminData();await loadCommunitySubmissions();status('تم تحديث لوحة المشرف.',false)}catch(error){status(error.message,true)}
+        try{documentData=await publicFetch();saveCache();applyCached();renderAdminList();if(workerUser?.role==='super_admin'){await loadWorkerAdminData();await loadCommunitySubmissions();await loadVisitorMedia()}status('تم تحديث لوحة المشرف.',false)}catch(error){status(error.message,true)}
       }else await sync(false);
     });
     $('cloudTranslateBtn')?.addEventListener('click',async()=>{
