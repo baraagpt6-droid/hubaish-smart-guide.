@@ -184,7 +184,7 @@ try {
     try { payload = request.postDataJSON(); }
     catch { return route.fulfill({ status: 400, headers: corsHeaders, body: 'Invalid test JSON.' }); }
     mockedVisitorMedia.push(payload);
-    if (!['photo','video'].includes(payload?.mediaType) || !payload?.title || !payload?.location || payload.publishConsent !== true) {
+    if (!['photo','video'].includes(payload?.mediaType) || !payload?.title || !payload?.landmarkName || !payload?.location || payload.publishConsent !== true) {
       return route.fulfill({ status: 400, headers: corsHeaders, contentType: 'application/json', body: JSON.stringify({ ok:false,error:'Incomplete visitor media test payload.' }) });
     }
     return route.fulfill({ status: 201, headers: corsHeaders, contentType: 'application/json', body: JSON.stringify({ ok:true,id:'runtime-test-media-'+mockedVisitorMedia.length,status:'pending',mediaType:payload.mediaType }) });
@@ -620,6 +620,7 @@ try {
     if (await form.locator('[name="source"]').count()) await form.locator('[name="source"]').fill('QA synthetic source');
     if (test.type === 'photo') {
       await form.locator('[name="mediaType"]').selectOption('photo');
+      await form.locator('[name="landmarkName"]').fill('مسجد الاختبار');
       await form.locator('input[type="file"]').setInputFiles(qaPhotoPath);
     }
     await form.locator('[name="publishConsent"]').check();
