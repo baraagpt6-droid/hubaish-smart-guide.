@@ -43,7 +43,7 @@ jobs:
       version_name: ${{ steps.play-release.outputs.version_name }}
       version_code: ${{ steps.play-release.outputs.version_code || steps.approved-release.outputs.version_code }}
       track: ${{ steps.play-release.outputs.track || env.PLAY_TRACK }}
-      release_status: ${{ steps.publish-427-release.outputs.release_status || steps.publish-427-release.outputs.release_status || steps.publish-426-release.outputs.release_status || steps.publish-425-release.outputs.release_status || steps.publish-424-release.outputs.release_status || steps.publish-423-release.outputs.release_status || steps.publish-422-release.outputs.release_status || steps.publish-420-release.outputs.release_status || steps.publish-new-release.outputs.release_status || steps.approved-release.outputs.release_status || steps.play-release.outputs.release_status }}
+      release_status: ${{ steps.publish-427-release.outputs.release_status || steps.publish-426-release.outputs.release_status || steps.publish-425-release.outputs.release_status || steps.publish-424-release.outputs.release_status || steps.publish-423-release.outputs.release_status || steps.publish-422-release.outputs.release_status || steps.publish-420-release.outputs.release_status || steps.publish-new-release.outputs.release_status || steps.approved-release.outputs.release_status || steps.play-release.outputs.release_status }}
     steps:
       - name: Checkout pushed commit
         uses: actions/checkout@v7
