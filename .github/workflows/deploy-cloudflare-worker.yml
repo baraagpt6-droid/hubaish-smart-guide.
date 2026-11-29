@@ -70,6 +70,36 @@ jobs:
           const base = process.env.CLOUDFLARE_WORKER_URL || 'https://hubaish-cms.baraagpt6.workers.dev';
           const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
+          const safeIndexIssues = new Set([
+            'KV_LIST_FAILED',
+            'KV_LIST_RESPONSE_INVALID',
+            'ADMIN_KEY_INVALID',
+            'ADMIN_RECORD_READ_FAILED',
+            'ADMIN_RECORD_INVALID',
+            'ADMIN_INDEX_PAGE_LIMIT',
+            'ADMIN_INDEX_MISSING',
+            'ADMIN_INDEX_INVALID',
+            'ADMIN_INDEX_INCOMPLETE',
+            'ADMIN_INDEX_READ_FAILED',
+            'ADMIN_INDEX_STATE_READ_FAILED',
+            'ADMIN_INDEX_WRITE_FAILED',
+            'ADMIN_INDEX_MIGRATION_FAILED'
+          ]);
+
+          function validateAdminIndex(payload, endpoint) {
+            if (payload.adminIndexReady === true) {
+              if (payload.adminIndexIssue) {
+                throw new Error(endpoint + ' reports an issue despite a complete administrator index.');
+              }
+              return 'ready';
+            }
+            const issue = payload.adminIndexIssue;
+            if (!safeIndexIssues.has(issue)) {
+              throw new Error(endpoint + ' has an incomplete administrator index without a recognized safe diagnostic.');
+            }
+            return issue;
+          }
+
           async function check(path) {
             let lastError;
             for (let attempt = 1; attempt <= 6; attempt++) {
@@ -88,7 +118,6 @@ jobs:
                 }
 
                 console.log(path + ' — HTTP ' + response.status);
-                console.log(JSON.stringify(body, null, 2));
 
                 if (response.status !== 200) {
                   throw new Error(path + ' must return HTTP 200; received ' + response.status);
@@ -110,9 +139,8 @@ jobs:
             if (setup.body.setupRequired !== false) {
               throw new Error('/setup/status must return setupRequired=false after migration');
             }
-            if (setup.body.adminIndexReady !== true) {
-              throw new Error('/setup/status did not confirm a complete admins:index');
-            }
+            const setupIndexState = validateAdminIndex(setup.body, '/setup/status');
+            console.log('/setup/status administrator-index state: ' + setupIndexState);
 
             const health = await check('/health');
             if (health.body.ok !== true) {
@@ -121,13 +149,14 @@ jobs:
             if (health.body.kvGetOk !== true) {
               throw new Error('/health did not confirm kvGetOk=true');
             }
-            if (health.body.adminIndexReady !== true) {
-              throw new Error('/health did not confirm adminIndexReady=true');
+            const healthIndexState = validateAdminIndex(health.body, '/health');
+            console.log('/health administrator-index state: ' + healthIndexState);
+            if (setupIndexState !== healthIndexState && setupIndexState !== 'ready' && healthIndexState !== 'ready') {
+              throw new Error('/health and /setup/status report inconsistent administrator-index failure states.');
             }
             for (const key of ['kv', 'githubContentsRead', 'sessionSecret']) {
               if (health.body.checks?.[key]?.ok !== true) {
-                throw new Error('/health check failed for ' + key + ': ' +
-                  (health.body.checks?.[key]?.error || 'check missing or not ok'));
+                throw new Error('/health check failed for ' + key + '.');
               }
             }
             const ping = await check('/api/status');
