@@ -5,6 +5,11 @@ on:
     paths-ignore:
       - 'AGENTS.md'
       - 'PROJECT_MEMORY.md'
+      - '.github/**'
+      - 'cloudflare-worker/**'
+      - 'scripts/**'
+      - '*.md'
+      - 'docs/**'
   workflow_dispatch:
     inputs:
       mode:
@@ -39,7 +44,7 @@ jobs:
     env:
       PLAY_PACKAGE_NAME: com.hubaish.guide
       PLAY_TRACK: Hubaish Closed Test
-      PLAY_MODE: ${{ github.event_name == 'push' && 'preview_draft' || inputs.mode || 'verify_only' }}
+      PLAY_MODE: ${{ github.event_name == 'push' && 'verify_only' || inputs.mode || 'verify_only' }}
     outputs:
       version_name: ${{ steps.play-release.outputs.version_name }}
       version_code: ${{ steps.play-release.outputs.version_code || steps.approved-release.outputs.version_code }}
@@ -69,7 +74,7 @@ jobs:
               mode="verify_only"
               echo "Verify-only marker detected. Playwright and a disposable signed Gradle bundle will run; Google Play will not be read or written."
             else
-              mode="preview_draft"
+              mode="verify_only"
               if [[ -f ".publish-418" ]]; then
                 before_sha="$(jq -r '.before // ""' "$GITHUB_EVENT_PATH")"
                 [[ "$before_sha" =~ ^[0-9a-f]{40}$ ]] || {
@@ -87,7 +92,7 @@ jobs:
                   echo "New .publish-418 marker detected. Build, sign, upload as draft, then promote only versionCode 418 on Hubaish Closed Test."
                 fi
               fi
-              if [[ "$mode" == "preview_draft" && -f ".publish-420" ]]; then
+              if [[ "$mode" == "verify_only" && -f ".publish-420" ]]; then
                 before_sha="$(jq -r '.before // ""' "$GITHUB_EVENT_PATH")"
                 [[ "$before_sha" =~ ^[0-9a-f]{40}$ ]] || {
                   echo "::error::Push event did not provide a valid parent commit for the 420 one-shot marker."
@@ -104,7 +109,7 @@ jobs:
                   echo "New .publish-420 marker detected. Build and sign 420, upload as draft, then promote only 420 on Hubaish Closed Test."
                 fi
               fi
-              if [[ "$mode" == "preview_draft" && -f ".publish-422" ]]; then
+              if [[ "$mode" == "verify_only" && -f ".publish-422" ]]; then
                 before_sha="$(jq -r '.before // ""' "$GITHUB_EVENT_PATH")"
                 [[ "$before_sha" =~ ^[0-9a-f]{40}$ ]] || {
                   echo "::error::Push event did not provide a valid parent commit for the 422 one-shot marker."
@@ -121,7 +126,7 @@ jobs:
                   echo "New .publish-422 marker detected. Require zero target-track drafts, sole completed 420, bundle history ending at 421 and empty Production; then build, sign, upload and immediately complete 422 only on Hubaish Closed Test."
                 fi
               fi
-              if [[ "$mode" == "preview_draft" && -f ".publish-423" ]]; then
+              if [[ "$mode" == "verify_only" && -f ".publish-423" ]]; then
                 before_sha="$(jq -r '.before // ""' "$GITHUB_EVENT_PATH")"
                 [[ "$before_sha" =~ ^[0-9a-f]{40}$ ]] || {
                   echo "::error::Push event did not provide a valid parent commit for the 423 one-shot marker."
@@ -138,7 +143,7 @@ jobs:
                   echo "New .publish-423 marker detected. Require zero target-track drafts, sole completed 422, bundle history ending at 422 and empty Production; then build, sign, upload and immediately complete 423 only on Hubaish Closed Test."
                 fi
               fi
-              if [[ "$mode" == "preview_draft" && -f ".publish-424" ]]; then
+              if [[ "$mode" == "verify_only" && -f ".publish-424" ]]; then
                 before_sha="$(jq -r '.before // ""' "$GITHUB_EVENT_PATH")"
                 [[ "$before_sha" =~ ^[0-9a-f]{40}$ ]] || {
                   echo "::error::Push event did not provide a valid parent commit for the 424 one-shot marker."
@@ -155,7 +160,7 @@ jobs:
                   echo "New .publish-424 marker detected. Require zero versioned drafts, sole completed 423, bundle history ending at 423 and empty Production; build, sign, upload and complete 424 only on Hubaish Closed Test."
                 fi
               fi
-              if [[ "$mode" == "preview_draft" && -f ".publish-425" ]]; then
+              if [[ "$mode" == "verify_only" && -f ".publish-425" ]]; then
                 before_sha="$(jq -r '.before // ""' "$GITHUB_EVENT_PATH")"
                 [[ "$before_sha" =~ ^[0-9a-f]{40}$ ]] || {
                   echo "::error::Push event did not provide a valid parent commit for the 425 one-shot marker."
@@ -172,7 +177,7 @@ jobs:
                   echo "New .publish-425 marker detected. Require zero target-track drafts, sole completed 424, bundle history ending at 424 and empty Production; build, sign, upload and complete 425 only on Hubaish Closed Test."
                 fi
               fi
-              if [[ "$mode" == "preview_draft" && -f ".publish-426" ]]; then
+              if [[ "$mode" == "verify_only" && -f ".publish-426" ]]; then
                 before_sha="$(jq -r '.before // ""' "$GITHUB_EVENT_PATH")"
                 [[ "$before_sha" =~ ^[0-9a-f]{40}$ ]] || {
                   echo "::error::Push event did not provide a valid parent commit for the 426 one-shot marker."
@@ -188,45 +193,6 @@ jobs:
                   expected_code="426"
                   echo "New .publish-426 marker detected. Require sole completed 425, zero numbered drafts, bundle history ending at 425 and empty Production before any app build."
                 fi
-              fi
-              if [[ "$mode" == "preview_draft" && -f ".retire-421" ]]; then
-                before_sha="$(jq -r '.before // ""' "$GITHUB_EVENT_PATH")"
-                [[ "$before_sha" =~ ^[0-9a-f]{40}$ ]] || {
-                  echo "::error::Push event did not provide a valid parent commit for the 421 cleanup marker."
-                  exit 1
-                }
-                marker_value="$(tr -d '[:space:]' < .retire-421)"
-                [[ "$marker_value" == "421" ]] || {
-                  echo "::error::.retire-421 must contain exactly versionCode 421."
-                  exit 1
-                }
-                if ! git cat-file -e "${before_sha}:.retire-421" 2>/dev/null; then
-                  mode="retire_421_preview_draft"
-                  expected_code="421"
-                  echo "New .retire-421 marker detected. Remove only the exact 421 draft while retaining completed 420 on Hubaish Closed Test."
-                fi
-              fi
-              if [[ "$mode" == "preview_draft" && ( -f ".promote-416" || -f ".promote-416-retry" || -f ".promote-416-final" ) ]]; then
-                before_sha="$(jq -r '.before // ""' "$GITHUB_EVENT_PATH")"
-                [[ "$before_sha" =~ ^[0-9a-f]{40}$ ]] || {
-                  echo "::error::Push event did not provide a valid parent commit."
-                  exit 1
-                }
-                for marker_path in .promote-416 .promote-416-retry .promote-416-final; do
-                  if [[ -f "$marker_path" ]]; then
-                    marker_value="$(tr -d '[:space:]' < "$marker_path")"
-                    [[ "$marker_value" == "416" ]] || {
-                      echo "::error::$marker_path must contain exactly versionCode 416."
-                      exit 1
-                    }
-                    if ! git cat-file -e "${before_sha}:${marker_path}" 2>/dev/null; then
-                      mode="publish_approved_release"
-                      expected_code="416"
-                      echo "One-shot marker $marker_path was newly added by this push. AAB creation and upload will be skipped."
-                      break
-                    fi
-                  fi
-                done
               fi
             fi
           fi
