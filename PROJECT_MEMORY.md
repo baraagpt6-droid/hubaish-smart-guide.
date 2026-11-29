@@ -76,29 +76,23 @@ Document secret names only. Never print or copy secret values. Do not rotate the
 - Listing paths: fastlane/metadata/android/ar and fastlane/metadata/android/en-US.
 - The pipeline prepares and validates bilingual listing text, icon/feature graphic, and eight phone screenshots.
 
-### Automatic draft preview on every main push
-Every ordinary push to main defaults to preview_draft mode. Push-triggered publication requires a separately owner-authorized, exact-code one-shot marker absent from the push parent commit. Legacy `.promote-416` markers were approval-only and are historical. The `.publish-418` marker was a one-time clean build-and-publish path, now consumed. The failed 419 verify-only attempt created no AAB and no Play release. The one-shot `.publish-420` marker is the current owner-authorized 1.0.403 full build-and-publish path.
-1. Checkout main, install Node dependencies, run npm run build.
-2. Generate app icons and bilingual listing graphics.
-3. Capture Arabic/English screens from the app and validate all eight phone screenshots.
-4. Authenticate using GitHub OIDC and Workload Identity Federation.
-5. Resolve the next unused Play versionCode.
-6. Build and sign the Android App Bundle with the existing upload JKS.
-7. Upload the AAB, listing metadata, images and screenshots to Hubaish Closed Test with status draft.
-8. Read the release back from Google Play and verify exact track, versionCode and draft status.
-9. Compare Production versionCodes before and after; fail if they changed.
+### Automatic push verification and one-shot release markers
+Ordinary push-triggered Google Play workflow runs now default to `verify_only`. The push trigger ignores `.github/**`, `cloudflare-worker/**`, `scripts/**`, root Markdown files, and `docs/**`; therefore Worker-only, workflow-maintenance and documentation-only PRs do not start Google Play automation. For any other ordinary main push, `verify_only` does not authenticate with Google Cloud, call the Google Play API, upload a release AAB, or create/edit a Play draft. It runs local build/runtime validation and may upload only a disposable verification AAB artifact to GitHub Actions.
+
+Automatic Play mutations require a newly added, validated one-shot `.publish-*` marker supported by the workflow and absent from the push parent commit. The currently implemented marker handlers are `.publish-418`, `.publish-420`, `.publish-422`, `.publish-423`, `.publish-424`, `.publish-425` and `.publish-426`; each marker is single-use and must contain its exact versionCode. Consumed markers cannot be reused. Legacy `.promote-416*` and `.retire-421` markers do not trigger automatic Play mutations. Explicit `workflow_dispatch` choices are separate operator actions.
 
 A draft is only a preview. A successful API commit is not a published release and does not mean testers can install the app.
 
 ### Separate manual publication action
-workflow_dispatch has three choices and defaults to verify_only:
-- verify_only: validation build and debug APK artifact; no WIF authentication or Google Play upload.
-- preview_draft: manually request another draft upload.
+workflow_dispatch defaults to `verify_only` and exposes explicit `verify_only`, `preview_draft`, `publish_approved_release`, and `retire_421_preview_draft` choices:
+- verify_only: validation build, disposable signed Release AAB and GitHub Actions artifact; no WIF authentication, Google Play API access or Play upload.
+- preview_draft: explicitly request another draft upload.
 - publish_approved_release: explicitly promote one existing draft to completed on Hubaish Closed Test; it does not build or upload a new AAB.
+- retire_421_preview_draft: explicitly request the guarded removal of the exact 421 draft.
 
 The manual approval script is scripts/promote-play-draft.py. It requires exactly one existing draft whose complete versionCodes list equals the explicit PLAY_EXPECTED_VERSION_CODE. It verifies package, exact repository, main ref, target track and duplicate-code safety. To satisfy Google's one-completed-release rule, it replaces the previous completed target-track assignment with the requested newer versionCode as the single completed release. The old bundle remains in Play's uploaded-bundle history, but its lower code is no longer assigned to the active track. After commit, a fresh edit verifies the exact new release state. It never builds or uploads an AAB or accesses Production.
 
-The legacy approval-only path is allowed only when one of `.promote-416`, `.promote-416-retry` or `.promote-416-final` is newly added in the pushed commit, contains exactly `416`, and was absent from the parent commit. The 418 path is historical and consumed. The separate 419 path is allowed only when `.publish-419` is newly added, contains exactly `419`, and was absent from its parent commit. It requires 418 to be the sole completed Hubaish Closed Test release, zero versioned drafts, no in-progress release, and empty Production; it builds/signs 419, uploads 419 as draft, promotes exact 419 to completed, then verifies zero versioned drafts and unchanged empty Production. The 419 promoter may replace only completed 418. Neither path reads or modifies `edits.testers`, tester lists, opt-in configuration, other testing tracks, or Production. The workflow uses full Git parent-commit comparison; existing markers are ignored on later pushes, which return to preview_draft.
+Legacy `.promote-416*` and `.publish-419` handling is historical and is not an automatic push trigger in the current workflow. Current automatic mutation paths are restricted to the exact supported `.publish-*` handlers above. The workflow uses full Git parent-commit comparison; existing markers are ignored on later pushes, which return to `verify_only`.
 
 Fastlane must reject automated upload statuses other than draft. The normal upload resolver is scripts/resolve-play-release.py.
 
@@ -301,4 +295,29 @@ Successful preview build run 46038091477:
 
 
 ## 29 Nov 2026 — latest Hubaish release
-Version 1.0.408 / Android versionCode 426 for package com.hubaish.guide is completed on Hubaish Closed Test. Google Play run 46224434507 succeeded after fresh preflight, signed AAB upload, exact promotion and fresh API read-back. SHA-256: 122df2031553e8dc0b5d33c3cb63eaf14ed927d6f10901d581511312a49b869c. No numbered drafts remain; Production is empty and unchanged. Android/Pages run 46224434494 succeeded. PR #9 merge: 092c69d6cdaad26606f087607da052ac1c747d32. Runtime verification: 46224246844; no browser, console, request or HTTP errors; responsive overflow zero through 1024px; offline cache hubaish-guide-v1.0.408-426 verified. The consumed .publish-426 marker is removed in a [verify-only] cleanup commit; never reuse it. Separate unresolved issue: Worker /health is 200 but /setup/status returns 503 because ADMINS.list fails while KV basic operations pass; run 46224434557. No confirmed Worker redeploy. Use only GitHub/repository diagnostics.
+Version 1.0.408 / Android versionCode 426 for package com.hubaish.guide is completed on Hubaish Closed Test. Google Play run 46224434507 succeeded after fresh preflight, signed AAB upload, exact promotion and fresh API read-back. SHA-256: 122df2031553e8dc0b5d33c3cb63eaf14ed927d6f10901d581511312a49b869c. No numbered drafts remain; Production is empty and unchanged. Android/Pages run 46224434494 succeeded. PR #9 merge: 092c69d6cdaad26606f087607da052ac1c747d32. Runtime verification: 46224246844; no browser, console, request or HTTP errors; responsive overflow zero through 1024px; offline cache hubaish-guide-v1.0.408-426 verified. The consumed .publish-426 marker is removed in a [verify-only] cleanup commit; never reuse it. Separate unresolved issue at that time: Worker /health was 200 but /setup/status returned 503 because ADMINS.list failed while KV basic operations passed; run 46224434557. The run's Wrangler deploy and workers.dev hostname-resolution steps did succeed, but /setup/status remained 503 afterward. The indexed-admin fix is separate and is tracked in PR #10; it has not been deployed from that feature branch. Use only GitHub/repository diagnostics.
+
+## Cloudflare administrator-index hardening — 2026-11-29
+
+- The Worker entry point is `cloudflare-worker/worker.js`; there is no `cloudflare-worker/src/index.js`. Wrangler points to `worker.js`.
+- Administrator enumeration now uses the `admins:index` KV record via `ADMINS.get()`. The index is versioned and contains usernames only.
+- A bounded cursor migration builds the index from existing `user:` keys. The migration does not rewrite administrator records, hashes, roles, session versions, or permissions.
+- When KV listing fails, an incomplete index and short retry window prevent repeated list attempts. Fallback checks direct `user:<username>` and legacy `admin:<username>` reads for a validated active session and optional environment names (`ADMIN_USERNAME`, `SUPER_ADMIN_USERNAME`, `BOOTSTRAP_ADMIN_USERNAME`, `ADMIN_USERNAMES`). Unknown state fails closed: setup status remains HTTP 200 with `setupRequired: false`; first-admin POST returns HTTP 409 until the index is complete.
+- Administrator create/edit/enable/disable/password-reset/delete paths synchronize the index. `/health` exposes `kvGetOk`, the last observed `kvListOk` (null before any migration attempt), and `adminIndexReady`; the health endpoint does not run `KV.list()`.
+- Unit coverage lives in `cloudflare-worker/admin-index.test.mjs` and is invoked by `npm run build` through `scripts/verify-build.mjs`.
+- The existing deploy workflow is `.github/workflows/deploy-cloudflare-worker.yml`. It deploys only on pushes to `main` when both `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` are present; the token is a GitHub repository secret and the account ID may be a repository variable or secret.
+- Google Play isolation was resolved in PR #10 by updating `.github/workflows/google-play-closed-testing.yml`: `.github/**`, `cloudflare-worker/**`, `scripts/**`, Markdown and `docs/**` are ignored by its push trigger; any other normal push defaults to `verify_only`, which does not authenticate to Google Play or mutate releases. Only a new supported `.publish-*` marker or an explicit manual dispatch can enter a Play mutation path.
+- Current implementation branch: `fix/cloudflare-admin-index-2026-11-29`. It must not be described as merged or deployed until the PR, CI, and Cloudflare deployment are independently verified.
+- Verified implementation commit: `7cba1444eef7fe19d1bee7559a26b94f7e9cdf82`. PR verification run `46227851468` completed successfully on this code head. All 7 Worker unit tests passed, including cursor pagination, legacy-key/environment fallback, active-session fallback, KV-list failure with and without a known administrator, account-index synchronization, and safe health diagnostics. `npm run build`, the no-list static assertions, Playwright runtime audit, and release identity checks all passed. Browser, console, and request failure arrays were empty. The run used deterministic setup-status fixture and read-only live checks for Worker health/connectivity/content; it did not deploy the PR Worker source.
+- PR branch documentation was updated afterward only if the PR head hash changes; check the current head and newest run before reporting final CI state.
+- Changed PR files: `.github/workflows/verify-pr-build.yml`, `AGENTS.md`, `PROJECT_MEMORY.md`, `cloudflare-worker/README.md`, `cloudflare-worker/admin-index.test.mjs`, `cloudflare-worker/worker.js`, and `scripts/verify-build.mjs`.
+- No production KV data was accessed or mutated by the PR unit tests; all tests use an in-memory KV mock. No Cloudflare deploy occurred from this feature branch. No Google Play workflow ran on the PR branch.
+
+
+## Google Play / Cloudflare workflow separation — 29 November 2026
+- PR #10 updates the Google Play push trigger to ignore all paths changed by the Worker fix, including `.github/**`, `cloudflare-worker/**`, `scripts/**`, Markdown and `docs/**`.
+- The automatic push default is now `verify_only`. No Google Cloud OIDC authentication or Google Play API read/write occurs in this mode; it only validates the app and may upload a disposable verification AAB to the GitHub Actions artifact store.
+- The currently supported automatic release markers remain exact, new, single-use `.publish-418`, `.publish-420`, `.publish-422`, `.publish-423`, `.publish-424`, `.publish-425`, and `.publish-426`. The legacy `.retire-421` and `.promote-416*` files no longer trigger automatic Play operations.
+- Manual dispatch remains explicit. It defaults to `verify_only`; draft, promotion, and 421 retirement require a deliberate selected mode.
+- Cloudflare deployment remains isolated in `.github/workflows/deploy-cloudflare-worker.yml`, triggered on `main` pushes that change `cloudflare-worker/**` or its Cloudflare configuration scripts. It deploys only when `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` are configured, then performs live checks.
+- PR #10 remains open until the workflow commit and Worker changes pass CI. No production administrator KV records were read or modified by tests. Do not mark the Worker deployed until the post-merge deployment workflow and live HTTP checks succeed.

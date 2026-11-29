@@ -1,0 +1,287 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import worker from "./worker.js";
+
+const SESSION_SECRET = "unit-test-session-secret-with-at-least-32-bytes";
+const encoder = new TextEncoder();
+
+class MemoryKV {
+  constructor(seed = {}, failList = false, pageSize = 1000) {
+    this.values = new Map(Object.entries(seed).map(([key, value]) => [key, typeof value === "string" ? value : JSON.stringify(value)]));
+    this.failList = failList;
+    this.pageSize = pageSize;
+    this.listCalls = 0;
+  }
+  async get(key, type) {
+    const value = this.values.get(key);
+    if (value === undefined) return null;
+    return type === "json" ? JSON.parse(value) : value;
+  }
+  async put(key, value) {
+    this.values.set(key, String(value));
+  }
+  async delete(key) {
+    this.values.delete(key);
+  }
+  async list({ prefix = "", limit = 1000, cursor } = {}) {
+    this.listCalls += 1;
+    if (this.failList) throw new Error("KV list quota unavailable");
+    const all = [...this.values.keys()].filter(key => key.startsWith(prefix)).sort();
+    const offset = Number(cursor || 0);
+    const page = all.slice(offset, offset + Math.min(limit, this.pageSize));
+    const nextOffset = offset + page.length;
+    return {
+      keys: page.map(name => ({ name })),
+      list_complete: nextOffset >= all.length,
+      ...(nextOffset < all.length ? { cursor: String(nextOffset) } : {})
+    };
+  }
+}
+
+function makeEnv(kv, extra = {}) {
+  return {
+    ADMINS: kv,
+    GITHUB_TOKEN: "test-github-token",
+    SESSION_SECRET,
+    BOOTSTRAP_KEY: "temporary-bootstrap-secret",
+    ...extra
+  };
+}
+
+function makeRequest(path, method = "GET", body, token) {
+  const headers = {};
+  if (body !== undefined) headers["Content-Type"] = "application/json";
+  if (token) headers.Authorization = "Bearer " + token;
+  return new Request("https://worker.test" + path, {
+    method,
+    headers,
+    ...(body !== undefined ? { body: JSON.stringify(body) } : {})
+  });
+}
+
+async function makeToken(username, role, sessionVersion) {
+  const payload = {
+    sub: username,
+    role,
+    ver: sessionVersion,
+    exp: Date.now() + 60 * 60 * 1000
+  };
+  const body = Buffer.from(JSON.stringify(payload)).toString("base64url");
+  const key = await crypto.subtle.importKey(
+    "raw",
+    encoder.encode(SESSION_SECRET),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"]
+  );
+  const signature = await crypto.subtle.sign("HMAC", key, encoder.encode(body));
+  return body + "." + Buffer.from(signature).toString("base64url");
+}
+
+function rootUser() {
+  return {
+    username: "root",
+    displayName: "Root",
+    role: "super_admin",
+    disabled: false,
+    sessionVersion: "root-v1",
+    createdAt: "2026-11-29T00:00:00.000Z"
+  };
+}
+
+test("setup status migrates existing user keys once, then reads only admins:index", async () => {
+  const kv = new MemoryKV({ "user:root": rootUser() });
+  const env = makeEnv(kv);
+
+  const first = await worker.fetch(makeRequest("/setup/status"), env);
+  const firstBody = await first.json();
+
+  assert.equal(first.status, 200);
+  assert.equal(firstBody.setupRequired, false);
+  assert.equal(firstBody.adminIndexReady, true);
+  assert.equal(kv.listCalls, 1);
+  assert.deepEqual((await kv.get("admins:index", "json")).usernames, ["root"]);
+
+  const second = await worker.fetch(makeRequest("/setup/status"), env);
+  const secondBody = await second.json();
+
+  assert.equal(second.status, 200);
+  assert.equal(secondBody.setupRequired, false);
+  assert.equal(secondBody.adminIndexReady, true);
+  assert.equal(kv.listCalls, 1);
+});
+
+test("bounded migration follows KV cursors and indexes every existing administrator", async () => {
+  const seed = Object.fromEntries(Array.from({ length: 1005 }, (_, index) => {
+    const username = "admin" + String(index).padStart(4, "0");
+    return ["user:" + username, { ...rootUser(), username, role: index === 0 ? "super_admin" : "editor" }];
+  }));
+  const kv = new MemoryKV(seed, false, 250);
+  const env = makeEnv(kv);
+
+  const response = await worker.fetch(makeRequest("/setup/status"), env);
+  const body = await response.json();
+  const index = await kv.get("admins:index", "json");
+
+  assert.equal(response.status, 200);
+  assert.equal(body.setupRequired, false);
+  assert.equal(body.adminIndexReady, true);
+  assert.equal(index.usernames.length, 1005);
+  assert.equal(index.usernames[0], "admin0000");
+  assert.equal(kv.listCalls, 5);
+});
+
+test("legacy admin keys can be resolved through a configured username", async () => {
+  const legacy = { ...rootUser(), username: "legacyowner" };
+  const kv = new MemoryKV({ "admin:legacyowner": legacy });
+  const env = makeEnv(kv, { SUPER_ADMIN_USERNAME: "legacyowner" });
+
+  const response = await worker.fetch(makeRequest("/setup/status"), env);
+  const body = await response.json();
+
+  assert.equal(response.status, 200);
+  assert.equal(body.setupRequired, false);
+  assert.equal(body.adminIndexReady, true);
+  assert.deepEqual((await kv.get("admins:index", "json")).usernames, ["legacyowner"]);
+  assert.equal(kv.listCalls, 1);
+});
+
+test("failed KV list falls back safely and never reopens first-admin setup", async () => {
+  const kv = new MemoryKV({ "user:owner": { ...rootUser(), username: "owner" } }, true);
+  const env = makeEnv(kv, { ADMIN_USERNAME: "owner" });
+
+  const status = await worker.fetch(makeRequest("/setup/status"), env);
+  const statusBody = await status.json();
+
+  assert.equal(status.status, 200);
+  assert.equal(statusBody.setupRequired, false);
+  assert.equal(statusBody.adminIndexReady, false);
+  assert.deepEqual((await kv.get("admins:index", "json")).usernames, ["owner"]);
+  assert.equal((await kv.get("admins:index:state", "json")).kvListOk, false);
+
+  const retry = await worker.fetch(makeRequest("/setup/status"), env);
+  assert.equal(retry.status, 200);
+  assert.equal(kv.listCalls, 1);
+
+  const adminToken = await makeToken("owner", "super_admin", "root-v1");
+  const accountList = await worker.fetch(makeRequest("/admin/users", "GET", undefined, adminToken), env);
+  const accountListBody = await accountList.json();
+  assert.equal(accountList.status, 200);
+  assert.equal(accountListBody.adminIndexReady, false);
+  assert.equal(accountListBody.listingDegraded, true);
+  assert.deepEqual(accountListBody.users.map(user => user.username), ["owner"]);
+
+  const setup = await worker.fetch(makeRequest("/setup", "POST", {
+    bootstrapKey: "temporary-bootstrap-secret",
+    username: "intruder",
+    password: "a-secure-password-123"
+  }), env);
+  assert.equal(setup.status, 409);
+  assert.equal(await kv.get("user:intruder"), null);
+});
+
+test("unknown administrator state degrades to setupRequired false instead of HTTP 503", async () => {
+  const kv = new MemoryKV({}, true);
+  const env = makeEnv(kv);
+
+  const response = await worker.fetch(makeRequest("/setup/status"), env);
+  const body = await response.json();
+
+  assert.equal(response.status, 200);
+  assert.equal(body.setupRequired, false);
+  assert.equal(body.adminIndexReady, false);
+  assert.deepEqual((await kv.get("admins:index", "json")).usernames, []);
+  assert.equal((await kv.get("admins:index", "json")).complete, false);
+  assert.equal(kv.listCalls, 1);
+});
+
+test("admin create, edit, disable, password reset and delete keep the index synchronized", async () => {
+  const kv = new MemoryKV({ "user:root": rootUser() });
+  const env = makeEnv(kv);
+  const token = await makeToken("root", "super_admin", "root-v1");
+
+  const initial = await worker.fetch(makeRequest("/admin/users", "GET", undefined, token), env);
+  const initialBody = await initial.json();
+  assert.equal(initial.status, 200);
+  assert.equal(initialBody.adminIndexReady, true);
+  assert.deepEqual(initialBody.users.map(user => user.username), ["root"]);
+  assert.equal(kv.listCalls, 1);
+
+  const created = await worker.fetch(makeRequest("/admin/users", "POST", {
+    username: "editor1",
+    displayName: "Editor One",
+    role: "editor",
+    password: "a-secure-password-123"
+  }, token), env);
+  assert.equal(created.status, 201);
+  assert.deepEqual((await kv.get("admins:index", "json")).usernames, ["editor1", "root"]);
+
+  const edited = await worker.fetch(makeRequest("/admin/users", "PUT", {
+    username: "editor1",
+    displayName: "Editor Updated",
+    role: "editor"
+  }, token), env);
+  assert.equal(edited.status, 200);
+  assert.deepEqual((await kv.get("admins:index", "json")).usernames, ["editor1", "root"]);
+
+  const disabled = await worker.fetch(makeRequest("/admin/users", "PATCH", {
+    username: "editor1",
+    disabled: true
+  }, token), env);
+  assert.equal(disabled.status, 200);
+  assert.deepEqual((await kv.get("admins:index", "json")).usernames, ["editor1", "root"]);
+
+  const reset = await worker.fetch(makeRequest("/admin/users/password", "POST", {
+    username: "editor1",
+    password: "another-secure-password-456"
+  }, token), env);
+  assert.equal(reset.status, 200);
+  assert.deepEqual((await kv.get("admins:index", "json")).usernames, ["editor1", "root"]);
+
+  const deleted = await worker.fetch(makeRequest("/admin/users", "DELETE", {
+    username: "editor1"
+  }, token), env);
+  assert.equal(deleted.status, 200);
+  assert.deepEqual((await kv.get("admins:index", "json")).usernames, ["root"]);
+
+  const final = await worker.fetch(makeRequest("/admin/users", "GET", undefined, token), env);
+  const finalBody = await final.json();
+  assert.deepEqual(finalBody.users.map(user => user.username), ["root"]);
+  assert.equal(finalBody.adminIndexReady, true);
+  assert.equal(kv.listCalls, 1);
+});
+
+test("health exposes safe index and list diagnostics without performing a KV list", async () => {
+  const kv = new MemoryKV({
+    "admins:index": { schemaVersion: 1, complete: false, usernames: ["root"] },
+    "admins:index:state": { schemaVersion: 1, kvListOk: false, kvListCheckedAt: "2026-11-29T00:00:00.000Z" }
+  });
+  const env = makeEnv(kv);
+  const originalFetch = globalThis.fetch;
+  const liveContent = {
+    schemaVersion: 1,
+    landmarks: [],
+    historyEvents: [],
+    subDistrictUpdates: [],
+    subDistricts: [],
+    historicalFigures: [],
+    communityLinks: []
+  };
+  globalThis.fetch = async () => new Response(JSON.stringify({
+    sha: "test-sha",
+    content: Buffer.from(JSON.stringify(liveContent)).toString("base64")
+  }), { status: 200, headers: { "Content-Type": "application/json" } });
+
+  try {
+    const response = await worker.fetch(makeRequest("/health"), env);
+    const body = await response.json();
+
+    assert.equal(response.status, 200);
+    assert.equal(body.kvGetOk, true);
+    assert.equal(body.kvListOk, false);
+    assert.equal(body.adminIndexReady, false);
+    assert.equal(kv.listCalls, 0);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});

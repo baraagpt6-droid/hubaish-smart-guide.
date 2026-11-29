@@ -72,7 +72,24 @@ Immediately after successful setup, remove the `BOOTSTRAP_KEY` secret from the P
 
 If `/api/health` reports `ADMINS binding missing`, do not retry setup. Open **Workers & Pages → hubaish-cms → Settings → Bindings** and bind the `hubaish-admins` namespace to the variable name `ADMINS` in the Production environment.
 
-## 5. Use the administration panel
+## 5. Administrator index and safe migration
+
+Administrator account enumeration uses the KV value `admins:index`. The Worker reads this value with `ADMINS.get()`; once the index is complete, setup status and account-management requests do not call `ADMINS.list()`.
+
+The first read after deployment performs a bounded migration from the existing `user:` keys. The migration follows KV cursors and writes a versioned index without rewriting or changing any administrator record, password hash, role, session version, or permission. If KV listing fails, the Worker stores an incomplete index and a short retry window, then uses direct reads for known usernames from a validated active session or these optional Worker variables: `ADMIN_USERNAME`, `SUPER_ADMIN_USERNAME`, `BOOTSTRAP_ADMIN_USERNAME`, and comma-separated `ADMIN_USERNAMES`. It also checks the corresponding legacy `admin:<username>` key.
+
+When administrator existence cannot be proven because migration is unavailable, `GET /setup/status` still returns HTTP 200 with `setupRequired: false` and `adminIndexReady: false`. This is deliberately fail-closed: `POST /setup` returns HTTP 409 until the index can be verified. It never interprets a KV-list error as an empty administrator store.
+
+New, edited, password-reset, disabled/enabled, and deleted administrator accounts synchronize `admins:index`. The index stores usernames only; it does not copy credentials or permission data. If the index is incomplete, the account listing identifies that state with `adminIndexReady: false` and `listingDegraded: true`.
+
+`GET /health` adds safe diagnostics:
+- `kvGetOk` — KV read check.
+- `kvListOk` — result of the most recent migration list attempt, or `null` before one has been recorded. Health checks never run a KV list.
+- `adminIndexReady` — whether a complete versioned index exists.
+
+The migration change is limited to administrator discovery. Separate public-submission and moderation routes retain their own submission-listing behavior.
+
+## 6. Use the administration panel
 
 Administrators sign in with their Worker username and password. The Worker URL is built into the application; the login form does not accept a custom endpoint or a GitHub token. Enable **Remember me** only on a device you control. Remembered sessions last up to 30 days; other sessions last up to 8 hours.
 

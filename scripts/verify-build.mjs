@@ -11,7 +11,7 @@ const required = [
   'www/icons/icon-192.png','www/icons/icon-512.png','www/icons/apple-touch-icon.png',
   'www/icons/favicon-32.png','www/icons/photo-fallback.svg','www/assets/app.js',
   'www/assets/catalog.js','www/assets/features.js','www/assets/styles.css',
-  'cloudflare-worker/worker.js','cloudflare-worker/wrangler.toml',
+  'cloudflare-worker/worker.js','cloudflare-worker/admin-index.test.mjs','cloudflare-worker/wrangler.toml',
   'capacitor.config.json','package.json','scripts/generate-icons.py',
   'scripts/apply-android-icons.py','scripts/patch-android-config.py',
   'scripts/serve.mjs','scripts/configure-cloudflare-kv.mjs','scripts/resolve-cloudflare-worker-url.mjs','.github/workflows/deploy-cloudflare-worker.yml','.github/workflows/build-and-deploy.yml',
@@ -59,10 +59,21 @@ const assets = {
 if (assets.app!==app || assets.catalog!==catalog || assets.features!==features || assets.styles!==css) {
   throw new Error('Android duplicate web assets do not match the current web sources.');
 }
-for (const file of ['www/app.js','www/catalog.js','www/features.js','www/github-cms.js','www/gallery.js','www/knowledge.js','www/sw.js','www/upgrade-400.js','cloudflare-worker/worker.js','scripts/audit-runtime.mjs','scripts/resolve-cloudflare-worker-url.mjs']) {
+for (const file of ['www/app.js','www/catalog.js','www/features.js','www/github-cms.js','www/gallery.js','www/knowledge.js','www/sw.js','www/upgrade-400.js','cloudflare-worker/worker.js','cloudflare-worker/admin-index.test.mjs','scripts/audit-runtime.mjs','scripts/resolve-cloudflare-worker-url.mjs']) {
   const result=spawnSync(process.execPath,['--check',resolve(root,file)],{encoding:'utf8'});
   if(result.status!==0)throw new Error('JavaScript syntax error in '+file+': '+(result.stderr||result.stdout));
 }
+const workerUnitTests=spawnSync(process.execPath,['--test',resolve(root,'cloudflare-worker/admin-index.test.mjs')],{encoding:'utf8'});
+if(workerUnitTests.status!==0)throw new Error('Cloudflare Worker administrator-index unit tests failed: '+(workerUnitTests.stdout||'')+(workerUnitTests.stderr||''));
+console.log(workerUnitTests.stdout.trim());
+if(!worker.includes('const ADMIN_INDEX_KEY="admins:index"')||
+   !worker.includes('async function listAllAdminUsernames')||
+   !worker.includes('adminIndexReady')||!worker.includes('kvGetOk')||!worker.includes('kvListOk')||
+   worker.includes('env.ADMINS.list({prefix:UP,limit:1})')||
+   worker.includes('env.ADMINS.list({prefix:UP,limit:100})')) {
+  throw new Error('Cloudflare admin/setup routes must use admins:index and must not depend on direct KV list calls.');
+}
+
 for (const fragment of ['./styles.css','./splash.js','./app.js','./catalog.js','./features.js','./github-cms.js','./gallery.js','./knowledge.js','./manifest.webmanifest']) {
   if(!html.includes(fragment))throw new Error('Missing app reference: '+fragment);
 }
@@ -163,7 +174,22 @@ if(!worker.includes('"https://localhost"')||!wrangler.includes('https://localhos
 }
 const setupStatusRouteIndex=worker.indexOf('if(req.method==="GET"&&path==="/setup/status")');
 const workerSecretsGuardIndex=worker.indexOf('if(!env.ADMINS||!env.GITHUB_TOKEN||!env.SESSION_SECRET)');
-if(setupStatusRouteIndex<0||workerSecretsGuardIndex<setupStatusRouteIndex||!worker.includes('env.ADMINS.list({prefix:UP,limit:1})'))throw new Error('Read-only /setup/status must use only the ADMINS KV binding before the GitHub/session-secret guard.');
+const setupPostRouteIndex=worker.indexOf('if(req.method==="POST"&&path==="/setup")');
+const loginRouteIndex=worker.indexOf('if(req.method==="POST"&&path==="/auth/login")');
+const adminUsersRouteIndex=worker.indexOf('if(path==="/admin/users"&&actor.role==="super_admin"&&req.method==="GET")');
+const auditRouteIndex=worker.indexOf('if(path==="/admin/audit"');
+const setupStatusRoute=worker.slice(setupStatusRouteIndex,workerSecretsGuardIndex);
+const setupPostRoute=worker.slice(setupPostRouteIndex,loginRouteIndex);
+const adminUsersRoutes=worker.slice(adminUsersRouteIndex,auditRouteIndex);
+if(setupStatusRouteIndex<0||workerSecretsGuardIndex<setupStatusRouteIndex||
+   setupPostRouteIndex<0||loginRouteIndex<setupPostRouteIndex||
+   adminUsersRouteIndex<0||auditRouteIndex<adminUsersRouteIndex||
+   !worker.includes('const ADMIN_INDEX_KEY="admins:index"')||!worker.includes('async function loadAdminIndex')||
+   !setupStatusRoute.includes('loadAdminIndex(env,req)')||!setupPostRoute.includes('loadAdminIndex(env,req)')||
+   !adminUsersRoutes.includes('loadAdminIndex(env,req,[actor.username])')||
+   (setupStatusRoute+setupPostRoute+adminUsersRoutes).includes('env.ADMINS.list(')) {
+  throw new Error('Setup status, first-admin setup and administrator account-management routes must use admins:index and must not call KV list directly.');
+}
 if(!runtimeAudit.includes("page.route(workerUrl + '/setup/status'")||
    !runtimeAudit.includes('const setupStatusFixture = {')||
    !runtimeAudit.includes('setupRequired: false')||
@@ -255,7 +281,12 @@ if(!wrangler.includes('workers_dev = true')||
    !cloudflareDeployWorkflow.includes('run: node scripts/configure-cloudflare-kv.mjs')||
    !cloudflareDeployWorkflow.includes('wrangler-action@v3')||
    !cloudflareDeployWorkflow.includes("env.CLOUDFLARE_API_TOKEN != ''")||
-   !cloudflareDeployWorkflow.includes("check('/health')")) {
+   !cloudflareDeployWorkflow.includes("check('/health')")||
+    !cloudflareDeployWorkflow.includes("setup.body.setupRequired !== false")||
+    !cloudflareDeployWorkflow.includes("setup.body.adminIndexReady !== true")||
+    !cloudflareDeployWorkflow.includes("health.body.kvGetOk !== true")||
+    !cloudflareDeployWorkflow.includes("health.body.adminIndexReady !== true")||
+    cloudflareDeployWorkflow.indexOf("const setup = await check('/setup/status')") > cloudflareDeployWorkflow.indexOf("const health = await check('/health')")) {
   throw new Error('The fixed ADMINS KV namespace, credential-independent validation, conditional deployment or production health check is incomplete.');
 }
 if(!workflow.includes('actions/checkout@v7')||!workflow.includes('actions/setup-node@v7')||
@@ -341,7 +372,15 @@ if (!playWorkflow.includes('workflow_dispatch:') ||
     playWorkflow.includes('pull_request:') ||
     !playWorkflow.includes('  push:') || !playWorkflow.includes('branches: [main]') ||
     !playWorkflow.includes("if: github.ref == 'refs/heads/main'") ||
-    !playWorkflow.includes("github.event_name == 'push' && 'preview_draft'") ||
+    !playWorkflow.includes("github.event_name == 'push' && 'verify_only'") ||
+     !playWorkflow.includes("      - '.github/**'") ||
+     !playWorkflow.includes("      - 'cloudflare-worker/**'") ||
+     !playWorkflow.includes("      - 'scripts/**'") ||
+     !playWorkflow.includes("      - '*.md'") ||
+     !playWorkflow.includes("      - 'docs/**'") ||
+     !playWorkflow.includes('if [[ "$mode" == "verify_only" && -f ".publish-426" ]]') ||
+     playWorkflow.includes('if [[ "$mode" == "preview_draft" && -f ".retire-421" ]]') ||
+     playWorkflow.includes('if [[ "$mode" == "preview_draft" && ( -f ".promote-416"') ||
     !playWorkflow.includes("inputs.mode || 'verify_only'") ||
     !playWorkflow.includes('google-github-actions/auth@v3') || playWorkflow.includes('google-github-actions/auth@v2') ||
     !playWorkflow.includes('projects/28058491662/locations/global/workloadIdentityPools/github-pool/providers/github-provider') ||
@@ -357,9 +396,6 @@ if (!playWorkflow.includes('workflow_dispatch:') ||
     !playWorkflow.includes("- publish_approved_release") ||
     !playWorkflow.includes("PLAY_RELEASE_STATUS: draft") ||
     !playWorkflow.includes("python3 scripts/promote-play-draft.py") ||
-    !playWorkflow.includes(".promote-416") ||
-    !playWorkflow.includes(".promote-416-retry") ||
-    !playWorkflow.includes(".promote-416-final") ||
     !playWorkflow.includes("git cat-file -e") ||
     !playWorkflow.includes("PLAY_EXPECTED_VERSION_CODE") ||
     !playWorkflow.includes("publish_new_release") ||
