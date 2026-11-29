@@ -10,7 +10,13 @@
   function card(title,body,meta,status){
     const node=el('article','knowledge-card');const head=el('h4','knowledge-card-title',title);node.append(head);
     if(meta)node.append(el('p','knowledge-meta',meta));
-    if(body)node.append(el('p','knowledge-body',body));
+    const fullBody=safe(body);
+    if(fullBody.length>260){
+      node.append(el('p','knowledge-body',fullBody.slice(0,235).trimEnd()+'…'));
+      const disclosure=el('details','knowledge-read-more');
+      disclosure.append(el('summary','knowledge-read-more-summary','اقرأ التفاصيل الكاملة'),el('p','knowledge-body',fullBody));
+      node.append(disclosure);
+    }else if(fullBody)node.append(el('p','knowledge-body',fullBody));
     if(status)node.append(el('span','knowledge-status',status));
     return node;
   }

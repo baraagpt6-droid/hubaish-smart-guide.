@@ -10,6 +10,8 @@ on:
       - 'release-version.txt'
       - 'capacitor.config.json'
       - '.github/workflows/**'
+      - 'AGENTS.md'
+      - 'PROJECT_MEMORY.md'
 
 permissions:
   contents: read
@@ -21,8 +23,8 @@ concurrency:
 jobs:
   verify:
     name: Static build and release-guard verification
-    runs-on: ubuntu-latest
-    timeout-minutes: 12
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
     steps:
       - name: Checkout pull request
         uses: actions/checkout@v7
@@ -49,13 +51,26 @@ jobs:
       - name: Verify source, mirrored Android assets, scripts and guarded Play release paths
         run: npm run build
 
+      - name: Install Playwright for runtime verification
+        run: npm install --no-save --package-lock=false playwright@1.56.1
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Audit navigation, responsive layouts, assistant actions, offline cache and Cloudflare Worker
+        timeout-minutes: 15
+        run: node scripts/audit-runtime.mjs
+
       - name: Confirm staged release identity
         shell: bash
         run: |
           set -euo pipefail
-          [[ "$(tr -d '[:space:]' < release-version.txt)" == "1.0.406" ]]
-          grep -Fq '<meta name="application-release" content="1.0.406">' www/index.html
-          grep -Fq '<meta name="application-version-code" content="424">' www/index.html
-          ! grep -Fq '1.0.405' www/index.html
+          [[ "$(tr -d '[:space:]' < release-version.txt)" == "1.0.407" ]]
+          grep -Fq '<meta name="application-release" content="1.0.407">' www/index.html
+          grep -Fq '<meta name="application-version-code" content="425">' www/index.html
+          ! grep -Fq '1.0.406 • Build 424' www/index.html
           ! test -e .publish-424
-          echo "PASS: candidate metadata is 1.0.406 / 424; no Play approval marker exists."
+          if [[ -f .publish-425 ]]; then
+            [[ "$(tr -d '[:space:]' < .publish-425)" == "425" ]]
+          fi
+          echo "PASS: candidate metadata is 1.0.407 / 425; any one-shot 425 marker has the exact authorized code."

@@ -125,6 +125,11 @@ def main():
                 "The one-shot 424 release may replace only the existing completed versionCode 423; "
                 f"found {prior_completed_codes}. No change committed."
             )
+        if expected == 425 and prior_completed_codes != [424]:
+            fail(
+                "The one-shot 425 release may replace only the existing completed versionCode 424; "
+                f"found {prior_completed_codes}. No change committed."
+            )
         if any(not codes(item) for _, item in completed_releases):
             fail("The existing completed target-track release has no versionCodes. No change committed.")
         if any(str(item.get("status") or "").casefold() == "inprogress" for item in releases):
