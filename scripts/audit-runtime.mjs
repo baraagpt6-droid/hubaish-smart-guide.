@@ -825,7 +825,6 @@ try {
     knowledgeCardCount,
     districtCount,
     assistantReply: assistantReplyText,
-    protectedArchiveViewer: archiveCanvas,
     submittedTypes
   }, null, 2));
   await context.close();
