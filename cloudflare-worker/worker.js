@@ -639,7 +639,7 @@ async function route(req,env){
   const doc=(await ghRead(env)).data;if(!doc||!Array.isArray(doc.landmarks))return json({error:"Live content unavailable."},503);
   const rowId="visitor-"+(submission.mediaType==="video"?"video-":"photo-")+id.replace(/-/g,"").slice(0,18);
   if(doc.landmarks.some(item=>item.id===rowId))return json({error:"Media already published."},409);
-  const category="heritage",mediaUrl=submission.attachment?visitorMediaUrl(id):submission.mediaUrl;
+  const category="heritage",mediaUrl=submission.attachment?new URL(visitorMediaUrl(id),u.origin).href:submission.mediaUrl;
   const base={id:rowId,scope:"hubaish_district",media_type:submission.mediaType==="video"?"video":"image",
    title_ar:submission.title,title_en:submission.title,title_tr:submission.title,title_fr:submission.title,
    location_ar:submission.location+" – مديرية حبيش",location_en:submission.location+" – Hubaish District",location_tr:submission.location+" – Hubaish",location_fr:submission.location+" – Hubaish",
