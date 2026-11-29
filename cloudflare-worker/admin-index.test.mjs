@@ -13,11 +13,13 @@ class MemoryKV {
     this.listCalls = 0;
   }
   async get(key, type) {
+    if (this.failIndexRead && key === "admins:index") throw new Error("KV index read unavailable");
     const value = this.values.get(key);
     if (value === undefined) return null;
     return type === "json" ? JSON.parse(value) : value;
   }
   async put(key, value) {
+    if (this.failIndexWrite && key === "admins:index") throw new Error("KV index write unavailable");
     this.values.set(key, String(value));
   }
   async delete(key) {
@@ -302,4 +304,90 @@ test("health exposes safe index and list diagnostics without performing a KV lis
   } finally {
     globalThis.fetch = originalFetch;
   }
+});
+
+
+test("health distinguishes a missing admin index without attempting KV.list", async () => {
+  const kv = new MemoryKV();
+  const env = makeEnv(kv);
+  const originalFetch = globalThis.fetch;
+  const liveContent = {
+    schemaVersion: 1,
+    landmarks: [],
+    historyEvents: [],
+    subDistrictUpdates: [],
+    subDistricts: [],
+    historicalFigures: [],
+    communityLinks: []
+  };
+  globalThis.fetch = async () => new Response(JSON.stringify({
+    sha: "test-sha",
+    content: Buffer.from(JSON.stringify(liveContent)).toString("base64")
+  }), { status: 200, headers: { "Content-Type": "application/json" } });
+
+  try {
+    const response = await worker.fetch(makeRequest("/health"), env);
+    const body = await response.json();
+    assert.equal(response.status, 200);
+    assert.equal(body.kvGetOk, true);
+    assert.equal(body.kvListOk, null);
+    assert.equal(body.adminIndexReady, false);
+    assert.equal(body.adminIndexIssue, "ADMIN_INDEX_MISSING");
+    assert.equal(kv.listCalls, 0);
+    assert.equal(JSON.stringify(body).includes("owner"), false);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("failed admins:index write is not misreported as a KV.list failure", async () => {
+  const kv = new MemoryKV({ "user:owner": { ...rootUser(), username: "owner" } });
+  kv.failIndexWrite = true;
+  const env = makeEnv(kv, { ADMIN_USERNAME: "owner" });
+
+  const status = await worker.fetch(makeRequest("/setup/status"), env);
+  const statusBody = await status.json();
+  assert.equal(status.status, 200);
+  assert.equal(statusBody.setupRequired, false);
+  assert.equal(statusBody.adminIndexReady, false);
+  assert.equal(statusBody.kvListOk, true);
+  assert.equal(statusBody.adminIndexIssue, "ADMIN_INDEX_WRITE_FAILED");
+  assert.equal(kv.listCalls, 1);
+  assert.equal(JSON.stringify(statusBody).includes("owner"), false);
+
+  const state = await kv.get("admins:index:state", "json");
+  assert.equal(state.kvListOk, true);
+  assert.equal(state.migrationIssue, "ADMIN_INDEX_WRITE_FAILED");
+
+  const setup = await worker.fetch(makeRequest("/setup", "POST", {
+    bootstrapKey: "temporary-bootstrap-secret",
+    username: "intruder",
+    password: "a-secure-password-123"
+  }), env);
+  assert.equal(setup.status, 409);
+  assert.equal(await kv.get("user:intruder"), null);
+});
+
+test("admin index read failure is distinct and keeps first-admin setup closed", async () => {
+  const kv = new MemoryKV({ "user:owner": { ...rootUser(), username: "owner" } });
+  kv.failIndexRead = true;
+  const env = makeEnv(kv, { ADMIN_USERNAME: "owner" });
+
+  const status = await worker.fetch(makeRequest("/setup/status"), env);
+  const statusBody = await status.json();
+  assert.equal(status.status, 200);
+  assert.equal(statusBody.setupRequired, false);
+  assert.equal(statusBody.adminIndexReady, false);
+  assert.equal(statusBody.kvListOk, null);
+  assert.equal(statusBody.adminIndexIssue, "ADMIN_INDEX_READ_FAILED");
+  assert.equal(kv.listCalls, 0);
+  assert.equal(JSON.stringify(statusBody).includes("owner"), false);
+
+  const setup = await worker.fetch(makeRequest("/setup", "POST", {
+    bootstrapKey: "temporary-bootstrap-secret",
+    username: "intruder",
+    password: "a-secure-password-123"
+  }), env);
+  assert.equal(setup.status, 409);
+  assert.equal(await kv.get("user:intruder"), null);
 });
