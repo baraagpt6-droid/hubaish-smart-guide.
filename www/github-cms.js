@@ -384,6 +384,7 @@
       }
     }
     await loadCommunitySubmissions();
+    await loadVisitorMedia();
     adminStatus();status('تم تسجيل الدخول والتحقق من الصلاحيات.',false);toast('مرحباً '+(workerUser.displayName||workerUser.username));
   }
   async function workerLogin(event){
@@ -402,7 +403,7 @@
   }
   async function restoreWorkerSession(){
     if(!workerToken){adminStatus();return}
-    try{const verified=await readWorkerJson(await workerRequest('/auth/me'),'انتهت صلاحية الجلسة.');workerUser=verified.user;if(workerUser.role==='super_admin')await loadWorkerAdminData();await loadCommunitySubmissions();adminStatus()}catch{signOut()}
+    try{const verified=await readWorkerJson(await workerRequest('/auth/me'),'انتهت صلاحية الجلسة.');workerUser=verified.user;if(workerUser.role==='super_admin')await loadWorkerAdminData();await loadCommunitySubmissions();await loadVisitorMedia();adminStatus()}catch{signOut()}
   }
   function signOut(){
     workerToken='';workerUser=null;['hubaish_worker_session','hubaish_worker_user'].forEach(key=>{localStorage.removeItem(key);sessionStorage.removeItem(key)});
@@ -413,6 +414,12 @@
       method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify(payload),cache:'no-store'
     },20000);
     return readWorkerJson(response,'تعذر إرسال الطلب إلى قائمة المراجعة.');
+  }
+  async function submitVisitorMedia(payload){
+    const response=await fetchWithTimeout(DEFAULT_WORKER_URL+'/public/photo-submissions',{
+      method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify(payload),cache:'no-store'
+    },45000);
+    return readWorkerJson(response,'تعذر إرسال الوسائط إلى قائمة مراجعة المشرفين.');
   }
   async function getPublishedCommunitySubmissions(){
     const response=await fetchWithTimeout(DEFAULT_WORKER_URL+'/public/community-submissions',{headers:{Accept:'application/json'},cache:'no-store'},12000);
@@ -426,6 +433,8 @@
     try{
       const result=await readWorkerJson(await workerRequest('/review/community-submissions'),'تعذر تحميل طلبات المجتمع.');
       root.replaceChildren();
+      const requestCount=(result.submissions||[]).length,requestTab=$('cloudAdminPanel')?.querySelector('[data-admin-tab="requests"]');
+      if(requestTab){let badge=requestTab.querySelector('[data-admin-count]');if(!badge){badge=document.createElement('span');badge.className='admin-subtab-count';badge.dataset.adminCount='true';requestTab.append(badge)}badge.textContent=String(requestCount);badge.hidden=requestCount===0}
       for(const item of result.submissions||[]){
         const row=document.createElement('article');row.className='cloud-admin-row';
         const body=document.createElement('div'),heading=document.createElement('strong'),meta=document.createElement('p'),details=document.createElement('p'),source=document.createElement('p'),actions=document.createElement('div');
@@ -452,8 +461,53 @@
         row.append(body,actions);root.append(row);
       }
       if(!(result.submissions||[]).length){const empty=document.createElement('p');empty.className='empty-state';empty.textContent='لا توجد طلبات معلقة.';root.append(empty)}
-      if(statusNode)statusNode.textContent='طلبات معلقة: '+(result.submissions||[]).length;
+      if(statusNode)statusNode.textContent=(result.listDegraded?'فهرس KV غير جاهز مؤقتاً · ':'')+'طلبات معلقة: '+(result.submissions||[]).length;
     }catch(error){if(statusNode)statusNode.textContent=error.message}
+  }
+  async function loadVisitorMedia(){
+    if(!isAdmin()||workerUser?.role!=='super_admin')return;
+    const root=$('cloudPhotoReviewList');if(!root)return;
+    const statusNode=$('cloudPhotoReviewStatus');if(statusNode)statusNode.textContent='جارٍ تحميل الصور والفيديوهات...';
+    try{
+      const result=await readWorkerJson(await workerRequest('/review/photo-submissions'),'تعذر تحميل وسائط الزوار.');
+      const items=Array.isArray(result.submissions)?result.submissions:[];
+      const tab=$('cloudAdminPanel')?.querySelector('[data-admin-tab="review"]');
+      if(tab){let badge=tab.querySelector('[data-admin-count]');if(!badge){badge=document.createElement('span');badge.className='admin-subtab-count';badge.dataset.adminCount='true';tab.append(badge)}badge.textContent=String(items.length);badge.hidden=items.length===0}
+      root.replaceChildren();
+      for(const item of items){
+        const row=document.createElement('article');row.className='cloud-admin-row visitor-media-review-row';
+        const body=document.createElement('div'),heading=document.createElement('strong'),meta=document.createElement('p'),description=document.createElement('p'),actions=document.createElement('div');
+        const video=item.mediaType==='video';heading.textContent=(video?'فيديو · ':'صورة · ')+String(item.title||'وسائط زائر');
+        meta.className='small muted';meta.textContent=(item.name||'')+' · '+(item.location||'')+' · '+(item.submittedAt||'');
+        description.className='small';description.textContent=String(item.body||'')+(item.source?' · المصدر: '+item.source:'');
+        body.append(heading,meta,description);
+        const mediaUrl=/^https?:\/\//i.test(String(item.previewUrl||''))?item.previewUrl:(item.previewUrl?DEFAULT_WORKER_URL+item.previewUrl:'');
+        if(mediaUrl){
+          const preview=video?document.createElement('video'):document.createElement('img');
+          preview.className='visitor-media-review-preview';
+          if(video){preview.controls=true;preview.playsInline=true;preview.preload='metadata';preview.setAttribute('playsinline','')}
+          else{preview.alt=item.title||'صورة زائر';preview.loading='lazy'}
+          preview.src=mediaUrl;body.append(preview);
+        }
+        actions.className='cloud-row-actions';
+        for(const [action,label] of [['approve','اعتماد ونشر'],['reject','رفض']]){
+          const button=document.createElement('button');button.type='button';button.className=action==='approve'?'btn-primary':'btn-sm mini-danger';button.textContent=label;
+          button.addEventListener('click',async()=>{
+            if(action==='reject'&&!window.confirm('رفض الوسائط وحذفها من قائمة المراجعة؟'))return;
+            button.disabled=true;
+            try{
+              await readWorkerJson(await workerRequest('/review/photo-submissions',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:item.id,action})}),'تعذر تحديث الوسائط.');
+              toast(action==='approve'?'تم اعتماد الوسائط ونشرها في المعرض.':'تم رفض الوسائط.');
+              await loadVisitorMedia();window.HubaishRuntime?.renderAll?.();window.HubaishGallery?.render?.();
+            }catch(error){button.disabled=false;toast(error.message)}
+          });
+          actions.append(button);
+        }
+        row.append(body,actions);root.append(row);
+      }
+      if(!items.length){const empty=document.createElement('p');empty.className='empty-state';empty.textContent=result.listDegraded?'فهرس الوسائط غير جاهز مؤقتاً. لم يتم حذف أي سجل. حاول التحديث لاحقاً.':'لا توجد صور أو فيديوهات معلقة للمراجعة.';root.append(empty)}
+      if(statusNode)statusNode.textContent=(result.listDegraded?'القائمة متدهورة مؤقتاً · ':'')+'وسائط معلقة: '+items.length;
+    }catch(error){if(statusNode)statusNode.textContent=error.message||'تعذر تحميل قائمة الوسائط.'}
   }
   async function loadWorkerAdminData(){
     if(workerUser?.role!=='super_admin')return;
@@ -514,7 +568,7 @@
     return {ar:row?.[key+'_ar']||'',en:row?.[key+'_en']||'',tr:row?.[key+'_tr']||'',fr:row?.[key+'_fr']||''};
   }
   function fromBasePlace(item){
-    const result={id:item.id,category:item.cat||'fort',scope:item.scope||'hubaish_district',source_text:item.source||'',source_url:item.sourceUrl||'',source_title:item.sourceTitle||'',source_author:item.sourceAuthor||'',source_page:item.sourcePage||null,evidence_level:item.evidenceLevel||'',elevation:item.elevation||'',image_url:item.imageUrl||'',image_alt_ar:item.imageAlt||'',image_credit:item.imageCredit||'',image_source_url:item.imageSourceUrl||'',status:item.status||'documented'};
+    const result={id:item.id,category:item.cat||'fort',scope:item.scope||'hubaish_district',source_text:item.source||'',source_url:item.sourceUrl||'',source_title:item.sourceTitle||'',source_author:item.sourceAuthor||'',source_page:item.sourcePage||null,evidence_level:item.evidenceLevel||'',elevation:item.elevation||'',media_type:item.mediaType||'image',video_url:item.videoUrl||'',image_url:item.imageUrl||'',image_alt_ar:item.imageAlt||'',image_credit:item.imageCredit||'',image_source_url:item.imageSourceUrl||'',status:item.status||'documented'};
     for(const l of ['AR','EN','TR','FR']){
       const x=window.HubaishCatalog?.localizeItem?.(item,l)||item;
       const suffix=l.toLowerCase();
@@ -674,7 +728,7 @@
       period:{ar:val('cloudPeriodAr'),en:val('cloudPeriodEn'),tr:val('cloudPeriodTr'),fr:val('cloudPeriodFr')},
       category:val('cloudCategory')||'fort',scope:val('cloudScope')||'hubaish_district',url:val('cloudUrl'),source:val('cloudSource'),sourceUrl:val('cloudSourceUrl'),
       sourceTitle:val('cloudSourceTitle'),sourceAuthor:val('cloudSourceAuthor'),sourcePage:val('cloudSourcePage'),evidenceLevel:val('cloudEvidenceLevel'),
-      imageUrl:val('cloudImageUrl'),
+      imageUrl:val('cloudImageUrl'),mediaType:val('cloudMediaType')||'image',videoUrl:val('cloudVideoUrl'),
       imageAlt:{ar:val('cloudImageAlt'),en:val('cloudImageAltEn'),tr:val('cloudImageAltTr'),fr:val('cloudImageAltFr')},
       imageCaption:{ar:val('cloudImageCaptionAr'),en:val('cloudImageCaptionEn'),tr:val('cloudImageCaptionTr'),fr:val('cloudImageCaptionFr')},
       imageCategory:val('cloudImageCategory'),imagePhotographer:val('cloudImagePhotographer'),imageVerified:!!$('cloudImageVerified')?.checked,
@@ -706,7 +760,7 @@
     target[key+'_fr']=group.fr||'';
   }
   function payload(v){
-    const common={id:v.id||makeId(v.type),source_text:v.source||'',source_url:safeUrl(v.sourceUrl)?v.sourceUrl:'',status:'documented'};
+    const common={id:v.id||makeId(v.type),source_text:v.source||'',source_url:safeUrl(v.sourceUrl)?v.sourceUrl:(v.mediaType==='video'&&safeUrl(v.videoUrl)?v.videoUrl:''),status:'documented'};
     if(v.type==='landmark'){
       const row=Object.assign(common,{
         category:['fort','mosque','valley','mountain','market','school'].includes(v.category)?v.category:'fort',
@@ -714,11 +768,12 @@
         source_title:String(v.sourceTitle||''),source_author:String(v.sourceAuthor||''),source_page:Number.isInteger(Number(v.sourcePage))&&Number(v.sourcePage)>0?Number(v.sourcePage):null,evidence_level:String(v.evidenceLevel||''),
         elevation:v.elevation!==''?Number(v.elevation):'غير موثق ميدانياً',
         latitude:v.latitude!==''?Number(v.latitude):null,longitude:v.longitude!==''?Number(v.longitude):null,
-        image_url:safeImageSource(v.imageUrl)?v.imageUrl:'',
+        media_type:v.mediaType==='video'?'video':'image',video_url:v.mediaType==='video'&&safeUrl(v.videoUrl)?v.videoUrl:'',
+        image_url:v.mediaType==='video'?'':(safeImageSource(v.imageUrl)?v.imageUrl:''),
         image_category:['forts','valleys','villages','heritage'].includes(v.imageCategory)?v.imageCategory:'valleys',
         image_photographer:v.imagePhotographer||'',image_credit:v.imageCredit||'',
         image_license:v.imageLicense||'',image_source_url:safeUrl(v.imageSourceUrl)?v.imageSourceUrl:(safeUrl(v.sourceUrl)?v.sourceUrl:''),
-        image_verified:!!v.imageVerified
+        image_verified:v.mediaType==='video'?false:!!v.imageVerified
       });
       localeFields(row,'title',v.title);localeFields(row,'location',v.location);localeFields(row,'description',v.details);localeFields(row,'importance',v.importance);
       localeFields(row,'image_alt',v.imageAlt);localeFields(row,'image_caption',v.imageCaption);localeFields(row,'image_district',v.district);
@@ -775,7 +830,7 @@
       put('cloudDistrict'+s,district[l]);put('cloudPlace'+s,'');put('cloudPeriod'+s,period[l]);
     });
     put('cloudCategory',category);put('cloudScope',row?.scope||'hubaish_district');put('cloudSourceTitle',row?.source_title||'');put('cloudSourceAuthor',row?.source_author||'');put('cloudSourcePage',row?.source_page||'');put('cloudEvidenceLevel',row?.evidence_level||'');put('cloudUrl',url);put('cloudElevation',elevation);put('cloudLatitude',latitude);put('cloudLongitude',longitude);put('cloudSource',row?.source_text||'');put('cloudSourceUrl',row?.source_url||'');
-    put('cloudImageUrl',row?.image_url||'');
+    put('cloudImageUrl',row?.image_url||'');put('cloudMediaType',row?.media_type||(row?.video_url?'video':'image'));put('cloudVideoUrl',row?.video_url||'');
     const imageAlt=allLocales(row,'image_alt'),imageCaption=allLocales(row,'image_caption'),imageDistrict=allLocales(row,'image_district');
     put('cloudImageAlt',imageAlt.ar);put('cloudImageAltEn',imageAlt.en);put('cloudImageAltTr',imageAlt.tr);put('cloudImageAltFr',imageAlt.fr);
     put('cloudImageCaptionAr',imageCaption.ar);put('cloudImageCaptionEn',imageCaption.en);put('cloudImageCaptionTr',imageCaption.tr);put('cloudImageCaptionFr',imageCaption.fr);
@@ -816,6 +871,7 @@
     if(v.type==='community_link'&&!safeUrl(v.url)){toast('أدخل رابط HTTPS أو HTTP صحيحاً.');return}
     if(v.sourceUrl&&!safeUrl(v.sourceUrl)){toast('رابط المصدر غير صالح.');return}
     if(v.type==='landmark'&&v.category==='school'&&(!v.source||!safeUrl(v.sourceUrl)||!v.sourceTitle||!v.sourceAuthor||!Number.isInteger(Number(v.sourcePage))||Number(v.sourcePage)<=0)){toast('يتطلب سجل المدرسة التاريخية عنوان المصدر ومؤلفه ورقم الصفحة الصحيحة ورابطه.');return}
+    if(v.mediaType==='video'&&(!safeUrl(v.videoUrl)||!/\\.(?:mp4|webm)(?:[?#].*)?$/i.test(v.videoUrl))){toast('أدخل رابط HTTPS مباشر لفيديو MP4 أو WebM.');return}
     if(v.imageUrl&&!safeImageSource(v.imageUrl)){toast('ملف الصورة أو رابطها غير صالح أو أكبر من الحد المسموح.');return}
     if(v.imageUrl&&(!v.imageVerified||!v.imagePhotographer||!v.imageCredit||!safeUrl(v.imageSourceUrl||v.sourceUrl)||!v.imageLicense)){toast('لتوثيق صورة المعرض، أكّد انتماءها لحبيش وأدخل المصور والنسبة والرخصة ورابط المصدر.');return}
     if(v.type==='landmark'){
@@ -979,6 +1035,8 @@ async function stampQuickImage(file,ownerName){
   }
     function bind(){
     $('communitySubmissionRefresh')?.addEventListener('click',loadCommunitySubmissions);
+    $('cloudPhotoReviewRefresh')?.addEventListener('click',loadVisitorMedia);
+    $('cloudBackToContentList')?.addEventListener('click',()=>{switchAdminTab('list');$('cloudContentList')?.scrollIntoView({behavior:'smooth',block:'start'})});
     $('cloudQuickType')?.addEventListener('change',quickAddTypeChanged);
     $('cloudQuickPreviewBtn')?.addEventListener('click',renderQuickAddPreview);
     $('cloudQuickAddForm')?.addEventListener('submit',submitQuickAdd);
