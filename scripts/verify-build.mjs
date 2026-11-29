@@ -414,13 +414,20 @@ if(!html.includes('upgrade-400.js')||!css.includes('F7F5EE')||!css.includes('0D2
 
 const playWorkflow = await read('.github/workflows/google-play-closed-testing.yml');
 const androidVerifyWorkflow = await read('.github/workflows/verify-pr-build.yml');
+const androidEmulatorTestScript = await read('scripts/test-android-emulator.sh');
 const emulatorWorkflowChecks = {
   kvmFallbackStep: androidVerifyWorkflow.includes('Enable KVM or allow Android Emulator TCG fallback'),
   tcgOptIn: androidVerifyWorkflow.includes('ANDROID_I_WANT_MY_TCG=yes'),
   bothBootTimeouts: (androidVerifyWorkflow.match(/emulator-boot-timeout: 1200/g)||[]).length >= 2,
   stagedDebugApk: androidVerifyWorkflow.includes('Stage generated debug APK for emulator installation'),
   runnerTempApkCopy: androidVerifyWorkflow.includes('RUNNER_TEMP/hubaish-guide-debug.apk'),
-  bothEmulatorsUseStagedApk: (androidVerifyWorkflow.match(/HUBAISH_DEBUG_APK:-/g)||[]).length >= 2
+  bothEmulatorsUseStagedApk: (androidVerifyWorkflow.match(/HUBAISH_DEBUG_APK/g)||[]).length >= 2,
+  eachEmulatorUsesOneBashProcess: (androidVerifyWorkflow.match(/bash "\\$GITHUB_WORKSPACE\\/scripts\\/test-android-emulator\\.sh"/g)||[]).length >= 2,
+  emulatorScriptInstallsApk: androidEmulatorTestScript.includes('adb install -r "$APK_PATH"'),
+  emulatorScriptLaunchesPackage: androidEmulatorTestScript.includes('adb shell monkey -p "$PACKAGE_NAME" 1'),
+  emulatorScriptWaitsTenSeconds: androidEmulatorTestScript.includes('sleep 10'),
+  emulatorScriptChecksPid: androidEmulatorTestScript.includes('pidof "$PACKAGE_NAME"'),
+  emulatorScriptChecksLogcatFatal: androidEmulatorTestScript.includes('FATAL EXCEPTION') && androidEmulatorTestScript.includes('adb logcat -d -v threadtime')
 };
 if(Object.values(emulatorWorkflowChecks).some(value=>!value)) {
   throw new Error('Android emulator CI must enable KVM where available and opt into TCG with extended boot timeouts when KVM is unavailable: '+JSON.stringify(emulatorWorkflowChecks));
