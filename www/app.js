@@ -721,11 +721,11 @@ function openKnowledgeRecord(id) {
   openModal('detailModal');return true;
 }
 function openDistrictProfile(name){
-  const cleanName=String(name||'').replace(/^عزلة\\s*/,'').trim();
+  const cleanName=String(name||'').replace(/^عزلة\s*/,'').trim();
   if(!cleanName)return false;
   const normalized=normalizeArabic(cleanName);
   const record=(window.HubaishKnowledge?.allRecords?.()||[]).find(item=>
-    item.category==='district'&&normalizeArabic(String(item.title||'').replace(/^عزلة\\s*/,''))===normalized
+    item.category==='district'&&normalizeArabic(String(item.title||'').replace(/^عزلة\s*/,''))===normalized
   );
   if(record)return openKnowledgeRecord(record.id);
   const title=document.getElementById('detailTitle'),content=document.getElementById('detailContent');
@@ -848,8 +848,8 @@ function resolveSmartIntent(question){
   const actions=[];
   const districtNames=UZAL_22.slice();
   const districtIntent=/(كم عدد.*عزل|عدد العزل|عزل حبيش|عزل مديريه حبيش|عرفني على عزل|عرفني بعزل)/.test(q);
-  if(districtIntent&&!/^عزله\\s+[^ ]+$/.test(q)){
-    const answer='مديرية حبيش في محافظة إب تتكون من 22 عزلة وفق القائمة المرجعية الحالية. هذه القائمة بانتظار اعتماد مديرية حبيش وتصويبها.\\n\\n'+districtNames.map((name,index)=>(index+1)+'. '+name).join('\\n');
+  if(districtIntent&&!/^عزله\s+[^ ]+$/.test(q)){
+    const answer='مديرية حبيش في محافظة إب تتكون من 22 عزلة وفق القائمة المرجعية الحالية. هذه القائمة بانتظار اعتماد مديرية حبيش وتصويبها.\n\n'+districtNames.map((name,index)=>(index+1)+'. '+name).join('\n');
     districtNames.forEach(name=>actions.push({type:'district',name,label:'فتح عزلة '+name}));
     return {kind:'district-list',answer,actions};
   }
@@ -861,7 +861,7 @@ function resolveSmartIntent(question){
       {id:'al-zawahi-school',title:'الزواحي',note:'مدرسة تاريخية في قرية الزواحي بعزلة كومان؛ خبر إنشائها وروايات مؤسسها محفوظة مع بيان اختلاف المصادر.'}
     ];
     const available=stops.map(stop=>({...stop,record:getRecord(stop.id)})).filter(stop=>stop.record);
-    const answer='جولة ثقافية من أربعة سجلات منشورة في موسوعة حبيش. هذا ترتيب تعريفي وليس مسار ملاحة ميدانياً.\\n\\n'+available.map((stop,index)=>(index+1)+'. '+stop.title+' — '+stop.note).join('\\n\\n')+'\\n\\nتحقق من الطرق وإمكانية الوصول ميدانياً قبل الزيارة.';
+    const answer='جولة ثقافية من أربعة سجلات منشورة في موسوعة حبيش. هذا ترتيب تعريفي وليس مسار ملاحة ميدانياً.\n\n'+available.map((stop,index)=>(index+1)+'. '+stop.title+' — '+stop.note).join('\n\n')+'\n\nتحقق من الطرق وإمكانية الوصول ميدانياً قبل الزيارة.';
     available.forEach(stop=>actions.push({type:'knowledge',id:stop.id,label:'فتح بطاقة '+stop.title}));
     return {kind:'heritage-tour',answer,actions};
   }
@@ -879,15 +879,15 @@ function resolveSmartIntent(question){
     answerParts.push('قلعة خدد محفوظة في الموسوعة، لكن المصادر تختلف في تعيين موقعها بين العزل، لذلك لا أدرجها ضمن القائمة ذات الموقع الإداري المؤكد. أما بقية الأسماء الواردة في التقارير فتحتاج إلى مطابقة ميدانية أو إدارية قبل تصنيفها.');
     mapped.forEach(item=>actions.push({type:'knowledge',id:item.id,label:'فتح بطاقة '+item.title}));
     if(getRecord('khudad-fort'))actions.push({type:'knowledge',id:'khudad-fort',label:'فتح سجل قلعة خدد · قيد التحقق'});
-    return {kind:'fort-list',answer:answerParts.join('\\n\\n'),actions};
+    return {kind:'fort-list',answer:answerParts.join('\n\n'),actions};
   }
   if(/ماذا نعرف.*تاريخ حبيش|تاريخ حبيش|تاريخ مديريه حبيش/.test(q)){
-    const events=(Array.isArray(state.history)?state.history:[]).filter(item=>item.scope==='hubaish_district'&&item.status!=='local');
+    const events=(Array.isArray(state.history)?state.history:[]).filter(item=>item.scope!=='unverified_location'&&item.status!=='local');
     const summary=events.slice(0,4).map(item=>{
       const source=item.source?' المصدر: '+item.source+'.':'';
       return '• '+item.title+' ('+(item.period||'فترة غير محددة')+'): '+String(item.body||'').slice(0,420)+source;
     });
-    const answer='تُظهر السجلات المنشورة تاريخ حبيش عبر محطات جغرافية وعلمية وإدارية وحديثة. هذا ملخص لما هو مدرج في دليل المديرية، وليس سرداً نهائياً لكل تاريخها.\\n\\n'+summary.join('\\n\\n')+'\\n\\nتظل الروايات المحلية غير المؤرخة أو التي لم يُحسم نطاقها الجغرافي خارج هذا الملخص حتى تُراجع.';
+    const answer='تُظهر السجلات المنشورة تاريخ حبيش عبر محطات جغرافية وعلمية وإدارية وحديثة. هذا ملخص لما هو مدرج في دليل المديرية، وليس سرداً نهائياً لكل تاريخها.\n\n'+summary.join('\n\n')+'\n\nتظل الروايات المحلية غير المؤرخة أو التي لم يُحسم نطاقها الجغرافي خارج هذا الملخص حتى تُراجع.';
     return {kind:'district-history',answer,actions:[]};
   }
   return null;
@@ -1582,7 +1582,7 @@ function initAdminSubtabs() {
     paneNode.className = 'admin-subtab-panel' + (index===0?' active':'');
     paneNode.dataset.adminPanel = def[0];
     paneNode.setAttribute('role','tabpanel');
-    if (def[2]) paneNode.dataset.adminRoleRequired = 'true';
+    if (def[3]) paneNode.dataset.adminRoleRequired = 'true';
     panes.append(paneNode);
   });
   host.append(nav,panes);
