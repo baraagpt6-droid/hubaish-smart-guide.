@@ -502,7 +502,7 @@ try {
     { selector: '#photoContributionForm', type: 'photo' },
     { selector: '#initiativeContributionForm', type: 'initiative' }
   ];
-  const qaPng = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a2wAAAABJRU5ErkJggg==','base64');
+  const qaPhotoPath = resolve(root, 'www/icons/icon-192.png');
   for (const test of modalForms) {
     await page.locator('[data-contribution-open="' + test.type + '"]').click();
     const form = page.locator(test.selector);
@@ -513,15 +513,29 @@ try {
     if (await form.locator('[name="location"]').count()) await form.locator('[name="location"]').fill('ربع ظلمة');
     if (await form.locator('[name="source"]').count()) await form.locator('[name="source"]').fill('QA synthetic source');
     if (test.type === 'photo') {
-      await form.locator('input[type="file"]').setInputFiles({
-        name: 'qa.png', mimeType: 'image/png', buffer: qaPng
-      });
+      await form.locator('input[type="file"]').setInputFiles(qaPhotoPath);
     }
     await form.locator('[name="publishConsent"]').check();
     await form.locator('button[type="submit"]').click();
     await page.waitForFunction(selector =>
       document.querySelector(selector)?.querySelector('[aria-live="polite"]')?.textContent?.includes('وصل طلبك'),
-      test.selector, { timeout: 15000 });
+      test.selector, { timeout: 15000 }).catch(async error => {
+        const diagnostic = await page.evaluate(selector => {
+          const form = document.querySelector(selector);
+          return {
+            note: form?.querySelector('[aria-live="polite"]')?.textContent || '',
+            toast: document.querySelector('#toast')?.textContent || '',
+            modalOpen: document.querySelector('#contributionModal')?.classList.contains('open') === true,
+            formVisible: !!form && getComputedStyle(form).display !== 'none',
+            formValid: form?.checkValidity() ?? false,
+            submitDisabled: form?.querySelector('button[type="submit"]')?.disabled ?? null,
+            fileName: form?.querySelector('input[type="file"]')?.files?.[0]?.name || ''
+          };
+        }, test.selector);
+        throw new Error('Contribution submission failed for ' + test.type + ': ' +
+          JSON.stringify({ ...diagnostic, mockedSubmissionCount: mockedSubmissions.length }) +
+          ' (' + error.message + ')');
+      });
     await page.locator('#contributionModalClose').click();
     await page.locator('#contributionModal').waitFor({ state: 'hidden', timeout: 5000 });
   }
