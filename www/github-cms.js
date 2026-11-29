@@ -987,7 +987,7 @@ async function stampQuickImage(file,ownerName){
   function quickAddTypeChanged(){
     const type=val('cloudQuickType');
     const show=(id,on)=>$(id)?.classList.toggle('hidden',!on);
-    show('cloudQuickImageWrap',type==='photo'||type==='archive');
+    show('cloudQuickImageWrap',type==='photo'||type==='archive'||type==='video');
     show('cloudQuickVideoWrap',type==='video');
     show('cloudQuickOwnerWrap',type==='archive');
     show('cloudQuickPhotoMeta',type==='photo');
@@ -1005,21 +1005,26 @@ async function stampQuickImage(file,ownerName){
     const meta=document.createElement('p');meta.textContent=val('cloudQuickLocation')+' · '+val('cloudQuickType');
     const body=document.createElement('p');body.textContent=val('cloudQuickDescription')||'سيظهر الوصف هنا.';
     root.append(title,meta,body);
-    const file=$('cloudQuickImageFile')?.files?.[0],videoFile=$('cloudQuickVideoFile')?.files?.[0];
-    if(val('cloudQuickType')==='video'){
-      if(videoFile){const video=document.createElement('video');video.className='cloud-quick-preview-video';video.controls=true;video.playsInline=true;video.src=URL.createObjectURL(videoFile);root.append(video)}
-      else if(val('cloudQuickVideoUrl')){const link=document.createElement('a');link.href=val('cloudQuickVideoUrl');link.target='_blank';link.rel='noopener noreferrer';link.textContent='فتح رابط الفيديو المباشر';root.append(link)}
-    }
+    const type=val('cloudQuickType'),file=$('cloudQuickImageFile')?.files?.[0]||$('cloudQuickVideoFile')?.files?.[0];
+    if(type==='video'&&!file&&val('cloudQuickVideoUrl')){const link=document.createElement('a');link.href=val('cloudQuickVideoUrl');link.target='_blank';link.rel='noopener noreferrer';link.textContent='فتح رابط الفيديو المباشر';root.append(link)}
     if(file){
       try{
-        const owner=val('cloudQuickType')==='archive'?val('cloudQuickOwner'):val('cloudQuickPhotographer');
-        quickPreparedAttachment=await stampQuickImage(file,owner);
-        quickPreparedFile=file;quickPreparedOwner=owner;
-        const preview=document.createElement('img');preview.className='cloud-quick-preview-image';preview.alt='معاينة الصورة بعد إضافة العلامة المائية';
-        preview.src=quickPreparedAttachment.dataUrl;preview.loading='lazy';preview.draggable=false;
-        root.append(preview);
-        const label=document.createElement('p');label.className='small muted';label.textContent='الصورة بعد الختم · '+Math.round(quickPreparedAttachment.dataUrl.length*0.75/1024)+' KB';root.append(label);
-      }catch(error){quickPreparedAttachment=null;quickPreparedFile=null;const label=document.createElement('p');label.className='small cloud-error';label.textContent=error.message||'تعذرت معاينة الصورة.';root.append(label)}
+        if(file.type.startsWith('video/')){
+          if(type!=='video'||!['video/mp4','video/webm'].includes(file.type)||file.size>10*1024*1024)throw new Error('الفيديو يجب أن يكون MP4 أو WebM ولا يتجاوز 10 ميغابايت.');
+          quickPreparedAttachment=null;quickPreparedFile=file;quickPreparedOwner='';
+          const video=document.createElement('video');video.className='cloud-quick-preview-video';video.controls=true;video.playsInline=true;video.src=URL.createObjectURL(file);root.append(video);
+          const label=document.createElement('p');label.className='small muted';label.textContent='سيُرفع الفيديو الأصلي مباشرة دون ضغط صور أو تحويل Canvas · '+Math.ceil(file.size/1024)+' KB';root.append(label);
+        }else{
+          if(type==='video')throw new Error('اختر ملف فيديو MP4 أو WebM أو أدخل رابطاً مباشراً.');
+          const owner=type==='archive'?val('cloudQuickOwner'):val('cloudQuickPhotographer');
+          quickPreparedAttachment=await stampQuickImage(file,owner);
+          quickPreparedFile=file;quickPreparedOwner=owner;
+          const preview=document.createElement('img');preview.className='cloud-quick-preview-image';preview.alt='معاينة الصورة بعد إضافة العلامة المائية';
+          preview.src=quickPreparedAttachment.dataUrl;preview.loading='lazy';preview.draggable=false;
+          root.append(preview);
+          const label=document.createElement('p');label.className='small muted';label.textContent='الصورة بعد الختم · '+Math.round(quickPreparedAttachment.dataUrl.length*0.75/1024)+' KB';root.append(label);
+        }
+      }catch(error){quickPreparedAttachment=null;quickPreparedFile=null;const label=document.createElement('p');label.className='small cloud-error';label.textContent=error.message||'تعذرت معاينة الملف.';root.append(label)}
     }
     $('cloudQuickPreviewPanel')?.classList.remove('hidden');
   }
@@ -1028,10 +1033,12 @@ async function stampQuickImage(file,ownerName){
     if(!isAdmin()){toast('سجّل الدخول إلى بوابة المشرفين أولاً.');return}
     const type=val('cloudQuickType'),title=val('cloudQuickTitle'),body=val('cloudQuickDescription'),location=val('cloudQuickLocation');
     if(!title||!body||!location||!$('cloudQuickRights')?.checked){toast('أكمل العنوان والوصف والعزلة وتأكيد حق النشر.');return}
-    const file=$('cloudQuickImageFile')?.files?.[0],videoFile=$('cloudQuickVideoFile')?.files?.[0],videoUrl=val('cloudQuickVideoUrl');
-    if((type==='photo'||type==='archive')&&!file){toast('اختر صورة أولاً.');return}
+    const file=$('cloudQuickImageFile')?.files?.[0]||$('cloudQuickVideoFile')?.files?.[0],videoUrl=val('cloudQuickVideoUrl');
+    const videoFile=type==='video'&&file?.type.startsWith('video/')?file:null;
+    if((type==='photo'||type==='archive')&&(!file||!file.type.startsWith('image/'))){toast('اختر صورة أولاً.');return}
     if(type==='video'&&!videoFile&&!/^https:\/\/.+\.(?:mp4|webm)(?:[?#].*)?$/i.test(videoUrl)){toast('ارفع فيديو MP4 أو WebM أو أدخل رابطاً مباشراً HTTPS.');return}
-    if(type==='video'&&videoFile&&(!['video/mp4','video/webm'].includes(videoFile.type)||videoFile.size>10*1024*1024)){toast('الفيديو يجب أن يكون MP4 أو WebM ولا يتجاوز 10 ميغابايت.');return}
+    if(type==='video'&&file&&!videoFile){toast('اختر فيديو MP4 أو WebM في حقل الصورة أو الفيديو.');return}
+    if(videoFile&&(!['video/mp4','video/webm'].includes(videoFile.type)||videoFile.size>10*1024*1024)){toast('الفيديو يجب أن يكون MP4 أو WebM ولا يتجاوز 10 ميغابايت.');return}
     if(type==='photo'&&(!val('cloudQuickSource')||!val('cloudQuickPhotographer')||!val('cloudQuickLicense'))){toast('أدخل مصدر الصورة والمصور والرخصة.');return}
     if(type==='archive'&&!val('cloudQuickOwner')){toast('أدخل مالك الوثيقة أو الجهة التي حفظتها.');return}
     if((type==='author'||type==='figure'||type==='work'||type==='family'||type==='marketplace')&&!val('cloudQuickName')){toast('أدخل الاسم المطلوب لهذا السجل.');return}
