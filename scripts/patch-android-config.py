@@ -382,6 +382,179 @@ public final class HubaishNotificationBridge {
 notification_bridge_source = notification_bridge_source.replace("__PACKAGE__", "package " + package_name + ";")
 notification_bridge_path.write_text(notification_bridge_source, encoding="utf-8")
 
+updates_job_path = main_activity.parent / "HubaishUpdatesJobService.java"
+updates_job_source = r"""__PACKAGE__
+
+import android.Manifest;
+import android.app.Activity;
+import android.app.JobInfo;
+import android.app.JobScheduler;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.app.job.JobParameters;
+import android.app.job.JobService;
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
+import android.os.Build;
+import androidx.core.content.ContextCompat;
+import org.json.JSONArray;
+import org.json.JSONObject;
+import java.io.BufferedReader;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.Set;
+
+public final class HubaishUpdatesJobService extends JobService {
+    private static final int JOB_ID = 42815;
+    private static final String API = "https://hubaish-cms.baraagpt6.workers.dev/api/updates";
+    private static final String CHANNEL_ID = "hubaish_updates";
+    private static final String PREFS = "hubaish_notification_permissions";
+    private static final String KNOWN_KEY = "background_known_update_ids";
+    private static final String NOTIFIED_KEY = "notified_update_ids";
+    private static final String TARGET_EXTRA = "HUBAISH_NOTIFICATION_TARGET";
+
+    public static void schedule(Context context) {
+        JobScheduler scheduler = (JobScheduler) context.getSystemService(Context.JOB_SCHEDULER_SERVICE);
+        if (scheduler == null) return;
+        if (Build.VERSION.SDK_INT >= 24 && scheduler.getPendingJob(JOB_ID) != null) return;
+        ComponentName component = new ComponentName(context, HubaishUpdatesJobService.class);
+        JobInfo job = new JobInfo.Builder(JOB_ID, component)
+            .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
+            .setPersisted(true)
+            .setPeriodic(15 * 60 * 1000L)
+            .build();
+        scheduler.schedule(job);
+    }
+
+    @Override
+    public boolean onStartJob(JobParameters params) {
+        Thread worker = new Thread(() -> {
+            try { fetchAndNotify(); }
+            catch (Exception ignored) { }
+            jobFinished(params, false);
+        }, "HubaishUpdatesBackgroundPoll");
+        worker.start();
+        return true;
+    }
+
+    @Override
+    public boolean onStopJob(JobParameters params) { return true; }
+
+    private void fetchAndNotify() throws Exception {
+        HttpURLConnection connection = (HttpURLConnection) new URL(API).openConnection();
+        connection.setRequestMethod("GET");
+        connection.setRequestProperty("Accept", "application/json");
+        connection.setConnectTimeout(10000);
+        connection.setReadTimeout(10000);
+        connection.setUseCaches(false);
+        String raw;
+        try {
+            int status = connection.getResponseCode();
+            InputStream stream = status >= 200 && status < 300
+                ? connection.getInputStream() : connection.getErrorStream();
+            if (status != 200 || stream == null) return;
+            StringBuilder body = new StringBuilder();
+            try (BufferedReader reader = new BufferedReader(new InputStreamReader(stream, StandardCharsets.UTF_8))) {
+                String line;
+                while ((line = reader.readLine()) != null) body.append(line);
+            }
+            raw = body.toString();
+        } finally {
+            connection.disconnect();
+        }
+
+        JSONArray items = new JSONObject(raw).optJSONArray("items");
+        if (items == null) return;
+        SharedPreferences preferences = getSharedPreferences(PREFS, Activity.MODE_PRIVATE);
+        Set<String> known = new HashSet<>(preferences.getStringSet(KNOWN_KEY, Collections.emptySet()));
+        Set<String> notified = new HashSet<>(preferences.getStringSet(NOTIFIED_KEY, Collections.emptySet()));
+        if (!preferences.contains(KNOWN_KEY)) {
+            for (int i = 0; i < items.length(); i++) {
+                String id = items.optJSONObject(i) == null ? "" : items.optJSONObject(i).optString("id", "");
+                if (!id.isEmpty()) known.add(id);
+            }
+            preferences.edit().putStringSet(KNOWN_KEY, known).apply();
+            return;
+        }
+
+        int delivered = 0;
+        for (int i = 0; i < items.length() && delivered < 3; i++) {
+            JSONObject item = items.optJSONObject(i);
+            if (item == null) continue;
+            String id = item.optString("id", "");
+            if (id.isEmpty() || known.contains(id)) continue;
+            if (!notificationsAllowed()) break;
+            if (!notified.contains(id)) {
+                showUpdate(item);
+                notified.add(id);
+            }
+            known.add(id);
+            delivered++;
+        }
+        preferences.edit()
+            .putStringSet(KNOWN_KEY, known)
+            .putStringSet(NOTIFIED_KEY, notified)
+            .apply();
+    }
+
+    private boolean notificationsAllowed() {
+        if (Build.VERSION.SDK_INT >= 33
+                && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+                    != PackageManager.PERMISSION_GRANTED) return false;
+        NotificationManager manager = getSystemService(NotificationManager.class);
+        if (Build.VERSION.SDK_INT >= 24 && manager != null && !manager.areNotificationsEnabled()) return false;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && manager != null) {
+            NotificationChannel channel = manager.getNotificationChannel(CHANNEL_ID);
+            if (channel != null && channel.getImportance() == NotificationManager.IMPORTANCE_NONE) return false;
+        }
+        return true;
+    }
+
+    private void showUpdate(JSONObject item) {
+        String id = item.optString("id", "");
+        String label = item.optString("label", "إضافة جديدة");
+        String title = item.optString("title", "إضافة جديدة في دليل حبيش");
+        if (id.isEmpty()) return;
+        NotificationManager manager = getSystemService(NotificationManager.class);
+        if (manager == null) return;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            NotificationChannel channel = new NotificationChannel(
+                CHANNEL_ID, "تحديثات دليل حبيش", NotificationManager.IMPORTANCE_DEFAULT);
+            channel.setDescription("تنبيهات الإضافات الجديدة المنشورة في دليل حبيش.");
+            manager.createNotificationChannel(channel);
+        }
+        Intent intent = new Intent(this, MainActivity.class);
+        intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        intent.putExtra(TARGET_EXTRA, id);
+        PendingIntent pending = PendingIntent.getActivity(this, id.hashCode() & 0x7fffffff, intent,
+            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        String message = label + " · " + title;
+        Notification.Builder builder = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+            ? new Notification.Builder(this, CHANNEL_ID) : new Notification.Builder(this);
+        int icon = getApplicationInfo().icon;
+        builder.setSmallIcon(icon != 0 ? icon : android.R.drawable.ic_dialog_info)
+            .setContentTitle("إضافة جديدة في دليل حبيش")
+            .setContentText(message)
+            .setStyle(new Notification.BigTextStyle().bigText(message))
+            .setAutoCancel(true)
+            .setContentIntent(pending);
+        manager.notify(id.hashCode() & 0x7fffffff, builder.build());
+    }
+}
+"""
+updates_job_source = updates_job_source.replace("__PACKAGE__", "package " + package_name + ";")
+updates_job_path.write_text(updates_job_source, encoding="utf-8")
+
 # Register the native bridge in the generated Capacitor MainActivity.
 if "HubaishNativeSpeech" not in source:
     anchor = "WindowCompat.setDecorFitsSystemWindows(getWindow(), false);"
@@ -395,6 +568,7 @@ if "HubaishNativeSpeech" not in source:
         '        getBridge().getWebView().addJavascriptInterface(hubaishNotificationBridge, "HubaishNativeNotify");\n'
         '        hubaishNotificationBridge.createNotificationChannel();\n'
         '        hubaishNotificationBridge.requestPermissionIfNeeded();\n'
+        '        HubaishUpdatesJobService.schedule(this);\n'
         + anchor,
         1,
     )
@@ -465,6 +639,9 @@ if not any(item.get(android_name) == "android.permission.RECORD_AUDIO" for item 
 if not any(item.get(android_name) == "android.permission.POST_NOTIFICATIONS" for item in manifest_root.findall("uses-permission")):
     manifest_root.insert(application_index, ET.Element("uses-permission", {android_name: "android.permission.POST_NOTIFICATIONS"}))
     application_index += 1
+if not any(item.get(android_name) == "android.permission.RECEIVE_BOOT_COMPLETED" for item in manifest_root.findall("uses-permission")):
+    manifest_root.insert(application_index, ET.Element("uses-permission", {android_name: "android.permission.RECEIVE_BOOT_COMPLETED"}))
+    application_index += 1
 if not any(item.get(android_name) == "android.hardware.microphone" for item in manifest_root.findall("uses-feature")):
     manifest_root.insert(application_index, ET.Element("uses-feature", {android_name: "android.hardware.microphone", "{" + ANDROID_NS + "}required": "false"}))
     application_index += 1
@@ -483,6 +660,12 @@ if not recognition_query:
 application = manifest_root.find("application")
 if application is not None:
     application.set("{" + ANDROID_NS + "}label", "@string/app_name")
+if not any(item.get(android_name) == ".HubaishUpdatesJobService" for item in application_node.findall("service")):
+    ET.SubElement(application_node, "service", {
+        android_name: ".HubaishUpdatesJobService",
+        "{" + ANDROID_NS + "}permission": "android.permission.BIND_JOB_SERVICE",
+        "{" + ANDROID_NS + "}exported": "true"
+    })
 tree.write(manifest, encoding="utf-8", xml_declaration=True)
-print("Android app label, system bars, RECORD_AUDIO and POST_NOTIFICATIONS permissions, native speech bridge and Hubaish notification channel configured.")
+print("Android app label, system bars, RECORD_AUDIO, POST_NOTIFICATIONS and RECEIVE_BOOT_COMPLETED permissions, native notification bridge, channel and persistent 15-minute update job configured.")
 
