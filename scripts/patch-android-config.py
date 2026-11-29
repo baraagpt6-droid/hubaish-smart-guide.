@@ -333,13 +333,17 @@ public final class HubaishNotificationBridge {
     @JavascriptInterface
     public void openSettings() {
         activity.runOnUiThread(() -> {
-            Intent intent = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                .putExtra(Settings.EXTRA_APP_PACKAGE, activity.getPackageName());
-            if (intent.resolveActivity(activity.getPackageManager()) == null) {
-                intent = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                    Uri.parse("package:" + activity.getPackageName()));
+            try {
+                Intent intent = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                    .putExtra(Settings.EXTRA_APP_PACKAGE, activity.getPackageName());
+                if (intent.resolveActivity(activity.getPackageManager()) == null) {
+                    intent = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                        Uri.parse("package:" + activity.getPackageName()));
+                }
+                activity.startActivity(intent);
+            } catch (Throwable t) {
+                android.util.Log.e("HubaishNotify", "Could not open notification settings", t);
             }
-            activity.startActivity(intent);
         });
     }
 
@@ -351,7 +355,10 @@ public final class HubaishNotificationBridge {
 
     @JavascriptInterface
     public void show(String title, String body, String targetId) {
-        activity.runOnUiThread(() -> showOnUiThread(title, body, targetId));
+        activity.runOnUiThread(() -> {
+            try { showOnUiThread(title, body, targetId); }
+            catch (Throwable t) { android.util.Log.e("HubaishNotify", "Foreground notification delivery error", t); }
+        });
     }
 
     private void showOnUiThread(String title, String body, String targetId) {
