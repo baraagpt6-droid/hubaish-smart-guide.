@@ -62,7 +62,7 @@ for(const record of districtProfile.records){
   if(!['documented','caution','dated'].includes(record.statusType))throw new Error('District factbook record is missing a truthful evidence status: '+record.id);
 }
 for(const source of districtProfile.sources){
-  if(!source.id||!source.title||!/^https:\\/\\//.test(String(source.url||'')))throw new Error('District factbook source is incomplete or not HTTPS: '+String(source.id||source.title));
+  if(!source.id||!source.title||!String(source.url||'').startsWith('https://'))throw new Error('District factbook source is incomplete or not HTTPS: '+String(source.id||source.title));
 }
 if(districtProfile.statistics.some(x=>!x.sourceId||!atlasSourceIds.has(x.sourceId)))throw new Error('A displayed district statistic has no source.');
 if(districtProfile.subDistricts.some(x=>!String(x).trim())||new Set(districtProfile.subDistricts).size!==22)throw new Error('Reference district names must be 22 non-empty unique entries.');
