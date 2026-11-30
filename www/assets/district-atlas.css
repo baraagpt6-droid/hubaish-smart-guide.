@@ -1,0 +1,89 @@
+.district-atlas{position:relative;overflow:hidden;margin:16px 0 18px;padding:0;border:1px solid rgba(212,175,55,.28);border-radius:24px;background:linear-gradient(155deg,rgba(16,45,32,.98),rgba(9,24,17,.98) 62%,rgba(15,39,29,.98));box-shadow:0 18px 46px rgba(0,0,0,.22);color:var(--text)}
+html[data-theme=light] .district-atlas{background:linear-gradient(155deg,#f8fbf6,#edf5ec 62%,#f7f8ef)}
+.district-atlas:before{content:"";position:absolute;inset:0 0 auto;height:190px;pointer-events:none;opacity:.4;background:radial-gradient(circle at 92% 10%,rgba(229,185,76,.22),transparent 36%),radial-gradient(circle at 8% 80%,rgba(16,185,129,.16),transparent 42%)}
+.district-atlas>*{position:relative}
+.ha-header{padding:18px 16px 12px}
+.ha-header-top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.ha-brand-tag{display:inline-flex;align-items:center;gap:7px;padding:6px 10px;border:1px solid rgba(229,185,76,.34);border-radius:999px;background:rgba(229,185,76,.09);color:#f1d27d;font-size:10px;font-weight:900;letter-spacing:.07em}
+.ha-brand-dot{width:7px;height:7px;border-radius:50%;background:#d7b45b;box-shadow:0 0 0 4px rgba(215,180,91,.12)}
+.ha-header h3{margin:12px 0 6px;font-size:clamp(22px,5vw,29px);line-height:1.25;font-weight:950;letter-spacing:-.03em}
+.ha-header p{max-width:680px;margin:0;color:var(--sub);font-size:12px;line-height:1.8}
+.ha-status-line{display:flex;align-items:center;gap:8px;margin-top:11px;color:var(--muted);font-size:10px}
+.ha-status-line:before{content:"";width:6px;height:6px;border-radius:50%;background:var(--green)}
+.ha-status-line[data-state=loading]:before{background:var(--gold);animation:haPulse 1.2s ease-in-out infinite}
+.ha-status-line[data-state=error]:before{background:#e17a68}
+@keyframes haPulse{50%{opacity:.3;transform:scale(.7)}}
+.ha-tools{display:grid;gap:10px;padding:0 16px 14px}
+.ha-search{display:flex;align-items:center;gap:9px;min-height:46px;padding:0 12px;border:1px solid var(--border);border-radius:14px;background:var(--elevated);color:var(--sub)}
+.ha-search:focus-within{border-color:var(--gold);box-shadow:0 0 0 3px rgba(229,185,76,.11)}
+.ha-search-icon{font-size:20px;line-height:1;color:var(--gold)}
+.ha-search input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:var(--text);font-size:13px}
+.ha-search input::placeholder{color:var(--muted)}
+.ha-tabs{display:flex;gap:7px;overflow-x:auto;padding:1px 0 6px;scrollbar-width:none;overscroll-behavior-inline:contain}
+.ha-tabs::-webkit-scrollbar{display:none}
+.ha-tab{flex:none;min-height:36px;padding:7px 12px;border:1px solid var(--border);border-radius:999px;background:rgba(16,32,24,.55);color:var(--sub);font-size:11px;font-weight:800;white-space:nowrap;transition:background .18s,border-color .18s,color .18s}
+html[data-theme=light] .ha-tab{background:#fff}
+.ha-tab.active{border-color:rgba(229,185,76,.7);background:linear-gradient(135deg,rgba(229,185,76,.2),rgba(16,185,129,.12));color:var(--text);box-shadow:inset 0 0 0 1px rgba(229,185,76,.1)}
+.ha-panel{padding:0 16px 17px;min-height:160px}
+.ha-intro-panel{position:relative;overflow:hidden;margin:0 0 12px;padding:16px;border:1px solid rgba(229,185,76,.26);border-radius:18px;background:linear-gradient(120deg,rgba(229,185,76,.1),rgba(16,185,129,.08) 70%,transparent)}
+.ha-intro-panel:after{content:"ح";position:absolute;left:10px;bottom:-38px;color:rgba(229,185,76,.07);font-family:serif;font-size:150px;font-weight:900;line-height:1;pointer-events:none}
+.ha-intro-eyebrow,.ha-section-kicker{display:block;color:var(--gold);font-size:9px;font-weight:900;letter-spacing:.08em}
+.ha-intro-panel h3{position:relative;z-index:1;margin:8px 0 5px;font-size:18px;font-weight:950}
+.ha-intro-panel p{position:relative;z-index:1;max-width:620px;margin:0;color:var(--sub);font-size:12px;line-height:1.8}
+.ha-stat-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.ha-stat-card{min-width:0;padding:12px;border:1px solid var(--border);border-radius:16px;background:var(--surface)}
+.ha-stat-value{display:inline-block;color:var(--gold);font-size:clamp(21px,5vw,26px);font-weight:950;line-height:1.15;direction:ltr;unicode-bidi:plaintext}
+.ha-stat-unit{margin-inline-start:5px;color:var(--sub);font-size:10px;font-weight:800}
+.ha-stat-label{display:block;margin-top:6px;color:var(--text);font-size:12px;font-weight:900}
+.ha-stat-period,.ha-stat-evidence{display:block;margin-top:4px;color:var(--muted);font-size:9px;line-height:1.5}
+.ha-stat-note{margin:8px 0 0;color:var(--sub);font-size:10px;line-height:1.6}
+.ha-source-details{margin-top:9px;border-top:1px solid var(--border);padding-top:7px}
+.ha-source-details summary{color:var(--gold);font-size:10px;font-weight:800;cursor:pointer}
+.ha-source-meta{display:grid;gap:4px;margin:7px 0;color:var(--sub);font-size:10px;line-height:1.6}
+.ha-source-link{display:inline-flex;align-items:center;min-height:30px;color:var(--green);font-size:10px;font-weight:900;text-decoration:none}
+.ha-source-link:after{content:" ↗";margin-inline-start:4px}
+.ha-source-link:focus-visible,.ha-tab:focus-visible,.ha-retry:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.ha-geography-panel,.ha-subdistrict-section,.ha-limits-panel,.ha-latest-section{margin-top:12px;padding:14px;border:1px solid var(--border);border-radius:18px;background:var(--surface)}
+.ha-section-head h4,.ha-limits-panel h4,.ha-latest-section h4,.ha-record-section h4,.ha-search-results h4{margin:5px 0 7px;font-size:15px;font-weight:950}
+.ha-geography-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:10px 0}
+.ha-geography-item{padding:9px 7px;border:1px solid var(--border);border-radius:12px;background:var(--elevated);color:var(--sub);font-size:10px;font-weight:800;line-height:1.6;text-align:center}
+.ha-caution-note,.ha-section-note{margin:8px 0 0;color:var(--muted);font-size:10px;line-height:1.7}
+.ha-subdistrict-chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:11px}
+.ha-subdistrict-chip{display:flex;align-items:center;gap:8px;min-width:0;padding:8px 9px;border:1px solid var(--border);border-radius:11px;background:var(--elevated);color:var(--text);font-size:11px;font-weight:800}
+.ha-subdistrict-chip b{display:grid;place-items:center;flex:none;width:20px;height:20px;border-radius:7px;background:var(--green-soft);color:var(--green);font-size:9px}
+.ha-section-note{margin:0 0 11px}
+.ha-limits-panel{border-color:rgba(229,185,76,.24);background:linear-gradient(130deg,rgba(229,185,76,.07),var(--surface))}
+.ha-limits-panel>p{margin:5px 0;color:var(--sub);font-size:11px;line-height:1.8}
+.ha-limit-list{display:grid;gap:6px;margin:10px 0 0;padding-inline-start:19px;color:var(--muted);font-size:10px;line-height:1.6}
+.ha-record-grid{display:grid;grid-template-columns:1fr;gap:9px}
+.ha-record-card{min-width:0;padding:13px;border:1px solid var(--border);border-radius:16px;background:var(--surface);box-shadow:0 7px 18px rgba(0,0,0,.08)}
+.ha-record-top{display:flex;align-items:center;gap:9px}
+.ha-record-icon{display:grid;place-items:center;flex:none;width:34px;height:34px;border:1px solid rgba(229,185,76,.3);border-radius:11px;background:rgba(229,185,76,.08);color:var(--gold);font-size:17px;font-weight:900}
+.ha-record-meta{display:grid;gap:3px;min-width:0}
+.ha-category-label{color:var(--gold);font-size:10px;font-weight:900}
+.ha-record-date{color:var(--muted);font-size:9px}
+.ha-record-title{margin:11px 0 5px;color:var(--text);font-size:14px;font-weight:950;line-height:1.45}
+.ha-record-location{margin:0 0 8px;color:var(--green);font-size:10px;font-weight:800;line-height:1.6}
+.ha-record-summary{margin:0;color:var(--sub);font-size:11px;line-height:1.85}
+.ha-evidence{display:inline-flex;align-items:center;width:max-content;max-width:100%;margin-top:10px;padding:5px 8px;border:1px solid var(--border);border-radius:999px;background:var(--elevated);color:var(--sub);font-size:9px;font-weight:900;line-height:1.5}
+.ha-evidence-documented{border-color:rgba(16,185,129,.28);color:var(--green)}
+.ha-evidence-dated{border-color:rgba(229,185,76,.3);color:var(--gold)}
+.ha-evidence-caution{border-color:rgba(205,151,88,.28);color:#d9b17c}
+.ha-record-caveat{margin:9px 0 0;padding:8px 9px;border-inline-start:2px solid var(--gold);border-radius:0 9px 9px 0;background:rgba(229,185,76,.06);color:var(--muted);font-size:10px;line-height:1.7}
+.ha-search-results,.ha-record-section{padding:2px 0}
+.ha-search-results>.ha-section-kicker,.ha-record-section>.ha-section-kicker{margin-bottom:5px}
+.ha-source-grid{display:grid;grid-template-columns:1fr;gap:8px}
+.ha-source-card{padding:12px;border:1px solid var(--border);border-radius:14px;background:var(--surface)}
+.ha-source-type{color:var(--gold);font-size:9px;font-weight:900}
+.ha-source-card h4{margin:6px 0;color:var(--text);font-size:12px;line-height:1.5}
+.ha-source-card p{margin:0;color:var(--muted);font-size:10px;line-height:1.6}
+.ha-empty,.ha-error,.ha-loading{display:grid;justify-items:center;gap:8px;padding:24px 12px;border:1px dashed var(--border);border-radius:16px;color:var(--sub);text-align:center}
+.ha-empty-mark{font-size:27px;color:var(--gold)}
+.ha-empty strong,.ha-error strong{color:var(--text);font-size:13px}
+.ha-empty p,.ha-error p,.ha-loading p{max-width:420px;margin:0;color:var(--muted);font-size:11px;line-height:1.7}
+.ha-spinner{width:24px;height:24px;border:2px solid var(--border);border-top-color:var(--gold);border-radius:50%;animation:haSpin .8s linear infinite}
+@keyframes haSpin{to{transform:rotate(360deg)}}
+.ha-retry{min-height:36px;padding:7px 15px;border:1px solid var(--strong);border-radius:11px;background:var(--gold-soft);color:var(--text);font-size:11px;font-weight:900}
+@media(min-width:560px){.ha-stat-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.ha-record-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ha-source-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ha-subdistrict-chips{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:760px){.ha-header{padding:22px 22px 14px}.ha-tools{padding-inline:22px}.ha-panel{padding-inline:22px}.ha-stat-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.ha-record-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ha-subdistrict-chips{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){.district-atlas *{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
