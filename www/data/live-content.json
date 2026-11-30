@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-11-28T00:00:00Z",
+  "updatedAt": "2026-11-30T06:46:58.443Z",
   "landmarks": [
     {
       "id": "khudad-fort",
@@ -897,6 +897,44 @@
       "era_year_ar": "غير مؤرخ في المصدر المتاح",
       "cuzla": "غير محددة في المصدر المتاح",
       "source_year_ar": "سنة النشر الأصلية غير مثبتة في التقرير المتاح"
+    },
+    {
+      "id": "visitor-photo-2f33b7ad8fe54a1ab8",
+      "scope": "hubaish_district",
+      "category": "gallery_media",
+      "gallery_only": true,
+      "media_type": "image",
+      "title_ar": "كريف درداع أو مايسمى حاليابسد رداع_عزلة شباع",
+      "title_en": "كريف درداع أو مايسمى حاليابسد رداع_عزلة شباع",
+      "title_tr": "كريف درداع أو مايسمى حاليابسد رداع_عزلة شباع",
+      "title_fr": "كريف درداع أو مايسمى حاليابسد رداع_عزلة شباع",
+      "image_title_ar": "كريف درداع أو مايسمى حاليابسد رداع_عزلة شباع",
+      "image_title_en": "كريف درداع أو مايسمى حاليابسد رداع_عزلة شباع",
+      "image_title_tr": "كريف درداع أو مايسمى حاليابسد رداع_عزلة شباع",
+      "image_title_fr": "كريف درداع أو مايسمى حاليابسد رداع_عزلة شباع",
+      "location_ar": "موقع آخر في حبيش – مديرية حبيش",
+      "location_en": "موقع آخر في حبيش – Hubaish District",
+      "location_tr": "موقع آخر في حبيش – Hubaish",
+      "location_fr": "موقع آخر في حبيش – Hubaish",
+      "description_ar": "مساهمة وسائط زائر راجعها واعتمدها مشرف الدليل.",
+      "description_en": "Visitor media reviewed and approved by a Hubaish Guide moderator.",
+      "description_tr": "Ziyaretçi medyası incelendi ve onaylandı.",
+      "description_fr": "Média de visiteur vérifié et approuvé.",
+      "source_text": "Visitor-submitted media, reviewed before publication.",
+      "image_credit": "Photo: undefined",
+      "image_license": "CC BY 4.0",
+      "image_category": "heritage",
+      "image_verified": true,
+      "image_alt_ar": "كريف درداع أو مايسمى حاليابسد رداع_عزلة شباع",
+      "image_alt_en": "كريف درداع أو مايسمى حاليابسد رداع_عزلة شباع",
+      "image_alt_tr": "كريف درداع أو مايسمى حاليابسد رداع_عزلة شباع",
+      "image_alt_fr": "كريف درداع أو مايسمى حاليابسد رداع_عزلة شباع",
+      "image_caption_ar": "مساهمة وسائط زائر راجعها واعتمدها مشرف الدليل.",
+      "image_caption_en": "Visitor media reviewed and approved by a Hubaish Guide moderator.",
+      "image_caption_tr": "Ziyaretçi medyası incelendi ve onaylandı.",
+      "image_caption_fr": "Média de visiteur vérifié et approuvé.",
+      "image_district_ar": "موقع آخر في حبيش",
+      "image_district_en": "موقع آخر في حبيش"
     }
   ],
   "historyEvents": [
@@ -1844,5 +1882,10 @@
       "source_url": "",
       "status": "geographic_scope_policy"
     }
-  ]
+  ],
+  "updatedBy": {
+    "username": "baraa",
+    "displayName": "Baraa",
+    "role": "super_admin"
+  }
 }
