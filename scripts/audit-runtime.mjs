@@ -492,9 +492,13 @@ try {
   if (await page.locator('#districtAtlas .ha-record-card').count() < 3) throw new Error('District factbook overview must render sourced project records.');
   if (!(await page.locator('#districtAtlas').innerText()).includes('لا نقدمها كقائمة مصدقة')) throw new Error('District factbook must disclose the provisional administrative list.');
   await page.locator('#districtAtlas').screenshot({ path: resolve(root, 'district-atlas-preview.png') });
-  await page.locator('#districtAtlas [data-atlas-tab="health"]').click();
+  const healthAtlasTab = page.locator('#districtAtlas [data-atlas-tab="health"]');
+  await healthAtlasTab.evaluate(node => node.scrollIntoView({ block: 'center', inline: 'center' }));
+  await healthAtlasTab.click({ timeout: 10000 });
   if (await page.locator('#districtAtlas .ha-record-card').count() !== 3) throw new Error('Health section must show only the three dated source-backed health records.');
-  await page.locator('#districtAtlas [data-atlas-tab="sources"]').click();
+  const sourcesAtlasTab = page.locator('#districtAtlas [data-atlas-tab="sources"]');
+  await sourcesAtlasTab.evaluate(node => node.scrollIntoView({ block: 'center', inline: 'center' }));
+  await sourcesAtlasTab.click({ timeout: 10000 });
   if (await page.locator('#districtAtlas .ha-source-card').count() < 10) throw new Error('District factbook source register must show the full source list.');
   await page.locator('#districtAtlasSearch').fill('قبة الزوم');
   if (await page.locator('#districtAtlas .ha-record-card').count() !== 1 ||
