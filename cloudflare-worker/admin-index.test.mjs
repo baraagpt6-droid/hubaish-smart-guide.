@@ -787,6 +787,8 @@ test("service submissions stay private until super_admin approval and expose evi
   assert.equal(unsafeUrl.status, 400, "non-HTTPS service URLs must be rejected");
   const credentialUrl = await submitService({ serviceUrl: "https://user:pass@example.org/service" });
   assert.equal(credentialUrl.status, 400, "service URLs containing credentials must be rejected");
+  const missingSource = await submitService({ source: "", serviceUrl: "", evidenceTier: "official_data" });
+  assert.equal(missingSource.status, 400, "documented evidence tiers must include a source reference");
 
   const submitResponse = await submitService();
   const submitted = await submitResponse.json();
@@ -858,6 +860,7 @@ test("service submissions stay private until super_admin approval and expose evi
   assert.equal(publicService.evidenceTier, "dated_project");
   assert.equal(publicService.serviceUrl, "https://example.org/service");
   assert.equal(publicService.contactPublic, "", "private service contact must never be included in public responses");
+  assert.equal(publicService.contactPublicValue, "", "private contact alias must also be absent from public responses");
 
   const explicitPublicConsent = await submitService({ title: "خدمة اختبار ثانية", name: "خدمة اختبار ثانية", publicContact: true });
   const second = await explicitPublicConsent.json();
@@ -865,4 +868,31 @@ test("service submissions stay private until super_admin approval and expose evi
   const secondRecord = await kv.get("community-submission:" + second.id, "json");
   assert.equal(secondRecord.publicContact, true);
   assert.equal(secondRecord.contact, "700000000");
+
+  const originalSecondFetch = globalThis.fetch;
+  globalThis.fetch = async (url, options = {}) => {
+    if (options.method === "PUT") {
+      return new Response(JSON.stringify({ commit: { sha: "synthetic-public-contact-commit" } }), {
+        status: 200, headers: { "Content-Type": "application/json" }
+      });
+    }
+    return new Response(JSON.stringify({
+      sha: "synthetic-public-contact-sha",
+      content: Buffer.from(JSON.stringify(liveContent)).toString("base64")
+    }), { status: 200, headers: { "Content-Type": "application/json" } });
+  };
+  let secondApproval;
+  try {
+    secondApproval = await worker.fetch(makeRequest("/review/community-submissions", "PATCH", {
+      id: second.id,
+      action: "approve"
+    }, token), env);
+  } finally {
+    globalThis.fetch = originalSecondFetch;
+  }
+  assert.equal(secondApproval.status, 200);
+  const publicAfterSecond = await worker.fetch(makeRequest("/public/community-submissions"), env);
+  const publicSecond = (await publicAfterSecond.json()).submissions.find(item => item.id === second.id);
+  assert.equal(publicSecond.contactPublic, "700000000", "explicitly approved public contact must be returned to the service card");
+  assert.equal(publicSecond.contactPublicValue, "700000000");
 });
