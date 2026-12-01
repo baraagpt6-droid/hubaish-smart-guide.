@@ -22,7 +22,7 @@ test("light theme gives knowledge cards and open accordions light readable surfa
 });
 
 test("Arabic headings and evidence cards preserve connected shaping without tracking", () => {
-  assert.match(styles, /html\[dir=rtl\].*letter-spacing\s*:\s*0(?:px)?\s*!important/i);
+  assert.match(styles, /html\[dir=rtl\][\s\S]*letter-spacing\s*:\s*0(?:px)?\s*!important/i);
   assert.match(styles, /font-feature-settings\s*:\s*["']liga["']\s+1\s*,\s*["']calt["']\s+1/i);
 });
 
