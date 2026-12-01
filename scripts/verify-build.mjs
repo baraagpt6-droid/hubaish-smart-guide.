@@ -5,12 +5,12 @@ import { fileURLToPath } from 'node:url';
 
 const root = resolve(fileURLToPath(new URL('../', import.meta.url)));
 const required = [
-  'www/index.html','www/styles.css','www/app.js','www/upgrade-400.js','www/catalog.js','www/features.js',
+  'www/index.html','www/styles.css','www/app.js','www/upgrade-400.js','www/catalog.js','www/features.js','www/district-atlas.js','www/district-atlas.css','www/data/district-profile.json',
   'www/github-cms.js','www/gallery.js','www/knowledge.js','www/notifications.js','www/splash.js','www/data/live-content.json','www/data/heritage-knowledge.json','www/data/geography-review.json','www/sw.js',
   'www/manifest.json','www/manifest.webmanifest','www/icons/icon.svg',
   'www/icons/icon-192.png','www/icons/icon-512.png','www/icons/apple-touch-icon.png',
   'www/icons/favicon-32.png','www/icons/photo-fallback.svg','www/assets/app.js',
-  'www/assets/catalog.js','www/assets/features.js','www/assets/styles.css',
+  'www/assets/catalog.js','www/assets/features.js','www/assets/styles.css','www/assets/district-atlas.js','www/assets/district-atlas.css',
   'cloudflare-worker/worker.js','cloudflare-worker/admin-index.test.mjs','cloudflare-worker/wrangler.toml',
   'capacitor.config.json','package.json','scripts/generate-icons.py',
   'scripts/apply-android-icons.py','scripts/patch-android-config.py',
@@ -47,8 +47,31 @@ const pkg=JSON.parse(await read('package.json'));
 const data=JSON.parse(await read('www/data/live-content.json'));
 const knowledge=JSON.parse(await read('www/data/heritage-knowledge.json'));
 const geographyReview=JSON.parse(await read('www/data/geography-review.json'));
+const districtProfile=JSON.parse(await read('www/data/district-profile.json'));
+const districtAtlasJs=await read('www/district-atlas.js');
+const districtAtlasCss=await read('www/district-atlas.css');
 const playReleaseWorkflow=await read('.github/workflows/google-play-closed-testing.yml');
 const geographyPayload=JSON.stringify(data)+"\\n"+JSON.stringify(knowledge)+"\\n"+readme;
+
+if(districtProfile.schemaVersion!==1||districtProfile.scope!=="مديرية حبيش، محافظة إب، الجمهورية اليمنية")throw new Error('District factbook schema or geography scope is invalid.');
+if(!Array.isArray(districtProfile.statistics)||districtProfile.statistics.length<5||!Array.isArray(districtProfile.subDistricts)||districtProfile.subDistricts.length!==22||!Array.isArray(districtProfile.records)||!Array.isArray(districtProfile.sources)||districtProfile.records.length<12||districtProfile.sources.length<10)throw new Error('District factbook is missing statistics, reference districts, records or sources.');
+const atlasSourceIds=new Set(districtProfile.sources.map(x=>x.id));
+for(const record of districtProfile.records){
+  if(!record.id||!record.title||!record.summary||!record.sourceId||!atlasSourceIds.has(record.sourceId))throw new Error('District factbook record has incomplete content or a missing source: '+String(record.id||record.title));
+  if(!['heritage','health','education','roads','water','agriculture','administration'].includes(record.category))throw new Error('District factbook contains an unsupported category: '+record.category);
+  if(!['documented','caution','dated'].includes(record.statusType))throw new Error('District factbook record is missing a truthful evidence status: '+record.id);
+}
+for(const source of districtProfile.sources){
+  if(!source.id||!source.title||!String(source.url||'').startsWith('https://'))throw new Error('District factbook source is incomplete or not HTTPS: '+String(source.id||source.title));
+}
+if(districtProfile.statistics.some(x=>!x.sourceId||!atlasSourceIds.has(x.sourceId)))throw new Error('A displayed district statistic has no source.');
+if(districtProfile.subDistricts.some(x=>!String(x).trim())||new Set(districtProfile.subDistricts).size!==22)throw new Error('Reference district names must be 22 non-empty unique entries.');
+if(districtProfile.records.some(x=>x.phone||x.whatsapp||x.openNow||x.hours||x.businessStatus))throw new Error('Unverified operational business/contact fields must not be included in the factbook.');
+if(!districtProfile.unknowns?.some(x=>x.includes('محلات'))||!districtProfile.geography?.boundaryNote)throw new Error('Factbook must disclose missing commercial data and geographic boundary limits.');
+if(!districtAtlasJs.includes("fetch(DATA_URL")||!districtAtlasJs.includes("renderError")||!districtAtlasJs.includes("setActiveTab")||!districtAtlasJs.includes("noopener noreferrer"))throw new Error('District atlas must use local fetch, error handling, navigation tabs and safe external links.');
+if(!html.includes('id="districtAtlas"')||!html.includes('id="districtAtlasPanel"')||!html.includes('id="districtAtlasSearch"')||!html.includes('id="openDistrictAtlasHome"'))throw new Error('District atlas interface or Home shortcut is incomplete.');
+if(!sw.includes("'district-atlas.js'")||!sw.includes("'district-atlas.css'")||!sw.includes("'data/district-profile.json'")||!sw.includes('atlas-preview'))throw new Error('District atlas resources must be cached offline under a new cache identity.');
+
 const forbiddenExternalLabels=["صهبان","وادي بناء","جبل هران","المحويت","سفيان","سحار","مخلاف الحبيشية","ذو حبيش","بنو حبيش"];
 for(const label of forbiddenExternalLabels)if(geographyPayload.includes(label))throw new Error('Out-of-scope geographic label found in public guide data: '+label);
 if(/(?:^|[\\s،؛/])دمت(?=$|[\\s،؛/])/u.test(geographyPayload)||/(?:^|[\\s،؛/])رداع(?=$|[\\s،؛/])/u.test(geographyPayload))throw new Error('Out-of-scope locality label found in public guide data.');
@@ -57,12 +80,14 @@ const assets = {
   app: await read('www/assets/app.js'),
   catalog: await read('www/assets/catalog.js'),
   features: await read('www/assets/features.js'),
-  styles: await read('www/assets/styles.css')
+  styles: await read('www/assets/styles.css'),
+  districtAtlas: await read('www/assets/district-atlas.js'),
+  districtAtlasCss: await read('www/assets/district-atlas.css')
 };
-if (assets.app!==app || assets.catalog!==catalog || assets.features!==features || assets.styles!==css) {
+if (assets.app!==app || assets.catalog!==catalog || assets.features!==features || assets.styles!==css || assets.districtAtlas!==districtAtlasJs || assets.districtAtlasCss!==districtAtlasCss) {
   throw new Error('Android duplicate web assets do not match the current web sources.');
 }
-for (const file of ['www/app.js','www/catalog.js','www/features.js','www/github-cms.js','www/gallery.js','www/knowledge.js','www/notifications.js','www/sw.js','www/upgrade-400.js','cloudflare-worker/worker.js','cloudflare-worker/admin-index.test.mjs','scripts/audit-runtime.mjs','scripts/resolve-cloudflare-worker-url.mjs']) {
+for (const file of ['www/app.js','www/catalog.js','www/features.js','www/district-atlas.js','www/github-cms.js','www/gallery.js','www/knowledge.js','www/notifications.js','www/sw.js','www/upgrade-400.js','cloudflare-worker/worker.js','cloudflare-worker/admin-index.test.mjs','scripts/audit-runtime.mjs','scripts/resolve-cloudflare-worker-url.mjs']) {
   const result=spawnSync(process.execPath,['--check',resolve(root,file)],{encoding:'utf8'});
   if(result.status!==0)throw new Error('JavaScript syntax error in '+file+': '+(result.stderr||result.stdout));
 }
@@ -77,7 +102,7 @@ if(!worker.includes('const ADMIN_INDEX_KEY="admins:index"')||
   throw new Error('Cloudflare admin/setup routes must use admins:index and must not depend on direct KV list calls.');
 }
 
-for (const fragment of ['./styles.css','./splash.js','./app.js','./catalog.js','./features.js','./github-cms.js','./gallery.js','./knowledge.js','./manifest.webmanifest']) {
+for (const fragment of ['./styles.css','./district-atlas.css','./district-atlas.js','./splash.js','./app.js','./catalog.js','./features.js','./github-cms.js','./gallery.js','./knowledge.js','./manifest.webmanifest']) {
   if(!html.includes(fragment))throw new Error('Missing app reference: '+fragment);
 }
 if (!html.includes('id="appSplash"') || !html.includes('id="welcomeSkipBtn"') || !html.includes('welcome-graphic') || !html.includes('id="offlineIndicator"') ||

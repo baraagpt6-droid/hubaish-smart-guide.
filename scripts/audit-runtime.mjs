@@ -481,8 +481,42 @@ try {
   await page.locator('#uzalSearchInput').fill('');
   if (await page.locator('#uzalList .uzal-card').count() !== 22) throw new Error('Clearing the district search did not restore all records.');
 
+  await page.locator('.nav-btn[data-tab="home"]').click();
+  await page.locator('#view-home.active').waitFor({ state: 'visible', timeout: 5000 });
+  await page.locator('#openDistrictAtlasHome').click();
+  await page.locator('#view-more.active').waitFor({ state: 'visible', timeout: 5000 });
+  await page.locator('#districtAtlas').waitFor({ state: 'visible', timeout: 5000 });
+  await page.waitForFunction(() => document.querySelector('#districtAtlasStatus')?.textContent?.includes('آخر مراجعة للبيانات'), { timeout: 10000 });
+  if (await page.locator('#districtAtlas .ha-stat-card').count() !== 6) throw new Error('District factbook must render six source-backed administrative and demographic statistics.');
+  if (await page.locator('#districtAtlas .ha-subdistrict-chip').count() !== 22) throw new Error('District factbook must render the 22 reference sub-district names without asserting official approval.');
+  if (await page.locator('#districtAtlas .ha-record-card').count() < 3) throw new Error('District factbook overview must render sourced project records.');
+  if (!(await page.locator('#districtAtlas').innerText()).includes('لا نقدمها كقائمة مصدقة')) throw new Error('District factbook must disclose the provisional administrative list.');
+  await page.locator('#districtAtlas').screenshot({ path: resolve(root, 'district-atlas-preview.png') });
+  const healthAtlasTab = page.locator('#districtAtlas [data-atlas-tab="health"]');
+  await healthAtlasTab.evaluate(node => {
+    node.scrollIntoView({ block: 'center', inline: 'center' });
+    node.click();
+  });
+  await expect(healthAtlasTab).toHaveAttribute('aria-pressed', 'true');
+  if (await page.locator('#districtAtlas .ha-record-card').count() !== 3) throw new Error('Health section must show only the three dated source-backed health records.');
+  const sourcesAtlasTab = page.locator('#districtAtlas [data-atlas-tab="sources"]');
+  await sourcesAtlasTab.evaluate(node => {
+    node.scrollIntoView({ block: 'center', inline: 'center' });
+    node.click();
+  });
+  await expect(sourcesAtlasTab).toHaveAttribute('aria-pressed', 'true');
+  if (await page.locator('#districtAtlas .ha-source-card').count() < 10) throw new Error('District factbook source register must show the full source list.');
+  await page.locator('#districtAtlasSearch').fill('قبة الزوم');
+  if (await page.locator('#districtAtlas .ha-record-card').count() !== 1 ||
+      !(await page.locator('#districtAtlas .ha-record-card').innerText()).includes('قبة الزوم')) {
+    throw new Error('Arabic district factbook search must find the exact Zom Dome record.');
+  }
+  await page.locator('#districtAtlasSearch').fill('اسم غير موجود في المصادر');
+  if (await page.locator('#districtAtlas .ha-empty').count() !== 1) throw new Error('District factbook must show a useful empty state for unmatched searches.');
+  await page.locator('#districtAtlasSearch').fill('');
+  await page.locator('#districtAtlas [data-atlas-tab="overview"]').click();
   await page.locator('.nav-btn[data-tab="more"]').click();
-  await page.locator('#view-more.active').waitFor({ state: 'visible', timeout: 10000 });
+  await page.locator('#view-more.active').waitFor({ state: 'visible', timeout: 5000 });
   const moreTabButtons = page.locator('#view-more .more-tab-button');
   const morePanelKeys = await page.locator('#view-more [data-more-panel]').evaluateAll(nodes => nodes.map(node => node.dataset.morePanel));
   if (await moreTabButtons.count() !== 4 ||

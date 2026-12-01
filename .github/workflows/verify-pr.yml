@@ -57,3 +57,11 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Run mobile, tablet, offline and live Worker runtime audit
         run: node scripts/audit-runtime.mjs
+      - name: Upload private review screenshot of the Hubaish district atlas
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hubaish-district-atlas-preview
+          path: district-atlas-preview.png
+          if-no-files-found: ignore
+          retention-days: 7

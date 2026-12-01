@@ -18,6 +18,7 @@
   <link rel="icon" href="./icons/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
   <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./district-atlas.css">
   <script src="./splash.js" defer></script>
   <script src="./app.js" defer></script>
   <script src="./catalog.js" defer></script>
@@ -27,6 +28,7 @@
   <script src="./knowledge.js" defer></script>
   <script src="./notifications.js" defer></script>
   <script src="./upgrade-400.js" defer></script>
+  <script src="./district-atlas.js" defer></script>
 </head>
 <body>
   <div id="appSplash" class="app-splash" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle" aria-describedby="welcomeCopy">
@@ -114,6 +116,7 @@
           <button class="hero-shortcut" type="button" data-hero-tab="places"><span class="hero-shortcut-icon">⌂</span><strong>المعالم والحصون</strong><small>التصنيفات والبطاقات</small></button>
           <button class="hero-shortcut" type="button" data-hero-tab="history"><span class="hero-shortcut-icon">▤</span><strong>التاريخ والمحطات</strong><small>السجل الزمني</small></button>
           <button class="hero-shortcut" type="button" data-open-assistant="true"><span class="hero-shortcut-icon">✦</span><strong>مساعد حبيش الذكي</strong><small>اسأل وابحث في الموسوعة</small></button>
+          <button class="hero-shortcut" type="button" id="openDistrictAtlasHome"><span class="hero-shortcut-icon">▦</span><strong>ملف مديرية حبيش</strong><small>الأرقام والمشاريع والمراجع</small></button>
         </div>
         <p id="dataSourceNote" class="data-source-note">54 معلماً من 38 سجلاً حياً و15 سجلاً أساسياً وسجل إضافي للمساجد. 17 محطة تاريخية من 12 سجلاً حياً و5 سجلات أساسية. السكان 105,998 وفق تعداد 2004؛ وقائمة العزل الـ22 مرجعية بانتظار اعتماد المديرية.</p>
         <section class="geo-profile" aria-labelledby="geoProfileTitle">
@@ -209,7 +212,32 @@
     </section>
 
     <section id="view-more" class="view-section">
-      <div class="section-header"><h2 class="section-title" data-i18n="navMore">المزيد</h2><p class="section-sub">مجتمع حبيش، الأعلام، المراجع، الاختبار والمساهمات</p></div><section class="item-card related-region-panel" aria-labelledby="unverifiedHistoryTitle"><h3 id="unverifiedHistoryTitle" class="item-title">سجلات تاريخية بنطاق جغرافي قيد التحقق</h3><p id="unverifiedHistoryIntro" class="item-body">تحفظ هذه المساحة الروايات التي تذكر أكثر من موضع أو تحتاج إلى مطابقة جغرافية مستقلة. لا تُدرج ضمن معالم حبيش الحالية قبل التحقق.</p><div id="unverifiedHistoricalRecordsList"></div></section><article class="item-card hub-panel"><div class="item-meta"><span class="tag tag-gold">HUBAISH EXPLORER</span><span class="muted small" id="lastSavedAt">لم يُسجل وقت الحفظ بعد</span></div><h3 class="item-title" id="explorerTitle">تقدم استكشاف الموسوعة</h3><progress id="moreExplorerProgressMeter" data-explorer-progress-meter class="explorer-progress-meter" max="100" value="0"></progress><strong id="moreExplorerProgressText" data-explorer-progress-text>0%</strong><p id="moreExplorerProgressMeta" data-explorer-progress-meta class="item-body">استكشف المعالم والعزل والمحطات التاريخية.</p><div class="explorer-rank-row"><strong class="explorer-rank" data-explorer-rank>مستكشف مبتدئ</strong><button id="explorerBadgeShare" type="button" class="btn-sm">مشاركة الوسام</button></div><span id="explorerDesc" hidden>استكشف المعالم والعزل والمحطات التاريخية.</span><button id="moreRandomTourBtn" data-random-tour class="btn-secondary">اقترح لي محطة استكشاف</button></article>
+      <div class="section-header"><h2 class="section-title" data-i18n="navMore">المزيد</h2><p class="section-sub">مجتمع حبيش، الأعلام، المراجع، الاختبار والمساهمات</p></div>
+      <section id="districtAtlas" class="district-atlas item-card" aria-labelledby="districtAtlasTitle">
+        <header class="ha-header">
+          <div class="ha-header-top"><span class="ha-brand-tag"><i class="ha-brand-dot" aria-hidden="true"></i> HUBAISH DISTRICT FACTBOOK</span><span class="tag tag-gold">معاينة غير منشورة</span></div>
+          <h3 id="districtAtlasTitle">ملف مديرية حبيش</h3>
+          <p>قاعدة معلومات واحدة تجمع البيانات السكانية والجغرافية، والمراجع التاريخية، والمشاريع الصحية والتعليمية والتنموية المنشورة. لا تعرض الخدمات على أنها تعمل حالياً دون إثبات.</p>
+          <div id="districtAtlasStatus" class="ha-status-line" role="status" aria-live="polite">جاهز لتحميل البيانات المحلية</div>
+        </header>
+        <div class="ha-tools">
+          <label class="ha-search"><span class="ha-search-icon" aria-hidden="true">⌕</span><input id="districtAtlasSearch" type="search" maxlength="100" placeholder="ابحث في حبيش: معلم، مدرسة، مشروع، عزلة..." autocomplete="off"><span class="small muted">بحث</span></label>
+          <nav class="ha-tabs" aria-label="أقسام ملف مديرية حبيش">
+            <button class="ha-tab active" type="button" data-atlas-tab="overview" aria-pressed="true">نظرة عامة</button>
+            <button class="ha-tab" type="button" data-atlas-tab="heritage" aria-pressed="false">التراث</button>
+            <button class="ha-tab" type="button" data-atlas-tab="health" aria-pressed="false">الصحة</button>
+            <button class="ha-tab" type="button" data-atlas-tab="education" aria-pressed="false">التعليم</button>
+            <button class="ha-tab" type="button" data-atlas-tab="roads" aria-pressed="false">الطرق</button>
+            <button class="ha-tab" type="button" data-atlas-tab="water" aria-pressed="false">المياه</button>
+            <button class="ha-tab" type="button" data-atlas-tab="agriculture" aria-pressed="false">الزراعة</button>
+            <button class="ha-tab" type="button" data-atlas-tab="administration" aria-pressed="false">الإدارة</button>
+            <button class="ha-tab" type="button" data-atlas-tab="sources" aria-pressed="false">المصادر</button>
+          </nav>
+        </div>
+        <div id="districtAtlasPanel" class="ha-panel" aria-live="polite">
+          <div class="ha-loading"><span class="ha-spinner" aria-hidden="true"></span><p>يجري تجهيز ملف مديرية حبيش...</p></div>
+        </div>
+      </section><section class="item-card related-region-panel" aria-labelledby="unverifiedHistoryTitle"><h3 id="unverifiedHistoryTitle" class="item-title">سجلات تاريخية بنطاق جغرافي قيد التحقق</h3><p id="unverifiedHistoryIntro" class="item-body">تحفظ هذه المساحة الروايات التي تذكر أكثر من موضع أو تحتاج إلى مطابقة جغرافية مستقلة. لا تُدرج ضمن معالم حبيش الحالية قبل التحقق.</p><div id="unverifiedHistoricalRecordsList"></div></section><article class="item-card hub-panel"><div class="item-meta"><span class="tag tag-gold">HUBAISH EXPLORER</span><span class="muted small" id="lastSavedAt">لم يُسجل وقت الحفظ بعد</span></div><h3 class="item-title" id="explorerTitle">تقدم استكشاف الموسوعة</h3><progress id="moreExplorerProgressMeter" data-explorer-progress-meter class="explorer-progress-meter" max="100" value="0"></progress><strong id="moreExplorerProgressText" data-explorer-progress-text>0%</strong><p id="moreExplorerProgressMeta" data-explorer-progress-meta class="item-body">استكشف المعالم والعزل والمحطات التاريخية.</p><div class="explorer-rank-row"><strong class="explorer-rank" data-explorer-rank>مستكشف مبتدئ</strong><button id="explorerBadgeShare" type="button" class="btn-sm">مشاركة الوسام</button></div><span id="explorerDesc" hidden>استكشف المعالم والعزل والمحطات التاريخية.</span><button id="moreRandomTourBtn" data-random-tour class="btn-secondary">اقترح لي محطة استكشاف</button></article>
       <article class="item-card hub-panel"><h3 class="item-title" id="quizSectionTitle">تحدي معلوماتك عن حبيش</h3><div id="quizArea"></div></article>
       <section id="hubaishGallery" class="heritage-gallery item-card" aria-labelledby="heritageGalleryTitle"></section>
       <div class="smart-tool-grid"><article class="smart-tool-card"><h3 id="itineraryTitle">مسارات حبيش المقترحة</h3><p id="itineraryDesc">مسارات موضوعية من العناصر المنشورة في الموسوعة، وليست تعليمات ملاحة ميدانية.</p><div id="itineraryList" class="itinerary-list"></div></article><article class="smart-tool-card"><h3 id="compareTitle">المقارن الذكي</h3><p id="compareDesc">قارن بين حصنين أو معلمين وفق البيانات المتاحة في الدليل.</p><div class="compare-controls"><label>المعلم الأول<select id="comparePlaceA" class="input-field"></select></label><label>المعلم الثاني<select id="comparePlaceB" class="input-field"></select></label><button id="comparePlacesBtn" type="button" class="btn-secondary">قارن المعلمين</button></div><div id="compareResult" aria-live="polite"></div></article></div>
