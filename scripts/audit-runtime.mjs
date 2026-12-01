@@ -972,7 +972,7 @@ try {
     host?.append(sample);
     const selectors = ['.story-card','.hero-shortcut','.knowledge-header','.knowledge-submission-panel','.ha-record-card','#hubaishServicesList .service-card:last-child'];
     const parse = value => {
-      const match = String(value).match(/rgba?\\(([^)]+)\\)/);
+      const match = String(value).match(/rgba?\(([^)]+)\)/);
       if (!match) return null;
       const values = match[1].split(',').map(Number);
       return values.slice(0,3);
@@ -998,7 +998,7 @@ try {
     if(!card)return {missing:true};
     const bg=getComputedStyle(card).backgroundColor;
     const fg=getComputedStyle(card.querySelector('.service-card-body')).color;
-    const parse=value=>{const match=String(value).match(/rgba?\\(([^)]+)\\)/);return match?match[1].split(',').map(Number).slice(0,3):null;};
+    const parse=value=>{const match=String(value).match(/rgba?\(([^)]+)\)/);return match?match[1].split(',').map(Number).slice(0,3):null;};
     const lum=rgb=>{const values=rgb.map(channel=>{const value=channel/255;return value<=.04045?value/12.92:Math.pow((value+.055)/1.055,2.4)});return .2126*values[0]+.7152*values[1]+.0722*values[2]};
     const a=parse(bg),b=parse(fg);
     return {background:bg,color:fg,ratio:a&&b?(Math.max(lum(a),lum(b))+.05)/(Math.min(lum(a),lum(b))+.05):null};
