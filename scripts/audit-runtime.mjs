@@ -563,6 +563,8 @@ try {
   await expect(servicesPane.locator('#hubaishServicesPanel')).toHaveCount(1);
   await page.locator('#hubaishServicesMap svg .is-hubaish').waitFor({state:'visible',timeout:15000});
   if(await page.locator('#hubaishServicesMap svg .service-map-region').count()!==6)throw new Error('OCHA Hubaish map must display YE1108 plus its five directly touching Admin-2 neighbours.');
+  const neighbourNames=(await page.locator('#hubaishServicesMap .service-map-neighbour-chip').allTextContents()).join(' ');
+  for(const neighbour of ['القفر','المخادر','حزم العدين','العدين','اب'])if(!neighbourNames.includes(neighbour))throw new Error('OCHA map must label adjacent district '+neighbour+'.');
   if(await page.locator('#hubaishServicesMap svg circle').count()!==0)throw new Error('Unverified facility points must not be invented on the boundary map.');
   await expect(servicesPane.locator('#serviceCategory option')).toHaveCount(10);
   await expect(servicesPane.locator('#serviceEvidence option')).toHaveCount(5);
