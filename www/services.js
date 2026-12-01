@@ -1,0 +1,372 @@
+'use strict';
+
+(() => {
+  const ROOT_ID = 'hubaishServicesPanel';
+  const WORKER_URL = 'https://hubaish-cms.baraagpt6.workers.dev';
+  const DATA_URL = './data/services.json';
+  const BOUNDARY_URL = './data/hubaish-boundaries.geojson';
+  const CATEGORIES = {
+    health: 'الصحة',
+    education: 'التعليم',
+    food: 'الطعام',
+    shopping: 'التسوق',
+    maintenance: 'الصيانة',
+    transport: 'النقل',
+    agriculture_water: 'الزراعة والمياه',
+    finance: 'المال',
+    public_services: 'الخدمات العامة'
+  };
+  const EVIDENCE = {
+    official_data: 'بيانات رسمية',
+    historical_ref: 'مرجع تاريخي',
+    dated_project: 'مشروع مؤرخ',
+    public_map: 'خريطة عامة',
+    unverified: 'غير متحقق'
+  };
+  const root = document.getElementById(ROOT_ID);
+  if (!root) return;
+  const filters = root.querySelector('#serviceCategoryFilters');
+  const list = root.querySelector('#hubaishServicesList');
+  const status = root.querySelector('#hubaishServicesStatus');
+  const search = root.querySelector('#hubaishServicesSearch');
+  const form = root.querySelector('#serviceContributionForm');
+  const formStatus = root.querySelector('#serviceContributionStatus');
+  const mapHost = root.querySelector('#hubaishServicesMap');
+  const submit = form?.querySelector('button[type="submit"]');
+  let seed = { categories: [], evidenceTiers: [], services: [] };
+  let approved = [];
+  let activeCategory = 'all';
+  let query = '';
+  let loading = false;
+
+  const safeText = (value, max) => String(value == null ? '' : value)
+    .replace(/[\u0000-\u001F\u007F]/g, ' ').trim().slice(0, max || 500);
+  const create = (tag, className, value) => {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (value !== undefined) node.textContent = String(value);
+    return node;
+  };
+  const validHttps = value => {
+    try {
+      const url = new URL(String(value || ''));
+      return url.protocol === 'https:' && !url.username && !url.password;
+    } catch {
+      return false;
+    }
+  };
+  const setStatus = (message, kind) => {
+    if (!status) return;
+    status.textContent = message;
+    status.dataset.state = kind || 'info';
+  };
+  const setFormStatus = (message, kind) => {
+    if (!formStatus) return;
+    formStatus.textContent = message;
+    formStatus.dataset.state = kind || 'info';
+  };
+
+  function deduplicateServices(items) {
+    const seenIds = new Set();
+    const seenKeys = new Set();
+    const output = [];
+    for (const item of Array.isArray(items) ? items : []) {
+      if (!item || typeof item !== 'object' || Array.isArray(item)) continue;
+      const id = safeText(item.id, 100);
+      const key = safeText(item.id || item.title, 180);
+      if (!id || seenIds.has(id) || (key && seenKeys.has(key))) continue;
+      seenIds.add(id);
+      if (key) seenKeys.add(key);
+      output.push(item);
+    }
+    return output;
+  }
+
+  function renderFilters() {
+    if (!filters) return;
+    filters.replaceChildren();
+    const all = create('button', 'service-filter is-active', 'كل الخدمات');
+    all.type = 'button';
+    all.dataset.category = 'all';
+    all.setAttribute('aria-pressed', String(activeCategory === 'all'));
+    filters.append(all);
+    (seed.categories || []).forEach(category => {
+      const button = create('button', 'service-filter', category.label);
+      button.type = 'button';
+      button.dataset.category = category.id;
+      button.setAttribute('aria-pressed', String(activeCategory === category.id));
+      button.classList.toggle('is-active', activeCategory === category.id);
+      filters.append(button);
+    });
+  }
+
+  function createServiceCard(item) {
+    const card = create('article', 'service-card');
+    card.dataset.serviceId = safeText(item.id, 100);
+    const head = create('div', 'service-card-head');
+    const category = create('span', 'service-category', CATEGORIES[item.serviceCategory] || 'خدمة محلية');
+    const evidence = create('span', 'service-evidence service-evidence-' + (EVIDENCE[item.evidenceTier] ? item.evidenceTier : 'unverified'), EVIDENCE[item.evidenceTier] || EVIDENCE.unverified);
+    head.append(category, evidence);
+    const title = create('h4', 'service-card-title', item.title || item.name || 'خدمة حبيش');
+    const location = create('p', 'service-card-location', item.location || 'الموقع التفصيلي غير محدد');
+    const description = create('p', 'service-card-body', item.body || '');
+    card.append(head, title, location, description);
+    if (item.source) card.append(create('p', 'service-card-source', 'المصدر: ' + safeText(item.source, 300)));
+    if (validHttps(item.serviceUrl)) {
+      const link = create('a', 'service-card-link', 'فتح الموقع أو صفحة الخدمة');
+      link.href = item.serviceUrl;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.referrerPolicy = 'no-referrer';
+      card.append(link);
+    }
+    if (item.contactPublic === true && item.contactPublicValue) {
+      const contact = create('p', 'service-card-contact', 'التواصل المنشور: ' + safeText(item.contactPublicValue, 100));
+      contact.dir = 'auto';
+      card.append(contact);
+    }
+    card.append(create('small', 'service-card-reviewed', 'آخر مراجعة: ' + safeText(item.createdAt || item.reviewedAt || 'غير محدد', 40)));
+    return card;
+  }
+
+  function renderServices() {
+    if (!list) return;
+    const term = safeText(query, 100).toLocaleLowerCase('ar');
+    const rows = deduplicateServices(approved.filter(item => item.type === 'service'))
+      .filter(item => activeCategory === 'all' || item.serviceCategory === activeCategory)
+      .filter(item => !term || [item.name, item.title, item.body, item.location, item.source, CATEGORIES[item.serviceCategory], EVIDENCE[item.evidenceTier]]
+        .join(' ').toLocaleLowerCase('ar').includes(term));
+    list.replaceChildren();
+    if (!rows.length) {
+      const empty = create('div', 'service-empty');
+      empty.append(
+        create('strong', '', 'لا توجد خدمات معتمدة في هذا التصنيف بعد'),
+        create('p', '', query ? 'جرّب كلمة بحث أخرى.' : 'يمكنك إرسال خدمة أو تصحيح بيانات. ستبقى المساهمة خاصة حتى يراجعها المشرف ويعتمدها.')
+      );
+      list.append(empty);
+      return;
+    }
+    rows.forEach(item => list.append(createServiceCard(item)));
+  }
+
+  function collectCoordinates(value, output) {
+    if (!Array.isArray(value)) return;
+    if (value.length >= 2 && typeof value[0] === 'number' && typeof value[1] === 'number') {
+      output.push(value);
+      return;
+    }
+    value.forEach(item => collectCoordinates(item, output));
+  }
+
+  function ringPath(ring, project) {
+    if (!Array.isArray(ring) || ring.length < 4) return '';
+    const values = [];
+    ring.forEach((point, index) => {
+      const p = project(point);
+      values.push((index ? 'L' : 'M') + p[0].toFixed(2) + ' ' + p[1].toFixed(2));
+    });
+    return values.join(' ') + ' Z';
+  }
+
+  function geometryPath(geometry, project) {
+    if (!geometry || !geometry.coordinates) return '';
+    const polygons = geometry.type === 'Polygon' ? [geometry.coordinates] :
+      geometry.type === 'MultiPolygon' ? geometry.coordinates : [];
+    return polygons.map(polygon => polygon.map(ring => ringPath(ring, project)).filter(Boolean).join(' ')).filter(Boolean).join(' ');
+  }
+
+  function featureName(feature) {
+    const properties = feature.properties || {};
+    return safeText(properties.adm2_name1 || properties.adm2_name || properties.adm2_ref_name || properties.adm2_pcode, 90);
+  }
+
+  async function renderBoundaryMap() {
+    if (!mapHost) return;
+    try {
+      const response = await fetch(BOUNDARY_URL, { cache: 'default', headers: { Accept: 'application/geo+json, application/json' } });
+      if (!response.ok) throw new Error('HTTP ' + response.status);
+      const geo = await response.json();
+      const meta = geo.metadata || {};
+      if (geo.type !== 'FeatureCollection' || meta.target_pcode !== 'YE1108' || meta.admin_level !== 2 ||
+          !Array.isArray(geo.features)) throw new Error('بنية حدود OCHA غير متوقعة.');
+      const hobeish = geo.features.filter(feature => String(feature.properties?.adm2_pcode || '').toUpperCase() === 'YE1108');
+      if (hobeish.length !== 1) throw new Error('لم يتم التحقق من مضلع حبيش YE1108.');
+      const allCoordinates = [];
+      geo.features.forEach(feature => collectCoordinates(feature.geometry?.coordinates, allCoordinates));
+      if (!allCoordinates.length) throw new Error('ملف الحدود لا يحتوي إحداثيات مضلعات.');
+      const longitudes = allCoordinates.map(point => point[0]);
+      const latitudes = allCoordinates.map(point => point[1]);
+      const minX = Math.min(...longitudes), maxX = Math.max(...longitudes);
+      const minY = Math.min(...latitudes), maxY = Math.max(...latitudes);
+      if (!(maxX > minX && maxY > minY && minX > 40 && maxX < 56 && minY > 11 && maxY < 20)) {
+        throw new Error('امتداد خريطة OCHA خارج النطاق الجغرافي المتوقع لليمن.');
+      }
+      const width = 720, height = 420, pad = 24;
+      const sx = (width - pad * 2) / (maxX - minX);
+      const sy = (height - pad * 2) / (maxY - minY);
+      const scale = Math.min(sx, sy);
+      const usedWidth = (maxX - minX) * scale;
+      const usedHeight = (maxY - minY) * scale;
+      const offsetX = (width - usedWidth) / 2;
+      const offsetY = (height - usedHeight) / 2;
+      const project = point => [offsetX + (point[0] - minX) * scale, height - offsetY - (point[1] - minY) * scale];
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.setAttribute('viewBox', '0 0 ' + width + ' ' + height);
+      svg.setAttribute('role', 'img');
+      svg.setAttribute('aria-label', 'حدود مديرية حبيش ومديريات الجوار وفق طبقة OCHA Admin 2');
+      const description = document.createElementNS('http://www.w3.org/2000/svg', 'desc');
+      description.textContent = 'مضلع YE1108 هو مديرية حبيش. المضلعات الأخرى مديريات ملامسة استخرجت من نفس طبقة OCHA. لا توجد نقاط خدمات أو إحداثيات منشآت في هذه الخريطة.';
+      svg.append(description);
+      const background = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+      background.setAttribute('x', '0'); background.setAttribute('y', '0');
+      background.setAttribute('width', String(width)); background.setAttribute('height', String(height));
+      background.setAttribute('rx', '18'); background.setAttribute('class', 'service-map-bg');
+      svg.append(background);
+      geo.features.forEach(feature => {
+        const pcode = String(feature.properties?.adm2_pcode || '').toUpperCase();
+        const pathData = geometryPath(feature.geometry, project);
+        if (!pathData) return;
+        const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        path.setAttribute('d', pathData);
+        path.setAttribute('class', pcode === 'YE1108' ? 'service-map-region is-hubaish' : 'service-map-region');
+        path.setAttribute('data-pcode', pcode);
+        path.setAttribute('fill-rule', 'evenodd');
+        const title = document.createElementNS('http://www.w3.org/2000/svg', 'title');
+        title.textContent = featureName(feature) + ' · ' + pcode;
+        path.append(title);
+        svg.append(path);
+      });
+      const legend = create('div', 'service-map-legend');
+      legend.append(create('span', 'service-map-legend-main', 'مديرية حبيش (YE1108)'));
+      legend.append(create('span', 'service-map-legend-neighbour', 'حدود المديريات الملامسة'));
+      mapHost.replaceChildren(svg, legend);
+      const note = create('p', 'service-map-attribution',
+        'المصدر: OCHA Yemen / HDX · Admin 2 · مراجعة 30 سبتمبر 2026 · CC BY-IGO');
+      const source = create('a', 'service-map-source', 'بيانات الحدود الأصلية');
+      source.href = meta.dataset_url;
+      source.target = '_blank';
+      source.rel = 'noopener noreferrer';
+      source.referrerPolicy = 'no-referrer';
+      note.append(document.createTextNode(' · '), source);
+      mapHost.append(note);
+    } catch (error) {
+      mapHost.replaceChildren(create('div', 'service-map-unavailable',
+        'تعذر تحميل طبقة حدود OCHA الموثقة. لم نعرض حدوداً تقريبية أو نقاطاً غير مؤكدة.'));
+    }
+  }
+
+  async function load() {
+    if (loading) return;
+    loading = true;
+    setStatus('تحميل تصنيفات الخدمات والحدود...', 'loading');
+    try {
+      const response = await fetch(DATA_URL, { cache: 'default', headers: { Accept: 'application/json' } });
+      if (!response.ok) throw new Error('HTTP ' + response.status);
+      seed = await response.json();
+      if (seed.schemaVersion !== 1 || !Array.isArray(seed.categories) || !Array.isArray(seed.evidenceTiers)) {
+        throw new Error('بنية دليل الخدمات غير متوقعة.');
+      }
+      renderFilters();
+      renderServices();
+      try {
+        const remote = await fetch(WORKER_URL + '/public/community-submissions', {
+          cache: 'no-store',
+          headers: { Accept: 'application/json' }
+        });
+        if (!remote.ok) throw new Error('HTTP ' + remote.status);
+        const payload = await remote.json();
+        approved = deduplicateServices(payload.submissions).filter(item => item.type === 'service');
+        renderServices();
+        setStatus('تظهر هنا المساهمات التي اعتمدها المشرف فقط · ' + approved.length + ' خدمة', 'ready');
+      } catch {
+        setStatus('تعذر الاتصال بمصدر الخدمات المعتمدة. أعد المحاولة للتحقق من التحديثات.', 'error');
+      }
+      await renderBoundaryMap();
+    } catch (error) {
+      setStatus('تعذر تحميل دليل الخدمات. ' + safeText(error.message, 150), 'error');
+    } finally {
+      loading = false;
+    }
+  }
+
+  function updateCategory(next) {
+    activeCategory = next;
+    renderFilters();
+    renderServices();
+  }
+
+  filters?.addEventListener('click', event => {
+    const button = event.target.closest('[data-category]');
+    if (!button) return;
+    updateCategory(button.dataset.category);
+  });
+  search?.addEventListener('input', () => {
+    query = safeText(search.value, 100);
+    renderServices();
+  });
+
+  form?.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (submit?.disabled) return;
+    const value = id => form.querySelector('#' + id)?.value || '';
+    const name = safeText(value('serviceName'), 120);
+    const category = value('serviceCategory');
+    const location = safeText(value('serviceLocation'), 120);
+    const description = safeText(value('serviceDescription'), 3000);
+    const tier = value('serviceEvidence');
+    const source = safeText(value('serviceSource'), 1000);
+    const serviceUrl = safeText(value('serviceUrl'), 600);
+    const contact = safeText(value('serviceContact'), 160);
+    const publicContact = !!form.querySelector('#servicePublicContact')?.checked;
+    const consent = !!form.querySelector('#servicePublishConsent')?.checked;
+    if (!name || !CATEGORIES[category] || !location || !description || !EVIDENCE[tier] || !consent) {
+      setFormStatus('أكمل الاسم والتصنيف والعزلة والوصف ودرجة الدليل والموافقة.', 'error');
+      return;
+    }
+    if (tier !== 'unverified' && !source && !serviceUrl) {
+      setFormStatus('أضف مرجعاً أو رابطاً للمعلومة قبل إرسالها.', 'error');
+      return;
+    }
+    if (serviceUrl && !validHttps(serviceUrl)) {
+      setFormStatus('رابط الخدمة يجب أن يبدأ بـ HTTPS وألا يحتوي بيانات دخول.', 'error');
+      return;
+    }
+    if (publicContact && !contact) {
+      setFormStatus('أدخل وسيلة التواصل قبل الموافقة على نشرها.', 'error');
+      return;
+    }
+    const payload = {
+      type: 'service', name, title: name, body: description, source, location,
+      serviceCategory: category, evidenceTier: tier, serviceUrl, contact,
+      publicContact, publishConsent: true
+    };
+    if (submit) submit.disabled = true;
+    setFormStatus('إرسال المساهمة إلى قائمة المراجعة...', 'loading');
+    try {
+      const response = await fetch(WORKER_URL + '/public/community-submissions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error || 'HTTP ' + response.status);
+      form.reset();
+      setFormStatus('تم استلام المساهمة. ستظهر للعامة بعد اعتماد المشرف.', 'success');
+    } catch (error) {
+      setFormStatus('لم يتم إرسال المساهمة. ' + safeText(error.message, 160), 'error');
+    } finally {
+      if (submit) submit.disabled = false;
+    }
+  });
+
+  document.addEventListener('hubaish:languagechange', () => {
+    renderFilters();
+    renderServices();
+  });
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', load, { once: true });
+  } else {
+    load();
+  }
+  window.HubaishServicesRefresh = load;
+})();
