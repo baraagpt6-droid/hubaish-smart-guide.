@@ -586,6 +586,13 @@ try {
     return {overlaps,labels:labels.map(item=>({name:item.name,top:item.rect.top,bottom:item.rect.bottom}))};
   });
   if(consentLayout.overlaps.length)throw new Error('Service form fields overlap adjacent consent labels: '+JSON.stringify(consentLayout));
+  const consentHit=await servicesPane.locator('#serviceContributionForm').evaluate(form=>{
+    const rect=node=>{const r=node.getBoundingClientRect();return {left:r.left,top:r.top,right:r.right,bottom:r.bottom,width:r.width,height:r.height}};
+    const contact=form.querySelector('#serviceContact'),contactLabel=contact?.closest('label'),consent=form.querySelector('#servicePublishConsent'),consentLabel=consent?.closest('label');
+    const target=rect(consent),point={x:target.left+target.width/2,y:target.top+target.height/2},hit=document.elementFromPoint(point.x,point.y);
+    return {contact:rect(contact),contactLabel:rect(contactLabel),consent:target,consentLabel:rect(consentLabel),point,hit:hit?{tag:hit.tagName,id:hit.id,className:String(hit.className||''),rect:rect(hit)}:null};
+  });
+  if(consentHit.hit?.id==='serviceContact')throw new Error('Phone input overlays the consent checkbox hit target: '+JSON.stringify(consentHit));
   await servicesPane.locator('#servicePublishConsent').check();
   await servicesPane.locator('button[type="submit"]').click();
   await expect(servicesPane.locator('#serviceContributionStatus')).toContainText('تم استلام المساهمة', {timeout:10000});
