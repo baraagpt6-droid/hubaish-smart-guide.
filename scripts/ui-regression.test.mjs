@@ -43,8 +43,12 @@ test("administrator evidence and URL fields use Arabic labels and LTR entry dire
   assert.match(html, /id="cloudEvidenceLevel"[^>]*><option value="primary_text">نص أولي \/ مرجع تاريخي<\/option>/);
   assert.match(html, /<option value="local_source">مصدر محلي<\/option>/);
   assert.match(html, /<option value="oral_history">رواية شفوية<\/option>/);
-  assert.match(html, /type="url"[^>]*dir="ltr"|dir="ltr"[^>]*type="url"/);
-  assert.match(html, /type="tel"[^>]*dir="ltr"|dir="ltr"[^>]*type="tel"/);
+  for (const tag of html.match(/<input\\b[^>]*type="url"[^>]*>/g) || []) assert.match(tag, /\\bdir="ltr"/);
+  for (const tag of html.match(/<input\\b[^>]*type="tel"[^>]*>/g) || []) assert.match(tag, /\\bdir="ltr"/);
+  assert.match(html, /id="cloudSocialPlatform"/);
+  assert.match(html, /<option value="facebook">فيسبوك<\\/option>/);
+  assert.match(html, /<option value="telegram">تيليجرام<\\/option>/);
+  assert.match(html, /id="cloudLinkPlacement"/);
 });
 
 test("client update feed deduplicates both repeated IDs and repeated update keys", () => {
