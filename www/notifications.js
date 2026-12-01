@@ -29,6 +29,17 @@
     if(button){button.hidden=state==='granted'||Boolean(native());button.disabled=permissionBusy;button.textContent=state==='blocked'?'فتح إعدادات الإشعارات':state==='denied'?'إعدادات الإشعارات':'تفعيل الإشعارات';}
     const settings=$('notificationSettingsBtn');if(settings){settings.hidden=!native()||state==='granted';settings.disabled=permissionBusy;}
   }
+  function deduplicateUpdates(rows){
+    const seenIds=new Set(),seenKeys=new Set(),result=[];
+    for(const item of Array.isArray(rows)?rows:[]){
+      if(!item||typeof item!=='object'||typeof item.id!=='string')continue;
+      const id=String(item.id).trim();
+      const key=String(item.updateKey||item.id).trim();
+      if(!id||seenIds.has(id)||!key||seenKeys.has(key))continue;
+      seenIds.add(id);seenKeys.add(key);result.push(item);
+    }
+    return result;
+  }
   function render(){
     const root=$('updatesList'),badge=$('updatesUnreadCount');
     const count=items.filter(item=>!seen.has(String(item.id))).length;
@@ -160,9 +171,9 @@
         const response=await fetch(API,{headers:{Accept:'application/json'},cache:'no-store',signal:AbortSignal.timeout(10000)});
         if(!response.ok)throw new Error('Updates feed HTTP '+response.status);
         const data=await response.json();
-        const incoming=Array.isArray(data.items)?data.items.filter(x=>x&&typeof x.id==='string'):[];
+        const incoming=deduplicateUpdates(Array.isArray(data.items)?data.items.filter(x=>x&&typeof x.id==='string'):[]);
         const fresh=incoming.filter(item=>!known.has(String(item.id)));
-        items=incoming.slice(0,30);
+        items=deduplicateUpdates(incoming).slice(0,30);
         const firstRun=!initialized;
         initialized=true;
         const newItems=firstRun&&known.size===0?[]:fresh;
