@@ -1095,3 +1095,26 @@ img[data-fallback-applied=true]{display:none!important}
 @media(prefers-reduced-motion:reduce){
   .hubaish-image-fallback,.ai-fab-wrap{transition:none!important}
 }
+
+
+/* Complete light-mode surfaces for all editorial/person cards and open disclosures */
+html[data-theme=light] :is(.item-card,.community-card,.character-card,.figure-card,.historical-figure-card,.person-profile-card,.heritage-card,.accordion,details[open],.person-card,.reference-card,.story-card,.fact-card,.spotlight-card,.stat-tile,.hero-shortcut,.knowledge-header,.knowledge-section,.knowledge-submission-panel,.knowledge-card,.knowledge-charter,.content-details,.knowledge-read-more,.reference-full-details,.geo-profile-details,.knowledge-accordion,.community-links-accordion){
+  background:#fff!important;
+  color:var(--text-primary)!important;
+  border-color:rgba(34,84,61,.16)!important;
+  box-shadow:0 6px 18px rgba(20,40,31,.055);
+}
+html[data-theme=light] :is(.item-card,.community-card,.character-card,.figure-card,.historical-figure-card,.person-profile-card,.heritage-card,.knowledge-header,.knowledge-section,.knowledge-submission-panel,.knowledge-card,.knowledge-charter,.content-details,.knowledge-read-more,.reference-full-details,.geo-profile-details,.knowledge-accordion,.community-links-accordion,.fact-card,.spotlight-card,.stat-tile,.hero-shortcut) :is(p,small,.item-body,.muted,.sub,.description,.meta,.knowledge-card-meta,.knowledge-date){
+  color:var(--text-secondary)!important;
+}
+html[data-theme=light] :is(.content-details[open],.knowledge-accordion[open],.reference-full-details[open],.geo-profile-details[open],details[open]){
+  background:#fff!important;
+  color:var(--text-primary)!important;
+}
+html[data-theme=light] :is(.character-card,.figure-card,.historical-figure-card,.person-profile-card,.heritage-card) :is(h2,h3,h4,strong){
+  color:var(--text-primary)!important;
+}
+html[dir=rtl] :is(h1,h2,h3,h4,h5,h6,.item-title,.section-title,.hero-title,.story-card,.hero-shortcut,.fact-card,.spotlight-card,.knowledge-accordion>summary,.content-details>summary,.reference-full-details>summary,.service-card-title){
+  letter-spacing:0!important;
+  font-feature-settings:"liga" 1,"calt" 1;
+}
