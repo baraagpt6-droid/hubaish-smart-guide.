@@ -589,6 +589,7 @@ try {
   const consentHit=await servicesPane.locator('#serviceContributionForm').evaluate(form=>{
     const rect=node=>{const r=node.getBoundingClientRect();return {left:r.left,top:r.top,right:r.right,bottom:r.bottom,width:r.width,height:r.height}};
     const contact=form.querySelector('#serviceContact'),contactLabel=contact?.closest('label'),consent=form.querySelector('#servicePublishConsent'),consentLabel=form.querySelector('label[for="servicePublishConsent"]');
+    consent?.scrollIntoView({block:'center',inline:'nearest'});
     const target=rect(consent),point={x:target.left+target.width/2,y:target.top+target.height/2},hit=document.elementFromPoint(point.x,point.y);
     return {contact:rect(contact),contactLabel:rect(contactLabel),consent:target,consentLabel:rect(consentLabel),point,hit:hit?{tag:hit.tagName,id:hit.id,className:String(hit.className||''),rect:rect(hit)}:null};
   });
