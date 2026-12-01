@@ -170,6 +170,24 @@ try {
         targetId: 'runtime-gallery-video-test',
         targetKind: 'gallery',
         publishedAt: new Date().toISOString()
+      }, {
+        id: 'runtime-update-video',
+        updateKey: 'video:runtime-gallery-video-test',
+        title: 'نسخة مكررة من الإشعار',
+        kind: 'video',
+        label: 'فيديو جديد',
+        targetId: 'runtime-gallery-video-test',
+        targetKind: 'gallery',
+        publishedAt: new Date().toISOString()
+      }, {
+        id: 'runtime-update-video-copy',
+        updateKey: 'video:runtime-gallery-video-test',
+        title: 'تكرار بنفس مفتاح التحديث',
+        kind: 'video',
+        label: 'فيديو جديد',
+        targetId: 'runtime-gallery-video-test',
+        targetKind: 'gallery',
+        publishedAt: new Date().toISOString()
       }]
     })
     });
@@ -309,6 +327,7 @@ try {
   await expect(communityShare).toHaveAttribute('data-community-share-action','true');
   await expect(communityShare).toContainText('مشاركة الرابط');
   await page.waitForFunction(()=>document.querySelector('#updatesUnreadCount')?.textContent==='1'&&!document.querySelector('#updatesUnreadCount')?.hidden,{timeout:10000});
+  if(await page.locator('#updatesList .updates-item').count()!==1)throw new Error('Repeated update IDs and update keys must render exactly once.');
   if(await page.locator('#notificationsPermissionBtn').count()!==1)throw new Error('The notification permission control is missing.');
   const permissionRequestsBeforeBell = await page.evaluate(() => window.__notificationPermissionRequests);
   await page.locator('#updatesBell').click();
