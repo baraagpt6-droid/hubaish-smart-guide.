@@ -580,7 +580,7 @@ try {
   const fabHidden=await page.locator('#aiFabWrap').evaluate(node=>getComputedStyle(node).visibility==='hidden');
   if(!fabHidden)throw new Error('Floating assistant must temporarily hide while a form field has focus.');
   const consentLayout=await servicesPane.locator('#serviceContributionForm').evaluate(form=>{
-    const labels=[...form.querySelectorAll(':scope > label,:scope > .service-consent')].map(label=>({name:label.htmlFor||label.querySelector('input')?.id||label.textContent.trim().slice(0,20),rect:label.getBoundingClientRect()}));
+    const labels=[...form.querySelectorAll(':scope > .service-field,:scope > .service-consent')].map(field=>({name:field.querySelector('input,textarea,select')?.id||field.textContent.trim().slice(0,20),rect:field.getBoundingClientRect()}));
     const overlaps=[];
     for(let i=1;i<labels.length;i++)if(labels[i-1].rect.bottom>labels[i].rect.top+1)overlaps.push([labels[i-1].name,labels[i].name]);
     return {overlaps,labels:labels.map(item=>({name:item.name,top:item.rect.top,bottom:item.rect.bottom}))};
@@ -588,7 +588,7 @@ try {
   if(consentLayout.overlaps.length)throw new Error('Service form fields overlap adjacent consent labels: '+JSON.stringify(consentLayout));
   const consentHit=await servicesPane.locator('#serviceContributionForm').evaluate(form=>{
     const rect=node=>{const r=node.getBoundingClientRect();return {left:r.left,top:r.top,right:r.right,bottom:r.bottom,width:r.width,height:r.height}};
-    const contact=form.querySelector('#serviceContact'),contactLabel=contact?.closest('label'),consent=form.querySelector('#servicePublishConsent'),consentLabel=form.querySelector('#servicePublishConsentLabel');
+    const contact=form.querySelector('#serviceContact'),contactLabel=form.querySelector('label[for="serviceContact"]'),consent=form.querySelector('#servicePublishConsent'),consentLabel=form.querySelector('#servicePublishConsentLabel');
     consent?.scrollIntoView({block:'center',inline:'nearest'});
     const target=rect(consent),point={x:target.left+target.width/2,y:target.top+target.height/2},hit=document.elementFromPoint(point.x,point.y);
     return {contact:rect(contact),contactLabel:rect(contactLabel),consent:target,consentLabel:rect(consentLabel),point,hit:hit?{tag:hit.tagName,id:hit.id,className:String(hit.className||''),rect:rect(hit)}:null};
