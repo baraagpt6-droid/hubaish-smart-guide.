@@ -49,3 +49,9 @@ html[data-theme=light] :is(.services-intro,.services-map-card,.services-list-car
 html[data-theme=light] :is(.services-intro p,.service-card-body,.service-empty p){color:#385545}
 html[data-theme=light] :is(.service-search,.service-filter,.service-input,.service-evidence){background:#f8faf9;color:#14251f;border-color:rgba(34,84,61,.16)}
 @media(min-width:650px){.hubaish-services{grid-template-columns:1fr 1fr}.services-intro,.services-map-card,.services-list-card,.service-form-card{min-width:0}.services-intro{grid-column:1/-1}.services-map-card{grid-column:1/-1}.hubaish-services-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.service-map-neighbour-names{display:flex;flex-wrap:wrap;gap:6px;padding:0 10px 10px}
+.service-map-neighbour-chip{display:inline-flex;align-items:center;padding:5px 9px;border:1px solid var(--border);border-radius:99px;background:var(--surface);color:var(--sub);font-size:9px;font-weight:800}
+.service-card-evidence-note{margin:8px 0 0;padding:7px 9px;border-inline-start:3px solid var(--gold);border-radius:8px;background:var(--gold-soft);color:var(--sub);font-size:10px;line-height:1.6}
+html[data-theme=light] .service-map-neighbour-chip{background:#f8faf9;color:#14251f}
+html[data-theme=light] .service-card-evidence-note{background:#fff8e7;color:#5c430c}
