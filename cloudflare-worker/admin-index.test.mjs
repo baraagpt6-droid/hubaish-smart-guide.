@@ -757,3 +757,112 @@ test("moderator Quick Add publishes uploaded and direct MP4/WebM video media", a
     globalThis.fetch = originalFetch;
   }
 });
+
+
+test("service submissions stay private until super_admin approval and expose evidence only after approval", async () => {
+  const kv = new MemoryKV({ "user:root": rootUser() });
+  const env = makeEnv(kv);
+  const token = await makeToken("root", "super_admin", "root-v1");
+  const submitService = (overrides = {}) => worker.fetch(makeRequest("/public/community-submissions", "POST", {
+    type: "service",
+    name: "خدمة اختبار",
+    title: "خدمة اختبار",
+    body: "سجل اصطناعي لا يمثل خدمة حقيقية.",
+    source: "اختبار آلي",
+    location: "ربع ظلمة",
+    serviceCategory: "health",
+    evidenceTier: "dated_project",
+    serviceUrl: "https://example.org/service",
+    contact: "700000000",
+    publicContact: false,
+    publishConsent: true,
+    ...overrides
+  }), env);
+
+  const invalidTier = await submitService({ evidenceTier: "invented_tier" });
+  assert.equal(invalidTier.status, 400, "unrecognized evidence tiers must be rejected");
+  const invalidCategory = await submitService({ serviceCategory: "invented_category" });
+  assert.equal(invalidCategory.status, 400, "unrecognized service categories must be rejected");
+  const unsafeUrl = await submitService({ serviceUrl: "javascript:alert(1)" });
+  assert.equal(unsafeUrl.status, 400, "non-HTTPS service URLs must be rejected");
+  const credentialUrl = await submitService({ serviceUrl: "https://user:pass@example.org/service" });
+  assert.equal(credentialUrl.status, 400, "service URLs containing credentials must be rejected");
+
+  const submitResponse = await submitService();
+  const submitted = await submitResponse.json();
+  assert.equal(submitResponse.status, 201);
+  assert.equal(submitted.status, "pending");
+  const pending = await kv.get("community-submission:" + submitted.id, "json");
+  assert.equal(pending.status, "pending");
+  assert.equal(pending.type, "service");
+
+  const publicBefore = await worker.fetch(makeRequest("/public/community-submissions"), env);
+  assert.equal(publicBefore.status, 200);
+  assert.equal((await publicBefore.json()).submissions.some(item => item.id === submitted.id), false,
+    "pending services must not appear in the public feed");
+
+  const reviewBefore = await worker.fetch(makeRequest("/review/community-submissions"), env);
+  assert.equal(reviewBefore.status, 401, "public callers must not read moderation queues");
+  const reviewResponse = await worker.fetch(makeRequest("/review/community-submissions", "GET", undefined, token), env);
+  const review = await reviewResponse.json();
+  assert.equal(reviewResponse.status, 200);
+  const reviewItem = review.submissions.find(item => item.id === submitted.id);
+  assert.equal(reviewItem.serviceCategory, "health");
+  assert.equal(reviewItem.evidenceTier, "dated_project");
+
+  let liveContent = {
+    schemaVersion: 1,
+    updatedAt: "2026-12-01T00:00:00.000Z",
+    landmarks: [],
+    historyEvents: [],
+    subDistrictUpdates: [],
+    subDistricts: [],
+    historicalFigures: [],
+    communityLinks: []
+  };
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (url, options = {}) => {
+    if (options.method === "PUT") {
+      return new Response(JSON.stringify({ commit: { sha: "synthetic-service-commit" } }), {
+        status: 200, headers: { "Content-Type": "application/json" }
+      });
+    }
+    return new Response(JSON.stringify({
+      sha: "synthetic-service-sha",
+      content: Buffer.from(JSON.stringify(liveContent)).toString("base64")
+    }), { status: 200, headers: { "Content-Type": "application/json" } });
+  };
+  let approval;
+  try {
+    approval = await worker.fetch(makeRequest("/review/community-submissions", "PATCH", {
+      id: submitted.id,
+      action: "approve"
+    }, token), env);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+  assert.equal(approval.status, 200);
+  assert.equal(await kv.get("community-submission:" + submitted.id), null);
+  const publishedRecord = await kv.get("community-published:" + submitted.id, "json");
+  assert.equal(publishedRecord.status, "approved");
+  assert.equal(publishedRecord.serviceCategory, "health");
+  assert.equal(publishedRecord.evidenceTier, "dated_project");
+  assert.equal(publishedRecord.contactPublic, false);
+
+  const publicAfter = await worker.fetch(makeRequest("/public/community-submissions"), env);
+  const publicBody = await publicAfter.json();
+  const publicService = publicBody.submissions.find(item => item.id === submitted.id);
+  assert.equal(publicAfter.status, 200);
+  assert.equal(publicService.type, "service");
+  assert.equal(publicService.serviceCategory, "health");
+  assert.equal(publicService.evidenceTier, "dated_project");
+  assert.equal(publicService.serviceUrl, "https://example.org/service");
+  assert.equal(publicService.contactPublic, "", "private service contact must never be included in public responses");
+
+  const explicitPublicConsent = await submitService({ title: "خدمة اختبار ثانية", name: "خدمة اختبار ثانية", publicContact: true });
+  const second = await explicitPublicConsent.json();
+  assert.equal(explicitPublicConsent.status, 201);
+  const secondRecord = await kv.get("community-submission:" + second.id, "json");
+  assert.equal(secondRecord.publicContact, true);
+  assert.equal(secondRecord.contact, "700000000");
+});
