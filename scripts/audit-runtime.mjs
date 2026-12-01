@@ -538,9 +538,9 @@ try {
   await page.locator('#view-more.active').waitFor({ state: 'visible', timeout: 5000 });
   const moreTabButtons = page.locator('#view-more .more-tab-button');
   const morePanelKeys = await page.locator('#view-more [data-more-panel]').evaluateAll(nodes => nodes.map(node => node.dataset.morePanel));
-  if (await moreTabButtons.count() !== 4 ||
-      JSON.stringify(morePanelKeys) !== JSON.stringify(['explore','gallery','contribute','admin'])) {
-    throw new Error('More view must expose exactly four ordered panels: Explore, Gallery, Contribute, Admin. ' +
+  if (await moreTabButtons.count() !== 5 ||
+      JSON.stringify(morePanelKeys) !== JSON.stringify(['explore','gallery','contribute','admin','services'])) {
+    throw new Error('More view must expose five ordered panels including Hubaish Services. ' +
       JSON.stringify({ buttons: await moreTabButtons.count(), panels: morePanelKeys }));
   }
   await page.locator('#view-more .more-tab-button[data-more-tab="explore"]').click();
@@ -556,6 +556,34 @@ try {
       !(await page.locator('#view-more [data-more-panel="gallery"] #unverifiedHistoricalRecordsList').count())) {
     throw new Error('Gallery & People must contain the sourced gallery and geographic-review records.');
   }
+
+  await page.locator('#view-more .more-tab-button[data-more-tab="services"]').click();
+  const servicesPane=page.locator('#view-more [data-more-panel="services"].active');
+  await servicesPane.waitFor({state:'visible',timeout:5000});
+  await expect(servicesPane.locator('#hubaishServicesPanel')).toHaveCount(1);
+  await page.locator('#hubaishServicesMap svg .is-hubaish').waitFor({state:'visible',timeout:15000});
+  if(await page.locator('#hubaishServicesMap svg .service-map-region').count()!==6)throw new Error('OCHA Hubaish map must display YE1108 plus its five directly touching Admin-2 neighbours.');
+  if(await page.locator('#hubaishServicesMap svg circle').count()!==0)throw new Error('Unverified facility points must not be invented on the boundary map.');
+  await expect(servicesPane.locator('#serviceCategory option')).toHaveCount(10);
+  await expect(servicesPane.locator('#serviceEvidence option')).toHaveCount(6);
+  await servicesPane.locator('#serviceName').fill('اختبار خدمة آلية');
+  await servicesPane.locator('#serviceCategory').selectOption('health');
+  await servicesPane.locator('#serviceLocation').fill('ربع ظلمة');
+  await servicesPane.locator('#serviceDescription').fill('مساهمة اصطناعية لا تمثل خدمة حقيقية. للاختبار فقط.');
+  await servicesPane.locator('#serviceEvidence').selectOption('dated_project');
+  await servicesPane.locator('#serviceSource').fill('اختبار Playwright');
+  await servicesPane.locator('#serviceUrl').fill('https://example.com/service');
+  await servicesPane.locator('#serviceContact').fill('700000000');
+  await servicesPane.locator('#servicePublishConsent').check();
+  await servicesPane.locator('button[type="submit"]').click();
+  await expect(servicesPane.locator('#serviceContributionStatus')).toContainText('تم استلام المساهمة', {timeout:10000});
+  const servicePayload=mockedSubmissions.find(item=>item.type==='service'&&item.title==='اختبار خدمة آلية');
+  if(!servicePayload||servicePayload.serviceCategory!=='health'||servicePayload.evidenceTier!=='dated_project'||servicePayload.publicContact!==false||servicePayload.contact!=='700000000') {
+    throw new Error('Service contribution must send the evidence category, tier, private contact and explicit consent.');
+  }
+  if(await servicesPane.locator('.service-card').count()!==0)throw new Error('Pending service submissions must not appear in the public services list.');
+  await page.locator('#view-more .more-tab-button[data-more-tab="gallery"]').click();
+  await page.locator('#view-more [data-more-panel="gallery"].active').waitFor({state:'visible',timeout:5000});
   await page.locator('#languagePickerButton').click();
   await page.locator('[data-language="EN"]').click();
   await page.waitForFunction(()=>document.documentElement.lang.toLowerCase()==='en'&&document.querySelector('#hubaishGallery .section-title')?.textContent.includes('Hubaish Heritage Photo & Video Archive'),{timeout:5000});
