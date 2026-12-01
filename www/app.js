@@ -2075,6 +2075,23 @@ function initFloatingAssistant() {
   const navigationReturn = document.getElementById('navigationReturn');
   if (navigationReturn) wrap.append(navigationReturn);
   document.body.append(wrap);
+  document.addEventListener('focusin', event => {
+    const target = event.target;
+    if (target instanceof HTMLElement && target.closest('form') &&
+        target.matches('input,textarea,select,[contenteditable="true"]')) {
+      wrap.classList.add('is-form-focused');
+    }
+  });
+  document.addEventListener('focusout', event => {
+    const target = event.target;
+    if (!(target instanceof HTMLElement) || !target.closest('form')) return;
+    window.requestAnimationFrame(() => {
+      const active = document.activeElement;
+      if (!(active instanceof HTMLElement) || !active.closest('form')) {
+        wrap.classList.remove('is-form-focused');
+      }
+    });
+  });
   let scrollIdleTimer=null;
   window.addEventListener('scroll',()=>{
     wrap.classList.add('is-scroll-muted');
