@@ -946,12 +946,31 @@ try {
         const overflow = Math.max(size.document, size.body) - size.viewport;
         layouts.push({ width, theme, tab, overflowPx: overflow });
         if (overflow > 0) throw new Error('Horizontal overflow ' + overflow + 'px at viewport ' + width + 'px in ' + theme + '/' + tab + '.');
+        if (tab === 'more') {
+          await page.locator('#view-more .more-tab-button[data-more-tab="services"]').click();
+          await page.locator('#view-more [data-more-panel="services"].active').waitFor({ state: 'visible', timeout: 10000 });
+          const servicesSize = await page.evaluate(() => ({
+            viewport: document.documentElement.clientWidth,
+            document: document.documentElement.scrollWidth,
+            body: document.body.scrollWidth
+          }));
+          const servicesOverflow = Math.max(servicesSize.document, servicesSize.body) - servicesSize.viewport;
+          layouts.push({ width, theme, tab: 'more/services', overflowPx: servicesOverflow });
+          if (servicesOverflow > 0) throw new Error('Horizontal overflow ' + servicesOverflow + 'px in services at viewport ' + width + 'px in ' + theme + '.');
+        }
       }
     }
   }
   await page.evaluate(() => { document.documentElement.dataset.theme = 'light'; });
   const lightAudit = await page.evaluate(() => {
-    const selectors = ['.story-card','.hero-shortcut','.knowledge-header','.knowledge-submission-panel','.ha-record-card'];
+    const host=document.querySelector('#hubaishServicesList');
+    const sample=document.createElement('article');
+    sample.className='service-card';
+    const heading=document.createElement('h4');heading.className='service-card-title';heading.textContent='بطاقة اختبار تباين';
+    const body=document.createElement('p');body.className='service-card-body';body.textContent='نص اختبار التباين في بطاقة الخدمات.';
+    sample.append(heading,body);
+    host?.append(sample);
+    const selectors = ['.story-card','.hero-shortcut','.knowledge-header','.knowledge-submission-panel','.ha-record-card','#hubaishServicesList .service-card:last-child'];
     const parse = value => {
       const match = String(value).match(/rgba?\\(([^)]+)\\)/);
       if (!match) return null;
@@ -974,6 +993,18 @@ try {
       return {selector,background:style.backgroundColor,color:style.color,letterSpacing:style.letterSpacing,ratio};
     });
   });
+  const serviceTextAudit=await page.evaluate(()=>{
+    const card=document.querySelector('#hubaishServicesList .service-card:last-child');
+    if(!card)return {missing:true};
+    const bg=getComputedStyle(card).backgroundColor;
+    const fg=getComputedStyle(card.querySelector('.service-card-body')).color;
+    const parse=value=>{const match=String(value).match(/rgba?\\(([^)]+)\\)/);return match?match[1].split(',').map(Number).slice(0,3):null;};
+    const lum=rgb=>{const values=rgb.map(channel=>{const value=channel/255;return value<=.04045?value/12.92:Math.pow((value+.055)/1.055,2.4)});return .2126*values[0]+.7152*values[1]+.0722*values[2]};
+    const a=parse(bg),b=parse(fg);
+    return {background:bg,color:fg,ratio:a&&b?(Math.max(lum(a),lum(b))+.05)/(Math.min(lum(a),lum(b))+.05):null};
+  });
+  await page.locator('#hubaishServicesList .service-card:last-child').evaluate(node=>node.remove());
+  if(serviceTextAudit.missing||serviceTextAudit.ratio!==null&&serviceTextAudit.ratio<4.5)throw new Error('Service card text must meet WCAG AA in light mode: '+JSON.stringify(serviceTextAudit));
   const missingLightSelectors=lightAudit.filter(item=>item.missing);
   if(missingLightSelectors.length)throw new Error('Light theme has no visible representative card for: '+JSON.stringify(missingLightSelectors));
   const failingContrast=lightAudit.filter(item=>item.ratio!==null&&item.ratio<4.5);
