@@ -1,0 +1,51 @@
+
+.hubaish-services{display:grid;gap:14px}
+.services-intro{padding:16px;border:1px solid var(--border);border-radius:18px;background:var(--surface);color:var(--text)}
+.services-intro h3{margin:0 0 6px;font-size:18px}
+.services-intro p{margin:0;color:var(--sub);font-size:12px;line-height:1.8}
+.services-map-card,.services-list-card,.service-form-card{padding:14px;border:1px solid var(--border);border-radius:18px;background:var(--surface);color:var(--text)}
+.services-card-title{margin:0 0 9px;font-size:15px;font-weight:900}
+.service-map-host{min-width:0;overflow:hidden;border:1px solid var(--border);border-radius:16px;background:var(--elevated)}
+.service-map-host svg{display:block;width:100%;height:auto;min-height:230px}
+.service-map-bg{fill:var(--elevated)}
+.service-map-region{fill:#9bb9a4;fill-opacity:.32;stroke:#637e6d;stroke-width:.9;vector-effect:non-scaling-stroke}
+.service-map-region.is-hubaish{fill:#d2a83b;fill-opacity:.52;stroke:#8b6411;stroke-width:2.1}
+.service-map-legend{display:flex;flex-wrap:wrap;gap:10px;padding:10px 11px;color:var(--sub);font-size:10px}
+.service-map-legend span{display:inline-flex;align-items:center;gap:6px}
+.service-map-legend span:before{content:"";display:inline-block;width:12px;height:12px;border:1px solid var(--border);border-radius:3px;background:#9bb9a4}
+.service-map-legend .service-map-legend-main:before{background:#d2a83b;border-color:#8b6411}
+.service-map-attribution{margin:8px 0 0;color:var(--muted);font-size:10px;line-height:1.7}
+.service-map-source,.service-card-link{color:var(--green);font-weight:800;text-decoration:none}
+.service-map-unavailable{padding:20px;text-align:center;color:var(--sub);font-size:12px;line-height:1.8}
+.service-search{width:100%;min-height:44px;padding:9px 12px;border:1px solid var(--border);border-radius:12px;background:var(--elevated);color:var(--text)}
+.service-filter-row{display:flex;gap:7px;overflow:auto;padding:4px 0 8px;scrollbar-width:none}
+.service-filter{flex:none;min-height:35px;padding:7px 11px;border:1px solid var(--border);border-radius:99px;background:var(--elevated);color:var(--sub);font-size:10px;font-weight:800}
+.service-filter.is-active{border-color:var(--gold);background:var(--gold-soft);color:var(--text)}
+.hubaish-services-list{display:grid;gap:9px}
+.service-card{padding:12px;border:1px solid var(--border);border-radius:15px;background:var(--elevated);color:var(--text)}
+.service-card-head{display:flex;align-items:center;justify-content:space-between;gap:7px;flex-wrap:wrap}
+.service-category{color:var(--gold);font-size:10px;font-weight:900}
+.service-evidence{display:inline-flex;padding:4px 8px;border:1px solid var(--border);border-radius:99px;background:var(--surface);color:var(--sub);font-size:9px;font-weight:800}
+.service-evidence-official_data{color:var(--green)}
+.service-evidence-historical_ref,.service-evidence-dated_project{color:var(--gold)}
+.service-card-title{margin:8px 0 4px;font-size:14px;font-weight:900}
+.service-card-location,.service-card-contact{margin:0 0 6px;color:var(--green);font-size:10px;font-weight:800;line-height:1.6}
+.service-card-body{margin:0;color:var(--sub);font-size:11px;line-height:1.8;white-space:pre-line}
+.service-card-source,.service-card-reviewed{display:block;margin-top:8px;color:var(--muted);font-size:9px;line-height:1.6}
+.service-empty{padding:22px 12px;border:1px dashed var(--border);border-radius:15px;text-align:center}
+.service-empty strong{display:block;color:var(--text);font-size:12px}
+.service-empty p{margin:8px 0 0;color:var(--sub);font-size:11px;line-height:1.7}
+.service-contribution-form{display:grid;gap:9px}
+.service-contribution-form label{display:grid;gap:5px;color:var(--text);font-size:11px;font-weight:800}
+.service-input{width:100%;min-width:0;min-height:40px;padding:9px 11px;border:1px solid var(--border);border-radius:10px;background:var(--elevated);color:var(--text);font-size:12px}
+.service-input[type=url],.service-input[type=tel]{direction:ltr;text-align:left;unicode-bidi:plaintext}
+.service-consent{display:flex!important;align-items:flex-start;gap:8px;line-height:1.7}
+.service-consent input{margin-top:3px}
+.service-contribution-status{min-height:22px;margin:0;color:var(--sub);font-size:11px;line-height:1.6}
+.service-contribution-status[data-state=error]{color:#bf453e}
+.service-contribution-status[data-state=success]{color:var(--green)}
+.service-contribution-status[data-state=loading]{color:var(--gold)}
+html[data-theme=light] :is(.services-intro,.services-map-card,.services-list-card,.service-form-card,.service-card,.service-empty){background:#fff;color:#14251f;border-color:rgba(34,84,61,.16)}
+html[data-theme=light] :is(.services-intro p,.service-card-body,.service-empty p){color:#385545}
+html[data-theme=light] :is(.service-search,.service-filter,.service-input,.service-evidence){background:#f8faf9;color:#14251f;border-color:rgba(34,84,61,.16)}
+@media(min-width:650px){.hubaish-services{grid-template-columns:1fr 1fr}.services-intro,.services-map-card,.services-list-card,.service-form-card{min-width:0}.services-intro{grid-column:1/-1}.services-map-card{grid-column:1/-1}.hubaish-services-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
