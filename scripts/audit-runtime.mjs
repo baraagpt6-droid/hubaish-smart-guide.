@@ -594,7 +594,8 @@ try {
     return {contact:rect(contact),contactLabel:rect(contactLabel),consent:target,consentLabel:rect(consentLabel),point,hit:hit?{tag:hit.tagName,id:hit.id,className:String(hit.className||''),rect:rect(hit)}:null};
   });
   if(consentHit.hit?.id!=='servicePublishConsent')throw new Error('Consent checkbox hit target is blocked or misplaced: '+JSON.stringify(consentHit));
-  await servicesPane.locator('#servicePublishConsent').check();
+  await page.mouse.click(consentHit.point.x, consentHit.point.y);
+  await expect(servicesPane.locator('#servicePublishConsent')).toBeChecked();
   await servicesPane.locator('button[type="submit"]').click();
   await expect(servicesPane.locator('#serviceContributionStatus')).toContainText('تم استلام المساهمة', {timeout:10000});
   const servicePayload=mockedSubmissions.find(item=>item.type==='service'&&item.title==='اختبار خدمة آلية');
