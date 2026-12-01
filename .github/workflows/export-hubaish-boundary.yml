@@ -28,6 +28,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: hubaish-ocha-admin2-boundaries
-          path: $RUNNER_TEMP/hubaish-ocha/hubaish-boundaries.geojson
+          path: ${{ runner.temp }}/hubaish-ocha/hubaish-boundaries.geojson
           if-no-files-found: error
           retention-days: 7
