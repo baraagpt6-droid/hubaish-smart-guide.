@@ -94,6 +94,9 @@ for (const file of ['www/app.js','www/catalog.js','www/features.js','www/distric
 const workerUnitTests=spawnSync(process.execPath,['--test',resolve(root,'cloudflare-worker/admin-index.test.mjs')],{encoding:'utf8'});
 if(workerUnitTests.status!==0)throw new Error('Cloudflare Worker administrator-index unit tests failed: '+(workerUnitTests.stdout||'')+(workerUnitTests.stderr||''));
 console.log(workerUnitTests.stdout.trim());
+const uiRegressionTests=spawnSync(process.execPath,['--test',resolve(root,'scripts/ui-regression.test.mjs')],{encoding:'utf8'});
+if(uiRegressionTests.status!==0)throw new Error('UI and service regression tests failed: '+(uiRegressionTests.stdout||'')+(uiRegressionTests.stderr||''));
+console.log(uiRegressionTests.stdout.trim());
 if(!worker.includes('const ADMIN_INDEX_KEY="admins:index"')||
    !worker.includes('async function listAllAdminUsernames')||
    !worker.includes('adminIndexReady')||!worker.includes('kvGetOk')||!worker.includes('kvListOk')||
