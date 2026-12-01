@@ -57,6 +57,7 @@ function cleanText(value, max = 700) {
   return String(value ?? '')
     .replace(/بحماية مالية/g, 'بحماية مائية')
     .replace(/أنظمة المالية/g, 'أنظمة الحماية')
+    .replace(/بيانات كونية مشتقة/g, 'بيانات مكانية وإنسانية مشتقة')
     .replace(/بيانات كونية/g, 'بيانات مكانية وإنسانية مشتقة')
     .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '')
     .trim().slice(0, max);
@@ -1483,6 +1484,47 @@ function bindServiceWorkerUpdates() {
 }
 
 
+
+function initArabicCopyCorrections() {
+  if (window.HubaishArabicCopyCorrectionsReady || !document.body) return;
+  window.HubaishArabicCopyCorrectionsReady = true;
+  const corrections = [
+    [/بحماية مالية/g, 'بحماية مائية'],
+    [/أنظمة المالية/g, 'أنظمة الحماية'],
+    [/بيانات كونية مشتقة/g, 'بيانات مكانية وإنسانية مشتقة'],
+    [/بيانات كونية/g, 'بيانات مكانية وإنسانية مشتقة']
+  ];
+  const correctNode = node => {
+    if (!node || node.nodeType !== Node.TEXT_NODE || !node.parentElement) return;
+    if (node.parentElement.closest('script,style,textarea,input,select,[contenteditable="true"]')) return;
+    const original = node.nodeValue || '';
+    let corrected = original;
+    corrections.forEach(([pattern, replacement]) => {
+      corrected = corrected.replace(pattern, replacement);
+    });
+    if (corrected !== original) node.nodeValue = corrected;
+  };
+  const scan = root => {
+    if (!root) return;
+    if (root.nodeType === Node.TEXT_NODE) {
+      correctNode(root);
+      return;
+    }
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    let node;
+    while ((node = walker.nextNode())) correctNode(node);
+  };
+  scan(document.body);
+  const observer = new MutationObserver(records => {
+    records.forEach(record => {
+      if (record.type === 'characterData') correctNode(record.target);
+      record.addedNodes?.forEach(scan);
+    });
+  });
+  observer.observe(document.body, { subtree: true, childList: true, characterData: true });
+  window.HubaishArabicCopyObserver = observer;
+}
+
 function initGlobalBrokenImageFallback() {
   if (window.HubaishBrokenImageFallbackReady) return;
   window.HubaishBrokenImageFallbackReady = true;
@@ -1521,6 +1563,7 @@ function initGlobalBrokenImageFallback() {
 
 function init() {
   initGlobalBrokenImageFallback();
+  initArabicCopyCorrections();
   state = normalizeState(state);
   const emblem=document.querySelector('.brand-emblem'),brandMark=emblem?.querySelector('.brand-mark'),fallback=emblem?.querySelector('.brand-mark-fallback');
   const showFallback=()=>{brandMark?.classList.add('hidden');fallback?.classList.remove('hidden')};
