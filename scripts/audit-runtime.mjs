@@ -576,6 +576,13 @@ try {
   await servicesPane.locator('#serviceSource').fill('اختبار Playwright');
   await servicesPane.locator('#serviceUrl').fill('https://example.com/service');
   await servicesPane.locator('#serviceContact').fill('700000000');
+  const consentLayout=await servicesPane.locator('#serviceContributionForm').evaluate(form=>{
+    const labels=[...form.querySelectorAll(':scope > label')].map(label=>({name:label.htmlFor||label.textContent.trim().slice(0,20),rect:label.getBoundingClientRect()}));
+    const overlaps=[];
+    for(let i=1;i<labels.length;i++)if(labels[i-1].rect.bottom>labels[i].rect.top+1)overlaps.push([labels[i-1].name,labels[i].name]);
+    return {overlaps,labels:labels.map(item=>({name:item.name,top:item.rect.top,bottom:item.rect.bottom}))};
+  });
+  if(consentLayout.overlaps.length)throw new Error('Service form fields overlap adjacent consent labels: '+JSON.stringify(consentLayout));
   await servicesPane.locator('#servicePublishConsent').check();
   await servicesPane.locator('button[type="submit"]').click();
   await expect(servicesPane.locator('#serviceContributionStatus')).toContainText('تم استلام المساهمة', {timeout:10000});
