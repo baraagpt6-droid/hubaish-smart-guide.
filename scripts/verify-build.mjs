@@ -5,12 +5,12 @@ import { fileURLToPath } from 'node:url';
 
 const root = resolve(fileURLToPath(new URL('../', import.meta.url)));
 const required = [
-  'www/index.html','www/styles.css','www/app.js','www/upgrade-400.js','www/catalog.js','www/features.js','www/district-atlas.js','www/district-atlas.css','www/data/district-profile.json',
+  'www/index.html','www/styles.css','www/app.js','www/upgrade-400.js','www/catalog.js','www/features.js','www/district-atlas.js','www/district-atlas.css','www/services.js','www/services.css','www/data/services.json','www/data/hubaish-boundaries.geojson','www/data/district-profile.json',
   'www/github-cms.js','www/gallery.js','www/knowledge.js','www/notifications.js','www/splash.js','www/data/live-content.json','www/data/heritage-knowledge.json','www/data/geography-review.json','www/sw.js',
   'www/manifest.json','www/manifest.webmanifest','www/icons/icon.svg',
   'www/icons/icon-192.png','www/icons/icon-512.png','www/icons/apple-touch-icon.png',
   'www/icons/favicon-32.png','www/icons/photo-fallback.svg','www/assets/app.js',
-  'www/assets/catalog.js','www/assets/features.js','www/assets/styles.css','www/assets/district-atlas.js','www/assets/district-atlas.css',
+  'www/assets/catalog.js','www/assets/features.js','www/assets/styles.css','www/assets/district-atlas.js','www/assets/district-atlas.css','www/assets/services.js','www/assets/services.css',
   'cloudflare-worker/worker.js','cloudflare-worker/admin-index.test.mjs','cloudflare-worker/wrangler.toml',
   'capacitor.config.json','package.json','scripts/generate-icons.py',
   'scripts/apply-android-icons.py','scripts/patch-android-config.py',
@@ -50,8 +50,24 @@ const geographyReview=JSON.parse(await read('www/data/geography-review.json'));
 const districtProfile=JSON.parse(await read('www/data/district-profile.json'));
 const districtAtlasJs=await read('www/district-atlas.js');
 const districtAtlasCss=await read('www/district-atlas.css');
+const servicesJs=await read('www/services.js');
+const servicesCss=await read('www/services.css');
+const servicesProfile=JSON.parse(await read('www/data/services.json'));
+const hubaishBoundaries=JSON.parse(await read('www/data/hubaish-boundaries.geojson'));
 const playReleaseWorkflow=await read('.github/workflows/google-play-closed-testing.yml');
 const geographyPayload=JSON.stringify(data)+"\\n"+JSON.stringify(knowledge)+"\\n"+readme;
+
+if(servicesProfile.schemaVersion!==1||!Array.isArray(servicesProfile.categories)||servicesProfile.categories.length!==9||!Array.isArray(servicesProfile.evidenceTiers)||servicesProfile.evidenceTiers.length!==5||!Array.isArray(servicesProfile.services))throw new Error('Hubaish services catalogue schema or evidence tiers are incomplete.');
+const serviceCategories=new Set(['health','education','food','shopping','maintenance','transport','agriculture_water','finance','public_services']);
+const evidenceTiers=new Set(['official_data','historical_ref','dated_project','public_map','unverified']);
+if(servicesProfile.categories.some(item=>!serviceCategories.has(item.id))||servicesProfile.evidenceTiers.some(item=>!evidenceTiers.has(item.id)))throw new Error('Hubaish services contains an unrecognized category or evidence tier.');
+if(hubaishBoundaries.type!=='FeatureCollection'||hubaishBoundaries.metadata?.source!=='OCHA Yemen / HDX COD-AB'||hubaishBoundaries.metadata?.admin_level!==2||hubaishBoundaries.metadata?.target_pcode!=='YE1108'||!String(hubaishBoundaries.metadata?.license||'').includes('CC BY')||!String(hubaishBoundaries.metadata?.dataset_url||'').startsWith('https://data.humdata.org/'))throw new Error('OCHA Hubaish Admin-2 GeoJSON provenance or metadata is invalid.');
+const hubaishBoundaryFeatures=hubaishBoundaries.features.filter(feature=>String(feature.properties?.adm2_pcode||'').toUpperCase()==='YE1108');
+if(hubaishBoundaryFeatures.length!==1||!['Polygon','MultiPolygon'].includes(hubaishBoundaryFeatures[0].geometry?.type))throw new Error('GeoJSON must contain exactly one Hubaish YE1108 Admin-2 polygon.');
+if(hubaishBoundaries.features.some(feature=>!['Polygon','MultiPolygon'].includes(feature.geometry?.type)))throw new Error('Only original Admin-2 polygon geometries are permitted in the Hubaish boundary layer.');
+if(!Array.isArray(hubaishBoundaries.metadata?.adjacent_pcodes)||hubaishBoundaries.metadata.adjacent_pcodes.length<1)throw new Error('OCHA adjacency list is missing.');
+if(!servicesJs.includes('/public/community-submissions')||!servicesJs.includes('evidenceTier')||!servicesJs.includes('YE1108')||servicesJs.includes('innerHTML'))throw new Error('Services portal must use safe DOM rendering, OCHA boundaries and approved public Worker submissions.');
+
 
 if(districtProfile.schemaVersion!==1||districtProfile.scope!=="مديرية حبيش، محافظة إب، الجمهورية اليمنية")throw new Error('District factbook schema or geography scope is invalid.');
 if(!Array.isArray(districtProfile.statistics)||districtProfile.statistics.length<5||!Array.isArray(districtProfile.subDistricts)||districtProfile.subDistricts.length!==22||!Array.isArray(districtProfile.records)||!Array.isArray(districtProfile.sources)||districtProfile.records.length<12||districtProfile.sources.length<10)throw new Error('District factbook is missing statistics, reference districts, records or sources.');
@@ -70,7 +86,7 @@ if(districtProfile.records.some(x=>x.phone||x.whatsapp||x.openNow||x.hours||x.bu
 if(!districtProfile.unknowns?.some(x=>x.includes('محلات'))||!districtProfile.geography?.boundaryNote)throw new Error('Factbook must disclose missing commercial data and geographic boundary limits.');
 if(!districtAtlasJs.includes("fetch(DATA_URL")||!districtAtlasJs.includes("renderError")||!districtAtlasJs.includes("setActiveTab")||!districtAtlasJs.includes("noopener noreferrer"))throw new Error('District atlas must use local fetch, error handling, navigation tabs and safe external links.');
 if(!html.includes('id="districtAtlas"')||!html.includes('id="districtAtlasPanel"')||!html.includes('id="districtAtlasSearch"')||!html.includes('id="openDistrictAtlasHome"'))throw new Error('District atlas interface or Home shortcut is incomplete.');
-if(!sw.includes("'district-atlas.js'")||!sw.includes("'district-atlas.css'")||!sw.includes("'data/district-profile.json'")||!sw.includes('atlas-preview'))throw new Error('District atlas resources must be cached offline under a new cache identity.');
+if(!sw.includes("'district-atlas.js'")||!sw.includes("'district-atlas.css'")||!sw.includes("'data/district-profile.json'")||!sw.includes("'services.js'")||!sw.includes("'services.css'")||!sw.includes("'data/services.json'")||!sw.includes("'data/hubaish-boundaries.geojson'")||!sw.includes('services-map'))throw new Error('District atlas and Hubaish services resources must be cached offline under a new cache identity.');
 
 const forbiddenExternalLabels=["صهبان","وادي بناء","جبل هران","المحويت","سفيان","سحار","مخلاف الحبيشية","ذو حبيش","بنو حبيش"];
 for(const label of forbiddenExternalLabels)if(geographyPayload.includes(label))throw new Error('Out-of-scope geographic label found in public guide data: '+label);
@@ -82,12 +98,14 @@ const assets = {
   features: await read('www/assets/features.js'),
   styles: await read('www/assets/styles.css'),
   districtAtlas: await read('www/assets/district-atlas.js'),
-  districtAtlasCss: await read('www/assets/district-atlas.css')
+  districtAtlasCss: await read('www/assets/district-atlas.css'),
+  services: await read('www/assets/services.js'),
+  servicesCss: await read('www/assets/services.css')
 };
-if (assets.app!==app || assets.catalog!==catalog || assets.features!==features || assets.styles!==css || assets.districtAtlas!==districtAtlasJs || assets.districtAtlasCss!==districtAtlasCss) {
+if (assets.app!==app || assets.catalog!==catalog || assets.features!==features || assets.styles!==css || assets.districtAtlas!==districtAtlasJs || assets.districtAtlasCss!==districtAtlasCss || assets.services!==servicesJs || assets.servicesCss!==servicesCss) {
   throw new Error('Android duplicate web assets do not match the current web sources.');
 }
-for (const file of ['www/app.js','www/catalog.js','www/features.js','www/district-atlas.js','www/github-cms.js','www/gallery.js','www/knowledge.js','www/notifications.js','www/sw.js','www/upgrade-400.js','cloudflare-worker/worker.js','cloudflare-worker/admin-index.test.mjs','scripts/audit-runtime.mjs','scripts/resolve-cloudflare-worker-url.mjs']) {
+for (const file of ['www/app.js','www/catalog.js','www/features.js','www/district-atlas.js','www/services.js','www/github-cms.js','www/gallery.js','www/knowledge.js','www/notifications.js','www/sw.js','www/upgrade-400.js','cloudflare-worker/worker.js','cloudflare-worker/admin-index.test.mjs','scripts/audit-runtime.mjs','scripts/resolve-cloudflare-worker-url.mjs']) {
   const result=spawnSync(process.execPath,['--check',resolve(root,file)],{encoding:'utf8'});
   if(result.status!==0)throw new Error('JavaScript syntax error in '+file+': '+(result.stderr||result.stdout));
 }
@@ -105,7 +123,7 @@ if(!worker.includes('const ADMIN_INDEX_KEY="admins:index"')||
   throw new Error('Cloudflare admin/setup routes must use admins:index and must not depend on direct KV list calls.');
 }
 
-for (const fragment of ['./styles.css','./district-atlas.css','./district-atlas.js','./splash.js','./app.js','./catalog.js','./features.js','./github-cms.js','./gallery.js','./knowledge.js','./manifest.webmanifest']) {
+for (const fragment of ['./styles.css','./district-atlas.css','./district-atlas.js','./services.css','./services.js','./splash.js','./app.js','./catalog.js','./features.js','./github-cms.js','./gallery.js','./knowledge.js','./manifest.webmanifest']) {
   if(!html.includes(fragment))throw new Error('Missing app reference: '+fragment);
 }
 if (!html.includes('id="appSplash"') || !html.includes('id="welcomeSkipBtn"') || !html.includes('welcome-graphic') || !html.includes('id="offlineIndicator"') ||
