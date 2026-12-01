@@ -94,7 +94,7 @@ test("OCHA Admin 2 map contains the exact Hobeish feature and no invented point 
   const hubeish = geo.features.filter(feature => feature.properties?.adm2_pcode === "YE1108");
   assert.equal(hubeish.length, 1);
   assert.ok(["Polygon", "MultiPolygon"].includes(hubeish[0].geometry?.type));
-  assert.match(geo.metadata?.source || "", /data\.humdata\.org\/dataset\/cod-ab-yem/);
+  assert.match(geo.metadata?.dataset_url || "", /data\.humdata\.org\/dataset\/cod-ab-yem/);
   assert.match(geo.metadata?.license || "", /CC BY/i);
   assert.doesNotMatch(read("www/services.js"), /create.*marker|new mapboxgl\.Marker/i);
 });
