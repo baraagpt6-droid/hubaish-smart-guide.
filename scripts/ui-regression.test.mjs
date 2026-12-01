@@ -29,7 +29,8 @@ test("Arabic headings and evidence cards preserve connected shaping without trac
 test("floating controls form one left-edge vertical stack with a 12px gap", () => {
   assert.match(styles, /\.ai-fab-wrap[^{]*\{[^}]*flex-direction\s*:\s*column/i);
   assert.match(styles, /\.ai-fab-wrap[^{]*\{[^}]*gap\s*:\s*12px/i);
-  assert.match(styles, /\.navigation-return[^{]*\{[^}]*left\s*:/i);
+  assert.match(styles, /\.ai-fab-wrap[^{]*\{[^}]*left\s*:/i);
+  assert.match(styles, /\.ai-fab-wrap\s+\.navigation-return[^{]*\{[^}]*position\s*:\s*static/i);
 });
 
 test("every broken image receives a safe local fallback without an HTML sink", () => {
