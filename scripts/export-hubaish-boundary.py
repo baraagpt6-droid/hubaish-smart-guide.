@@ -41,9 +41,10 @@ def main() -> int:
         with zipfile.ZipFile(archive_path) as archive:
             names = [item for item in archive.namelist()
                      if item.lower().endswith((".geojson", ".json")) and not item.endswith("/")]
-            if len(names) != 1:
-                raise RuntimeError(f"Expected one GeoJSON document; found {len(names)}: {names[:5]}")
-            with archive.open(names[0]) as source:
+            admin2_names = [item for item in names if Path(item).name.lower() == "yem_admin2.geojson"]
+            if len(admin2_names) != 1:
+                raise RuntimeError(f"Expected exactly one yem_admin2.geojson layer; found {admin2_names}")
+            with archive.open(admin2_names[0]) as source:
                 data = json.load(source)
 
     if data.get("type") != "FeatureCollection" or not isinstance(data.get("features"), list):
