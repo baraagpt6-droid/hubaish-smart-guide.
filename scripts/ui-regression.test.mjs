@@ -1,0 +1,102 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
+const read = path => readFileSync(resolve(process.cwd(), path), "utf8");
+const styles = read("www/styles.css");
+const atlasStyles = read("www/district-atlas.css");
+const app = read("www/app.js");
+const notifications = read("www/notifications.js");
+const html = read("www/index.html");
+const worker = read("cloudflare-worker/worker.js");
+const release = read("release-version.txt").trim();
+
+test("light theme gives knowledge cards and open accordions light readable surfaces", () => {
+  assert.match(styles, /html\[data-theme=light\][^{]*\.story-card/);
+  assert.match(styles, /html\[data-theme=light\][^{]*\.knowledge-header/);
+  assert.match(styles, /html\[data-theme=light\][^{]*\.knowledge-submission-panel/);
+  assert.match(styles, /html\[data-theme=light\][^{]*\.content-details\[open\]/);
+  assert.match(styles, /html\[data-theme=light\][^{]*\.knowledge-accordion\[open\]/);
+  assert.match(atlasStyles, /html\[data-theme=light\][^{]*\.ha-record-card/);
+});
+
+test("Arabic headings and evidence cards preserve connected shaping without tracking", () => {
+  assert.match(styles, /html\[dir=rtl\].*letter-spacing\s*:\s*0(?:px)?\s*!important/i);
+  assert.match(styles, /font-feature-settings\s*:\s*["']liga["']\s+1\s*,\s*["']calt["']\s+1/i);
+});
+
+test("floating controls form one left-edge vertical stack with a 12px gap", () => {
+  assert.match(styles, /\.ai-fab-wrap[^{]*\{[^}]*flex-direction\s*:\s*column/i);
+  assert.match(styles, /\.ai-fab-wrap[^{]*\{[^}]*gap\s*:\s*12px/i);
+  assert.match(styles, /\.navigation-return[^{]*\{[^}]*left\s*:/i);
+});
+
+test("every broken image receives a safe local fallback without an HTML sink", () => {
+  assert.match(app, /initGlobalBrokenImageFallback/);
+  assert.match(app, /hubaish-image-fallback/);
+  assert.doesNotMatch(app, /innerHTML\s*=/);
+});
+
+test("administrator evidence and URL fields use Arabic labels and LTR entry direction", () => {
+  assert.match(html, /id="cloudEvidenceLevel"[^>]*<option value="primary_text">نص أولي \/ مرجع تاريخي<\/option>/);
+  assert.match(html, /<option value="local_source">مصدر محلي<\/option>/);
+  assert.match(html, /<option value="oral_history">رواية شفوية<\/option>/);
+  assert.match(html, /type="url"[^>]*dir="ltr"|dir="ltr"[^>]*type="url"/);
+  assert.match(html, /type="tel"[^>]*dir="ltr"|dir="ltr"[^>]*type="tel"/);
+});
+
+test("client update feed deduplicates both repeated IDs and repeated update keys", () => {
+  assert.match(notifications, /function deduplicateUpdates/);
+  assert.match(notifications, /deduplicateUpdates\(incoming\)/);
+});
+
+test("the two requested Arabic copy corrections are applied to dynamic content", () => {
+  assert.match(app, /بحماية مالية/g);
+  assert.match(app, /بيانات كونية/g);
+  assert.match(app, /بحماية مائية/);
+  assert.match(app, /أنظمة الحماية/);
+  assert.match(app, /بيانات مكانية وإنسانية مشتقة/);
+});
+
+test("services portal declares the agreed categories and five evidence tiers", () => {
+  const services = read("www/services.js");
+  const seed = JSON.parse(read("www/data/services.json"));
+  for (const category of ["health", "education", "food", "shopping", "maintenance", "transport", "agriculture_water", "finance", "public_services"]) {
+    assert.ok(services.includes(category), "missing service category " + category);
+    assert.ok(seed.categories.some(item => item.id === category), "missing seed category " + category);
+  }
+  for (const tier of ["official_data", "historical_ref", "dated_project", "public_map", "unverified"]) {
+    assert.ok(services.includes(tier), "missing evidence tier " + tier);
+    assert.ok(seed.evidenceTiers.some(item => item.id === tier), "missing seed evidence tier " + tier);
+  }
+  assert.match(html, /id="hubaishServicesPanel"/);
+  assert.match(html, /id="serviceContributionForm"/);
+});
+
+test("service submissions are stored pending and never returned by the public feed before approval", () => {
+  assert.match(worker, /"service"/);
+  assert.match(worker, /serviceCategory/);
+  assert.match(worker, /evidenceTier/);
+  assert.match(worker, /status:"pending"/);
+  assert.match(worker, /value\.status==="approved"/);
+  assert.match(worker, /path==="\/review\/community-submissions"/);
+});
+
+test("OCHA Admin 2 map contains the exact Hobeish feature and no invented point markers", () => {
+  const geo = JSON.parse(read("www/data/hubaish-boundaries.geojson"));
+  assert.equal(geo.type, "FeatureCollection");
+  const hubeish = geo.features.filter(feature => feature.properties?.adm2_pcode === "YE1108");
+  assert.equal(hubeish.length, 1);
+  assert.ok(["Polygon", "MultiPolygon"].includes(hubeish[0].geometry?.type));
+  assert.match(geo.metadata?.source || "", /data\.humdata\.org\/dataset\/cod-ab-yem/);
+  assert.match(geo.metadata?.license || "", /CC BY/i);
+  assert.doesNotMatch(read("www/services.js"), /create.*marker|new mapboxgl\.Marker/i);
+});
+
+test("the public app release identity remains 1.0.412 / versionCode 430", () => {
+  assert.equal(release, "1.0.412");
+  assert.match(html, /application-release" content="1\.0\.412"/);
+  assert.match(html, /application-version-code" content="430"/);
+  assert.match(html, /data-build="430" data-version-name="1\.0\.412"/);
+});
