@@ -477,7 +477,7 @@ async function route(req,env){
   const result=await indexedRecords(env,SUBMISSIONS_INDEX_KEY,submissionPrefixes,["community-published:"],value=>value.status==="approved"),submissions=result.records.map(value=>({
    id:value.id,type:value.type,name:value.name,title:value.title,body:value.body,source:value.source,
    createdAt:value.reviewedAt||value.submittedAt,
-   contactPublic:["marketplace","service"].includes(value.type)&&value.contactPublic===true?value.contactPublicValue:"",serviceCategory:value.serviceCategory||"",evidenceTier:value.evidenceTier||"",serviceUrl:value.type==="service"&&/^https:\/\//i.test(String(value.serviceUrl||""))?value.serviceUrl:"",ownerName:(value.type==="archive"||value.type==="photo")?(value.ownerName||value.name||""):"",marketCategory:value.marketCategory||"",location:value.location||"",
+   contactPublic:["marketplace","service"].includes(value.type)&&value.contactPublic===true?value.contactPublicValue:"",contactPublicValue:["marketplace","service"].includes(value.type)&&value.contactPublic===true?value.contactPublicValue:"",serviceCategory:value.serviceCategory||"",evidenceTier:value.evidenceTier||"",serviceUrl:value.type==="service"&&/^https:\/\//i.test(String(value.serviceUrl||""))?value.serviceUrl:"",ownerName:(value.type==="archive"||value.type==="photo")?(value.ownerName||value.name||""):"",marketCategory:value.marketCategory||"",location:value.location||"",
    hasAttachment:!!value.attachment,attachmentName:value.attachment?.name||"",attachmentUrl:(value.type==="archive"||value.type==="photo")&&["image/jpeg","image/png","image/webp"].includes(value.attachment?.mimeType)?"/public/community-submissions/attachment?id="+encodeURIComponent(value.id):""
   }));
   return json({submissions,listDegraded:result.listDegraded});
@@ -493,6 +493,7 @@ async function route(req,env){
   if(type==="marketplace"&&!contact)return json({error:"A contact method is required for a marketplace listing."},400);
   if(type==="marketplace"&&!["shop","artisan","service","weekly_market","sale","wanted"].includes(marketCategory))return json({error:"A marketplace category is required."},400);
   if(type==="service"&&(!["health","education","food","shopping","maintenance","transport","agriculture_water","finance","public_services"].includes(serviceCategory)||!["official_data","historical_ref","dated_project","public_map","unverified"].includes(evidenceTier)))return json({error:"A valid service category and evidence tier are required."},400);
+  if(type==="service"&&evidenceTier!=="unverified"&&!source&&!serviceUrl)return json({error:"A documented evidence tier requires a source reference or HTTPS service URL."},400);
   if(type==="service"&&serviceUrl){let parsed;try{parsed=new URL(serviceUrl)}catch{return json({error:"Invalid service URL."},400)}if(parsed.protocol!=="https:"||parsed.username||parsed.password)return json({error:"Service URLs must use HTTPS and contain no embedded credentials."},400)}
   if(b.publicContact===true&&(!contact||!["marketplace","service"].includes(type)))return json({error:"Public contact requires explicit consent and a service or marketplace contact."},400);
   let attachment=null;
