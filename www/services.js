@@ -120,8 +120,11 @@
       link.referrerPolicy = 'no-referrer';
       card.append(link);
     }
-    if (item.contactPublic === true && item.contactPublicValue) {
-      const contact = create('p', 'service-card-contact', 'التواصل المنشور: ' + safeText(item.contactPublicValue, 100));
+    const publicContact = typeof item.contactPublic === 'string'
+      ? item.contactPublic
+      : item.contactPublic === true ? item.contactPublicValue : '';
+    if (publicContact) {
+      const contact = create('p', 'service-card-contact', 'التواصل المنشور: ' + safeText(publicContact, 100));
       contact.dir = 'auto';
       card.append(contact);
     }
