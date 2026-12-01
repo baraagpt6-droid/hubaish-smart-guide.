@@ -1097,6 +1097,11 @@ img[data-fallback-applied=true]{display:none!important}
 }
 
 
+/* Zero tracking for every text node inside Arabic card structures. */
+html[dir=rtl] :is(.item-card,.community-card,.character-card,.figure-card,.historical-figure-card,.person-profile-card,.heritage-card,.accordion,.person-card,.reference-card,.story-card,.fact-card,.spotlight-card,.stat-tile,.hero-shortcut,.knowledge-header,.knowledge-section,.knowledge-submission-panel,.knowledge-card,.knowledge-charter,.content-details,.knowledge-read-more,.reference-full-details,.geo-profile-details,.knowledge-accordion,.community-links-accordion,.ha-record-card,.ha-source-card,.service-card) *{
+  letter-spacing:0!important;
+}
+
 /* Complete light-mode surfaces for all editorial/person cards and open disclosures */
 html[data-theme=light] :is(.item-card,.community-card,.character-card,.figure-card,.historical-figure-card,.person-profile-card,.heritage-card,.accordion,details[open],.person-card,.reference-card,.story-card,.fact-card,.spotlight-card,.stat-tile,.hero-shortcut,.knowledge-header,.knowledge-section,.knowledge-submission-panel,.knowledge-card,.knowledge-charter,.content-details,.knowledge-read-more,.reference-full-details,.geo-profile-details,.knowledge-accordion,.community-links-accordion){
   background:#fff!important;
