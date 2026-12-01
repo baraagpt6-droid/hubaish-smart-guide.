@@ -859,7 +859,7 @@ test("service submissions stay private until super_admin approval and expose evi
   assert.equal(publicService.serviceCategory, "health");
   assert.equal(publicService.evidenceTier, "dated_project");
   assert.equal(publicService.serviceUrl, "https://example.org/service");
-  assert.equal(publicService.contactPublic, "", "private service contact must never be included in public responses");
+  assert.equal(publicService.contactPublic, false, "private service contact must never be marked public");
   assert.equal(publicService.contactPublicValue, "", "private contact alias must also be absent from public responses");
 
   const explicitPublicConsent = await submitService({ title: "خدمة اختبار ثانية", name: "خدمة اختبار ثانية", publicContact: true });
@@ -893,6 +893,6 @@ test("service submissions stay private until super_admin approval and expose evi
   assert.equal(secondApproval.status, 200);
   const publicAfterSecond = await worker.fetch(makeRequest("/public/community-submissions"), env);
   const publicSecond = (await publicAfterSecond.json()).submissions.find(item => item.id === second.id);
-  assert.equal(publicSecond.contactPublic, "700000000", "explicitly approved public contact must be returned to the service card");
+  assert.equal(publicSecond.contactPublic, true, "explicitly approved public contact must be marked public");
   assert.equal(publicSecond.contactPublicValue, "700000000");
 });
