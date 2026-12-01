@@ -440,7 +440,28 @@
                 <label>خط الطول Longitude<input id="cloudLongitude" class="input-field" type="number" min="-180" max="180" step="any" placeholder="مثال: 44.2"></label>
                 <label>اسم العزلة بالعربية<input id="cloudDistrictAr" class="input-field"></label><label>اسم العزلة EN<input id="cloudDistrictEn" class="input-field"></label><label>اسم العزلة TR<input id="cloudDistrictTr" class="input-field"></label><label>اسم العزلة FR<input id="cloudDistrictFr" class="input-field"></label>
                 <label>الفترة بالعربية<input id="cloudPeriodAr" class="input-field"></label><label>الفترة EN<input id="cloudPeriodEn" class="input-field"></label><label>الفترة TR<input id="cloudPeriodTr" class="input-field"></label><label>الفترة FR<input id="cloudPeriodFr" class="input-field"></label>
-                <label>التصنيف أو الدور<input id="cloudCategory" class="input-field" placeholder="fort / mosque / valley / mountain / market / school / modern"></label><label>نطاق السجل<select id="cloudScope" class="input-field"><option value="hubaish_district">مديرية حبيش الحالية</option><option value="adjacent_area">منطقة مجاورة</option><option value="unverified_location">الموقع الجغرافي قيد التحقق</option></select></label><label>عنوان المصدر<input id="cloudSourceTitle" class="input-field" maxlength="180"></label><label>مؤلف المصدر<input id="cloudSourceAuthor" class="input-field" maxlength="140"></label><label>صفحة المصدر<input id="cloudSourcePage" class="input-field" type="number" min="1" step="1"></label><label>درجة الدليل<select id="cloudEvidenceLevel" class="input-field"><option value="primary_text">نص أولي / مرجع تاريخي</option><option value="local_source">مصدر محلي</option><option value="oral_history">رواية شفوية</option></select></label><label>رابط المجتمع<input id="cloudUrl" class="input-field" type="url" dir="ltr" placeholder="https://"></label><label>ترتيب الرابط<input id="cloudSortOrder" class="input-field" type="number" value="0"></label>
+                <label>التصنيف أو الدور<input id="cloudCategory" class="input-field" placeholder="fort / mosque / valley / mountain / market / school / modern"></label><label>نطاق السجل<select id="cloudScope" class="input-field"><option value="hubaish_district">مديرية حبيش الحالية</option><option value="adjacent_area">منطقة مجاورة</option><option value="unverified_location">الموقع الجغرافي قيد التحقق</option></select></label><label>عنوان المصدر<input id="cloudSourceTitle" class="input-field" maxlength="180"></label><label>مؤلف المصدر<input id="cloudSourceAuthor" class="input-field" maxlength="140"></label><label>صفحة المصدر<input id="cloudSourcePage" class="input-field" type="number" min="1" step="1"></label><label>درجة الدليل<select id="cloudEvidenceLevel" class="input-field"><option value="primary_text">نص أولي / مرجع تاريخي</option><option value="local_source">مصدر محلي</option><option value="oral_history">رواية شفوية</option></select></label><label>رابط المجتمع<input id="cloudUrl" class="input-field" type="url" dir="ltr" placeholder="https://"></label>
+              <label>منصة الرابط
+                <select id="cloudSocialPlatform" class="input-field">
+                  <option value="website">موقع إلكتروني</option>
+                  <option value="facebook">فيسبوك</option>
+                  <option value="instagram">إنستغرام</option>
+                  <option value="whatsapp">واتساب</option>
+                  <option value="telegram">تيليجرام</option>
+                  <option value="youtube">يوتيوب</option>
+                  <option value="x">منصة X</option>
+                  <option value="tiktok">تيك توك</option>
+                  <option value="other">منصة أخرى</option>
+                </select>
+              </label>
+              <label>موضع العرض
+                <select id="cloudLinkPlacement" class="input-field">
+                  <option value="home">الرئيسية</option>
+                  <option value="more">المزيد</option>
+                  <option value="both">الرئيسية والمزيد</option>
+                </select>
+              </label>
+              <label>ترتيب الرابط<input id="cloudSortOrder" class="input-field" type="number" value="0"></label>
               </div>
               <div class="cloud-fields-grid"><label>الأهمية بالعربية<textarea id="cloudImportanceAr" class="input-field" rows="2" maxlength="600"></textarea></label><label>الأهمية EN<textarea id="cloudImportanceEn" class="input-field" rows="2" maxlength="600"></textarea></label><label>الأهمية TR<textarea id="cloudImportanceTr" class="input-field" rows="2" maxlength="600"></textarea></label><label>الأهمية FR<textarea id="cloudImportanceFr" class="input-field" rows="2" maxlength="600"></textarea></label></div>
               <label>التفاصيل بالعربية<textarea id="cloudDetailsAr" class="input-field" rows="4" maxlength="5000"></textarea></label>
