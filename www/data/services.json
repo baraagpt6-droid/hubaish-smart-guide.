@@ -1,0 +1,72 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": "2026-12-01",
+  "scope": "مديرية حبيش، محافظة إب، الجمهورية اليمنية",
+  "sourcePolicy": "لا تُعرض خدمة على أنها عاملة حالياً إلا بدليل حديث موثق. السجلات الثابتة حالياً فارغة عمداً؛ تظهر الخدمات العامة بعد اعتماد المساهمة من مشرف مخول.",
+  "categories": [
+    {
+      "id": "health",
+      "label": "الصحة"
+    },
+    {
+      "id": "education",
+      "label": "التعليم"
+    },
+    {
+      "id": "food",
+      "label": "الطعام"
+    },
+    {
+      "id": "shopping",
+      "label": "التسوق"
+    },
+    {
+      "id": "maintenance",
+      "label": "الصيانة"
+    },
+    {
+      "id": "transport",
+      "label": "النقل"
+    },
+    {
+      "id": "agriculture_water",
+      "label": "الزراعة والمياه"
+    },
+    {
+      "id": "finance",
+      "label": "المال"
+    },
+    {
+      "id": "public_services",
+      "label": "الخدمات العامة"
+    }
+  ],
+  "evidenceTiers": [
+    {
+      "id": "official_data",
+      "label": "بيانات رسمية",
+      "description": "سجل صادر عن جهة رسمية أو وثيقة أولية مباشرة"
+    },
+    {
+      "id": "historical_ref",
+      "label": "مرجع تاريخي",
+      "description": "مرجع تاريخي يثبت وجوداً أو وصفاً في فترة سابقة"
+    },
+    {
+      "id": "dated_project",
+      "label": "مشروع مؤرخ",
+      "description": "خبر موثق يثبت مشروعاً أو افتتاحاً في تاريخ محدد"
+    },
+    {
+      "id": "public_map",
+      "label": "خريطة عامة",
+      "description": "إشارة في خريطة عامة وليست إثباتاً مستقلاً للتشغيل"
+    },
+    {
+      "id": "unverified",
+      "label": "غير متحقق",
+      "description": "مساهمة تحتاج إلى مراجعة ولا تُعرض كخدمة معتمدة"
+    }
+  ],
+  "services": []
+}
