@@ -565,7 +565,7 @@ try {
   if(await page.locator('#hubaishServicesMap svg .service-map-region').count()!==6)throw new Error('OCHA Hubaish map must display YE1108 plus its five directly touching Admin-2 neighbours.');
   if(await page.locator('#hubaishServicesMap svg circle').count()!==0)throw new Error('Unverified facility points must not be invented on the boundary map.');
   await expect(servicesPane.locator('#serviceCategory option')).toHaveCount(10);
-  await expect(servicesPane.locator('#serviceEvidence option')).toHaveCount(6);
+  await expect(servicesPane.locator('#serviceEvidence option')).toHaveCount(5);
   await servicesPane.locator('#serviceName').fill('اختبار خدمة آلية');
   await servicesPane.locator('#serviceCategory').selectOption('health');
   await servicesPane.locator('#serviceLocation').fill('ربع ظلمة');
@@ -919,21 +919,77 @@ try {
 
   // Check zero horizontal overflow across all major views and target widths.
   const layouts = [];
-  for (const width of [360, 375, 390, 414, 600, 768, 820, 1024]) {
-    await page.setViewportSize({ width, height: width < 500 ? 800 : 900 });
-    for (const tab of ['home', 'history', 'places', 'uzal', 'more']) {
-      await page.locator('.nav-btn[data-tab="' + tab + '"]').click();
-      await page.locator('#view-' + tab + '.active').waitFor({ state: 'visible', timeout: 10000 });
-      const size = await page.evaluate(() => ({
-        viewport: document.documentElement.clientWidth,
-        document: document.documentElement.scrollWidth,
-        body: document.body.scrollWidth
-      }));
-      const overflow = Math.max(size.document, size.body) - size.viewport;
-      layouts.push({ width, tab, overflowPx: overflow });
-      if (overflow > 0) throw new Error('Horizontal overflow ' + overflow + 'px at viewport ' + width + 'px in ' + tab + '.');
+  for (const theme of ['dark','light']) {
+    await page.evaluate(value => { document.documentElement.dataset.theme = value; }, theme);
+    for (const width of [360, 375, 390, 414, 600, 768, 820, 1024]) {
+      await page.setViewportSize({ width, height: width < 500 ? 800 : 900 });
+      for (const tab of ['home', 'history', 'places', 'uzal', 'more']) {
+        await page.locator('.nav-btn[data-tab="' + tab + '"]').click();
+        await page.locator('#view-' + tab + '.active').waitFor({ state: 'visible', timeout: 10000 });
+        const size = await page.evaluate(() => ({
+          viewport: document.documentElement.clientWidth,
+          document: document.documentElement.scrollWidth,
+          body: document.body.scrollWidth
+        }));
+        const overflow = Math.max(size.document, size.body) - size.viewport;
+        layouts.push({ width, theme, tab, overflowPx: overflow });
+        if (overflow > 0) throw new Error('Horizontal overflow ' + overflow + 'px at viewport ' + width + 'px in ' + theme + '/' + tab + '.');
+      }
     }
   }
+  await page.evaluate(() => { document.documentElement.dataset.theme = 'light'; });
+  const lightAudit = await page.evaluate(() => {
+    const selectors = ['.story-card','.hero-shortcut','.knowledge-header','.knowledge-submission-panel','.ha-record-card'];
+    const parse = value => {
+      const match = String(value).match(/rgba?\\(([^)]+)\\)/);
+      if (!match) return null;
+      const values = match[1].split(',').map(Number);
+      return values.slice(0,3);
+    };
+    const luminance = rgb => {
+      const linear = rgb.map(channel => {
+        const value = channel / 255;
+        return value <= .04045 ? value / 12.92 : Math.pow((value + .055) / 1.055, 2.4);
+      });
+      return .2126 * linear[0] + .7152 * linear[1] + .0722 * linear[2];
+    };
+    return selectors.map(selector => {
+      const element=document.querySelector(selector);
+      if(!element)return {selector,missing:true};
+      const style=getComputedStyle(element);
+      const bg=parse(style.backgroundColor),fg=parse(style.color);
+      const ratio=bg&&fg?(Math.max(luminance(bg),luminance(fg))+.05)/(Math.min(luminance(bg),luminance(fg))+.05):null;
+      return {selector,background:style.backgroundColor,color:style.color,letterSpacing:style.letterSpacing,ratio};
+    });
+  });
+  const missingLightSelectors=lightAudit.filter(item=>item.missing);
+  if(missingLightSelectors.length)throw new Error('Light theme has no visible representative card for: '+JSON.stringify(missingLightSelectors));
+  const failingContrast=lightAudit.filter(item=>item.ratio!==null&&item.ratio<4.5);
+  if(failingContrast.length)throw new Error('Light theme card text falls below WCAG AA contrast: '+JSON.stringify(failingContrast));
+  const darkCardText=lightAudit.filter(item=>!item.missing).some(item=>item.background==='rgb(20, 40, 31)'||item.background==='rgb(9, 21, 16)');
+  if(darkCardText)throw new Error('A card retains a fixed dark surface in Light Mode: '+JSON.stringify(lightAudit));
+  const rtlHeading=await page.locator('#view-more .section-title').first().evaluate(node=>({letterSpacing:getComputedStyle(node).letterSpacing,fontFeatures:getComputedStyle(node).fontFeatureSettings}));
+  if(rtlHeading.letterSpacing!=='0px'||!String(rtlHeading.fontFeatures).includes('liga'))throw new Error('Arabic heading shaping rules are not applied: '+JSON.stringify(rtlHeading));
+  const fabAudit=await page.evaluate(()=>{
+    const wrapper=document.getElementById('aiFabWrap'),back=document.getElementById('navigationReturn');
+    if(back)back.hidden=false;
+    const style=wrapper?getComputedStyle(wrapper):null;
+    const navRect=back?.getBoundingClientRect();
+    return {exists:!!wrapper,hasReturn:!!back,parent:back?.parentElement?.id||null,direction:style?.flexDirection,gap:style?.gap,left:style?.left,bottom:style?.bottom,returnRect:navRect?{top:navRect.top,bottom:navRect.bottom}:null};
+  });
+  if(!fabAudit.exists||!fabAudit.hasReturn||fabAudit.parent!=='aiFabWrap'||fabAudit.direction!=='column'||fabAudit.gap!=='12px')throw new Error('Floating controls must share one 12px vertical stack: '+JSON.stringify(fabAudit));
+  const fallbackResult=await page.evaluate(async()=>{
+    const host=document.querySelector('#view-home .hero-card')||document.body;
+    const image=document.createElement('img');image.alt='Broken image QA';image.src='/missing-qa-image.png';
+    host.append(image);
+    await new Promise(resolve=>{if(image.complete)resolve();else image.addEventListener('error',resolve,{once:true})});
+    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+    const result={hidden:image.hidden||getComputedStyle(image).display==='none',fallback:!!host.querySelector('.hubaish-image-fallback')};
+    image.remove();host.querySelector('.hubaish-image-fallback')?.remove();
+    return result;
+  });
+  if(!fallbackResult.hidden||!fallbackResult.fallback)throw new Error('Broken images must hide the failed frame and display the heritage SVG fallback.');
+
 
   const fabCheck = await page.evaluate(async () => {
     const main=document.querySelector('.container'),fab=document.getElementById('aiFabWrap');
