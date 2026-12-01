@@ -299,12 +299,14 @@
             <label for="serviceContact">رقم الهاتف أو وسيلة التواصل (اختياري)
               <input id="serviceContact" class="service-input" type="tel" dir="ltr" inputmode="tel" maxlength="160">
             </label>
-            <label class="service-consent" for="servicePublicContact">
-              <input id="servicePublicContact" type="checkbox"> أوافق على نشر وسيلة التواصل التي أدخلتها.
-            </label>
-            <label class="service-consent" for="servicePublishConsent">
-              <input id="servicePublishConsent" type="checkbox" required> أقر بصحة المعلومات وامتلاكي حق مشاركتها، وأوافق على مراجعتها قبل النشر.
-            </label>
+            <div class="service-consent">
+              <input id="servicePublicContact" type="checkbox" aria-labelledby="servicePublicContactLabel">
+              <label id="servicePublicContactLabel" for="servicePublicContact">أوافق على نشر وسيلة التواصل التي أدخلتها.</label>
+            </div>
+            <div class="service-consent">
+              <input id="servicePublishConsent" type="checkbox" required aria-labelledby="servicePublishConsentLabel">
+              <label id="servicePublishConsentLabel" for="servicePublishConsent">أقر بصحة المعلومات وامتلاكي حق مشاركتها، وأوافق على مراجعتها قبل النشر.</label>
+            </div>
             <button class="btn-primary" type="submit">إرسال للمراجعة</button>
             <p id="serviceContributionStatus" class="service-contribution-status" role="status" aria-live="polite"></p>
           </form>
