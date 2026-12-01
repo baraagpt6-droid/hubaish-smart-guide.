@@ -576,6 +576,9 @@ try {
   await servicesPane.locator('#serviceSource').fill('اختبار Playwright');
   await servicesPane.locator('#serviceUrl').fill('https://example.com/service');
   await servicesPane.locator('#serviceContact').fill('700000000');
+  await expect(page.locator('#aiFabWrap')).toHaveClass(/is-form-focused/);
+  const fabHidden=await page.locator('#aiFabWrap').evaluate(node=>getComputedStyle(node).visibility==='hidden');
+  if(!fabHidden)throw new Error('Floating assistant must temporarily hide while a form field has focus.');
   const consentLayout=await servicesPane.locator('#serviceContributionForm').evaluate(form=>{
     const labels=[...form.querySelectorAll(':scope > label')].map(label=>({name:label.htmlFor||label.textContent.trim().slice(0,20),rect:label.getBoundingClientRect()}));
     const overlaps=[];
