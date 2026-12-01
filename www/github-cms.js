@@ -440,10 +440,10 @@
       for(const item of result.submissions||[]){
         const row=document.createElement('article');row.className='cloud-admin-row';
         const body=document.createElement('div'),heading=document.createElement('strong'),meta=document.createElement('p'),details=document.createElement('p'),source=document.createElement('p'),actions=document.createElement('div');
-        heading.textContent=item.title+' · '+({author:'كتاب/بحث',family:'سيرة/أسرة',archive:'وثيقة/مخطوط',marketplace:'إعلان تجاري',landmark:'معلم',figure:'شخصية',photo:'صورة',initiative:'مبادرة'}[item.type]||item.type);
+        heading.textContent=item.title+' · '+({author:'كتاب/بحث',family:'سيرة/أسرة',archive:'وثيقة/مخطوط',marketplace:'إعلان تجاري',landmark:'معلم',figure:'شخصية',photo:'صورة',initiative:'مبادرة',service:'خدمة محلية'}[item.type]||item.type);
         meta.className='small muted';meta.textContent=(item.name||'')+' · '+(item.submittedAt||'')+(item.contact?' · تواصل خاص: '+item.contact:'');
-        details.className='small';details.textContent=String(item.body||'').slice(0,1400)+(item.location?' · الموقع: '+item.location:'')+(item.ownerName?' · صاحب الوثيقة/المحقق: '+item.ownerName:'')+(item.marketCategory?' · التصنيف: '+item.marketCategory:'');
-        source.className='small muted';source.textContent=item.source||'لم يرفق مصدر';
+        details.className='small';details.textContent=String(item.body||'').slice(0,1400)+(item.location?' · الموقع: '+item.location:'')+(item.ownerName?' · صاحب الوثيقة/المحقق: '+item.ownerName:'')+(item.marketCategory?' · التصنيف: '+({shop:'متجر',artisan:'حرفي',service:'خدمة',weekly_market:'سوق أسبوعي',sale:'معروض للبيع',wanted:'مطلوب'}[item.marketCategory]||item.marketCategory):'')+(item.serviceCategory?' · نوع الخدمة: '+({health:'الصحة',education:'التعليم',food:'الطعام',shopping:'التسوق',maintenance:'الصيانة',transport:'النقل',agriculture_water:'الزراعة والمياه',finance:'المال',public_services:'الخدمات العامة'}[item.serviceCategory]||'غير مصنف'):'')+(item.evidenceTier?' · درجة الدليل: '+({official_data:'بيانات رسمية',historical_ref:'مرجع تاريخي',dated_project:'مشروع مؤرخ',public_map:'خريطة عامة',unverified:'غير متحقق'}[item.evidenceTier]||'غير معروفة'):'');
+        source.className='small muted';source.textContent=(item.source||'لم يرفق مصدر')+(item.serviceUrl?' · رابط الخدمة: '+item.serviceUrl:'');
         body.append(heading,meta,details,source);actions.className='cloud-row-actions';
         if(item.attachment){
           const file=document.createElement('button');file.type='button';file.className='btn-sm';file.textContent='فتح المرفق · '+item.attachment.name;
