@@ -262,10 +262,12 @@
           <h4 id="serviceContributionTitle" class="services-card-title">أضف خدمة أو صحّح بيانات</h4>
           <p class="small muted">ستبقى المساهمة خاصة في قائمة المراجعة. لا تظهر للعامة إلا بعد اعتماد مشرف مخوّل.</p>
           <form id="serviceContributionForm" class="service-contribution-form">
-            <label for="serviceName">اسم الخدمة
+            <div class="service-field">
+              <label for="serviceName">اسم الخدمة</label>
               <input id="serviceName" class="service-input" maxlength="120" required autocomplete="organization">
-            </label>
-            <label for="serviceCategory">التصنيف
+            </div>
+            <div class="service-field">
+              <label for="serviceCategory">التصنيف</label>
               <select id="serviceCategory" class="service-input" required>
                 <option value="">اختر التصنيف</option>
                 <option value="health">الصحة</option><option value="education">التعليم</option>
@@ -274,14 +276,17 @@
                 <option value="agriculture_water">الزراعة والمياه</option><option value="finance">المال</option>
                 <option value="public_services">الخدمات العامة</option>
               </select>
-            </label>
-            <label for="serviceLocation">العزلة أو الموقع
+            </div>
+            <div class="service-field">
+              <label for="serviceLocation">العزلة أو الموقع</label>
               <input id="serviceLocation" class="service-input" maxlength="120" required autocomplete="off">
-            </label>
-            <label for="serviceDescription">وصف الخدمة وما يثبتها
+            </div>
+            <div class="service-field">
+              <label for="serviceDescription">وصف الخدمة وما يثبتها</label>
               <textarea id="serviceDescription" class="service-input" rows="4" maxlength="3000" required></textarea>
-            </label>
-            <label for="serviceEvidence">درجة الدليل
+            </div>
+            <div class="service-field">
+              <label for="serviceEvidence">درجة الدليل</label>
               <select id="serviceEvidence" class="service-input" required>
                 <option value="official_data">بيانات رسمية</option>
                 <option value="historical_ref">مرجع تاريخي</option>
@@ -289,16 +294,19 @@
                 <option value="public_map">خريطة عامة</option>
                 <option value="unverified">غير متحقق</option>
               </select>
-            </label>
-            <label for="serviceSource">اسم المصدر أو رابط مرجعي
+            </div>
+            <div class="service-field">
+              <label for="serviceSource">اسم المصدر أو رابط مرجعي</label>
               <input id="serviceSource" class="service-input" maxlength="1000">
-            </label>
-            <label for="serviceUrl">رابط صفحة الخدمة (HTTPS)
+            </div>
+            <div class="service-field">
+              <label for="serviceUrl">رابط صفحة الخدمة (HTTPS)</label>
               <input id="serviceUrl" class="service-input" type="url" dir="ltr" maxlength="600" placeholder="https://">
-            </label>
-            <label for="serviceContact">رقم الهاتف أو وسيلة التواصل (اختياري)
+            </div>
+            <div class="service-field">
+              <label for="serviceContact">رقم الهاتف أو وسيلة التواصل (اختياري)</label>
               <input id="serviceContact" class="service-input" type="tel" dir="ltr" inputmode="tel" maxlength="160">
-            </label>
+            </div>
             <div class="service-consent">
               <input id="servicePublicContact" type="checkbox" aria-labelledby="servicePublicContactLabel">
               <span id="servicePublicContactLabel">أوافق على نشر وسيلة التواصل التي أدخلتها.</span>
