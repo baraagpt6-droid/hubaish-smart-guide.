@@ -1533,7 +1533,8 @@ function initGlobalBrokenImageFallback() {
     if (!(image instanceof HTMLImageElement) || image.dataset.fallbackApplied === 'true') return;
     image.dataset.fallbackApplied = 'true';
     image.hidden = true;
-    const container = image.closest('picture,figure,article,.item-card,.person-card,.reference-card,.knowledge-card,.story-card,.gallery-card') || image.parentElement;
+    const parent = image.parentElement;
+    const container = image.closest('figure,article,.item-card,.person-card,.reference-card,.knowledge-card,.story-card,.gallery-card') || (parent?.tagName === 'PICTURE' ? parent.parentElement : parent);
     if (!container || container.querySelector(':scope > .hubaish-image-fallback')) return;
     const fallback = document.createElement('span');
     fallback.className = 'hubaish-image-fallback';
