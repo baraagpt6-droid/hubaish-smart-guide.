@@ -405,3 +405,18 @@ Version 1.0.408 / Android versionCode 426 for package com.hubaish.guide is compl
 - Post-cleanup verify-only run `46275534559` passed. It completed source/runtime checks, responsive Playwright audit, Play listing/screenshots, generated Android project and disposable signed Release AAB build/artifact upload. Google Play authentication/discovery/upload/promotion were skipped. Independent Status Monitor run `46275506661` also passed and reconfirmed effective 430, zero drafts, empty Production, and no alternate-track version codes.
 - No tester-list, tester opt-in, 14-day testing eligibility, Production, alternate track, or Dalilna app configuration was changed. PR #18 AndroidX Core 1.16.0 and deferred WebView startup protections remain unchanged. No further release is authorized without explicit owner approval and a new read-only preflight.
 
+
+
+## Hubaish District Atlas — PR #20 merged and Pages preview deployed (1 December 2026)
+
+- PR: [#20 — Sourced Hubaish District factbook and atlas preview](https://github.com/baraagpt6-droid/hubaish-smart-guide./pull/20), branch `feat/hubaish-district-atlas-preview`.
+- Tested PR head: `60009cc85299ba8319b1f7a659e76ab9e4179ed5`. Merged into `main` as `cfbb9b2cb29816b57e20a8ea34b9d9b6d2e24bd3` with the `[pages-only]` commit marker.
+- Verification on the tested head passed:
+  - Verify Build + Playwright run [46476195763](https://github.com/baraagpt6-droid/hubaish-smart-guide./actions/runs/46476195763).
+  - Static build, release guard, generated Android compile and Android 15/API 35 + Android 14/API 34 emulator checks run [46476195769](https://github.com/baraagpt6-droid/hubaish-smart-guide./actions/runs/46476195769).
+  - Playwright generated and uploaded the private atlas screenshot artifact. Runtime audit included Arabic search, district factbook sections, source register, responsive widths, browser/network errors and Service Worker/offline checks.
+- GitHub Pages deployment run [46556095700](https://github.com/baraagpt6-droid/hubaish-smart-guide./actions/runs/46556095700) completed successfully on merge SHA `cfbb9b2c`. `build-website` and `deploy-website` succeeded. `build-android` and `publish-release` were skipped. Live preview: https://baraagpt6-droid.github.io/hubaish-smart-guide./
+- The atlas adds source-backed figures, 17 sourced records, a provisional 22-name reference list, category tabs, Arabic search, source disclosure and error/loading/empty states. It intentionally does not fabricate boundaries, coordinates, live service status, phone numbers or business hours. Service Worker cache: `hubaish-guide-v1.0.412-430-atlas-preview`.
+- App metadata remains `1.0.412` / versionCode `430`. PR #20 did not change app release metadata, signing, Cloudflare Worker, Play tracks, testers, the 14-day closed-testing settings, Production, or the separate Dalilna app.
+- No `.publish-*` file was added or changed in PR #20. The Google Play workflow was not triggered for the merge; its push trigger is limited to `.publish-*` path changes. The existing root markers `.publish-418` and `.publish-420` were observed and left untouched. They are not new authorization. Do not add any marker or perform a future Play action without separate explicit owner authorization and a fresh read-only preflight.
+- Next work is tracked in [#21 — Official administrative boundaries and OCHA GeoJSON](https://github.com/baraagpt6-droid/hubaish-smart-guide./issues/21) and [#22 — Services portal and community contributions with super-admin moderation](https://github.com/baraagpt6-droid/hubaish-smart-guide./issues/22). Both issues are open.
