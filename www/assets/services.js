@@ -111,7 +111,28 @@
     const location = create('p', 'service-card-location', item.location || 'الموقع التفصيلي غير محدد');
     const description = create('p', 'service-card-body', item.body || '');
     card.append(head, title, location, description);
-    if (item.source) card.append(create('p', 'service-card-source', 'المصدر: ' + safeText(item.source, 300)));
+    if (item.source) {
+      const sourceRow = create('p', 'service-card-source');
+      sourceRow.append(document.createTextNode('المصدر: '));
+      if (validHttps(item.source)) {
+        const sourceLink = create('a', 'service-card-link', 'فتح المرجع');
+        sourceLink.href = item.source;
+        sourceLink.target = '_blank';
+        sourceLink.rel = 'noopener noreferrer';
+        sourceLink.referrerPolicy = 'no-referrer';
+        sourceRow.append(sourceLink);
+      } else {
+        sourceRow.append(document.createTextNode(safeText(item.source, 300)));
+      }
+      card.append(sourceRow);
+    }
+    const evidenceNote = {
+      historical_ref: 'هذا مرجع تاريخي، ولا يثبت استمرار الخدمة حالياً.',
+      dated_project: 'هذا سجل مشروع مؤرخ، ولا يؤكد أن الخدمة ما زالت تعمل.',
+      public_map: 'هذه إشارة خريطة عامة، وليست إثباتاً مستقلاً للتشغيل الحالي.',
+      unverified: 'هذه المعلومة غير متحققة بعد، ولا تُعد خدمة مؤكدة.'
+    }[item.evidenceTier];
+    if (evidenceNote) card.append(create('p', 'service-card-evidence-note', evidenceNote));
     if (validHttps(item.serviceUrl)) {
       const link = create('a', 'service-card-link', 'فتح الموقع أو صفحة الخدمة');
       link.href = item.serviceUrl;
@@ -242,7 +263,15 @@
       const legend = create('div', 'service-map-legend');
       legend.append(create('span', 'service-map-legend-main', 'مديرية حبيش (YE1108)'));
       legend.append(create('span', 'service-map-legend-neighbour', 'حدود المديريات الملامسة'));
-      mapHost.replaceChildren(svg, legend);
+      const neighbourNames = create('div', 'service-map-neighbour-names');
+      geo.features.filter(feature => String(feature.properties?.adm2_pcode || '').toUpperCase() !== 'YE1108')
+        .forEach(feature => {
+          const pcode = String(feature.properties?.adm2_pcode || '').toUpperCase();
+          const chip = create('span', 'service-map-neighbour-chip', featureName(feature));
+          chip.title = pcode;
+          neighbourNames.append(chip);
+        });
+      mapHost.replaceChildren(svg, legend, neighbourNames);
       const note = create('p', 'service-map-attribution',
         'المصدر: OCHA Yemen / HDX · Admin 2 · مراجعة 30 سبتمبر 2026 · CC BY-IGO');
       const source = create('a', 'service-map-source', 'بيانات الحدود الأصلية');
