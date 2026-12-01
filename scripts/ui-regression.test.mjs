@@ -40,7 +40,7 @@ test("every broken image receives a safe local fallback without an HTML sink", (
 });
 
 test("administrator evidence and URL fields use Arabic labels and LTR entry direction", () => {
-  assert.match(html, /id="cloudEvidenceLevel"[^>]*<option value="primary_text">نص أولي \/ مرجع تاريخي<\/option>/);
+  assert.match(html, /id="cloudEvidenceLevel"[^>]*><option value="primary_text">نص أولي \/ مرجع تاريخي<\/option>/);
   assert.match(html, /<option value="local_source">مصدر محلي<\/option>/);
   assert.match(html, /<option value="oral_history">رواية شفوية<\/option>/);
   assert.match(html, /type="url"[^>]*dir="ltr"|dir="ltr"[^>]*type="url"/);
