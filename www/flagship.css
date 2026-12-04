@@ -220,3 +220,25 @@ html[data-theme="dark"] .job-field-error { color: #FCA5A5; }
   color: var(--gold);
 }
 .flagship-overview-content .bento-stats { grid-template-columns: repeat(2,minmax(0,1fr)); }
+
+
+.more-tabs-nav {
+  display: flex !important;
+  gap: 7px;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  padding: 4px 1px 9px;
+  scrollbar-width: thin;
+  scroll-snap-type: x proximity;
+}
+.more-tabs-nav .more-tab-button {
+  flex: 0 0 auto;
+  min-width: 94px;
+  max-width: 138px;
+  min-height: 42px;
+  padding-inline: 10px;
+  white-space: normal;
+  line-height: 1.35;
+  scroll-snap-align: start;
+}
+.more-tab-panel { min-width: 0; }
