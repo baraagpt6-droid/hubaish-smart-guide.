@@ -693,10 +693,10 @@ async function route(req,env){
    return json({ok:true,status:"rejected"});
   }
   if(b.action!=="approve"||record.publishConsent!==true)return json({error:"Explicit rights approval is required."},400);
-  const approved={id,type:record.type,name:record.name,title:record.title,body:record.body,source:record.source,ownerName:record.ownerName||"",marketCategory:record.marketCategory||"",serviceCategory:record.serviceCategory||"",evidenceTier:record.evidenceTier||"",serviceUrl:record.type==="service"?record.serviceUrl||"":"",
+  const approved={id,type:record.type,name:record.name,title:record.title,body:record.body,source:record.source,ownerName:record.ownerName||"",marketCategory:record.marketCategory||"",serviceCategory:record.serviceCategory||"",jobRegion:record.jobRegion||"",jobCategory:record.jobCategory||"",evidenceTier:record.evidenceTier||"",serviceUrl:record.type==="service"?record.serviceUrl||"":"",
    lostFoundKind:record.type==="lost_found"?record.lostFoundKind||"":"",lostFoundStatus:record.type==="lost_found"?record.lostFoundStatus||"":"",
-   contactPublic:["marketplace","service"].includes(record.type)&&record.publicContact===true,
-   contactPublicValue:["marketplace","service"].includes(record.type)&&record.publicContact===true?record.contact:"",
+   contactPublic:["marketplace","service","job","candidate"].includes(record.type)&&record.publicContact===true,
+   contactPublicValue:["marketplace","service","job","candidate"].includes(record.type)&&record.publicContact===true?record.contact:"",
    attachment:record.attachment||null,location:record.location||"",submittedAt:record.submittedAt,reviewedAt:new Date().toISOString(),reviewedBy:actor.username,status:"approved"};
   await env.ADMINS.put("community-published:"+id,JSON.stringify(approved),{expirationTtl:60*60*24*365});
   await env.ADMINS.delete(key);await mutateRecordIndex(env,SUBMISSIONS_INDEX_KEY,submissionPrefixes,id,"add");
