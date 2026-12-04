@@ -402,6 +402,9 @@ test("legacy deep links resolve into the heritage tab without breaking existing 
   assert.match(app, /function switchHeritagePane\(/);
   assert.match(app, /function initFiveTabArchitecture\(/);
   assert.match(app, /if \(legacyPane\) state\.heritagePane = legacyPane/);
+  const notifications = read("www/notifications.js");
+  assert.match(notifications, /const legacyPane=\{history:'history',places:'places',uzal:'districts'\}\[tab\]/);
+  assert.match(notifications, /HubaishSetHeritagePane\?\.\(legacyPane\)/);
 });
 
 test("marketplace directory displays only public approved Worker records using safe DOM nodes", () => {
