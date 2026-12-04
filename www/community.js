@@ -199,7 +199,7 @@
       const combined=[...seed,...approved];
       nearbyRows=combined.filter((item,index,array)=>array.findIndex(other=>String(other.id||other.title)===String(item.id||item.title))===index);
       renderNearby();
-      message.textContent='الصيدليات لا تظهر إلا بعد تسجيلها واعتمادها. قد تظهر مرافق صحية تاريخية مع توضيح أن التشغيل غير مؤكد.';
+      message.textContent='لا توجد صيدلية مسجلة بإحداثيات موثقة في الدليل حالياً. الصيدليات لا تظهر إلا بعد تسجيلها واعتمادها؛ أما المرافق الصحية الأخرى فتظهر من مصادر منشورة مع حالة تشغيل غير مؤكدة.';
     }catch{
       nearbyRows=[];
       renderNearby();
