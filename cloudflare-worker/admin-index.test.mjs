@@ -978,3 +978,153 @@ test("public interaction counts are idempotent per IP", async () => {
  const counts=await worker.fetch(makeRequest("/api/interactions?targetType=service&targetId="+targetId),env);
  assert.deepEqual((await counts.json()).counts,{helpful:1,confirm:0});
 });
+
+
+
+test("community jobs are validated, private while pending, super-admin moderated and published with consent", async () => {
+  const editorUser = { ...rootUser(), username: "editor", role: "editor", sessionVersion: "editor-v1" };
+  const kv = new MemoryKV({ "user:root": rootUser(), "user:editor": editorUser });
+  const env = makeEnv(kv);
+  const rootToken = await makeToken("root", "super_admin", "root-v1");
+  const editorToken = await makeToken("editor", "editor", "editor-v1");
+
+  const jobResponse = await worker.fetch(makeRequest("/api/jobs", "POST", {
+    type: "job",
+    name: "QA employer",
+    title: "Construction supervisor",
+    body: "Synthetic test opportunity. Do not publish.",
+    jobRegion: "saudi",
+    jobCategory: "construction",
+    location: "Saudi Arabia",
+    contact: "+966500000000",
+    publicContact: false,
+    publishConsent: true
+  }), env);
+  assert.equal(jobResponse.status, 201);
+  const job = await jobResponse.json();
+
+  const candidateResponse = await worker.fetch(makeRequest("/api/job-seekers", "POST", {
+    type: "candidate",
+    name: "QA candidate",
+    title: "Electrician",
+    body: "Synthetic candidate profile. Do not publish.",
+    jobRegion: "hubaish_ibb",
+    jobCategory: "trades",
+    location: "Hubaish, Ibb",
+    contact: "+967700000000",
+    publicContact: true,
+    publishConsent: true
+  }), env);
+  assert.equal(candidateResponse.status, 201);
+  const candidate = await candidateResponse.json();
+
+  const invalidRegion = await worker.fetch(makeRequest("/api/jobs", "POST", {
+    type: "job", name: "QA employer", title: "Invalid region test",
+    body: "Invalid region must be rejected.", jobRegion: "mars",
+    jobCategory: "construction", contact: "+966500000000", publishConsent: true
+  }), env);
+  assert.equal(invalidRegion.status, 400);
+
+  const invalidCategory = await worker.fetch(makeRequest("/api/jobs", "POST", {
+    type: "job", name: "QA employer", title: "Invalid category test",
+    body: "Invalid category must be rejected.", jobRegion: "saudi",
+    jobCategory: "invented", contact: "+966500000000", publishConsent: true
+  }), env);
+  assert.equal(invalidCategory.status, 400);
+
+  const wrongType = await worker.fetch(makeRequest("/api/jobs", "POST", {
+    type: "candidate", name: "QA", title: "Wrong route type",
+    body: "Wrong route type must be rejected.", jobRegion: "saudi",
+    jobCategory: "construction", publishConsent: true
+  }), env);
+  assert.equal(wrongType.status, 400);
+
+  const noConsent = await worker.fetch(makeRequest("/api/job-seekers", "POST", {
+    type: "candidate", name: "QA", title: "No consent",
+    body: "Consent is mandatory.", jobRegion: "remote",
+    jobCategory: "technology", publishConsent: false
+  }), env);
+  assert.equal(noConsent.status, 400);
+
+  const publicJobsBefore = await worker.fetch(makeRequest("/api/jobs"), env);
+  const publicCandidatesBefore = await worker.fetch(makeRequest("/api/job-seekers"), env);
+  assert.equal(publicJobsBefore.status, 200);
+  assert.equal(publicCandidatesBefore.status, 200);
+  assert.deepEqual((await publicJobsBefore.json()).submissions, []);
+  assert.deepEqual((await publicCandidatesBefore.json()).submissions, []);
+
+  const editorReview = await worker.fetch(makeRequest("/review/community-submissions", "GET", undefined, editorToken), env);
+  assert.equal(editorReview.status, 403, "only super_admin may read the community moderation queue");
+  const reviewResponse = await worker.fetch(makeRequest("/review/community-submissions", "GET", undefined, rootToken), env);
+  const reviewBody = await reviewResponse.json();
+  assert.equal(reviewResponse.status, 200);
+  const pendingJob = reviewBody.submissions.find(item => item.id === job.id);
+  const pendingCandidate = reviewBody.submissions.find(item => item.id === candidate.id);
+  assert.equal(pendingJob.jobRegion, "saudi");
+  assert.equal(pendingJob.jobCategory, "construction");
+  assert.equal(pendingCandidate.jobRegion, "hubaish_ibb");
+  assert.equal(pendingCandidate.jobCategory, "trades");
+  assert.equal(pendingJob.contact, "+966500000000");
+  assert.equal(pendingCandidate.contact, "+967700000000");
+
+  let liveContent = {
+    schemaVersion: 1, updatedAt: "2026-12-05T00:00:00.000Z",
+    landmarks: [], historyEvents: [], subDistrictUpdates: [],
+    subDistricts: [], historicalFigures: [], communityLinks: []
+  };
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (url, options = {}) => {
+    if (options.method === "PUT") {
+      return new Response(JSON.stringify({ commit: { sha: "synthetic-job-commit" } }), {
+        status: 200, headers: { "Content-Type": "application/json" }
+      });
+    }
+    return new Response(JSON.stringify({
+      sha: "synthetic-job-sha",
+      content: Buffer.from(JSON.stringify(liveContent)).toString("base64")
+    }), { status: 200, headers: { "Content-Type": "application/json" } });
+  };
+  let jobApproval, candidateApproval;
+  try {
+    const editorApproval = await worker.fetch(makeRequest("/review/community-submissions", "PATCH", {
+      id: job.id, action: "approve"
+    }, editorToken), env);
+    assert.equal(editorApproval.status, 403, "an editor must not approve community jobs");
+    jobApproval = await worker.fetch(makeRequest("/review/community-submissions", "PATCH", {
+      id: job.id, action: "approve"
+    }, rootToken), env);
+    candidateApproval = await worker.fetch(makeRequest("/review/community-submissions", "PATCH", {
+      id: candidate.id, action: "approve"
+    }, rootToken), env);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+  assert.equal(jobApproval.status, 200);
+  assert.equal(candidateApproval.status, 200);
+
+  const storedJob = await kv.get("community-published:" + job.id, "json");
+  const storedCandidate = await kv.get("community-published:" + candidate.id, "json");
+  assert.equal(storedJob.jobRegion, "saudi");
+  assert.equal(storedJob.jobCategory, "construction");
+  assert.equal(storedJob.contactPublic, false);
+  assert.equal(storedCandidate.jobRegion, "hubaish_ibb");
+  assert.equal(storedCandidate.jobCategory, "trades");
+  assert.equal(storedCandidate.contactPublic, true);
+
+  const publicJobsAfter = await worker.fetch(makeRequest("/api/jobs"), env);
+  const publicCandidatesAfter = await worker.fetch(makeRequest("/api/job-seekers"), env);
+  const jobsBody = await publicJobsAfter.json();
+  const candidatesBody = await publicCandidatesAfter.json();
+  assert.equal(publicJobsAfter.status, 200);
+  assert.equal(publicCandidatesAfter.status, 200);
+  assert.equal(jobsBody.submissions.length, 1);
+  assert.equal(jobsBody.submissions[0].jobRegion, "saudi");
+  assert.equal(jobsBody.submissions[0].jobCategory, "construction");
+  assert.equal(jobsBody.submissions[0].contactPublic, false);
+  assert.equal(jobsBody.submissions[0].contactPublicValue, "");
+  assert.equal(candidatesBody.submissions.length, 1);
+  assert.equal(candidatesBody.submissions[0].jobRegion, "hubaish_ibb");
+  assert.equal(candidatesBody.submissions[0].jobCategory, "trades");
+  assert.equal(candidatesBody.submissions[0].contactPublic, true);
+  assert.equal(candidatesBody.submissions[0].contactPublicValue, "+967700000000");
+});

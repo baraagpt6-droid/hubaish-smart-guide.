@@ -21,6 +21,7 @@
   <link rel="stylesheet" href="./district-atlas.css">
   <link rel="stylesheet" href="./services.css">
   <link rel="stylesheet" href="./community.css">
+  <link rel="stylesheet" href="./flagship.css">
   <script src="./lifecycle.js" defer></script>
   <script src="./splash.js" defer></script>
   <script src="./app.js" defer></script>
@@ -34,6 +35,7 @@
   <script src="./district-atlas.js" defer></script>
   <script src="./services.js" defer></script>
   <script src="./community.js" defer></script>
+  <script src="./jobs.js" defer></script>
 </head>
 <body>
   <div id="appSplash" class="app-splash" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle" aria-describedby="welcomeCopy">
@@ -73,7 +75,7 @@
         <svg class="brand-mark-fallback hidden" viewBox="0 0 48 48" aria-hidden="true"><rect x="2" y="2" width="44" height="44" rx="12" fill="#09281c" stroke="#d4af37" stroke-width="1.5"/><path d="M10 39V25a14 14 0 0 1 28 0v14" fill="#0d3826" stroke="#e5c15c" stroke-width="2.4"/><path d="M17 39V25a7 7 0 0 1 14 0v14M24 11v8m-5 7h10m-10 6h10" fill="none" stroke="#f0d17a" stroke-width="1.5" stroke-linecap="round"/></svg>
         <i class="emblem-pulse"></i>
       </span>
-      <span class="brand-text"><strong data-i18n="appName">دليل حبيش</strong><small data-i18n="appSub">دليل رقمي للتراث والمعالم</small></span>
+      <span class="brand-text"><strong data-i18n="appName">دليل حبيش الذكي</strong><small data-i18n="appSub">دليل رقمي لخدمات وتراث ومجتمع حبيش</small></span>
     </button>
     <div class="top-actions">
       <div class="updates-center" id="updatesCenter">
@@ -110,40 +112,14 @@
           <button class="quick-chip" data-query="مسجد بين الدور">مسجد بين الدور</button>
           <button class="quick-chip" data-query="مصنعة وحاظة">مصنعة وحاظة</button>
         </div>
-        <div class="bento-stats" aria-label="إحصاءات دليل حبيش">
-          <div class="stat-tile"><b class="stat-num" data-count="22">22</b><span>عزلة</span></div>
-          <div class="stat-tile"><b class="stat-num" data-count="54">54</b><span>معلماً</span></div>
-          <div class="stat-tile"><b class="stat-num" data-count="17">17</b><span>محطة تاريخية</span></div>
-          <div class="stat-tile"><b class="stat-num" data-count="105998">105,998</b><span>نسمة · تعداد 2004</span></div>
+        <div class="hero-shortcuts" aria-label="بوابات الدليل الأساسية">
+          <button class="hero-shortcut" type="button" data-hero-tab="uzal"><span class="hero-shortcut-icon">⌘</span><strong>العزل الـ22</strong><small>قائمة العزل المرجعية</small></button>
+          <button class="hero-shortcut" type="button" data-hero-tab="places"><span class="hero-shortcut-icon">⌂</span><strong>المعالم والحصون</strong><small>المواقع المنشورة</small></button>
+          <button class="hero-shortcut" type="button" data-hero-tab="history"><span class="hero-shortcut-icon">▤</span><strong>التاريخ والمحطات</strong><small>الذاكرة المحلية</small></button>
+          <button class="hero-shortcut" type="button" data-open-assistant="true"><span class="hero-shortcut-icon">✦</span><strong>مساعد حبيش الذكي</strong><small>اسأل عن حبيش</small></button>
+          <button class="hero-shortcut" type="button" id="openDistrictAtlasHome"><span class="hero-shortcut-icon">▦</span><strong>ملف مديرية حبيش</strong><small>الإحصاءات والمراجع</small></button>
         </div>
-        <div class="hero-shortcuts" aria-label="بوابات الدليل السريعة">
-          <button class="hero-shortcut" type="button" data-hero-tab="uzal"><span class="hero-shortcut-icon">⌘</span><strong>العزل الـ22</strong><small>ملفات المديريات الفرعية</small></button>
-          <button class="hero-shortcut" type="button" data-hero-tab="places"><span class="hero-shortcut-icon">⌂</span><strong>المعالم والحصون</strong><small>التصنيفات والبطاقات</small></button>
-          <button class="hero-shortcut" type="button" data-hero-tab="history"><span class="hero-shortcut-icon">▤</span><strong>التاريخ والمحطات</strong><small>السجل الزمني</small></button>
-          <button class="hero-shortcut" type="button" data-open-assistant="true"><span class="hero-shortcut-icon">✦</span><strong>مساعد حبيش الذكي</strong><small>اسأل وابحث في الموسوعة</small></button>
-          <button class="hero-shortcut" type="button" id="openDistrictAtlasHome"><span class="hero-shortcut-icon">▦</span><strong>ملف مديرية حبيش</strong><small>الأرقام والمشاريع والمراجع</small></button>
-        </div>
-        <p id="dataSourceNote" class="data-source-note">54 معلماً من 38 سجلاً حياً و15 سجلاً أساسياً وسجل إضافي للمساجد. 17 محطة تاريخية من 12 سجلاً حياً و5 سجلات أساسية. السكان 105,998 وفق تعداد 2004؛ وقائمة العزل الـ22 مرجعية بانتظار اعتماد المديرية.</p>
-        <section class="geo-profile" aria-labelledby="geoProfileTitle">
-          <div class="geo-profile-head"><span class="tag tag-gold" data-i18n="geoProfileTag">ملف جغرافي</span><h2 id="geoProfileTitle" data-i18n="geoProfileTitle">الموقع والحدود والطبيعة</h2></div>
-          <p id="geoProfileIntro" class="geo-profile-summary" data-i18n="geoProfileIntro">تقع حبيش شمال غرب محافظة إب. تحيط بها القفر والمخادر وحزم العدين وإب والعدين وفق مرجع محلي. تختلف المسافة المنشورة عن إب بين 27 و42 كم؛ لذلك لا نعتمد رقماً ثابتاً قبل التحقق من خريطة رسمية.</p>
-          <details class="geo-profile-details">
-            <summary>اقرأ التفاصيل الكاملة</summary>
-            <div class="geo-profile-expanded">
-              <p id="geoProfileFull" class="item-body" data-i18n="geoProfileIntro">تقع حبيش في الجزء الشمالي الغربي من محافظة إب. ويصف المرجع المحلي حدودها شمالاً بالقفر، وشرقاً بالمخادر، وغرباً بحزم العدين، وجنوباً بإب والعدين. يذكر المرجع نفسه مسافتين مختلفتين عن مدينة إب، 42 كم في مقدمة النص و27 كم في خاتمته؛ لذلك لا نعتمد مسافة ثابتة قبل مطابقتها بخريطة رسمية. هذه حدود وصفية من مرجع ثانوي وليست بديلاً عن الخريطة الإدارية المعتمدة.</p>
-              <div class="geo-profile-grid">
-                <div><strong data-i18n="geoTerrain">التضاريس</strong><span data-i18n="geoTerrainText">مرتفعات جبلية وسفوح ومدرجات زراعية؛ ومن أشهر الأسماء المحلية جبل الخضراء وجبل حبيش.</span></div>
-                <div><strong data-i18n="geoAgriculture">الزراعة</strong><span data-i18n="geoAgricultureText">مدرجات وحقول ريفية. وتشير مصادر محلية إلى البن والحبوب، بينما تعد الحبوب والخضروات من محاصيل محافظة إب الرئيسة.</span></div>
-                <div><strong data-i18n="geoWater">المياه</strong><span data-i18n="geoWaterText">تصف المصادر صهاريج وكروفاً محفورة في الصخر عند مواقع تاريخية مثل قلعة خدد ومصنعة وحاظة. لا تتوفر خريطة منشورة كاملة للغيول والأودية في هذه النسخة.</span></div>
-                <div><strong data-i18n="geoClimate">المناخ</strong><span data-i18n="geoClimateText">يتغير المشهد الزراعي والغطاء النباتي مع الارتفاع وموسم المطر. لا نعرض درجات حرارة أو معدلات أمطار محلية دون محطة أرصاد موثقة.</span></div>
-              </div>
-              <p class="geo-source-links"><span data-i18n="geoSourcesLabel">مصادر الملف:</span> <a href="https://kenanaonline.com/users/esmaeilalflahi/posts/280884" target="_blank" rel="noopener noreferrer">مرجع محلي عن جغرافيا حبيش ومعالمها</a> · <a href="https://yemenlg.org/governorates/ibb/" target="_blank" rel="noopener noreferrer">بيانات محافظة إب وبيانات OCHA 2025</a></p>
-              <p class="small muted" data-i18n="geoDataCaveat">يورد جدول OCHA/HNRP 2025 مساحة 228 كم² وتعداداً تقديرياً 162,023 يشمل السكان والنازحين. أما 105,998 فهو رقم تعداد 2004، فلا يُعرضان بوصفهما القياس نفسه.</p>
-              <p id="geoAdminContext" class="small muted geo-admin-context"></p>
-              <p id="geoTribalContext" class="small muted geo-admin-context"></p>
-            </div>
-          </details>
-        </section>
+
       </div>
 
       <section class="prayer-card" aria-labelledby="prayerTitle">
@@ -153,6 +129,63 @@
         <p class="small muted note">حساب فلكي تقريبي لإحداثيات حبيش. قد تختلف الدقائق عن تقويم المسجد المحلي.</p>
       </section>
 
+
+      <section class="flagship-shortcuts" aria-labelledby="communityShortcutsTitle">
+        <div class="flagship-shortcuts-head">
+          <div><h2 id="communityShortcutsTitle">اختصارات حبيش</h2><p>افتح القسم المطلوب بلمسة واحدة</p></div>
+          <span class="tag tag-gold">12 بوابة</span>
+        </div>
+        <div class="flagship-shortcuts-grid">
+          <button type="button" class="flagship-shortcut" data-community-action="health">
+            <svg class="flagship-shortcut-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18"/></svg>
+            <strong>الصيدليات والمستشفيات</strong><small>المرافق الصحية المنشورة</small>
+          </button>
+          <button type="button" class="flagship-shortcut" data-community-action="education">
+            <svg class="flagship-shortcut-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9-4 9 4-9 4-9-4Zm3 3v6c4 3 8 3 12 0v-6M21 8v8"/></svg>
+            <strong>المدارس والتعليم</strong><small>مدارس ومعاهد حبيش</small>
+          </button>
+          <button type="button" class="flagship-shortcut" data-community-action="exchange">
+            <svg class="flagship-shortcut-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h15m0 0-4-4m4 4-4 4M20 17H5m0 0 4-4m-4 4 4 4"/></svg>
+            <strong>الصرافة والتحويلات</strong><small>حبيش والسعودية</small>
+          </button>
+          <button type="button" class="flagship-shortcut" data-community-action="driver">
+            <svg class="flagship-shortcut-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16l2-7h14l2 7M5 16v3m14-3v3M6 12h.01M18 12h.01M8 9l1-3h6l1 3"/></svg>
+            <strong>السائقون والسفر</strong><small>نقل وأمانات</small>
+          </button>
+          <button type="button" class="flagship-shortcut" data-community-action="artisan">
+            <svg class="flagship-shortcut-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m14 7 3-3 3 3-3 3M3 21l9-9m-5-5 5 5m-4 4 5 5"/></svg>
+            <strong>الحرفيون والمهن</strong><small>بنّاء ونجار وكهربائي</small>
+          </button>
+          <button type="button" class="flagship-shortcut" data-community-action="jobs">
+            <svg class="flagship-shortcut-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18v14H3zM8 7V4h8v3M3 12h18"/></svg>
+            <strong>الوظائف وفرص العمل</strong><small>حبيش والسعودية وعن بُعد</small>
+          </button>
+          <button type="button" class="flagship-shortcut" data-community-action="families">
+            <svg class="flagship-shortcut-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M6 20V9l6-5 6 5v11M9 20v-6h6v6"/></svg>
+            <strong>الأسر المنتجة</strong><small>منتجات ومشاريع منزلية</small>
+          </button>
+          <button type="button" class="flagship-shortcut" data-community-action="market">
+            <svg class="flagship-shortcut-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h18l-2-5H5L3 9Zm2 0v11h14V9M9 20v-6h6v6"/></svg>
+            <strong>سوق حبيش</strong><small>العسل والبن والمنتجات</small>
+          </button>
+          <button type="button" class="flagship-shortcut" data-community-action="lost">
+            <svg class="flagship-shortcut-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a7 7 0 0 0-7 7c0 5 7 11 7 11s7-6 7-11a7 7 0 0 0-7-7Zm0 4v4m0 3h.01"/></svg>
+            <strong>المفقودات والبلاغات</strong><small>بلاغ خاص ومراجعة مشرف</small>
+          </button>
+          <button type="button" class="flagship-shortcut" data-community-action="shops">
+            <svg class="flagship-shortcut-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10h18l-2-6H5l-2 6Zm2 0v10h14V10m-9 10v-6h4v6"/></svg>
+            <strong>البقالات والمحلات</strong><small>دليل المحلات المعتمدة</small>
+          </button>
+          <button type="button" class="flagship-shortcut" data-community-action="districts">
+            <svg class="flagship-shortcut-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3zM8 4v16m8-16v16M3 12h18"/></svg>
+            <strong>العزل والقرى الـ22</strong><small>القائمة المرجعية</small>
+          </button>
+          <button type="button" class="flagship-shortcut" data-community-action="map">
+            <svg class="flagship-shortcut-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3V6Zm6-3v15m6-12v15"/></svg>
+            <strong>خريطة حبيش الذكية</strong><small>حدود OCHA Admin 2</small>
+          </button>
+        </div>
+      </section>
 
       <section class="community-live" aria-labelledby="communityLiveTitle">
         <div class="community-section-heading">
@@ -178,29 +211,21 @@
         </section>
       </section>
 
-      <section class="community-shortcuts" aria-labelledby="communityShortcutsTitle">
-        <div class="community-panel-head"><h2 id="communityShortcutsTitle">خدمات بضغطة واحدة</h2><span class="community-muted">لأهالي حبيش والمغتربين</span></div>
-        <div class="community-shortcut-rail">
-          <button type="button" class="community-shortcut" data-community-action="pharmacy"><span>✚</span><strong>أقرب صيدلية</strong></button>
-          <button type="button" class="community-shortcut" data-community-action="exchange"><span>⇄</span><strong>صرافة وتحويلات</strong></button>
-          <button type="button" class="community-shortcut" data-community-action="driver"><span>⇧</span><strong>سائق للسعودية</strong></button>
-          <button type="button" class="community-shortcut" data-community-action="artisan"><span>⌁</span><strong>اطلب حرفياً</strong></button>
-          <button type="button" class="community-shortcut" data-community-action="honey"><span>♧</span><strong>العسل والبن</strong></button>
-          <button type="button" class="community-shortcut" data-community-action="lost"><span>⌕</span><strong>بلاغ مفقودات</strong></button>
-          <button type="button" class="community-shortcut" data-community-action="service"><span>＋</span><strong>أضف خدمتك</strong></button>
-          <button type="button" class="community-shortcut community-nearby" data-community-action="nearby"><span>◎</span><strong>القريب منك</strong></button>
-        </div>
-      </section>
+
 
       <section class="community-activity" aria-labelledby="communityActivityTitle">
         <div class="community-panel-head"><div><span class="tag tag-gold">من المجتمع</span><h2 id="communityActivityTitle">آخر الإضافات والحركة في حبيش</h2></div><span class="community-muted" id="communityActivityUpdated">مراجعة قبل النشر</span></div>
         <div id="communityActivityList" class="community-activity-list" aria-live="polite"><p class="community-empty">لا توجد إضافات معتمدة بعد.</p></div>
       </section>
 
-      <section class="community-nearby-panel" id="communityNearbyPanel" hidden aria-labelledby="communityNearbyTitle">
-        <div class="community-panel-head"><h3 id="communityNearbyTitle">المواقع المؤكدة بالقرب منك</h3><button type="button" class="text-action" id="communityNearbyClose">إغلاق</button></div>
-        <p id="communityNearbyMessage" class="community-muted">لن نعرض سوى المرافق ذات الإحداثيات المنشورة.</p>
-        <div id="communityNearbyResults"></div>
+      <section class="community-nearby-panel" id="communityNearbyPanel" hidden role="dialog" aria-modal="true" aria-labelledby="communityNearbyTitle">
+        <div class="community-panel-head"><h3 id="communityNearbyTitle">الخدمات الصحية القريبة</h3><button type="button" class="text-action" id="communityNearbyClose" aria-label="إغلاق">إغلاق</button></div>
+        <p id="communityNearbyMessage" class="community-muted">لا تظهر هنا إلا السجلات المنشورة. وجود إحداثيات لا يثبت استمرار تشغيل المرفق.</p>
+        <div class="community-nearby-controls">
+          <button class="btn-primary" type="button" id="communityNearbyUseLocation">رتّب حسب موقعي</button>
+          <button class="btn-secondary" type="button" id="communityNearbyOpenMap">خريطة حدود حبيش</button>
+        </div>
+        <div id="communityNearbyResults" aria-live="polite"></div>
       </section>
 
       <section class="community-lost-form-card" id="communityLostFormCard" aria-labelledby="communityLostTitle">
@@ -287,6 +312,140 @@
 
     <section id="view-more" class="view-section">
       <div class="section-header"><h2 class="section-title" data-i18n="navMore">المزيد</h2><p class="section-sub">مجتمع حبيش، الأعلام، المراجع، الاختبار والمساهمات</p></div>
+      <section id="hubaishJobsPanel" class="item-card hubaish-jobs-panel" aria-labelledby="hubaishJobsTitle">
+        <header class="job-section-heading">
+          <div><span class="tag tag-gold">HUBAISH JOBS & SKILLS</span><h3 id="hubaishJobsTitle">بوابة الوظائف والمهارات</h3><p>فرص المجتمع وبطاقات الباحثين بعد اعتماد المشرف. لا تعرض هذه القائمة الوظائف المنقولة من مواقع خارجية.</p></div>
+          <button class="btn-sm" id="jobsRefreshButton" type="button">تحديث</button>
+        </header>
+        <p id="jobsSyncStatus" class="job-form-note" role="status" aria-live="polite">يجري تحميل الفرص المعتمدة…</p>
+        <div class="jobs-filter-grid">
+          <label>مكان العمل
+            <select id="jobRegionFilter">
+              <option value="all">كل المناطق</option>
+              <option value="hubaish_ibb">داخل حبيش وإب</option>
+              <option value="sanaa_other">صنعاء وبقية المحافظات</option>
+              <option value="saudi">السعودية</option>
+              <option value="gulf">قطر ودول الخليج</option>
+              <option value="remote">عن بُعد والعمل الحر</option>
+            </select>
+          </label>
+          <label>المجال
+            <select id="jobCategoryFilter">
+              <option value="all">كل المجالات</option>
+              <option value="construction">المقاولات والبناء</option>
+              <option value="hospitality">المطاعم والمقاهي</option>
+              <option value="sales">التجارة والمبيعات</option>
+              <option value="transport">القيادة والنقل</option>
+              <option value="education_health">التعليم والصحة</option>
+              <option value="technology">التقنية</option>
+              <option value="trades">الحرف والمهن</option>
+            </select>
+          </label>
+          <label>بحث في الوظائف والمهارات
+            <input id="jobSearchInput" type="search" maxlength="100" placeholder="مثال: سائق، كهربائي، محاسب">
+          </label>
+        </div>
+        <div class="jobs-section-title">الوظائف الشاغرة <span class="jobs-count" id="jobListingsCount">0</span></div>
+        <div id="jobListings" class="job-list" aria-live="polite"><p class="job-form-note">يجري تحميل الوظائف…</p></div>
+        <div class="jobs-section-title">باحثون عن عمل ومهارات <span class="jobs-count" id="jobSeekersCount">0</span></div>
+        <label class="job-field">مكان الباحث عن عمل
+          <select id="jobSeekerRegionFilter">
+            <option value="all">كل المناطق</option>
+            <option value="hubaish_ibb">حبيش وإب</option>
+            <option value="sanaa_other">صنعاء وبقية المحافظات</option>
+            <option value="saudi">السعودية</option>
+            <option value="gulf">قطر ودول الخليج</option>
+            <option value="remote">عن بُعد والعمل الحر</option>
+          </select>
+        </label>
+        <div id="jobSeekers" class="job-list" aria-live="polite"><p class="job-form-note">يجري تحميل ملفات الباحثين…</p></div>
+        <details class="job-form-disclosure">
+          <summary>+ أعلن عن وظيفة شاغرة</summary>
+          <form id="jobListingForm" class="job-form" novalidate>
+            <div class="job-form-grid">
+              <label class="job-field">اسم صاحب العمل أو المنشأة<input name="name" maxlength="120" required></label>
+              <label class="job-field">عنوان الوظيفة<input name="title" maxlength="180" required></label>
+              <label class="job-field">منطقة العمل
+                <select name="jobRegion" required>
+                  <option value="">اختر المنطقة</option><option value="hubaish_ibb">حبيش وإب</option><option value="sanaa_other">صنعاء وبقية المحافظات</option><option value="saudi">السعودية</option><option value="gulf">قطر ودول الخليج</option><option value="remote">عن بُعد والعمل الحر</option>
+                </select>
+              </label>
+              <label class="job-field">المجال المهني
+                <select name="jobCategory" required>
+                  <option value="">اختر المجال</option><option value="construction">المقاولات والبناء</option><option value="hospitality">المطاعم والمقاهي</option><option value="sales">التجارة والمبيعات</option><option value="transport">القيادة والنقل</option><option value="education_health">التعليم والصحة</option><option value="technology">التقنية</option><option value="trades">الحرف والمهن</option>
+                </select>
+              </label>
+            </div>
+            <label class="job-field">الموقع أو المدينة<input name="location" maxlength="120" required placeholder="القرية أو المدينة أو الدولة"></label>
+            <label class="job-field">تفاصيل الوظيفة والشروط<textarea name="body" rows="4" maxlength="3000" required></textarea></label>
+            <label class="job-field">وسيلة تواصل خاصة بالمراجعة<input name="contact" type="tel" dir="ltr" inputmode="tel" maxlength="160" required></label>
+            <label class="job-consent"><input type="checkbox" name="publicContact"><span>أوافق على إظهار وسيلة التواصل للعامة. بدون هذا الخيار تبقى خاصة لدى المشرف.</span></label>
+            <label class="job-consent"><input type="checkbox" name="publishConsent" required><span>أقر بصحة الإعلان وامتلاكي حق نشره وأوافق على مراجعته قبل عرضه.</span></label>
+            <p data-job-form-status role="status" aria-live="polite"></p>
+            <button type="submit" class="btn-primary">إرسال الوظيفة للمراجعة</button>
+          </form>
+        </details>
+        <details class="job-form-disclosure">
+          <summary>+ سجّل سيرتك أو مهارتك كباحث عن عمل</summary>
+          <form id="jobSeekerForm" class="job-form" novalidate>
+            <div class="job-form-grid">
+              <label class="job-field">اسم مقدم الملف<input name="name" maxlength="120" required></label>
+              <label class="job-field">المهنة أو المهارة<input name="title" maxlength="180" required placeholder="مثال: كهربائي أو مصمم واجهات"></label>
+              <label class="job-field">مكان الإقامة أو العمل المطلوب
+                <select name="jobRegion" required>
+                  <option value="">اختر المنطقة</option><option value="hubaish_ibb">حبيش وإب</option><option value="sanaa_other">صنعاء وبقية المحافظات</option><option value="saudi">السعودية</option><option value="gulf">قطر ودول الخليج</option><option value="remote">عن بُعد والعمل الحر</option>
+                </select>
+              </label>
+              <label class="job-field">المجال المهني
+                <select name="jobCategory" required>
+                  <option value="">اختر المجال</option><option value="construction">المقاولات والبناء</option><option value="hospitality">المطاعم والمقاهي</option><option value="sales">التجارة والمبيعات</option><option value="transport">القيادة والنقل</option><option value="education_health">التعليم والصحة</option><option value="technology">التقنية</option><option value="trades">الحرف والمهن</option>
+                </select>
+              </label>
+            </div>
+            <label class="job-field">المدينة أو القرية<input name="location" maxlength="120" required></label>
+            <label class="job-field">الخبرة والمهارات والتوفر<textarea name="body" rows="4" maxlength="3000" required></textarea></label>
+            <label class="job-field">وسيلة تواصل خاصة بالمراجعة<input name="contact" type="tel" dir="ltr" inputmode="tel" maxlength="160"></label>
+            <label class="job-consent"><input type="checkbox" name="publicContact"><span>أوافق على إظهار وسيلة التواصل للعامة. بدون هذا الخيار تبقى خاصة لدى المشرف.</span></label>
+            <label class="job-consent"><input type="checkbox" name="publishConsent" required><span>أوافق على مراجعة ملفي قبل عرضه. لا أرسل بيانات هوية أو وثائق حساسة.</span></label>
+            <p data-job-form-status role="status" aria-live="polite"></p>
+            <button type="submit" class="btn-primary">إرسال المهارة للمراجعة</button>
+          </form>
+        </details>
+      </section>
+      <section class="flagship-overview" aria-labelledby="flagshipOverviewTitle">
+        <details>
+          <summary id="flagshipOverviewTitle">ملف حبيش والإحصاءات والمراجع الجغرافية</summary>
+          <div class="flagship-overview-content">
+            <div class="bento-stats" aria-label="إحصاءات دليل حبيش">
+          <div class="stat-tile"><b class="stat-num" data-count="22">22</b><span>عزلة</span></div>
+          <div class="stat-tile"><b class="stat-num" data-count="54">54</b><span>معلماً</span></div>
+          <div class="stat-tile"><b class="stat-num" data-count="17">17</b><span>محطة تاريخية</span></div>
+          <div class="stat-tile"><b class="stat-num" data-count="105998">105,998</b><span>نسمة · تعداد 2004</span></div>
+        </div>
+            <p id="dataSourceNote" class="data-source-note">54 معلماً من 38 سجلاً حياً و15 سجلاً أساسياً وسجل إضافي للمساجد. 17 محطة تاريخية من 12 سجلاً حياً و5 سجلات أساسية. السكان 105,998 وفق تعداد 2004؛ وقائمة العزل الـ22 مرجعية بانتظار اعتماد المديرية.</p>
+            <section class="geo-profile" aria-labelledby="geoProfileTitle">
+          <div class="geo-profile-head"><span class="tag tag-gold" data-i18n="geoProfileTag">ملف جغرافي</span><h2 id="geoProfileTitle" data-i18n="geoProfileTitle">الموقع والحدود والطبيعة</h2></div>
+          <p id="geoProfileIntro" class="geo-profile-summary" data-i18n="geoProfileIntro">تقع حبيش شمال غرب محافظة إب. تحيط بها القفر والمخادر وحزم العدين وإب والعدين وفق مرجع محلي. تختلف المسافة المنشورة عن إب بين 27 و42 كم؛ لذلك لا نعتمد رقماً ثابتاً قبل التحقق من خريطة رسمية.</p>
+          <details class="geo-profile-details">
+            <summary>اقرأ التفاصيل الكاملة</summary>
+            <div class="geo-profile-expanded">
+              <p id="geoProfileFull" class="item-body" data-i18n="geoProfileIntro">تقع حبيش في الجزء الشمالي الغربي من محافظة إب. ويصف المرجع المحلي حدودها شمالاً بالقفر، وشرقاً بالمخادر، وغرباً بحزم العدين، وجنوباً بإب والعدين. يذكر المرجع نفسه مسافتين مختلفتين عن مدينة إب، 42 كم في مقدمة النص و27 كم في خاتمته؛ لذلك لا نعتمد مسافة ثابتة قبل مطابقتها بخريطة رسمية. هذه حدود وصفية من مرجع ثانوي وليست بديلاً عن الخريطة الإدارية المعتمدة.</p>
+              <div class="geo-profile-grid">
+                <div><strong data-i18n="geoTerrain">التضاريس</strong><span data-i18n="geoTerrainText">مرتفعات جبلية وسفوح ومدرجات زراعية؛ ومن أشهر الأسماء المحلية جبل الخضراء وجبل حبيش.</span></div>
+                <div><strong data-i18n="geoAgriculture">الزراعة</strong><span data-i18n="geoAgricultureText">مدرجات وحقول ريفية. وتشير مصادر محلية إلى البن والحبوب، بينما تعد الحبوب والخضروات من محاصيل محافظة إب الرئيسة.</span></div>
+                <div><strong data-i18n="geoWater">المياه</strong><span data-i18n="geoWaterText">تصف المصادر صهاريج وكروفاً محفورة في الصخر عند مواقع تاريخية مثل قلعة خدد ومصنعة وحاظة. لا تتوفر خريطة منشورة كاملة للغيول والأودية في هذه النسخة.</span></div>
+                <div><strong data-i18n="geoClimate">المناخ</strong><span data-i18n="geoClimateText">يتغير المشهد الزراعي والغطاء النباتي مع الارتفاع وموسم المطر. لا نعرض درجات حرارة أو معدلات أمطار محلية دون محطة أرصاد موثقة.</span></div>
+              </div>
+              <p class="geo-source-links"><span data-i18n="geoSourcesLabel">مصادر الملف:</span> <a href="https://kenanaonline.com/users/esmaeilalflahi/posts/280884" target="_blank" rel="noopener noreferrer">مرجع محلي عن جغرافيا حبيش ومعالمها</a> · <a href="https://yemenlg.org/governorates/ibb/" target="_blank" rel="noopener noreferrer">بيانات محافظة إب وبيانات OCHA 2025</a></p>
+              <p class="small muted" data-i18n="geoDataCaveat">يورد جدول OCHA/HNRP 2025 مساحة 228 كم² وتعداداً تقديرياً 162,023 يشمل السكان والنازحين. أما 105,998 فهو رقم تعداد 2004، فلا يُعرضان بوصفهما القياس نفسه.</p>
+              <p id="geoAdminContext" class="small muted geo-admin-context"></p>
+              <p id="geoTribalContext" class="small muted geo-admin-context"></p>
+            </div>
+          </details>
+        </section>
+          </div>
+        </details>
+      </section>
       <section id="districtAtlas" class="district-atlas item-card" aria-labelledby="districtAtlasTitle">
         <header class="ha-header">
           <div class="ha-header-top"><span class="ha-brand-tag"><i class="ha-brand-dot" aria-hidden="true"></i> HUBAISH DISTRICT FACTBOOK</span><span class="tag tag-gold">معاينة غير منشورة</span></div>

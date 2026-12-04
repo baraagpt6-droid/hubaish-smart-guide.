@@ -13,12 +13,12 @@ const worker = read("cloudflare-worker/worker.js");
 const release = read("release-version.txt").trim();
 
 test("light theme gives knowledge cards and open accordions light readable surfaces", () => {
-  assert.match(styles, /html\[data-theme=light\][^{]*\.story-card/);
-  assert.match(styles, /html\[data-theme=light\][^{]*\.knowledge-header/);
-  assert.match(styles, /html\[data-theme=light\][^{]*\.knowledge-submission-panel/);
-  assert.match(styles, /html\[data-theme=light\][^{]*\.content-details\[open\]/);
-  assert.match(styles, /html\[data-theme=light\][^{]*\.knowledge-accordion\[open\]/);
-  assert.match(atlasStyles, /html\[data-theme=light\][^{]*\.ha-record-card/);
+  assert.match(styles, /html\[data-theme="?light"?\][^{]*\.story-card/);
+  assert.match(styles, /html\[data-theme="?light"?\][^{]*\.knowledge-header/);
+  assert.match(styles, /html\[data-theme="?light"?\][^{]*\.knowledge-submission-panel/);
+  assert.match(styles, /html\[data-theme="?light"?\][^{]*\.content-details\[open\]/);
+  assert.match(styles, /html\[data-theme="?light"?\][^{]*\.knowledge-accordion\[open\]/);
+  assert.match(atlasStyles, /html\[data-theme="?light"?\][^{]*\.ha-record-card/);
 });
 
 test("light and dark themes use the approved contrast-safe tokens for cards and form controls", () => {
@@ -29,7 +29,7 @@ test("light and dark themes use the approved contrast-safe tokens for cards and 
   assert.match(styles, /--text:#F1F5F3/);
   assert.match(styles, /--sub:#A7BDB4/);
   assert.match(styles, /--muted:#7C968B/);
-  assert.match(styles, /html\[data-theme=light\]\{[^}]*--bg:#F4F7F5/);
+  assert.match(styles, /html\[data-theme="?light"?\]\{[^}]*--bg:#F4F7F5/);
   assert.match(styles, /--surface:#FFFFFF/);
   assert.match(styles, /--elevated:#F8FAF9/);
   assert.match(styles, /--border:#CBD5D0/);
@@ -197,7 +197,7 @@ test("community live weather and daily cards stay non-blocking on small screens"
   const css = read("www/community.css");
   assert.match(js, /api\.open-meteo\.com/);
   assert.match(js, /hubaish\.community\.weather\.v1/);
-  assert.match(js, /لا توجد حالياً مرافق ذات إحداثيات منشورة/);
+  assert.match(js, /لا توجد حالياً صيدليات أو مرافق صحية معتمدة في الدليل/);
   assert.match(js, /رقم التواصل للعامة/);
   assert.match(css, /grid-template-columns:minmax\(0,1fr\)/);
   assert.match(css, /@media\(max-width:420px\)/);
@@ -209,7 +209,7 @@ test("home contains live community hooks and private lost-found form controls", 
   const serviceWorker = read("www/sw.js");
   assert.match(home, /id="communityRatesList"/);
   assert.match(home, /id="communityBulletinsList"/);
-  assert.match(home, /data-community-action="nearby"/);
+  assert.match(home, /data-community-action="health"/);
   assert.match(home, /id="communityLostForm"/);
   assert.match(community, /publicContact:false/);
   assert.match(community, /\/api\/lost-found/);
@@ -289,7 +289,7 @@ test("community routes are tested in PR isolation and rechecked against producti
   assert.deepEqual(productionPaths, ['/health', '/api/status', '/api/live-content'],
     "pre-merge runtime checks must not call APIs that are introduced by this PR");
 
-  for (const path of ["/api/daily-rates", "/api/bulletins", "/api/services", "/api/marketplace", "/api/lost-found"]) {
+  for (const path of ["/api/daily-rates", "/api/bulletins", "/api/services", "/api/marketplace", "/api/lost-found", "/api/jobs", "/api/job-seekers"]) {
     assert.ok(workerTests.includes(path), "Worker unit tests must exercise " + path);
     assert.ok(deployment.includes(path), "post-deploy production verification must exercise " + path);
     assert.doesNotMatch(productionProbeBlock[1], new RegExp(path.replaceAll("/", "\\/")),
@@ -315,4 +315,71 @@ test("GitHub Pages exports OCHA boundaries with the supported Python 3.12 Shapel
   const setupBlock = pagesWorkflow.slice(pythonSetup, shapelyInstall);
   assert.match(setupBlock, /python-version:\s*[\x27"]3\.12[\x27"]/);
   assert.match(setupBlock, /uses:\s*actions\/setup-python@v6/);
+});
+
+
+test("flagship home shortcuts cover the twelve core community destinations", () => {
+  const actions = [
+    "health", "education", "exchange", "driver", "artisan", "jobs",
+    "families", "market", "lost", "shops", "districts", "map"
+  ];
+  for (const action of actions) {
+    assert.match(html, new RegExp('data-community-action="' + action + '"'));
+  }
+  assert.match(html, /id="hubaishJobsPanel"/);
+  assert.match(html, /id="jobListingForm"/);
+  assert.match(html, /id="jobSeekerForm"/);
+});
+
+test("community jobs use moderated Worker endpoints and consent-controlled contact fields", () => {
+  const jobs = read("www/jobs.js");
+  const workerSource = read("cloudflare-worker/worker.js");
+  const serviceWorker = read("www/sw.js");
+  const flagshipStyles = read("www/flagship.css");
+  assert.match(workerSource, /"\/api\/jobs":"job"/);
+  assert.match(workerSource, /"\/api\/job-seekers":"candidate"/);
+  assert.match(workerSource, /jobRegion/);
+  assert.match(workerSource, /jobCategory/);
+  assert.match(jobs, /'\/api\/jobs'/);
+  assert.match(jobs, /'\/api\/job-seekers'/);
+  assert.match(jobs, /fetchJson\(route/);
+  assert.match(jobs, /publicContact/);
+  assert.match(jobs, /publishConsent:\s*data\.get\('publishConsent'\)\s*===\s*'on'/);
+  assert.doesNotMatch(jobs, /innerHTML\s*=/);
+  const app = read("www/app.js");
+  assert.match(app, /move\('#hubaishJobsPanel',pane\('jobs'\)\)/);
+  assert.match(app, /moreJobs/);
+  assert.match(serviceWorker, /jobs\.js/);
+  assert.match(serviceWorker, /flagship\.css/);
+  assert.match(flagshipStyles, /html\[data-theme="light"\] \.brand-text strong/);
+  assert.match(flagshipStyles, /html\[data-theme="dark"\] \.brand-text strong/);
+});
+
+test("nearest health shortcut stays inside the app and never redirects to external search", () => {
+  const community = read("www/community.js");
+  assert.match(community, /name==='pharmacy'\)\{showNearby\('health'\);return\}/);
+  assert.match(community, /communityNearbyUseLocation/);
+  assert.match(community, /communityNearbyOpenMap/);
+  assert.doesNotMatch(community, /function openMapSearch/);
+  assert.doesNotMatch(community, /openMapSearch\('صيدلية'\)/);
+});
+
+
+test("light and dark top bars keep the Hubaish Smart Guide title readable", () => {
+  const flagshipStyles = read("www/flagship.css");
+  assert.match(html, /data-i18n="appName">دليل حبيش الذكي<\/strong>/);
+  assert.match(flagshipStyles, /html\[data-theme="light"\] \.brand-text strong\s*\{\s*color:\s*#0F3D2E/);
+  assert.match(flagshipStyles, /html\[data-theme="dark"\] \.brand-text strong\s*\{\s*color:\s*#F8FAFC/);
+  assert.match(flagshipStyles, /html\[data-theme="dark"\] \.brand-text small\s*\{\s*color:\s*#D4AF37/);
+  assert.match(flagshipStyles, /\.ai-fab-wrap\s*\{[^}]*left:\s*16px\s*!important;[^}]*right:\s*auto\s*!important;[^}]*bottom:\s*calc\(84px/);
+});
+
+
+test("More navigation keeps six exclusive panels including Jobs and Services", () => {
+  const app = read("www/app.js");
+  assert.ok(app.includes("const defs=[['explore','moreExplore'],['gallery','moreGallery'],['contribute','moreContribute'],['jobs','moreJobs'],['admin','moreAdmin'],['services','moreServices']]"));
+  assert.ok(app.includes("move('#hubaishJobsPanel',pane('jobs'))"));
+  assert.ok(app.includes("move('#hubaishServicesPanel',pane('services'))"));
+  assert.ok(app.includes("const valid=['explore','gallery','contribute','jobs','admin','services'];"));
+  assert.ok(app.includes("refreshAdminConnection"));
 });
