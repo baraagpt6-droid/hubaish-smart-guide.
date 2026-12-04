@@ -375,12 +375,12 @@ test("light and dark top bars keep the Hubaish Smart Guide title readable", () =
 });
 
 
-test("More navigation keeps six exclusive panels including Jobs and Services", () => {
+test("More keeps gallery first, then assistant, explore, contributions, administration and settings", () => {
   const app = read("www/app.js");
-  assert.ok(app.includes("const defs=[['explore','moreExplore'],['gallery','moreGallery'],['contribute','moreContribute'],['jobs','moreJobs'],['admin','moreAdmin'],['services','moreServices']]"));
-  assert.ok(app.includes("move('#hubaishJobsPanel',pane('jobs'))"));
-  assert.ok(app.includes("move('#hubaishServicesPanel',pane('services'))"));
-  assert.ok(app.includes("const valid=['explore','gallery','contribute','jobs','admin','services'];"));
+  assert.ok(app.includes("const defs=[['gallery','moreGallery'],['assistant','moreAssistant'],['explore','moreExplore'],['contribute','moreContribute'],['admin','moreAdmin'],['settings','moreSettings']]"));
+  assert.ok(app.includes("move('#assistantMoreTitle',pane('assistant'),'article')"));
+  assert.ok(app.includes("move('.reading-settings',pane('settings'))"));
+  assert.ok(app.includes("const valid=['gallery','assistant','explore','contribute','admin','settings'];"));
   assert.ok(app.includes("refreshAdminConnection"));
 });
 
@@ -402,14 +402,14 @@ test("legacy deep links resolve into the heritage tab without breaking existing 
 
 test("marketplace directory displays only public approved Worker records using safe DOM nodes", () => {
   const market = read("www/market.js");
-  assert.match(market, /fetch\(['"]\/api\/marketplace['"]/);
+  assert.match(market, /API_PATH\s*=\s*['"]\/api\/marketplace['"]/);
   assert.match(market, /submissions/);
   assert.match(market, /contactPublicValue/);
   assert.match(market, /createElement/);
   assert.doesNotMatch(market, /innerHTML\s*=/);
   assert.match(market, /normalizeArabic/);
   assert.match(html, /id="marketDirectory"/);
-  assert.match(sw, /market\.js/);
+  assert.match(read("www/sw.js"), /market\.js/);
 });
 
 test("jobs, services and lost-and-found live in the Services destination", () => {
@@ -420,7 +420,7 @@ test("jobs, services and lost-and-found live in the Services destination", () =>
 });
 
 test("More starts with the gallery and keeps assistant, admin and settings as separate panels", () => {
-  assert.match(app, /const defs=\[\['gallery','moreGallery'\],\['assistant','moreAssistant'\],\['contribute','moreContribute'\],\['admin','moreAdmin'\],\['settings','moreSettings'\]\]/);
+  assert.match(app, /const defs=\[\['gallery','moreGallery'\],\['assistant','moreAssistant'\],\['explore','moreExplore'\],\['contribute','moreContribute'\],\['admin','moreAdmin'\],\['settings','moreSettings'\]\]/);
   assert.match(app, /move\('#assistantMoreTitle',pane\('assistant'\),'article'\)/);
   assert.match(app, /move\('.reading-settings',pane\('settings'\)\)/);
 });
