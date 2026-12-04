@@ -415,6 +415,8 @@ test("marketplace directory displays only public approved Worker records using s
   assert.match(html, /id="marketDirectory"/);
   assert.match(html, /id="marketListingForm"/);
   assert.match(html, /name="location" maxlength="120" required autocomplete="off"/);
+  const marketForm = html.match(/<form id="marketListingForm"[\s\S]*?<\/form>/)?.[0] || "";
+  assert.equal([...marketForm.matchAll(/name="location"/g)].length, 1, "market listing must show exactly one locality field");
   assert.match(read("www/sw.js"), /market\.js/);
 });
 
