@@ -22,6 +22,8 @@
   <link rel="stylesheet" href="./services.css">
   <link rel="stylesheet" href="./community.css">
   <link rel="stylesheet" href="./flagship.css">
+  <link rel="stylesheet" href="./life-hub.css">
+  <link rel="stylesheet" href="./market.css">
   <script src="./lifecycle.js" defer></script>
   <script src="./splash.js" defer></script>
   <script src="./app.js" defer></script>
@@ -36,6 +38,7 @@
   <script src="./services.js" defer></script>
   <script src="./community.js" defer></script>
   <script src="./jobs.js" defer></script>
+  <script src="./market.js" defer></script>
 </head>
 <body>
   <div id="appSplash" class="app-splash" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle" aria-describedby="welcomeCopy">
@@ -270,6 +273,54 @@
         <p id="seasonSource" class="small muted">المصدر: منظمة الأغذية والزراعة للأمم المتحدة — سلسلة قيمة البن في اليمن</p>
         <button class="text-action" id="nextSeasonBtn" type="button">موسم آخر</button>
       </article>
+    </section>
+
+    <section id="view-heritage" class="view-section">
+      <header class="life-hub-heading">
+        <div><h2>التراث والعزل</h2><p>التاريخ، المعالم، والقرى في مساحة واحدة</p></div>
+        <span class="tag tag-gold">ذاكرة حبيش</span>
+      </header>
+      <nav class="heritage-subnav" aria-label="أقسام التراث والعزل">
+        <button type="button" class="active" data-heritage-pane="history" aria-pressed="true">التاريخ والأعلام والأسر</button>
+        <button type="button" data-heritage-pane="places" aria-pressed="false">المعالم والطبيعة</button>
+        <button type="button" data-heritage-pane="districts" aria-pressed="false">العزل والقرى (22)</button>
+      </nav>
+      <div class="heritage-pane" id="heritageHistoryContent"></div>
+      <div class="heritage-pane" id="heritagePlacesContent" hidden></div>
+      <div class="heritage-pane" id="heritageDistrictsContent" hidden></div>
+    </section>
+
+    <section id="view-market" class="view-section">
+      <header class="life-hub-heading">
+        <div><h2>سوق حبيش</h2><p>منتجات الأسر، الحرف، المحلات والإعلانات المنشورة</p></div>
+        <button id="marketRefreshButton" type="button" class="btn-sm">تحديث السوق</button>
+      </header>
+      <section class="market-directory-shell" aria-labelledby="marketDirectoryTitle">
+        <div class="market-directory-head">
+          <div><h3 id="marketDirectoryTitle">السوق المفتوح</h3><p>لا تظهر الإعلانات إلا بعد اعتمادها. لا تُنشر وسيلة التواصل إلا بموافقة صاحب الإعلان.</p></div>
+          <button id="marketAddButton" type="button" class="btn-primary">+ أعلن عن منتج أو خدمة</button>
+        </div>
+        <div class="market-directory-controls">
+          <input id="marketSearchInput" class="market-directory-search" type="search" maxlength="100" autocomplete="off" placeholder="ابحث عن محل أو منتج أو حرفة أو قرية">
+          <div id="marketCategoryFilters" class="market-filter-row" role="group" aria-label="تصنيفات السوق"></div>
+          <p id="marketDirectoryCount" class="market-directory-count" aria-live="polite">يجري تجهيز السوق…</p>
+          <p id="marketDirectoryStatus" role="status" aria-live="polite">يجري تحميل الإعلانات المعتمدة…</p>
+        </div>
+        <div id="marketDirectory" aria-live="polite"><div class="market-skeleton"><span class="market-skeleton-card"></span><span class="market-skeleton-card"></span></div></div>
+      </section>
+      <div id="marketFridayContent"></div>
+      <div id="marketFormContent"></div>
+    </section>
+
+    <section id="view-services" class="view-section">
+      <header class="life-hub-heading">
+        <div><h2>الخدمات والوظائف</h2><p>دليل الخدمات، فرص العمل، التعليم والبلاغات المجتمعية</p></div>
+      </header>
+      <a class="life-hub-feature-link" href="#view-heritage" data-services-action="students">
+        <div><strong>ركن الطلاب والمعلمين</strong><span>افتح بيانات التعليم والمدارس المتاحة ضمن ملف المديرية</span></div>
+        <span aria-hidden="true">←</span>
+      </a>
+      <div id="servicesContent"></div>
     </section>
 
     <section id="view-history" class="view-section">
@@ -579,7 +630,7 @@
 <section class="knowledge-section"><h4 class="item-title">لوحة الشرف والإسناد</h4><div id="knowledgeHonorRoll" class="knowledge-grid"></div></section>
 <section class="knowledge-section"><h4 class="item-title">الأرشيف الوثائقي والنقوش</h4><div id="knowledgeArchiveList" class="knowledge-grid"></div><p class="small muted">تعرض الوثائق بعد مراجعتها داخل عارض بعلامة مائية. العلامة المائية تقلل إعادة الاستخدام غير المنسوب، لكنها لا تمنع استخراج ملف ثابت من جهاز أو حزمة تطبيق.</p></section>
 <section class="knowledge-section"><details class="knowledge-accordion"><summary>السجلات الزراعية والمواسم</summary><div id="knowledgeAgriculture" class="knowledge-agriculture"></div></details></section>
-<section class="knowledge-section"><details class="knowledge-accordion"><summary>سوق حبيش الأسبوعي وسوق حبيش المفتوح</summary><div id="knowledgeFridayMarket" class="market-day-card"></div><h5 class="item-title">الإعلانات والعروض المعتمدة</h5><div id="knowledgeMarketList" class="knowledge-grid"></div></details></section>
+<section class="knowledge-section"><details class="knowledge-accordion"><summary>سوق حبيش الأسبوعي وسوق حبيش المفتوح</summary><div id="knowledgeFridayMarket" class="market-day-card"></div><div id="knowledgeMarketList" class="knowledge-grid" hidden></div></details></section>
 </section>
 <section class="item-card knowledge-submission-panel"><h3 class="item-title">انشر كتابك أو بحثك</h3><p class="item-body">أرسل ملخصاً أو فصلاً أو بحثاً. لن يُنشر المحتوى إلا بعد مراجعته إدارياً وتأكيد حقك في إرساله ونشره.</p><form id="authorSubmissionForm" class="knowledge-form">
 <label>اسم المؤلف أو الباحث<input class="input-field" name="name" maxlength="120" required></label><label>عنوان الكتاب أو البحث<input class="input-field" name="title" maxlength="180" required></label><label>ملخص البحث أو الفصل أو النص<textarea class="input-field" name="body" rows="4" maxlength="5000" required></textarea></label><label>المصدر أو بيانات النشر<input class="input-field" name="source" maxlength="1000"></label><label>وسيلة تواصل خاصة بالمراجعة<input class="input-field" name="contact" maxlength="160" placeholder="بريد أو هاتف (اختياري)"></label><label>ملف اختياري PDF أو DOCX أو TXT أو صورة<input class="input-field" type="file" accept=".pdf,.docx,.txt,image/jpeg,image/png,image/webp"></label><label class="knowledge-consent"><input type="checkbox" name="publishConsent" required> أؤكد أنني صاحب المادة أو مفوض بإرسالها، وأوافق على مراجعتها قبل النشر، وأحتفظ بحقي في نسب العمل إلى اسمي.</label><p class="small muted" aria-live="polite"></p><button type="submit" class="btn-primary">إرسال للمراجعة</button></form></section>
@@ -787,11 +838,11 @@
 
 
   <nav class="bottom-nav" aria-label="التنقل الرئيسي">
-    <button class="nav-btn active" data-tab="home"><svg class="nav-icon" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7M5 9v12h14V9M9 21v-7h6v7"/></svg><span data-i18n="navHome">الرئيسية</span></button>
-    <button class="nav-btn" data-tab="history"><svg class="nav-icon" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h12v17H7a3 3 0 0 1 0-6h12M7 15V4a3 3 0 0 0-3-3"/></svg><span data-i18n="navHistory">التاريخ</span></button>
-    <button class="nav-btn" data-tab="places"><svg class="nav-icon" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="m2 20 7-12 4 7 3-5 6 10H2ZM9 8l2-4 3 5"/></svg><span data-i18n="navPlaces">المعالم</span></button>
-    <button class="nav-btn" data-tab="uzal"><svg class="nav-icon" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3zM8 4v16M16 4v16M3 12h18"/></svg><span data-i18n="navUzal">العزل</span></button>
-    <button class="nav-btn" data-tab="more"><svg class="nav-icon" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg><span data-i18n="navMore">المزيد</span></button>
+    <button class="nav-btn active" data-tab="home" aria-current="page"><svg class="nav-icon" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7M5 9v12h14V9M9 21v-7h6v7"/></svg><span>الرئيسية</span></button>
+    <button class="nav-btn" data-tab="heritage"><svg class="nav-icon" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M6 20V9l6-5 6 5v11M9 12h6M9 16h6"/></svg><span>التراث والعزل</span></button>
+    <button class="nav-btn" data-tab="market"><svg class="nav-icon" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9 5 4h14l2 5M4 9v11h16V9M9 20v-6h6v6M3 9h18M8 9a2 2 0 0 0 4 0 2 2 0 0 0 4 0"/></svg><span>سوق حبيش</span></button>
+    <button class="nav-btn" data-tab="services"><svg class="nav-icon" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18M5 5l14 14M19 5 5 19"/></svg><span>الخدمات والوظائف</span></button>
+    <button class="nav-btn" data-tab="more"><svg class="nav-icon" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg><span>المزيد</span></button>
   </nav>
 
   <div class="modal-backdrop image-lightbox-backdrop" id="imageLightbox" aria-hidden="true"><section class="image-lightbox-sheet" role="dialog" aria-modal="true" aria-label="عرض الصورة"><button class="image-lightbox-close" type="button" data-close="imageLightbox" aria-label="إغلاق الصورة">×</button><img id="imageLightboxImage" alt=""><p id="imageLightboxCaption" class="small muted"></p></section></div>
