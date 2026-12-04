@@ -7,6 +7,9 @@ const YEMEN_LAT = 14.1167;
 const YEMEN_LNG = 44.0833;
 const YEMEN_UTC_OFFSET_HOURS = 3;
 
+const LEGACY_TAB_MAP = Object.freeze({ history: 'heritage', places: 'heritage', uzal: 'heritage' });
+const LEGACY_HERITAGE_PANE = Object.freeze({ history: 'history', places: 'places', uzal: 'districts' });
+
 const UZAL_22 = [
   'ربع ظلمة', 'جبل عميقة', 'بني معين', 'بني الضاحيتين', 'صائر', 'جبل خضراء',
   'نقيل العقاب', 'الفراعي', 'السلق', 'وادي المعقاب', 'الجعافرة', 'شباع',
@@ -123,9 +126,6 @@ function validateHistory(item, index = 0) {
     sourceUrl: validHttpUrl(item.sourceUrl) ? cleanText(item.sourceUrl, 500) : ''
   };
 }
-
-const LEGACY_TAB_MAP = Object.freeze({ history: 'heritage', places: 'heritage', uzal: 'heritage' });
-const LEGACY_HERITAGE_PANE = Object.freeze({ history: 'history', places: 'places', uzal: 'districts' });
 
 function normalizeState(value) {
   const source = value && typeof value === 'object' && !Array.isArray(value) ? value : {};
