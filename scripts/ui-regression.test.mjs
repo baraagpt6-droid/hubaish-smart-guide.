@@ -21,6 +21,25 @@ test("light theme gives knowledge cards and open accordions light readable surfa
   assert.match(atlasStyles, /html\[data-theme=light\][^{]*\.ha-record-card/);
 });
 
+test("light and dark themes use the approved contrast-safe tokens for cards and form controls", () => {
+  assert.match(styles, /--bg:#071510/);
+  assert.match(styles, /--surface:#0E241C/);
+  assert.match(styles, /--elevated:#132E24/);
+  assert.match(styles, /--border:#23493B/);
+  assert.match(styles, /--text:#F1F5F3/);
+  assert.match(styles, /--sub:#A7BDB4/);
+  assert.match(styles, /--muted:#7C968B/);
+  assert.match(styles, /html\\[data-theme=light\\]\\{[^}]*--bg:#F4F7F5/);
+  assert.match(styles, /--surface:#FFFFFF/);
+  assert.match(styles, /--elevated:#F8FAF9/);
+  assert.match(styles, /--border:#CBD5D0/);
+  assert.match(styles, /--text:#0F241D/);
+  assert.match(styles, /--sub:#475569/);
+  assert.match(styles, /--muted:#64748B/);
+  assert.match(styles, /border:1\\.5px solid var\\(--input-border\\)/);
+  assert.match(styles, /background:var\\(--surface-modal\\)!important/);
+});
+
 test("Arabic headings and evidence cards preserve connected shaping without tracking", () => {
   assert.match(styles, /html\[dir=rtl\][\s\S]*letter-spacing\s*:\s*0(?:px)?\s*!important/i);
   assert.match(styles, /font-feature-settings\s*:\s*["']liga["']\s+1\s*,\s*["']calt["']\s+1/i);
