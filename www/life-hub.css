@@ -1,0 +1,26 @@
+#view-heritage,#view-market,#view-services{min-width:0}
+.life-hub-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:4px 0 14px}
+.life-hub-heading h2{margin:0;color:var(--text);font-size:20px}
+.life-hub-heading p{margin:5px 0 0;color:var(--muted);font-size:11px;line-height:1.7}
+.heritage-subnav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.heritage-subnav button{min-height:54px;padding:9px 7px;border:1px solid var(--border);border-radius:13px;background:var(--surface);color:var(--text);font:inherit;font-size:11px;font-weight:900;line-height:1.5}
+.heritage-subnav button.active{background:linear-gradient(135deg,#0D674B,#0D2B22);border-color:#C5A059;color:#fff}
+.heritage-subview{min-width:0;animation:life-view-in .22s ease both}
+.heritage-subview[hidden],.heritage-pane[hidden]{display:none!important}
+.heritage-pane{min-width:0}
+#marketFormContent,#marketFridayContent,#servicesContent,#heritageDistrictsContent{display:grid;gap:12px}
+.market-top-actions{display:flex;gap:8px;flex-wrap:wrap}
+.more-gallery-add{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:13px;margin:0 0 12px;border:1px solid var(--strong);border-radius:15px;background:var(--surface)}
+.more-gallery-add p{margin:0;color:var(--muted);font-size:11px;line-height:1.6}
+#view-more .more-tab-panel{animation:life-view-in .22s ease both}
+#view-more .more-tabs-nav .more-tab-button{min-width:88px}
+#view-market .knowledge-submission-panel{margin:10px 0}
+#view-market .knowledge-submission-panel .knowledge-form{gap:10px}
+#view-services .hubaish-jobs-panel,#view-services .hubaish-services{margin-top:12px}
+#view-services .community-lost-form-card{margin:12px 0}
+.life-hub-feature-link{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px;border:1px solid var(--border);border-radius:14px;background:var(--surface);color:var(--text);text-decoration:none}
+.life-hub-feature-link strong{display:block;font-size:13px}
+.life-hub-feature-link span{display:block;margin-top:3px;color:var(--muted);font-size:10px}
+@keyframes life-view-in{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
+@media(max-width:420px){.heritage-subnav{gap:5px}.heritage-subnav button{font-size:10px;min-height:58px;padding-inline:4px}}
+@media(prefers-reduced-motion:reduce){.heritage-subview,#view-more .more-tab-panel{animation:none!important}}
