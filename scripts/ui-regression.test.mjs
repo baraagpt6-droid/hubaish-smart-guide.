@@ -401,7 +401,7 @@ test("feature layer uses the explicit core state bridge", () => {
   assert.match(app, /window\.HubaishGetAppState\s*=\s*\(\)\s*=>\s*state/);
   assert.match(app, /window\.HubaishSetAppState\s*=\s*value\s*=>/);
   const features = read("www/features.js");
-  assert.match(features, /function emptyAppState\(\)/);
+  assert.match(features, /const emptyAppState = \(\) =>/);
   assert.match(features, /let state = window\.HubaishGetAppState\?\.\(\) \|\| emptyAppState\(\)/);
   assert.match(features, /function renderPeople\(\).*HubaishGetAppState/);
   assert.match(features, /state=window\.HubaishGetAppState\?\.\(\)\|\|state/);
