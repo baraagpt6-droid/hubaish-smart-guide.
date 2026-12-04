@@ -373,3 +373,13 @@ test("light and dark top bars keep the Hubaish Smart Guide title readable", () =
   assert.match(flagshipStyles, /html\[data-theme="dark"\] \.brand-text small\s*\{\s*color:\s*#D4AF37/);
   assert.match(flagshipStyles, /\.ai-fab-wrap\s*\{[^}]*left:\s*16px\s*!important;[^}]*right:\s*auto\s*!important;[^}]*bottom:\s*calc\(84px/);
 });
+
+
+test("More navigation keeps six exclusive panels including Jobs and Services", () => {
+  const app = read("www/app.js");
+  assert.ok(app.includes("const defs=[['explore','moreExplore'],['gallery','moreGallery'],['contribute','moreContribute'],['jobs','moreJobs'],['admin','moreAdmin'],['services','moreServices']]"));
+  assert.ok(app.includes("move('#hubaishJobsPanel',pane('jobs'))"));
+  assert.ok(app.includes("move('#hubaishServicesPanel',pane('services'))"));
+  assert.ok(app.includes("const valid=['explore','gallery','contribute','jobs','admin','services'];"));
+  assert.ok(app.includes("refreshAdminConnection"));
+});
