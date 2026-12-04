@@ -233,11 +233,49 @@ try {
     '/api/bulletins': { schemaVersion: 1, items: [], updatedAt: null },
     '/api/services': { submissions: [] },
     '/api/marketplace': { submissions: [] },
-    '/api/lost-found': { submissions: [] }
+    '/api/lost-found': { submissions: [] },
+    '/api/jobs': { submissions: [{
+      id: 'runtime-test-job',
+      type: 'job',
+      name: 'منشأة اختبار آلية',
+      title: 'فرصة اختبار مشرف بناء',
+      body: 'سجل اصطناعي لا يمثل وظيفة حقيقية. يستخدم لاختبار فلاتر الوظائف فقط.',
+      location: 'الرياض، المملكة العربية السعودية',
+      jobRegion: 'saudi',
+      jobCategory: 'construction',
+      contactPublic: false,
+      contactPublicValue: '',
+      createdAt: new Date().toISOString()
+    }] },
+    '/api/job-seekers': { submissions: [{
+      id: 'runtime-test-candidate',
+      type: 'candidate',
+      name: 'باحث اختبار آلي',
+      title: 'كهربائي',
+      body: 'سجل اصطناعي لا يمثل شخصاً حقيقياً. يستخدم لاختبار دليل المهارات فقط.',
+      location: 'ظلمة، حبيش',
+      jobRegion: 'hubaish_ibb',
+      jobCategory: 'trades',
+      contactPublic: false,
+      contactPublicValue: '',
+      createdAt: new Date().toISOString()
+    }] }
   };
   for (const [path, payload] of Object.entries(workerReadFixtures)) {
     await page.route(workerUrl + path, async route => {
-      if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: workerFixtureHeaders });
+      const method = route.request().method();
+      if (method === 'OPTIONS') return route.fulfill({ status: 204, headers: workerFixtureHeaders });
+      if (method === 'POST') {
+        let submission;
+        try { submission = route.request().postDataJSON(); }
+        catch { return route.fulfill({ status: 400, headers: workerFixtureHeaders, body: JSON.stringify({ error: 'Invalid QA submission JSON.' }) }); }
+        mockedJobSubmissions.push({ path, payload: submission });
+        const expectedType = path === '/api/jobs' ? 'job' : 'candidate';
+        if (submission?.type !== expectedType || !submission?.title || !submission?.body || submission.publishConsent !== true) {
+          return route.fulfill({ status: 400, headers: workerFixtureHeaders, contentType: 'application/json', body: JSON.stringify({ error: 'Invalid QA job submission.' }) });
+        }
+        return route.fulfill({ status: 201, headers: workerFixtureHeaders, contentType: 'application/json', body: JSON.stringify({ ok: true, id: 'runtime-job-submission-' + mockedJobSubmissions.length, status: 'pending' }) });
+      }
       return route.fulfill({ status: 200, headers: workerFixtureHeaders, body: JSON.stringify(payload) });
     });
   }
@@ -266,6 +304,9 @@ try {
   const httpErrors = [];
   const mockedSubmissions = [];
   const mockedVisitorMedia = [];
+  const mockedJobSubmissions = [];
+  const openedPopups = [];
+  page.on('popup', popup => openedPopups.push(popup.url()));
   let intentionalOffline = false;
   let intentionalMissingImage = false;
   const isIntentionalMissingImage = value => {
@@ -365,8 +406,16 @@ try {
     }));
     throw new Error('The smart home hero must expose four equal quick gateways. Found ' + JSON.stringify(diagnostic));
   }
-  const homeStats=await page.locator('#view-home .bento-stats [data-count]').evaluateAll(nodes=>nodes.map(node=>Number(node.dataset.count)));
-  if(JSON.stringify(homeStats)!==JSON.stringify([22,54,17,105998]))throw new Error('Home statistics must show 22 sub-districts, 54 landmarks, 17 history entries and the 2004 population.');
+  const homeStats=await page.locator('#view-more .flagship-overview .bento-stats [data-count]').evaluateAll(nodes=>nodes.map(node=>Number(node.dataset.count)));
+  if(JSON.stringify(homeStats)!==JSON.stringify([22,54,17,105998]))throw new Error('The 22 sub-districts, 54 landmarks, 17 history entries and 2004 population must live in the More encyclopedia overview.');
+  if(await page.locator('#view-home .bento-stats').count()!==0)throw new Error('Historical statistics must not clutter the Home screen.');
+  const allHomeShortcuts=page.locator('#view-home .flagship-shortcuts .flagship-shortcut');
+  await expect(allHomeShortcuts).toHaveCount(12);
+  const shortcutOrder=await page.evaluate(()=>{
+    const top=selector=>document.querySelector(selector)?.getBoundingClientRect().top??-1;
+    return {prayer:top('#view-home .prayer-card'),shortcuts:top('#view-home .flagship-shortcuts'),ticker:top('#view-home .community-live')};
+  });
+  if(!(shortcutOrder.prayer<shortcutOrder.shortcuts&&shortcutOrder.shortcuts<shortcutOrder.ticker))throw new Error('Home order must place prayer, all-in-one shortcuts, then the live ticker: '+JSON.stringify(shortcutOrder));
   const homeCommunity=page.locator('#homeCommunityCard');
   const communityShare=homeCommunity.locator('.card-actions button').filter({hasText:'مشاركة الرابط'});
   await expect(homeCommunity).toHaveCount(1);
@@ -423,12 +472,66 @@ try {
   await page.locator('#view-home.active').waitFor({state:'visible',timeout:5000});
   const quickSearchLabels=(await page.locator('#view-home .quick-searches [data-query]').allTextContents()).map(x=>x.trim());
   if(JSON.stringify(quickSearchLabels)!==JSON.stringify(['حصن بريس','عزلة شباع','مسجد بين الدور','مصنعة وحاظة']))throw new Error('Home quick-search suggestions do not match the approved four local destinations.');
-  const geoSummary=await page.locator('#geoProfileIntro').evaluate(node=>({clamp:getComputedStyle(node).webkitLineClamp,lines:node.getBoundingClientRect().height/parseFloat(getComputedStyle(node).lineHeight)}));
-  if(geoSummary.clamp!=='3'||geoSummary.lines>3.2)throw new Error('The geographic profile summary must show only three lines: '+JSON.stringify(geoSummary));
+  const popupCountBeforeHealth=openedPopups.length;
+  await page.locator('#view-home [data-community-action="health"]').click();
+  await page.locator('#communityNearbyPanel:not([hidden])').waitFor({state:'visible',timeout:10000});
+  await expect(page.locator('#communityNearbyTitle')).toContainText('الصيدليات والمرافق الصحية');
+  if(await page.locator('#communityNearbyResults .community-nearby-result').count()!==4)throw new Error('The internal health sheet must show only the four source-backed health facility records.');
+  if(!(await page.locator('#communityNearbyMessage').innerText()).includes('لا توجد صيدلية مسجلة'))throw new Error('The app must not label the historical health-facility records as pharmacies.');
+  if(openedPopups.length!==popupCountBeforeHealth)throw new Error('The nearby health shortcut opened an external window instead of an in-app screen.');
+  await page.locator('#communityNearbyClose').click();
+  await page.locator('#communityNearbyPanel').waitFor({state:'hidden',timeout:5000});
+  const themeState=await page.evaluate(()=>{
+    const root=document.documentElement,title=document.querySelector('.brand-text strong'),sub=document.querySelector('.brand-text small'),top=document.querySelector('.topbar');
+    root.dataset.theme='light';
+    const light={title:getComputedStyle(title).color,sub:getComputedStyle(sub).color,background:getComputedStyle(top).backgroundColor};
+    root.dataset.theme='dark';
+    const dark={title:getComputedStyle(title).color,sub:getComputedStyle(sub).color,background:getComputedStyle(top).backgroundColor};
+    return {light,dark};
+  });
+  if(themeState.light.title!=='rgb(15, 61, 46)'||themeState.light.sub!=='rgb(71, 85, 99)'||!themeState.light.background.includes('255, 255, 255'))throw new Error('Light topbar palette is not applied: '+JSON.stringify(themeState.light));
+  if(themeState.dark.title!=='rgb(248, 250, 252)'||themeState.dark.sub!=='rgb(212, 175, 55)'||!themeState.dark.background.includes('8, 27, 20'))throw new Error('Dark topbar palette is not applied: '+JSON.stringify(themeState.dark));
   await page.locator('[data-open-assistant="true"]').click();
   await page.locator('#aiModal.open').waitFor({state:'visible',timeout:5000});
   await page.locator('#aiModal [data-close="aiModal"]').click();
   await page.locator('#aiModal').waitFor({state:'hidden',timeout:5000});
+  await page.locator('#view-home [data-community-action="jobs"]').click();
+  await page.locator('#view-more.active').waitFor({state:'visible',timeout:5000});
+  await page.locator('#hubaishJobsPanel').waitFor({state:'visible',timeout:5000});
+  await expect(page.locator('#jobListings .job-card')).toHaveCount(1);
+  await expect(page.locator('#jobSeekers .job-card')).toHaveCount(1);
+  await page.locator('#jobRegionFilter').selectOption('saudi');
+  await page.locator('#jobCategoryFilter').selectOption('construction');
+  await page.locator('#jobSearchInput').fill('بناء');
+  await expect(page.locator('#jobListings .job-card')).toHaveCount(1);
+  await page.locator('#jobSearchInput').fill('');
+  await page.locator('#jobRegionFilter').selectOption('hubaish_ibb');
+  await page.locator('#jobSeekerRegionFilter').selectOption('hubaish_ibb');
+  await page.locator('#jobListingForm').evaluate(form=>{form.closest('details').open=true});
+  await page.locator('#jobListingForm [name="name"]').fill('جهة اختبار Playwright');
+  await page.locator('#jobListingForm [name="title"]').fill('فرصة اختبار كهربائي');
+  await page.locator('#jobListingForm [name="jobRegion"]').selectOption('saudi');
+  await page.locator('#jobListingForm [name="jobCategory"]').selectOption('trades');
+  await page.locator('#jobListingForm [name="location"]').fill('جدة');
+  await page.locator('#jobListingForm [name="body"]').fill('إعلان آلي اصطناعي للتحقق من مسار الوظائف فقط.');
+  await page.locator('#jobListingForm [name="contact"]').fill('+966500000000');
+  await page.locator('#jobListingForm [name="publishConsent"]').check();
+  await page.locator('#jobListingForm button[type="submit"]').click();
+  await expect.poll(()=>mockedJobSubmissions.length).toBe(1);
+  if(mockedJobSubmissions[0].path!=='/api/jobs'||mockedJobSubmissions[0].payload.publicContact!==false)throw new Error('Job submission route or private-contact default is incorrect.');
+  await page.locator('#jobSeekerForm').evaluate(form=>{form.closest('details').open=true});
+  await page.locator('#jobSeekerForm [name="name"]').fill('باحث اختبار Playwright');
+  await page.locator('#jobSeekerForm [name="title"]').fill('فني كهرباء');
+  await page.locator('#jobSeekerForm [name="jobRegion"]').selectOption('hubaish_ibb');
+  await page.locator('#jobSeekerForm [name="jobCategory"]').selectOption('trades');
+  await page.locator('#jobSeekerForm [name="location"]').fill('ظلمة');
+  await page.locator('#jobSeekerForm [name="body"]').fill('ملف مهارة آلي اصطناعي للاختبار فقط.');
+  await page.locator('#jobSeekerForm [name="publishConsent"]').check();
+  await page.locator('#jobSeekerForm button[type="submit"]').click();
+  await expect.poll(()=>mockedJobSubmissions.length).toBe(2);
+  if(mockedJobSubmissions[1].path!=='/api/job-seekers'||mockedJobSubmissions[1].payload.publicContact!==false)throw new Error('Candidate profile route or private-contact default is incorrect.');
+  await page.locator('.nav-btn[data-tab="home"]').click();
+  await page.locator('#view-home.active').waitFor({state:'visible',timeout:5000});
   await page.locator('#view-home [data-hero-tab="uzal"]').click();
   await page.locator('#view-uzal.active').waitFor({ state: 'visible', timeout: 5000 });
   await page.locator('.nav-btn[data-tab="home"]').click();
@@ -439,8 +542,8 @@ try {
     overflow: getComputedStyle(node).overflow,
     subtitle: node.querySelector('.brand-text small')?.textContent || ''
   }));
-  if (!topbarState.subtitle.includes('دليل رقمي') || topbarState.overflow === 'hidden' || parseFloat(topbarState.minHeight) < 68) {
-    throw new Error('The mobile brand header is clipped or the digital heritage subtitle is missing: ' + JSON.stringify(topbarState));
+  if (!topbarState.subtitle.includes('دليل شامل') || topbarState.overflow === 'hidden' || parseFloat(topbarState.minHeight) < 68) {
+    throw new Error('The mobile Smart Guide brand header is clipped or its service/community subtitle is missing: ' + JSON.stringify(topbarState));
   }
   await page.waitForFunction(() => window.HubaishKnowledge?.getData?.()?.landmarkRecords?.length === 15, { timeout: 15000 });
   await page.waitForFunction(() => window.HubaishKnowledge?.getLiveData?.()?.landmarks?.some(item => item.id === 'qubbat-al-zum'), { timeout: 15000 });
@@ -553,6 +656,9 @@ try {
   await page.locator('#view-home.active').waitFor({ state: 'visible', timeout: 5000 });
   await page.locator('#openDistrictAtlasHome').click();
   await page.locator('#view-more.active').waitFor({ state: 'visible', timeout: 5000 });
+  await page.locator('#flagshipOverviewTitle').click();
+  const geoSummary=await page.locator('#geoProfileIntro').evaluate(node=>({clamp:getComputedStyle(node).webkitLineClamp,lines:node.getBoundingClientRect().height/parseFloat(getComputedStyle(node).lineHeight)}));
+  if(geoSummary.clamp!=='3'||geoSummary.lines>3.2)throw new Error('The geographic profile summary must show only three lines in the encyclopedia: '+JSON.stringify(geoSummary));
   await page.locator('#districtAtlas').waitFor({ state: 'visible', timeout: 5000 });
   await page.waitForFunction(() => document.querySelector('#districtAtlasStatus')?.textContent?.includes('آخر مراجعة للبيانات'), { timeout: 10000 });
   if (await page.locator('#districtAtlas .ha-stat-card').count() !== 6) throw new Error('District factbook must render six source-backed administrative and demographic statistics.');
@@ -1288,7 +1394,8 @@ try {
     knowledgeCardCount,
     districtCount,
     assistantReply: assistantReplyText,
-    submittedTypes
+    submittedTypes,
+    mockedJobSubmissions
   }, null, 2));
   await context.close();
 } finally {
