@@ -1,6 +1,6 @@
 'use strict';
 (() => {
-  const WORKER = 'https://hubaish-cms.baraag6.workers.dev';
+  const WORKER = 'https://hubaish-cms.baraagpt6.workers.dev';
   const CACHE_KEY = 'hubaish.jobs.community.v1';
   const REGION_LABELS = {
     hubaish_ibb: 'حبيش وإب',
