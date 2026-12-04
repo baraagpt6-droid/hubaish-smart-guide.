@@ -457,6 +457,13 @@ test("jobs, services and lost-and-found live in the Services destination", () =>
   assert.match(app, /moveToMainView\('#communityLostFormCard'\s*,\s*'servicesContent'\)/);
 });
 
+test("floating assistant reserves safe space above the bottom navigation", () => {
+  const styles = read("www/styles.css");
+  const flagship = read("www/flagship.css");
+  assert.match(styles, /\.ai-fab-wrap\{bottom:calc\(100px \+ env\(safe-area-inset-bottom,0px\)\)!important\}/);
+  assert.match(flagship, /bottom: calc\(100px \+ env\(safe-area-inset-bottom,0px\)\) !important/);
+});
+
 test("More starts with the gallery and keeps assistant, admin and settings as separate panels", () => {
   assert.match(app, /const defs=\[\['gallery','moreGallery'\],\['assistant','moreAssistant'\],\['explore','moreExplore'\],\['contribute','moreContribute'\],\['admin','moreAdmin'\],\['settings','moreSettings'\]\]/);
   assert.match(app, /move\('#assistantMoreTitle',pane\('assistant'\),'article'\)/);
