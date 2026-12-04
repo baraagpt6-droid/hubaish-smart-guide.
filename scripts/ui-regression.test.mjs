@@ -197,7 +197,7 @@ test("community live weather and daily cards stay non-blocking on small screens"
   const css = read("www/community.css");
   assert.match(js, /api\.open-meteo\.com/);
   assert.match(js, /hubaish\.community\.weather\.v1/);
-  assert.match(js, /لا توجد حالياً مرافق ذات إحداثيات منشورة/);
+  assert.match(js, /لا توجد حالياً صيدليات أو مرافق صحية معتمدة في الدليل/);
   assert.match(js, /رقم التواصل للعامة/);
   assert.match(css, /grid-template-columns:minmax\(0,1fr\)/);
   assert.match(css, /@media\(max-width:420px\)/);
@@ -209,7 +209,7 @@ test("home contains live community hooks and private lost-found form controls", 
   const serviceWorker = read("www/sw.js");
   assert.match(home, /id="communityRatesList"/);
   assert.match(home, /id="communityBulletinsList"/);
-  assert.match(home, /data-community-action="nearby"/);
+  assert.match(home, /data-community-action="health"/);
   assert.match(home, /id="communityLostForm"/);
   assert.match(community, /publicContact:false/);
   assert.match(community, /\/api\/lost-found/);
