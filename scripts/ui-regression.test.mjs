@@ -385,7 +385,7 @@ test("light and dark top bars keep the Hubaish Smart Guide title readable", () =
   assert.match(flagshipStyles, /html\[data-theme="light"\] \.brand-text strong\s*\{\s*color:\s*#0F3D2E/);
   assert.match(flagshipStyles, /html\[data-theme="dark"\] \.brand-text strong\s*\{\s*color:\s*#F8FAFC/);
   assert.match(flagshipStyles, /html\[data-theme="dark"\] \.brand-text small\s*\{\s*color:\s*#D4AF37/);
-  assert.match(styles, /\.ai-fab-wrap\s*\{[^}]*left:\s*16px\s*!important;[^}]*right:\s*auto\s*!important;[^}]*bottom:\s*calc\(90px/);
+  assert.match(styles, /\.ai-fab-wrap\s*\{[^}]*left:\s*16px\s*!important;[^}]*right:\s*auto\s*!important;[^}]*bottom:\s*calc\(100px/);
 });
 
 
