@@ -413,6 +413,8 @@ test("legacy deep links resolve into the heritage tab without breaking existing 
   assert.match(app, /const LEGACY_TAB_MAP\s*=\s*Object\.freeze\(\{[^}]*history:\s*['"]heritage['"][^}]*places:\s*['"]heritage['"][^}]*uzal:\s*['"]heritage['"]/);
   assert.match(app, /function switchHeritagePane\(/);
   assert.match(app, /function initFiveTabArchitecture\(/);
+  const initBlock = app.slice(app.indexOf('function init() {'), app.indexOf('function localizeHomeStaticContent()'));
+  assert.ok(initBlock.indexOf('initFloatingAssistant();') < initBlock.indexOf('initFiveTabArchitecture();'), 'the assistant launcher must initialize before DOM relocation');
   assert.match(app, /if \(legacyPane\) state\.heritagePane = legacyPane/);
   const notifications = read("www/notifications.js");
   assert.match(notifications, /const legacyPane=\{history:'history',places:'places',uzal:'districts'\}\[tab\]/);
