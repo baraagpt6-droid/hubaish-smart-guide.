@@ -34,11 +34,16 @@ async function checkWorker(path) {
   let lastError;
   for (let attempt = 1; attempt <= 6; attempt++) {
     try {
+      const productionOrigin = 'https://baraagpt6-droid.github.io';
       const response = await fetch(workerUrl + path, {
-        headers: { Accept: 'application/json' },
+        headers: { Accept: 'application/json', Origin: productionOrigin },
         cache: 'no-store',
         signal: AbortSignal.timeout(10000)
       });
+      const allowedOrigin = response.headers.get('access-control-allow-origin');
+      if (allowedOrigin !== productionOrigin) {
+        throw new Error('Worker CORS must allow the official GitHub Pages origin; received ' + String(allowedOrigin));
+      }
       const raw = await response.text();
       let body;
       try { body = raw ? JSON.parse(raw) : {}; }
@@ -63,12 +68,23 @@ async function checkWorker(path) {
       if (path === '/api/live-content' && (body.content?.schemaVersion !== 1 || !Array.isArray(body.content?.landmarks) || !Array.isArray(body.content?.historicalFigures))) {
         throw new Error('/api/live-content returned an invalid published snapshot.');
       }
+      if (path === '/api/daily-rates' && !Array.isArray(body.rates)) throw new Error('/api/daily-rates returned invalid rates.');
+      if (path === '/api/bulletins' && !Array.isArray(body.items)) throw new Error('/api/bulletins returned invalid items.');
+      if (['/api/services','/api/marketplace','/api/lost-found'].includes(path) && !Array.isArray(body.submissions)) {
+        throw new Error(path + ' returned invalid submissions.');
+      }
       return {
         ok: true,
         status: response.status,
         attempts: attempt,
+        corsOrigin: allowedOrigin,
         ...(path === '/health' ? { checks: body.checks } :
-          path === '/api/status' ? { connection: body.status } : { setupRequired: body.setupRequired })
+          path === '/api/status' ? { connection: body.status } :
+          path === '/api/live-content' ? { liveContent: true } :
+          path === '/api/daily-rates' ? { rateCount: body.rates.length } :
+          path === '/api/bulletins' ? { bulletinCount: body.items.length } :
+          ['/api/services','/api/marketplace','/api/lost-found'].includes(path) ? { submissionCount: body.submissions.length } :
+          { setupRequired: body.setupRequired })
       };
     } catch (error) {
       lastError = error;
@@ -211,6 +227,43 @@ try {
       return route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ error: 'Local gallery fixture failed: ' + String(error?.message || 'read error') }) });
     }
   });
+  // Browser UI uses fixtures for public Worker reads; live production endpoints and official CORS
+  // are checked separately below so localhost never needs to be added to production CORS.
+  const workerFixtureHeaders = {
+    'access-control-allow-origin': baseUrl,
+    'access-control-allow-methods': 'GET,POST,OPTIONS',
+    'access-control-allow-headers': 'accept,content-type',
+    'cache-control': 'no-store',
+    'content-type': 'application/json'
+  };
+  const workerReadFixtures = {
+    '/api/daily-rates': { schemaVersion: 1, rates: [], updatedAt: null },
+    '/api/bulletins': { schemaVersion: 1, items: [], updatedAt: null },
+    '/api/services': { submissions: [] },
+    '/api/marketplace': { submissions: [] },
+    '/api/lost-found': { submissions: [] }
+  };
+  for (const [path, payload] of Object.entries(workerReadFixtures)) {
+    await page.route(workerUrl + path, async route => {
+      if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: workerFixtureHeaders });
+      return route.fulfill({ status: 200, headers: workerFixtureHeaders, body: JSON.stringify(payload) });
+    });
+  }
+  await page.route(workerUrl + '/api/interactions', async route => {
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: workerFixtureHeaders });
+    return route.fulfill({ status: 200, headers: workerFixtureHeaders, body: JSON.stringify({ ok: true, count: 1 }) });
+  });
+  await page.route('https://api.open-meteo.com/v1/forecast**', async route => route.fulfill({
+    status: 200,
+    headers: { 'access-control-allow-origin': '*', 'content-type': 'application/json', 'cache-control': 'no-store' },
+    body: JSON.stringify({
+      latitude: 14.13779,
+      longitude: 44.09756,
+      timezone: 'Asia/Aden',
+      current_units: { time: 'iso8601', interval: 'seconds', temperature_2m: '°C', apparent_temperature: '°C', relative_humidity_2m: '%', wind_speed_10m: 'km/h', weather_code: 'wmo code' },
+      current: { time: new Date().toISOString(), interval: 900, temperature_2m: 24.2, apparent_temperature: 25.1, relative_humidity_2m: 48, wind_speed_10m: 7.5, weather_code: 1 }
+    })
+  }));
   await page.route('https://example.com/hubaish-runtime-video.mp4', route => route.fulfill({
     status: 200, contentType: 'video/mp4', headers: { 'accept-ranges': 'bytes' }, body: Buffer.alloc(0)
   }));
@@ -222,19 +275,23 @@ try {
   const mockedSubmissions = [];
   const mockedVisitorMedia = [];
   let intentionalOffline = false;
+  let intentionalMissingImage = false;
+  const isIntentionalMissingImage = value => {
+    try { return new URL(value).pathname.endsWith('/missing-qa-image.png'); }
+    catch { return String(value).includes('/missing-qa-image.png'); }
+  };
   page.on('pageerror', error => pageErrors.push(error.message));
   page.on('console', message => {
-    if (message.type() === 'error' && !intentionalOffline) consoleErrors.push(message.text());
+    if (message.type() === 'error' && !intentionalOffline && !intentionalMissingImage) consoleErrors.push(message.text());
   });
   page.on('requestfailed', request => {
-    if (intentionalOffline) return;
+    if (intentionalOffline || (intentionalMissingImage && isIntentionalMissingImage(request.url()))) return;
     const failure = request.failure()?.errorText || 'unknown network failure';
     if (failure !== 'net::ERR_ABORTED') requestFailures.push({ url: request.url(), error: failure });
   });
   page.on('response', response => {
-    if (!intentionalOffline && response.status() >= 400) {
-      httpErrors.push({ url: response.url(), status: response.status() });
-    }
+    if (intentionalOffline || (intentionalMissingImage && isIntentionalMissingImage(response.url()))) return;
+    if (response.status() >= 400) httpErrors.push({ url: response.url(), status: response.status() });
   });
   await page.route('**/public/photo-submissions', async route => {
     const request = route.request();
@@ -1109,6 +1166,7 @@ try {
     return {exists:!!wrapper,hasReturn:!!back,parent:back?.parentElement?.id||null,direction:style?.flexDirection,gap:style?.gap,left:style?.left,bottom:style?.bottom,returnRect:navRect?{top:navRect.top,bottom:navRect.bottom}:null};
   });
   if(!fabAudit.exists||!fabAudit.hasReturn||fabAudit.parent!=='aiFabWrap'||fabAudit.direction!=='column'||fabAudit.gap!=='12px')throw new Error('Floating controls must share one 12px vertical stack: '+JSON.stringify(fabAudit));
+  intentionalMissingImage = true;
   const fallbackResult=await page.evaluate(async()=>{
     const host=document.querySelector('#view-home .hero-card')||document.body;
     const image=document.createElement('img');image.alt='Broken image QA';image.src='/missing-qa-image.png';
@@ -1119,6 +1177,7 @@ try {
     image.remove();host.querySelector('.hubaish-image-fallback')?.remove();
     return result;
   });
+  intentionalMissingImage = false;
   if(!fallbackResult.hidden||!fallbackResult.fallback)throw new Error('Broken images must hide the failed frame and display the heritage SVG fallback.');
 
 
@@ -1249,7 +1308,12 @@ try {
 const workerChecks = await Promise.all([
   checkWorker('/health'),
   checkWorker('/api/status'),
-  checkWorker('/api/live-content')
+  checkWorker('/api/live-content'),
+  checkWorker('/api/daily-rates'),
+  checkWorker('/api/bulletins'),
+  checkWorker('/api/services'),
+  checkWorker('/api/marketplace'),
+  checkWorker('/api/lost-found')
 ]);
 console.log('CLOUDFLARE_WORKER_CHECKS=' + JSON.stringify(workerChecks));
 console.log('NOTE: The real /setup/status endpoint is checked by deploy-cloudflare-worker.yml and worker-production-health.yml after the Worker source is merged.');

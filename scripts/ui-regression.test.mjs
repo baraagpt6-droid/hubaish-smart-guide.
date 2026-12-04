@@ -273,3 +273,16 @@ test("floating assistant disables its child buttons only while scroll-muted", ()
   assert.match(styles, /\.ai-fab-wrap\.is-scroll-muted>button\s*\{pointer-events:none!important\}/);
   assert.match(styles, /\.ai-fab-wrap\.is-form-focused>button\s*\{pointer-events:none!important\}/);
 });
+
+
+test("community weather CSP permits Open-Meteo and browser runtime fixtures public Worker reads", () => {
+  assert.match(html, /connect-src[^"]*https:\/\/api\.open-meteo\.com/);
+  const audit = read("scripts/audit-runtime.mjs");
+  assert.ok(audit.includes("https://api.open-meteo.com/v1/forecast"));
+  for (const path of ["/api/daily-rates","/api/bulletins","/api/services","/api/marketplace","/api/lost-found","/api/interactions"]) {
+    assert.ok(audit.includes(path), "runtime audit must cover " + path);
+  }
+  assert.ok(audit.includes("https://baraagpt6-droid.github.io"));
+  assert.ok(audit.includes("access-control-allow-origin"));
+  assert.ok(audit.includes("intentionalMissingImage"));
+});
