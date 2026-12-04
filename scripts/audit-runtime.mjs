@@ -1044,8 +1044,11 @@ try {
   if(failingContrast.length)throw new Error('Light theme card text falls below WCAG AA contrast: '+JSON.stringify(failingContrast));
   const darkCardText=lightAudit.filter(item=>!item.missing).some(item=>item.background==='rgb(20, 40, 31)'||item.background==='rgb(9, 21, 16)');
   if(darkCardText)throw new Error('A card retains a fixed dark surface in Light Mode: '+JSON.stringify(lightAudit));
-  await page.evaluate(() => { document.documentElement.dir = 'rtl'; });
-  const rtlHeading=await page.locator('#view-more .section-title').first().evaluate(node=>({letterSpacing:getComputedStyle(node).letterSpacing,fontFeatures:getComputedStyle(node).fontFeatureSettings}));
+  const rtlHeading=await page.locator('#view-more .section-title').first().evaluate(node=>{
+    document.documentElement.setAttribute('dir','rtl');
+    const style=getComputedStyle(node);
+    return {letterSpacing:style.letterSpacing,fontFeatures:style.fontFeatureSettings,inlineStyle:node.getAttribute('style')||''};
+  });
   if(rtlHeading.letterSpacing!=='0px'||!String(rtlHeading.fontFeatures).includes('liga'))throw new Error('Arabic heading shaping rules are not applied: '+JSON.stringify(rtlHeading));
   const fabAudit=await page.evaluate(()=>{
     const wrapper=document.getElementById('aiFabWrap'),back=document.getElementById('navigationReturn');
