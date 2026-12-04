@@ -409,8 +409,9 @@ test("feature layer uses the explicit core state bridge", () => {
   assert.match(features, /state=window\.HubaishSetAppState\?\.\(normalized\)\|\|normalized/);
 });
 
-test("legacy deep links resolve into the heritage tab without breaking existing records", () => {
+test("legacy deep links resolve into the heritage tab before saved state hydration", () => {
   assert.match(app, /const LEGACY_TAB_MAP\s*=\s*Object\.freeze\(\{[^}]*history:\s*['"]heritage['"][^}]*places:\s*['"]heritage['"][^}]*uzal:\s*['"]heritage['"]/);
+  assert.ok(app.indexOf("const LEGACY_TAB_MAP") < app.indexOf("let state = loadState()"), "legacy maps must be initialized before normalizeState is called during startup");
   assert.match(app, /function switchHeritagePane\(/);
   assert.match(app, /function initFiveTabArchitecture\(/);
   const initBlock = app.slice(app.indexOf('function init() {'), app.indexOf('function localizeHomeStaticContent()'));
