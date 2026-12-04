@@ -1,0 +1,282 @@
+'use strict';
+(() => {
+  const WORKER = 'https://hubaish-cms.bara6.workers.dev';
+  const API_PATH = '/api/marketplace';
+  const CACHE_KEY = 'hubaish.marketplace.approved.v1';
+  const LABELS = {
+    all: 'كل الإعلانات',
+    shop: 'محلات',
+    artisan: 'أسر منتجة وحرف',
+    service: 'خدمات',
+    weekly_market: 'السوق الأسبوعي',
+    sale: 'للبيع',
+    wanted: 'للطلب'
+  };
+  const $ = id => document.getElementById(id);
+  let records = [];
+  let activeCategory = 'all';
+  let initialized = false;
+
+  function element(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined && text !== null) node.textContent = String(text);
+    return node;
+  }
+
+  function normalizeArabic(value) {
+    return String(value || '')
+      .normalize('NFKD')
+      .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
+      .replace(/[إأآٱ]/g, 'ا')
+      .replace(/[ىي]/g, 'ي')
+      .replace(/ة/g, 'ه')
+      .replace(/[ؤئ]/g, 'ء')
+      .replace(/[ًٌٍَُِّْ]/g, '')
+      .toLowerCase()
+      .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function safeSourceUrl(value) {
+    try {
+      const url = new URL(String(value || '').trim());
+      return url.protocol === 'https:' && !url.username && !url.password ? url.href : '';
+    } catch {
+      return '';
+    }
+  }
+
+  function dateLabel(value) {
+    const date = new Date(value);
+    if (!Number.isFinite(date.getTime())) return 'تاريخ النشر غير متوفر';
+    return new Intl.DateTimeFormat('ar-YE', {
+      dateStyle: 'medium',
+      timeZone: 'Asia/Aden'
+    }).format(date);
+  }
+
+  function readCache() {
+    try {
+      const value = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
+      return value && Array.isArray(value.items) ? value : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function writeCache(items, updatedAt) {
+    try {
+      localStorage.setItem(CACHE_KEY, JSON.stringify({
+        items: items.slice(0, 250),
+        updatedAt: updatedAt || new Date().toISOString()
+      }));
+    } catch {
+      // Private browsing or exhausted storage must not block the public directory.
+    }
+  }
+
+  function visibleRecords() {
+    const query = normalizeArabic($('marketSearchInput')?.value || '');
+    return records.filter(item => {
+      const categoryMatch = activeCategory === 'all' || item.marketCategory === activeCategory;
+      const searchable = normalizeArabic([
+        item.title, item.name, item.body, item.location, item.source,
+        LABELS[item.marketCategory] || ''
+      ].join(' '));
+      return categoryMatch && (!query || searchable.includes(query));
+    });
+  }
+
+  function renderFilters() {
+    const root = $('marketCategoryFilters');
+    if (!root) return;
+    root.replaceChildren();
+    Object.entries(LABELS).forEach(([value, label]) => {
+      const button = element('button', 'market-filter' + (activeCategory === value ? ' active' : ''), label);
+      button.type = 'button';
+      button.dataset.marketFilter = value;
+      button.setAttribute('aria-pressed', String(activeCategory === value));
+      root.append(button);
+    });
+  }
+
+  function renderCard(item) {
+    const card = element('article', 'market-card');
+    const head = element('div', 'market-card-head');
+    const category = element('span', 'market-card-category', LABELS[item.marketCategory] || 'إعلان محلي');
+    const date = element('time', 'market-card-date', dateLabel(item.createdAt));
+    head.append(category, date);
+    const title = element('h3', 'market-card-title', item.title || item.name || 'إعلان من المجتمع');
+    const owner = element('p', 'market-card-owner', item.name || 'معلن من المجتمع');
+    const body = element('p', 'market-card-body', item.body || 'لا يوجد وصف إضافي.');
+    const meta = element('div', 'market-card-meta');
+    if (item.location) meta.append(element('span', '', item.location));
+    if (item.source) meta.append(element('span', '', 'المصدر: ' + item.source));
+    card.append(head, title, owner, body);
+    if (meta.childElementCount) card.append(meta);
+
+    if (item.contactPublic === true && item.contactPublicValue) {
+      const contact = String(item.contactPublicValue).trim();
+      const actions = element('div', 'market-card-actions');
+      if (/^\+?[0-9\s().-]{7,24}$/.test(contact)) {
+        const link = element('a', 'market-contact-link', 'اتصال');
+        link.href = 'tel:' + contact.replace(/[^+0-9]/g, '');
+        link.setAttribute('rel', 'nofollow');
+        actions.append(link);
+      } else {
+        actions.append(element('span', 'market-contact-text', contact));
+      }
+      card.append(actions);
+    } else {
+      card.append(element('p', 'market-private-note', 'وسيلة التواصل غير منشورة'));
+    }
+
+    const actions = element('div', 'market-card-actions');
+    const share = element('button', 'market-share-button', 'مشاركة الإعلان');
+    share.type = 'button';
+    share.addEventListener('click', async () => {
+      const text = [item.title || item.name, item.body, item.location, item.contactPublic === true ? item.contactPublicValue : ''].filter(Boolean).join('\n');
+      try {
+        if (navigator.share) await navigator.share({ title: item.title || 'إعلان من سوق حبيش', text });
+        else if (navigator.clipboard?.writeText) {
+          await navigator.clipboard.writeText(text);
+          setStatus('تم نسخ تفاصيل الإعلان للمشاركة.', 'success');
+        } else setStatus(text, 'info');
+      } catch (error) {
+        if (error?.name !== 'AbortError') setStatus('تعذرت مشاركة الإعلان من هذا الجهاز.', 'error');
+      }
+    });
+    actions.append(share);
+    const sourceUrl = safeSourceUrl(item.source);
+    if (sourceUrl) {
+      const source = element('a', 'market-source-link', 'فتح المصدر');
+      source.href = sourceUrl;
+      source.target = '_blank';
+      source.rel = 'noopener noreferrer';
+      actions.append(source);
+    }
+    card.append(actions);
+    return card;
+  }
+
+  function setStatus(message, state = 'info') {
+    const status = $('marketDirectoryStatus');
+    if (!status) return;
+    status.textContent = message;
+    status.dataset.state = state;
+  }
+
+  function render() {
+    const root = $('marketDirectory');
+    if (!root) return;
+    root.replaceChildren();
+    const results = visibleRecords();
+    const count = $('marketDirectoryCount');
+    if (count) count.textContent = results.length ? results.length.toLocaleString('ar-YE') + ' إعلان' : 'لا توجد نتائج مطابقة';
+    if (!results.length) {
+      const empty = element('div', 'market-empty');
+      empty.append(
+        element('strong', '', records.length ? 'لا توجد إعلانات في هذا التصنيف.' : 'سوق حبيش يبدأ بمساهمات أهله.'),
+        element('p', '', records.length
+          ? 'غيّر التصنيف أو كلمة البحث.'
+          : 'لا توجد إعلانات معتمدة حالياً. أرسل إعلانك، وسيظهر بعد فحصه واعتماده.')
+      );
+      const add = element('button', 'btn-primary', 'أعلن عن منتج أو خدمة');
+      add.type = 'button';
+      add.addEventListener('click', openSubmissionForm);
+      empty.append(add);
+      root.append(empty);
+      return;
+    }
+    const grid = element('div', 'market-card-grid');
+    results.slice(0, 120).forEach(item => grid.append(renderCard(item)));
+    root.append(grid);
+  }
+
+  function openSubmissionForm() {
+    const form = $('marketListingForm');
+    if (!form) return;
+    form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    form.querySelector('input[name="title"]')?.focus({ preventScroll: true });
+  }
+
+  async function load({ silent = false } = {}) {
+    const cached = readCache();
+    if (cached && !records.length) {
+      records = cached.items.filter(item => item && item.type === 'marketplace');
+      renderFilters();
+      render();
+      if (cached.updatedAt) setStatus('عرض نسخة محفوظة من ' + dateLabel(cached.updatedAt), 'stale');
+    }
+    if (!silent && !records.length) {
+      const root = $('marketDirectory');
+      if (root) {
+        root.replaceChildren();
+        const skeleton = element('div', 'market-skeleton');
+        for (let i = 0; i < 3; i++) skeleton.append(element('span', 'market-skeleton-card'));
+        root.append(skeleton);
+      }
+      setStatus('يجري تحميل الإعلانات المعتمدة…');
+    }
+
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), 10000);
+    try {
+      const response = await fetch(WORKER + API_PATH, {
+        method: 'GET',
+        headers: { Accept: 'application/json' },
+        cache: 'no-store',
+        signal: controller.signal
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(payload.error || 'تعذر تحميل السوق.');
+      const items = Array.isArray(payload.submissions) ? payload.submissions : [];
+      records = items.filter(item =>
+        item && item.type === 'marketplace' &&
+        typeof item.title === 'string' &&
+        typeof item.body === 'string'
+      );
+      writeCache(records, new Date().toISOString());
+      renderFilters();
+      render();
+      setStatus(
+        payload.listDegraded
+          ? 'قائمة السوق جزئية مؤقتاً. أعد المحاولة لاحقاً.'
+          : 'تم تحديث الإعلانات المعتمدة الآن.',
+        payload.listDegraded ? 'warning' : 'success'
+      );
+    } catch (error) {
+      if (records.length) {
+        render();
+        setStatus('الاتصال غير متاح. تعرض القائمة المحفوظة على هذا الجهاز.', 'stale');
+      } else {
+        render();
+        setStatus(error?.name === 'AbortError' ? 'انتهت مهلة الاتصال. حاول التحديث.' : 'تعذر الوصول إلى السوق الآن.', 'error');
+      }
+    } finally {
+      window.clearTimeout(timer);
+    }
+  }
+
+  function init() {
+    if (initialized || !$('marketDirectory')) return;
+    initialized = true;
+    $('marketSearchInput')?.addEventListener('input', render);
+    $('marketCategoryFilters')?.addEventListener('click', event => {
+      const button = event.target.closest('[data-market-filter]');
+      if (!button) return;
+      activeCategory = button.dataset.marketFilter || 'all';
+      renderFilters();
+      render();
+    });
+    $('marketRefreshButton')?.addEventListener('click', () => load());
+    $('marketAddButton')?.addEventListener('click', openSubmissionForm);
+    document.addEventListener('hubaish:marketplace-updated', () => load({ silent: true }));
+    renderFilters();
+    load();
+  }
+
+  window.HubaishMarket = { init, refresh: load, openSubmissionForm, getRecords: () => records.slice() };
+})();
