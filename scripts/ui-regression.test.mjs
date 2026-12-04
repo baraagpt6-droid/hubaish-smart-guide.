@@ -316,3 +316,46 @@ test("GitHub Pages exports OCHA boundaries with the supported Python 3.12 Shapel
   assert.match(setupBlock, /python-version:\s*[\x27"]3\.12[\x27"]/);
   assert.match(setupBlock, /uses:\s*actions\/setup-python@v6/);
 });
+
+
+test("flagship home shortcuts cover the twelve core community destinations", () => {
+  const actions = [
+    "health", "education", "exchange", "driver", "artisan", "jobs",
+    "families", "market", "lost", "shops", "districts", "map"
+  ];
+  for (const action of actions) {
+    assert.match(html, new RegExp('data-community-action="' + action + '"'));
+  }
+  assert.match(html, /id="hubaishJobsPanel"/);
+  assert.match(html, /id="jobListingForm"/);
+  assert.match(html, /id="jobSeekerForm"/);
+});
+
+test("community jobs use moderated Worker endpoints and consent-controlled contact fields", () => {
+  const jobs = read("www/jobs.js");
+  const workerSource = read("cloudflare-worker/worker.js");
+  const serviceWorker = read("www/sw.js");
+  const flagshipStyles = read("www/flagship.css");
+  assert.match(workerSource, /"\/api\/jobs":"job"/);
+  assert.match(workerSource, /"\/api\/job-seekers":"candidate"/);
+  assert.match(workerSource, /jobRegion/);
+  assert.match(workerSource, /jobCategory/);
+  assert.match(jobs, /fetchJson\('\/api\/jobs'/);
+  assert.match(jobs, /fetchJson\('\/api\/job-seekers'/);
+  assert.match(jobs, /publicContact/);
+  assert.match(jobs, /publishConsent:true/);
+  assert.doesNotMatch(jobs, /innerHTML\s*=/);
+  assert.match(serviceWorker, /jobs\.js/);
+  assert.match(serviceWorker, /flagship\.css/);
+  assert.match(flagshipStyles, /html\[data-theme=light\] \.brand-text strong/);
+  assert.match(flagshipStyles, /html\[data-theme=dark\] \.brand-text strong/);
+});
+
+test("nearest health shortcut stays inside the app and never redirects to external search", () => {
+  const community = read("www/community.js");
+  assert.match(community, /name==='pharmacy'\)\{showNearby\('health'\);return\}/);
+  assert.match(community, /communityNearbyUseLocation/);
+  assert.match(community, /communityNearbyOpenMap/);
+  assert.doesNotMatch(community, /function openMapSearch/);
+  assert.doesNotMatch(community, /openMapSearch\('صيدلية'\)/);
+});
