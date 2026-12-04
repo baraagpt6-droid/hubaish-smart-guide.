@@ -656,12 +656,12 @@ if "hubaishSpeechBridge.onRequestPermissionsResult" not in source:
     }
 
     @Override
-    @Override
     public void onPause() {
         notifyHubaishWebAppState(false);
         super.onPause();
     }
 
+    @Override
     public void onResume() {
         super.onResume();
         notifyHubaishWebAppState(true);

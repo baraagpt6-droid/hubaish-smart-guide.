@@ -246,6 +246,7 @@ test("lifecycle manager suspends polling timers and ignores stale geolocation ca
   assert.match(androidPatch, /onRenderProcessGone/);
   assert.match(androidPatch, /addWebViewListener/);
   assert.match(androidPatch, /notifyHubaishWebAppState/);
+  assert.doesNotMatch(androidPatch, /@Override\\s+@Override/);
 });
 
 test("services layout keeps panels and the OCHA map inside narrow mobile viewports", () => {
