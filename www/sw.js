@@ -1,11 +1,11 @@
 'use strict';
 
-const CACHE_NAME = 'hubaish-guide-v1.0.412-430-services-map-community-feed-lifecycle-guard';
+const CACHE_NAME = 'hubaish-guide-v1.0.412-430-flagship-home-jobs-health-sheet';
 const BASE_URL = new URL('./', self.registration.scope);
 const INDEX_URL = new URL('index.html', BASE_URL).href;
 const REMOTE_IMAGE_HOSTS = new Set(['upload.wikimedia.org', 'al-jandprovince.com', 'hekmahyemanya.com', 'hubaish-cms.baraagpt6.workers.dev']);
 const APP_SHELL = [
-  '', 'index.html', 'lifecycle.js', 'styles.css', 'district-atlas.css', 'services.css', 'community.css', 'splash.js', 'app.js', 'catalog.js', 'features.js', 'gallery.js', 'upgrade-400.js', 'district-atlas.js', 'services.js', 'manifest.json',
+  '', 'index.html', 'lifecycle.js', 'styles.css', 'flagship.css', 'district-atlas.css', 'services.css', 'community.css', 'splash.js', 'app.js', 'catalog.js', 'features.js', 'gallery.js', 'upgrade-400.js', 'district-atlas.js', 'services.js', 'jobs.js', 'manifest.json',
   'manifest.webmanifest', 'github-cms.js', 'knowledge.js', 'notifications.js', 'community.js', 'data/live-content.json', 'data/heritage-knowledge.json', 'data/geography-review.json', 'data/district-profile.json', 'data/services.json', 'data/hubaish-boundaries.geojson', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-32.png', 'icons/photo-fallback.svg'
 ].map(path => new URL(path, BASE_URL).href);
 
