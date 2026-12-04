@@ -522,7 +522,9 @@ try {
   await page.locator('#jobListingForm [name="location"]').fill('جدة');
   await page.locator('#jobListingForm [name="body"]').fill('إعلان آلي اصطناعي للتحقق من مسار الوظائف فقط.');
   await page.locator('#jobListingForm [name="contact"]').fill('+966500000000');
-  await page.locator('#jobListingForm [name="publishConsent"]').check();
+  const jobPublishConsent = page.locator('#jobListingForm label.job-consent').nth(1);
+  await jobPublishConsent.scrollIntoViewIfNeeded();
+  await jobPublishConsent.click({ force: true });
   await page.locator('#jobListingForm button[type="submit"]').click();
   await expect.poll(()=>mockedJobSubmissions.length).toBe(1);
   if(mockedJobSubmissions[0].path!=='/api/jobs'||mockedJobSubmissions[0].payload.publicContact!==false)throw new Error('Job submission route or private-contact default is incorrect.');
@@ -533,7 +535,9 @@ try {
   await page.locator('#jobSeekerForm [name="jobCategory"]').selectOption('trades');
   await page.locator('#jobSeekerForm [name="location"]').fill('ظلمة');
   await page.locator('#jobSeekerForm [name="body"]').fill('ملف مهارة آلي اصطناعي للاختبار فقط.');
-  await page.locator('#jobSeekerForm [name="publishConsent"]').check();
+  const candidatePublishConsent = page.locator('#jobSeekerForm label.job-consent').nth(1);
+  await candidatePublishConsent.scrollIntoViewIfNeeded();
+  await candidatePublishConsent.click({ force: true });
   await page.locator('#jobSeekerForm button[type="submit"]').click();
   await expect.poll(()=>mockedJobSubmissions.length).toBe(2);
   if(mockedJobSubmissions[1].path!=='/api/job-seekers'||mockedJobSubmissions[1].payload.publicContact!==false)throw new Error('Candidate profile route or private-contact default is incorrect.');
