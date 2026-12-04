@@ -502,9 +502,8 @@ try {
   await page.locator('#aiModal [data-close="aiModal"]').click();
   await page.locator('#aiModal').waitFor({state:'hidden',timeout:5000});
   await page.locator('#view-home [data-community-action="jobs"]').click();
-  await page.locator('#view-more.active').waitFor({state:'visible',timeout:5000});
-  await page.locator('#view-more [data-more-tab="jobs"].active').waitFor({state:'visible',timeout:5000});
-  await page.locator('#view-more [data-more-panel="jobs"].active #hubaishJobsPanel').waitFor({state:'visible',timeout:5000});
+  await page.locator('#view-services.active').waitFor({state:'visible',timeout:5000});
+  await page.locator('#view-services #hubaishJobsPanel').waitFor({state:'visible',timeout:5000});
   await expect(page.locator('#jobListings .job-card')).toHaveCount(1);
   await expect(page.locator('#jobSeekers .job-card')).toHaveCount(1);
   await page.locator('#jobRegionFilter').selectOption('saudi');
@@ -562,7 +561,8 @@ try {
   }
   await page.waitForFunction(() => window.HubaishKnowledge?.getData?.()?.landmarkRecords?.length === 15, { timeout: 15000 });
   await page.waitForFunction(() => window.HubaishKnowledge?.getLiveData?.()?.landmarks?.some(item => item.id === 'qubbat-al-zum'), { timeout: 15000 });
-  await page.locator('.nav-btn[data-tab="places"]').click();
+  await page.locator('.nav-btn[data-tab="heritage"]').click();
+  await page.locator('#view-heritage [data-heritage-pane="places"]').click();
   await page.locator('#view-places.active').waitFor({ state: 'visible', timeout: 10000 });
   await page.waitForFunction(() => document.querySelectorAll('#knowledgePublicPlacesList .knowledge-card').length >= 15, { timeout: 10000 });
   await page.locator('#placeFilters [data-pcat="school"]').click();
@@ -635,7 +635,8 @@ try {
     throw new Error('Voice search did not normalize ظلمه into the local ظُلمة spelling.');
   }
   await globalSearch.fill('');
-  await page.locator('.nav-btn[data-tab="uzal"]').click();
+  await page.locator('.nav-btn[data-tab="heritage"]').click();
+  await page.locator('#view-heritage [data-heritage-pane="districts"]').click();
   await page.locator('#view-uzal.active').waitFor({ state: 'visible', timeout: 5000 });
   await page.locator('#uzalSearchInput').fill('عزله');
   if (await page.locator('#uzalList .uzal-card').count() !== 22) throw new Error('Standalone عزله in the district tab must restore all 22 entries.');
@@ -647,9 +648,11 @@ try {
   await page.locator('#languagePickerButton').click();
   await page.locator('[data-language="EN"]').click();
   await page.waitForFunction(() => document.documentElement.lang.toLowerCase() === 'en', { timeout: 10000 });
-  await page.locator('.nav-btn[data-tab="history"]').click();
+  await page.locator('.nav-btn[data-tab="heritage"]').click();
+  await page.locator('#view-heritage [data-heritage-pane="history"]').click();
   await page.locator('#view-history.active').waitFor({ state: 'visible', timeout: 10000 });
-  await page.locator('.nav-btn[data-tab="places"]').click();
+  await page.locator('.nav-btn[data-tab="heritage"]').click();
+  await page.locator('#view-heritage [data-heritage-pane="places"]').click();
   await page.locator('#view-places.active').waitFor({ state: 'visible', timeout: 10000 });
   await page.locator('.nav-btn[data-tab="home"]').click();
   await page.locator('#view-home.active').waitFor({ state: 'visible', timeout: 10000 });
@@ -658,7 +661,8 @@ try {
   await page.waitForFunction(() => document.documentElement.lang.toLowerCase() === 'ar', { timeout: 10000 });
 
   // Check all twenty-two districts, the local assistant, and the protected archive viewer.
-  await page.locator('.nav-btn[data-tab="uzal"]').click();
+  await page.locator('.nav-btn[data-tab="heritage"]').click();
+  await page.locator('#view-heritage [data-heritage-pane="districts"]').click();
   await page.locator('#view-uzal.active').waitFor({ state: 'visible', timeout: 10000 });
   const districtCount = await page.locator('#uzalList .uzal-card').count();
   if (districtCount !== 22) throw new Error('Expected 22 sub-district cards; received ' + districtCount + '.');
@@ -669,11 +673,12 @@ try {
 
   await page.locator('.nav-btn[data-tab="home"]').click();
   await page.locator('#view-home.active').waitFor({ state: 'visible', timeout: 5000 });
-  await page.locator('#openDistrictAtlasHome').click();
-  await page.locator('#view-more.active').waitFor({ state: 'visible', timeout: 5000 });
   await page.locator('#flagshipOverviewTitle').click();
   const geoSummary=await page.locator('#geoProfileIntro').evaluate(node=>({clamp:getComputedStyle(node).webkitLineClamp,lines:node.getBoundingClientRect().height/parseFloat(getComputedStyle(node).lineHeight)}));
   if(geoSummary.clamp!=='3'||geoSummary.lines>3.2)throw new Error('The geographic profile summary must show only three lines in the encyclopedia: '+JSON.stringify(geoSummary));
+  await page.locator('#openDistrictAtlasHome').click();
+  await page.locator('#view-heritage.active').waitFor({ state: 'visible', timeout: 5000 });
+  await page.locator('#view-heritage [data-heritage-pane="districts"].active').waitFor({ state: 'visible', timeout: 5000 });
   await page.locator('#districtAtlas').waitFor({ state: 'visible', timeout: 5000 });
   await page.waitForFunction(() => document.querySelector('#districtAtlasStatus')?.textContent?.includes('آخر مراجعة للبيانات'), { timeout: 10000 });
   if (await page.locator('#districtAtlas .ha-stat-card').count() !== 6) throw new Error('District factbook must render six source-backed administrative and demographic statistics.');
@@ -709,8 +714,8 @@ try {
   const moreTabButtons = page.locator('#view-more .more-tab-button');
   const morePanelKeys = await page.locator('#view-more [data-more-panel]').evaluateAll(nodes => nodes.map(node => node.dataset.morePanel));
   if (await moreTabButtons.count() !== 6 ||
-      JSON.stringify(morePanelKeys) !== JSON.stringify(['explore','gallery','contribute','jobs','admin','services'])) {
-    throw new Error('More view must expose five ordered panels including Hubaish Services. ' +
+      JSON.stringify(morePanelKeys) !== JSON.stringify(['gallery','assistant','explore','contribute','admin','settings'])) {
+    throw new Error('More view must expose gallery, assistant, explore, contributions, admin and settings in order. ' +
       JSON.stringify({ buttons: await moreTabButtons.count(), panels: morePanelKeys }));
   }
   await page.locator('#view-more .more-tab-button[data-more-tab="explore"]').click();
@@ -727,8 +732,8 @@ try {
     throw new Error('Gallery & People must contain the sourced gallery and geographic-review records.');
   }
 
-  await page.locator('#view-more .more-tab-button[data-more-tab="services"]').click();
-  const servicesPane=page.locator('#view-more [data-more-panel="services"].active');
+  await page.locator('.nav-btn[data-tab="services"]').click();
+  const servicesPane=page.locator('#view-services.active');
   await servicesPane.waitFor({state:'visible',timeout:5000});
   await expect(servicesPane.locator('#hubaishServicesPanel')).toHaveCount(1);
   await page.locator('#hubaishServicesMap svg .is-hubaish').waitFor({state:'visible',timeout:15000});
@@ -1131,7 +1136,7 @@ try {
     await page.evaluate(value => { document.documentElement.dataset.theme = value; }, theme);
     for (const width of [360, 375, 390, 414, 600, 768, 820, 1024]) {
       await page.setViewportSize({ width, height: width < 500 ? 800 : 900 });
-      for (const tab of ['home', 'history', 'places', 'uzal', 'more']) {
+      for (const tab of ['home', 'heritage', 'market', 'services', 'more']) {
         await page.locator('.nav-btn[data-tab="' + tab + '"]').click();
         await page.locator('#view-' + tab + '.active').waitFor({ state: 'visible', timeout: 10000 });
         const size = await page.evaluate(() => ({
@@ -1143,15 +1148,15 @@ try {
         layouts.push({ width, theme, tab, overflowPx: overflow });
         if (overflow > 0) throw new Error('Horizontal overflow ' + overflow + 'px at viewport ' + width + 'px in ' + theme + '/' + tab + '.');
         if (tab === 'more') {
-          await page.locator('#view-more .more-tab-button[data-more-tab="services"]').click();
-          await page.locator('#view-more [data-more-panel="services"].active').waitFor({ state: 'visible', timeout: 10000 });
+          await page.locator('#view-more .more-tab-button[data-more-tab="gallery"]').click();
+          await page.locator('#view-more [data-more-panel="gallery"].active').waitFor({ state: 'visible', timeout: 10000 });
           const servicesSize = await page.evaluate(() => ({
             viewport: document.documentElement.clientWidth,
             document: document.documentElement.scrollWidth,
             body: document.body.scrollWidth
           }));
           const servicesOverflow = Math.max(servicesSize.document, servicesSize.body) - servicesSize.viewport;
-          layouts.push({ width, theme, tab: 'more/services', overflowPx: servicesOverflow });
+          layouts.push({ width, theme, tab: 'more/gallery', overflowPx: servicesOverflow });
           if (servicesOverflow > 0) {
             const offenders = await page.evaluate(() => Array.from(document.querySelectorAll('body *')).map(element => {
               const rect = element.getBoundingClientRect();
