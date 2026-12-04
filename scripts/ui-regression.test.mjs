@@ -120,10 +120,11 @@ test("quick image upload supports bitmap, FileReader/Image fallback and small or
 });
 
 test("service consent checkboxes have native associated labels for touch and accessibility", () => {
+  const serviceStyles = read("www/services.css");
   assert.match(html, /<label id="servicePublishConsentLabel" for="servicePublishConsent">/);
   assert.match(html, /<label id="servicePublicContactLabel" for="servicePublicContact">/);
-  assert.match(styles, /\.service-contribution-form>.service-consent>label/);
-  assert.match(styles, /position:static!important/);
+  assert.match(serviceStyles, /\.service-contribution-form>.service-consent>label/);
+  assert.match(serviceStyles, /position:static!important/);
 });
 
 test("service forms use Arabic inline validation instead of browser-native validation popovers", () => {
