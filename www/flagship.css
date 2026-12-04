@@ -242,3 +242,12 @@ html[data-theme="dark"] .job-field-error { color: #FCA5A5; }
   scroll-snap-align: start;
 }
 .more-tab-panel { min-width: 0; }
+
+
+/* Keep the smart assistant clear of the mobile bottom navigation. */
+.ai-fab-wrap {
+  left: 16px !important;
+  right: auto !important;
+  bottom: calc(84px + env(safe-area-inset-bottom,0px)) !important;
+  z-index: 35;
+}
