@@ -203,6 +203,7 @@
     try{await Promise.all([loadWeather(),loadRates(),loadBulletins(),loadActivity()])}
     finally{$('communityRefresh').disabled=false}
   }
+  window.HubaishCommunityRefresh=refresh;
   function init(){
     $('communityRefresh')?.addEventListener('click',refresh);
     $('communityLostForm')?.addEventListener('submit',submitLostFound);

@@ -614,10 +614,13 @@ async function route(req,env){
    if(sourceUrl){let parsed;try{parsed=new URL(sourceUrl)}catch{return json({error:"رابط المصدر غير صالح."},400)}if(parsed.protocol!=="https:"||parsed.username||parsed.password)return json({error:"روابط المصادر يجب أن تستخدم HTTPS دون بيانات دخول."},400)}
    rates.push({id:crypto.randomUUID(),type,name,unit,value,source,sourceUrl,updatedAt:new Date().toISOString(),updatedBy:actor.username});
   }
-  const stored={schemaVersion:1,updatedAt:new Date().toISOString(),rates};
+  const previous=await env.ADMINS.get(DAILY_RATES_KEY,"json");
+  const merged=new Map((Array.isArray(previous?.rates)?previous.rates:[]).map(item=>[item.type+"|"+item.name,item]));
+  for(const item of rates)merged.set(item.type+"|"+item.name,item);
+  const stored={schemaVersion:1,updatedAt:new Date().toISOString(),rates:[...merged.values()].slice(-30)};
   await env.ADMINS.put(DAILY_RATES_KEY,JSON.stringify(stored));
   await log(env,{actor:actor.username,action:"update_daily_rates",count:rates.length});
-  return json({ok:true,updatedAt:stored.updatedAt,count:rates.length},201);
+  return json({ok:true,updatedAt:stored.updatedAt,count:rates.length,total:stored.rates.length},201);
  }
  if(req.method==="POST"&&path==="/admin/bulletins"){
   if(!["super_admin","editor"].includes(actor.role))return json({error:"لا تملك صلاحية نشر إعلانات المجتمع."},403);

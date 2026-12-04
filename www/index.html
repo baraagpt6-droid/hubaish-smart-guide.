@@ -469,6 +469,21 @@
             </div>
           </section>
           <section id="communitySubmissionReview" class="cloud-editor" aria-labelledby="communitySubmissionReviewTitle"><h4 class="item-title" id="communitySubmissionReviewTitle">مراجعة طلبات الكتب والسير والوثائق والإعلانات</h4><div class="card-actions"><button class="btn-secondary" id="communitySubmissionRefresh" type="button">تحديث قائمة المراجعة</button><span id="communitySubmissionStatus" class="small muted" aria-live="polite"></span></div><div id="communitySubmissionList" class="cloud-list"></div></section>
+          <section id="communityBulletinAdmin" class="cloud-editor" aria-labelledby="communityBulletinAdminTitle">
+            <h4 class="item-title" id="communityBulletinAdminTitle">نشر إعلان يومي لأهالي حبيش</h4>
+            <p class="small muted">انشر تنبيهاً صحياً أو تعليمياً أو متعلقاً بالطرق. يختفي الإعلان بعد تاريخ الانتهاء. أرفق المصدر عند توفره.</p>
+            <form id="communityBulletinForm" class="cloud-fields-grid" novalidate>
+              <label>عنوان الإعلان<input id="communityBulletinTitle" class="input-field" maxlength="180" required></label>
+              <label>التصنيف<select id="communityBulletinCategory" class="input-field" required><option value="health">صحة وحملات تطعيم</option><option value="education">التعليم والمدارس</option><option value="roads">الطرق والصيانة</option><option value="general">إعلان عام</option></select></label>
+              <label>الموقع داخل حبيش<input id="communityBulletinLocation" class="input-field" maxlength="120"></label>
+              <label>تاريخ انتهاء الإعلان<input id="communityBulletinExpiry" class="input-field" type="datetime-local" required></label>
+              <label>المصدر أو الجهة المعلنة<input id="communityBulletinSource" class="input-field" maxlength="500" required></label>
+              <label>رابط المصدر HTTPS<input id="communityBulletinSourceUrl" class="input-field" type="url" dir="ltr" maxlength="600" placeholder="https://" ></label>
+              <label>نص الإعلان<textarea id="communityBulletinBody" class="input-field" rows="3" maxlength="4000" required></textarea></label>
+              <button class="btn-primary" type="submit">نشر الإعلان</button>
+              <p id="communityBulletinAdminStatus" class="small muted" role="status" aria-live="polite"></p>
+            </form>
+          </section>
           <section id="cloudPhotoReviewPanel" class="cloud-editor" aria-labelledby="cloudPhotoReviewTitle">
             <h4 class="item-title" id="cloudPhotoReviewTitle" data-i18n="photoReviewTitle">مراجعة وسائط الزوار</h4>
             <p class="small muted" data-i18n="photoReviewDescription">راجع الصور والفيديوهات وموقعها قبل النشر. لن تظهر الوسائط في المعرض قبل موافقة المشرف.</p>
@@ -484,6 +499,20 @@
               <button class="btn-primary" type="submit">إضافة مشرف</button>
             </form>
             <div id="cloudAdminUsersList" class="cloud-list"></div>
+            <section id="dailyRatesAdmin" class="cloud-editor" aria-labelledby="dailyRatesAdminTitle">
+              <h4 class="item-title" id="dailyRatesAdminTitle">تحديث سعر الصرف والسلع</h4>
+              <p class="small muted">كل قيمة تحتاج مصدراً. إدخال اسم ونوع مطابقين يحدّث البند السابق ولا يمس بقية البنود.</p>
+              <form id="dailyRatesAdminForm" class="cloud-fields-grid" novalidate>
+                <label>نوع السعر<select id="dailyRateType" class="input-field" required><option value="currency">عملة</option><option value="fuel">وقود</option><option value="gas">غاز منزلي</option><option value="grain">حبوب</option><option value="commodity">سلعة أساسية</option></select></label>
+                <label>اسم البند<input id="dailyRateName" class="input-field" maxlength="100" required placeholder="مثال: ريال سعودي / ريال يمني"></label>
+                <label>القيمة الرقمية<input id="dailyRateValue" class="input-field" type="number" min="0.01" max="100000000" step="any" inputmode="decimal" required></label>
+                <label>الوحدة<input id="dailyRateUnit" class="input-field" maxlength="40" required placeholder="ريال يمني لكل ريال سعودي"></label>
+                <label>المصدر أو الجهة<input id="dailyRateSource" class="input-field" maxlength="300" required></label>
+                <label>رابط المصدر HTTPS<input id="dailyRateSourceUrl" class="input-field" type="url" dir="ltr" maxlength="600" placeholder="https://"></label>
+                <button class="btn-primary" type="submit">حفظ السعر وتحديثه</button>
+                <p id="dailyRatesAdminStatus" class="small muted" role="status" aria-live="polite"></p>
+              </form>
+            </section>
             <h4 class="item-title">سجل التدقيق</h4><div id="cloudAuditList" class="cloud-list"></div><div class="cloud-backup-tools"><h4 class="item-title">النسخ الاحتياطي</h4><div class="card-actions"><button class="btn-sm" id="exportJsonBtn" type="button">تصدير نسخة كاملة</button><label class="btn-sm file-label">استعادة نسخة<input id="importJsonInput" type="file" accept="application/json,.json"></label></div></div>
           </section>
           <p class="small muted">اختر سجلاً لتعديله. السجلات الأساسية لا تُحذف؛ حذف تعديلها يعيد النص الأصلي. الإضافات والقرى والروابط المضافة يمكن حذفها.</p>

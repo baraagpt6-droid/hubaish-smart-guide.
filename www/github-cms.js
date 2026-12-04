@@ -440,9 +440,9 @@
       for(const item of result.submissions||[]){
         const row=document.createElement('article');row.className='cloud-admin-row';
         const body=document.createElement('div'),heading=document.createElement('strong'),meta=document.createElement('p'),details=document.createElement('p'),source=document.createElement('p'),actions=document.createElement('div');
-        heading.textContent=item.title+' · '+({author:'كتاب/بحث',family:'سيرة/أسرة',archive:'وثيقة/مخطوط',marketplace:'إعلان تجاري',landmark:'معلم',figure:'شخصية',photo:'صورة',initiative:'مبادرة',service:'خدمة محلية'}[item.type]||item.type);
+        heading.textContent=item.title+' · '+({author:'كتاب/بحث',family:'سيرة/أسرة',archive:'وثيقة/مخطوط',marketplace:'إعلان تجاري',landmark:'معلم',figure:'شخصية',photo:'صورة',initiative:'مبادرة',service:'خدمة محلية',lost_found:'بلاغ مفقودات'}[item.type]||item.type);
         meta.className='small muted';meta.textContent=(item.name||'')+' · '+(item.submittedAt||'')+(item.contact?' · تواصل خاص: '+item.contact:'');
-        details.className='small';details.textContent=String(item.body||'').slice(0,1400)+(item.location?' · الموقع: '+item.location:'')+(item.ownerName?' · صاحب الوثيقة/المحقق: '+item.ownerName:'')+(item.marketCategory?' · التصنيف: '+({shop:'متجر',artisan:'حرفي',service:'خدمة',weekly_market:'سوق أسبوعي',sale:'معروض للبيع',wanted:'مطلوب'}[item.marketCategory]||item.marketCategory):'')+(item.serviceCategory?' · نوع الخدمة: '+({health:'الصحة',education:'التعليم',food:'الطعام',shopping:'التسوق',maintenance:'الصيانة',transport:'النقل',agriculture_water:'الزراعة والمياه',finance:'المال',public_services:'الخدمات العامة'}[item.serviceCategory]||'غير مصنف'):'')+(item.evidenceTier?' · درجة الدليل: '+({official_data:'بيانات رسمية',historical_ref:'مرجع تاريخي',dated_project:'مشروع مؤرخ',public_map:'خريطة عامة',unverified:'غير متحقق'}[item.evidenceTier]||'غير معروفة'):'');
+        details.className='small';details.textContent=String(item.body||'').slice(0,1400)+(item.location?' · الموقع: '+item.location:'')+(item.ownerName?' · صاحب الوثيقة/المحقق: '+item.ownerName:'')+(item.marketCategory?' · التصنيف: '+({shop:'متجر',artisan:'حرفي',service:'خدمة',weekly_market:'سوق أسبوعي',sale:'معروض للبيع',wanted:'مطلوب'}[item.marketCategory]||item.marketCategory):'')+(item.serviceCategory?' · نوع الخدمة: '+({health:'الصحة',education:'التعليم',food:'الطعام',shopping:'التسوق',maintenance:'الصيانة',transport:'النقل',agriculture_water:'الزراعة والمياه',finance:'المال',public_services:'الخدمات العامة'}[item.serviceCategory]||'غير مصنف'):'')+(item.evidenceTier?' · درجة الدليل: '+({official_data:'بيانات رسمية',historical_ref:'مرجع تاريخي',dated_project:'مشروع مؤرخ',public_map:'خريطة عامة',unverified:'غير متحقق'}[item.evidenceTier]||'غير معروفة'):'')+(item.lostFoundKind?' · نوع البلاغ: '+({identity_document:'بطاقة أو وثيقة',phone:'جوال',keys:'مفاتيح',personal_item:'غرض شخصي',other:'أخرى'}[item.lostFoundKind]||item.lostFoundKind):'')+(item.lostFoundStatus?' · الحالة: '+(item.lostFoundStatus==='lost'?'مفقود':'تم العثور عليه'):'');
         source.className='small muted';source.textContent=(item.source||'لم يرفق مصدر')+(item.serviceUrl?' · رابط الخدمة: '+item.serviceUrl:'');
         body.append(heading,meta,details,source);actions.className='cloud-row-actions';
         if(item.attachment){
@@ -1118,7 +1118,55 @@ async function readQuickImageDataUrl(file){
       status(error.message||'تعذر حفظ الإضافة.',true);toast('لم يتم تأكيد حفظ الإضافة.');
     }finally{if(button)button.disabled=false}
   }
-    function bind(){
+    function adminFormStatus(id,message,error=false){
+    const node=$(id);if(!node)return;
+    node.textContent=message;
+    node.classList.toggle('cloud-error',!!error);
+  }
+  async function submitCommunityBulletin(event){
+    event.preventDefault();
+    const form=event.currentTarget,button=form.querySelector('button[type="submit"]');
+    const value=id=>String($(id)?.value||'').trim();
+    const expiresRaw=value('communityBulletinExpiry');
+    const expiry=new Date(expiresRaw);
+    const sourceUrl=value('communityBulletinSourceUrl');
+    if(!value('communityBulletinTitle')||!value('communityBulletinBody')||!value('communityBulletinSource')||!expiresRaw||!Number.isFinite(expiry.getTime())||expiry.getTime()<=Date.now()){
+      adminFormStatus('communityBulletinAdminStatus','أكمل العنوان والنص والمصدر وحدد وقت انتهاء مستقبلياً.',true);return;
+    }
+    if(sourceUrl){let parsed;try{parsed=new URL(sourceUrl)}catch{adminFormStatus('communityBulletinAdminStatus','رابط المصدر غير صالح.',true);return}if(parsed.protocol!=='https:'||parsed.username||parsed.password){adminFormStatus('communityBulletinAdminStatus','رابط المصدر يجب أن يستخدم HTTPS دون بيانات دخول.',true);return}}
+    const payload={title:value('communityBulletinTitle'),body:value('communityBulletinBody'),category:value('communityBulletinCategory'),location:value('communityBulletinLocation'),source:value('communityBulletinSource'),sourceUrl,expiresAt:expiry.toISOString()};
+    if(button)button.disabled=true;
+    adminFormStatus('communityBulletinAdminStatus','يجري حفظ الإعلان…');
+    try{
+      await readWorkerJson(await workerRequest('/admin/bulletins',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)}),'تعذر نشر الإعلان.');
+      form.reset();adminFormStatus('communityBulletinAdminStatus','تم نشر الإعلان وسيختفي بعد انتهاء مدته.');
+      window.HubaishCommunityRefresh?.();
+    }catch(error){adminFormStatus('communityBulletinAdminStatus',error.message||'تعذر نشر الإعلان.',true)}
+    finally{if(button)button.disabled=false}
+  }
+  async function submitDailyRate(event){
+    event.preventDefault();
+    if(workerUser?.role!=='super_admin'){adminFormStatus('dailyRatesAdminStatus','يتطلب تحديث الأسعار صلاحية المشرف العام.',true);return}
+    const form=event.currentTarget,button=form.querySelector('button[type="submit"]');
+    const value=id=>String($(id)?.value||'').trim();
+    const numeric=Number(value('dailyRateValue')),sourceUrl=value('dailyRateSourceUrl');
+    if(!value('dailyRateName')||!value('dailyRateUnit')||!value('dailyRateSource')||!Number.isFinite(numeric)||numeric<=0||numeric>100000000){
+      adminFormStatus('dailyRatesAdminStatus','أدخل اسماً ووحدة ومصدراً وقيمة موجبة.',true);return;
+    }
+    if(sourceUrl){let parsed;try{parsed=new URL(sourceUrl)}catch{adminFormStatus('dailyRatesAdminStatus','رابط المصدر غير صالح.',true);return}if(parsed.protocol!=='https:'||parsed.username||parsed.password){adminFormStatus('dailyRatesAdminStatus','رابط المصدر يجب أن يستخدم HTTPS دون بيانات دخول.',true);return}}
+    const payload={rates:[{type:value('dailyRateType'),name:value('dailyRateName'),value:numeric,unit:value('dailyRateUnit'),source:value('dailyRateSource'),sourceUrl}]};
+    if(button)button.disabled=true;
+    adminFormStatus('dailyRatesAdminStatus','يجري تحديث السعر…');
+    try{
+      const result=await readWorkerJson(await workerRequest('/admin/daily-rates',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)}),'تعذر تحديث السعر.');
+      adminFormStatus('dailyRatesAdminStatus','تم تحديث السعر. عدد البنود المحفوظة: '+Number(result.total||result.count||1)+'.');
+      window.HubaishCommunityRefresh?.();
+    }catch(error){adminFormStatus('dailyRatesAdminStatus',error.message||'تعذر تحديث السعر.',true)}
+    finally{if(button)button.disabled=false}
+  }
+  function bind(){
+    $('communityBulletinForm')?.addEventListener('submit',submitCommunityBulletin);
+    $('dailyRatesAdminForm')?.addEventListener('submit',submitDailyRate);
     $('communitySubmissionRefresh')?.addEventListener('click',loadCommunitySubmissions);
     $('cloudPhotoReviewRefresh')?.addEventListener('click',loadVisitorMedia);
     $('cloudBackToContentList')?.addEventListener('click',()=>{switchAdminTab('list');$('cloudContentList')?.scrollIntoView({behavior:'smooth',block:'start'})});
