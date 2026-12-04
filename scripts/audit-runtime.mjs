@@ -489,7 +489,7 @@ try {
     const dark={title:getComputedStyle(title).color,sub:getComputedStyle(sub).color,background:getComputedStyle(top).backgroundColor};
     return {light,dark};
   });
-  if(themeState.light.title!=='rgb(15, 61, 46)'||themeState.light.sub!=='rgb(71, 85, 99)'||!themeState.light.background.includes('255, 255, 255'))throw new Error('Light topbar palette is not applied: '+JSON.stringify(themeState.light));
+  if(themeState.light.title!=='rgb(15, 61, 46)'||themeState.light.sub!=='rgb(71, 85, 105)'||!themeState.light.background.includes('255, 255, 255'))throw new Error('Light topbar palette is not applied: '+JSON.stringify(themeState.light));
   if(themeState.dark.title!=='rgb(248, 250, 252)'||themeState.dark.sub!=='rgb(212, 175, 55)'||!themeState.dark.background.includes('8, 27, 20'))throw new Error('Dark topbar palette is not applied: '+JSON.stringify(themeState.dark));
   const fabBox = await page.locator('.ai-fab-wrap').boundingBox();
   const navBox = await page.locator('.bottom-nav').boundingBox();
