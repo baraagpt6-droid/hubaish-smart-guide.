@@ -440,10 +440,10 @@
       for(const item of result.submissions||[]){
         const row=document.createElement('article');row.className='cloud-admin-row';
         const body=document.createElement('div'),heading=document.createElement('strong'),meta=document.createElement('p'),details=document.createElement('p'),source=document.createElement('p'),actions=document.createElement('div');
-        heading.textContent=item.title+' · '+({author:'كتاب/بحث',family:'سيرة/أسرة',archive:'وثيقة/مخطوط',marketplace:'إعلان تجاري',landmark:'معلم',figure:'شخصية',photo:'صورة',initiative:'مبادرة'}[item.type]||item.type);
+        heading.textContent=item.title+' · '+({author:'كتاب/بحث',family:'سيرة/أسرة',archive:'وثيقة/مخطوط',marketplace:'إعلان تجاري',landmark:'معلم',figure:'شخصية',photo:'صورة',initiative:'مبادرة',service:'خدمة محلية',lost_found:'بلاغ مفقودات'}[item.type]||item.type);
         meta.className='small muted';meta.textContent=(item.name||'')+' · '+(item.submittedAt||'')+(item.contact?' · تواصل خاص: '+item.contact:'');
-        details.className='small';details.textContent=String(item.body||'').slice(0,1400)+(item.location?' · الموقع: '+item.location:'')+(item.ownerName?' · صاحب الوثيقة/المحقق: '+item.ownerName:'')+(item.marketCategory?' · التصنيف: '+item.marketCategory:'');
-        source.className='small muted';source.textContent=item.source||'لم يرفق مصدر';
+        details.className='small';details.textContent=String(item.body||'').slice(0,1400)+(item.location?' · الموقع: '+item.location:'')+(item.ownerName?' · صاحب الوثيقة/المحقق: '+item.ownerName:'')+(item.marketCategory?' · التصنيف: '+({shop:'متجر',artisan:'حرفي',service:'خدمة',weekly_market:'سوق أسبوعي',sale:'معروض للبيع',wanted:'مطلوب'}[item.marketCategory]||item.marketCategory):'')+(item.serviceCategory?' · نوع الخدمة: '+({health:'الصحة',education:'التعليم',food:'الطعام',shopping:'التسوق',maintenance:'الصيانة',transport:'النقل',agriculture_water:'الزراعة والمياه',finance:'المال',public_services:'الخدمات العامة'}[item.serviceCategory]||'غير مصنف'):'')+(item.evidenceTier?' · درجة الدليل: '+({official_data:'بيانات رسمية',historical_ref:'مرجع تاريخي',dated_project:'مشروع مؤرخ',public_map:'خريطة عامة',unverified:'غير متحقق'}[item.evidenceTier]||'غير معروفة'):'')+(item.lostFoundKind?' · نوع البلاغ: '+({identity_document:'بطاقة أو وثيقة',phone:'جوال',keys:'مفاتيح',personal_item:'غرض شخصي',other:'أخرى'}[item.lostFoundKind]||item.lostFoundKind):'')+(item.lostFoundStatus?' · الحالة: '+(item.lostFoundStatus==='lost'?'مفقود':'تم العثور عليه'):'');
+        source.className='small muted';source.textContent=(item.source||'لم يرفق مصدر')+(item.serviceUrl?' · رابط الخدمة: '+item.serviceUrl:'');
         body.append(heading,meta,details,source);actions.className='cloud-row-actions';
         if(item.attachment){
           const file=document.createElement('button');file.type='button';file.className='btn-sm';file.textContent='فتح المرفق · '+item.attachment.name;
@@ -955,33 +955,79 @@
     }
     panel.classList.remove('hidden');panel.scrollIntoView({behavior:'smooth',block:'nearest'});
   }
-async function stampQuickImage(file,ownerName){
-    if(typeof createImageBitmap!=='function')throw new Error('هذا الجهاز لا يدعم معاينة وختم الصورة.');
+async function readQuickImageDataUrl(file){
+    return new Promise((resolve,reject)=>{
+      const reader=new FileReader();
+      reader.onload=()=>resolve(String(reader.result||''));
+      reader.onerror=()=>reject(new Error('تعذرت قراءة ملف الصورة من الجهاز.'));
+      reader.readAsDataURL(file);
+    });
+  }
+  async function loadQuickImageElement(dataUrl){
+    return new Promise((resolve,reject)=>{
+      const image=new Image();
+      image.decoding='async';
+      image.onload=()=>{
+        if(!image.naturalWidth||!image.naturalHeight)reject(new Error('ملف الصورة لا يحتوي أبعاداً قابلة للقراءة.'));
+        else resolve(image);
+      };
+      image.onerror=()=>reject(new Error('تعذر فك ترميز الصورة باستخدام عارض الجهاز.'));
+      image.src=dataUrl;
+    });
+  }
+  async function stampQuickImage(file,ownerName){
     if(!/^image\/(jpeg|png|webp)$/i.test(file.type)||file.size>12*1024*1024)throw new Error('اختر صورة JPEG أو PNG أو WebP لا تتجاوز 12 ميغابايت.');
-    const bitmap=await createImageBitmap(file);
+    let bitmap=null,source=null,width=0,height=0,originalDataUrl='';
+    const directUpload=async()=>{
+      const dataUrl=originalDataUrl||await readQuickImageDataUrl(file);
+      return {name:file.name,mimeType:file.type,dataUrl,originalUpload:true};
+    };
     try{
-      const canvas=document.createElement('canvas');let scale=Math.min(1,1500/Math.max(bitmap.width,bitmap.height)),blob=null;
-      for(let pass=0;pass<8;pass++){
-        canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
-        const ctx=canvas.getContext('2d',{alpha:false});if(!ctx)throw new Error('تعذر تجهيز العلامة المائية.');
-        ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);
-        ctx.save();ctx.translate(canvas.width/2,canvas.height/2);ctx.rotate(-Math.PI/7);ctx.textAlign='center';
-        ctx.font='bold '+Math.max(16,canvas.width*.034)+'px sans-serif';
-        for(let y=-canvas.height*1.5;y<canvas.height*1.5;y+=Math.max(145,canvas.width*.28)){
-          for(let x=-canvas.width*1.5;x<canvas.width*1.5;x+=Math.max(210,canvas.width*.55)){
-            ctx.fillStyle='rgba(212,175,55,.28)';ctx.fillText('أرشيف دليل حبيش الذكي',x,y);
-            ctx.fillStyle='rgba(255,255,255,.30)';ctx.fillText('HUBAISH HERITAGE ARCHIVE',x,y+Math.max(24,canvas.width*.045));
-            if(ownerName){ctx.font='bold '+Math.max(12,canvas.width*.022)+'px sans-serif';ctx.fillStyle='rgba(255,255,255,.26)';ctx.fillText(ownerName,x,y+Math.max(45,canvas.width*.075));ctx.font='bold '+Math.max(16,canvas.width*.034)+'px sans-serif'}
-          }
-        }
-        ctx.restore();
-        for(const quality of [.76,.66,.56]){blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',quality));if(blob&&blob.size<=180*1024)break}
-        if(blob&&blob.size<=180*1024)break;scale*=.82;
+      if(typeof createImageBitmap==='function'){
+        try{
+          bitmap=await createImageBitmap(file);
+          source=bitmap;width=bitmap.width;height=bitmap.height;
+        }catch{bitmap=null}
       }
-      if(!blob||blob.size>180*1024)throw new Error('تعذر ضغط الصورة وختمها إلى أقل من 180 كيلوبايت.');
-      const dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||''));reader.onerror=()=>reject(new Error('تعذرت قراءة الصورة.'));reader.readAsDataURL(blob)});
-      return {name:file.name.replace(/\.[^.]+$/,'')+'.webp',mimeType:'image/webp',dataUrl};
-    }finally{bitmap.close?.()}
+      if(!source){
+        originalDataUrl=await readQuickImageDataUrl(file);
+        try{
+          source=await loadQuickImageElement(originalDataUrl);
+          width=source.naturalWidth;height=source.naturalHeight;
+        }catch(error){
+          if(file.size<=380*1024)return await directUpload();
+          throw new Error('تعذر فك ترميز الصورة على هذا الجهاز. جرّب JPEG أو PNG أو WebP بحجم أصغر.');
+        }
+      }
+      try{
+        if(!width||!height)throw new Error('أبعاد الصورة غير صالحة.');
+        const canvas=document.createElement('canvas');let scale=Math.min(1,1500/Math.max(width,height)),blob=null;
+        for(let pass=0;pass<8;pass++){
+          canvas.width=Math.max(1,Math.round(width*scale));canvas.height=Math.max(1,Math.round(height*scale));
+          const ctx=canvas.getContext('2d',{alpha:false});if(!ctx)throw new Error('تعذر تجهيز العلامة المائية.');
+          ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(source,0,0,canvas.width,canvas.height);
+          ctx.save();ctx.translate(canvas.width/2,canvas.height/2);ctx.rotate(-Math.PI/7);ctx.textAlign='center';
+          ctx.font='bold '+Math.max(16,canvas.width*.034)+'px sans-serif';
+          for(let y=-canvas.height*1.5;y<canvas.height*1.5;y+=Math.max(145,canvas.width*.28)){
+            for(let x=-canvas.width*1.5;x<canvas.width*1.5;x+=Math.max(210,canvas.width*.55)){
+              ctx.fillStyle='rgba(212,175,55,.28)';ctx.fillText('أرشيف دليل حبيش الذكي',x,y);
+              ctx.fillStyle='rgba(255,255,255,.30)';ctx.fillText('HUBAISH HERITAGE ARCHIVE',x,y+Math.max(24,canvas.width*.045));
+              if(ownerName){ctx.font='bold '+Math.max(12,canvas.width*.022)+'px sans-serif';ctx.fillStyle='rgba(255,255,255,.26)';ctx.fillText(ownerName,x,y+Math.max(45,canvas.width*.075));ctx.font='bold '+Math.max(16,canvas.width*.034)+'px sans-serif'}
+            }
+          }
+          ctx.restore();
+          for(const quality of [.76,.66,.56]){blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',quality));if(blob&&blob.size<=180*1024)break}
+          if(blob&&blob.size<=180*1024)break;
+          scale*=.82;
+        }
+        if(!blob||blob.size>180*1024)throw new Error('تعذر ضغط الصورة وختمها إلى أقل من 180 كيلوبايت.');
+        const dataUrl=await readQuickImageDataUrl(blob);
+        return {name:file.name.replace(/\.[^.]+$/,'')+'.webp',mimeType:'image/webp',dataUrl};
+      }catch(error){
+        if(file.size<=380*1024)return await directUpload();
+        throw new Error('تعذرت معالجة الصورة وختمها. جرّب ملفاً بصيغة JPEG أو PNG أو WebP بحجم أصغر.');
+      }
+    }finally{bitmap?.close?.()}
   }
   let quickPreparedAttachment=null,quickPreparedFile=null,quickPreparedOwner='';
   function quickAddTypeChanged(){
@@ -1019,10 +1065,14 @@ async function stampQuickImage(file,ownerName){
           const owner=type==='archive'?val('cloudQuickOwner'):val('cloudQuickPhotographer');
           quickPreparedAttachment=await stampQuickImage(file,owner);
           quickPreparedFile=file;quickPreparedOwner=owner;
-          const preview=document.createElement('img');preview.className='cloud-quick-preview-image';preview.alt='معاينة الصورة بعد إضافة العلامة المائية';
+          const preview=document.createElement('img');preview.className='cloud-quick-preview-image';preview.alt=quickPreparedAttachment.originalUpload?'معاينة الصورة الأصلية قبل الختم على الخادم':'معاينة الصورة بعد إضافة العلامة المائية';
           preview.src=quickPreparedAttachment.dataUrl;preview.loading='lazy';preview.draggable=false;
           root.append(preview);
-          const label=document.createElement('p');label.className='small muted';label.textContent='الصورة بعد الختم · '+Math.round(quickPreparedAttachment.dataUrl.length*0.75/1024)+' KB';root.append(label);
+          const label=document.createElement('p');label.className='small muted';
+          label.textContent=quickPreparedAttachment.originalUpload
+            ?'تم تجاوز المعالجة المحلية للصورة الصغيرة؛ يضيف الخادم علامة الأرشيف المائية عند عرضها.'
+            :'الصورة بعد الختم · '+Math.round(quickPreparedAttachment.dataUrl.length*0.75/1024)+' KB';
+          root.append(label);
         }
       }catch(error){quickPreparedAttachment=null;quickPreparedFile=null;const label=document.createElement('p');label.className='small cloud-error';label.textContent=error.message||'تعذرت معاينة الملف.';root.append(label)}
     }
@@ -1068,7 +1118,55 @@ async function stampQuickImage(file,ownerName){
       status(error.message||'تعذر حفظ الإضافة.',true);toast('لم يتم تأكيد حفظ الإضافة.');
     }finally{if(button)button.disabled=false}
   }
-    function bind(){
+    function adminFormStatus(id,message,error=false){
+    const node=$(id);if(!node)return;
+    node.textContent=message;
+    node.classList.toggle('cloud-error',!!error);
+  }
+  async function submitCommunityBulletin(event){
+    event.preventDefault();
+    const form=event.currentTarget,button=form.querySelector('button[type="submit"]');
+    const value=id=>String($(id)?.value||'').trim();
+    const expiresRaw=value('communityBulletinExpiry');
+    const expiry=new Date(expiresRaw);
+    const sourceUrl=value('communityBulletinSourceUrl');
+    if(!value('communityBulletinTitle')||!value('communityBulletinBody')||!value('communityBulletinSource')||!expiresRaw||!Number.isFinite(expiry.getTime())||expiry.getTime()<=Date.now()){
+      adminFormStatus('communityBulletinAdminStatus','أكمل العنوان والنص والمصدر وحدد وقت انتهاء مستقبلياً.',true);return;
+    }
+    if(sourceUrl){let parsed;try{parsed=new URL(sourceUrl)}catch{adminFormStatus('communityBulletinAdminStatus','رابط المصدر غير صالح.',true);return}if(parsed.protocol!=='https:'||parsed.username||parsed.password){adminFormStatus('communityBulletinAdminStatus','رابط المصدر يجب أن يستخدم HTTPS دون بيانات دخول.',true);return}}
+    const payload={title:value('communityBulletinTitle'),body:value('communityBulletinBody'),category:value('communityBulletinCategory'),location:value('communityBulletinLocation'),source:value('communityBulletinSource'),sourceUrl,expiresAt:expiry.toISOString()};
+    if(button)button.disabled=true;
+    adminFormStatus('communityBulletinAdminStatus','يجري حفظ الإعلان…');
+    try{
+      await readWorkerJson(await workerRequest('/admin/bulletins',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)}),'تعذر نشر الإعلان.');
+      form.reset();adminFormStatus('communityBulletinAdminStatus','تم نشر الإعلان وسيختفي بعد انتهاء مدته.');
+      window.HubaishCommunityRefresh?.();
+    }catch(error){adminFormStatus('communityBulletinAdminStatus',error.message||'تعذر نشر الإعلان.',true)}
+    finally{if(button)button.disabled=false}
+  }
+  async function submitDailyRate(event){
+    event.preventDefault();
+    if(workerUser?.role!=='super_admin'){adminFormStatus('dailyRatesAdminStatus','يتطلب تحديث الأسعار صلاحية المشرف العام.',true);return}
+    const form=event.currentTarget,button=form.querySelector('button[type="submit"]');
+    const value=id=>String($(id)?.value||'').trim();
+    const numeric=Number(value('dailyRateValue')),sourceUrl=value('dailyRateSourceUrl');
+    if(!value('dailyRateName')||!value('dailyRateUnit')||!value('dailyRateSource')||!Number.isFinite(numeric)||numeric<=0||numeric>100000000){
+      adminFormStatus('dailyRatesAdminStatus','أدخل اسماً ووحدة ومصدراً وقيمة موجبة.',true);return;
+    }
+    if(sourceUrl){let parsed;try{parsed=new URL(sourceUrl)}catch{adminFormStatus('dailyRatesAdminStatus','رابط المصدر غير صالح.',true);return}if(parsed.protocol!=='https:'||parsed.username||parsed.password){adminFormStatus('dailyRatesAdminStatus','رابط المصدر يجب أن يستخدم HTTPS دون بيانات دخول.',true);return}}
+    const payload={rates:[{type:value('dailyRateType'),name:value('dailyRateName'),value:numeric,unit:value('dailyRateUnit'),source:value('dailyRateSource'),sourceUrl}]};
+    if(button)button.disabled=true;
+    adminFormStatus('dailyRatesAdminStatus','يجري تحديث السعر…');
+    try{
+      const result=await readWorkerJson(await workerRequest('/admin/daily-rates',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)}),'تعذر تحديث السعر.');
+      adminFormStatus('dailyRatesAdminStatus','تم تحديث السعر. عدد البنود المحفوظة: '+Number(result.total||result.count||1)+'.');
+      window.HubaishCommunityRefresh?.();
+    }catch(error){adminFormStatus('dailyRatesAdminStatus',error.message||'تعذر تحديث السعر.',true)}
+    finally{if(button)button.disabled=false}
+  }
+  function bind(){
+    $('communityBulletinForm')?.addEventListener('submit',submitCommunityBulletin);
+    $('dailyRatesAdminForm')?.addEventListener('submit',submitDailyRate);
     $('communitySubmissionRefresh')?.addEventListener('click',loadCommunitySubmissions);
     $('cloudPhotoReviewRefresh')?.addEventListener('click',loadVisitorMedia);
     $('cloudBackToContentList')?.addEventListener('click',()=>{switchAdminTab('list');$('cloudContentList')?.scrollIntoView({behavior:'smooth',block:'start'})});

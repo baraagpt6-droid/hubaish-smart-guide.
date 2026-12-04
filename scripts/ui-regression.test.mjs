@@ -1,0 +1,301 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
+const read = path => readFileSync(resolve(process.cwd(), path), "utf8");
+const styles = read("www/styles.css");
+const atlasStyles = read("www/district-atlas.css");
+const app = read("www/app.js");
+const notifications = read("www/notifications.js");
+const html = read("www/index.html");
+const worker = read("cloudflare-worker/worker.js");
+const release = read("release-version.txt").trim();
+
+test("light theme gives knowledge cards and open accordions light readable surfaces", () => {
+  assert.match(styles, /html\[data-theme=light\][^{]*\.story-card/);
+  assert.match(styles, /html\[data-theme=light\][^{]*\.knowledge-header/);
+  assert.match(styles, /html\[data-theme=light\][^{]*\.knowledge-submission-panel/);
+  assert.match(styles, /html\[data-theme=light\][^{]*\.content-details\[open\]/);
+  assert.match(styles, /html\[data-theme=light\][^{]*\.knowledge-accordion\[open\]/);
+  assert.match(atlasStyles, /html\[data-theme=light\][^{]*\.ha-record-card/);
+});
+
+test("light and dark themes use the approved contrast-safe tokens for cards and form controls", () => {
+  assert.match(styles, /--bg:#071510/);
+  assert.match(styles, /--surface:#0E241C/);
+  assert.match(styles, /--elevated:#132E24/);
+  assert.match(styles, /--border:#23493B/);
+  assert.match(styles, /--text:#F1F5F3/);
+  assert.match(styles, /--sub:#A7BDB4/);
+  assert.match(styles, /--muted:#7C968B/);
+  assert.match(styles, /html\[data-theme=light\]\{[^}]*--bg:#F4F7F5/);
+  assert.match(styles, /--surface:#FFFFFF/);
+  assert.match(styles, /--elevated:#F8FAF9/);
+  assert.match(styles, /--border:#CBD5D0/);
+  assert.match(styles, /--text:#0F241D/);
+  assert.match(styles, /--sub:#475569/);
+  assert.match(styles, /--muted:#64748B/);
+  assert.match(styles, /border:1\.5px solid var\(--input-border\)/);
+  assert.match(styles, /background:var\(--surface-modal\)!important/);
+});
+
+test("Arabic headings and evidence cards preserve connected shaping without tracking", () => {
+  assert.match(styles, /html\[dir=rtl\][\s\S]*letter-spacing\s*:\s*0(?:px)?\s*!important/i);
+  assert.match(styles, /font-feature-settings\s*:\s*["']liga["']\s+1\s*,\s*["']calt["']\s+1/i);
+});
+
+test("floating controls form one left-edge vertical stack with a 12px gap", () => {
+  assert.match(styles, /\.ai-fab-wrap[^{]*\{[^}]*flex-direction\s*:\s*column/i);
+  assert.match(styles, /\.ai-fab-wrap[^{]*\{[^}]*gap\s*:\s*12px/i);
+  assert.match(styles, /\.ai-fab-wrap[^{]*\{[^}]*left\s*:/i);
+  assert.match(styles, /\.ai-fab-wrap\s+\.navigation-return[^{]*\{[^}]*position\s*:\s*static/i);
+});
+
+test("every broken image receives a safe local fallback without an HTML sink", () => {
+  assert.match(app, /initGlobalBrokenImageFallback/);
+  assert.match(app, /hubaish-image-fallback/);
+  assert.doesNotMatch(app, /innerHTML\s*=/);
+});
+
+test("administrator evidence and URL fields use Arabic labels and LTR entry direction", () => {
+  assert.match(html, /id="cloudEvidenceLevel"[^>]*><option value="primary_text">نص أولي \/ مرجع تاريخي<\/option>/);
+  assert.match(html, /<option value="local_source">مصدر محلي<\/option>/);
+  assert.match(html, /<option value="oral_history">رواية شفوية<\/option>/);
+  for (const tag of html.match(/<input\b[^>]*type="url"[^>]*>/g) || []) assert.match(tag, /\bdir="ltr"/);
+  for (const tag of html.match(/<input\b[^>]*type="tel"[^>]*>/g) || []) assert.match(tag, /\bdir="ltr"/);
+  assert.match(html, /id="cloudSocialPlatform"/);
+  assert.match(html, /<option value="facebook">فيسبوك<\/option>/);
+  assert.match(html, /<option value="telegram">تيليجرام<\/option>/);
+  assert.match(html, /id="cloudLinkPlacement"/);
+});
+
+test("client update feed deduplicates both repeated IDs and repeated update keys", () => {
+  assert.match(notifications, /function deduplicateUpdates/);
+  assert.match(notifications, /deduplicateUpdates\(incoming\)/);
+});
+
+test("the two requested Arabic copy corrections are applied to dynamic content", () => {
+  assert.match(app, /بحماية مالية/g);
+  assert.match(app, /بيانات كونية/g);
+  assert.match(app, /بحماية مائية/);
+  assert.match(app, /أنظمة الحماية/);
+  assert.match(app, /بيانات مكانية وإنسانية مشتقة/);
+});
+
+test("services portal declares the agreed categories and five evidence tiers", () => {
+  const services = read("www/services.js");
+  const seed = JSON.parse(read("www/data/services.json"));
+  for (const category of ["health", "education", "food", "shopping", "maintenance", "transport", "agriculture_water", "finance", "public_services"]) {
+    assert.ok(services.includes(category), "missing service category " + category);
+    assert.ok(seed.categories.some(item => item.id === category), "missing seed category " + category);
+  }
+  for (const tier of ["official_data", "historical_ref", "dated_project", "public_map", "unverified"]) {
+    assert.ok(services.includes(tier), "missing evidence tier " + tier);
+    assert.ok(seed.evidenceTiers.some(item => item.id === tier), "missing seed evidence tier " + tier);
+  }
+  assert.match(html, /id="hubaishServicesPanel"/);
+  assert.match(html, /id="serviceContributionForm"/);
+});
+
+test("service submissions are stored pending and never returned by the public feed before approval", () => {
+  assert.match(worker, /"service"/);
+  assert.match(worker, /serviceCategory/);
+  assert.match(worker, /evidenceTier/);
+  assert.match(worker, /status:"pending"/);
+  assert.match(worker, /value\.status==="approved"/);
+  assert.match(worker, /path==="\/review\/community-submissions"/);
+});
+
+test("quick image upload supports bitmap, FileReader/Image fallback and small original uploads", () => {
+  const cms = read("www/github-cms.js");
+  assert.match(cms, /createImageBitmap/);
+  assert.match(cms, /readQuickImageDataUrl/);
+  assert.match(cms, /loadQuickImageElement/);
+  assert.match(cms, /new Image\(\)/);
+  assert.match(cms, /originalUpload:true/);
+  assert.match(cms, /380\*1024/);
+  assert.match(worker, /match\[2\]\.length>520000/);
+  assert.match(cms, /تم تجاوز المعالجة المحلية للصورة الصغيرة/);
+});
+
+test("service consent inputs are wrapped in single touch labels and stay isolated from other form fields", () => {
+  const serviceStyles = read("www/services.css");
+  const publishStart = html.indexOf('<label id="servicePublishConsentLabel" class="service-consent-label">');
+  const publishInput = html.indexOf('<input id="servicePublishConsent" type="checkbox" required>', publishStart);
+  const publishEnd = html.indexOf('</label>', publishStart);
+  const contactStart = html.indexOf('<label id="servicePublicContactLabel" class="service-consent-label">');
+  const contactInput = html.indexOf('<input id="servicePublicContact" type="checkbox">', contactStart);
+  const contactEnd = html.indexOf('</label>', contactStart);
+  assert.ok(publishStart >= 0 && publishInput > publishStart && publishEnd > publishInput);
+  assert.ok(contactStart >= 0 && contactInput > contactStart && contactEnd > contactInput);
+  assert.ok(serviceStyles.includes('.service-contribution-form>.service-consent>.service-consent-label'));
+  assert.ok(serviceStyles.includes('touch-action:manipulation'));
+  assert.ok(!serviceStyles.includes('z-index:9999!important'));
+});
+
+test("service forms use Arabic inline validation instead of browser-native validation popovers", () => {
+  const services = read("www/services.js");
+  const serviceStyles = read("www/services.css");
+  assert.match(html, /<form id="serviceContributionForm"[^>]*novalidate/);
+  assert.match(services, /function setFieldError/);
+  assert.match(services, /aria-invalid/);
+  assert.match(services, /validate\('servicePublishConsent'/);
+  assert.doesNotMatch(services, /publishConsentControl\?\.addEventListener\('click'/);
+  assert.match(serviceStyles, /-webkit-appearance\s*:\s*checkbox/i);
+  assert.match(services, /service-field-error/);
+  assert.match(serviceStyles, /\.service-field-error/);
+});
+
+test("OCHA Admin 2 map contains the exact Hobeish feature and no invented point markers", () => {
+  const geo = JSON.parse(read("www/data/hubaish-boundaries.geojson"));
+  assert.equal(geo.type, "FeatureCollection");
+  const hubeish = geo.features.filter(feature => feature.properties?.adm2_pcode === "YE1108");
+  assert.equal(hubeish.length, 1);
+  assert.ok(["Polygon", "MultiPolygon"].includes(hubeish[0].geometry?.type));
+  assert.match(geo.metadata?.dataset_url || "", /data\.humdata\.org\/dataset\/cod-ab-yem/);
+  assert.match(geo.metadata?.license || "", /CC BY/i);
+  assert.doesNotMatch(read("www/services.js"), /new mapboxgl\.Marker/i);
+});
+
+test("seeded health facilities have source URLs, coordinates and a verified Hubaish Admin-2 assignment", () => {
+  const seed = JSON.parse(read("www/data/services.json"));
+  const geo = JSON.parse(read("www/data/hubaish-boundaries.geojson"));
+  assert.equal(seed.services.length, 4);
+  const expected = new Map([
+    ["wb-ehcp-hobeish-district-center-hc-2022", [14.137790, 44.097560]],
+    ["geonames-7447548-markaz-sihhi-hubaysh", [14.10536, 44.09529]],
+    ["geonames-7448590-wahdah-sihhiyah-suq-ar-rubu", [14.05878, 44.09884]],
+    ["geonames-7448587-wahdah-sihhiyah-milkan", [14.02672, 44.04491]]
+  ]);
+  const hobeish = geo.features.find(feature => feature.properties?.adm2_pcode === "YE1108");
+  assert.ok(hobeish);
+  for (const facility of seed.services) {
+    assert.ok(expected.has(facility.id));
+    assert.equal(facility.serviceCategory, "health");
+    assert.ok(facility.operatingStatus === "unknown");
+    assert.match(facility.sourceUrl, /^https:\/\//);
+    assert.match(facility.body, /لا يؤكد|لا يثبت/);
+    assert.deepEqual([facility.latitude, facility.longitude], expected.get(facility.id));
+  }
+  assert.equal(seed.services.filter(item => item.evidenceTier === "dated_project").length, 1);
+  assert.equal(seed.services.filter(item => item.evidenceTier === "public_map").length, 3);
+  assert.match(read("www/services.js"), /pointInHubaishGeometry/);
+  assert.match(read("www/services.js"), /service-map-facility-point/);
+});
+
+test("the public app release identity remains 1.0.412 / versionCode 430", () => {
+  assert.equal(release, "1.0.412");
+  assert.match(html, /application-release" content="1\.0\.412"/);
+  assert.match(html, /application-version-code" content="430"/);
+  assert.match(html, /data-build="430" data-version-name="1\.0\.412"/);
+});
+
+
+test("community live weather and daily cards stay non-blocking on small screens", () => {
+  const js = read("www/community.js");
+  const css = read("www/community.css");
+  assert.match(js, /api\.open-meteo\.com/);
+  assert.match(js, /hubaish\.community\.weather\.v1/);
+  assert.match(js, /لا توجد حالياً مرافق ذات إحداثيات منشورة/);
+  assert.match(js, /رقم التواصل للعامة/);
+  assert.match(css, /grid-template-columns:minmax\(0,1fr\)/);
+  assert.match(css, /@media\(max-width:420px\)/);
+});
+
+test("home contains live community hooks and private lost-found form controls", () => {
+  const home = read("www/index.html");
+  const community = read("www/community.js");
+  const serviceWorker = read("www/sw.js");
+  assert.match(home, /id="communityRatesList"/);
+  assert.match(home, /id="communityBulletinsList"/);
+  assert.match(home, /data-community-action="nearby"/);
+  assert.match(home, /id="communityLostForm"/);
+  assert.match(community, /publicContact:false/);
+  assert.match(community, /\/api\/lost-found/);
+  assert.match(serviceWorker, /community\.js/);
+  assert.match(serviceWorker, /community\.css/);
+});
+
+test("admin daily-rate and bulletin forms are connected to protected Worker routes", () => {
+  const admin = read("www/github-cms.js");
+  const community = read("www/community.js");
+  const workerSource = read("cloudflare-worker/worker.js");
+  assert.ok(html.includes('id="communityBulletinForm"'));
+  assert.ok(html.includes('id="dailyRatesAdminForm"'));
+  assert.ok(admin.includes("workerRequest('/admin/bulletins'"));
+  assert.ok(admin.includes("workerRequest('/admin/daily-rates'"));
+  assert.ok(admin.includes("workerUser?.role!=='super_admin'"));
+  assert.ok(community.includes("window.HubaishCommunityRefresh=refresh"));
+  assert.ok(workerSource.includes("[...merged.values()].slice(-30)"));
+});
+
+
+test("lifecycle manager suspends polling timers and ignores stale geolocation callbacks in the background", () => {
+  const lifecycle = read("www/lifecycle.js");
+  const androidPatch = read("scripts/patch-android-config.py");
+  const lifecycleScript = html.indexOf('<script src="./lifecycle.js" defer></script>');
+  const splashScript = html.indexOf('<script src="./splash.js" defer></script>');
+  assert.ok(lifecycleScript >= 0 && lifecycleScript < splashScript, "lifecycle guard must load before the existing splash and app scripts");
+  assert.match(lifecycle, /document\.addEventListener\('visibilitychange'/);
+  assert.match(lifecycle, /appStateChange/);
+  assert.match(lifecycle, /window\.setInterval\s*=/);
+  assert.match(lifecycle, /window\.clearInterval\s*=/);
+  assert.match(lifecycle, /locationGeneration/);
+  assert.match(lifecycle, /originalClearWatch/);
+  assert.match(lifecycle, /unhandledrejection/);
+  assert.match(lifecycle, /window\.onerror\s*=/);
+  assert.match(androidPatch, /onRenderProcessGone/);
+  assert.match(androidPatch, /addWebViewListener/);
+  assert.match(androidPatch, /notifyHubaishWebAppState/);
+  assert.ok(!androidPatch.includes("@Override\\n    @Override"));
+});
+
+test("services layout keeps panels and the OCHA map inside narrow mobile viewports", () => {
+  const servicesStyles = read("www/services.css");
+  assert.match(servicesStyles, /#hubaishServicesPanel[\s\S]*min-width:\s*0/);
+  assert.match(servicesStyles, /#hubaishServicesPanel[\s\S]*overflow-x:\s*clip/);
+  assert.match(servicesStyles, /#hubaishServicesPanel \.service-filter-row[\s\S]*overflow-x:\s*auto/);
+  assert.match(servicesStyles, /#hubaishServicesPanel \.service-map-host svg[\s\S]*max-width:\s*100%/);
+});
+
+
+test("the More tab Arabic section heading explicitly disables character tracking", () => {
+  assert.ok(styles.includes('html[dir=rtl] #view-more .section-title'));
+  assert.ok(styles.includes('letter-spacing: 0px !important;'));
+  assert.ok(styles.includes('font-feature-settings: "liga" 1, "calt" 1;'));
+});
+
+
+test("floating assistant disables its child buttons only while scroll-muted", () => {
+  const styles = read("www/styles.css");
+  assert.match(styles, /\.ai-fab-wrap>button\s*\{pointer-events:auto\}/);
+  assert.match(styles, /\.ai-fab-wrap\.is-scroll-muted>button\s*\{pointer-events:none!important\}/);
+  assert.match(styles, /\.ai-fab-wrap\.is-form-focused>button\s*\{pointer-events:none!important\}/);
+});
+
+
+test("community routes are tested in PR isolation and rechecked against production only after deployment", () => {
+  assert.match(html, /connect-src[^"]*https:\/\/api\.open-meteo\.com/);
+  const audit = read("scripts/audit-runtime.mjs");
+  const workerTests = read("cloudflare-worker/admin-index.test.mjs");
+  const deployment = read(".github/workflows/deploy-cloudflare-worker.yml");
+  assert.ok(audit.includes("https://api.open-meteo.com/v1/forecast"));
+
+  const productionProbeBlock = audit.match(/const workerChecks = await Promise\.all\(\[([\s\S]*?)\]\);/);
+  assert.ok(productionProbeBlock, "runtime audit must declare bounded production health probes");
+  const productionPaths = [...productionProbeBlock[1].matchAll(/checkWorker\(['"]([^'"]+)['"]\)/g)]
+    .map(match => match[1]);
+  assert.deepEqual(productionPaths, ['/health', '/api/status', '/api/live-content'],
+    "pre-merge runtime checks must not call APIs that are introduced by this PR");
+
+  for (const path of ["/api/daily-rates", "/api/bulletins", "/api/services", "/api/marketplace", "/api/lost-found"]) {
+    assert.ok(workerTests.includes(path), "Worker unit tests must exercise " + path);
+    assert.ok(deployment.includes(path), "post-deploy production verification must exercise " + path);
+    assert.doesNotMatch(productionProbeBlock[1], new RegExp(path.replaceAll("/", "\\/")),
+      "unreleased endpoint must not be probed on production before deploy: " + path);
+  }
+  assert.ok(audit.includes("https://baraagpt6-droid.github.io"));
+  assert.ok(audit.includes("access-control-allow-origin"));
+  assert.ok(audit.includes("intentionalMissingImage"));
+});

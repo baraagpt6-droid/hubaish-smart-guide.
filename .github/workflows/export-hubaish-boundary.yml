@@ -1,0 +1,33 @@
+name: Export OCHA Hubaish Admin-2 boundary
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'scripts/export-hubaish-boundary.py'
+      - '.github/workflows/export-hubaish-boundary.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  export:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Install geometry validation
+        run: python -m pip install --disable-pip-version-check --no-warn-script-location shapely==2.0.7
+      - name: Download and validate official OCHA Admin-2 GeoJSON
+        run: python3 scripts/export-hubaish-boundary.py --output "$RUNNER_TEMP/hubaish-ocha"
+      - name: Upload validated boundary preview data
+        uses: actions/upload-artifact@v4
+        with:
+          name: hubaish-ocha-admin2-boundaries
+          path: ${{ runner.temp }}/hubaish-ocha/hubaish-boundaries.geojson
+          if-no-files-found: error
+          retention-days: 7

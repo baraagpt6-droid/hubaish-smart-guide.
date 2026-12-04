@@ -8,7 +8,7 @@
   <meta name="application-version-code" content="430">
   <meta name="description" content="دليل مديرية حبيش، موسوعة جغرافية وتاريخية للعزل والمعالم والتاريخ والمجتمع ومواقيت الصلاة ومعرض الصور الموثقة والأرشيف الوثائقي.">
   <meta name="referrer" content="strict-origin-when-cross-origin">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://upload.wikimedia.org https://al-jandprovince.com https://hekmahyemanya.com; connect-src 'self' https://api.mymemory.translated.net https://api.github.com https://raw.githubusercontent.com https://*.workers.dev; media-src 'self' blob: https:; worker-src 'self'; manifest-src 'self'; upgrade-insecure-requests">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://upload.wikimedia.org https://al-jandprovince.com https://hekmahyemanya.com; connect-src 'self' https://api.mymemory.translated.net https://api.github.com https://raw.githubusercontent.com https://*.workers.dev https://api.open-meteo.com; media-src 'self' blob: https:; worker-src 'self'; manifest-src 'self'; upgrade-insecure-requests">
   <title>دليل حبيش | Hubaish Guide</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -19,6 +19,9 @@
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
   <link rel="stylesheet" href="./styles.css">
   <link rel="stylesheet" href="./district-atlas.css">
+  <link rel="stylesheet" href="./services.css">
+  <link rel="stylesheet" href="./community.css">
+  <script src="./lifecycle.js" defer></script>
   <script src="./splash.js" defer></script>
   <script src="./app.js" defer></script>
   <script src="./catalog.js" defer></script>
@@ -29,6 +32,8 @@
   <script src="./notifications.js" defer></script>
   <script src="./upgrade-400.js" defer></script>
   <script src="./district-atlas.js" defer></script>
+  <script src="./services.js" defer></script>
+  <script src="./community.js" defer></script>
 </head>
 <body>
   <div id="appSplash" class="app-splash" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle" aria-describedby="welcomeCopy">
@@ -148,6 +153,75 @@
         <p class="small muted note">حساب فلكي تقريبي لإحداثيات حبيش. قد تختلف الدقائق عن تقويم المسجد المحلي.</p>
       </section>
 
+
+      <section class="community-live" aria-labelledby="communityLiveTitle">
+        <div class="community-section-heading">
+          <div><span class="tag tag-gold">نبض حبيش اليوم</span><h2 id="communityLiveTitle">حبيش الآن</h2></div>
+          <button type="button" class="community-refresh" id="communityRefresh" aria-label="تحديث بيانات المجتمع">تحديث</button>
+        </div>
+        <div class="community-live-grid">
+          <article class="community-weather" aria-labelledby="communityWeatherTitle">
+            <div class="community-weather-head"><span class="community-weather-symbol" id="communityWeatherSymbol" aria-hidden="true">☁</span><div><h3 id="communityWeatherTitle">الطقس في حبيش</h3><p id="communityWeatherState" class="community-muted">يجري التحقق من الطقس…</p></div></div>
+            <div class="community-weather-value"><strong id="communityTemperature">—°</strong><span id="communityFeelsLike">المحسوس —</span></div>
+            <div class="community-weather-meta"><span id="communityHumidity">الرطوبة —</span><span id="communityWind">الرياح —</span></div>
+            <p class="community-source-note" id="communityWeatherUpdated">المصدر Open-Meteo</p>
+          </article>
+          <article class="community-rates" aria-labelledby="communityRatesTitle">
+            <div class="community-panel-head"><h3 id="communityRatesTitle">أسعار حبيش اليومية</h3><span class="community-live-dot">محدّث بالمصدر</span></div>
+            <div id="communityRatesList" class="community-data-list" aria-live="polite"><p class="community-empty">لا توجد أسعار موثقة منشورة حالياً.</p></div>
+            <p class="community-source-note" id="communityRatesUpdated">لا تُعرض قيمة دون مصدر ووقت تحديث.</p>
+          </article>
+        </div>
+        <section class="community-bulletins" aria-labelledby="communityBulletinsTitle">
+          <div class="community-panel-head"><h3 id="communityBulletinsTitle">إعلانات وأخبار حبيش</h3><span class="community-feed-state" id="communityBulletinsState">آخر الإعلانات</span></div>
+          <div id="communityBulletinsList" class="community-bulletin-list" aria-live="polite"><p class="community-empty">لا توجد إعلانات معتمدة حالياً.</p></div>
+        </section>
+      </section>
+
+      <section class="community-shortcuts" aria-labelledby="communityShortcutsTitle">
+        <div class="community-panel-head"><h2 id="communityShortcutsTitle">خدمات بضغطة واحدة</h2><span class="community-muted">لأهالي حبيش والمغتربين</span></div>
+        <div class="community-shortcut-rail">
+          <button type="button" class="community-shortcut" data-community-action="pharmacy"><span>✚</span><strong>أقرب صيدلية</strong></button>
+          <button type="button" class="community-shortcut" data-community-action="exchange"><span>⇄</span><strong>صرافة وتحويلات</strong></button>
+          <button type="button" class="community-shortcut" data-community-action="driver"><span>⇧</span><strong>سائق للسعودية</strong></button>
+          <button type="button" class="community-shortcut" data-community-action="artisan"><span>⌁</span><strong>اطلب حرفياً</strong></button>
+          <button type="button" class="community-shortcut" data-community-action="honey"><span>♧</span><strong>العسل والبن</strong></button>
+          <button type="button" class="community-shortcut" data-community-action="lost"><span>⌕</span><strong>بلاغ مفقودات</strong></button>
+          <button type="button" class="community-shortcut" data-community-action="service"><span>＋</span><strong>أضف خدمتك</strong></button>
+          <button type="button" class="community-shortcut community-nearby" data-community-action="nearby"><span>◎</span><strong>القريب منك</strong></button>
+        </div>
+      </section>
+
+      <section class="community-activity" aria-labelledby="communityActivityTitle">
+        <div class="community-panel-head"><div><span class="tag tag-gold">من المجتمع</span><h2 id="communityActivityTitle">آخر الإضافات والحركة في حبيش</h2></div><span class="community-muted" id="communityActivityUpdated">مراجعة قبل النشر</span></div>
+        <div id="communityActivityList" class="community-activity-list" aria-live="polite"><p class="community-empty">لا توجد إضافات معتمدة بعد.</p></div>
+      </section>
+
+      <section class="community-nearby-panel" id="communityNearbyPanel" hidden aria-labelledby="communityNearbyTitle">
+        <div class="community-panel-head"><h3 id="communityNearbyTitle">المواقع المؤكدة بالقرب منك</h3><button type="button" class="text-action" id="communityNearbyClose">إغلاق</button></div>
+        <p id="communityNearbyMessage" class="community-muted">لن نعرض سوى المرافق ذات الإحداثيات المنشورة.</p>
+        <div id="communityNearbyResults"></div>
+      </section>
+
+      <section class="community-lost-form-card" id="communityLostFormCard" aria-labelledby="communityLostTitle">
+        <div class="community-panel-head"><div><span class="tag tag-gold">مساعدة الأهالي</span><h2 id="communityLostTitle">المفقودات والمعثورات</h2></div><span class="community-muted">مراجعة المشرف أولاً</span></div>
+        <p class="community-muted">أبلغ عن وثيقة أو جوال أو غرض مفقود. لا تكتب رقم الهوية أو البطاقة أو الجواز. رقم التواصل يبقى خاصاً ولا يظهر للعامة.</p>
+        <form id="communityLostForm" class="community-form" novalidate>
+          <label>اسم للتواصل مع المشرف<input name="name" maxlength="120" required autocomplete="name"></label>
+          <label>عنوان البلاغ<input name="title" maxlength="180" required placeholder="مثال: مفتاح مفقود قرب السوق"></label>
+          <div class="community-form-grid">
+            <label>نوع البلاغ<select name="lostFoundKind" required><option value="identity_document">بطاقة أو وثيقة</option><option value="phone">جوال</option><option value="keys">مفاتيح</option><option value="personal_item">غرض شخصي</option><option value="other">شيء آخر</option></select></label>
+            <label>الحالة<select name="lostFoundStatus" required><option value="lost">مفقود</option><option value="found">تم العثور عليه</option></select></label>
+          </div>
+          <label>الموقع داخل حبيش<input name="location" maxlength="120" required placeholder="العزلة أو القرية أو أقرب معلم"></label>
+          <label>وصف عام دون أرقام وثائق<textarea name="body" rows="3" maxlength="2000" required></textarea></label>
+          <label>رقم للتواصل مع المشرف فقط<input name="contact" type="tel" dir="ltr" inputmode="tel" maxlength="40" placeholder="+967 أو +966"></label>
+          <label class="community-check"><input type="checkbox" name="publishConsent" required><span>أقر بصحة البلاغ وأوافق على مراجعته قبل نشره.</span></label>
+          <p class="community-form-status" id="communityLostStatus" role="status" aria-live="polite"></p>
+          <button type="submit" class="btn-primary">إرسال البلاغ للمراجعة</button>
+        </form>
+      </section>
+
       <section class="two-feature-grid home-feature-grid">
         <article class="spotlight-card" aria-labelledby="spotlightTitle">
           <span class="tag tag-gold">معلم اليوم المميز</span>
@@ -237,6 +311,90 @@
         <div id="districtAtlasPanel" class="ha-panel" aria-live="polite">
           <div class="ha-loading"><span class="ha-spinner" aria-hidden="true"></span><p>يجري تجهيز ملف مديرية حبيش...</p></div>
         </div>
+      </section><section id="hubaishServicesPanel" class="item-card hubaish-services" aria-labelledby="hubaishServicesTitle">
+        <header class="services-intro">
+          <span class="tag tag-gold">HUBAISH SERVICES DIRECTORY</span>
+          <h3 id="hubaishServicesTitle">خدمات حبيش</h3>
+          <p>دليل محلي لا ينشر إلا المساهمات التي اعتمدها المشرف. تميّز درجة الدليل بين البيانات الرسمية والمراجع التاريخية والمشاريع المؤرخة والخرائط العامة والمعلومات غير المتحققة.</p>
+          <p id="hubaishServicesStatus" class="service-contribution-status" role="status" aria-live="polite">يجري تحميل دليل الخدمات...</p>
+        </header>
+        <section class="services-map-card" aria-labelledby="hubaishServicesMapTitle">
+          <h4 id="hubaishServicesMapTitle" class="services-card-title">حدود المديرية والمديريات الملامسة</h4>
+          <div id="hubaishServicesMap" class="service-map-host" aria-live="polite"><p class="service-map-unavailable">يجري تحميل طبقة OCHA Admin 2...</p></div>
+          <p class="service-map-attribution">لا تعرض الخريطة نقاط مرافق أو إحداثيات خدمات غير مؤكدة. لا توجد حدود داخلية للعزل في هذه الطبقة.</p>
+        </section>
+        <section class="services-list-card" aria-labelledby="hubaishServicesDirectoryTitle">
+          <h4 id="hubaishServicesDirectoryTitle" class="services-card-title">دليل الخدمات المعتمدة</h4>
+          <label class="small" for="hubaishServicesSearch">ابحث عن خدمة أو موقع</label>
+          <input id="hubaishServicesSearch" class="service-search" type="search" maxlength="100" autocomplete="off" placeholder="اسم الخدمة، التصنيف أو الموقع">
+          <div id="serviceCategoryFilters" class="service-filter-row" role="group" aria-label="تصنيف الخدمات"></div>
+          <div id="hubaishServicesList" class="hubaish-services-list" aria-live="polite"><div class="service-empty">يجري تحميل الخدمات المعتمدة...</div></div>
+        </section>
+        <section class="service-form-card" aria-labelledby="serviceContributionTitle">
+          <h4 id="serviceContributionTitle" class="services-card-title">أضف خدمة أو صحّح بيانات</h4>
+          <p class="small muted">ستبقى المساهمة خاصة في قائمة المراجعة. لا تظهر للعامة إلا بعد اعتماد مشرف مخوّل.</p>
+          <form id="serviceContributionForm" class="service-contribution-form" novalidate>
+            <div class="service-field">
+              <label for="serviceName">اسم الخدمة</label>
+              <input id="serviceName" class="service-input" maxlength="120" required autocomplete="organization">
+            </div>
+            <div class="service-field">
+              <label for="serviceCategory">التصنيف</label>
+              <select id="serviceCategory" class="service-input" required>
+                <option value="">اختر التصنيف</option>
+                <option value="health">الصحة</option><option value="education">التعليم</option>
+                <option value="food">الطعام</option><option value="shopping">التسوق</option>
+                <option value="maintenance">الصيانة</option><option value="transport">النقل</option>
+                <option value="agriculture_water">الزراعة والمياه</option><option value="finance">المال</option>
+                <option value="public_services">الخدمات العامة</option>
+              </select>
+            </div>
+            <div class="service-field">
+              <label for="serviceLocation">العزلة أو الموقع</label>
+              <input id="serviceLocation" class="service-input" maxlength="120" required autocomplete="off">
+            </div>
+            <div class="service-field">
+              <label for="serviceDescription">وصف الخدمة وما يثبتها</label>
+              <textarea id="serviceDescription" class="service-input" rows="4" maxlength="3000" required></textarea>
+            </div>
+            <div class="service-field">
+              <label for="serviceEvidence">درجة الدليل</label>
+              <select id="serviceEvidence" class="service-input" required>
+                <option value="official_data">بيانات رسمية</option>
+                <option value="historical_ref">مرجع تاريخي</option>
+                <option value="dated_project">مشروع مؤرخ</option>
+                <option value="public_map">خريطة عامة</option>
+                <option value="unverified">غير متحقق</option>
+              </select>
+            </div>
+            <div class="service-field">
+              <label for="serviceSource">اسم المصدر أو رابط مرجعي</label>
+              <input id="serviceSource" class="service-input" maxlength="1000">
+            </div>
+            <div class="service-field">
+              <label for="serviceUrl">رابط صفحة الخدمة (HTTPS)</label>
+              <input id="serviceUrl" class="service-input" type="url" dir="ltr" maxlength="600" placeholder="https://">
+            </div>
+            <div class="service-field">
+              <label for="serviceContact">رقم الهاتف أو وسيلة التواصل (اختياري)</label>
+              <input id="serviceContact" class="service-input" type="tel" dir="ltr" inputmode="tel" maxlength="160">
+            </div>
+            <div class="service-consent">
+              <label id="servicePublicContactLabel" class="service-consent-label">
+                <input id="servicePublicContact" type="checkbox">
+                <span>أوافق على نشر وسيلة التواصل التي أدخلتها.</span>
+              </label>
+            </div>
+            <div class="service-consent">
+              <label id="servicePublishConsentLabel" class="service-consent-label">
+                <input id="servicePublishConsent" type="checkbox" required>
+                <span>أقر بصحة المعلومات وامتلاكي حق مشاركتها، وأوافق على مراجعتها قبل النشر.</span>
+              </label>
+            </div>
+            <button class="btn-primary" type="submit">إرسال للمراجعة</button>
+            <p id="serviceContributionStatus" class="service-contribution-status" role="status" aria-live="polite"></p>
+          </form>
+        </section>
       </section><section class="item-card related-region-panel" aria-labelledby="unverifiedHistoryTitle"><h3 id="unverifiedHistoryTitle" class="item-title">سجلات تاريخية بنطاق جغرافي قيد التحقق</h3><p id="unverifiedHistoryIntro" class="item-body">تحفظ هذه المساحة الروايات التي تذكر أكثر من موضع أو تحتاج إلى مطابقة جغرافية مستقلة. لا تُدرج ضمن معالم حبيش الحالية قبل التحقق.</p><div id="unverifiedHistoricalRecordsList"></div></section><article class="item-card hub-panel"><div class="item-meta"><span class="tag tag-gold">HUBAISH EXPLORER</span><span class="muted small" id="lastSavedAt">لم يُسجل وقت الحفظ بعد</span></div><h3 class="item-title" id="explorerTitle">تقدم استكشاف الموسوعة</h3><progress id="moreExplorerProgressMeter" data-explorer-progress-meter class="explorer-progress-meter" max="100" value="0"></progress><strong id="moreExplorerProgressText" data-explorer-progress-text>0%</strong><p id="moreExplorerProgressMeta" data-explorer-progress-meta class="item-body">استكشف المعالم والعزل والمحطات التاريخية.</p><div class="explorer-rank-row"><strong class="explorer-rank" data-explorer-rank>مستكشف مبتدئ</strong><button id="explorerBadgeShare" type="button" class="btn-sm">مشاركة الوسام</button></div><span id="explorerDesc" hidden>استكشف المعالم والعزل والمحطات التاريخية.</span><button id="moreRandomTourBtn" data-random-tour class="btn-secondary">اقترح لي محطة استكشاف</button></article>
       <article class="item-card hub-panel"><h3 class="item-title" id="quizSectionTitle">تحدي معلوماتك عن حبيش</h3><div id="quizArea"></div></article>
       <section id="hubaishGallery" class="heritage-gallery item-card" aria-labelledby="heritageGalleryTitle"></section>
@@ -312,6 +470,21 @@
             </div>
           </section>
           <section id="communitySubmissionReview" class="cloud-editor" aria-labelledby="communitySubmissionReviewTitle"><h4 class="item-title" id="communitySubmissionReviewTitle">مراجعة طلبات الكتب والسير والوثائق والإعلانات</h4><div class="card-actions"><button class="btn-secondary" id="communitySubmissionRefresh" type="button">تحديث قائمة المراجعة</button><span id="communitySubmissionStatus" class="small muted" aria-live="polite"></span></div><div id="communitySubmissionList" class="cloud-list"></div></section>
+          <section id="communityBulletinAdmin" class="cloud-editor" aria-labelledby="communityBulletinAdminTitle">
+            <h4 class="item-title" id="communityBulletinAdminTitle">نشر إعلان يومي لأهالي حبيش</h4>
+            <p class="small muted">انشر تنبيهاً صحياً أو تعليمياً أو متعلقاً بالطرق. يختفي الإعلان بعد تاريخ الانتهاء. أرفق المصدر عند توفره.</p>
+            <form id="communityBulletinForm" class="cloud-fields-grid" novalidate>
+              <label>عنوان الإعلان<input id="communityBulletinTitle" class="input-field" maxlength="180" required></label>
+              <label>التصنيف<select id="communityBulletinCategory" class="input-field" required><option value="health">صحة وحملات تطعيم</option><option value="education">التعليم والمدارس</option><option value="roads">الطرق والصيانة</option><option value="general">إعلان عام</option></select></label>
+              <label>الموقع داخل حبيش<input id="communityBulletinLocation" class="input-field" maxlength="120"></label>
+              <label>تاريخ انتهاء الإعلان<input id="communityBulletinExpiry" class="input-field" type="datetime-local" required></label>
+              <label>المصدر أو الجهة المعلنة<input id="communityBulletinSource" class="input-field" maxlength="500" required></label>
+              <label>رابط المصدر HTTPS<input id="communityBulletinSourceUrl" class="input-field" type="url" dir="ltr" maxlength="600" placeholder="https://" ></label>
+              <label>نص الإعلان<textarea id="communityBulletinBody" class="input-field" rows="3" maxlength="4000" required></textarea></label>
+              <button class="btn-primary" type="submit">نشر الإعلان</button>
+              <p id="communityBulletinAdminStatus" class="small muted" role="status" aria-live="polite"></p>
+            </form>
+          </section>
           <section id="cloudPhotoReviewPanel" class="cloud-editor" aria-labelledby="cloudPhotoReviewTitle">
             <h4 class="item-title" id="cloudPhotoReviewTitle" data-i18n="photoReviewTitle">مراجعة وسائط الزوار</h4>
             <p class="small muted" data-i18n="photoReviewDescription">راجع الصور والفيديوهات وموقعها قبل النشر. لن تظهر الوسائط في المعرض قبل موافقة المشرف.</p>
@@ -327,6 +500,20 @@
               <button class="btn-primary" type="submit">إضافة مشرف</button>
             </form>
             <div id="cloudAdminUsersList" class="cloud-list"></div>
+            <section id="dailyRatesAdmin" class="cloud-editor" aria-labelledby="dailyRatesAdminTitle">
+              <h4 class="item-title" id="dailyRatesAdminTitle">تحديث سعر الصرف والسلع</h4>
+              <p class="small muted">كل قيمة تحتاج مصدراً. إدخال اسم ونوع مطابقين يحدّث البند السابق ولا يمس بقية البنود.</p>
+              <form id="dailyRatesAdminForm" class="cloud-fields-grid" novalidate>
+                <label>نوع السعر<select id="dailyRateType" class="input-field" required><option value="currency">عملة</option><option value="fuel">وقود</option><option value="gas">غاز منزلي</option><option value="grain">حبوب</option><option value="commodity">سلعة أساسية</option></select></label>
+                <label>اسم البند<input id="dailyRateName" class="input-field" maxlength="100" required placeholder="مثال: ريال سعودي / ريال يمني"></label>
+                <label>القيمة الرقمية<input id="dailyRateValue" class="input-field" type="number" min="0.01" max="100000000" step="any" inputmode="decimal" required></label>
+                <label>الوحدة<input id="dailyRateUnit" class="input-field" maxlength="40" required placeholder="ريال يمني لكل ريال سعودي"></label>
+                <label>المصدر أو الجهة<input id="dailyRateSource" class="input-field" maxlength="300" required></label>
+                <label>رابط المصدر HTTPS<input id="dailyRateSourceUrl" class="input-field" type="url" dir="ltr" maxlength="600" placeholder="https://"></label>
+                <button class="btn-primary" type="submit">حفظ السعر وتحديثه</button>
+                <p id="dailyRatesAdminStatus" class="small muted" role="status" aria-live="polite"></p>
+              </form>
+            </section>
             <h4 class="item-title">سجل التدقيق</h4><div id="cloudAuditList" class="cloud-list"></div><div class="cloud-backup-tools"><h4 class="item-title">النسخ الاحتياطي</h4><div class="card-actions"><button class="btn-sm" id="exportJsonBtn" type="button">تصدير نسخة كاملة</button><label class="btn-sm file-label">استعادة نسخة<input id="importJsonInput" type="file" accept="application/json,.json"></label></div></div>
           </section>
           <p class="small muted">اختر سجلاً لتعديله. السجلات الأساسية لا تُحذف؛ حذف تعديلها يعيد النص الأصلي. الإضافات والقرى والروابط المضافة يمكن حذفها.</p>
@@ -349,7 +536,7 @@
               </div>
               <label>الوصف والتفاصيل<textarea id="cloudQuickDescription" class="input-field" rows="3" maxlength="5000" required></textarea></label>
               <label id="cloudQuickImageWrap">الصورة أو الفيديو أو مسح الوثيقة<input id="cloudQuickImageFile" type="file" class="input-field" accept="image/*,video/*"></label>
-              <div id="cloudQuickVideoWrap" class="hidden"><label>أو رابط فيديو مباشر HTTPS<input id="cloudQuickVideoUrl" type="url" class="input-field" maxlength="1200" placeholder="https://example.com/video.mp4"></label><p class="small muted">تُرفع ملفات الفيديو الأصلية مباشرة بصيغة MP4 أو WebM دون تمريرها على Canvas أو ضغط الصور.</p></div>
+              <div id="cloudQuickVideoWrap" class="hidden"><label>أو رابط فيديو مباشر HTTPS<input id="cloudQuickVideoUrl" type="url" dir="ltr" class="input-field" maxlength="1200" placeholder="https://example.com/video.mp4"></label><p class="small muted">تُرفع ملفات الفيديو الأصلية مباشرة بصيغة MP4 أو WebM دون تمريرها على Canvas أو ضغط الصور.</p></div>
               <label id="cloudQuickPublicContactWrap" class="hidden"><input id="cloudQuickPublicContact" type="checkbox"> إظهار وسيلة التواصل في إعلان السوق</label>
               <label class="small"><input id="cloudQuickRights" type="checkbox" required> أؤكد أن لدي حق نشر هذه الصورة أو الفيديو أو أملك إذناً بنشره، وأن موضعه ضمن مديرية حبيش.</label>
               <div class="cloud-config-actions"><button class="btn-sm" id="cloudQuickPreviewBtn" type="button">معاينة الإضافة</button><button class="btn-primary" id="cloudQuickSubmitBtn" type="submit">حفظ ونشر</button></div>
@@ -368,7 +555,28 @@
                 <label>خط الطول Longitude<input id="cloudLongitude" class="input-field" type="number" min="-180" max="180" step="any" placeholder="مثال: 44.2"></label>
                 <label>اسم العزلة بالعربية<input id="cloudDistrictAr" class="input-field"></label><label>اسم العزلة EN<input id="cloudDistrictEn" class="input-field"></label><label>اسم العزلة TR<input id="cloudDistrictTr" class="input-field"></label><label>اسم العزلة FR<input id="cloudDistrictFr" class="input-field"></label>
                 <label>الفترة بالعربية<input id="cloudPeriodAr" class="input-field"></label><label>الفترة EN<input id="cloudPeriodEn" class="input-field"></label><label>الفترة TR<input id="cloudPeriodTr" class="input-field"></label><label>الفترة FR<input id="cloudPeriodFr" class="input-field"></label>
-                <label>التصنيف أو الدور<input id="cloudCategory" class="input-field" placeholder="fort / mosque / valley / mountain / market / school / modern"></label><label>نطاق السجل<select id="cloudScope" class="input-field"><option value="hubaish_district">مديرية حبيش الحالية</option><option value="adjacent_area">منطقة مجاورة</option><option value="unverified_location">الموقع الجغرافي قيد التحقق</option></select></label><label>عنوان المصدر<input id="cloudSourceTitle" class="input-field" maxlength="180"></label><label>مؤلف المصدر<input id="cloudSourceAuthor" class="input-field" maxlength="140"></label><label>صفحة المصدر<input id="cloudSourcePage" class="input-field" type="number" min="1" step="1"></label><label>درجة الدليل<input id="cloudEvidenceLevel" class="input-field" maxlength="80" placeholder="primary_text / local_source / oral_history"></label><label>رابط المجتمع<input id="cloudUrl" class="input-field" type="url" placeholder="https://"></label><label>ترتيب الرابط<input id="cloudSortOrder" class="input-field" type="number" value="0"></label>
+                <label>التصنيف أو الدور<input id="cloudCategory" class="input-field" placeholder="fort / mosque / valley / mountain / market / school / modern"></label><label>نطاق السجل<select id="cloudScope" class="input-field"><option value="hubaish_district">مديرية حبيش الحالية</option><option value="adjacent_area">منطقة مجاورة</option><option value="unverified_location">الموقع الجغرافي قيد التحقق</option></select></label><label>عنوان المصدر<input id="cloudSourceTitle" class="input-field" maxlength="180"></label><label>مؤلف المصدر<input id="cloudSourceAuthor" class="input-field" maxlength="140"></label><label>صفحة المصدر<input id="cloudSourcePage" class="input-field" type="number" min="1" step="1"></label><label>درجة الدليل<select id="cloudEvidenceLevel" class="input-field"><option value="primary_text">نص أولي / مرجع تاريخي</option><option value="local_source">مصدر محلي</option><option value="oral_history">رواية شفوية</option></select></label><label>رابط المجتمع<input id="cloudUrl" class="input-field" type="url" dir="ltr" placeholder="https://"></label>
+              <label>منصة الرابط
+                <select id="cloudSocialPlatform" class="input-field">
+                  <option value="website">موقع إلكتروني</option>
+                  <option value="facebook">فيسبوك</option>
+                  <option value="instagram">إنستغرام</option>
+                  <option value="whatsapp">واتساب</option>
+                  <option value="telegram">تيليجرام</option>
+                  <option value="youtube">يوتيوب</option>
+                  <option value="x">منصة X</option>
+                  <option value="tiktok">تيك توك</option>
+                  <option value="other">منصة أخرى</option>
+                </select>
+              </label>
+              <label>موضع العرض
+                <select id="cloudLinkPlacement" class="input-field">
+                  <option value="home">الرئيسية</option>
+                  <option value="more">المزيد</option>
+                  <option value="both">الرئيسية والمزيد</option>
+                </select>
+              </label>
+              <label>ترتيب الرابط<input id="cloudSortOrder" class="input-field" type="number" value="0"></label>
               </div>
               <div class="cloud-fields-grid"><label>الأهمية بالعربية<textarea id="cloudImportanceAr" class="input-field" rows="2" maxlength="600"></textarea></label><label>الأهمية EN<textarea id="cloudImportanceEn" class="input-field" rows="2" maxlength="600"></textarea></label><label>الأهمية TR<textarea id="cloudImportanceTr" class="input-field" rows="2" maxlength="600"></textarea></label><label>الأهمية FR<textarea id="cloudImportanceFr" class="input-field" rows="2" maxlength="600"></textarea></label></div>
               <label>التفاصيل بالعربية<textarea id="cloudDetailsAr" class="input-field" rows="4" maxlength="5000"></textarea></label>
@@ -376,11 +584,11 @@
               <div class="cloud-image-editor">
                 <h4 class="item-title" data-i18n="photoEditorTitle">وسائط المعلم في المعرض</h4>
                 <label>نوع الوسائط<select <input type="hidden" id="cloudGalleryOnly" value="false"><select id="cloudMediaType" class="input-field"><option value="image">صورة</option><option value="video">فيديو</option></select></label>
-                <label>رابط فيديو MP4 أو WebM<input id="cloudVideoUrl" class="input-field" type="url" maxlength="1200" placeholder="https://example.com/video.mp4"></label>
+                <label>رابط فيديو MP4 أو WebM<input id="cloudVideoUrl" class="input-field" type="url" dir="ltr" maxlength="1200" placeholder="https://example.com/video.mp4"></label>
                 <p class="small muted">في نموذج التعديل يُربط الفيديو برابط مباشر. استخدم استوديو الوسائط لرفع ملف فيديو وحفظه في مخزن الدليل.</p>
                 <label><span data-i18n="photoUploadLabel">رفع صورة من الجهاز مع ضغط تلقائي</span><input id="cloudImageFile" type="file" class="input-field" accept="image/jpeg,image/png,image/webp"></label>
                 <p id="cloudImageCompressionStatus" class="small muted" data-i18n="photoUploadHint">يُضغط الملف قبل حفظه داخل سجل المحتوى. الحد الأقصى للنسخة المضغوطة 180 كيلوبايت.</p>
-                <label><span data-i18n="photoUrlLabel">أو رابط صورة موثق</span><input id="cloudImageUrl" class="input-field" type="url" maxlength="1200" placeholder="https://..."></label>
+                <label><span data-i18n="photoUrlLabel">أو رابط صورة موثق</span><input id="cloudImageUrl" class="input-field" type="url" dir="ltr" maxlength="1200" placeholder="https://..."></label>
                 <div class="cloud-fields-grid">
                   <label><span data-i18n="photoCategoryLabel">تصنيف الصورة في المعرض</span><select id="cloudImageCategory" class="input-field"><option value="forts" data-i18n="photoCategoryForts">الحصون والقلاع</option><option value="valleys" data-i18n="photoCategoryValleys">الوديان والمدرجات</option><option value="villages" data-i18n="photoCategoryVillages">القرى والعزل</option><option value="heritage" data-i18n="photoCategoryHeritage">الآثار والمساجد</option></select></label>
                   <label><span data-i18n="photoPhotographerLabel">اسم المصور</span><input id="cloudImagePhotographer" class="input-field" maxlength="160"></label>
@@ -400,12 +608,12 @@
                 <div class="cloud-fields-grid">
                   <label><span data-i18n="photoCreditLabel">نسبة الصورة / الجهة الناشرة</span><input id="cloudImageCredit" class="input-field" maxlength="160"></label>
                   <label><span data-i18n="photoLicenseLabel">الرخصة</span><input id="cloudImageLicense" class="input-field" maxlength="160" placeholder="CC BY 4.0"></label>
-                  <label><span data-i18n="photoSourceLabel">رابط صفحة المصدر</span><input id="cloudImageSourceUrl" class="input-field" type="url" maxlength="1200" placeholder="https://"></label>
+                  <label><span data-i18n="photoSourceLabel">رابط صفحة المصدر</span><input id="cloudImageSourceUrl" class="input-field" type="url" dir="ltr" maxlength="1200" placeholder="https://"></label>
                 </div>
                 <label class="photo-verification-check"><input id="cloudImageVerified" type="checkbox"><span data-i18n="photoVerifiedLabel">أؤكد أن الصورة تخص مديرية حبيش وأن بيانات نسبها ومصدرها صحيحة</span></label>
                 <a id="cloudImagePreviewLink" class="hidden" href="#" target="_blank" rel="noopener noreferrer"><img id="cloudImagePreview" class="cloud-image-preview hidden" alt="معاينة صورة المعلم" loading="lazy"></a>
               </div>
-              <label>المصدر<input id="cloudSource" class="input-field" maxlength="500"></label><label>رابط المصدر<input id="cloudSourceUrl" class="input-field" type="url" maxlength="1000" placeholder="https://"></label>
+              <label>المصدر<input id="cloudSource" class="input-field" maxlength="500"></label><label>رابط المصدر<input id="cloudSourceUrl" class="input-field" type="url" dir="ltr" maxlength="1000" placeholder="https://"></label>
               <div class="cloud-config-actions"><button class="btn-sm" id="cloudPreviewBtn" type="button">معاينة قبل النشر</button><button class="btn-primary" type="submit">حفظ ونشر مباشر</button><button class="btn-sm" id="cloudTranslateBtn" type="button">ترجمة الحقول الناقصة</button><button class="btn-sm" id="cloudContentClearBtn" type="button">مسح النموذج</button></div>
               <section id="cloudPreviewPanel" class="cloud-preview-panel hidden" aria-live="polite"><h4 id="cloudPreviewTitle" class="item-title">معاينة المحتوى</h4><div id="cloudPreviewContent"></div></section>
             </form>
@@ -413,7 +621,7 @@
           <section class="cloud-manager-section"><h4 class="item-title">إدارة المحتوى المنشور</h4><div id="cloudContentList" class="cloud-list"><p class="empty-state">يجري تحميل القائمة...</p></div></section>
         </div>
         <p class="cloud-security-note">جلسات المشرفين تمر عبر Cloudflare Worker. لا يُحفظ GitHub Token في التطبيق ولا تظهر أدوات الإدارة للزوار.</p>
-        <p class="build-version-label" data-build="429" data-version-name="1.0.411" aria-label="إصدار التطبيق">v1.0.411 • Build 429</p>
+        <p class="build-version-label" data-build="430" data-version-name="1.0.412" aria-label="إصدار التطبيق">v1.0.412 • Build 430</p>
       </article>
     </section>
   </main>
@@ -451,7 +659,7 @@
     </form>
     <form id="photoContributionForm" class="knowledge-form contribution-entry-form hidden" data-community-form="photo">
       <h4 class="item-title">أضف صورتك أو فيديوك من حبيش</h4><p class="small muted">ارفع صورة أو فيديو تملك حقوقه أو لديك إذن بنشره. سيضغط التطبيق الصور تلقائياً قبل الإرسال.</p>
-      <label>نوع المساهمة<select class="input-field" name="mediaType" required><option value="photo">صورة</option><option value="video">فيديو</option></select></label><label>اسم المصور أو مقدم الوسائط<input class="input-field" name="name" maxlength="120" required></label><label>عنوان الصورة أو الفيديو<input class="input-field" name="title" maxlength="180" required></label><label>اسم المعلم<input class="input-field" name="landmarkName" maxlength="160" required></label><label>العزلة / الموقع<input class="input-field" name="location" maxlength="120" required></label><label>وصف الوسائط ووقت التقاطها<textarea class="input-field" name="body" rows="3" maxlength="3000" required></textarea></label><label>المصدر أو بيانات الإذن<input class="input-field" name="source" maxlength="1000"></label><label>الصورة أو الفيديو<input class="input-field" type="file" name="attachment" accept="image/*,video/*"></label><label>أو رابط فيديو مباشر HTTPS<input class="input-field" type="url" name="videoUrl" maxlength="1200" placeholder="https://example.com/video.mp4"></label><p class="small muted">الصورة حتى 380 كيلوبايت بعد الختم، والفيديو حتى 10 ميغابايت. رابط الفيديو يجب أن ينتهي بـ MP4 أو WebM.</p><label class="knowledge-consent"><input type="checkbox" name="publishConsent" required> أملك الصورة أو الفيديو أو أملك إذناً بنشره، وأوافق على نشره برخصة CC BY 4.0 مع ذكر اسمي.</label><p class="small muted" aria-live="polite"></p><button class="btn-primary" type="submit">إرسال الوسائط للمراجعة</button>
+      <label>نوع المساهمة<select class="input-field" name="mediaType" required><option value="photo">صورة</option><option value="video">فيديو</option></select></label><label>اسم المصور أو مقدم الوسائط<input class="input-field" name="name" maxlength="120" required></label><label>عنوان الصورة أو الفيديو<input class="input-field" name="title" maxlength="180" required></label><label>اسم المعلم<input class="input-field" name="landmarkName" maxlength="160" required></label><label>العزلة / الموقع<input class="input-field" name="location" maxlength="120" required></label><label>وصف الوسائط ووقت التقاطها<textarea class="input-field" name="body" rows="3" maxlength="3000" required></textarea></label><label>المصدر أو بيانات الإذن<input class="input-field" name="source" maxlength="1000"></label><label>الصورة أو الفيديو<input class="input-field" type="file" name="attachment" accept="image/*,video/*"></label><label>أو رابط فيديو مباشر HTTPS<input class="input-field" type="url" dir="ltr" name="videoUrl" maxlength="1200" placeholder="https://example.com/video.mp4"></label><p class="small muted">الصورة حتى 380 كيلوبايت بعد الختم، والفيديو حتى 10 ميغابايت. رابط الفيديو يجب أن ينتهي بـ MP4 أو WebM.</p><label class="knowledge-consent"><input type="checkbox" name="publishConsent" required> أملك الصورة أو الفيديو أو أملك إذناً بنشره، وأوافق على نشره برخصة CC BY 4.0 مع ذكر اسمي.</label><p class="small muted" aria-live="polite"></p><button class="btn-primary" type="submit">إرسال الوسائط للمراجعة</button>
     </form>
     <form id="initiativeContributionForm" class="knowledge-form contribution-entry-form hidden" data-community-form="initiative">
       <label>اسم مقدم المبادرة<input class="input-field" name="name" maxlength="120" required></label><label>اسم المبادرة<input class="input-field" name="title" maxlength="180" required></label><label>الموقع أو نطاق المبادرة<input class="input-field" name="location" maxlength="120" required></label><label>فكرة المبادرة وأهدافها<textarea class="input-field" name="body" rows="4" maxlength="5000" required></textarea></label><label>جهة أو مصدر أو رابط مرجعي<input class="input-field" name="source" maxlength="1000"></label><label class="knowledge-consent"><input type="checkbox" name="publishConsent" required> أؤكد صحة المعلومات وامتلاكي حق إرسالها وأوافق على مراجعتها قبل النشر.</label><p class="small muted" aria-live="polite"></p><button class="btn-primary" type="submit">إرسال المبادرة للمراجعة</button>

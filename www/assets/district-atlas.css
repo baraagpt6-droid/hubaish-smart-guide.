@@ -87,3 +87,34 @@ html[data-theme=light] .ha-tab{background:#fff}
 @media(min-width:560px){.ha-stat-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.ha-record-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ha-source-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ha-subdistrict-chips{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(min-width:760px){.ha-header{padding:22px 22px 14px}.ha-tools{padding-inline:22px}.ha-panel{padding-inline:22px}.ha-stat-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.ha-record-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ha-subdistrict-chips{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(prefers-reduced-motion:reduce){.district-atlas *{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+
+/* Light-mode atlas surfaces and readable evidence hierarchy */
+html[data-theme=light] .district-atlas{
+  border-color:rgba(34,84,61,.16);
+  background:linear-gradient(155deg,#fff,#f8faf9 65%,#f3f7f3);
+  color:#14251f;
+  box-shadow:0 14px 36px rgba(20,40,31,.07);
+}
+html[data-theme=light] :is(.ha-stat-card,.ha-geography-panel,.ha-subdistrict-section,.ha-record-card,.ha-source-card,.ha-empty,.ha-error,.ha-loading,.ha-search,.ha-tab){
+  background:#fff;
+  color:#14251f;
+  border-color:rgba(34,84,61,.16);
+}
+html[data-theme=light] :is(.ha-stat-label,.ha-record-title,.ha-section-head h4,.ha-limits-panel h4,.ha-latest-section h4,.ha-record-section h4,.ha-search-results h4,.ha-source-card h4,.ha-empty strong,.ha-error strong){
+  color:#14251f;
+}
+html[data-theme=light] :is(.ha-header p,.ha-stat-period,.ha-stat-evidence,.ha-stat-note,.ha-record-summary,.ha-source-meta,.ha-source-card p,.ha-empty p,.ha-error p,.ha-loading p,.ha-caution-note,.ha-section-note,.ha-limit-list){
+  color:#385545;
+}
+html[data-theme=light] :is(.ha-intro-panel,.ha-limits-panel,.ha-subdistrict-chip,.ha-geography-item,.ha-evidence,.ha-record-caveat){
+  background:#f8faf9;
+  color:#263f31;
+  border-color:rgba(34,84,61,.16);
+}
+html[data-theme=light] .ha-tab.active{
+  background:#edf5ef;
+  color:#14251f;
+  border-color:#9a761c;
+}
+html[data-theme=light] .ha-evidence-caution{color:#75520a}

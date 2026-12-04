@@ -757,3 +757,224 @@ test("moderator Quick Add publishes uploaded and direct MP4/WebM video media", a
     globalThis.fetch = originalFetch;
   }
 });
+
+
+test("service submissions stay private until super_admin approval and expose evidence only after approval", async () => {
+  const kv = new MemoryKV({ "user:root": rootUser() });
+  const env = makeEnv(kv);
+  const token = await makeToken("root", "super_admin", "root-v1");
+  const submitService = (overrides = {}) => worker.fetch(makeRequest("/public/community-submissions", "POST", {
+    type: "service",
+    name: "خدمة اختبار",
+    title: "خدمة اختبار",
+    body: "سجل اصطناعي لا يمثل خدمة حقيقية.",
+    source: "اختبار آلي",
+    location: "ربع ظلمة",
+    serviceCategory: "health",
+    evidenceTier: "dated_project",
+    serviceUrl: "https://example.org/service",
+    contact: "700000000",
+    publicContact: false,
+    publishConsent: true,
+    ...overrides
+  }), env);
+
+  const invalidTier = await submitService({ evidenceTier: "invented_tier" });
+  assert.equal(invalidTier.status, 400, "unrecognized evidence tiers must be rejected");
+  const invalidCategory = await submitService({ serviceCategory: "invented_category" });
+  assert.equal(invalidCategory.status, 400, "unrecognized service categories must be rejected");
+  const unsafeUrl = await submitService({ serviceUrl: "javascript:alert(1)" });
+  assert.equal(unsafeUrl.status, 400, "non-HTTPS service URLs must be rejected");
+  const credentialUrl = await submitService({ serviceUrl: "https://user:pass@example.org/service" });
+  assert.equal(credentialUrl.status, 400, "service URLs containing credentials must be rejected");
+  const missingSource = await submitService({ source: "", serviceUrl: "", evidenceTier: "official_data" });
+  assert.equal(missingSource.status, 400, "documented evidence tiers must include a source reference");
+
+  const submitResponse = await submitService();
+  const submitted = await submitResponse.json();
+  assert.equal(submitResponse.status, 201);
+  assert.equal(submitted.status, "pending");
+  const pending = await kv.get("community-submission:" + submitted.id, "json");
+  assert.equal(pending.status, "pending");
+  assert.equal(pending.type, "service");
+
+  const publicBefore = await worker.fetch(makeRequest("/public/community-submissions"), env);
+  assert.equal(publicBefore.status, 200);
+  assert.equal((await publicBefore.json()).submissions.some(item => item.id === submitted.id), false,
+    "pending services must not appear in the public feed");
+
+  const reviewBefore = await worker.fetch(makeRequest("/review/community-submissions"), env);
+  assert.equal(reviewBefore.status, 401, "public callers must not read moderation queues");
+  const reviewResponse = await worker.fetch(makeRequest("/review/community-submissions", "GET", undefined, token), env);
+  const review = await reviewResponse.json();
+  assert.equal(reviewResponse.status, 200);
+  const reviewItem = review.submissions.find(item => item.id === submitted.id);
+  assert.equal(reviewItem.serviceCategory, "health");
+  assert.equal(reviewItem.evidenceTier, "dated_project");
+
+  let liveContent = {
+    schemaVersion: 1,
+    updatedAt: "2026-12-01T00:00:00.000Z",
+    landmarks: [],
+    historyEvents: [],
+    subDistrictUpdates: [],
+    subDistricts: [],
+    historicalFigures: [],
+    communityLinks: []
+  };
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (url, options = {}) => {
+    if (options.method === "PUT") {
+      return new Response(JSON.stringify({ commit: { sha: "synthetic-service-commit" } }), {
+        status: 200, headers: { "Content-Type": "application/json" }
+      });
+    }
+    return new Response(JSON.stringify({
+      sha: "synthetic-service-sha",
+      content: Buffer.from(JSON.stringify(liveContent)).toString("base64")
+    }), { status: 200, headers: { "Content-Type": "application/json" } });
+  };
+  let approval;
+  try {
+    approval = await worker.fetch(makeRequest("/review/community-submissions", "PATCH", {
+      id: submitted.id,
+      action: "approve"
+    }, token), env);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+  assert.equal(approval.status, 200);
+  assert.equal(await kv.get("community-submission:" + submitted.id), null);
+  const publishedRecord = await kv.get("community-published:" + submitted.id, "json");
+  assert.equal(publishedRecord.status, "approved");
+  assert.equal(publishedRecord.serviceCategory, "health");
+  assert.equal(publishedRecord.evidenceTier, "dated_project");
+  assert.equal(publishedRecord.contactPublic, false);
+
+  const publicAfter = await worker.fetch(makeRequest("/public/community-submissions"), env);
+  const publicBody = await publicAfter.json();
+  const publicService = publicBody.submissions.find(item => item.id === submitted.id);
+  assert.equal(publicAfter.status, 200);
+  assert.equal(publicService.type, "service");
+  assert.equal(publicService.serviceCategory, "health");
+  assert.equal(publicService.evidenceTier, "dated_project");
+  assert.equal(publicService.serviceUrl, "https://example.org/service");
+  assert.equal(publicService.contactPublic, false, "private service contact must never be marked public");
+  assert.equal(publicService.contactPublicValue, "", "private contact alias must also be absent from public responses");
+
+  const explicitPublicConsent = await submitService({ title: "خدمة اختبار ثانية", name: "خدمة اختبار ثانية", publicContact: true });
+  const second = await explicitPublicConsent.json();
+  assert.equal(explicitPublicConsent.status, 201);
+  const secondRecord = await kv.get("community-submission:" + second.id, "json");
+  assert.equal(secondRecord.publicContact, true);
+  assert.equal(secondRecord.contact, "700000000");
+
+  const originalSecondFetch = globalThis.fetch;
+  globalThis.fetch = async (url, options = {}) => {
+    if (options.method === "PUT") {
+      return new Response(JSON.stringify({ commit: { sha: "synthetic-public-contact-commit" } }), {
+        status: 200, headers: { "Content-Type": "application/json" }
+      });
+    }
+    return new Response(JSON.stringify({
+      sha: "synthetic-public-contact-sha",
+      content: Buffer.from(JSON.stringify(liveContent)).toString("base64")
+    }), { status: 200, headers: { "Content-Type": "application/json" } });
+  };
+  let secondApproval;
+  try {
+    secondApproval = await worker.fetch(makeRequest("/review/community-submissions", "PATCH", {
+      id: second.id,
+      action: "approve"
+    }, token), env);
+  } finally {
+    globalThis.fetch = originalSecondFetch;
+  }
+  assert.equal(secondApproval.status, 200);
+  const publicAfterSecond = await worker.fetch(makeRequest("/public/community-submissions"), env);
+  const publicSecond = (await publicAfterSecond.json()).submissions.find(item => item.id === second.id);
+  assert.equal(publicSecond.contactPublic, true, "explicitly approved public contact must be marked public");
+  assert.equal(publicSecond.contactPublicValue, "700000000");
+
+  const publicServicesAlias = await worker.fetch(makeRequest("/api/services"), env);
+  const publicServicesBody = await publicServicesAlias.json();
+  assert.equal(publicServicesAlias.status, 200);
+  assert.equal(publicServicesBody.submissions.length, 2);
+  assert.ok(publicServicesBody.submissions.every(item => item.type === "service"));
+  assert.equal(publicServicesBody.submissions.find(item => item.id === second.id).contactPublicValue, "700000000");
+
+  const publicMarketplaceAlias = await worker.fetch(makeRequest("/api/marketplace"), env);
+  const publicMarketplaceBody = await publicMarketplaceAlias.json();
+  assert.equal(publicMarketplaceAlias.status, 200);
+  assert.deepEqual(publicMarketplaceBody.submissions, [],
+    "the marketplace alias must not expose approved service records");
+});
+
+
+test("daily rates are published only by a super admin and public reads expose provenance", async () => {
+ const kv=new MemoryKV({"user:root":rootUser()}),env=makeEnv(kv),token=await makeToken("root","super_admin","root-v1");
+ const denied=await worker.fetch(makeRequest("/admin/daily-rates","POST",{rates:[{type:"currency",name:"SAR/YER",unit:"YER",value:500,source:"صرافة"}]}),env);
+ assert.equal(denied.status,401);
+ const invalid=await worker.fetch(makeRequest("/admin/daily-rates","POST",{rates:[{type:"currency",name:"SAR/YER",unit:"YER",value:-1,source:"مصدر"}]},token),env);
+ assert.equal(invalid.status,400);
+ const response=await worker.fetch(makeRequest("/admin/daily-rates","POST",{rates:[{type:"currency",name:"SAR/YER",unit:"ريال يمني لكل ريال سعودي",value:500,source:"نشرة صرافة معتمدة",sourceUrl:"https://example.org/rates"},{type:"gas",name:"أسطوانة الغاز",unit:"ريال يمني",value:7000,source:"إعلان محلي"}]},token),env);
+ assert.equal(response.status,201);
+ const feed=await worker.fetch(makeRequest("/api/daily-rates"),env),body=await feed.json();
+ assert.equal(body.rates.length,2);
+ assert.equal(body.rates[0].name,"SAR/YER");
+ assert.ok(body.updatedAt);
+ assert.equal(typeof body.rates[0].source,"string");
+ const editorCreated=await worker.fetch(makeRequest("/admin/users","POST",{username:"editor",displayName:"Editor",role:"editor",password:"editor-password-123"},token),env);
+ assert.equal(editorCreated.status,201);
+ const editorUser=await kv.get("user:editor","json");
+ const editorToken=await makeToken("editor","editor",editorUser.sessionVersion);
+ const editorDenied=await worker.fetch(makeRequest("/admin/daily-rates","POST",{rates:[{type:"currency",name:"SAR/YER",unit:"ريال يمني",value:510,source:"مصدر"}]},editorToken),env);
+ assert.equal(editorDenied.status,403);
+ const updated=await worker.fetch(makeRequest("/admin/daily-rates","POST",{rates:[{type:"currency",name:"SAR/YER",unit:"ريال يمني لكل ريال سعودي",value:525,source:"نشرة صرافة محدثة",sourceUrl:"https://example.org/rates-new"}]},token),env);
+ assert.equal(updated.status,201);
+ const after=await worker.fetch(makeRequest("/api/daily-rates"),env),afterBody=await after.json();
+ assert.equal(afterBody.rates.length,2);
+ assert.equal(afterBody.rates.find(item=>item.name==="SAR/YER").value,525);
+ assert.equal(afterBody.rates.find(item=>item.name==="أسطوانة الغاز").value,7000);
+ assert.equal(afterBody.rates.find(item=>item.name==="SAR/YER").source,"نشرة صرافة محدثة");
+});
+
+test("bulletins require a future expiry and publish moderator notices only", async () => {
+ const kv=new MemoryKV({"user:root":rootUser()}),env=makeEnv(kv),token=await makeToken("root","super_admin","root-v1");
+ const bad=await worker.fetch(makeRequest("/admin/bulletins","POST",{title:"تنبيه",body:"نص",category:"unknown",expiresAt:"2020-01-01T00:00:00.000Z"},token),env);
+ assert.equal(bad.status,400);
+ const expiresAt=new Date(Date.now()+86400000).toISOString();
+ const good=await worker.fetch(makeRequest("/admin/bulletins","POST",{title:"حملة صحية",body:"إعلان تجريبي موثق.",category:"health",location:"مركز ظلمة",source:"إعلان الجهة الصحية",sourceUrl:"https://example.org/notice",expiresAt},token),env);
+ assert.equal(good.status,201);
+ const feed=await worker.fetch(makeRequest("/api/bulletins"),env),body=await feed.json();
+ assert.equal(body.items.length,1);
+ assert.equal(body.items[0].title,"حملة صحية");
+});
+
+test("lost-found public alias validates records and keeps phone contact private", async () => {
+ const kv=new MemoryKV({"user:root":rootUser()}),env=makeEnv(kv),token=await makeToken("root","super_admin","root-v1");
+ const safe={type:"lost_found",name:"بلاغ تجريبي",title:"مفتاح مفقود",body:"مجموعة مفاتيح قرب السوق.",location:"مركز ظلمة",lostFoundKind:"keys",lostFoundStatus:"lost",contact:"700000000",publicContact:false,publishConsent:true};
+ const mismatch=await worker.fetch(makeRequest("/api/services","POST",safe),env);
+ assert.equal(mismatch.status,400);
+ const sensitive=await worker.fetch(makeRequest("/api/lost-found","POST",{...safe,body:"رقم البطاقة 12345678"}),env);
+ assert.equal(sensitive.status,400);
+ const submitted=await worker.fetch(makeRequest("/api/lost-found","POST",safe),env),payload=await submitted.json();
+ assert.equal(submitted.status,201);
+ const pending=await worker.fetch(makeRequest("/review/community-submissions","GET",undefined,token),env);
+ assert.equal((await pending.json()).submissions.some(row=>row.id===payload.id&&row.contact==="700000000"),true);
+ const publicFeed=await worker.fetch(makeRequest("/api/lost-found"),env),publicBody=await publicFeed.json();
+ assert.equal(publicBody.submissions.length,0);
+});
+
+test("public interaction counts are idempotent per IP", async () => {
+ const kv=new MemoryKV(),env=makeEnv(kv),targetId="wb-ehcp-district-center-hc-2022";
+ const post=()=>new Request("https://worker.test/api/interactions",{method:"POST",headers:{"Content-Type":"application/json","CF-Connecting-IP":"203.0.113.24"},body:JSON.stringify({kind:"helpful",targetType:"service",targetId})});
+ const first=await worker.fetch(post(),env);
+ assert.equal(first.status,201);
+ assert.equal((await first.json()).count,1);
+ const duplicate=await worker.fetch(post(),env);
+ assert.equal(duplicate.status,200);
+ assert.equal((await duplicate.json()).duplicate,true);
+ const counts=await worker.fetch(makeRequest("/api/interactions?targetType=service&targetId="+targetId),env);
+ assert.deepEqual((await counts.json()).counts,{helpful:1,confirm:0});
+});
