@@ -234,7 +234,9 @@ test("admin daily-rate and bulletin forms are connected to protected Worker rout
 test("lifecycle manager suspends polling timers and ignores stale geolocation callbacks in the background", () => {
   const lifecycle = read("www/lifecycle.js");
   const androidPatch = read("scripts/patch-android-config.py");
-  assert.match(html, /<script src="\.\/lifecycle\.js" defer>/);
+  const lifecycleScript = html.indexOf('<script src="./lifecycle.js" defer></script>');
+  const splashScript = html.indexOf('<script src="./splash.js" defer></script>');
+  assert.ok(lifecycleScript >= 0 && lifecycleScript < splashScript, "lifecycle guard must load before the existing splash and app scripts");
   assert.match(lifecycle, /document\.addEventListener\('visibilitychange'/);
   assert.match(lifecycle, /appStateChange/);
   assert.match(lifecycle, /window\.setInterval\s*=/);
