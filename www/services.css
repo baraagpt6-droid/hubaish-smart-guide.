@@ -208,3 +208,28 @@ html[data-theme=light] .service-contribution-form>.service-consent>label{color:#
   cursor:pointer!important;
   line-height:1.7!important;
 }
+
+/* Isolate each consent control from surrounding mobile form layers. */
+.service-contribution-form>.service-consent{
+  pointer-events:auto!important;
+  display:flex!important;
+  align-items:flex-start!important;
+  position:relative!important;
+  z-index:2!important;
+}
+.service-contribution-form>.service-consent::before,
+.service-contribution-form>.service-consent::after{
+  content:none!important;
+  display:none!important;
+}
+.service-contribution-form>.service-consent>input[type=checkbox]{
+  appearance:auto!important;
+  -webkit-appearance:checkbox!important;
+  pointer-events:auto!important;
+  z-index:3!important;
+}
+.service-contribution-form>.service-consent>label{
+  pointer-events:auto!important;
+  position:static!important;
+  z-index:auto!important;
+}

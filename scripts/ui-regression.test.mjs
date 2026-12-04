@@ -179,6 +179,17 @@ test("the public app release identity remains 1.0.412 / versionCode 430", () => 
 });
 
 
+test("community live weather and daily cards stay non-blocking on small screens", () => {
+  const js = read("www/community.js");
+  const css = read("www/community.css");
+  assert.match(js, /api\.open-meteo\.com/);
+  assert.match(js, /hubaish\.community\.weather\.v1/);
+  assert.match(js, /لا توجد حالياً مرافق ذات إحداثيات منشورة/);
+  assert.match(js, /لا يظهر رقم التواصل للعامة/);
+  assert.match(css, /grid-template-columns:minmax\(0,1fr\)/);
+  assert.match(css, /@media\(max-width:420px\)/);
+});
+
 test("home contains live community hooks and private lost-found form controls", () => {
   const home = read("www/index.html");
   const community = read("www/community.js");
