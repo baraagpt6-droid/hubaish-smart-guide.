@@ -140,43 +140,122 @@
     const h=Math.sin(dLat/2)**2+Math.cos(lat1)*Math.cos(lat2)*Math.sin(dLon/2)**2;
     return 6371*2*Math.atan2(Math.sqrt(h),Math.sqrt(1-h));
   }
-  async function showNearby(){
-    const panel=$('communityNearbyPanel'),message=$('communityNearbyMessage'),box=$('communityNearbyResults');
-    panel.hidden=false;box.replaceChildren();message.textContent='نطلب موقعك الآن لفرز السجلات ذات الإحداثيات المؤكدة.';
-    if(!navigator.geolocation){message.textContent='خدمة تحديد الموقع غير متاحة على هذا الجهاز.';return}
-    navigator.geolocation.getCurrentPosition(async position=>{
-      try{
-        const response=await fetch('./data/services.json',{cache:'no-store'}),seed=await response.json(),origin={latitude:position.coords.latitude,longitude:position.coords.longitude};
-        const valid=(seed.services||[]).filter(x=>Number.isFinite(Number(x.latitude))&&Number.isFinite(Number(x.longitude))).map(x=>({...x,distance:haversine(origin,{latitude:Number(x.latitude),longitude:Number(x.longitude)})})).sort((a,b)=>a.distance-b.distance);
-        if(!valid.length){message.textContent='لا توجد حالياً مرافق ذات إحداثيات منشورة يمكن مقارنتها بموقعك.';return}
-        message.textContent='المسافات محسوبة بين موقعك وهذه الإحداثيات المنشورة. لا يعني ذلك أن المرفق يعمل حالياً.';
-        valid.slice(0,5).forEach(item=>{
-          const row=make('div','community-nearby-result');
-          row.append(make('strong','',item.title||item.name),make('small','',item.distance.toFixed(1)+' كم · '+(item.coordinateSource||'إحداثيات منشورة')+' · الحالة التشغيلية غير مؤكدة'));
-          box.append(row);
-        });
-      }catch{message.textContent='تعذر تحميل سجل المواقع المؤكدة.'}
+  let nearbyRows=[];
+  function renderNearby(origin=null){
+    const box=$('communityNearbyResults');
+    if(!box)return;
+    box.replaceChildren();
+    const rows=nearbyRows.map(item=>{
+      if(origin&&Number.isFinite(Number(item.latitude))&&Number.isFinite(Number(item.longitude))){
+        return {...item,distance:haversine(origin,{latitude:Number(item.latitude),longitude:Number(item.longitude)})};
+      }
+      return {...item,distance:null};
+    }).sort((a,b)=>{
+      if(a.distance===null)return 1;
+      if(b.distance===null)return -1;
+      return a.distance-b.distance;
+    });
+    if(!rows.length){
+      const empty=make('p','community-nearby-empty','لا توجد حالياً صيدليات أو مرافق صحية معتمدة في الدليل. يمكنك إرسال منشأة أو تحديث بياناتها للمراجعة.');
+      box.append(empty);
+      return;
+    }
+    const pharmacies=rows.filter(item=>/صيدليه|pharmacy/i.test(String(item.title||'')+' '+String(item.name||'')));
+    if(!pharmacies.length){
+      box.append(make('p','community-nearby-empty','لا توجد صيدلية مسجلة بإحداثيات موثقة في الدليل حالياً. نعرض أدناه مرافق صحية وردت في مصادر منشورة، ولا نؤكد أنها صيدليات أو أنها تعمل الآن.'));
+    }
+    rows.forEach(item=>{
+      const row=make('article','community-nearby-result');
+      const title=make('strong','',item.title||item.name||'مرفق صحي');
+      const details=[item.distance===null?'المسافة غير محسوبة':item.distance.toFixed(1)+' كم',item.location||'الموقع ضمن مديرية حبيش',item.evidenceTierLabel||item.evidenceTier||'سجل منشور',item.operatingStatus==='current'?'حالة التشغيل موثقة':'حالة التشغيل غير مؤكدة'].join(' · ');
+      const copy=make('small','',details);
+      row.append(title,copy);
+      const coords=Number.isFinite(Number(item.latitude))&&Number.isFinite(Number(item.longitude));
+      if(coords){
+        const lat=Number(item.latitude).toFixed(6),lon=Number(item.longitude).toFixed(6);
+        const map=make('a','','عرض الإحداثيات على الخريطة');
+        map.href='https://www.openstreetmap.org/?mlat='+lat+'&mlon='+lon+'#map=16/'+lat+'/'+lon;
+        map.target='_blank';map.rel='noopener noreferrer';map.referrerPolicy='no-referrer';
+        row.append(map);
+      }
+      box.append(row);
+    });
+  }
+  async function showNearby(category='health'){
+    const panel=$('communityNearbyPanel'),message=$('communityNearbyMessage'),box=$('communityNearbyResults'),title=$('communityNearbyTitle');
+    if(!panel||!message||!box)return;
+    panel.hidden=false;
+    document.body.classList.add('nearby-sheet-open');
+    if(title)title.textContent=category==='health'?'الصيدليات والمرافق الصحية القريبة':'الخدمات القريبة منك';
+    box.replaceChildren(make('p','community-nearby-empty','يجري تحميل السجلات الصحية المنشورة…'));
+    message.textContent='يتم عرض السجلات ذات المصدر والإحداثيات المنشورة فقط. الإحداثيات القديمة لا تثبت التشغيل الحالي.';
+    try{
+      const [seedResponse,published]=await Promise.all([
+        fetch('./data/services.json',{cache:'no-store'}).then(response=>{if(!response.ok)throw new Error('تعذر تحميل السجل المحلي');return response.json()}),
+        fetchJson('/api/services').catch(()=>({submissions:[]}))
+      ]);
+      const seed=(seedResponse.services||[]).filter(item=>item.serviceCategory==='health');
+      const approved=(published.submissions||[]).filter(item=>item.serviceCategory==='health');
+      const combined=[...seed,...approved];
+      nearbyRows=combined.filter((item,index,array)=>array.findIndex(other=>String(other.id||other.title)===String(item.id||item.title))===index);
+      renderNearby();
+      message.textContent='الصيدليات لا تظهر إلا بعد تسجيلها واعتمادها. قد تظهر مرافق صحية تاريخية مع توضيح أن التشغيل غير مؤكد.';
+    }catch{
+      nearbyRows=[];
+      renderNearby();
+      message.textContent='تعذر تحميل الدليل الصحي. تحقق من الاتصال أو أعد المحاولة.';
+    }
+  }
+  function sortNearbyByLocation(){
+    const message=$('communityNearbyMessage');
+    if(!navigator.geolocation){message.textContent='تحديد الموقع غير مدعوم على هذا الجهاز.';return}
+    message.textContent='نطلب إذن تحديد الموقع لترتيب السجلات التي تملك إحداثيات…';
+    navigator.geolocation.getCurrentPosition(position=>{
+      renderNearby({latitude:position.coords.latitude,longitude:position.coords.longitude});
+      message.textContent='رتبنا السجلات ذات الإحداثيات بالنسبة إلى موقعك. السجلات بلا إحداثيات تظهر بعدها.';
     },error=>{
-      message.textContent=error.code===1?'لم تسمح بالوصول إلى موقعك. يمكنك فتح الخريطة والبحث يدوياً.':'تعذر تحديد الموقع. حاول مرة أخرى.';
+      message.textContent=error.code===1?'لم تسمح بالوصول إلى موقعك. ستظل القائمة متاحة دون ترتيب للمسافة.':'تعذر تحديد الموقع. ستظل القائمة متاحة دون ترتيب للمسافة.';
     },{enableHighAccuracy:false,timeout:9000,maximumAge:300000});
+  }
+  function openHubaishMap(){
+    $('communityNearbyPanel').hidden=true;
+    document.body.classList.remove('nearby-sheet-open');
+    document.querySelector('[data-tab="more"]')?.click();
+    window.requestAnimationFrame(()=>window.setTimeout(()=>{
+      $('hubaishServicesMap')?.scrollIntoView({behavior:'smooth',block:'center'});
+    },80));
   }
   function runSearch(query){
     const input=$('globalSearchInput');if(!input)return;
     input.value=query;input.dispatchEvent(new Event('input',{bubbles:true}));input.focus({preventScroll:false});
     input.scrollIntoView({behavior:'smooth',block:'center'});
   }
-  function openMapSearch(query){
-    const url='https://www.openstreetmap.org/search?query='+encodeURIComponent(query+'، حبيش، إب، اليمن');
-    window.open(url,'_blank','noopener,noreferrer');
+  function openMoreTarget(targetId){
+    document.querySelector('[data-tab="more"]')?.click();
+    window.requestAnimationFrame(()=>window.setTimeout(()=>{
+      const target=$(targetId);
+      target?.scrollIntoView({behavior:'smooth',block:'start'});
+      target?.querySelector('input,select,textarea,button,summary')?.focus({preventScroll:true});
+    },80));
   }
   function action(name){
-    if(name==='pharmacy'){openMapSearch('صيدلية');return}
+    if(name==='health'){showNearby('health');return}
+    if(name==='pharmacy'){showNearby('health');return}
+    if(name==='education'){runSearch('مدرسة تعليم معهد');return}
     if(name==='exchange'){runSearch('صرافة تحويلات');return}
-    if(name==='driver'){runSearch('سائق السعودية نقل مسافر');return}
-    if(name==='artisan'){runSearch('عمّار مرنّج دهّان نجار سباك كهربائي');return}
-    if(name==='honey'){runSearch('عسل حبيشي بن');return}
-    if(name==='nearby'){showNearby();return}
-    if(name==='lost'){ $('communityLostForm')?.scrollIntoView({behavior:'smooth',block:'center'});$('communityLostForm')?.elements.namedItem('title')?.focus({preventScroll:true});return}
+    if(name==='driver'){runSearch('سائق سفر نقل أمانات');return}
+    if(name==='artisan'){runSearch('عمّار بناء مرنّج دهّان نجار سباك كهربائي ميكانيكي');return}
+    if(name==='jobs'){openMoreTarget('hubaishJobsPanel');return}
+    if(name==='families'){openMoreTarget('familyCvForm');return}
+    if(name==='market'){openMoreTarget('marketListingForm');return}
+    if(name==='lost'){
+      $('communityLostForm')?.scrollIntoView({behavior:'smooth',block:'center'});
+      $('communityLostForm')?.elements.namedItem('title')?.focus({preventScroll:true});return;
+    }
+    if(name==='shops'){openMoreTarget('hubaishServicesPanel');return}
+    if(name==='districts'){document.querySelector('[data-tab="uzal"]')?.click();return}
+    if(name==='map'){openMoreTarget('hubaishServicesMap');return}
+    if(name==='nearby'){showNearby('all');return}
     if(name==='service'){
       const form=$('serviceContributionForm');form?.scrollIntoView({behavior:'smooth',block:'center'});
       form?.querySelector('input,select,textarea')?.focus({preventScroll:true});return;
@@ -207,7 +286,15 @@
   function init(){
     $('communityRefresh')?.addEventListener('click',refresh);
     $('communityLostForm')?.addEventListener('submit',submitLostFound);
-    $('communityNearbyClose')?.addEventListener('click',()=>{$('communityNearbyPanel').hidden=true});
+    $('communityNearbyClose')?.addEventListener('click',()=>{$('communityNearbyPanel').hidden=true;document.body.classList.remove('nearby-sheet-open')});
+    $('communityNearbyUseLocation')?.addEventListener('click',sortNearbyByLocation);
+    $('communityNearbyOpenMap')?.addEventListener('click',openHubaishMap);
+    document.addEventListener('keydown',event=>{
+      if(event.key==='Escape'&&!$('communityNearbyPanel')?.hidden){
+        $('communityNearbyPanel').hidden=true;
+        document.body.classList.remove('nearby-sheet-open');
+      }
+    });
     document.addEventListener('click',event=>{
       const shortcut=event.target.closest('[data-community-action]');
       if(shortcut){action(shortcut.dataset.communityAction);return}
