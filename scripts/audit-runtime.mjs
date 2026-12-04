@@ -103,6 +103,12 @@ try {
     reducedMotion: 'reduce'
   });
   const page = await context.newPage();
+  const pageErrors = [];
+  const consoleErrors = [];
+  page.on('pageerror', error => pageErrors.push(String(error?.stack || error?.message || error)));
+  page.on('console', message => {
+    if (message.type() === 'error') consoleErrors.push(message.text());
+  });
   await page.addInitScript(() => {
     localStorage.removeItem('hubaish_live_feed_v1_0_407_425');
     localStorage.removeItem('hubaish_github_live_content_v1');
@@ -549,7 +555,20 @@ try {
   });
   if(themeState.light.title!=='rgb(15, 61, 46)'||themeState.light.sub!=='rgb(71, 85, 105)'||!themeState.light.background.includes('255, 255, 255'))throw new Error('Light topbar palette is not applied: '+JSON.stringify(themeState.light));
   if(themeState.dark.title!=='rgb(248, 250, 252)'||themeState.dark.sub!=='rgb(212, 175, 55)'||!themeState.dark.background.includes('8, 27, 20'))throw new Error('Dark topbar palette is not applied: '+JSON.stringify(themeState.dark));
-  await page.locator('#aiFabWrap').waitFor({state:'attached',timeout:10000});
+  const assistantBoot = await page.evaluate(() => ({
+    readyState: document.readyState,
+    appStateBridge: typeof window.HubaishGetAppState === 'function',
+    coreState: (() => { try { const value = window.HubaishGetAppState?.(); return value ? { lang: value.lang, tab: value.tab, places: value.places?.length } : null; } catch (error) { return String(error?.message || error); } })(),
+    runtimeReady: Boolean(window.HubaishRuntime),
+    featureReady: Boolean(window.HubaishFeatures),
+    cloudReady: Boolean(window.HubaishCloud),
+    assistantWrap: Boolean(document.getElementById('aiFabWrap')),
+    assistantButton: Boolean(document.getElementById('aiFabOpen'))
+  }));
+  if (!assistantBoot.assistantWrap) {
+    throw new Error('Floating assistant was not created during app initialization. ' +
+      JSON.stringify({ assistantBoot, pageErrors, consoleErrors: consoleErrors.slice(-20) }));
+  }
   const fabBox = await page.locator('.ai-fab-wrap').boundingBox();
   const navBox = await page.locator('.bottom-nav').boundingBox();
   const viewportWidth = page.viewportSize().width;
