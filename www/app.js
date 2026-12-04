@@ -1770,7 +1770,7 @@ function initMoreSmartTabs() {
   const tabs=document.createElement('div');tabs.className='more-tabs-nav';tabs.setAttribute('role','tablist');
   tabs.setAttribute('aria-label',(I18N[state.lang]||I18N.AR).moreSections);
   const panels=document.createElement('div');panels.className='more-tabs-panels';
-  const defs=[['gallery','moreGallery'],['assistant','moreAssistant'],['contribute','moreContribute'],['admin','moreAdmin'],['settings','moreSettings']];
+  const defs=[['gallery','moreGallery'],['assistant','moreAssistant'],['explore','moreExplore'],['contribute','moreContribute'],['admin','moreAdmin'],['settings','moreSettings']];
   defs.forEach((def,index)=>{
     const button=document.createElement('button');button.type='button';button.className='more-tab-button';
     button.dataset.moreTab=def[0];button.dataset.i18n=def[1];button.setAttribute('role','tab');button.setAttribute('aria-selected',String(index===0));
@@ -1842,7 +1842,7 @@ function initMoreSmartTabs() {
 }
 function switchMoreTab(key) {
   const view=document.getElementById('view-more');if(!view)return;
-  const valid=['gallery','assistant','contribute','admin','settings'];if(!valid.includes(key))return;
+  const valid=['gallery','assistant','explore','contribute','admin','settings'];if(!valid.includes(key))return;
   view.querySelectorAll('[data-more-tab]').forEach(button=>{
     const active=button.dataset.moreTab===key;button.classList.toggle('active',active);button.setAttribute('aria-selected',String(active));
   });
@@ -1853,10 +1853,10 @@ function switchMoreTab(key) {
 function refreshMoreTabLabels() {
   const t=I18N[state.lang]||I18N.AR;
   const labels={
-    AR:{moreGallery:'المعرض والإعلام',moreAssistant:'مساعد حبيش الذكي',moreContribute:'شارك بمعرفتك',moreAdmin:'بوابة المشرفين',moreSettings:'الإعدادات'},
-    EN:{moreGallery:'Gallery & Media',moreAssistant:'Hubaish Assistant',moreContribute:'Contribute',moreAdmin:'Admin Portal',moreSettings:'Settings'},
-    TR:{moreGallery:'Galeri ve Medya',moreAssistant:'Hubaish Asistanı',moreContribute:'Katkıda Bulun',moreAdmin:'Yönetici Portalı',moreSettings:'Ayarlar'},
-    FR:{moreGallery:'Galerie et médias',moreAssistant:'Assistant Hubaish',moreContribute:'Contribuer',moreAdmin:'Portail admin',moreSettings:'Paramètres'}
+    AR:{moreGallery:'المعرض والإعلام',moreAssistant:'مساعد حبيش الذكي',moreExplore:'الاختبار والاستكشاف',moreContribute:'شارك بمعرفتك',moreAdmin:'بوابة المشرفين',moreSettings:'الإعدادات'},
+    EN:{moreGallery:'Gallery & Media',moreAssistant:'Hubaish Assistant',moreExplore:'Explore & Quiz',moreContribute:'Contribute',moreAdmin:'Admin Portal',moreSettings:'Settings'},
+    TR:{moreGallery:'Galeri ve Medya',moreAssistant:'Hubaish Asistanı',moreExplore:'Keşif ve Test',moreContribute:'Katkıda Bulun',moreAdmin:'Yönetici Portalı',moreSettings:'Ayarlar'},
+    FR:{moreGallery:'Galerie et médias',moreAssistant:'Assistant Hubaish',moreExplore:'Explorer et tester',moreContribute:'Contribuer',moreAdmin:'Portail admin',moreSettings:'Paramètres'}
   };
   document.querySelectorAll('[data-more-tab]').forEach(button=>{const key=button.dataset.i18n,label=labels[state.lang]?.[key]||t[key];if(label)button.textContent=label});
   const adminLabels={
