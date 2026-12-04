@@ -68,11 +68,6 @@ async function checkWorker(path) {
       if (path === '/api/live-content' && (body.content?.schemaVersion !== 1 || !Array.isArray(body.content?.landmarks) || !Array.isArray(body.content?.historicalFigures))) {
         throw new Error('/api/live-content returned an invalid published snapshot.');
       }
-      if (path === '/api/daily-rates' && !Array.isArray(body.rates)) throw new Error('/api/daily-rates returned invalid rates.');
-      if (path === '/api/bulletins' && !Array.isArray(body.items)) throw new Error('/api/bulletins returned invalid items.');
-      if (['/api/services','/api/marketplace','/api/lost-found'].includes(path) && !Array.isArray(body.submissions)) {
-        throw new Error(path + ' returned invalid submissions.');
-      }
       return {
         ok: true,
         status: response.status,
@@ -81,9 +76,6 @@ async function checkWorker(path) {
         ...(path === '/health' ? { checks: body.checks } :
           path === '/api/status' ? { connection: body.status } :
           path === '/api/live-content' ? { liveContent: true } :
-          path === '/api/daily-rates' ? { rateCount: body.rates.length } :
-          path === '/api/bulletins' ? { bulletinCount: body.items.length } :
-          ['/api/services','/api/marketplace','/api/lost-found'].includes(path) ? { submissionCount: body.submissions.length } :
           { setupRequired: body.setupRequired })
       };
     } catch (error) {
@@ -1308,15 +1300,10 @@ try {
 const workerChecks = await Promise.all([
   checkWorker('/health'),
   checkWorker('/api/status'),
-  checkWorker('/api/live-content'),
-  checkWorker('/api/daily-rates'),
-  checkWorker('/api/bulletins'),
-  checkWorker('/api/services'),
-  checkWorker('/api/marketplace'),
-  checkWorker('/api/lost-found')
+  checkWorker('/api/live-content')
 ]);
 console.log('CLOUDFLARE_WORKER_CHECKS=' + JSON.stringify(workerChecks));
-console.log('NOTE: The real /setup/status endpoint is checked by deploy-cloudflare-worker.yml and worker-production-health.yml after the Worker source is merged.');
+console.log('NOTE: Community, marketplace, lost-found, rates and bulletin routes are covered by Worker unit tests before merge and by deploy-cloudflare-worker.yml after deployment. Do not probe unreleased routes on the current production Worker.');
 if (!workerChecks.every(check => check.ok)) {
   throw new Error('Cloudflare Worker health, connectivity or live-content checks failed after bounded DNS/network retries: ' +
     JSON.stringify(workerChecks));

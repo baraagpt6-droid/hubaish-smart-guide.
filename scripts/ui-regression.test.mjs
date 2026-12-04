@@ -275,12 +275,25 @@ test("floating assistant disables its child buttons only while scroll-muted", ()
 });
 
 
-test("community weather CSP permits Open-Meteo and browser runtime fixtures public Worker reads", () => {
+test("community routes are tested in PR isolation and rechecked against production only after deployment", () => {
   assert.match(html, /connect-src[^"]*https:\/\/api\.open-meteo\.com/);
   const audit = read("scripts/audit-runtime.mjs");
+  const workerTests = read("cloudflare-worker/admin-index.test.mjs");
+  const deployment = read(".github/workflows/deploy-cloudflare-worker.yml");
   assert.ok(audit.includes("https://api.open-meteo.com/v1/forecast"));
-  for (const path of ["/api/daily-rates","/api/bulletins","/api/services","/api/marketplace","/api/lost-found","/api/interactions"]) {
-    assert.ok(audit.includes(path), "runtime audit must cover " + path);
+
+  const productionProbeBlock = audit.match(/const workerChecks = await Promise\.all\(\[([\s\S]*?)\]\);/);
+  assert.ok(productionProbeBlock, "runtime audit must declare bounded production health probes");
+  const productionPaths = [...productionProbeBlock[1].matchAll(/checkWorker\(['"]([^'"]+)['"]\)/g)]
+    .map(match => match[1]);
+  assert.deepEqual(productionPaths, ['/health', '/api/status', '/api/live-content'],
+    "pre-merge runtime checks must not call APIs that are introduced by this PR");
+
+  for (const path of ["/api/daily-rates", "/api/bulletins", "/api/services", "/api/marketplace", "/api/lost-found"]) {
+    assert.ok(workerTests.includes(path), "Worker unit tests must exercise " + path);
+    assert.ok(deployment.includes(path), "post-deploy production verification must exercise " + path);
+    assert.doesNotMatch(productionProbeBlock[1], new RegExp(path.replaceAll("/", "\\/")),
+      "unreleased endpoint must not be probed on production before deploy: " + path);
   }
   assert.ok(audit.includes("https://baraagpt6-droid.github.io"));
   assert.ok(audit.includes("access-control-allow-origin"));

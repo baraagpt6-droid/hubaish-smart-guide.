@@ -895,6 +895,19 @@ test("service submissions stay private until super_admin approval and expose evi
   const publicSecond = (await publicAfterSecond.json()).submissions.find(item => item.id === second.id);
   assert.equal(publicSecond.contactPublic, true, "explicitly approved public contact must be marked public");
   assert.equal(publicSecond.contactPublicValue, "700000000");
+
+  const publicServicesAlias = await worker.fetch(makeRequest("/api/services"), env);
+  const publicServicesBody = await publicServicesAlias.json();
+  assert.equal(publicServicesAlias.status, 200);
+  assert.equal(publicServicesBody.submissions.length, 2);
+  assert.ok(publicServicesBody.submissions.every(item => item.type === "service"));
+  assert.equal(publicServicesBody.submissions.find(item => item.id === second.id).contactPublicValue, "700000000");
+
+  const publicMarketplaceAlias = await worker.fetch(makeRequest("/api/marketplace"), env);
+  const publicMarketplaceBody = await publicMarketplaceAlias.json();
+  assert.equal(publicMarketplaceAlias.status, 200);
+  assert.deepEqual(publicMarketplaceBody.submissions, [],
+    "the marketplace alias must not expose approved service records");
 });
 
 
