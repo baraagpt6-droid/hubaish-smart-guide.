@@ -909,7 +909,7 @@ try {
     return {hitId:hit?.id||'',hitTag:hit?.tagName||'',checkboxId:node.id};
   });
   if(consentSurface.hitId!=='servicePublishConsent')throw new Error('The consent checkbox touch surface is covered: '+JSON.stringify(consentSurface));
-  await servicesPane.locator('button[type="submit"]').click();
+  await servicesPane.locator('#serviceContributionForm button[type="submit"]').click();
   await expect(servicesPane.locator('#serviceContributionStatus')).toContainText('تم استلام المساهمة', {timeout:10000});
   const servicePayload=mockedSubmissions.find(item=>item.type==='service'&&item.title==='اختبار خدمة آلية');
   if(!servicePayload||servicePayload.serviceCategory!=='health'||servicePayload.evidenceTier!=='dated_project'||servicePayload.publicContact!==false||servicePayload.contact!=='700000000') {
