@@ -407,6 +407,7 @@ test("legacy deep links resolve into the heritage tab without breaking existing 
 test("marketplace directory displays only public approved Worker records using safe DOM nodes", () => {
   const market = read("www/market.js");
   assert.match(market, /API_PATH\s*=\s*['"]\/api\/marketplace['"]/);
+  assert.match(market, /hubaish-cms\.baraagpt6\.workers\.dev/);
   assert.match(market, /submissions/);
   assert.match(market, /contactPublicValue/);
   assert.match(market, /createElement/);
