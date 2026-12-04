@@ -412,6 +412,8 @@ test("marketplace directory displays only public approved Worker records using s
   assert.doesNotMatch(market, /innerHTML\s*=/);
   assert.match(market, /normalizeArabic/);
   assert.match(html, /id="marketDirectory"/);
+  assert.match(html, /id="marketListingForm"/);
+  assert.match(html, /name="location" maxlength="120" required autocomplete="off"/);
   assert.match(read("www/sw.js"), /market\.js/);
 });
 
