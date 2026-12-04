@@ -214,11 +214,11 @@ test("admin daily-rate and bulletin forms are connected to protected Worker rout
   const admin = read("www/github-cms.js");
   const community = read("www/community.js");
   const workerSource = read("cloudflare-worker/worker.js");
-  assert.match(html, /id="communityBulletinForm"/);
-  assert.match(html, /id="dailyRatesAdminForm"/);
-  assert.match(admin, /workerRequest\('\\/admin\\/bulletins'/);
-  assert.match(admin, /workerRequest\('\\/admin\\/daily-rates'/);
-  assert.match(admin, /workerUser\\?\\.role!=='super_admin'/);
-  assert.match(community, /HubaishCommunityRefresh=refresh/);
-  assert.match(workerSource, /merged\\.values\\(\\)\\]\\.slice\\(-30\\)/);
+  assert.ok(html.includes('id="communityBulletinForm"'));
+  assert.ok(html.includes('id="dailyRatesAdminForm"'));
+  assert.ok(admin.includes("workerRequest('/admin/bulletins'"));
+  assert.ok(admin.includes("workerRequest('/admin/daily-rates'"));
+  assert.ok(admin.includes("workerUser?.role!=='super_admin'"));
+  assert.ok(community.includes("window.HubaishCommunityRefresh=refresh"));
+  assert.ok(workerSource.includes("merged.values()).slice(-30)"));
 });
