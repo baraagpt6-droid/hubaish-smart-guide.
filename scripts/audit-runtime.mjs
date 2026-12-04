@@ -103,6 +103,18 @@ try {
     reducedMotion: 'reduce'
   });
   const page = await context.newPage();
+  const appScriptResponses = [];
+  const appScriptRequestFailures = [];
+  page.on('response', response => {
+    if (new URL(response.url()).pathname.endsWith('/app.js')) {
+      appScriptResponses.push({ url: response.url(), status: response.status(), contentType: response.headers()['content-type'] || '' });
+    }
+  });
+  page.on('requestfailed', request => {
+    if (new URL(request.url()).pathname.endsWith('/app.js')) {
+      appScriptRequestFailures.push({ url: request.url(), failure: request.failure()?.errorText || 'unknown' });
+    }
+  });
   await page.addInitScript(() => {
     localStorage.removeItem('hubaish_live_feed_v1_0_407_425');
     localStorage.removeItem('hubaish_github_live_content_v1');
@@ -561,7 +573,13 @@ try {
   }));
   if (!assistantBoot.assistantWrap) {
     throw new Error('Floating assistant was not created during app initialization. ' +
-      JSON.stringify({ assistantBoot, pageErrors, consoleErrors: consoleErrors.slice(-20) }));
+      JSON.stringify({
+        assistantBoot,
+        appScriptResponses,
+        appScriptRequestFailures,
+        pageErrors,
+        consoleErrors: consoleErrors.slice(-20)
+      }));
   }
   const fabBox = await page.locator('.ai-fab-wrap').boundingBox();
   const navBox = await page.locator('.bottom-nav').boundingBox();
