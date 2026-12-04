@@ -453,6 +453,7 @@ try {
   await expect(communityShare).toContainText('مشاركة الرابط');
   await page.waitForFunction(()=>document.querySelector('#updatesUnreadCount')?.textContent==='1'&&!document.querySelector('#updatesUnreadCount')?.hidden,{timeout:10000});
   if(await page.locator('#updatesList .updates-item').count()!==1)throw new Error('Repeated update IDs and update keys must render exactly once.');
+  await page.waitForFunction(()=>document.querySelector('#hubaishGallery #heritageGalleryGrid .is-video-card')?.textContent.includes('فيديو اختبار المعرض'),{timeout:15000});
   if(await page.locator('#notificationsPermissionBtn').count()!==1)throw new Error('The notification permission control is missing.');
   const permissionRequestsBeforeBell = await page.evaluate(() => window.__notificationPermissionRequests);
   await page.locator('#updatesBell').click();
