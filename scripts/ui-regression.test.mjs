@@ -140,7 +140,26 @@ test("OCHA Admin 2 map contains the exact Hobeish feature and no invented point 
   assert.ok(["Polygon", "MultiPolygon"].includes(hubeish[0].geometry?.type));
   assert.match(geo.metadata?.dataset_url || "", /data\.humdata\.org\/dataset\/cod-ab-yem/);
   assert.match(geo.metadata?.license || "", /CC BY/i);
-  assert.doesNotMatch(read("www/services.js"), /create.*marker|new mapboxgl\.Marker/i);
+  assert.doesNotMatch(read("www/services.js"), /new mapboxgl\.Marker/i);
+});
+
+test("the seed directory contains only the source-backed Hobeish health facility and maps its verified coordinates", () => {
+  const seed = JSON.parse(read("www/data/services.json"));
+  const geo = JSON.parse(read("www/data/hubaish-boundaries.geojson"));
+  assert.equal(seed.services.length, 1);
+  const facility = seed.services[0];
+  assert.equal(facility.id, "wb-ehcp-hobeish-district-center-hc-2022");
+  assert.equal(facility.serviceCategory, "health");
+  assert.equal(facility.evidenceTier, "dated_project");
+  assert.equal(facility.latitude, 14.137790);
+  assert.equal(facility.longitude, 44.097560);
+  assert.match(facility.sourceUrl, /^https:\/\//);
+  assert.match(facility.body, /لا يؤكد/);
+  assert.match(facility.visitDate, /^2022-11-15$/);
+  const hobeish = geo.features.find(feature => feature.properties?.adm2_pcode === "YE1108");
+  assert.ok(hobeish);
+  assert.match(read("www/services.js"), /pointInHubaishGeometry/);
+  assert.match(read("www/services.js"), /service-map-facility-point/);
 });
 
 test("the public app release identity remains 1.0.412 / versionCode 430", () => {

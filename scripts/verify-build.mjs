@@ -66,6 +66,30 @@ const hubaishBoundaryFeatures=hubaishBoundaries.features.filter(feature=>String(
 if(hubaishBoundaryFeatures.length!==1||!['Polygon','MultiPolygon'].includes(hubaishBoundaryFeatures[0].geometry?.type))throw new Error('GeoJSON must contain exactly one Hubaish YE1108 Admin-2 polygon.');
 if(hubaishBoundaries.features.some(feature=>!['Polygon','MultiPolygon'].includes(feature.geometry?.type)))throw new Error('Only original Admin-2 polygon geometries are permitted in the Hubaish boundary layer.');
 if(!Array.isArray(hubaishBoundaries.metadata?.adjacent_pcodes)||hubaishBoundaries.metadata.adjacent_pcodes.length<1)throw new Error('OCHA adjacency list is missing.');
+function pointInRing(longitude,latitude,ring){
+  if(!Array.isArray(ring)||ring.length<4)return false;
+  let inside=false;
+  for(let i=0,j=ring.length-1;i<ring.length;j=i++){
+    const [xi,yi]=ring[i],[xj,yj]=ring[j];
+    if(((yi>latitude)!==(yj>latitude))&&longitude<((xj-xi)*(latitude-yi))/(yj-yi)+xi)inside=!inside;
+  }
+  return inside;
+}
+function pointInAdmin2(longitude,latitude,geometry){
+  const polygons=geometry?.type==='Polygon'?[geometry.coordinates]:geometry?.type==='MultiPolygon'?geometry.coordinates:[];
+  return polygons.some(polygon=>Array.isArray(polygon)&&polygon.length&&pointInRing(longitude,latitude,polygon[0])&&!polygon.slice(1).some(hole=>pointInRing(longitude,latitude,hole)));
+}
+const facilityIds=new Set();
+for(const service of servicesProfile.services){
+  if(!service.id||facilityIds.has(service.id)||!service.title||!service.body||!service.source||!service.serviceCategory||!evidenceTiers.has(service.evidenceTier))throw new Error('A static Hubaish service record is missing a unique identity, evidence or source.');
+  facilityIds.add(service.id);
+  if(service.sourceUrl&&!String(service.sourceUrl).startsWith('https://'))throw new Error('A service source URL must use HTTPS.');
+  const hasLatitude=Number.isFinite(service.latitude),hasLongitude=Number.isFinite(service.longitude);
+  if(hasLatitude!==hasLongitude)throw new Error('A service coordinate must contain both latitude and longitude.');
+  if(hasLatitude&&!pointInAdmin2(service.longitude,service.latitude,hubaishBoundaryFeatures[0].geometry))throw new Error('A published service coordinate falls outside Hubaish Admin-2.');
+  if(service.operatingStatus==='current'&&!service.currentStatusSource)throw new Error('A current operating-status claim requires a dated source.');
+}
+if(!facilityIds.has('wb-ehcp-hobeish-district-center-hc-2022'))throw new Error('The source-backed Hobeish District Center HC record is missing.');
 if(!servicesJs.includes('/public/community-submissions')||!servicesJs.includes('evidenceTier')||!servicesJs.includes('YE1108')||servicesJs.includes('innerHTML'))throw new Error('Services portal must use safe DOM rendering, OCHA boundaries and approved public Worker submissions.');
 
 

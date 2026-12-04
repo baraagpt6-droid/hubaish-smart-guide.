@@ -565,7 +565,10 @@ try {
   if(await page.locator('#hubaishServicesMap svg .service-map-region').count()!==6)throw new Error('OCHA Hubaish map must display YE1108 plus its five directly touching Admin-2 neighbours.');
   const neighbourNames=(await page.locator('#hubaishServicesMap .service-map-neighbour-chip').allTextContents()).join(' ');
   for(const neighbour of ['القفر','المخادر','حزم العدين','العدين','اب'])if(!neighbourNames.includes(neighbour))throw new Error('OCHA map must label adjacent district '+neighbour+'.');
-  if(await page.locator('#hubaishServicesMap svg circle').count()!==0)throw new Error('Unverified facility points must not be invented on the boundary map.');
+  const verifiedFacilityMarker=page.locator('#hubaishServicesMap svg circle.service-map-facility-point[data-service-id="wb-ehcp-hobeish-district-center-hc-2022"]');
+  if(await page.locator('#hubaishServicesMap svg circle.service-map-facility-point').count()!==1)throw new Error('Only the single source-backed Hobeish health facility point may be shown.');
+  await expect(verifiedFacilityMarker).toHaveCount(1);
+  await expect(verifiedFacilityMarker.locator('title')).toContainText('14.137790, 44.097560');
   await expect(servicesPane.locator('#serviceCategory option')).toHaveCount(10);
   await expect(servicesPane.locator('#serviceEvidence option')).toHaveCount(5);
   await servicesPane.locator('#serviceName').fill('اختبار خدمة آلية');

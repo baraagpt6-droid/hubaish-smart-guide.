@@ -150,20 +150,40 @@
     const location = create('p', 'service-card-location', item.location || 'الموقع التفصيلي غير محدد');
     const description = create('p', 'service-card-body', item.body || '');
     card.append(head, title, location, description);
-    if (item.source) {
+    if (item.source || validHttps(item.sourceUrl)) {
       const sourceRow = create('p', 'service-card-source');
       sourceRow.append(document.createTextNode('المصدر: '));
-      if (validHttps(item.source)) {
-        const sourceLink = create('a', 'service-card-link', 'فتح المرجع');
-        sourceLink.href = item.source;
+      if (item.source && !validHttps(item.source)) {
+        sourceRow.append(document.createTextNode(safeText(item.source, 300)));
+        sourceRow.append(document.createTextNode(' · '));
+      }
+      const sourceUrl = validHttps(item.sourceUrl) ? item.sourceUrl : validHttps(item.source) ? item.source : '';
+      if (sourceUrl) {
+        const sourceLink = create('a', 'service-card-link', 'فتح الوثيقة الأصلية');
+        sourceLink.href = sourceUrl;
         sourceLink.target = '_blank';
         sourceLink.rel = 'noopener noreferrer';
         sourceLink.referrerPolicy = 'no-referrer';
         sourceRow.append(sourceLink);
-      } else {
-        sourceRow.append(document.createTextNode(safeText(item.source, 300)));
       }
       card.append(sourceRow);
+    }
+    const latitude = Number(item.latitude);
+    const longitude = Number(item.longitude);
+    if (Number.isFinite(latitude) && Number.isFinite(longitude) &&
+        latitude >= -90 && latitude <= 90 && longitude >= -180 && longitude <= 180) {
+      const coordinateRow = create('p', 'service-card-source');
+      coordinateRow.append(document.createTextNode(
+        'الإحداثيات المنشورة: ' + latitude.toFixed(6) + ', ' + longitude.toFixed(6) + ' · '
+      ));
+      const mapLink = create('a', 'service-card-link', 'عرض الموقع على الخريطة');
+      mapLink.href = 'https://www.openstreetmap.org/?mlat=' + latitude.toFixed(6) +
+        '&mlon=' + longitude.toFixed(6) + '#map=17/' + latitude.toFixed(6) + '/' + longitude.toFixed(6);
+      mapLink.target = '_blank';
+      mapLink.rel = 'noopener noreferrer';
+      mapLink.referrerPolicy = 'no-referrer';
+      coordinateRow.append(mapLink);
+      card.append(coordinateRow);
     }
     const evidenceNote = {
       historical_ref: 'هذا مرجع تاريخي، ولا يثبت استمرار الخدمة حالياً.',
@@ -243,6 +263,29 @@
     return safeText(properties.adm2_name1 || properties.adm2_name || properties.adm2_ref_name || properties.adm2_pcode, 90);
   }
 
+  function pointInRing(longitude, latitude, ring) {
+    if (!Array.isArray(ring) || ring.length < 4) return false;
+    let inside = false;
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      const [xi, yi] = ring[i];
+      const [xj, yj] = ring[j];
+      const crosses = (yi > latitude) !== (yj > latitude);
+      if (crosses && longitude < ((xj - xi) * (latitude - yi)) / (yj - yi) + xi) inside = !inside;
+    }
+    return inside;
+  }
+
+  function pointInHubaishGeometry(longitude, latitude, geometry) {
+    if (!geometry || !geometry.coordinates) return false;
+    const polygons = geometry.type === 'Polygon' ? [geometry.coordinates] :
+      geometry.type === 'MultiPolygon' ? geometry.coordinates : [];
+    return polygons.some(polygon =>
+      Array.isArray(polygon) && polygon.length &&
+      pointInRing(longitude, latitude, polygon[0]) &&
+      !polygon.slice(1).some(hole => pointInRing(longitude, latitude, hole))
+    );
+  }
+
   async function renderBoundaryMap() {
     if (!mapHost) return;
     try {
@@ -278,7 +321,7 @@
       svg.setAttribute('role', 'img');
       svg.setAttribute('aria-label', 'حدود مديرية حبيش ومديريات الجوار وفق طبقة OCHA Admin 2');
       const description = document.createElementNS('http://www.w3.org/2000/svg', 'desc');
-      description.textContent = 'مضلع YE1108 هو مديرية حبيش. المضلعات الأخرى مديريات ملامسة استخرجت من نفس طبقة OCHA. لا توجد نقاط خدمات أو إحداثيات منشآت في هذه الخريطة.';
+      description.textContent = 'مضلع YE1108 هو مديرية حبيش. المضلعات الأخرى مديريات ملامسة. تظهر فقط نقاط المرافق التي لها إحداثيات منشورة ومصدر مؤرخ وتقع هندسياً داخل مضلع حبيش.';
       svg.append(description);
       const background = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
       background.setAttribute('x', '0'); background.setAttribute('y', '0');
@@ -299,9 +342,37 @@
         path.append(title);
         svg.append(path);
       });
+
+      const hubaishGeometry = hobeish[0].geometry;
+      const mappedServices = (seed.services || []).filter(item => {
+        const latitude = Number(item.latitude);
+        const longitude = Number(item.longitude);
+        return !!item && typeof item === 'object' &&
+          Number.isFinite(latitude) && Number.isFinite(longitude) &&
+          validHttps(item.sourceUrl) &&
+          pointInHubaishGeometry(longitude, latitude, hubaishGeometry);
+      });
+      mappedServices.forEach(item => {
+        const point = project([Number(item.longitude), Number(item.latitude)]);
+        const marker = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        marker.setAttribute('cx', point[0].toFixed(2));
+        marker.setAttribute('cy', point[1].toFixed(2));
+        marker.setAttribute('r', '7');
+        marker.setAttribute('class', 'service-map-facility-point');
+        marker.setAttribute('data-service-id', safeText(item.id, 100));
+        marker.setAttribute('aria-label', safeText(item.title || item.name, 120));
+        const title = document.createElementNS('http://www.w3.org/2000/svg', 'title');
+        title.textContent = safeText(item.title || item.name, 120) + ' · ' +
+          Number(item.latitude).toFixed(6) + ', ' + Number(item.longitude).toFixed(6) +
+          ' · زيارة مؤرخة ' + safeText(item.visitDate || '', 20);
+        marker.append(title);
+        svg.append(marker);
+      });
+
       const legend = create('div', 'service-map-legend');
       legend.append(create('span', 'service-map-legend-main', 'مديرية حبيش (YE1108)'));
       legend.append(create('span', 'service-map-legend-neighbour', 'حدود المديريات الملامسة'));
+      if (mappedServices.length) legend.append(create('span', 'service-map-legend-facility', 'مرفق موثق من سجل مؤرخ'));
       const neighbourNames = create('div', 'service-map-neighbour-names');
       geo.features.filter(feature => String(feature.properties?.adm2_pcode || '').toUpperCase() !== 'YE1108')
         .forEach(feature => {
