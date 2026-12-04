@@ -73,7 +73,15 @@
     panel.hidden=true;bell.setAttribute('aria-expanded','false');
   }
   function navigateTab(tab){
-    document.querySelector('.nav-btn[data-tab="'+tab+'"]')?.click();
+    const legacyPane={history:'history',places:'places',uzal:'districts'}[tab];
+    if(legacyPane){
+      if(typeof window.HubaishNavigateToTab==='function')window.HubaishNavigateToTab('heritage');
+      else document.querySelector('.nav-btn[data-tab="heritage"]')?.click();
+      window.HubaishSetHeritagePane?.(legacyPane);
+      return;
+    }
+    if(typeof window.HubaishNavigateToTab==='function')window.HubaishNavigateToTab(tab);
+    else document.querySelector('.nav-btn[data-tab="'+tab+'"]')?.click();
   }
   function navigateMorePanel(panel){
     navigateTab('more');
