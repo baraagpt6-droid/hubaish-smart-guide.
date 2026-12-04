@@ -347,9 +347,12 @@ test("community jobs use moderated Worker endpoints and consent-controlled conta
   assert.match(jobs, /publishConsent:\s*data\.get\('publishConsent'\)\s*===\s*'on'/);
   assert.doesNotMatch(jobs, /innerHTML\s*=/);
   const app = read("www/app.js");
-  assert.match(app, /move\('#hubaishJobsPanel',pane\('jobs'\)\)/);
-  assert.match(app, /moreJobs/);
+  assert.match(app, /moveToMainView\('#hubaishJobsPanel','servicesContent'\)/);
+  assert.match(app, /moveToMainView\('#hubaishServicesPanel','servicesContent'\)/);
   assert.match(serviceWorker, /jobs\.js/);
+  assert.match(serviceWorker, /market\.js/);
+  assert.match(serviceWorker, /market\.css/);
+  assert.match(serviceWorker, /life-hub\.css/);
   assert.match(serviceWorker, /flagship\.css/);
   assert.match(flagshipStyles, /html\[data-theme="light"\] \.brand-text strong/);
   assert.match(flagshipStyles, /html\[data-theme="dark"\] \.brand-text strong/);
