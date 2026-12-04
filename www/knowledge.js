@@ -351,7 +351,7 @@
     const form=$(id);if(!form)return;
     form.addEventListener('submit',async e=>{
       e.preventDefault();const button=form.querySelector('[type=submit]');if(button)button.disabled=true;
-      try{await submit(form,type);const note=form.querySelector('[aria-live]');if(note)note.textContent='وصل طلبك إلى قائمة مراجعة الإدارة. لن يظهر للزوار قبل الاعتماد.';else window.showToast?.('وصل الطلب إلى قائمة المراجعة.');}
+      try{await submit(form,type);const note=form.querySelector('[aria-live]');if(note)note.textContent='وصل طلبك إلى قائمة مراجعة الإدارة. لن يظهر للزوار قبل الاعتماد.';else window.showToast?.('وصل الطلب إلى قائمة المراجعة.');if(type==='marketplace')window.dispatchEvent(new CustomEvent('hubaish:marketplace-updated'));
       catch(error){
         const note=form.querySelector('[aria-live]');
         if(note)note.textContent=error.message||'تعذر إرسال الطلب. حاول مرة أخرى.';
