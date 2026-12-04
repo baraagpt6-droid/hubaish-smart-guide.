@@ -978,3 +978,65 @@ test("public interaction counts are idempotent per IP", async () => {
  const counts=await worker.fetch(makeRequest("/api/interactions?targetType=service&targetId="+targetId),env);
  assert.deepEqual((await counts.json()).counts,{helpful:1,confirm:0});
 });
+
+
+test("community job endpoints validate region and category and hide every pending job profile", async () => {
+  const kv = new MemoryKV({ "user:root": rootUser() });
+  const env = makeEnv(kv);
+  const jobResponse = await worker.fetch(makeRequest("/api/jobs", "POST", {
+    type: "job",
+    name: "QA employer",
+    title: "Construction supervisor",
+    body: "Synthetic test opportunity. Do not publish.",
+    jobRegion: "saudi",
+    jobCategory: "construction",
+    location: "Saudi Arabia",
+    contact: "+966500000000",
+    publicContact: false,
+    publishConsent: true
+  }), env);
+  assert.equal(jobResponse.status, 201);
+  const candidateResponse = await worker.fetch(makeRequest("/api/job-seekers", "POST", {
+    type: "candidate",
+    name: "QA candidate",
+    title: "Electrician",
+    body: "Synthetic candidate profile. Do not publish.",
+    jobRegion: "hubaish_ibb",
+    jobCategory: "trades",
+    location: "Hubaish, Ibb",
+    contact: "+967700000000",
+    publicContact: false,
+    publishConsent: true
+  }), env);
+  assert.equal(candidateResponse.status, 201);
+
+  const invalidRegion = await worker.fetch(makeRequest("/api/jobs", "POST", {
+    type: "job",
+    name: "QA employer",
+    title: "Invalid region test",
+    body: "Invalid region must be rejected.",
+    jobRegion: "mars",
+    jobCategory: "construction",
+    contact: "+966500000000",
+    publishConsent: true
+  }), env);
+  assert.equal(invalidRegion.status, 400);
+
+  const wrongType = await worker.fetch(makeRequest("/api/jobs", "POST", {
+    type: "candidate",
+    name: "QA",
+    title: "Wrong route type",
+    body: "Wrong route type must be rejected.",
+    jobRegion: "saudi",
+    jobCategory: "construction",
+    publishConsent: true
+  }), env);
+  assert.equal(wrongType.status, 400);
+
+  const publicJobs = await worker.fetch(makeRequest("/api/jobs"), env);
+  const publicCandidates = await worker.fetch(makeRequest("/api/job-seekers"), env);
+  assert.equal(publicJobs.status, 200);
+  assert.equal(publicCandidates.status, 200);
+  assert.deepEqual((await publicJobs.json()).submissions, []);
+  assert.deepEqual((await publicCandidates.json()).submissions, []);
+});
