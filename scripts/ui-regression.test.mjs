@@ -88,6 +88,18 @@ test("service submissions are stored pending and never returned by the public fe
   assert.match(worker, /path==="\/review\/community-submissions"/);
 });
 
+test("quick image upload supports bitmap, FileReader/Image fallback and small original uploads", () => {
+  const cms = read("www/github-cms.js");
+  assert.match(cms, /createImageBitmap/);
+  assert.match(cms, /readQuickImageDataUrl/);
+  assert.match(cms, /loadQuickImageElement/);
+  assert.match(cms, /new Image\(\)/);
+  assert.match(cms, /originalUpload:true/);
+  assert.match(cms, /380\*1024/);
+  assert.match(worker, /match\[2\]\.length>520000/);
+  assert.match(cms, /تم تجاوز المعالجة المحلية للصورة الصغيرة/);
+});
+
 test("service forms use Arabic inline validation instead of browser-native validation popovers", () => {
   const services = read("www/services.js");
   const serviceStyles = read("www/services.css");

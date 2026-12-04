@@ -632,7 +632,7 @@ async function route(req,env){
   if(type==="photo"||type==="archive"){
    const file=b.attachment||{},mime=String(file.mimeType||"");
    const match=String(file.dataUrl||"").match(/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/]+={0,2})$/);
-   if(!match||match[1]!==mime||match[2].length>390000)return json({error:"ارفع صورة JPEG أو PNG أو WebP بعد ختمها، وبحجم مناسب."},400);
+   if(!match||match[1]!==mime||match[2].length>520000)return json({error:"ارفع صورة JPEG أو PNG أو WebP بحجم لا يتجاوز 380 كيلوبايت قبل الترميز."},400);
    attachment={name:String(file.name||"image.webp").slice(0,120),mimeType:mime,dataUrl:file.dataUrl};
   }
   const live=(await ghRead(env)).data;

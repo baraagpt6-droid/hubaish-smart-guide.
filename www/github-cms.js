@@ -955,33 +955,79 @@
     }
     panel.classList.remove('hidden');panel.scrollIntoView({behavior:'smooth',block:'nearest'});
   }
-async function stampQuickImage(file,ownerName){
-    if(typeof createImageBitmap!=='function')throw new Error('هذا الجهاز لا يدعم معاينة وختم الصورة.');
+async function readQuickImageDataUrl(file){
+    return new Promise((resolve,reject)=>{
+      const reader=new FileReader();
+      reader.onload=()=>resolve(String(reader.result||''));
+      reader.onerror=()=>reject(new Error('تعذرت قراءة ملف الصورة من الجهاز.'));
+      reader.readAsDataURL(file);
+    });
+  }
+  async function loadQuickImageElement(dataUrl){
+    return new Promise((resolve,reject)=>{
+      const image=new Image();
+      image.decoding='async';
+      image.onload=()=>{
+        if(!image.naturalWidth||!image.naturalHeight)reject(new Error('ملف الصورة لا يحتوي أبعاداً قابلة للقراءة.'));
+        else resolve(image);
+      };
+      image.onerror=()=>reject(new Error('تعذر فك ترميز الصورة باستخدام عارض الجهاز.'));
+      image.src=dataUrl;
+    });
+  }
+  async function stampQuickImage(file,ownerName){
     if(!/^image\/(jpeg|png|webp)$/i.test(file.type)||file.size>12*1024*1024)throw new Error('اختر صورة JPEG أو PNG أو WebP لا تتجاوز 12 ميغابايت.');
-    const bitmap=await createImageBitmap(file);
+    let bitmap=null,source=null,width=0,height=0,originalDataUrl='';
+    const directUpload=async()=>{
+      const dataUrl=originalDataUrl||await readQuickImageDataUrl(file);
+      return {name:file.name,mimeType:file.type,dataUrl,originalUpload:true};
+    };
     try{
-      const canvas=document.createElement('canvas');let scale=Math.min(1,1500/Math.max(bitmap.width,bitmap.height)),blob=null;
-      for(let pass=0;pass<8;pass++){
-        canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
-        const ctx=canvas.getContext('2d',{alpha:false});if(!ctx)throw new Error('تعذر تجهيز العلامة المائية.');
-        ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);
-        ctx.save();ctx.translate(canvas.width/2,canvas.height/2);ctx.rotate(-Math.PI/7);ctx.textAlign='center';
-        ctx.font='bold '+Math.max(16,canvas.width*.034)+'px sans-serif';
-        for(let y=-canvas.height*1.5;y<canvas.height*1.5;y+=Math.max(145,canvas.width*.28)){
-          for(let x=-canvas.width*1.5;x<canvas.width*1.5;x+=Math.max(210,canvas.width*.55)){
-            ctx.fillStyle='rgba(212,175,55,.28)';ctx.fillText('أرشيف دليل حبيش الذكي',x,y);
-            ctx.fillStyle='rgba(255,255,255,.30)';ctx.fillText('HUBAISH HERITAGE ARCHIVE',x,y+Math.max(24,canvas.width*.045));
-            if(ownerName){ctx.font='bold '+Math.max(12,canvas.width*.022)+'px sans-serif';ctx.fillStyle='rgba(255,255,255,.26)';ctx.fillText(ownerName,x,y+Math.max(45,canvas.width*.075));ctx.font='bold '+Math.max(16,canvas.width*.034)+'px sans-serif'}
-          }
-        }
-        ctx.restore();
-        for(const quality of [.76,.66,.56]){blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',quality));if(blob&&blob.size<=180*1024)break}
-        if(blob&&blob.size<=180*1024)break;scale*=.82;
+      if(typeof createImageBitmap==='function'){
+        try{
+          bitmap=await createImageBitmap(file);
+          source=bitmap;width=bitmap.width;height=bitmap.height;
+        }catch{bitmap=null}
       }
-      if(!blob||blob.size>180*1024)throw new Error('تعذر ضغط الصورة وختمها إلى أقل من 180 كيلوبايت.');
-      const dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||''));reader.onerror=()=>reject(new Error('تعذرت قراءة الصورة.'));reader.readAsDataURL(blob)});
-      return {name:file.name.replace(/\.[^.]+$/,'')+'.webp',mimeType:'image/webp',dataUrl};
-    }finally{bitmap.close?.()}
+      if(!source){
+        originalDataUrl=await readQuickImageDataUrl(file);
+        try{
+          source=await loadQuickImageElement(originalDataUrl);
+          width=source.naturalWidth;height=source.naturalHeight;
+        }catch(error){
+          if(file.size<=380*1024)return await directUpload();
+          throw new Error('تعذر فك ترميز الصورة على هذا الجهاز. جرّب JPEG أو PNG أو WebP بحجم أصغر.');
+        }
+      }
+      try{
+        if(!width||!height)throw new Error('أبعاد الصورة غير صالحة.');
+        const canvas=document.createElement('canvas');let scale=Math.min(1,1500/Math.max(width,height)),blob=null;
+        for(let pass=0;pass<8;pass++){
+          canvas.width=Math.max(1,Math.round(width*scale));canvas.height=Math.max(1,Math.round(height*scale));
+          const ctx=canvas.getContext('2d',{alpha:false});if(!ctx)throw new Error('تعذر تجهيز العلامة المائية.');
+          ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(source,0,0,canvas.width,canvas.height);
+          ctx.save();ctx.translate(canvas.width/2,canvas.height/2);ctx.rotate(-Math.PI/7);ctx.textAlign='center';
+          ctx.font='bold '+Math.max(16,canvas.width*.034)+'px sans-serif';
+          for(let y=-canvas.height*1.5;y<canvas.height*1.5;y+=Math.max(145,canvas.width*.28)){
+            for(let x=-canvas.width*1.5;x<canvas.width*1.5;x+=Math.max(210,canvas.width*.55)){
+              ctx.fillStyle='rgba(212,175,55,.28)';ctx.fillText('أرشيف دليل حبيش الذكي',x,y);
+              ctx.fillStyle='rgba(255,255,255,.30)';ctx.fillText('HUBAISH HERITAGE ARCHIVE',x,y+Math.max(24,canvas.width*.045));
+              if(ownerName){ctx.font='bold '+Math.max(12,canvas.width*.022)+'px sans-serif';ctx.fillStyle='rgba(255,255,255,.26)';ctx.fillText(ownerName,x,y+Math.max(45,canvas.width*.075));ctx.font='bold '+Math.max(16,canvas.width*.034)+'px sans-serif'}
+            }
+          }
+          ctx.restore();
+          for(const quality of [.76,.66,.56]){blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',quality));if(blob&&blob.size<=180*1024)break}
+          if(blob&&blob.size<=180*1024)break;
+          scale*=.82;
+        }
+        if(!blob||blob.size>180*1024)throw new Error('تعذر ضغط الصورة وختمها إلى أقل من 180 كيلوبايت.');
+        const dataUrl=await readQuickImageDataUrl(blob);
+        return {name:file.name.replace(/\.[^.]+$/,'')+'.webp',mimeType:'image/webp',dataUrl};
+      }catch(error){
+        if(file.size<=380*1024)return await directUpload();
+        throw new Error('تعذرت معالجة الصورة وختمها. جرّب ملفاً بصيغة JPEG أو PNG أو WebP بحجم أصغر.');
+      }
+    }finally{bitmap?.close?.()}
   }
   let quickPreparedAttachment=null,quickPreparedFile=null,quickPreparedOwner='';
   function quickAddTypeChanged(){
@@ -1019,10 +1065,14 @@ async function stampQuickImage(file,ownerName){
           const owner=type==='archive'?val('cloudQuickOwner'):val('cloudQuickPhotographer');
           quickPreparedAttachment=await stampQuickImage(file,owner);
           quickPreparedFile=file;quickPreparedOwner=owner;
-          const preview=document.createElement('img');preview.className='cloud-quick-preview-image';preview.alt='معاينة الصورة بعد إضافة العلامة المائية';
+          const preview=document.createElement('img');preview.className='cloud-quick-preview-image';preview.alt=quickPreparedAttachment.originalUpload?'معاينة الصورة الأصلية قبل الختم على الخادم':'معاينة الصورة بعد إضافة العلامة المائية';
           preview.src=quickPreparedAttachment.dataUrl;preview.loading='lazy';preview.draggable=false;
           root.append(preview);
-          const label=document.createElement('p');label.className='small muted';label.textContent='الصورة بعد الختم · '+Math.round(quickPreparedAttachment.dataUrl.length*0.75/1024)+' KB';root.append(label);
+          const label=document.createElement('p');label.className='small muted';
+          label.textContent=quickPreparedAttachment.originalUpload
+            ?'تم تجاوز المعالجة المحلية للصورة الصغيرة؛ يضيف الخادم علامة الأرشيف المائية عند عرضها.'
+            :'الصورة بعد الختم · '+Math.round(quickPreparedAttachment.dataUrl.length*0.75/1024)+' KB';
+          root.append(label);
         }
       }catch(error){quickPreparedAttachment=null;quickPreparedFile=null;const label=document.createElement('p');label.className='small cloud-error';label.textContent=error.message||'تعذرت معاينة الملف.';root.append(label)}
     }
