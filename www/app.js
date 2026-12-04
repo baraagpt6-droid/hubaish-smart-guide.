@@ -50,6 +50,11 @@ const I18N = {
 let currentEra = 'all';
 let currentPlaceCategory = 'all';
 let state = loadState();
+window.HubaishGetAppState = () => state;
+window.HubaishSetAppState = value => {
+  state = normalizeState(value);
+  return state;
+};
 let toastTimer = 0;
 let navigationReturnState = null;
 
