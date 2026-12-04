@@ -20,6 +20,7 @@
   <link rel="stylesheet" href="./styles.css">
   <link rel="stylesheet" href="./district-atlas.css">
   <link rel="stylesheet" href="./services.css">
+  <link rel="stylesheet" href="./community.css">
   <script src="./splash.js" defer></script>
   <script src="./app.js" defer></script>
   <script src="./catalog.js" defer></script>
@@ -31,6 +32,7 @@
   <script src="./upgrade-400.js" defer></script>
   <script src="./district-atlas.js" defer></script>
   <script src="./services.js" defer></script>
+  <script src="./community.js" defer></script>
 </head>
 <body>
   <div id="appSplash" class="app-splash" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle" aria-describedby="welcomeCopy">
@@ -148,6 +150,75 @@
         <p id="prayerDate" class="muted small">التوقيت المحلي لليمن — Asia/Aden</p>
         <div id="prayerGrid" class="prayer-grid"></div>
         <p class="small muted note">حساب فلكي تقريبي لإحداثيات حبيش. قد تختلف الدقائق عن تقويم المسجد المحلي.</p>
+      </section>
+
+
+      <section class="community-live" aria-labelledby="communityLiveTitle">
+        <div class="community-section-heading">
+          <div><span class="tag tag-gold">نبض حبيش اليوم</span><h2 id="communityLiveTitle">حبيش الآن</h2></div>
+          <button type="button" class="community-refresh" id="communityRefresh" aria-label="تحديث بيانات المجتمع">تحديث</button>
+        </div>
+        <div class="community-live-grid">
+          <article class="community-weather" aria-labelledby="communityWeatherTitle">
+            <div class="community-weather-head"><span class="community-weather-symbol" id="communityWeatherSymbol" aria-hidden="true">☁</span><div><h3 id="communityWeatherTitle">الطقس في حبيش</h3><p id="communityWeatherState" class="community-muted">يجري التحقق من الطقس…</p></div></div>
+            <div class="community-weather-value"><strong id="communityTemperature">—°</strong><span id="communityFeelsLike">المحسوس —</span></div>
+            <div class="community-weather-meta"><span id="communityHumidity">الرطوبة —</span><span id="communityWind">الرياح —</span></div>
+            <p class="community-source-note" id="communityWeatherUpdated">المصدر Open-Meteo</p>
+          </article>
+          <article class="community-rates" aria-labelledby="communityRatesTitle">
+            <div class="community-panel-head"><h3 id="communityRatesTitle">أسعار حبيش اليومية</h3><span class="community-live-dot">محدّث بالمصدر</span></div>
+            <div id="communityRatesList" class="community-data-list" aria-live="polite"><p class="community-empty">لا توجد أسعار موثقة منشورة حالياً.</p></div>
+            <p class="community-source-note" id="communityRatesUpdated">لا تُعرض قيمة دون مصدر ووقت تحديث.</p>
+          </article>
+        </div>
+        <section class="community-bulletins" aria-labelledby="communityBulletinsTitle">
+          <div class="community-panel-head"><h3 id="communityBulletinsTitle">إعلانات وأخبار حبيش</h3><span class="community-feed-state" id="communityBulletinsState">آخر الإعلانات</span></div>
+          <div id="communityBulletinsList" class="community-bulletin-list" aria-live="polite"><p class="community-empty">لا توجد إعلانات معتمدة حالياً.</p></div>
+        </section>
+      </section>
+
+      <section class="community-shortcuts" aria-labelledby="communityShortcutsTitle">
+        <div class="community-panel-head"><h2 id="communityShortcutsTitle">خدمات بضغطة واحدة</h2><span class="community-muted">لأهالي حبيش والمغتربين</span></div>
+        <div class="community-shortcut-rail">
+          <button type="button" class="community-shortcut" data-community-action="pharmacy"><span>✚</span><strong>أقرب صيدلية</strong></button>
+          <button type="button" class="community-shortcut" data-community-action="exchange"><span>⇄</span><strong>صرافة وتحويلات</strong></button>
+          <button type="button" class="community-shortcut" data-community-action="driver"><span>⇧</span><strong>سائق للسعودية</strong></button>
+          <button type="button" class="community-shortcut" data-community-action="artisan"><span>⌁</span><strong>اطلب حرفياً</strong></button>
+          <button type="button" class="community-shortcut" data-community-action="honey"><span>♧</span><strong>العسل والبن</strong></button>
+          <button type="button" class="community-shortcut" data-community-action="lost"><span>⌕</span><strong>بلاغ مفقودات</strong></button>
+          <button type="button" class="community-shortcut" data-community-action="service"><span>＋</span><strong>أضف خدمتك</strong></button>
+          <button type="button" class="community-shortcut community-nearby" data-community-action="nearby"><span>◎</span><strong>القريب منك</strong></button>
+        </div>
+      </section>
+
+      <section class="community-activity" aria-labelledby="communityActivityTitle">
+        <div class="community-panel-head"><div><span class="tag tag-gold">من المجتمع</span><h2 id="communityActivityTitle">آخر الإضافات والحركة في حبيش</h2></div><span class="community-muted" id="communityActivityUpdated">مراجعة قبل النشر</span></div>
+        <div id="communityActivityList" class="community-activity-list" aria-live="polite"><p class="community-empty">لا توجد إضافات معتمدة بعد.</p></div>
+      </section>
+
+      <section class="community-nearby-panel" id="communityNearbyPanel" hidden aria-labelledby="communityNearbyTitle">
+        <div class="community-panel-head"><h3 id="communityNearbyTitle">المواقع المؤكدة بالقرب منك</h3><button type="button" class="text-action" id="communityNearbyClose">إغلاق</button></div>
+        <p id="communityNearbyMessage" class="community-muted">لن نعرض سوى المرافق ذات الإحداثيات المنشورة.</p>
+        <div id="communityNearbyResults"></div>
+      </section>
+
+      <section class="community-lost-form-card" id="communityLostFormCard" aria-labelledby="communityLostTitle">
+        <div class="community-panel-head"><div><span class="tag tag-gold">مساعدة الأهالي</span><h2 id="communityLostTitle">المفقودات والمعثورات</h2></div><span class="community-muted">مراجعة المشرف أولاً</span></div>
+        <p class="community-muted">أبلغ عن وثيقة أو جوال أو غرض مفقود. لا تكتب رقم الهوية أو البطاقة أو الجواز. رقم التواصل يبقى خاصاً ولا يظهر للعامة.</p>
+        <form id="communityLostForm" class="community-form" novalidate>
+          <label>اسم للتواصل مع المشرف<input name="name" maxlength="120" required autocomplete="name"></label>
+          <label>عنوان البلاغ<input name="title" maxlength="180" required placeholder="مثال: مفتاح مفقود قرب السوق"></label>
+          <div class="community-form-grid">
+            <label>نوع البلاغ<select name="lostFoundKind" required><option value="identity_document">بطاقة أو وثيقة</option><option value="phone">جوال</option><option value="keys">مفاتيح</option><option value="personal_item">غرض شخصي</option><option value="other">شيء آخر</option></select></label>
+            <label>الحالة<select name="lostFoundStatus" required><option value="lost">مفقود</option><option value="found">تم العثور عليه</option></select></label>
+          </div>
+          <label>الموقع داخل حبيش<input name="location" maxlength="120" required placeholder="العزلة أو القرية أو أقرب معلم"></label>
+          <label>وصف عام دون أرقام وثائق<textarea name="body" rows="3" maxlength="2000" required></textarea></label>
+          <label>رقم للتواصل مع المشرف فقط<input name="contact" type="tel" dir="ltr" inputmode="tel" maxlength="40" placeholder="+967 أو +966"></label>
+          <label class="community-check"><input type="checkbox" name="publishConsent" required><span>أقر بصحة البلاغ وأوافق على مراجعته قبل نشره.</span></label>
+          <p class="community-form-status" id="communityLostStatus" role="status" aria-live="polite"></p>
+          <button type="submit" class="btn-primary">إرسال البلاغ للمراجعة</button>
+        </form>
       </section>
 
       <section class="two-feature-grid home-feature-grid">

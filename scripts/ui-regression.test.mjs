@@ -177,3 +177,18 @@ test("the public app release identity remains 1.0.412 / versionCode 430", () => 
   assert.match(html, /application-version-code" content="430"/);
   assert.match(html, /data-build="430" data-version-name="1\.0\.412"/);
 });
+
+
+test("home contains live community hooks and private lost-found form controls", () => {
+  const home = read("www/index.html");
+  const community = read("www/community.js");
+  const serviceWorker = read("www/sw.js");
+  assert.match(home, /id="communityRatesList"/);
+  assert.match(home, /id="communityBulletinsList"/);
+  assert.match(home, /data-community-action="nearby"/);
+  assert.match(home, /id="communityLostForm"/);
+  assert.match(community, /publicContact:false/);
+  assert.match(community, /\/api\/lost-found/);
+  assert.match(serviceWorker, /community\.js/);
+  assert.match(serviceWorker, /community\.css/);
+});
