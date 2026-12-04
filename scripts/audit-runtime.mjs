@@ -103,12 +103,6 @@ try {
     reducedMotion: 'reduce'
   });
   const page = await context.newPage();
-  const pageErrors = [];
-  const consoleErrors = [];
-  page.on('pageerror', error => pageErrors.push(String(error?.stack || error?.message || error)));
-  page.on('console', message => {
-    if (message.type() === 'error') consoleErrors.push(message.text());
-  });
   await page.addInitScript(() => {
     localStorage.removeItem('hubaish_live_feed_v1_0_407_425');
     localStorage.removeItem('hubaish_github_live_content_v1');
