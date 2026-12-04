@@ -381,6 +381,7 @@ test("light and dark top bars keep the Hubaish Smart Guide title readable", () =
 test("More keeps gallery first, then assistant, explore, contributions, administration and settings", () => {
   const app = read("www/app.js");
   assert.ok(app.includes("const defs=[['gallery','moreGallery'],['assistant','moreAssistant'],['explore','moreExplore'],['contribute','moreContribute'],['admin','moreAdmin'],['settings','moreSettings']]"));
+  assert.ok(app.includes("move('#flagshipOverviewTitle',pane('explore'),'section')"));
   assert.ok(app.includes("move('#assistantMoreTitle',pane('assistant'),'article')"));
   assert.ok(app.includes("move('.reading-settings',pane('settings'))"));
   assert.ok(app.includes("const valid=['gallery','assistant','explore','contribute','admin','settings'];"));
