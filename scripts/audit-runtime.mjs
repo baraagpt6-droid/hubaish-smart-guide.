@@ -104,6 +104,9 @@ try {
   });
   const page = await context.newPage();
   await page.addInitScript(() => {
+    localStorage.removeItem('hubaish_live_feed_v1_0_407_425');
+    localStorage.removeItem('hubaish_github_live_content_v1');
+    Object.defineProperty(navigator, 'onLine', { configurable: true, value: true });
     localStorage.setItem('hubaish_notifications_known_v1', JSON.stringify(['runtime-prior-update']));
     window.__notificationPermissionRequests = 0;
     window.__notificationSettingsCalls = 0;
@@ -423,6 +426,10 @@ try {
   if (!response?.ok()) throw new Error('App shell returned HTTP ' + (response?.status() ?? 'no response'));
   await page.locator('#view-home.active').waitFor({ state: 'visible', timeout: 15000 });
   await page.locator('#globalSearchInput').waitFor({ state: 'visible', timeout: 10000 });
+  await page.evaluate(async () => {
+    Object.defineProperty(navigator, 'onLine', { configurable: true, value: true });
+    await window.HubaishCloud?.sync?.(true);
+  });
   const heroShortcuts = page.locator('#view-home [data-hero-tab], #view-home [data-open-assistant]');
   await page.waitForFunction(() =>
     document.querySelectorAll('#view-home [data-hero-tab], #view-home [data-open-assistant]').length === 4,
@@ -1458,6 +1465,7 @@ try {
   }
 
   intentionalOffline = true;
+  await page.evaluate(() => { delete navigator.onLine; });
   await context.setOffline(true);
   await page.reload({ waitUntil: 'domcontentloaded', timeout: 20000 });
   await page.locator('#view-home.active').waitFor({ state: 'visible', timeout: 10000 });
