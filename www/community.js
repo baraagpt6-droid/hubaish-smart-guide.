@@ -222,44 +222,68 @@
     document.body.classList.remove('nearby-sheet-open');
     document.querySelector('[data-tab="more"]')?.click();
     window.requestAnimationFrame(()=>window.setTimeout(()=>{
+      document.querySelector('#view-more [data-more-tab="services"]')?.click();
       $('hubaishServicesMap')?.scrollIntoView({behavior:'smooth',block:'center'});
-    },80));
+    },100));
   }
   function runSearch(query){
     const input=$('globalSearchInput');if(!input)return;
     input.value=query;input.dispatchEvent(new Event('input',{bubbles:true}));input.focus({preventScroll:false});
     input.scrollIntoView({behavior:'smooth',block:'center'});
   }
-  function openMoreTarget(targetId){
+  function openMoreTarget(targetId,tabKey='gallery'){
     document.querySelector('[data-tab="more"]')?.click();
     window.requestAnimationFrame(()=>window.setTimeout(()=>{
+      document.querySelector('#view-more [data-more-tab="'+tabKey+'"]')?.click();
       const target=$(targetId);
-      target?.scrollIntoView({behavior:'smooth',block:'start'});
+      const legacyDetails=target?.closest('details.more-legacy-forms');
+      if(legacyDetails)legacyDetails.open=true;
+      target?.scrollIntoView({behavior:'smooth',block:'center'});
       target?.querySelector('input,select,textarea,button,summary')?.focus({preventScroll:true});
-    },80));
+    },110));
+  }
+  function openServiceContribution(category){
+    openMoreTarget('serviceContributionForm','services');
+    window.setTimeout(()=>{
+      const select=$('serviceCategory');
+      if(select&&category){
+        select.value=category;
+        select.dispatchEvent(new Event('change',{bubbles:true}));
+      }
+      $('serviceName')?.focus({preventScroll:true});
+    },240);
+  }
+  function openServiceCategory(category){
+    openMoreTarget('hubaishServicesPanel','services');
+    window.setTimeout(()=>{
+      const button=$('serviceCategoryFilters')?.querySelector('[data-category="'+category+'"]');
+      button?.click();
+      $('hubaishServicesSearch')?.focus({preventScroll:true});
+    },240);
   }
   function action(name){
     if(name==='health'){showNearby('health');return}
     if(name==='pharmacy'){showNearby('health');return}
-    if(name==='education'){runSearch('مدرسة تعليم معهد');return}
-    if(name==='exchange'){runSearch('صرافة تحويلات');return}
-    if(name==='driver'){runSearch('سائق سفر نقل أمانات');return}
-    if(name==='artisan'){runSearch('عمّار بناء مرنّج دهّان نجار سباك كهربائي ميكانيكي');return}
-    if(name==='jobs'){openMoreTarget('hubaishJobsPanel');return}
-    if(name==='families'){openMoreTarget('familyCvForm');return}
-    if(name==='market'){openMoreTarget('marketListingForm');return}
+    if(name==='education'){
+      document.querySelector('[data-tab="places"]')?.click();
+      window.requestAnimationFrame(()=>window.setTimeout(()=>document.querySelector('#placeFilters [data-pcat="school"]')?.click(),80));
+      return;
+    }
+    if(name==='exchange'){openServiceContribution('finance');return}
+    if(name==='driver'){openServiceContribution('transport');return}
+    if(name==='artisan'){openServiceContribution('maintenance');return}
+    if(name==='jobs'){openMoreTarget('hubaishJobsPanel','jobs');return}
+    if(name==='families'){openMoreTarget('familyCvForm','contribute');return}
+    if(name==='market'){openMoreTarget('marketListingForm','contribute');return}
     if(name==='lost'){
       $('communityLostForm')?.scrollIntoView({behavior:'smooth',block:'center'});
       $('communityLostForm')?.elements.namedItem('title')?.focus({preventScroll:true});return;
     }
-    if(name==='shops'){openMoreTarget('hubaishServicesPanel');return}
+    if(name==='shops'){openServiceCategory('shopping');return}
     if(name==='districts'){document.querySelector('[data-tab="uzal"]')?.click();return}
-    if(name==='map'){openMoreTarget('hubaishServicesMap');return}
+    if(name==='map'){openMoreTarget('hubaishServicesMap','services');return}
     if(name==='nearby'){showNearby('all');return}
-    if(name==='service'){
-      const form=$('serviceContributionForm');form?.scrollIntoView({behavior:'smooth',block:'center'});
-      form?.querySelector('input,select,textarea')?.focus({preventScroll:true});return;
-    }
+    if(name==='service'){openServiceContribution('public_services');return}
   }
   function setStatus(message,state='info'){
     const node=$('communityLostStatus');node.textContent=message;node.dataset.state=state;
