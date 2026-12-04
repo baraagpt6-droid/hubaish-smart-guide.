@@ -56,6 +56,8 @@ for import_line in (
     "import android.graphics.Color;\n",
     "import android.util.Log;\n",
     "import android.webkit.WebView;\n",
+    "import android.webkit.RenderProcessGoneDetail;\n",
+    "import com.getcapacitor.WebViewListener;\n",
     "import android.os.Bundle;\n",
     "import android.content.Intent;\n",
     "import androidx.core.view.WindowCompat;\n",
@@ -631,6 +633,8 @@ if "private WebView hubaishSpeechRegisteredWebView;" not in source:
     fields = """
     private WebView hubaishSpeechRegisteredWebView;
     private WebView hubaishNotificationRegisteredWebView;
+    private boolean hubaishWebViewListenerRegistered;
+    private boolean hubaishRendererRecoveryScheduled;
 """
     source = source[:class_match.end()] + fields + source[class_match.end():]
 if "hubaishSpeechBridge.onRequestPermissionsResult" not in source:
@@ -652,8 +656,15 @@ if "hubaishSpeechBridge.onRequestPermissionsResult" not in source:
     }
 
     @Override
+    @Override
+    public void onPause() {
+        notifyHubaishWebAppState(false);
+        super.onPause();
+    }
+
     public void onResume() {
         super.onResume();
+        notifyHubaishWebAppState(true);
         initializeHubaishNativeFeatures();
         try { if (getBridge() != null && getBridge().getWebView() != null) getBridge().getWebView().evaluateJavascript("window.HubaishNotifications?.refreshPermissionStatus?.()", null); }
         catch (Throwable t) { Log.e("HubaishNative", "Resume UI refresh error", t); }
@@ -670,7 +681,55 @@ if "hubaishSpeechBridge.onRequestPermissionsResult" not in source:
         } catch (Throwable t) { Log.e("HubaishNative", "Notification deep-link error", t); }
     }
 
+    private void notifyHubaishWebAppState(boolean active) {
+        try {
+            if (getBridge() == null || getBridge().getWebView() == null) return;
+            final WebView current = getBridge().getWebView();
+            final String script = "window.dispatchEvent(new CustomEvent('appStateChange',{detail:{isActive:" +
+                (active ? "true" : "false") + "}}));";
+            current.post(() -> {
+                try {
+                    if (!isFinishing()) current.evaluateJavascript(script, null);
+                } catch (Throwable error) {
+                    Log.w("HubaishNative", "Web lifecycle dispatch was skipped", error);
+                }
+            });
+        } catch (Throwable error) {
+            Log.w("HubaishNative", "Web lifecycle dispatch failed", error);
+        }
+    }
+
+    private void registerHubaishWebViewRecoveryListener() {
+        if (hubaishWebViewListenerRegistered || getBridge() == null) return;
+        getBridge().addWebViewListener(new WebViewListener() {
+            @Override
+            public boolean onRenderProcessGone(WebView crashedView, RenderProcessGoneDetail detail) {
+                if (hubaishRendererRecoveryScheduled) return true;
+                hubaishRendererRecoveryScheduled = true;
+                boolean didCrash = detail != null && detail.didCrash();
+                Log.w("HubaishWebView", "WebView renderer exited; rebuilding MainActivity. didCrash=" + didCrash);
+                crashedView.postDelayed(() -> {
+                    try {
+                        Intent restartIntent = getIntent() == null
+                            ? new Intent(MainActivity.this, MainActivity.class)
+                            : new Intent(getIntent());
+                        restartIntent.setClass(MainActivity.this, MainActivity.class);
+                        restartIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                        finish();
+                        startActivity(restartIntent);
+                    } catch (Throwable error) {
+                        Log.e("HubaishWebView", "WebView recovery activity restart failed", error);
+                    }
+                }, 250L);
+                return true;
+            }
+        });
+        hubaishWebViewListenerRegistered = true;
+    }
+
     private void initializeHubaishNativeFeatures() {
+        try { registerHubaishWebViewRecoveryListener(); }
+        catch (Throwable error) { Log.e("HubaishWebView", "Could not register renderer recovery listener", error); }
         try { if (hubaishNotificationBridge == null) hubaishNotificationBridge = new HubaishNotificationBridge(this); }
         catch (Throwable t) { Log.e("HubaishNative", "Notification bridge creation error", t); }
         try { if (hubaishNotificationBridge != null) hubaishNotificationBridge.createNotificationChannel(); }

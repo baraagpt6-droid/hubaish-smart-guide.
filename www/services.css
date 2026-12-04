@@ -181,3 +181,43 @@ html[data-theme=light] .service-contribution-form>.service-consent>.service-cons
   background:#FFFFFF;
   color:#0F241D;
 }
+
+
+/* Prevent the services grid and its descendants from expanding narrow phone viewports. */
+#hubaishServicesPanel,
+#hubaishServicesPanel > *,
+#hubaishServicesPanel :is(.services-intro,.services-map-card,.services-list-card,.service-form-card,.service-map-host,.hubaish-services-list,.service-card,.service-contribution-form) {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+#hubaishServicesPanel {
+  overflow-x: clip;
+}
+#hubaishServicesPanel .service-map-host svg {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+}
+#hubaishServicesPanel .service-filter-row {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+}
+#hubaishServicesPanel .service-filter {
+  flex: 0 0 auto;
+  max-width: calc(100vw - 72px);
+  white-space: nowrap;
+}
+#hubaishServicesPanel :is(p,small,a,label,span,h3,h4) {
+  overflow-wrap: anywhere;
+}
+#hubaishServicesPanel :is(input,select,textarea,button) {
+  box-sizing: border-box;
+  max-width: 100%;
+}

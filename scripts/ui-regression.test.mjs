@@ -229,3 +229,29 @@ test("admin daily-rate and bulletin forms are connected to protected Worker rout
   assert.ok(community.includes("window.HubaishCommunityRefresh=refresh"));
   assert.ok(workerSource.includes("[...merged.values()].slice(-30)"));
 });
+
+
+test("lifecycle manager suspends polling timers and ignores stale geolocation callbacks in the background", () => {
+  const lifecycle = read("www/lifecycle.js");
+  const androidPatch = read("scripts/patch-android-config.py");
+  assert.match(html, /<script src="\.\/lifecycle\.js" defer>/);
+  assert.match(lifecycle, /document\.addEventListener\('visibilitychange'/);
+  assert.match(lifecycle, /appStateChange/);
+  assert.match(lifecycle, /window\.setInterval\s*=/);
+  assert.match(lifecycle, /window\.clearInterval\s*=/);
+  assert.match(lifecycle, /locationGeneration/);
+  assert.match(lifecycle, /originalClearWatch/);
+  assert.match(lifecycle, /unhandledrejection/);
+  assert.match(lifecycle, /window\.onerror\s*=/);
+  assert.match(androidPatch, /onRenderProcessGone/);
+  assert.match(androidPatch, /addWebViewListener/);
+  assert.match(androidPatch, /notifyHubaishWebAppState/);
+});
+
+test("services layout keeps panels and the OCHA map inside narrow mobile viewports", () => {
+  const servicesStyles = read("www/services.css");
+  assert.match(servicesStyles, /#hubaishServicesPanel[\s\S]*min-width:\s*0/);
+  assert.match(servicesStyles, /#hubaishServicesPanel[\s\S]*overflow-x:\s*clip/);
+  assert.match(servicesStyles, /#hubaishServicesPanel \.service-filter-row[\s\S]*overflow-x:\s*auto/);
+  assert.match(servicesStyles, /#hubaishServicesPanel \.service-map-host svg[\s\S]*max-width:\s*100%/);
+});

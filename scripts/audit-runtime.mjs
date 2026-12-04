@@ -982,7 +982,14 @@ try {
           }));
           const servicesOverflow = Math.max(servicesSize.document, servicesSize.body) - servicesSize.viewport;
           layouts.push({ width, theme, tab: 'more/services', overflowPx: servicesOverflow });
-          if (servicesOverflow > 0) throw new Error('Horizontal overflow ' + servicesOverflow + 'px in services at viewport ' + width + 'px in ' + theme + '.');
+          if (servicesOverflow > 0) {
+            const offenders = await page.evaluate(() => Array.from(document.querySelectorAll('body *')).map(element => {
+              const rect = element.getBoundingClientRect();
+              const style = getComputedStyle(element);
+              return { tag: element.tagName, id: element.id, className: typeof element.className === 'string' ? element.className : '', left: Math.round(rect.left), right: Math.round(rect.right), width: Math.round(rect.width), overflowX: style.overflowX };
+            }).filter(item => item.right > document.documentElement.clientWidth + 1 && item.width > 0).sort((left, right) => right.right - left.right).slice(0, 12));
+            throw new Error('Horizontal overflow ' + servicesOverflow + 'px in services at viewport ' + width + 'px in ' + theme + '. Offending elements: ' + JSON.stringify(offenders));
+          }
         }
       }
     }
