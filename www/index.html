@@ -112,6 +112,13 @@
           <button class="quick-chip" data-query="مسجد بين الدور">مسجد بين الدور</button>
           <button class="quick-chip" data-query="مصنعة وحاظة">مصنعة وحاظة</button>
         </div>
+        <div class="hero-shortcuts" aria-label="بوابات الدليل الأساسية">
+          <button class="hero-shortcut" type="button" data-hero-tab="uzal"><span class="hero-shortcut-icon">⌘</span><strong>العزل الـ22</strong><small>قائمة العزل المرجعية</small></button>
+          <button class="hero-shortcut" type="button" data-hero-tab="places"><span class="hero-shortcut-icon">⌂</span><strong>المعالم والحصون</strong><small>المواقع المنشورة</small></button>
+          <button class="hero-shortcut" type="button" data-hero-tab="history"><span class="hero-shortcut-icon">▤</span><strong>التاريخ والمحطات</strong><small>الذاكرة المحلية</small></button>
+          <button class="hero-shortcut" type="button" data-open-assistant="true"><span class="hero-shortcut-icon">✦</span><strong>مساعد حبيش الذكي</strong><small>اسأل عن حبيش</small></button>
+          <button class="hero-shortcut" type="button" id="openDistrictAtlasHome"><span class="hero-shortcut-icon">▦</span><strong>ملف مديرية حبيش</strong><small>الإحصاءات والمراجع</small></button>
+        </div>
 
       </div>
 
@@ -122,30 +129,6 @@
         <p class="small muted note">حساب فلكي تقريبي لإحداثيات حبيش. قد تختلف الدقائق عن تقويم المسجد المحلي.</p>
       </section>
 
-
-      <section class="community-live" aria-labelledby="communityLiveTitle">
-        <div class="community-section-heading">
-          <div><span class="tag tag-gold">نبض حبيش اليوم</span><h2 id="communityLiveTitle">حبيش الآن</h2></div>
-          <button type="button" class="community-refresh" id="communityRefresh" aria-label="تحديث بيانات المجتمع">تحديث</button>
-        </div>
-        <div class="community-live-grid">
-          <article class="community-weather" aria-labelledby="communityWeatherTitle">
-            <div class="community-weather-head"><span class="community-weather-symbol" id="communityWeatherSymbol" aria-hidden="true">☁</span><div><h3 id="communityWeatherTitle">الطقس في حبيش</h3><p id="communityWeatherState" class="community-muted">يجري التحقق من الطقس…</p></div></div>
-            <div class="community-weather-value"><strong id="communityTemperature">—°</strong><span id="communityFeelsLike">المحسوس —</span></div>
-            <div class="community-weather-meta"><span id="communityHumidity">الرطوبة —</span><span id="communityWind">الرياح —</span></div>
-            <p class="community-source-note" id="communityWeatherUpdated">المصدر Open-Meteo</p>
-          </article>
-          <article class="community-rates" aria-labelledby="communityRatesTitle">
-            <div class="community-panel-head"><h3 id="communityRatesTitle">أسعار حبيش اليومية</h3><span class="community-live-dot">محدّث بالمصدر</span></div>
-            <div id="communityRatesList" class="community-data-list" aria-live="polite"><p class="community-empty">لا توجد أسعار موثقة منشورة حالياً.</p></div>
-            <p class="community-source-note" id="communityRatesUpdated">لا تُعرض قيمة دون مصدر ووقت تحديث.</p>
-          </article>
-        </div>
-        <section class="community-bulletins" aria-labelledby="communityBulletinsTitle">
-          <div class="community-panel-head"><h3 id="communityBulletinsTitle">إعلانات وأخبار حبيش</h3><span class="community-feed-state" id="communityBulletinsState">آخر الإعلانات</span></div>
-          <div id="communityBulletinsList" class="community-bulletin-list" aria-live="polite"><p class="community-empty">لا توجد إعلانات معتمدة حالياً.</p></div>
-        </section>
-      </section>
 
       <section class="flagship-shortcuts" aria-labelledby="communityShortcutsTitle">
         <div class="flagship-shortcuts-head">
@@ -203,6 +186,32 @@
           </button>
         </div>
       </section>
+
+      <section class="community-live" aria-labelledby="communityLiveTitle">
+        <div class="community-section-heading">
+          <div><span class="tag tag-gold">نبض حبيش اليوم</span><h2 id="communityLiveTitle">حبيش الآن</h2></div>
+          <button type="button" class="community-refresh" id="communityRefresh" aria-label="تحديث بيانات المجتمع">تحديث</button>
+        </div>
+        <div class="community-live-grid">
+          <article class="community-weather" aria-labelledby="communityWeatherTitle">
+            <div class="community-weather-head"><span class="community-weather-symbol" id="communityWeatherSymbol" aria-hidden="true">☁</span><div><h3 id="communityWeatherTitle">الطقس في حبيش</h3><p id="communityWeatherState" class="community-muted">يجري التحقق من الطقس…</p></div></div>
+            <div class="community-weather-value"><strong id="communityTemperature">—°</strong><span id="communityFeelsLike">المحسوس —</span></div>
+            <div class="community-weather-meta"><span id="communityHumidity">الرطوبة —</span><span id="communityWind">الرياح —</span></div>
+            <p class="community-source-note" id="communityWeatherUpdated">المصدر Open-Meteo</p>
+          </article>
+          <article class="community-rates" aria-labelledby="communityRatesTitle">
+            <div class="community-panel-head"><h3 id="communityRatesTitle">أسعار حبيش اليومية</h3><span class="community-live-dot">محدّث بالمصدر</span></div>
+            <div id="communityRatesList" class="community-data-list" aria-live="polite"><p class="community-empty">لا توجد أسعار موثقة منشورة حالياً.</p></div>
+            <p class="community-source-note" id="communityRatesUpdated">لا تُعرض قيمة دون مصدر ووقت تحديث.</p>
+          </article>
+        </div>
+        <section class="community-bulletins" aria-labelledby="communityBulletinsTitle">
+          <div class="community-panel-head"><h3 id="communityBulletinsTitle">إعلانات وأخبار حبيش</h3><span class="community-feed-state" id="communityBulletinsState">آخر الإعلانات</span></div>
+          <div id="communityBulletinsList" class="community-bulletin-list" aria-live="polite"><p class="community-empty">لا توجد إعلانات معتمدة حالياً.</p></div>
+        </section>
+      </section>
+
+
 
       <section class="community-activity" aria-labelledby="communityActivityTitle">
         <div class="community-panel-head"><div><span class="tag tag-gold">من المجتمع</span><h2 id="communityActivityTitle">آخر الإضافات والحركة في حبيش</h2></div><span class="community-muted" id="communityActivityUpdated">مراجعة قبل النشر</span></div>
@@ -434,7 +443,6 @@
             </div>
           </details>
         </section>
-            <button class="btn-secondary" type="button" id="openDistrictAtlasHome">افتح الأطلس الإداري ومصادر حبيش</button>
           </div>
         </details>
       </section>
