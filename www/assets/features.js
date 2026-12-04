@@ -2,7 +2,14 @@
 
 /* Optional feature layer: relies on the core data and safe rendering functions in app.js. */
 (() => {
-  let state = window.HubaishGetAppState?.() || null;
+  const emptyAppState = () => ({ lang: document.documentElement.lang || 'ar', places: [], history: [], socials: [], favs: [] });
+  let state = window.HubaishGetAppState?.() || emptyAppState();
+  function refreshAppState() {
+    const current = window.HubaishGetAppState?.();
+    if (current && typeof current === 'object') state = current;
+    if (!state || typeof state !== 'object') state = emptyAppState();
+    return state;
+  }
   const FEATURE_KEY = 'hubaish_features_v2';
   const FACEBOOK_URL = 'https://www.facebook.com/share/g/1JMCzDUsdZ/';
   const FACTS = [
@@ -119,6 +126,8 @@
 
   }
   function renderSmartItineraries(){
+    refreshAppState();
+  function renderSmartItineraries(){
     const root=document.getElementById('itineraryList');if(!root)return;root.replaceChildren();
     const places=(Array.isArray(state.places)?state.places:[]).filter(place=>place.scope==='hubaish_district');const lang=state.lang||'AR';
     const labels={
@@ -137,6 +146,8 @@
     });
   }
   function renderSmartCompare(){
+    refreshAppState();
+  function renderSmartCompare(){
     const first=document.getElementById('comparePlaceA'),second=document.getElementById('comparePlaceB');if(!first||!second)return;
     const places=(Array.isArray(state.places)?state.places:[]).filter(place=>place.scope==='hubaish_district'),oldA=first.value,oldB=second.value;
     [first,second].forEach(select=>{select.replaceChildren();places.forEach(place=>{const option=document.createElement('option');option.value=String(place.id);option.textContent=String(place.title||place.id);select.append(option)})});
@@ -144,6 +155,8 @@
     if(places.some(place=>String(place.id)===oldB))second.value=oldB;
     if(places.length>1&&first.value===second.value)second.selectedIndex=1;
   }
+  function compareSelectedPlaces(){
+    refreshAppState();
   function compareSelectedPlaces(){
     const places=(Array.isArray(state.places)?state.places:[]).filter(place=>place.scope==='hubaish_district');
     const a=places.find(place=>String(place.id)===document.getElementById('comparePlaceA')?.value);
@@ -156,6 +169,8 @@
     const header=document.createElement('tr');[headings[0],a.title,b.title].forEach(text=>{const cell=document.createElement('th');cell.textContent=String(text);header.append(cell)});table.append(header);
     values.forEach((row,index)=>{const tr=document.createElement('tr'),name=document.createElement('th');name.textContent=headings[index+1];tr.append(name);row.forEach(value=>{const cell=document.createElement('td');cell.textContent=String(value);tr.append(cell)});table.append(tr)});root.append(table);
   }
+  function shareExplorerBadge(){
+    refreshAppState();
   function shareExplorerBadge(){
     const rank=document.querySelector('[data-explorer-rank]')?.textContent||'مستكشف حبيش';
     const progress=document.querySelector('[data-explorer-progress-text]')?.textContent||'0%';
@@ -253,6 +268,8 @@
       if (/لا توجد نتائج مطابقة|لا توجد معالم مطابقة|No matching (results|landmarks)|Eşleşen (sonuç|yer) bulunamadı|Aucun (résultat|monument) correspondant/.test(el.textContent) && el.textContent !== words.empty) el.textContent = words.empty;
     });
   }
+  function applyExtendedLang() {
+    refreshAppState();
   function applyExtendedLang() {
     const lang = state.lang || 'AR';
     document.querySelectorAll('[data-i18n-extra]').forEach(el => { const key = el.dataset.i18nExtra; if (D[lang]?.[key]) el.textContent = D[lang][key]; });
@@ -386,22 +403,28 @@
     actions.append(button(isSaved(item.id)?'محفوظ':L.save,'detail-favorite',item.id),button(L.ask,'detail-ask',item.title,'btn-primary'),button(L.share,'detail-share',item.id));
     box.append(actions);openModal('detailModal');
   }
-  function renderPeople(){const box=document.getElementById('peopleList');if(!box)return;state=window.HubaishGetAppState?.()||state;const lang=state?.lang||document.documentElement.lang||'AR';if(window.HubaishCatalog?.renderPeople){window.HubaishCatalog.renderPeople(box,[...featureState.people,...cloudPeople],lang);return;}box.replaceChildren();}
+  function renderPeople(){refreshAppState();  function renderPeople(){const box=document.getElementById('peopleList');if(!box)return;state=window.HubaishGetAppState?.()||state;const lang=state?.lang||document.documentElement.lang||'AR';if(window.HubaishCatalog?.renderPeople){window.HubaishCatalog.renderPeople(box,[...featureState.people,...cloudPeople],lang);return;}box.replaceChildren();}
   function setCloudPeople(items){cloudPeople=Array.isArray(items)?items:[];renderPeople();}
+  function exportAllBackup(){
+    refreshAppState();
   function exportAllBackup(){if(!window.HubaishCloud?.isAdmin?.()){showToast('سجّل الدخول إلى بوابة المشرفين أولاً.');return;}const payload={schemaVersion:3,exportedAt:new Date().toISOString(),coreState:state,featureState,liveContent:window.HubaishCloud?.exportData?.()||null};const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=node('a');a.href=url;a.download='hubaish-guide-complete-backup.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}
   function importAllBackup(file){if(!window.HubaishCloud?.isAdmin?.()){showToast('سجّل الدخول إلى بوابة المشرفين أولاً.');return;}if(!file)return;if(file.size>2*1024*1024){showToast('حجم النسخة يتجاوز 2 ميغابايت.');return;}file.text().then(async raw=>{const parsed=JSON.parse(raw);const incoming=parsed.coreState||parsed.state;if(!incoming||typeof incoming!=='object'||!Array.isArray(incoming.places)||!Array.isArray(incoming.history))throw new Error('bad schema');if(parsed.liveContent&&!window.HubaishCloud?.isAdmin?.())throw new Error('سجّل الدخول إلى بوابة المشرفين قبل استعادة البيانات السحابية.');if(parsed.liveContent)await window.HubaishCloud.importBackup(parsed.liveContent);const normalized=normalizeState(incoming);state=window.HubaishSetAppState?.(normalized)||normalized;const ext=parsed.featureState;if(ext&&typeof ext==='object'&&!Array.isArray(ext)){featureState={...featureState,...ext,contributions:Array.isArray(ext.contributions)?ext.contributions.slice(0,200):[]};}saveState();saveFeatureState();applyTheme(state.theme);applyLang(state.lang);renderAll();renderRadar();renderAdminLists();renderPeople();showToast(parsed.liveContent?'تم استيراد النسخة المحلية والسحابية.':'تم استيراد النسخة المحلية والتحقق من البيانات.');}).catch(error=>showToast(error.message||'ملف النسخة غير صالح أو لا يطابق البنية المطلوبة.')).finally(()=>{const input=document.getElementById('importJsonInput');if(input)input.value='';});}
+  function randomTour(){
+    refreshAppState();
   function randomTour(){const choices=[...state.places.filter(p=>p.scope==='hubaish_district').map(p=>({title:p.title,body:p.body,tab:'places'})),...UZAL_22.map(z=>({title:`عزلة ${z}`,body:`${z} ضمن قائمة العزل في مديرية حبيش. ${t('noVillages')}`,tab:'uzal'}))];if(!choices.length)return;const choice=choices[Math.floor(Math.random()*choices.length)];switchTab(choice.tab);setTimeout(()=>{openModal('aiModal');document.getElementById('aiInput').value=`عرفني على ${choice.title}`;sendAiMessage();},80);}
   function updateCounters(){document.querySelectorAll('[data-count]').forEach(el=>{const target=Number(el.dataset.count);if(!Number.isFinite(target))return;let start=0;const step=Math.max(1,Math.ceil(target/36));const timer=setInterval(()=>{start=Math.min(target,start+step);el.textContent=start.toLocaleString('en-US');if(start>=target)clearInterval(timer);},22);});}
   function animateBookmark(source){const target=document.getElementById('favOpenBtn');if(!source||!target)return;const a=source.getBoundingClientRect(),b=target.getBoundingClientRect();const flyer=node('span','fly-bookmark');const bookmarkIcon=window.HubaishIcon?.('bookmark','fly-bookmark-icon');if(bookmarkIcon)flyer.append(bookmarkIcon);flyer.style.left=`${a.left+a.width/2}px`;flyer.style.top=`${a.top+a.height/2}px`;document.body.append(flyer);requestAnimationFrame(()=>{flyer.style.transform=`translate(${b.left-a.left}px,${b.top-a.top}px) scale(.3)`;flyer.style.opacity='0.1';});setTimeout(()=>flyer.remove(),780);target.classList.remove('fav-count-pulse');void target.offsetWidth;target.classList.add('fav-count-pulse');}
   function localizeAssistant(question, fallback){const lang=state.lang||'AR';const answer=window.HubaishCatalog?.assistant?.(question,fallback,lang);if(answer&&answer!==fallback)return answer;const q=normalizeArabic(question);if(lang==='AR')return fallback;const yes={EN:'This answer comes from the guide data stored on this device.\n\n',TR:'Bu yanıt cihazınızda saklanan rehber verilerinden alınmıştır.\n\n',FR:'Cette réponse provient des données du guide stockées sur cet appareil.\n\n'};if(/105998|105,998|population|nufus|population/.test(q))return ({EN:'The 2004 census figure listed for Hubaish is 105,998 residents.',TR:'Hubaish için 2004 nüfus sayımında 105.998 kişi kaydedilmiştir.',FR:'Le recensement de 2004 indique 105 998 habitants pour Hubaish.'})[lang];if(/228|مساحه|alan|superficie/.test(q))return ({EN:'The published area figure used in this guide is 228 km².',TR:'Bu rehberde kullanılan yayımlanmış yüzölçümü 228 km²’dir.',FR:'La superficie publiée utilisée dans ce guide est de 228 km².'})[lang];if(/subdistrict|bucak|sous district|عزله|عزل/.test(q))return ({EN:'The guide lists 22 sub-district names. Verified village-level details are not yet available for every one.',TR:'Rehberde 22 bucak adı listelenmiştir. Her biri için doğrulanmış köy ayrıntıları henüz mevcut değildir.',FR:'Le guide répertorie 22 sous-districts. Les détails vérifiés des villages ne sont pas encore disponibles pour chacun.'})[lang];if(/prayer|namaz|صلاه|مواقيت/.test(q))return ({EN:'Approximate prayer times are displayed on the home screen for Hubaish. Check the local mosque timetable for confirmation.',TR:'Yaklaşık namaz vakitleri ana ekranda gösterilir. Kesin bilgi için yerel cami takvimini kontrol edin.',FR:'Les horaires approximatifs sont affichés sur l’accueil. Vérifiez le calendrier de la mosquée locale.'})[lang];return (yes[lang]||'')+fallback;}
   function openDetails(item){const modal=document.getElementById('aiModal');openModal('aiModal');const input=document.getElementById('aiInput');input.value=`${item.title} — ${item.body}`;sendAiMessage();}
+  function onFeatureClick(event){
+    refreshAppState();
   function onFeatureClick(event){const action=event.target.closest('[data-feature-action]');if(action){const a=action.dataset.featureAction,v=action.dataset.featureValue;if(a==='detail-share'){const item=findDirectoryItem(v);if(item){const sharedText=item.title+'\n'+item.body+'\n'+(item.sourceUrl||location.href);if(navigator.share){navigator.share({title:item.title,text:sharedText,url:item.sourceUrl||location.href}).catch(()=>{});}else if(navigator.clipboard?.writeText){navigator.clipboard.writeText(sharedText).then(()=>showToast('تم نسخ تفاصيل المعلم.')).catch(()=>showToast(sharedText));}else showToast(sharedText);}return;}if(a.startsWith('quiz-')||a==='detail-favorite'||a==='detail-ask'){handleQuizAction(a,v);return;}if(a==='contrib-approve'||a==='contrib-reject'){handleContribution(v,a==='contrib-approve');return;}if(a==='uzal-edit'){const index=Number(v);const old=featureState.uzal[index];if(old!==undefined){const name=prompt('اسم العزلة',old);if(name!==null&&clean(name,70)){featureState.uzal[index]=clean(name,70);saveFeatureState();renderUzal();renderUzalDetails();renderAdminLists();}}return;}if(a==='uzal-delete'){const index=Number(v);if(Number.isInteger(index)&&confirm('حذف اسم العزلة من القائمة المحلية؟')){featureState.uzal.splice(index,1);saveFeatureState();renderUzal();renderAdminLists();}return;}if(a==='social-delete'){const index=Number(v);if(Number.isInteger(index)){state.socials.splice(index,1);saveState();renderAll();renderAdminLists();}return;}if(a==='social-hide'){const item=state.socials[Number(v)];if(item){if(featureState.socialHidden.includes(item.name))featureState.socialHidden=featureState.socialHidden.filter(x=>x!==item.name);else featureState.socialHidden.push(item.name);saveFeatureState();renderSocials();renderCommunitySocials();renderAdminLists();}return;}if(a==='social-edit'){const item=state.socials[Number(v)];if(item){const name=prompt('اسم المنصة',item.name);if(name===null)return;const url=prompt('رابط المنصة',item.url);if(url===null)return;if(!clean(name,70)||!validHttpUrl(url)){showToast('الاسم أو الرابط غير صالح.');return;}item.name=clean(name,70);item.url=clean(url,500);saveState();renderAll();renderAdminLists();renderCommunitySocials();}return;}}
     const story=event.target.closest('[data-story-tab]');if(story){switchTab(story.dataset.storyTab);window.scrollTo({top:0,behavior:'smooth'});return;}
     const quick=event.target.closest('[data-query]');if(quick){const input=document.getElementById('globalSearchInput');input.value=quick.dataset.query;input.dispatchEvent(new Event('input',{bubbles:true}));return;}
     const question=event.target.closest('[data-ai-question]');if(question){openModal('aiModal');document.getElementById('aiInput').value=question.dataset.aiQuestion;sendAiMessage();}
   }
   function init() {
-    state = window.HubaishGetAppState?.() || state;
+    refreshAppState();
     if(!state)return;
     document.getElementById('communityJoinLink')?.setAttribute('href',featureState.communityUrl);
     const categorySelect=document.getElementById('langSelect');if(categorySelect){categorySelect.value=state.lang||'AR';categorySelect.addEventListener('change',()=>{applyExtendedLang();renderStories();renderQuiz();renderExplorerProgress();renderSeasonGuide();localizeAdminControls();});}
