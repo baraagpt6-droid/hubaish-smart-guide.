@@ -1,6 +1,6 @@
 'use strict';
 (() => {
-  const WORKER = 'https://hubaish-cms.bara6.workers.dev';
+  const WORKER = 'https://hubaish-cms.baraagpt6.workers.dev';
   const API_PATH = '/api/marketplace';
   const CACHE_KEY = 'hubaish.marketplace.approved.v1';
   const LABELS = {
