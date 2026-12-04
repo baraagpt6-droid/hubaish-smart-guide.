@@ -383,3 +383,44 @@ test("More navigation keeps six exclusive panels including Jobs and Services", (
   assert.ok(app.includes("const valid=['explore','gallery','contribute','jobs','admin','services'];"));
   assert.ok(app.includes("refreshAdminConnection"));
 });
+
+test("primary navigation exposes exactly five life-centred destinations", () => {
+  const nav = [...html.matchAll(/<button class="nav-btn(?: active)?" data-tab="([^"]+)"/g)]
+    .map(match => match[1]);
+  assert.deepEqual(nav, ["home", "heritage", "market", "services", "more"]);
+  for (const id of ["view-heritage", "view-market", "view-services"]) {
+    assert.match(html, new RegExp('id="' + id + '"'));
+  }
+});
+
+test("legacy deep links resolve into the heritage tab without breaking existing records", () => {
+  assert.match(app, /const LEGACY_TAB_MAP\s*=\s*\{[^}]*history:\s*['"]heritage['"][^}]*places:\s*['"]heritage['"][^}]*uzal:\s*['"]heritage['"]/);
+  assert.match(app, /function switchHeritagePane\(/);
+  assert.match(app, /function initFiveTabArchitecture\(/);
+  assert.match(app, /switchHeritagePane\(legacyPane\)/);
+});
+
+test("marketplace directory displays only public approved Worker records using safe DOM nodes", () => {
+  const market = read("www/market.js");
+  assert.match(market, /fetch\(['"]\/api\/marketplace['"]/);
+  assert.match(market, /submissions/);
+  assert.match(market, /contactPublicValue/);
+  assert.match(market, /createElement/);
+  assert.doesNotMatch(market, /innerHTML\s*=/);
+  assert.match(market, /normalizeArabic/);
+  assert.match(html, /id="marketDirectory"/);
+  assert.match(sw, /market\.js/);
+});
+
+test("jobs, services and lost-and-found live in the Services destination", () => {
+  assert.match(html, /id="view-services"[\s\S]*id="servicesContent"/);
+  assert.match(app, /moveToMainView\('#hubaishJobsPanel','servicesContent'\)/);
+  assert.match(app, /moveToMainView\('#hubaishServicesPanel','servicesContent'\)/);
+  assert.match(app, /moveToMainView\('#communityLostFormCard','servicesContent'\)/);
+});
+
+test("More starts with the gallery and keeps assistant, admin and settings as separate panels", () => {
+  assert.match(app, /const defs=\[\['gallery','moreGallery'\],\['assistant','moreAssistant'\],\['contribute','moreContribute'\],\['admin','moreAdmin'\],\['settings','moreSettings'\]\]/);
+  assert.match(app, /move\('#assistantMoreTitle',pane\('assistant'\),'article'\)/);
+  assert.match(app, /move\('.reading-settings',pane\('settings'\)\)/);
+});
