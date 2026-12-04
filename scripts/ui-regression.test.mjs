@@ -340,10 +340,11 @@ test("community jobs use moderated Worker endpoints and consent-controlled conta
   assert.match(workerSource, /"\/api\/job-seekers":"candidate"/);
   assert.match(workerSource, /jobRegion/);
   assert.match(workerSource, /jobCategory/);
-  assert.match(jobs, /fetchJson\('\/api\/jobs'/);
-  assert.match(jobs, /fetchJson\('\/api\/job-seekers'/);
+  assert.match(jobs, /'\/api\/jobs'/);
+  assert.match(jobs, /'\/api\/job-seekers'/);
+  assert.match(jobs, /fetchJson\(route/);
   assert.match(jobs, /publicContact/);
-  assert.match(jobs, /publishConsent:true/);
+  assert.match(jobs, /publishConsent:\s*data\.get\('publishConsent'\)\s*===\s*'on'/);
   assert.doesNotMatch(jobs, /innerHTML\s*=/);
   assert.match(serviceWorker, /jobs\.js/);
   assert.match(serviceWorker, /flagship\.css/);
@@ -358,4 +359,13 @@ test("nearest health shortcut stays inside the app and never redirects to extern
   assert.match(community, /communityNearbyOpenMap/);
   assert.doesNotMatch(community, /function openMapSearch/);
   assert.doesNotMatch(community, /openMapSearch\('صيدلية'\)/);
+});
+
+
+test("light and dark top bars keep the Hubaish Smart Guide title readable", () => {
+  const flagshipStyles = read("www/flagship.css");
+  assert.match(html, /data-i18n="appName">دليل حبيش الذكي<\/strong>/);
+  assert.match(flagshipStyles, /html\[data-theme="light"\] \.brand-text strong\s*\{\s*color:\s*#0F3D2E/);
+  assert.match(flagshipStyles, /html\[data-theme="dark"\] \.brand-text strong\s*\{\s*color:\s*#F8FAFC/);
+  assert.match(flagshipStyles, /html\[data-theme="dark"\] \.brand-text small\s*\{\s*color:\s*#D4AF37/);
 });
