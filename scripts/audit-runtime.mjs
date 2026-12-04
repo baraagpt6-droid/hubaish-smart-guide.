@@ -532,6 +532,8 @@ try {
   await page.locator('#view-market.active').waitFor({state:'visible',timeout:5000});
   await expect(page.locator('#marketDirectory .market-card')).toHaveCount(2);
   await expect(page.locator('#marketDirectory .market-card img')).toHaveCount(0);
+  await expect(page.locator('#marketDirectory .market-contact-link')).toHaveCount(0);
+  await expect(page.locator('#marketDirectory .market-private-note')).toHaveCount(2);
   await expect(page.locator('#marketDirectory .market-card').filter({hasText:'عسل حبيش للاختبار'})).toHaveCount(1);
   await page.locator('#marketSearchInput').fill('عسل حبيش');
   await expect(page.locator('#marketDirectory .market-card')).toHaveCount(1);
@@ -545,7 +547,8 @@ try {
   await page.locator('#marketAddButton').click();
   await page.locator('#marketListingForm [name="title"]').waitFor({state:'visible',timeout:5000});
   await expect(page.locator('#marketListingForm [name="location"]')).toHaveAttribute('required','');
-  await page.locator('#view-home .nav-btn[data-tab="home"]').click().catch(()=>{});
+  await page.locator('.nav-btn[data-tab="home"]').click();
+  await page.locator('#view-home.active').waitFor({state:'visible',timeout:5000});
   await page.locator('.nav-btn[data-tab="services"]').click();
   await page.locator('#view-services.active').waitFor({state:'visible',timeout:5000});
   await page.locator('#view-services #hubaishJobsPanel').waitFor({state:'visible',timeout:5000});
@@ -840,6 +843,8 @@ try {
     throw new Error('Service contribution must send the evidence category, tier, private contact and explicit consent.');
   }
   if(await servicesPane.locator('.service-card').count()!==0)throw new Error('Pending service submissions must not appear in the public services list.');
+  await page.locator('.nav-btn[data-tab="more"]').click();
+  await page.locator('#view-more.active').waitFor({state:'visible',timeout:5000});
   await page.locator('.nav-btn[data-tab="more"]').click();
   await page.locator('#view-more.active').waitFor({state:'visible',timeout:5000});
   await page.locator('#view-more .more-tab-button[data-more-tab="gallery"]').click();
