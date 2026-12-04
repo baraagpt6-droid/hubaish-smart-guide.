@@ -124,7 +124,8 @@ test("service consent checkboxes have native associated labels for touch and acc
   assert.match(html, /<label id="servicePublishConsentLabel" for="servicePublishConsent">/);
   assert.match(html, /<label id="servicePublicContactLabel" for="servicePublicContact">/);
   assert.match(serviceStyles, /\.service-contribution-form>.service-consent>label/);
-  assert.match(serviceStyles, /position:static!important/);
+  assert.match(serviceStyles, /z-index:4!important/);
+  assert.match(serviceStyles, /min-height:44px!important/);
 });
 
 test("service forms use Arabic inline validation instead of browser-native validation popovers", () => {

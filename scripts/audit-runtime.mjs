@@ -600,6 +600,11 @@ try {
   const consentControl=servicesPane.locator('#servicePublishConsent');
   await servicesPane.locator('#servicePublishConsentLabel').click({timeout:5000});
   await expect(consentControl).toBeChecked();
+  const consentSurface=await servicesPane.locator('#servicePublishConsent').evaluate(node=>{
+    const rect=node.getBoundingClientRect(),x=rect.left+rect.width/2,y=rect.top+rect.height/2,hit=document.elementFromPoint(x,y);
+    return {hitId:hit?.id||'',hitTag:hit?.tagName||'',checkboxId:node.id};
+  });
+  if(consentSurface.hitId!=='servicePublishConsent')throw new Error('The consent checkbox touch surface is covered: '+JSON.stringify(consentSurface));
   await servicesPane.locator('button[type="submit"]').click();
   await expect(servicesPane.locator('#serviceContributionStatus')).toContainText('تم استلام المساهمة', {timeout:10000});
   const servicePayload=mockedSubmissions.find(item=>item.type==='service'&&item.title==='اختبار خدمة آلية');
