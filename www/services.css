@@ -116,3 +116,49 @@ html[data-theme=dark] .service-field-error{color:#ffaaa1}
   cursor:pointer;
   touch-action:manipulation;
 }
+
+
+/* Consent rows use native labels linked to their checkbox controls. */
+.service-contribution-form>.service-consent{
+  position:static!important;
+  z-index:auto!important;
+  isolation:auto!important;
+  display:flex!important;
+  align-items:flex-start;
+  flex-direction:row;
+  gap:9px;
+  min-height:38px;
+  padding:7px 4px;
+}
+.service-contribution-form>.service-consent>input[type=checkbox]{
+  position:static!important;
+  z-index:auto!important;
+  flex:0 0 19px;
+  width:19px!important;
+  height:19px!important;
+  min-width:19px!important;
+  min-height:19px!important;
+  margin:2px 0 0!important;
+  pointer-events:auto!important;
+}
+.service-contribution-form>.service-consent>label{
+  display:block!important;
+  position:static!important;
+  flex:1 1 auto;
+  min-width:0;
+  margin:0;
+  padding:0;
+  border:0;
+  background:transparent;
+  color:var(--text);
+  font-size:11px;
+  font-weight:800;
+  line-height:1.65;
+  cursor:pointer;
+  pointer-events:auto;
+}
+html[data-theme=light] .service-contribution-form>.service-consent>label{color:#14251f}
+.service-contribution-form>.service-consent>label:focus-visible{
+  outline:2px solid var(--gold);
+  outline-offset:2px;
+}
