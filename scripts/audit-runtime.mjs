@@ -1044,11 +1044,20 @@ try {
   if(failingContrast.length)throw new Error('Light theme card text falls below WCAG AA contrast: '+JSON.stringify(failingContrast));
   const darkCardText=lightAudit.filter(item=>!item.missing).some(item=>item.background==='rgb(20, 40, 31)'||item.background==='rgb(9, 21, 16)');
   if(darkCardText)throw new Error('A card retains a fixed dark surface in Light Mode: '+JSON.stringify(lightAudit));
-  const rtlHeading=await page.locator('#view-more .section-title').first().evaluate(node=>{
+  const rtlHeading=await page.locator('#view-more .section-title').first().evaluate(async node=>{
     document.documentElement.setAttribute('dir','rtl');
-    node.style.setProperty('transition','none','important');
-    node.style.setProperty('animation','none','important');
-    node.getBoundingClientRect();
+    node.style.setProperty('transition-property','none','important');
+    node.style.setProperty('transition-duration','0s','important');
+    node.style.setProperty('transition-delay','0s','important');
+    node.style.setProperty('animation-name','none','important');
+    node.style.setProperty('animation-duration','0s','important');
+    node.style.setProperty('animation-delay','0s','important');
+    for(const animation of document.getAnimations({subtree:true})){
+      const effect=animation.effect;
+      const target=effect&&typeof effect.getKeyframes==='function'?effect.target:null;
+      if(target===node)animation.cancel();
+    }
+    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
     const style=getComputedStyle(node);
     const matchingRules=[];
     for(const sheet of Array.from(document.styleSheets)){
@@ -1077,7 +1086,8 @@ try {
       documentDirection:document.documentElement.dir,
       nodeDirection:style.direction,
       exactRtlSelectorMatches:node.matches('html[dir=rtl] #view-more .section-title'),
-      matchingRules
+      matchingRules,
+      remainingTransitions:node.getAnimations().map(animation=>animation.playState)
     };
   });
   if(rtlHeading.letterSpacing!=='0px'||!String(rtlHeading.fontFeatures).includes('liga'))throw new Error('Arabic heading shaping rules are not applied: '+JSON.stringify(rtlHeading));
