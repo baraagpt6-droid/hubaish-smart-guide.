@@ -7,6 +7,7 @@
 const OWNER="baraagpt6-droid",REPO="hubaish-smart-guide.",BRANCH="main",FILE="www/data/live-content.json";
 const ROLES=new Set(["super_admin","editor"]),ITER=100000,UP="user:",AUDIT="audit:latest",LIVE_KEY="live-content:published",UPDATES_KEY="updates:latest";
 const ADMIN_INDEX_KEY="admins:index",ADMIN_INDEX_STATE_KEY="admins:index:state",ADMIN_INDEX_RETRY_MS=5*60*1000,ADMIN_INDEX_MAX_PAGES=25;
+const DAILY_RATES_KEY="community:daily-rates:v1",BULLETINS_KEY="community:bulletins:v1";
 const ADMIN_INDEX_ISSUES=new Set(["KV_LIST_FAILED","KV_LIST_RESPONSE_INVALID","ADMIN_KEY_INVALID","ADMIN_RECORD_READ_FAILED","ADMIN_RECORD_INVALID","ADMIN_INDEX_PAGE_LIMIT","ADMIN_INDEX_MISSING","ADMIN_INDEX_INVALID","ADMIN_INDEX_INCOMPLETE","ADMIN_INDEX_READ_FAILED","ADMIN_INDEX_STATE_READ_FAILED","ADMIN_INDEX_WRITE_FAILED","ADMIN_INDEX_MIGRATION_FAILED"]);
 function adminIndexError(code,kvListOk=null){const error=new Error("Administrator index migration failed.");error.code=ADMIN_INDEX_ISSUES.has(code)?code:"ADMIN_INDEX_MIGRATION_FAILED";if(typeof kvListOk==="boolean")error.kvListOk=kvListOk;return error;}
 function b64bytes(bytes){let binary='';for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,Math.min(i+0x8000,bytes.length)));return btoa(binary)}
@@ -353,7 +354,10 @@ async function healthStatus(env){
  return json({ok,status,checks,kvGetOk:checks.kv.ok,kvIndexReadOk:indicators.kvIndexReadOk,adminIndexStateReadOk:indicators.adminIndexStateReadOk,kvListOk:indicators.kvListOk,kvListCheckedAt:indicators.kvListCheckedAt||null,adminIndexReady:indicators.adminIndexReady,adminIndexIssue:indicators.adminIndexIssue||null,bootstrapKeyConfigured:!!env.BOOTSTRAP_KEY,checkedAt:new Date().toISOString()},ok?200:503);
 }
 async function route(req,env){
- const u=new URL(req.url),path=u.pathname;
+ const u=new URL(req.url),requestedPath=u.pathname;
+ const publicRouteTypes={"/api/services":"service","/api/marketplace":"marketplace","/api/lost-found":"lost_found"};
+ const publicType=publicRouteTypes[requestedPath]||"";
+ const path=publicType?"/public/community-submissions":requestedPath;
  if(req.method==="OPTIONS")return new Response(null,{status:204});
  if(req.method==="GET"&&path==="/api/status")return json({ok:true,status:"connected",service:"hubaish-cms",checkedAt:new Date().toISOString()},200,{"Cache-Control":"no-store"});
  if(req.method==="GET"&&path==="/api/updates"){
@@ -361,6 +365,40 @@ async function route(req,env){
   const feed=await env.ADMINS.get(UPDATES_KEY,"json")||{items:[]};
   const items=Array.isArray(feed.items)?feed.items.slice(0,30):[];
   return json({items,latestUpdateId:String(feed.latestUpdateId||items[0]?.id||""),updatedAt:feed.updatedAt||null},200,{"Cache-Control":"no-store","X-Hubaish-Update-Feed":"1"});
+ }
+ if(req.method==="GET"&&path==="/api/daily-rates"){
+  if(!env.ADMINS)return json({schemaVersion:1,rates:[],updatedAt:null},200,{"Cache-Control":"no-store"});
+  const stored=await env.ADMINS.get(DAILY_RATES_KEY,"json"),rates=Array.isArray(stored?.rates)?stored.rates.slice(0,30):[];
+  return json({schemaVersion:1,rates,updatedAt:stored?.updatedAt||null,sourcePolicy:"قيم يضيفها مشرف مخول مع مصدر وتاريخ تحديث. لا تمثل هذه البيانات أسعاراً حية آلية."},200,{"Cache-Control":"no-store","X-Hubaish-Daily-Rates":"1"});
+ }
+ if(req.method==="GET"&&path==="/api/bulletins"){
+  if(!env.ADMINS)return json({schemaVersion:1,items:[],updatedAt:null},200,{"Cache-Control":"no-store"});
+  const stored=await env.ADMINS.get(BULLETINS_KEY,"json"),now=Date.now();
+  const items=(Array.isArray(stored?.items)?stored.items:[]).filter(item=>!item.expiresAt||Date.parse(item.expiresAt)>now).slice(0,40);
+  return json({schemaVersion:1,items,updatedAt:stored?.updatedAt||null},200,{"Cache-Control":"no-store","X-Hubaish-Bulletins":"1"});
+ }
+ if(req.method==="POST"&&path==="/api/interactions"){
+  if(!env.ADMINS)return json({error:"Interaction store unavailable."},503);
+  const b=await readJson(req,4096),kind=String(b.kind||""),targetType=String(b.targetType||""),targetId=String(b.targetId||"").trim();
+  if(!["helpful","confirm"].includes(kind)||!["service","marketplace","lost_found","bulletin"].includes(targetType)||! /^[A-Za-z0-9._:-]{1,100}$/.test(targetId))return json({error:"بيانات التفاعل غير صالحة."},400);
+  const ip=String(req.headers.get("CF-Connecting-IP")||"unknown"),ipHash=b64u(await crypto.subtle.digest("SHA-256",enc(ip)));
+  const rateKey="interaction:rate:"+ipHash,rate=await env.ADMINS.get(rateKey,"json")||{count:0};
+  if(Number(rate.count||0)>=50)return json({error:"وصلت إلى الحد اليومي للتفاعلات. حاول لاحقاً."},429);
+  const onceKey="interaction:once:"+kind+":"+targetType+":"+targetId+":"+ipHash,countKey="interaction:count:"+kind+":"+targetType+":"+targetId;
+  const existing=await env.ADMINS.get(onceKey),current=await env.ADMINS.get(countKey,"json")||{count:0};
+  if(existing)return json({ok:true,duplicate:true,count:Number(current.count||0)});
+  const next=Math.min(100000000,Number(current.count||0)+1),now=new Date().toISOString();
+  await env.ADMINS.put(onceKey,now,{expirationTtl:60*60*24*30});
+  await env.ADMINS.put(countKey,JSON.stringify({count:next,updatedAt:now}),{expirationTtl:60*60*24*365});
+  await env.ADMINS.put(rateKey,JSON.stringify({count:Number(rate.count||0)+1}),{expirationTtl:86400});
+  return json({ok:true,duplicate:false,count:next},201);
+ }
+ if(req.method==="GET"&&path==="/api/interactions"){
+  if(!env.ADMINS)return json({counts:{helpful:0,confirm:0}},200,{"Cache-Control":"no-store"});
+  const targetType=String(u.searchParams.get("targetType")||""),targetId=String(u.searchParams.get("targetId")||"");
+  if(!["service","marketplace","lost_found","bulletin"].includes(targetType)||! /^[A-Za-z0-9._:-]{1,100}$/.test(targetId))return json({error:"بيانات العنصر غير صالحة."},400);
+  const [helpful,confirm]=await Promise.all(["helpful","confirm"].map(kind=>env.ADMINS.get("interaction:count:"+kind+":"+targetType+":"+targetId,"json")));
+  return json({counts:{helpful:Number(helpful?.count||0),confirm:Number(confirm?.count||0)}},200,{"Cache-Control":"no-store"});
  }
  if(req.method==="GET"&&(path==="/health"||path==="/api/health"))return healthStatus(env);
  if(req.method==="GET"&&path==="/public/quick-add-image"){
@@ -474,10 +512,10 @@ async function route(req,env){
  }
  if(req.method==="GET"&&path==="/public/community-submissions"){
   if(!env.ADMINS)return json({error:"Public submissions store unavailable."},503);
-  const result=await indexedRecords(env,SUBMISSIONS_INDEX_KEY,submissionPrefixes,["community-published:"],value=>value.status==="approved"),submissions=result.records.map(value=>({
+  const result=await indexedRecords(env,SUBMISSIONS_INDEX_KEY,submissionPrefixes,["community-published:"],value=>value.status==="approved"&&(!publicType||value.type===publicType)),submissions=result.records.map(value=>({
    id:value.id,type:value.type,name:value.name,title:value.title,body:value.body,source:value.source,
    createdAt:value.reviewedAt||value.submittedAt,
-   contactPublic:["marketplace","service"].includes(value.type)&&value.contactPublic===true,contactPublicValue:["marketplace","service"].includes(value.type)&&value.contactPublic===true?value.contactPublicValue:"",serviceCategory:value.serviceCategory||"",evidenceTier:value.evidenceTier||"",serviceUrl:value.type==="service"&&/^https:\/\//i.test(String(value.serviceUrl||""))?value.serviceUrl:"",ownerName:(value.type==="archive"||value.type==="photo")?(value.ownerName||value.name||""):"",marketCategory:value.marketCategory||"",location:value.location||"",
+   contactPublic:["marketplace","service"].includes(value.type)&&value.contactPublic===true,contactPublicValue:["marketplace","service"].includes(value.type)&&value.contactPublic===true?value.contactPublicValue:"",serviceCategory:value.serviceCategory||"",evidenceTier:value.evidenceTier||"",serviceUrl:value.type==="service"&&/^https:\/\//i.test(String(value.serviceUrl||""))?value.serviceUrl:"",ownerName:(value.type==="archive"||value.type==="photo")?(value.ownerName||value.name||""):"",marketCategory:value.marketCategory||"",lostFoundKind:value.type==="lost_found"?value.lostFoundKind||"":"",lostFoundStatus:value.type==="lost_found"?value.lostFoundStatus||"":"",location:value.location||"",
    hasAttachment:!!value.attachment,attachmentName:value.attachment?.name||"",attachmentUrl:(value.type==="archive"||value.type==="photo")&&["image/jpeg","image/png","image/webp"].includes(value.attachment?.mimeType)?"/public/community-submissions/attachment?id="+encodeURIComponent(value.id):""
   }));
   return json({submissions,listDegraded:result.listDegraded});
@@ -485,11 +523,17 @@ async function route(req,env){
  if(req.method==="POST"&&path==="/public/community-submissions"){
   if(!env.ADMINS)return json({error:"Submission store unavailable."},503);
   const b=await readJson(req,path==="/public/community-submissions"?480000:path==="/content"?700000:16384);
-  const types=new Set(["author","family","archive","marketplace","landmark","figure","photo","initiative","service"]);
+  const types=new Set(["author","family","archive","marketplace","landmark","figure","photo","initiative","service","lost_found"]);
   const clean=(v,max)=>(typeof v==="string"?v:"").replace(/[\u0000-\u001F\u007F]/g," ").trim().slice(0,max);
   const type=String(b.type||"");
-  const name=clean(b.name,120),title=clean(b.title,180),body=clean(b.body,5000),source=clean(b.source,1000),location=clean(b.location,120),contact=clean(b.contact,160),ownerName=clean(b.ownerName,160),marketCategory=clean(b.marketCategory,40),serviceCategory=clean(b.serviceCategory,40),evidenceTier=clean(b.evidenceTier,40),serviceUrl=clean(b.serviceUrl,600);
+  const name=clean(b.name,120),title=clean(b.title,180),body=clean(b.body,5000),source=clean(b.source,1000),location=clean(b.location,120),contact=clean(b.contact,160),ownerName=clean(b.ownerName,160),marketCategory=clean(b.marketCategory,40),serviceCategory=clean(b.serviceCategory,40),evidenceTier=clean(b.evidenceTier,40),serviceUrl=clean(b.serviceUrl,600),lostFoundKind=clean(b.lostFoundKind,40),lostFoundStatus=clean(b.lostFoundStatus,20);
   if(!types.has(type)||!name||!title||!body||b.publishConsent!==true)return json({error:"A valid category, name, title, content and rights consent are required."},400);
+  if(publicType&&type!==publicType)return json({error:"نوع المساهمة لا يطابق مسار الإرسال."},400);
+  if(type==="lost_found"){
+   if(!location||!["lost","found"].includes(lostFoundStatus)||!["identity_document","phone","keys","personal_item","other"].includes(lostFoundKind))return json({error:"حدد نوع البلاغ وحالته والموقع داخل حبيش."},400);
+   if(/(?:رقم\s*(?:البطاقة|الهوية|الجواز|الوثيقة|القيد)|(?:national|identity|passport)\s*(?:id|number|no))\s*[:#-]?\s*[\dA-Za-z-]{4,}/iu.test(body))return json({error:"لا تكتب رقم البطاقة أو الهوية أو الجواز. أرسل وصفاً عاماً فقط."},400);
+   if(b.publicContact===true)return json({error:"لا يمكن نشر وسيلة التواصل علناً في بلاغات المفقودات."},400);
+  }
   if(type==="marketplace"&&!contact)return json({error:"A contact method is required for a marketplace listing."},400);
   if(type==="marketplace"&&!["shop","artisan","service","weekly_market","sale","wanted"].includes(marketCategory))return json({error:"A marketplace category is required."},400);
   if(type==="service"&&(!["health","education","food","shopping","maintenance","transport","agriculture_water","finance","public_services"].includes(serviceCategory)||!["official_data","historical_ref","dated_project","public_map","unverified"].includes(evidenceTier)))return json({error:"A valid service category and evidence tier are required."},400);
@@ -508,7 +552,7 @@ async function route(req,env){
   const rateKey="community-submit-rate:"+ipHash,rate=await env.ADMINS.get(rateKey,"json")||{count:0};
   if(Number(rate.count||0)>=6)return json({error:"تم بلوغ حد الإرسال اليومي. حاول غداً."},429);
   const id=crypto.randomUUID(),submittedAt=new Date().toISOString();
-  const record={id,type,name,title,body,source,location,contact,ownerName:type==="archive"?ownerName:type==="photo"?(ownerName||name):"",marketCategory:type==="marketplace"?marketCategory:"",serviceCategory:type==="service"?serviceCategory:"",evidenceTier:type==="service"?evidenceTier:"",serviceUrl:type==="service"?serviceUrl:"",publicContact:b.publicContact===true&&["marketplace","service"].includes(type),publishConsent:true,attachment,submittedAt,status:"pending"};
+  const record={id,type,name,title,body,source,location,contact,ownerName:type==="archive"?ownerName:type==="photo"?(ownerName||name):"",marketCategory:type==="marketplace"?marketCategory:"",serviceCategory:type==="service"?serviceCategory:"",evidenceTier:type==="service"?evidenceTier:"",serviceUrl:type==="service"?serviceUrl:"",lostFoundKind:type==="lost_found"?lostFoundKind:"",lostFoundStatus:type==="lost_found"?lostFoundStatus:"",publicContact:b.publicContact===true&&["marketplace","service"].includes(type),publishConsent:true,attachment:type==="lost_found"?null:attachment,submittedAt,status:"pending"};
   await env.ADMINS.put("community-submission:"+id,JSON.stringify(record),{expirationTtl:60*60*24*90});
   await mutateRecordIndex(env,SUBMISSIONS_INDEX_KEY,submissionPrefixes,id,"add");
   await env.ADMINS.put(rateKey,JSON.stringify({count:Number(rate.count||0)+1}),{expirationTtl:86400});
@@ -559,6 +603,34 @@ async function route(req,env){
  }
  const actor=await auth(req,env);if(!actor)return json({error:"انتهت الجلسة أو بيانات الدخول غير صالحة."},401);
  if(path.startsWith("/review/")&&actor.role!=="super_admin")return json({error:"يتطلب هذا الإجراء صلاحية المشرف العام."},403);
+ if(req.method==="POST"&&path==="/admin/daily-rates"){
+  if(actor.role!=="super_admin")return json({error:"يتطلب تحديث أسعار الصرف والسلع صلاحية المشرف العام."},403);
+  const b=await readJson(req,24000),rows=Array.isArray(b.rates)?b.rates:[];
+  if(!rows.length||rows.length>30)return json({error:"أرسل من 1 إلى 30 بنداً معتمداً."},400);
+  const allowedTypes=new Set(["currency","fuel","gas","grain","commodity"]),rates=[];
+  for(const row of rows){
+   const type=String(row.type||""),name=String(row.name||"").replace(/[\u0000-\u001F\u007F]/g," ").trim().slice(0,100),unit=String(row.unit||"").trim().slice(0,40),source=String(row.source||"").trim().slice(0,300),sourceUrl=String(row.sourceUrl||"").trim(),value=Number(row.value);
+   if(!allowedTypes.has(type)||!name||!unit||!source||!Number.isFinite(value)||value<=0||value>100000000)return json({error:"كل بند يحتاج اسماً ونوعاً ووحدة وقيمة موجبة ومصدراً."},400);
+   if(sourceUrl){let parsed;try{parsed=new URL(sourceUrl)}catch{return json({error:"رابط المصدر غير صالح."},400)}if(parsed.protocol!=="https:"||parsed.username||parsed.password)return json({error:"روابط المصادر يجب أن تستخدم HTTPS دون بيانات دخول."},400)}
+   rates.push({id:crypto.randomUUID(),type,name,unit,value,source,sourceUrl,updatedAt:new Date().toISOString(),updatedBy:actor.username});
+  }
+  const stored={schemaVersion:1,updatedAt:new Date().toISOString(),rates};
+  await env.ADMINS.put(DAILY_RATES_KEY,JSON.stringify(stored));
+  await log(env,{actor:actor.username,action:"update_daily_rates",count:rates.length});
+  return json({ok:true,updatedAt:stored.updatedAt,count:rates.length},201);
+ }
+ if(req.method==="POST"&&path==="/admin/bulletins"){
+  if(!["super_admin","editor"].includes(actor.role))return json({error:"لا تملك صلاحية نشر إعلانات المجتمع."},403);
+  const b=await readJson(req,12000),title=String(b.title||"").replace(/[\u0000-\u001F\u007F]/g," ").trim().slice(0,180),body=String(b.body||"").replace(/[\u0000-\u001F\u007F]/g," ").trim().slice(0,4000),category=String(b.category||""),location=String(b.location||"").trim().slice(0,120),source=String(b.source||"").trim().slice(0,500),sourceUrl=String(b.sourceUrl||"").trim(),expiresAt=String(b.expiresAt||"");
+  if(!title||!body||!["health","education","roads","general"].includes(category)||!expiresAt||!Number.isFinite(Date.parse(expiresAt))||Date.parse(expiresAt)<=Date.now())return json({error:"العنوان والوصف والتصنيف وتاريخ انتهاء مستقبلي مطلوبة."},400);
+  if(sourceUrl){let parsed;try{parsed=new URL(sourceUrl)}catch{return json({error:"رابط المصدر غير صالح."},400)}if(parsed.protocol!=="https:"||parsed.username||parsed.password)return json({error:"رابط المصدر يجب أن يستخدم HTTPS."},400)}
+  const current=await env.ADMINS.get(BULLETINS_KEY,"json")||{items:[]},item={id:crypto.randomUUID(),title,body,category,location,source,sourceUrl,createdAt:new Date().toISOString(),expiresAt,createdBy:actor.username};
+  const items=[item,...(Array.isArray(current.items)?current.items:[])].slice(0,100),stored={schemaVersion:1,updatedAt:new Date().toISOString(),items};
+  await env.ADMINS.put(BULLETINS_KEY,JSON.stringify(stored));
+  await recordPublishedUpdate(env,{kind:"bulletin",label:"إعلان مجتمعي",title,targetId:item.id,targetKind:"bulletin",updateKey:"bulletin:"+item.id}).catch(()=>false);
+  await log(env,{actor:actor.username,action:"publish_bulletin",target:item.id,category});
+  return json({ok:true,item},201);
+ }
  if(req.method==="GET"&&path==="/review/photo-submissions/media"){
   const id=String(u.searchParams.get("id")||"");
   if(!/^[0-9a-f-]{20,40}$/i.test(id))return json({error:"Invalid media id."},400);
@@ -613,12 +685,13 @@ async function route(req,env){
   }
   if(b.action!=="approve"||record.publishConsent!==true)return json({error:"Explicit rights approval is required."},400);
   const approved={id,type:record.type,name:record.name,title:record.title,body:record.body,source:record.source,ownerName:record.ownerName||"",marketCategory:record.marketCategory||"",serviceCategory:record.serviceCategory||"",evidenceTier:record.evidenceTier||"",serviceUrl:record.type==="service"?record.serviceUrl||"":"",
+   lostFoundKind:record.type==="lost_found"?record.lostFoundKind||"":"",lostFoundStatus:record.type==="lost_found"?record.lostFoundStatus||"":"",
    contactPublic:["marketplace","service"].includes(record.type)&&record.publicContact===true,
    contactPublicValue:["marketplace","service"].includes(record.type)&&record.publicContact===true?record.contact:"",
    attachment:record.attachment||null,location:record.location||"",submittedAt:record.submittedAt,reviewedAt:new Date().toISOString(),reviewedBy:actor.username,status:"approved"};
   await env.ADMINS.put("community-published:"+id,JSON.stringify(approved),{expirationTtl:60*60*24*365});
   await env.ADMINS.delete(key);await mutateRecordIndex(env,SUBMISSIONS_INDEX_KEY,submissionPrefixes,id,"add");
-  const communityMeta={archive:{kind:"archive",label:"وثيقة جديدة"},photo:{kind:"photo",label:"صورة جديدة"},marketplace:{kind:"marketplace",label:"إعلان سوق جديد"},service:{kind:"service",label:"خدمة محلية جديدة"},figure:{kind:"figure",label:"شخصية جديدة"},author:{kind:"author",label:"مؤلف جديد"},family:{kind:"family",label:"ملف أسرة جديد"},initiative:{kind:"initiative",label:"مبادرة جديدة"},landmark:{kind:"landmark",label:"معلم جديد"}}[record.type]||{kind:"community",label:"إضافة مجتمعية جديدة"};
+  const communityMeta={archive:{kind:"archive",label:"وثيقة جديدة"},photo:{kind:"photo",label:"صورة جديدة"},marketplace:{kind:"marketplace",label:"إعلان سوق جديد"},service:{kind:"service",label:"خدمة محلية جديدة"},lost_found:{kind:"lost_found",label:"بلاغ مفقودات جديد"},figure:{kind:"figure",label:"شخصية جديدة"},author:{kind:"author",label:"مؤلف جديد"},family:{kind:"family",label:"ملف أسرة جديد"},initiative:{kind:"initiative",label:"مبادرة جديدة"},landmark:{kind:"landmark",label:"معلم جديد"}}[record.type]||{kind:"community",label:"إضافة مجتمعية جديدة"};
   await recordPublishedUpdate(env,{...communityMeta,title:record.title,targetId:id,targetKind:"community",updateKey:communityMeta.kind+":"+id}).catch(()=>false);
   await log(env,{actor:actor.username,action:"approve_community_submission",target:id,type:record.type});
   return json({ok:true,status:"approved",id});

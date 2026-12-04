@@ -896,3 +896,59 @@ test("service submissions stay private until super_admin approval and expose evi
   assert.equal(publicSecond.contactPublic, true, "explicitly approved public contact must be marked public");
   assert.equal(publicSecond.contactPublicValue, "700000000");
 });
+
+
+test("daily rates are published only by a super admin and public reads expose provenance", async () => {
+ const kv=new MemoryKV({"user:root":rootUser()}),env=makeEnv(kv),token=await makeToken("root","super_admin","root-v1");
+ const denied=await worker.fetch(makeRequest("/admin/daily-rates","POST",{rates:[{type:"currency",name:"SAR/YER",unit:"YER",value:500,source:"صرافة"}]}),env);
+ assert.equal(denied.status,401);
+ const invalid=await worker.fetch(makeRequest("/admin/daily-rates","POST",{rates:[{type:"currency",name:"SAR/YER",unit:"YER",value:-1,source:"مصدر"}]},token),env);
+ assert.equal(invalid.status,400);
+ const response=await worker.fetch(makeRequest("/admin/daily-rates","POST",{rates:[{type:"currency",name:"SAR/YER",unit:"ريال يمني لكل ريال سعودي",value:500,source:"نشرة صرافة معتمدة",sourceUrl:"https://example.org/rates"},{type:"gas",name:"أسطوانة الغاز",unit:"ريال يمني",value:7000,source:"إعلان محلي"}]},token),env);
+ assert.equal(response.status,201);
+ const feed=await worker.fetch(makeRequest("/api/daily-rates"),env),body=await feed.json();
+ assert.equal(body.rates.length,2);
+ assert.equal(body.rates[0].name,"SAR/YER");
+ assert.ok(body.updatedAt);
+ assert.equal(typeof body.rates[0].source,"string");
+});
+
+test("bulletins require a future expiry and publish moderator notices only", async () => {
+ const kv=new MemoryKV({"user:root":rootUser()}),env=makeEnv(kv),token=await makeToken("root","super_admin","root-v1");
+ const bad=await worker.fetch(makeRequest("/admin/bulletins","POST",{title:"تنبيه",body:"نص",category:"unknown",expiresAt:"2020-01-01T00:00:00.000Z"},token),env);
+ assert.equal(bad.status,400);
+ const expiresAt=new Date(Date.now()+86400000).toISOString();
+ const good=await worker.fetch(makeRequest("/admin/bulletins","POST",{title:"حملة صحية",body:"إعلان تجريبي موثق.",category:"health",location:"مركز ظلمة",source:"إعلان الجهة الصحية",sourceUrl:"https://example.org/notice",expiresAt},token),env);
+ assert.equal(good.status,201);
+ const feed=await worker.fetch(makeRequest("/api/bulletins"),env),body=await feed.json();
+ assert.equal(body.items.length,1);
+ assert.equal(body.items[0].title,"حملة صحية");
+});
+
+test("lost-found public alias validates records and keeps phone contact private", async () => {
+ const kv=new MemoryKV({"user:root":rootUser()}),env=makeEnv(kv),token=await makeToken("root","super_admin","root-v1");
+ const safe={type:"lost_found",name:"بلاغ تجريبي",title:"مفتاح مفقود",body:"مجموعة مفاتيح قرب السوق.",location:"مركز ظلمة",lostFoundKind:"keys",lostFoundStatus:"lost",contact:"700000000",publicContact:false,publishConsent:true};
+ const mismatch=await worker.fetch(makeRequest("/api/services","POST",safe),env);
+ assert.equal(mismatch.status,400);
+ const sensitive=await worker.fetch(makeRequest("/api/lost-found","POST",{...safe,body:"رقم البطاقة 12345678"}),env);
+ assert.equal(sensitive.status,400);
+ const submitted=await worker.fetch(makeRequest("/api/lost-found","POST",safe),env),payload=await submitted.json();
+ assert.equal(submitted.status,201);
+ const pending=await worker.fetch(makeRequest("/review/community-submissions","GET",undefined,token),env);
+ assert.equal((await pending.json()).submissions.some(row=>row.id===payload.id&&row.contact==="700000000"),true);
+ const publicFeed=await worker.fetch(makeRequest("/api/lost-found"),env),publicBody=await publicFeed.json();
+ assert.equal(publicBody.submissions.length,0);
+});
+
+test("public interaction counts are idempotent per IP", async () => {
+ const kv=new MemoryKV(),env=makeEnv(kv),targetId="wb-ehcp-district-center-hc-2022";
+ const post=()=>new Request("https://worker.test/api/interactions",{method:"POST",headers:{"Content-Type":"application/json","CF-Connecting-IP":"203.0.113.24"},body:JSON.stringify({kind:"helpful",targetType:"service",targetId})});
+ const first=await worker.fetch(post(),env);
+ assert.equal(first.status,201);
+ assert.equal((await first.json()).count,1);
+ const duplicate=await worker.fetch(post(),env);
+ assert.equal(duplicate.status,200);
+ assert.equal((await duplicate.json()).duplicate,true);
+ const counts=await worker.fetch(makeRequest("/api/interactions?targetType=service&targetId="+targetId),env);
+ assert.deepEqual((await counts.json()).counts,{helpful:1,confirm:0});
+});
