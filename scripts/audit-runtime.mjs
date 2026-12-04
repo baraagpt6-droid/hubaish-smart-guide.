@@ -200,7 +200,9 @@ try {
     })
     });
   });
+  let liveContentFixtureRequests = 0;
   await page.route(workerUrl + '/api/live-content', async route => {
+    liveContentFixtureRequests += 1;
     try {
       // Keep gallery browser tests deterministic and isolated from the live KV snapshot.
       const live = JSON.parse(await readFile(resolve(root, 'www/data/live-content.json'), 'utf8'));
@@ -453,7 +455,28 @@ try {
   await expect(communityShare).toContainText('مشاركة الرابط');
   await page.waitForFunction(()=>document.querySelector('#updatesUnreadCount')?.textContent==='1'&&!document.querySelector('#updatesUnreadCount')?.hidden,{timeout:10000});
   if(await page.locator('#updatesList .updates-item').count()!==1)throw new Error('Repeated update IDs and update keys must render exactly once.');
-  await page.waitForFunction(()=>document.querySelector('#hubaishGallery #heritageGalleryGrid .is-video-card')?.textContent.includes('فيديو اختبار المعرض'),{timeout:15000});
+  try {
+    await page.waitForFunction(
+      () => Boolean(window.HubaishCloud?.exportData?.()?.landmarks?.some(row => row.id === 'runtime-gallery-video-test')),
+      null,
+      { timeout: 15000 }
+    );
+  } catch {
+    const diagnostic = await page.evaluate(() => ({
+      cloudReady: Boolean(window.HubaishCloud),
+      galleryReady: Boolean(window.HubaishGallery),
+      landmarkCount: window.HubaishCloud?.exportData?.()?.landmarks?.length || 0,
+      hasFixture: Boolean(window.HubaishCloud?.exportData?.()?.landmarks?.some(row => row.id === 'runtime-gallery-video-test')),
+      workerUrl: window.HubaishCloud?.exportData ? 'cloud-export-ready' : 'cloud-export-missing'
+    }));
+    throw new Error('The isolated /api/live-content fixture was not loaded. ' +
+      JSON.stringify({ requests: liveContentFixtureRequests, diagnostic }));
+  }
+  await page.waitForFunction(
+    () => Boolean(document.querySelector('#hubaishGallery #heritageGalleryGrid .is-video-card')?.textContent.includes('فيديو اختبار المعرض')),
+    null,
+    { timeout: 10000 }
+  );
   if(await page.locator('#notificationsPermissionBtn').count()!==1)throw new Error('The notification permission control is missing.');
   const permissionRequestsBeforeBell = await page.evaluate(() => window.__notificationPermissionRequests);
   await page.locator('#updatesBell').click();
