@@ -158,21 +158,28 @@ test("OCHA Admin 2 map contains the exact Hobeish feature and no invented point 
   assert.doesNotMatch(read("www/services.js"), /new mapboxgl\.Marker/i);
 });
 
-test("the seed directory contains only the source-backed Hobeish health facility and maps its verified coordinates", () => {
+test("seeded health facilities have source URLs, coordinates and a verified Hubaish Admin-2 assignment", () => {
   const seed = JSON.parse(read("www/data/services.json"));
   const geo = JSON.parse(read("www/data/hubaish-boundaries.geojson"));
-  assert.equal(seed.services.length, 1);
-  const facility = seed.services[0];
-  assert.equal(facility.id, "wb-ehcp-hobeish-district-center-hc-2022");
-  assert.equal(facility.serviceCategory, "health");
-  assert.equal(facility.evidenceTier, "dated_project");
-  assert.equal(facility.latitude, 14.137790);
-  assert.equal(facility.longitude, 44.097560);
-  assert.match(facility.sourceUrl, /^https:\/\//);
-  assert.match(facility.body, /لا يؤكد/);
-  assert.match(facility.visitDate, /^2022-11-15$/);
+  assert.equal(seed.services.length, 4);
+  const expected = new Map([
+    ["wb-ehcp-hobeish-district-center-hc-2022", [14.137790, 44.097560]],
+    ["geonames-7447548-markaz-sihhi-hubaysh", [14.10536, 44.09529]],
+    ["geonames-7448590-wahdah-sihhiyah-suq-ar-rubu", [14.05878, 44.09884]],
+    ["geonames-7448587-wahdah-sihhiyah-milkan", [14.02672, 44.04491]]
+  ]);
   const hobeish = geo.features.find(feature => feature.properties?.adm2_pcode === "YE1108");
   assert.ok(hobeish);
+  for (const facility of seed.services) {
+    assert.ok(expected.has(facility.id));
+    assert.equal(facility.serviceCategory, "health");
+    assert.ok(facility.operatingStatus === "unknown");
+    assert.match(facility.sourceUrl, /^https:\/\//);
+    assert.match(facility.body, /لا يؤكد|لا يثبت/);
+    assert.deepEqual([facility.latitude, facility.longitude], expected.get(facility.id));
+  }
+  assert.equal(seed.services.filter(item => item.evidenceTier === "dated_project").length, 1);
+  assert.equal(seed.services.filter(item => item.evidenceTier === "public_map").length, 3);
   assert.match(read("www/services.js"), /pointInHubaishGeometry/);
   assert.match(read("www/services.js"), /service-map-facility-point/);
 });

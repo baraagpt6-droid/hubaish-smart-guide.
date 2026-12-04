@@ -89,7 +89,15 @@ for(const service of servicesProfile.services){
   if(hasLatitude&&!pointInAdmin2(service.longitude,service.latitude,hubaishBoundaryFeatures[0].geometry))throw new Error('A published service coordinate falls outside Hubaish Admin-2.');
   if(service.operatingStatus==='current'&&!service.currentStatusSource)throw new Error('A current operating-status claim requires a dated source.');
 }
-if(!facilityIds.has('wb-ehcp-hobeish-district-center-hc-2022'))throw new Error('The source-backed Hobeish District Center HC record is missing.');
+const expectedFacilityIds=[
+ 'wb-ehcp-hobeish-district-center-hc-2022',
+ 'geonames-7447548-markaz-sihhi-hubaysh',
+ 'geonames-7448590-wahdah-sihhiyah-suq-ar-rubu',
+ 'geonames-7448587-wahdah-sihhiyah-milkan'
+];
+for(const id of expectedFacilityIds)if(!facilityIds.has(id))throw new Error('A source-backed Hubaish health facility record is missing: '+id);
+if(servicesProfile.services.length!==expectedFacilityIds.length)throw new Error('Hubaish health facilities must be sourced and reviewed individually; unexpected or duplicate records were found.');
+if(servicesProfile.services.filter(item=>item.evidenceTier==='public_map').length!==3||servicesProfile.services.filter(item=>item.evidenceTier==='dated_project').length!==1)throw new Error('Health facility evidence tiers do not match their source records.');
 if(!servicesJs.includes('/public/community-submissions')||!servicesJs.includes('evidenceTier')||!servicesJs.includes('YE1108')||servicesJs.includes('innerHTML'))throw new Error('Services portal must use safe DOM rendering, OCHA boundaries and approved public Worker submissions.');
 
 

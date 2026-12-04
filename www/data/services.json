@@ -86,6 +86,69 @@
       "visitDate": "2022-11-15",
       "reviewedAt": "2026-12-05",
       "operatingStatus": "unknown"
+    },
+    {
+      "id": "geonames-7447548-markaz-sihhi-hubaysh",
+      "type": "service",
+      "name": "Markaz Sihhi Hubaysh",
+      "title": "المركز الصحي حبيش (Markaz Sihhi Hubaysh)",
+      "body": "سجل GeoNames يصنف الموقع كمرفق صحي من نوع HSPC ويضعه ضمن مديرية Hubaysh ذات الرمز الإداري 1108. الإحداثيات مأخوذة من سجل GeoNames. لا يثبت هذا السجل أن المركز يعمل حالياً أو يحدد ساعات الدوام أو رقم التواصل.",
+      "location": "حبيش، مديرية حبيش، محافظة إب",
+      "serviceCategory": "health",
+      "evidenceTier": "public_map",
+      "source": "GeoNames رقم 7447548؛ نوع المرفق S HSPC؛ التسلسل الإداري المنشور Hubaysh / ADM2 1108. يظهر في سجل التاريخ تعديل الاسم في 8 يونيو 2015 وربط الرمز الإداري بواسطة mophp-ye في 18 أكتوبر 2010.",
+      "sourceUrl": "https://www.geonames.org/7447548/markaz-sihhi-hubaysh.html",
+      "latitude": 14.10536,
+      "longitude": 44.09529,
+      "coordinateSource": "GeoNames 7447548؛ 14.10536, 44.09529",
+      "lastRecordUpdate": "2015-06-08",
+      "reviewedAt": "2026-12-05",
+      "operatingStatus": "unknown"
+    },
+    {
+      "id": "geonames-7448590-wahdah-sihhiyah-suq-ar-rubu",
+      "type": "service",
+      "name": "Al Wahdah as Sihhiyah Suq ar Rubu",
+      "title": "الوحدة الصحية سوق الربوع",
+      "body": "سجل GeoNames يصنف الموقع كمرفق صحي من نوع HSPC ويضعه ضمن مديرية Hubaysh ذات الرمز الإداري 1108. الإحداثيات من السجل المنشور. لا يؤكد السجل التشغيل الحالي أو ساعات الدوام أو رقم التواصل.",
+      "location": "سوق الربوع، مديرية حبيش، محافظة إب",
+      "serviceCategory": "health",
+      "evidenceTier": "public_map",
+      "source": "GeoNames رقم 7448590؛ نوع المرفق S HSPC؛ التسلسل الإداري المنشور Hubaysh / ADM2 1108. يظهر سجل التعديلات تحديث الاسم في 8 أغسطس 2015 وربط الرمز الإداري بواسطة mophp-ye في 18 أكتوبر 2010.",
+      "sourceUrl": "https://www.geonames.org/7448590/al-wahdah-as-sihhiyah-suq-ar-rubu.html",
+      "latitude": 14.05878,
+      "longitude": 44.09884,
+      "coordinateSource": "GeoNames 7448590؛ 14.05878, 44.09884",
+      "lastRecordUpdate": "2015-08-08",
+      "reviewedAt": "2026-12-05",
+      "operatingStatus": "unknown"
+    },
+    {
+      "id": "geonames-7448587-wahdah-sihhiyah-milkan",
+      "type": "service",
+      "name": "Al Wahdah as Sihhiyah Milkan",
+      "title": "الوحدة الصحية ملكان",
+      "body": "سجل GeoNames يصنف الموقع كمرفق صحي من نوع HSPC ويضعه ضمن مديرية Hubaysh ذات الرمز الإداري 1108. الإحداثيات مأخوذة من السجل المنشور. لا يثبت السجل أن الوحدة تعمل حالياً أو يحدد ساعات الدوام أو رقم التواصل.",
+      "location": "ملكان، مديرية حبيش، محافظة إب",
+      "serviceCategory": "health",
+      "evidenceTier": "public_map",
+      "source": "GeoNames رقم 7448587؛ نوع المرفق S HSPC؛ التسلسل الإداري المنشور Hubaysh / ADM2 1108. يظهر سجل التعديلات تحديث الاسم في 8 أغسطس 2015 وربط الرمز الإداري بواسطة mophp-ye في 18 أكتوبر 2010.",
+      "sourceUrl": "https://www.geonames.org/7448587",
+      "latitude": 14.02672,
+      "longitude": 44.04491,
+      "coordinateSource": "GeoNames 7448587؛ 14.02672, 44.04491",
+      "lastRecordUpdate": "2015-08-08",
+      "reviewedAt": "2026-12-05",
+      "operatingStatus": "unknown"
+    }
+  ],
+  "sources": [
+    {
+      "id": "geonames-hubaysh-health-centres",
+      "name": "GeoNames — HSPC health facility entries",
+      "url": "https://www.geonames.org/",
+      "fetchedAt": "2026-12-05",
+      "note": "Three HSPC records assigned to ADM2 Hubaysh / 1108. Historical catalogue coordinates; not evidence of current operation."
     }
   ]
 }

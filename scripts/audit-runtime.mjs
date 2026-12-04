@@ -565,10 +565,18 @@ try {
   if(await page.locator('#hubaishServicesMap svg .service-map-region').count()!==6)throw new Error('OCHA Hubaish map must display YE1108 plus its five directly touching Admin-2 neighbours.');
   const neighbourNames=(await page.locator('#hubaishServicesMap .service-map-neighbour-chip').allTextContents()).join(' ');
   for(const neighbour of ['القفر','المخادر','حزم العدين','العدين','اب'])if(!neighbourNames.includes(neighbour))throw new Error('OCHA map must label adjacent district '+neighbour+'.');
-  const verifiedFacilityMarker=page.locator('#hubaishServicesMap svg circle.service-map-facility-point[data-service-id="wb-ehcp-hobeish-district-center-hc-2022"]');
-  if(await page.locator('#hubaishServicesMap svg circle.service-map-facility-point').count()!==1)throw new Error('Only the single source-backed Hobeish health facility point may be shown.');
-  await expect(verifiedFacilityMarker).toHaveCount(1);
-  await expect(verifiedFacilityMarker.locator('title')).toContainText('14.137790, 44.097560');
+  const expectedFacilityPoints=[
+    ['wb-ehcp-hobeish-district-center-hc-2022','14.137790, 44.097560'],
+    ['geonames-7447548-markaz-sihhi-hubaysh','14.105360, 44.095290'],
+    ['geonames-7448590-wahdah-sihhiyah-suq-ar-rubu','14.058780, 44.098840'],
+    ['geonames-7448587-wahdah-sihhiyah-milkan','14.026720, 44.044910']
+  ];
+  if(await page.locator('#hubaishServicesMap svg circle.service-map-facility-point').count()!==expectedFacilityPoints.length)throw new Error('Hubaish map must show exactly the four source-backed health facility points inside YE1108.');
+  for(const [id,coordinates] of expectedFacilityPoints){
+    const marker=page.locator('#hubaishServicesMap svg circle.service-map-facility-point[data-service-id="'+id+'"]');
+    await expect(marker).toHaveCount(1);
+    await expect(marker.locator('title')).toContainText(coordinates);
+  }
   await expect(servicesPane.locator('#serviceCategory option')).toHaveCount(10);
   await expect(servicesPane.locator('#serviceEvidence option')).toHaveCount(5);
   await servicesPane.locator('#serviceName').fill('اختبار خدمة آلية');
