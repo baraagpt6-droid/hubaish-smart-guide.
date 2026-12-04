@@ -347,8 +347,8 @@ test("community jobs use moderated Worker endpoints and consent-controlled conta
   assert.match(jobs, /publishConsent:\s*data\.get\('publishConsent'\)\s*===\s*'on'/);
   assert.doesNotMatch(jobs, /innerHTML\s*=/);
   const app = read("www/app.js");
-  assert.match(app, /moveToMainView\('#hubaishJobsPanel','servicesContent'\)/);
-  assert.match(app, /moveToMainView\('#hubaishServicesPanel','servicesContent'\)/);
+  assert.match(app, /moveToMainView\('#hubaishJobsPanel'\s*,\s*'servicesContent'\)/);
+  assert.match(app, /moveToMainView\('#hubaishServicesPanel'\s*,\s*'servicesContent'\)/);
   assert.match(serviceWorker, /jobs\.js/);
   assert.match(serviceWorker, /market\.js/);
   assert.match(serviceWorker, /market\.css/);
@@ -424,7 +424,7 @@ test("jobs, services and lost-and-found live in the Services destination", () =>
   assert.match(html, /id="view-services"[\s\S]*id="servicesContent"/);
   assert.match(app, /moveToMainView\('#hubaishJobsPanel','servicesContent'\)/);
   assert.match(app, /moveToMainView\('#hubaishServicesPanel','servicesContent'\)/);
-  assert.match(app, /moveToMainView\('#communityLostFormCard','servicesContent'\)/);
+  assert.match(app, /moveToMainView\('#communityLostFormCard'\s*,\s*'servicesContent'\)/);
 });
 
 test("More starts with the gallery and keeps assistant, admin and settings as separate panels", () => {
