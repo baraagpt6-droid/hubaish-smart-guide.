@@ -220,5 +220,5 @@ test("admin daily-rate and bulletin forms are connected to protected Worker rout
   assert.ok(admin.includes("workerRequest('/admin/daily-rates'"));
   assert.ok(admin.includes("workerUser?.role!=='super_admin'"));
   assert.ok(community.includes("window.HubaishCommunityRefresh=refresh"));
-  assert.ok(workerSource.includes("merged.values()).slice(-30)"));
+  assert.ok(workerSource.includes("[...merged.values()].slice(-30)"));
 });
