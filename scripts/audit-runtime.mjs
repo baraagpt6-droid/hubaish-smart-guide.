@@ -1046,8 +1046,37 @@ try {
   if(darkCardText)throw new Error('A card retains a fixed dark surface in Light Mode: '+JSON.stringify(lightAudit));
   const rtlHeading=await page.locator('#view-more .section-title').first().evaluate(node=>{
     document.documentElement.setAttribute('dir','rtl');
+    node.getBoundingClientRect();
     const style=getComputedStyle(node);
-    return {letterSpacing:style.letterSpacing,fontFeatures:style.fontFeatureSettings,inlineStyle:node.getAttribute('style')||''};
+    const matchingRules=[];
+    for(const sheet of Array.from(document.styleSheets)){
+      let rules=[];
+      try{rules=Array.from(sheet.cssRules||[])}catch{continue}
+      for(const rule of rules){
+        if(!rule.selectorText||!rule.style)continue;
+        let matches=false;
+        try{matches=node.matches(rule.selectorText)}catch{continue}
+        if(!matches)continue;
+        const letter=rule.style.getPropertyValue('letter-spacing');
+        const features=rule.style.getPropertyValue('font-feature-settings');
+        if(letter||features)matchingRules.push({
+          selector:rule.selectorText,
+          letterSpacing:letter,
+          letterPriority:rule.style.getPropertyPriority('letter-spacing'),
+          fontFeatures:features,
+          href:sheet.href||'inline'
+        });
+      }
+    }
+    return {
+      letterSpacing:style.letterSpacing,
+      fontFeatures:style.fontFeatureSettings,
+      inlineStyle:node.getAttribute('style')||'',
+      documentDirection:document.documentElement.dir,
+      nodeDirection:style.direction,
+      exactRtlSelectorMatches:node.matches('html[dir=rtl] #view-more .section-title'),
+      matchingRules
+    };
   });
   if(rtlHeading.letterSpacing!=='0px'||!String(rtlHeading.fontFeatures).includes('liga'))throw new Error('Arabic heading shaping rules are not applied: '+JSON.stringify(rtlHeading));
   const fabAudit=await page.evaluate(()=>{
