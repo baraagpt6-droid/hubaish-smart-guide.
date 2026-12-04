@@ -592,7 +592,11 @@ function switchHeritagePane(key) {
     districts: document.getElementById('heritageDistrictsContent')
   };
   Object.entries(panels).forEach(([name, panel]) => {
-    if (panel) panel.hidden = name !== key;
+    if (panel) {
+      panel.hidden = name !== key;
+      const subview = panel.querySelector('.heritage-subview');
+      subview?.classList.toggle('active', name === key);
+    }
   });
   state.heritagePane = key;
   saveState();
