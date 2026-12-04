@@ -187,6 +187,8 @@ jobs:
               ['/api/services', body => Array.isArray(body.submissions), 'services'],
               ['/api/marketplace', body => Array.isArray(body.submissions), 'marketplace'],
               ['/api/lost-found', body => Array.isArray(body.submissions), 'lost-found'],
+              ['/api/jobs', body => Array.isArray(body.submissions), 'jobs'],
+              ['/api/job-seekers', body => Array.isArray(body.submissions), 'job seekers'],
               ['/api/daily-rates', body => Array.isArray(body.rates) && body.schemaVersion === 1, 'daily rates'],
               ['/api/bulletins', body => Array.isArray(body.items) && body.schemaVersion === 1, 'bulletins']
             ];
