@@ -1046,6 +1046,8 @@ try {
   if(darkCardText)throw new Error('A card retains a fixed dark surface in Light Mode: '+JSON.stringify(lightAudit));
   const rtlHeading=await page.locator('#view-more .section-title').first().evaluate(node=>{
     document.documentElement.setAttribute('dir','rtl');
+    node.style.setProperty('transition','none','important');
+    node.style.setProperty('animation','none','important');
     node.getBoundingClientRect();
     const style=getComputedStyle(node);
     const matchingRules=[];
