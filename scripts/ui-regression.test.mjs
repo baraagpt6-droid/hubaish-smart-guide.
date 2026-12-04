@@ -12,6 +12,17 @@ const html = read("www/index.html");
 const worker = read("cloudflare-worker/worker.js");
 const release = read("release-version.txt").trim();
 
+test("legacy tab maps are initialized before persisted state is normalized", () => {
+  const stateInitialization = app.indexOf("let state = loadState();");
+  const legacyTabMap = app.indexOf("const LEGACY_TAB_MAP = Object.freeze");
+  const legacyHeritagePane = app.indexOf("const LEGACY_HERITAGE_PANE = Object.freeze");
+  assert.ok(stateInitialization >= 0, "the primary app state initializer must exist");
+  assert.ok(legacyTabMap >= 0 && legacyTabMap < stateInitialization,
+    "LEGACY_TAB_MAP must initialize before loadState calls normalizeState");
+  assert.ok(legacyHeritagePane >= 0 && legacyHeritagePane < stateInitialization,
+    "LEGACY_HERITAGE_PANE must initialize before loadState calls normalizeState");
+});
+
 test("light theme gives knowledge cards and open accordions light readable surfaces", () => {
   assert.match(styles, /html\[data-theme="?light"?\][^{]*\.story-card/);
   assert.match(styles, /html\[data-theme="?light"?\][^{]*\.knowledge-header/);
