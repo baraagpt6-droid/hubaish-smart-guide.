@@ -911,7 +911,10 @@ test("daily rates are published only by a super admin and public reads expose pr
  assert.equal(body.rates[0].name,"SAR/YER");
  assert.ok(body.updatedAt);
  assert.equal(typeof body.rates[0].source,"string");
- const editorToken=await makeToken("editor","editor","editor-v1");
+ const editorCreated=await worker.fetch(makeRequest("/admin/users","POST",{username:"editor",displayName:"Editor",role:"editor",password:"editor-password-123"},token),env);
+ assert.equal(editorCreated.status,201);
+ const editorUser=await kv.get("user:editor","json");
+ const editorToken=await makeToken("editor","editor",editorUser.sessionVersion);
  const editorDenied=await worker.fetch(makeRequest("/admin/daily-rates","POST",{rates:[{type:"currency",name:"SAR/YER",unit:"ريال يمني",value:510,source:"مصدر"}]},editorToken),env);
  assert.equal(editorDenied.status,403);
  const updated=await worker.fetch(makeRequest("/admin/daily-rates","POST",{rates:[{type:"currency",name:"SAR/YER",unit:"ريال يمني لكل ريال سعودي",value:525,source:"نشرة صرافة محدثة",sourceUrl:"https://example.org/rates-new"}]},token),env);
