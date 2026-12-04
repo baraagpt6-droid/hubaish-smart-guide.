@@ -899,7 +899,7 @@ test("service submissions stay private until super_admin approval and expose evi
 
 
 test("daily rates are published only by a super admin and public reads expose provenance", async () => {
- const kv=new MemoryKV({"user:root":rootUser()}),env=makeEnv(kv),token=await makeToken("root","super_admin","root-v1");
+ const kv=new MemoryKV({"user:root":rootUser(),"user:editor":{...rootUser(),username:"editor",role:"editor",sessionVersion:"editor-v1"}}),env=makeEnv(kv),token=await makeToken("root","super_admin","root-v1");
  const denied=await worker.fetch(makeRequest("/admin/daily-rates","POST",{rates:[{type:"currency",name:"SAR/YER",unit:"YER",value:500,source:"صرافة"}]}),env);
  assert.equal(denied.status,401);
  const invalid=await worker.fetch(makeRequest("/admin/daily-rates","POST",{rates:[{type:"currency",name:"SAR/YER",unit:"YER",value:-1,source:"مصدر"}]},token),env);

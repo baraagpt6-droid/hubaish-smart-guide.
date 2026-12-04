@@ -121,11 +121,17 @@ test("quick image upload supports bitmap, FileReader/Image fallback and small or
 
 test("service consent inputs are wrapped in single touch labels and stay isolated from other form fields", () => {
   const serviceStyles = read("www/services.css");
-  assert.match(html, /<label id="servicePublishConsentLabel" class="service-consent-label">\\s*<input id="servicePublishConsent" type="checkbox" required>/);
-  assert.match(html, /<label id="servicePublicContactLabel" class="service-consent-label">\\s*<input id="servicePublicContact" type="checkbox">/);
-  assert.match(serviceStyles, /\\.service-contribution-form>.service-consent>.service-consent-label/);
-  assert.match(serviceStyles, /touch-action:manipulation/);
-  assert.doesNotMatch(serviceStyles, /z-index:9999!important/);
+  const publishStart = html.indexOf('<label id="servicePublishConsentLabel" class="service-consent-label">');
+  const publishInput = html.indexOf('<input id="servicePublishConsent" type="checkbox" required>', publishStart);
+  const publishEnd = html.indexOf('</label>', publishStart);
+  const contactStart = html.indexOf('<label id="servicePublicContactLabel" class="service-consent-label">');
+  const contactInput = html.indexOf('<input id="servicePublicContact" type="checkbox">', contactStart);
+  const contactEnd = html.indexOf('</label>', contactStart);
+  assert.ok(publishStart >= 0 && publishInput > publishStart && publishEnd > publishInput);
+  assert.ok(contactStart >= 0 && contactInput > contactStart && contactEnd > contactInput);
+  assert.ok(serviceStyles.includes('.service-contribution-form>.service-consent>.service-consent-label'));
+  assert.ok(serviceStyles.includes('touch-action:manipulation'));
+  assert.ok(!serviceStyles.includes('z-index:9999!important'));
 });
 
 test("service forms use Arabic inline validation instead of browser-native validation popovers", () => {
