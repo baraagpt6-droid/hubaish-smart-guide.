@@ -27,6 +27,7 @@ const required = [
 ];
 for (const file of required) await access(resolve(root,file));
 const read = file => readFile(resolve(root,file),'utf8');
+const marketJs = await read('www/market.js');
 const prepareAndroid = await read('scripts/prepare-android-release.py');
 const notifications = await read('www/notifications.js');
 const upgrade400 = await read('www/upgrade-400.js');
@@ -838,7 +839,18 @@ if(!playWorkflow.includes('.publish-430')||!playWorkflow.includes('publish_430_r
 if(!app.includes("'مدرسه'")||!app.includes("'قريه'")||!app.includes("'حصن'")||!app.includes("'مسجد'")||!app.includes("'عزله'")||!knowledgeJs.includes("kind==='school'"))throw new Error('Generic Arabic search must restore complete district, landmark, school, mosque and fort catalogues.');
 if(!html.includes('id="globalSearchResults"')||!html.includes('aria-live="polite"'))throw new Error('Live search result region is missing.');
 if(!html.includes('id="workerHealthStatus"')||!html.includes('id="workerHealthRefresh"')||!html.includes('data-contribution-open="landmark"')||!html.includes('data-contribution-open="figure"')||!html.includes('data-contribution-open="photo"')||!html.includes('data-contribution-open="initiative"'))throw new Error('Live Worker status controls or one of the four quick contribution entry points is missing.');
-if(!app.includes("const defs=[['explore','moreExplore'],['gallery','moreGallery'],['contribute','moreContribute'],['jobs','moreJobs'],['admin','moreAdmin'],['services','moreServices']]")||!app.includes("move('#hubaishGallery',pane('gallery'))")||!app.includes("move('#hubaishJobsPanel',pane('jobs'))")||!app.includes("move('#hubaishServicesPanel',pane('services'))")||!app.includes("const valid=['explore','gallery','contribute','jobs','admin','services'];")||!app.includes("refreshAdminConnection"))throw new Error('The six exclusive More panels (including Jobs) or admin live-ping trigger is incomplete.');
+const primaryTabs=[...html.matchAll(/<button class="nav-btn(?: active)?" data-tab="([^"]+)"/g)].map(match=>match[1]);
+if(JSON.stringify(primaryTabs)!==JSON.stringify(['home','heritage','market','services','more']))throw new Error('Primary navigation must expose the five approved life-centred tabs.');
+if(!html.includes('id="view-heritage"')||!html.includes('id="view-market"')||!html.includes('id="view-services"'))throw new Error('A primary life-hub view is missing.');
+if(!app.includes("const defs=[['gallery','moreGallery'],['assistant','moreAssistant'],['explore','moreExplore'],['contribute','moreContribute'],['admin','moreAdmin'],['settings','moreSettings']]")||
+   !app.includes("move('#hubaishGallery',pane('gallery'))")||
+   !app.includes("move('#assistantMoreTitle',pane('assistant'),'article')")||
+   !app.includes("move('.reading-settings',pane('settings'))")||
+   !app.includes("moveToMainView('#hubaishJobsPanel', 'servicesContent')")||
+   !app.includes("moveToMainView('#hubaishServicesPanel', 'servicesContent')")||
+   !app.includes("const valid=['gallery','assistant','explore','contribute','admin','settings'];")||
+   !app.includes("refreshAdminConnection"))throw new Error('Five-tab content ownership or More subnavigation is incomplete.');
+if(!marketJs.includes("API_PATH = '/api/marketplace'")||!marketJs.includes('contactPublicValue')||marketJs.includes('innerHTML'))throw new Error('Market must read the public approved-only endpoint and render without unsafe HTML sinks.');
 if(!worker.includes('path==="/api/status"')||!cms.includes("DEFAULT_WORKER_URL+'/api/status'")||!cloudflareDeployWorkflow.includes("check('/api/status')"))throw new Error('A no-store direct Cloudflare connection ping is missing from the app or production verification.');
 if(!html.includes('id="updatesBell"')||!html.includes('id="updatesPanel"')||!html.includes('id="updatesUnreadCount"')||!html.includes('id="notificationsPermissionBtn"')||!html.includes('id="notificationSettingsBtn"')||!html.includes('id="updatesRefreshBtn"')||
    !notifications.includes("hubaish-cms.baraagpt6.workers.dev/api/updates")||!notifications.includes('localStorage')||!notifications.includes('HubaishNativeNotify')||
