@@ -275,10 +275,7 @@
     if(name==='jobs'){openMoreTarget('hubaishJobsPanel','jobs');return}
     if(name==='families'){openMoreTarget('familyCvForm','contribute');return}
     if(name==='market'){openMoreTarget('marketListingForm','contribute');return}
-    if(name==='lost'){
-      $('communityLostForm')?.scrollIntoView({behavior:'smooth',block:'center'});
-      $('communityLostForm')?.elements.namedItem('title')?.focus({preventScroll:true});return;
-    }
+    if(name==='lost'){openMoreTarget('communityLostForm','contribute');return}
     if(name==='shops'){openServiceCategory('shopping');return}
     if(name==='districts'){document.querySelector('[data-tab="uzal"]')?.click();return}
     if(name==='map'){openMoreTarget('hubaishServicesMap','services');return}
