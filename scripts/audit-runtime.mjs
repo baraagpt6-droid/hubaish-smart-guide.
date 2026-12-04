@@ -1090,7 +1090,17 @@ try {
       remainingTransitions:node.getAnimations().map(animation=>animation.playState)
     };
   });
-  if(rtlHeading.letterSpacing!=='0px'||!String(rtlHeading.fontFeatures).includes('liga'))throw new Error('Arabic heading shaping rules are not applied: '+JSON.stringify(rtlHeading));
+  const explicitZeroSpacingRule=rtlHeading.matchingRules.some(rule=>
+    String(rule.letterSpacing).trim()==='0px'&&
+    rule.letterPriority==='important'&&
+    String(rule.fontFeatures).includes('liga')
+  );
+  // Blink serializes an explicit zero letter-spacing computed value as "normal".
+  if(!['0px','normal'].includes(rtlHeading.letterSpacing)||
+    !String(rtlHeading.fontFeatures).includes('liga')||
+    !explicitZeroSpacingRule){
+    throw new Error('Arabic heading shaping rules are not applied: '+JSON.stringify(rtlHeading));
+  }
   const fabAudit=await page.evaluate(()=>{
     const wrapper=document.getElementById('aiFabWrap'),back=document.getElementById('navigationReturn');
     if(back)back.hidden=false;
