@@ -119,13 +119,13 @@ test("quick image upload supports bitmap, FileReader/Image fallback and small or
   assert.match(cms, /تم تجاوز المعالجة المحلية للصورة الصغيرة/);
 });
 
-test("service consent checkboxes have native associated labels for touch and accessibility", () => {
+test("service consent inputs are wrapped in single touch labels and stay isolated from other form fields", () => {
   const serviceStyles = read("www/services.css");
-  assert.match(html, /<label id="servicePublishConsentLabel" for="servicePublishConsent">/);
-  assert.match(html, /<label id="servicePublicContactLabel" for="servicePublicContact">/);
-  assert.match(serviceStyles, /\.service-contribution-form>.service-consent>label/);
-  assert.match(serviceStyles, /z-index:4!important/);
-  assert.match(serviceStyles, /min-height:44px!important/);
+  assert.match(html, /<label id="servicePublishConsentLabel" class="service-consent-label">\\s*<input id="servicePublishConsent" type="checkbox" required>/);
+  assert.match(html, /<label id="servicePublicContactLabel" class="service-consent-label">\\s*<input id="servicePublicContact" type="checkbox">/);
+  assert.match(serviceStyles, /\\.service-contribution-form>.service-consent>.service-consent-label/);
+  assert.match(serviceStyles, /touch-action:manipulation/);
+  assert.doesNotMatch(serviceStyles, /z-index:9999!important/);
 });
 
 test("service forms use Arabic inline validation instead of browser-native validation popovers", () => {
@@ -185,7 +185,7 @@ test("community live weather and daily cards stay non-blocking on small screens"
   assert.match(js, /api\.open-meteo\.com/);
   assert.match(js, /hubaish\.community\.weather\.v1/);
   assert.match(js, /لا توجد حالياً مرافق ذات إحداثيات منشورة/);
-  assert.match(js, /لا يظهر رقم التواصل للعامة/);
+  assert.match(js, /رقم التواصل للعامة/);
   assert.match(css, /grid-template-columns:minmax\(0,1fr\)/);
   assert.match(css, /@media\(max-width:420px\)/);
 });

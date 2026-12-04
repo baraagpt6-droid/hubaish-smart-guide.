@@ -56,41 +56,114 @@ html[data-theme=light] :is(.service-search,.service-filter,.service-input,.servi
 html[data-theme=light] .service-map-neighbour-chip{background:#f8faf9;color:#14251f}
 html[data-theme=light] .service-card-evidence-note{background:#fff8e7;color:#5c430c}
 
-/* Prevent form label overlap and preserve tappable consent controls on mobile WebView. */
-.service-contribution-form{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-items:start}
-.service-contribution-form>label:not(.service-consent){display:grid;position:relative;isolation:isolate;width:100%;min-width:0;min-height:0;margin:0;padding:0;border:0;border-radius:0;background:transparent;gap:6px;line-height:1.55}
-.service-contribution-form>label:not(.service-consent)>.service-input{display:block;position:relative;z-index:0;box-sizing:border-box;width:100%;min-width:0;margin:0}
-.service-contribution-form>.service-consent{position:relative;z-index:1;display:flex!important;flex-direction:row;align-items:flex-start;justify-content:flex-start;gap:9px;width:100%;min-width:0;min-height:38px;margin:0;padding:7px 4px;border:0;border-radius:9px;background:transparent;line-height:1.65;cursor:pointer;isolation:isolate}
-.service-contribution-form>.service-consent input[type=checkbox]{position:relative!important;z-index:2;inset:auto!important;display:inline-block!important;flex:0 0 19px;width:19px!important;min-width:19px;height:19px!important;min-height:19px;margin:2px 0 0!important;padding:0;border:1px solid var(--border);border-radius:4px;opacity:1!important;accent-color:var(--green);pointer-events:auto}
-.service-contribution-form>.service-consent:focus-within{outline:2px solid var(--gold);outline-offset:2px}
 
-.service-contribution-form>.service-consent{display:flex!important;align-items:flex-start;flex-direction:row;gap:9px;min-height:38px}
-.service-contribution-form>.service-consent>label{display:block;flex:1;min-width:0;margin:0;padding:0;border:0;background:transparent;color:var(--text);font-size:11px;font-weight:800;line-height:1.65;cursor:pointer}
-.service-contribution-form>.service-consent>input[type=checkbox]{flex:0 0 19px;position:relative!important;z-index:2;width:19px!important;height:19px!important;min-width:19px;min-height:19px;margin:2px 0 0!important;pointer-events:auto}
-html[data-theme=light] .service-contribution-form>.service-consent>label{color:#14251f}
-
-.service-contribution-form>.service-consent>span{display:block;flex:1;min-width:0;margin:0;padding:0;color:var(--text);font-size:11px;font-weight:800;line-height:1.65}
-html[data-theme=light] .service-contribution-form>.service-consent>span{color:#14251f}
-
-/* Consent controls must win the form stacking order over earlier full-width inputs. */
-.service-contribution-form>.service-consent{position:relative!important;z-index:9999!important;isolation:isolate}
-.service-contribution-form>.service-consent>input[type=checkbox]{position:relative!important;z-index:10000!important;pointer-events:auto!important}
-.service-contribution-form>.service-consent>span{position:relative;z-index:0;pointer-events:none}
-
-/* Explicit field wrappers keep inputs separate from their accessible labels. */
-.service-contribution-form>.service-field{display:grid;position:relative;z-index:0;isolation:auto;grid-template-columns:minmax(0,1fr);gap:6px;width:100%;min-width:0;min-height:0;margin:0;padding:0;border:0;background:transparent}
-.service-contribution-form>.service-field>label{display:block;position:static;margin:0;padding:0;border:0;background:transparent;color:var(--text);font-size:11px;font-weight:800;line-height:1.55}
-.service-contribution-form>.service-field>.service-input{position:static;z-index:auto;display:block;box-sizing:border-box;width:100%;min-width:0;min-height:40px;margin:0}
-.service-contribution-form>.service-consent{position:relative!important;z-index:9999!important;isolation:isolate}
-.service-contribution-form>.service-consent>input[type=checkbox]{position:relative!important;z-index:10000!important;pointer-events:auto!important}
-.service-contribution-form>.service-consent>span{position:relative;z-index:0;pointer-events:none}
-
-
-/* Arabic inline form validation: visible, accessible and keyboard-linked. */
+/* Single-label consent rows; native input remains the actual touch target. */
+.service-contribution-form{
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:12px;
+  align-items:start;
+}
+.service-contribution-form>.service-field{
+  display:grid;
+  position:static;
+  z-index:auto;
+  isolation:auto;
+  grid-template-columns:minmax(0,1fr);
+  gap:6px;
+  width:100%;
+  min-width:0;
+  margin:0;
+  padding:0;
+  border:0;
+  background:transparent;
+}
+.service-contribution-form>.service-field>label{
+  display:block;
+  position:static;
+  margin:0;
+  padding:0;
+  border:0;
+  background:transparent;
+  color:var(--text);
+  font-size:11px;
+  font-weight:800;
+  line-height:1.55;
+}
+.service-contribution-form>.service-field>.service-input{
+  display:block;
+  position:static;
+  box-sizing:border-box;
+  width:100%;
+  min-width:0;
+  min-height:40px;
+  margin:0;
+}
+.service-contribution-form>.service-consent{
+  display:block!important;
+  position:static!important;
+  width:100%;
+  min-width:0;
+  min-height:42px;
+  margin:0;
+  padding:0;
+  border:0;
+  background:transparent;
+  color:var(--text);
+  z-index:auto!important;
+  isolation:auto!important;
+}
+.service-contribution-form>.service-consent>.service-consent-label{
+  display:flex!important;
+  position:static!important;
+  align-items:flex-start;
+  gap:9px;
+  width:100%;
+  min-height:42px;
+  margin:0;
+  padding:10px 11px;
+  border:1px solid var(--border);
+  border-radius:11px;
+  background:var(--surface-modal,var(--surface));
+  color:var(--text-primary,var(--text));
+  font-size:11px;
+  font-weight:800;
+  line-height:1.7;
+  cursor:pointer;
+  touch-action:manipulation;
+  pointer-events:auto;
+}
+.service-contribution-form>.service-consent>.service-consent-label>input[type=checkbox]{
+  display:block!important;
+  position:static!important;
+  flex:0 0 20px;
+  width:20px!important;
+  min-width:20px!important;
+  height:20px!important;
+  min-height:20px!important;
+  margin:2px 0 0!important;
+  padding:0;
+  appearance:auto!important;
+  -webkit-appearance:checkbox!important;
+  accent-color:var(--green);
+  opacity:1!important;
+  pointer-events:auto!important;
+}
+.service-contribution-form>.service-consent>.service-consent-label>span{
+  display:block;
+  flex:1 1 auto;
+  min-width:0;
+  color:inherit;
+  pointer-events:none;
+}
+.service-contribution-form>.service-consent>.service-consent-label:focus-within{
+  outline:2px solid var(--gold);
+  outline-offset:2px;
+}
 .service-field-error{
   display:block;
   width:100%;
-  margin:2px 0 0;
+  margin:3px 0 0;
   color:#b42318;
   font-size:11px;
   font-weight:800;
@@ -103,133 +176,8 @@ html[data-theme=dark] .service-field-error{color:#ffaaa1}
   outline:1px solid #b42318;
   outline-offset:1px;
 }
-.service-consent{flex-wrap:wrap}
-.service-consent>.service-field-error{
-  flex:1 1 100%;
-  margin-inline-start:28px;
-}
-
-/* Preserve native checkbox activation in Android WebView and desktop browsers. */
-.service-contribution-form>.service-consent>input[type=checkbox]{
-  appearance:auto!important;
-  -webkit-appearance:checkbox!important;
-  cursor:pointer;
-  touch-action:manipulation;
-}
-
-
-/* Consent rows use native labels linked to their checkbox controls. */
-.service-contribution-form>.service-consent{
-  position:static!important;
-  z-index:auto!important;
-  isolation:auto!important;
-  display:flex!important;
-  align-items:flex-start;
-  flex-direction:row;
-  gap:9px;
-  min-height:38px;
-  padding:7px 4px;
-}
-.service-contribution-form>.service-consent>input[type=checkbox]{
-  position:static!important;
-  z-index:auto!important;
-  flex:0 0 19px;
-  width:19px!important;
-  height:19px!important;
-  min-width:19px!important;
-  min-height:19px!important;
-  margin:2px 0 0!important;
-  pointer-events:auto!important;
-}
-.service-contribution-form>.service-consent>label{
-  display:block!important;
-  position:static!important;
-  flex:1 1 auto;
-  min-width:0;
-  margin:0;
-  padding:0;
-  border:0;
-  background:transparent;
-  color:var(--text);
-  font-size:11px;
-  font-weight:800;
-  line-height:1.65;
-  cursor:pointer;
-  pointer-events:auto;
-}
-html[data-theme=light] .service-contribution-form>.service-consent>label{color:#14251f}
-.service-contribution-form>.service-consent>label:focus-visible{
-  outline:2px solid var(--gold);
-  outline-offset:2px;
-}
-
-
-/* Keep every consent hit area above adjacent inputs in compact WebView layouts. */
-.service-contribution-form>.service-field{
-  position:relative!important;
-  z-index:0!important;
-  isolation:isolate!important;
-  transform:none!important;
-}
-.service-contribution-form>.service-field>.service-input{
-  position:relative!important;
-  z-index:0!important;
-  transform:none!important;
-}
-.service-contribution-form>.service-consent{
-  position:relative!important;
-  z-index:4!important;
-  isolation:isolate!important;
-  transform:none!important;
-  min-height:44px!important;
-  background:var(--surface-modal)!important;
-  border:1px solid var(--border)!important;
-  border-radius:10px!important;
-  padding:8px 10px!important;
-}
-.service-contribution-form>.service-consent>input[type=checkbox]{
-  position:relative!important;
-  z-index:5!important;
-  pointer-events:auto!important;
-  flex:0 0 20px!important;
-  width:20px!important;
-  height:20px!important;
-  min-width:20px!important;
-  min-height:20px!important;
-  margin:2px 0 0!important;
-}
-.service-contribution-form>.service-consent>label{
-  position:relative!important;
-  z-index:5!important;
-  display:block!important;
-  flex:1 1 auto!important;
-  min-width:0!important;
-  pointer-events:auto!important;
-  cursor:pointer!important;
-  line-height:1.7!important;
-}
-
-/* Isolate each consent control from surrounding mobile form layers. */
-.service-contribution-form>.service-consent{
-  pointer-events:auto!important;
-  display:flex!important;
-  align-items:flex-start!important;
-  position:relative!important;
-  z-index:2!important;
-}
-.service-contribution-form>.service-consent::before,
-.service-contribution-form>.service-consent::after{
-  content:none!important;
-  display:none!important;
-}
-.service-contribution-form>.service-consent>input[type=checkbox]{
-  appearance:auto!important;
-  -webkit-appearance:checkbox!important;
-  pointer-events:auto!important;
-  z-index:3!important;
-}
-.service-contribution-form>.service-consent>label{
-  pointer-events:auto!important;
-  position:static!important;
-  z-index:auto!important;
+.service-consent>.service-field-error{margin-top:4px}
+html[data-theme=light] .service-contribution-form>.service-consent>.service-consent-label{
+  background:#FFFFFF;
+  color:#0F241D;
 }

@@ -147,7 +147,7 @@ if(!worker.includes('const ADMIN_INDEX_KEY="admins:index"')||
   throw new Error('Cloudflare admin/setup routes must use admins:index and must not depend on direct KV list calls.');
 }
 
-for (const fragment of ['./styles.css','./district-atlas.css','./district-atlas.js','./services.css','./services.js','./splash.js','./app.js','./catalog.js','./features.js','./github-cms.js','./gallery.js','./knowledge.js','./manifest.webmanifest']) {
+for (const fragment of ['./styles.css','./district-atlas.css','./district-atlas.js','./services.css','./services.js','./community.css','./community.js','./splash.js','./app.js','./catalog.js','./features.js','./github-cms.js','./gallery.js','./knowledge.js','./manifest.webmanifest']) {
   if(!html.includes(fragment))throw new Error('Missing app reference: '+fragment);
 }
 if (!html.includes('id="appSplash"') || !html.includes('id="welcomeSkipBtn"') || !html.includes('welcome-graphic') || !html.includes('id="offlineIndicator"') ||

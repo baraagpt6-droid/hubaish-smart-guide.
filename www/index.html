@@ -379,12 +379,16 @@
               <input id="serviceContact" class="service-input" type="tel" dir="ltr" inputmode="tel" maxlength="160">
             </div>
             <div class="service-consent">
-              <input id="servicePublicContact" type="checkbox" aria-labelledby="servicePublicContactLabel">
-              <label id="servicePublicContactLabel" for="servicePublicContact">أوافق على نشر وسيلة التواصل التي أدخلتها.</label>
+              <label id="servicePublicContactLabel" class="service-consent-label">
+                <input id="servicePublicContact" type="checkbox">
+                <span>أوافق على نشر وسيلة التواصل التي أدخلتها.</span>
+              </label>
             </div>
             <div class="service-consent">
-              <input id="servicePublishConsent" type="checkbox" required aria-labelledby="servicePublishConsentLabel">
-              <label id="servicePublishConsentLabel" for="servicePublishConsent">أقر بصحة المعلومات وامتلاكي حق مشاركتها، وأوافق على مراجعتها قبل النشر.</label>
+              <label id="servicePublishConsentLabel" class="service-consent-label">
+                <input id="servicePublishConsent" type="checkbox" required>
+                <span>أقر بصحة المعلومات وامتلاكي حق مشاركتها، وأوافق على مراجعتها قبل النشر.</span>
+              </label>
             </div>
             <button class="btn-primary" type="submit">إرسال للمراجعة</button>
             <p id="serviceContributionStatus" class="service-contribution-status" role="status" aria-live="polite"></p>
