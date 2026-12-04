@@ -88,6 +88,17 @@ test("service submissions are stored pending and never returned by the public fe
   assert.match(worker, /path==="\/review\/community-submissions"/);
 });
 
+test("service forms use Arabic inline validation instead of browser-native validation popovers", () => {
+  const services = read("www/services.js");
+  const serviceStyles = read("www/services.css");
+  assert.match(html, /<form id="serviceContributionForm"[^>]*novalidate/);
+  assert.match(services, /function setFieldError/);
+  assert.match(services, /aria-invalid/);
+  assert.match(services, /setFieldError\('servicePublishConsent'/);
+  assert.match(services, /service-field-error/);
+  assert.match(serviceStyles, /\.service-field-error/);
+});
+
 test("OCHA Admin 2 map contains the exact Hobeish feature and no invented point markers", () => {
   const geo = JSON.parse(read("www/data/hubaish-boundaries.geojson"));
   assert.equal(geo.type, "FeatureCollection");

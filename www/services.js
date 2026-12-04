@@ -66,6 +66,45 @@
     formStatus.dataset.state = kind || 'info';
   };
 
+  function setFieldError(fieldId, message) {
+    const control = form?.querySelector('#' + fieldId);
+    if (!control) return;
+    const wrapper = control.closest('.service-field, .service-consent') || control.parentElement;
+    if (!wrapper) return;
+    let error = wrapper.querySelector('[data-service-error-for="' + fieldId + '"]');
+    if (!error) {
+      error = create('p', 'service-field-error');
+      error.dataset.serviceErrorFor = fieldId;
+      error.id = fieldId + 'Error';
+      error.setAttribute('role', 'alert');
+      wrapper.append(error);
+    }
+    error.textContent = message;
+    control.setAttribute('aria-invalid', 'true');
+    const describedBy = new Set((control.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean));
+    describedBy.add(error.id);
+    control.setAttribute('aria-describedby', [...describedBy].join(' '));
+  }
+
+  function clearFieldError(fieldId) {
+    const control = form?.querySelector('#' + fieldId);
+    if (!control) return;
+    const errorId = fieldId + 'Error';
+    form.querySelector('[data-service-error-for="' + fieldId + '"]')?.remove();
+    control.removeAttribute('aria-invalid');
+    const remaining = (control.getAttribute('aria-describedby') || '')
+      .split(/\s+/).filter(token => token && token !== errorId);
+    if (remaining.length) control.setAttribute('aria-describedby', remaining.join(' '));
+    else control.removeAttribute('aria-describedby');
+  }
+
+  function clearAllFieldErrors() {
+    if (!form) return;
+    const fieldIds = [...form.querySelectorAll('[data-service-error-for]')]
+      .map(node => safeText(node.dataset.serviceErrorFor, 80));
+    fieldIds.forEach(clearFieldError);
+  }
+
   function deduplicateServices(items) {
     const seenIds = new Set();
     const seenKeys = new Set();
@@ -337,9 +376,19 @@
     renderServices();
   });
 
+  form?.addEventListener('input', event => {
+    const fieldId = event.target?.id;
+    if (fieldId) clearFieldError(fieldId);
+  });
+  form?.addEventListener('change', event => {
+    const fieldId = event.target?.id;
+    if (fieldId) clearFieldError(fieldId);
+  });
+
   form?.addEventListener('submit', async event => {
     event.preventDefault();
     if (submit?.disabled) return;
+    clearAllFieldErrors();
     const value = id => form.querySelector('#' + id)?.value || '';
     const name = safeText(value('serviceName'), 120);
     const category = value('serviceCategory');
@@ -351,20 +400,45 @@
     const contact = safeText(value('serviceContact'), 160);
     const publicContact = !!form.querySelector('#servicePublicContact')?.checked;
     const consent = !!form.querySelector('#servicePublishConsent')?.checked;
-    if (!name || !CATEGORIES[category] || !location || !description || !EVIDENCE[tier] || !consent) {
-      setFormStatus('أكمل الاسم والتصنيف والعزلة والوصف ودرجة الدليل والموافقة.', 'error');
-      return;
-    }
+    const invalidControls = [];
+    const validate = (fieldId, isValid, message) => {
+      const control = form.querySelector('#' + fieldId);
+      if (isValid) {
+        clearFieldError(fieldId);
+        return;
+      }
+      setFieldError(fieldId, message);
+      if (control) invalidControls.push(control);
+    };
+
+    validate('serviceName', !!name, 'أدخل اسم الخدمة.');
+    validate('serviceCategory', !!CATEGORIES[category], 'اختر تصنيف الخدمة.');
+    validate('serviceLocation', !!location, 'حدد العزلة أو الموقع.');
+    validate('serviceDescription', !!description, 'اكتب وصفاً مختصراً للخدمة.');
+    validate('serviceEvidence', !!EVIDENCE[tier], 'اختر درجة الدليل.');
+    validate('servicePublishConsent', consent, 'يجب الموافقة على مراجعة المعلومات قبل إرسالها.');
+
     if (tier !== 'unverified' && !source && !serviceUrl) {
-      setFormStatus('أضف مرجعاً أو رابطاً للمعلومة قبل إرسالها.', 'error');
-      return;
+      validate('serviceSource', false, 'أضف مرجعاً أو رابطاً يثبت المعلومة.');
+    } else {
+      clearFieldError('serviceSource');
     }
     if (serviceUrl && !validHttps(serviceUrl)) {
-      setFormStatus('رابط الخدمة يجب أن يبدأ بـ HTTPS وألا يحتوي بيانات دخول.', 'error');
-      return;
+      validate('serviceUrl', false, 'استخدم رابط HTTPS صالحاً من دون بيانات دخول.');
+    } else {
+      clearFieldError('serviceUrl');
     }
     if (publicContact && !contact) {
-      setFormStatus('أدخل وسيلة التواصل قبل الموافقة على نشرها.', 'error');
+      validate('serviceContact', false, 'أدخل وسيلة التواصل قبل الموافقة على نشرها.');
+    } else {
+      clearFieldError('serviceContact');
+    }
+
+    if (invalidControls.length) {
+      setFormStatus('راجع الحقول المحددة ثم أعد الإرسال.', 'error');
+      const firstInvalid = invalidControls[0];
+      firstInvalid.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      firstInvalid.focus({ preventScroll: true });
       return;
     }
     const payload = {
@@ -383,6 +457,7 @@
       const result = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(result.error || 'HTTP ' + response.status);
       form.reset();
+      clearAllFieldErrors();
       setFormStatus('تم استلام المساهمة. ستظهر للعامة بعد اعتماد المشرف.', 'success');
     } catch (error) {
       setFormStatus('لم يتم إرسال المساهمة. ' + safeText(error.message, 160), 'error');
