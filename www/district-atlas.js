@@ -380,12 +380,9 @@
   const homeButton = document.getElementById('openDistrictAtlasHome');
   if (homeButton) {
     homeButton.addEventListener('click', () => {
-      document.querySelector('.nav-btn[data-tab="more"]')?.click();
-      window.setTimeout(() => {
-        const galleryTab = document.querySelector('#view-more .more-tab-button[data-more-tab="gallery"]');
-        if (galleryTab && !galleryTab.classList.contains('active')) galleryTab.click();
-        root.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }, 120);
+      window.HubaishNavigateToTab?.('heritage');
+      window.HubaishSetHeritagePane?.('districts');
+      window.setTimeout(() => root.scrollIntoView({ behavior: 'smooth', block: 'start' }), 120);
     });
   }
 
