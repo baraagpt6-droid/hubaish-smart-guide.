@@ -248,6 +248,6 @@ html[data-theme="dark"] .job-field-error { color: #FCA5A5; }
 .ai-fab-wrap {
   left: 16px !important;
   right: auto !important;
-  bottom: calc(90px + env(safe-area-inset-bottom,0px)) !important;
+  bottom: calc(100px + env(safe-area-inset-bottom,0px)) !important;
   z-index: 35;
 }
