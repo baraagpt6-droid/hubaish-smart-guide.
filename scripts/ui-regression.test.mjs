@@ -346,10 +346,13 @@ test("community jobs use moderated Worker endpoints and consent-controlled conta
   assert.match(jobs, /publicContact/);
   assert.match(jobs, /publishConsent:\s*data\.get\('publishConsent'\)\s*===\s*'on'/);
   assert.doesNotMatch(jobs, /innerHTML\s*=/);
+  const app = read("www/app.js");
+  assert.match(app, /move\('#hubaishJobsPanel',pane\('jobs'\)\)/);
+  assert.match(app, /moreJobs/);
   assert.match(serviceWorker, /jobs\.js/);
   assert.match(serviceWorker, /flagship\.css/);
-  assert.match(flagshipStyles, /html\\[data-theme="?light"?\\] \.brand-text strong/);
-  assert.match(flagshipStyles, /html\\[data-theme="?dark"?\\] \.brand-text strong/);
+  assert.match(flagshipStyles, /html\[data-theme="light"\] \.brand-text strong/);
+  assert.match(flagshipStyles, /html\[data-theme="dark"\] \.brand-text strong/);
 });
 
 test("nearest health shortcut stays inside the app and never redirects to external search", () => {
