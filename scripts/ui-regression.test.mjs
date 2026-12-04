@@ -13,12 +13,12 @@ const worker = read("cloudflare-worker/worker.js");
 const release = read("release-version.txt").trim();
 
 test("light theme gives knowledge cards and open accordions light readable surfaces", () => {
-  assert.match(styles, /html\\[data-theme="?light"?\\][^{]*\.story-card/);
-  assert.match(styles, /html\\[data-theme="?light"?\\][^{]*\.knowledge-header/);
-  assert.match(styles, /html\\[data-theme="?light"?\\][^{]*\.knowledge-submission-panel/);
-  assert.match(styles, /html\\[data-theme="?light"?\\][^{]*\.content-details\[open\]/);
-  assert.match(styles, /html\\[data-theme="?light"?\\][^{]*\.knowledge-accordion\[open\]/);
-  assert.match(atlasStyles, /html\\[data-theme="?light"?\\][^{]*\.ha-record-card/);
+  assert.match(styles, /html\[data-theme="?light"?\][^{]*\.story-card/);
+  assert.match(styles, /html\[data-theme="?light"?\][^{]*\.knowledge-header/);
+  assert.match(styles, /html\[data-theme="?light"?\][^{]*\.knowledge-submission-panel/);
+  assert.match(styles, /html\[data-theme="?light"?\][^{]*\.content-details\[open\]/);
+  assert.match(styles, /html\[data-theme="?light"?\][^{]*\.knowledge-accordion\[open\]/);
+  assert.match(atlasStyles, /html\[data-theme="?light"?\][^{]*\.ha-record-card/);
 });
 
 test("light and dark themes use the approved contrast-safe tokens for cards and form controls", () => {
@@ -29,7 +29,7 @@ test("light and dark themes use the approved contrast-safe tokens for cards and 
   assert.match(styles, /--text:#F1F5F3/);
   assert.match(styles, /--sub:#A7BDB4/);
   assert.match(styles, /--muted:#7C968B/);
-  assert.match(styles, /html\\[data-theme="?light"?\\]\{[^}]*--bg:#F4F7F5/);
+  assert.match(styles, /html\[data-theme="?light"?\]\{[^}]*--bg:#F4F7F5/);
   assert.match(styles, /--surface:#FFFFFF/);
   assert.match(styles, /--elevated:#F8FAF9/);
   assert.match(styles, /--border:#CBD5D0/);
