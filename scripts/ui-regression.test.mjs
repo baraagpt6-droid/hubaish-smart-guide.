@@ -299,3 +299,20 @@ test("community routes are tested in PR isolation and rechecked against producti
   assert.ok(audit.includes("access-control-allow-origin"));
   assert.ok(audit.includes("intentionalMissingImage"));
 });
+
+test("GitHub Pages exports OCHA boundaries with the supported Python 3.12 Shapely wheel", () => {
+  const pagesWorkflow = read(".github/workflows/build-and-deploy.yml");
+  const iconGeneration = pagesWorkflow.indexOf("python3 scripts/generate-icons.py");
+  const pythonSetup = pagesWorkflow.indexOf("uses: actions/setup-python@v6");
+  const shapelyInstall = pagesWorkflow.indexOf("python -m pip install --disable-pip-version-check --no-warn-script-location shapely==2.0.7");
+  const boundaryExport = pagesWorkflow.indexOf("python3 scripts/export-hubaish-boundary.py --output www/data");
+
+  assert.ok(iconGeneration >= 0, "PWA icon generation remains part of the Pages build");
+  assert.ok(pythonSetup > iconGeneration, "set up Python after the system-Python icon generator");
+  assert.ok(shapelyInstall > pythonSetup, "Shapely must install under the explicitly selected interpreter");
+  assert.ok(boundaryExport > shapelyInstall, "the OCHA exporter must use the interpreter with Shapely installed");
+
+  const setupBlock = pagesWorkflow.slice(pythonSetup, shapelyInstall);
+  assert.match(setupBlock, /python-version:\s*[\x27"]3\.12[\x27"]/);
+  assert.match(setupBlock, /uses:\s*actions\/setup-python@v6/);
+});
