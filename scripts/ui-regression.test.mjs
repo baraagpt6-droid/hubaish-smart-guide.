@@ -397,6 +397,14 @@ test("primary navigation exposes exactly five life-centred destinations", () => 
   }
 });
 
+test("feature layer uses the explicit core state bridge", () => {
+  assert.match(app, /window\.HubaishGetAppState\s*=\s*\(\)\s*=>\s*state/);
+  assert.match(app, /window\.HubaishSetAppState\s*=\s*value\s*=>/);
+  const features = read("www/features.js");
+  assert.match(features, /let state = window\.HubaishGetAppState\?\.\(\) \|\| null/);
+  assert.match(features, /state=window\.HubaishSetAppState\?\.\(normalized\)\|\|normalized/);
+});
+
 test("legacy deep links resolve into the heritage tab without breaking existing records", () => {
   assert.match(app, /const LEGACY_TAB_MAP\s*=\s*Object\.freeze\(\{[^}]*history:\s*['"]heritage['"][^}]*places:\s*['"]heritage['"][^}]*uzal:\s*['"]heritage['"]/);
   assert.match(app, /function switchHeritagePane\(/);
