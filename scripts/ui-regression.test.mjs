@@ -423,8 +423,8 @@ test("marketplace directory displays only public approved Worker records using s
 
 test("jobs, services and lost-and-found live in the Services destination", () => {
   assert.match(html, /id="view-services"[\s\S]*id="servicesContent"/);
-  assert.match(app, /moveToMainView\('#hubaishJobsPanel','servicesContent'\)/);
-  assert.match(app, /moveToMainView\('#hubaishServicesPanel','servicesContent'\)/);
+  assert.match(app, /moveToMainView\('#hubaishJobsPanel'\s*,\s*'servicesContent'\)/);
+  assert.match(app, /moveToMainView\('#hubaishServicesPanel'\s*,\s*'servicesContent'\)/);
   assert.match(app, /moveToMainView\('#communityLostFormCard'\s*,\s*'servicesContent'\)/);
 });
 
