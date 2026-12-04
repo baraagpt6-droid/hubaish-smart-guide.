@@ -1792,6 +1792,7 @@ function initMoreSmartTabs() {
   };
   move('#explorerTitle',pane('explore'),'article');
   move('#quizSectionTitle',pane('explore'),'article');
+  move('#flagshipOverviewTitle',pane('explore'),'section');
   move('.related-region-panel',pane('gallery'));
   move('#hubaishGallery',pane('gallery'));
   move('.smart-tool-grid',pane('gallery'));
