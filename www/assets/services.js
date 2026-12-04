@@ -376,14 +376,6 @@
     renderServices();
   });
 
-  const publishConsentControl = form?.querySelector('#servicePublishConsent');
-  publishConsentControl?.addEventListener('click', event => {
-    event.preventDefault();
-    publishConsentControl.checked = !publishConsentControl.checked;
-    publishConsentControl.dispatchEvent(new Event('input', { bubbles: true }));
-    publishConsentControl.dispatchEvent(new Event('change', { bubbles: true }));
-  });
-
   form?.addEventListener('input', event => {
     const fieldId = event.target?.id;
     if (fieldId) clearFieldError(fieldId);

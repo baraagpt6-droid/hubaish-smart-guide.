@@ -108,3 +108,11 @@ html[data-theme=dark] .service-field-error{color:#ffaaa1}
   flex:1 1 100%;
   margin-inline-start:28px;
 }
+
+/* Preserve native checkbox activation in Android WebView and desktop browsers. */
+.service-contribution-form>.service-consent>input[type=checkbox]{
+  appearance:auto!important;
+  -webkit-appearance:checkbox!important;
+  cursor:pointer;
+  touch-action:manipulation;
+}

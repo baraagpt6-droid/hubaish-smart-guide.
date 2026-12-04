@@ -595,7 +595,7 @@ try {
   });
   if(consentHit.hit?.id!=='servicePublishConsent')throw new Error('Consent checkbox hit target is blocked or misplaced: '+JSON.stringify(consentHit));
   const consentControl=servicesPane.locator('#servicePublishConsent');
-  await page.mouse.click(consentHit.point.x, consentHit.point.y);
+  await consentControl.check({timeout:5000});
   await expect(consentControl).toBeChecked();
   await servicesPane.locator('button[type="submit"]').click();
   await expect(servicesPane.locator('#serviceContributionStatus')).toContainText('تم استلام المساهمة', {timeout:10000});
