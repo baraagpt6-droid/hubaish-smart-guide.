@@ -258,3 +258,10 @@ test("services layout keeps panels and the OCHA map inside narrow mobile viewpor
   assert.match(servicesStyles, /#hubaishServicesPanel \.service-filter-row[\s\S]*overflow-x:\s*auto/);
   assert.match(servicesStyles, /#hubaishServicesPanel \.service-map-host svg[\s\S]*max-width:\s*100%/);
 });
+
+
+test("the More tab Arabic section heading explicitly disables character tracking", () => {
+  assert.ok(styles.includes('html[dir=rtl] #view-more .section-title'));
+  assert.ok(styles.includes('letter-spacing: 0px !important;'));
+  assert.ok(styles.includes('font-feature-settings: "liga" 1, "calt" 1;'));
+});
