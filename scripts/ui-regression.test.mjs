@@ -106,7 +106,8 @@ test("service forms use Arabic inline validation instead of browser-native valid
   assert.match(html, /<form id="serviceContributionForm"[^>]*novalidate/);
   assert.match(services, /function setFieldError/);
   assert.match(services, /aria-invalid/);
-  assert.match(services, /setFieldError\('servicePublishConsent'/);
+  assert.match(services, /validate\('servicePublishConsent'/);
+  assert.match(services, /publishConsentControl\?\.addEventListener\('click'/);
   assert.match(services, /service-field-error/);
   assert.match(serviceStyles, /\.service-field-error/);
 });
