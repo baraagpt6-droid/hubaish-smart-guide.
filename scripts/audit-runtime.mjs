@@ -910,9 +910,9 @@ try {
     }, test.selector, { timeout: 10000 });
   }
   const submittedTypes = mockedSubmissions.map(item => item.type).sort();
-  const expectedTypes = ['archive','author','family','figure','initiative','landmark','marketplace'];
-  if (mockedSubmissions.length !== 7 || JSON.stringify(submittedTypes) !== JSON.stringify(expectedTypes)) {
-    throw new Error('Legacy text, archive, landmark, figure, initiative and marketplace requests must remain queued: ' + JSON.stringify(submittedTypes));
+  const expectedTypes = ['archive','author','family','figure','initiative','landmark','marketplace','service'];
+  if (mockedSubmissions.length !== 8 || JSON.stringify(submittedTypes) !== JSON.stringify(expectedTypes)) {
+    throw new Error('Legacy community and new service submissions must remain queued until moderator approval: ' + JSON.stringify(submittedTypes));
   }
   const photoPayload=mockedVisitorMedia.find(item=>item.mediaType==='photo');
   if(!photoPayload?.attachment?.dataUrl?.startsWith('data:image/webp;base64,')||
