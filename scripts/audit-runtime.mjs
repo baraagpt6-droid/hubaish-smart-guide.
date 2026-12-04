@@ -232,7 +232,34 @@ try {
     '/api/daily-rates': { schemaVersion: 1, rates: [], updatedAt: null },
     '/api/bulletins': { schemaVersion: 1, items: [], updatedAt: null },
     '/api/services': { submissions: [] },
-    '/api/marketplace': { submissions: [] },
+    '/api/marketplace': { submissions: [
+      {
+        id: 'runtime-market-honey',
+        type: 'marketplace',
+        name: 'أسرة اختبار مجتمعية',
+        title: 'عسل حبيش للاختبار',
+        body: 'إعلان اصطناعي لا يمثل منتجاً حقيقياً. اختبار البحث العربي فقط.',
+        source: 'سجل Playwright افتراضي',
+        location: 'ربع ظلمة',
+        marketCategory: 'artisan',
+        contactPublic: false,
+        contactPublicValue: '',
+        createdAt: new Date().toISOString()
+      },
+      {
+        id: 'runtime-market-shop',
+        type: 'marketplace',
+        name: 'محل اختبار',
+        title: 'بقالة تجريبية <img src=x onerror=alert(1)>',
+        body: 'نص اصطناعي لا يمثل محلاً حقيقياً. يستخدم لفحص عرض النص بأمان.',
+        source: '',
+        location: 'شباع',
+        marketCategory: 'shop',
+        contactPublic: false,
+        contactPublicValue: '',
+        createdAt: new Date().toISOString()
+      }
+    ] },
     '/api/lost-found': { submissions: [] },
     '/api/jobs': { submissions: [{
       id: 'runtime-test-job',
@@ -501,7 +528,25 @@ try {
   await page.locator('#aiModal.open').waitFor({state:'visible',timeout:5000});
   await page.locator('#aiModal [data-close="aiModal"]').click();
   await page.locator('#aiModal').waitFor({state:'hidden',timeout:5000});
-  await page.locator('#view-home [data-community-action="jobs"]').click();
+  await page.locator('.nav-btn[data-tab="market"]').click();
+  await page.locator('#view-market.active').waitFor({state:'visible',timeout:5000});
+  await expect(page.locator('#marketDirectory .market-card')).toHaveCount(2);
+  await expect(page.locator('#marketDirectory .market-card img')).toHaveCount(0);
+  await expect(page.locator('#marketDirectory .market-card').filter({hasText:'عسل حبيش للاختبار'})).toHaveCount(1);
+  await page.locator('#marketSearchInput').fill('عسل حبيش');
+  await expect(page.locator('#marketDirectory .market-card')).toHaveCount(1);
+  await expect(page.locator('#marketDirectory .market-card').first()).toContainText('ربع ظلمة');
+  await page.locator('#marketSearchInput').fill('صيدليه');
+  await expect(page.locator('#marketDirectory .market-card')).toHaveCount(0);
+  await page.locator('#marketSearchInput').fill('');
+  await page.locator('#marketCategoryFilters [data-market-filter="shop"]').click();
+  await expect(page.locator('#marketDirectory .market-card')).toHaveCount(1);
+  await expect(page.locator('#marketDirectory .market-card').first()).toContainText('بقالة تجريبية');
+  await page.locator('#marketAddButton').click();
+  await page.locator('#marketListingForm [name="title"]').waitFor({state:'visible',timeout:5000});
+  await expect(page.locator('#marketListingForm [name="location"]')).toHaveAttribute('required','');
+  await page.locator('#view-home .nav-btn[data-tab="home"]').click().catch(()=>{});
+  await page.locator('.nav-btn[data-tab="services"]').click();
   await page.locator('#view-services.active').waitFor({state:'visible',timeout:5000});
   await page.locator('#view-services #hubaishJobsPanel').waitFor({state:'visible',timeout:5000});
   await expect(page.locator('#jobListings .job-card')).toHaveCount(1);
@@ -795,6 +840,8 @@ try {
     throw new Error('Service contribution must send the evidence category, tier, private contact and explicit consent.');
   }
   if(await servicesPane.locator('.service-card').count()!==0)throw new Error('Pending service submissions must not appear in the public services list.');
+  await page.locator('.nav-btn[data-tab="more"]').click();
+  await page.locator('#view-more.active').waitFor({state:'visible',timeout:5000});
   await page.locator('#view-more .more-tab-button[data-more-tab="gallery"]').click();
   await page.locator('#view-more [data-more-panel="gallery"].active').waitFor({state:'visible',timeout:5000});
   await page.locator('#languagePickerButton').click();
@@ -866,8 +913,8 @@ try {
 
   const sadiqText = await page.locator('#knowledgePeopleList').innerText();
   if (!sadiqText.includes('صادق محمد محمد الناهي')) throw new Error('The sourced Sadiq profile is missing.');
-  await page.locator('#view-more .more-tab-button[data-more-tab="gallery"]').click();
-  await page.locator('#view-more [data-more-panel="gallery"].active').waitFor({ state: 'visible', timeout: 10000 });
+  await page.locator('#view-more .more-tab-button[data-more-tab="assistant"]').click();
+  await page.locator('#view-more [data-more-panel="assistant"].active').waitFor({ state: 'visible', timeout: 10000 });
   await page.locator('#openAiBtn').click();
   await page.locator('#aiModal.open').waitFor({ state: 'visible', timeout: 10000 });
   await page.evaluate(() => {
