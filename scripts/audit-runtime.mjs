@@ -497,7 +497,8 @@ try {
   await page.locator('#aiModal').waitFor({state:'hidden',timeout:5000});
   await page.locator('#view-home [data-community-action="jobs"]').click();
   await page.locator('#view-more.active').waitFor({state:'visible',timeout:5000});
-  await page.locator('#hubaishJobsPanel').waitFor({state:'visible',timeout:5000});
+  await page.locator('#view-more [data-more-tab="jobs"].active').waitFor({state:'visible',timeout:5000});
+  await page.locator('#view-more [data-more-panel="jobs"].active #hubaishJobsPanel').waitFor({state:'visible',timeout:5000});
   await expect(page.locator('#jobListings .job-card')).toHaveCount(1);
   await expect(page.locator('#jobSeekers .job-card')).toHaveCount(1);
   await page.locator('#jobRegionFilter').selectOption('saudi');
@@ -693,8 +694,8 @@ try {
   await page.locator('#view-more.active').waitFor({ state: 'visible', timeout: 5000 });
   const moreTabButtons = page.locator('#view-more .more-tab-button');
   const morePanelKeys = await page.locator('#view-more [data-more-panel]').evaluateAll(nodes => nodes.map(node => node.dataset.morePanel));
-  if (await moreTabButtons.count() !== 5 ||
-      JSON.stringify(morePanelKeys) !== JSON.stringify(['explore','gallery','contribute','admin','services'])) {
+  if (await moreTabButtons.count() !== 6 ||
+      JSON.stringify(morePanelKeys) !== JSON.stringify(['explore','gallery','contribute','jobs','admin','services'])) {
     throw new Error('More view must expose five ordered panels including Hubaish Services. ' +
       JSON.stringify({ buttons: await moreTabButtons.count(), panels: morePanelKeys }));
   }
