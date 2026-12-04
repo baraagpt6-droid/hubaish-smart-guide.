@@ -398,7 +398,7 @@ test("primary navigation exposes exactly five life-centred destinations", () => 
 });
 
 test("legacy deep links resolve into the heritage tab without breaking existing records", () => {
-  assert.match(app, /const LEGACY_TAB_MAP\s*=\s*\{[^}]*history:\s*['"]heritage['"][^}]*places:\s*['"]heritage['"][^}]*uzal:\s*['"]heritage['"]/);
+  assert.match(app, /const LEGACY_TAB_MAP\s*=\s*Object\.freeze\(\{[^}]*history:\s*['"]heritage['"][^}]*places:\s*['"]heritage['"][^}]*uzal:\s*['"]heritage['"]/);
   assert.match(app, /function switchHeritagePane\(/);
   assert.match(app, /function initFiveTabArchitecture\(/);
   assert.match(app, /switchHeritagePane\(legacyPane\)/);
