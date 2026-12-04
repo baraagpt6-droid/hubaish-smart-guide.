@@ -265,3 +265,11 @@ test("the More tab Arabic section heading explicitly disables character tracking
   assert.ok(styles.includes('letter-spacing: 0px !important;'));
   assert.ok(styles.includes('font-feature-settings: "liga" 1, "calt" 1;'));
 });
+
+
+test("floating assistant disables its child buttons only while scroll-muted", () => {
+  const styles = read("www/styles.css");
+  assert.match(styles, /\.ai-fab-wrap>button\s*\{pointer-events:auto\}/);
+  assert.match(styles, /\.ai-fab-wrap\.is-scroll-muted>button\s*\{pointer-events:none!important\}/);
+  assert.match(styles, /\.ai-fab-wrap\.is-form-focused>button\s*\{pointer-events:none!important\}/);
+});

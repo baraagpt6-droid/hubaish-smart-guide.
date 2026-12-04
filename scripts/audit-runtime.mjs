@@ -1127,16 +1127,27 @@ try {
     const bottomPadding=parseFloat(getComputedStyle(main).paddingBottom||'0');
     window.scrollTo(0,Math.min(480,Math.max(0,document.body.scrollHeight-innerHeight)));
     await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
-    return {bottomPadding,muted:fab?.classList.contains('is-scroll-muted')===true,opacity:fab?Number(getComputedStyle(fab).opacity):1,pointerEvents:fab?getComputedStyle(fab).pointerEvents:'auto'};
+    const button=fab?.querySelector('button');
+    return {
+      bottomPadding,
+      muted:fab?.classList.contains('is-scroll-muted')===true,
+      opacity:fab?Number(getComputedStyle(fab).opacity):1,
+      wrapperPointerEvents:fab?getComputedStyle(fab).pointerEvents:'auto',
+      buttonPointerEvents:button?getComputedStyle(button).pointerEvents:'auto'
+    };
   });
-  if(fabCheck.bottomPadding<96||!fabCheck.muted||fabCheck.opacity>.2||fabCheck.pointerEvents!=='none')throw new Error('Floating assistant must retain at least 96px bottom padding and release pointer input while scrolling: '+JSON.stringify(fabCheck));
+  if(fabCheck.bottomPadding<96||!fabCheck.muted||fabCheck.opacity>.2||fabCheck.wrapperPointerEvents!=='none'||fabCheck.buttonPointerEvents!=='none')throw new Error('Floating assistant must mute visual and button interaction while scrolling: '+JSON.stringify(fabCheck));
   await page.waitForTimeout(700);
-  const fabRestored=await page.locator('#aiFabWrap').evaluate(node=>({
-    muted:node.classList.contains('is-scroll-muted'),
-    opacity:Number(getComputedStyle(node).opacity),
-    pointerEvents:getComputedStyle(node).pointerEvents
-  }));
-  if(fabRestored.muted||fabRestored.opacity<.9||fabRestored.pointerEvents==='none')throw new Error('Floating assistant must return after scrolling stops: '+JSON.stringify(fabRestored));
+  const fabRestored=await page.locator('#aiFabWrap').evaluate(node=>{
+    const button=node.querySelector('button');
+    return {
+      muted:node.classList.contains('is-scroll-muted'),
+      opacity:Number(getComputedStyle(node).opacity),
+      wrapperPointerEvents:getComputedStyle(node).pointerEvents,
+      buttonPointerEvents:button?getComputedStyle(button).pointerEvents:'none'
+    };
+  });
+  if(fabRestored.muted||fabRestored.opacity<.9||fabRestored.wrapperPointerEvents!=='none'||fabRestored.buttonPointerEvents!=='auto')throw new Error('Floating assistant must restore its buttons after scrolling stops: '+JSON.stringify(fabRestored));
   await page.evaluate(()=>window.scrollTo(0,0));
 
   const instantTabs=await page.evaluate(()=>{
