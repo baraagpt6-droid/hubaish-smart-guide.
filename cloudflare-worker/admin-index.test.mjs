@@ -911,6 +911,16 @@ test("daily rates are published only by a super admin and public reads expose pr
  assert.equal(body.rates[0].name,"SAR/YER");
  assert.ok(body.updatedAt);
  assert.equal(typeof body.rates[0].source,"string");
+ const editorToken=await makeToken("editor","editor","editor-v1");
+ const editorDenied=await worker.fetch(makeRequest("/admin/daily-rates","POST",{rates:[{type:"currency",name:"SAR/YER",unit:"ريال يمني",value:510,source:"مصدر"}]},editorToken),env);
+ assert.equal(editorDenied.status,403);
+ const updated=await worker.fetch(makeRequest("/admin/daily-rates","POST",{rates:[{type:"currency",name:"SAR/YER",unit:"ريال يمني لكل ريال سعودي",value:525,source:"نشرة صرافة محدثة",sourceUrl:"https://example.org/rates-new"}]},token),env);
+ assert.equal(updated.status,201);
+ const after=await worker.fetch(makeRequest("/api/daily-rates"),env),afterBody=await after.json();
+ assert.equal(afterBody.rates.length,2);
+ assert.equal(afterBody.rates.find(item=>item.name==="SAR/YER").value,525);
+ assert.equal(afterBody.rates.find(item=>item.name==="أسطوانة الغاز").value,7000);
+ assert.equal(afterBody.rates.find(item=>item.name==="SAR/YER").source,"نشرة صرافة محدثة");
 });
 
 test("bulletins require a future expiry and publish moderator notices only", async () => {

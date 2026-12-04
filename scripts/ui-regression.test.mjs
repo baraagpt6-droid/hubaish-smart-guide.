@@ -203,3 +203,16 @@ test("home contains live community hooks and private lost-found form controls", 
   assert.match(serviceWorker, /community\.js/);
   assert.match(serviceWorker, /community\.css/);
 });
+
+test("admin daily-rate and bulletin forms are connected to protected Worker routes", () => {
+  const admin = read("www/github-cms.js");
+  const community = read("www/community.js");
+  const workerSource = read("cloudflare-worker/worker.js");
+  assert.match(html, /id="communityBulletinForm"/);
+  assert.match(html, /id="dailyRatesAdminForm"/);
+  assert.match(admin, /workerRequest\('\\/admin\\/bulletins'/);
+  assert.match(admin, /workerRequest\('\\/admin\\/daily-rates'/);
+  assert.match(admin, /workerUser\\?\\.role!=='super_admin'/);
+  assert.match(community, /HubaishCommunityRefresh=refresh/);
+  assert.match(workerSource, /merged\\.values\\(\\)\\]\\.slice\\(-30\\)/);
+});
