@@ -1670,6 +1670,7 @@ function init() {
   initGlobalBrokenImageFallback();
   initArabicCopyCorrections();
   state = normalizeState(state);
+  initFloatingAssistant();
   const emblem=document.querySelector('.brand-emblem'),brandMark=emblem?.querySelector('.brand-mark'),fallback=emblem?.querySelector('.brand-mark-fallback');
   const showFallback=()=>{brandMark?.classList.add('hidden');fallback?.classList.remove('hidden')};
   if(brandMark&&fallback){brandMark.addEventListener('error',showFallback,{once:true});if(brandMark.complete&&brandMark.naturalWidth===0)showFallback();}
@@ -1725,7 +1726,6 @@ function init() {
   window.HubaishMarket?.init?.();
   initAdminSubtabs();
   initCmsTranslationDisclosure();
-  initFloatingAssistant();
   bindEvents();
   renderAll();
   renderRadar();
