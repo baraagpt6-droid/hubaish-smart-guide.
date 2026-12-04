@@ -568,6 +568,10 @@ try {
     runtimeReady: Boolean(window.HubaishRuntime),
     featureReady: Boolean(window.HubaishFeatures),
     cloudReady: Boolean(window.HubaishCloud),
+    lifecycleDiagnostics: window.HubaishLifecycle?.getDiagnostics?.() || null,
+    appScriptElements: Array.from(document.scripts).filter(script => /\/app\.js(?:$|\?)/.test(script.src)).map(script => ({ src: script.src, type: script.type || 'classic', async: script.async, defer: script.defer, noModule: script.noModule })),
+    appScriptResources: performance.getEntriesByType('resource').filter(entry => /\/app\.js(?:$|\?)/.test(entry.name)).map(entry => ({ name: entry.name, duration: Math.round(entry.duration), transferSize: entry.transferSize, decodedBodySize: entry.decodedBodySize })),
+    appStateProperty: Object.getOwnPropertyDescriptor(window, 'HubaishGetAppState') ? { configurable: Object.getOwnPropertyDescriptor(window, 'HubaishGetAppState').configurable, type: typeof Object.getOwnPropertyDescriptor(window, 'HubaishGetAppState').value } : null,
     assistantWrap: Boolean(document.getElementById('aiFabWrap')),
     assistantButton: Boolean(document.getElementById('aiFabOpen'))
   }));
