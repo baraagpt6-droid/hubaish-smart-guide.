@@ -18,6 +18,98 @@
     technology: 'التقنية',
     trades: 'الحرف والمهن'
   };
+
+  const VERIFIED_YEMEN_OPPORTUNITIES = [
+    {
+      id: 'yemenhr-msf-construction-ibb-2026-12',
+      title: 'مدير إنشاءات — أطباء بلا حدود (MSF)',
+      organization: 'MSF',
+      location: 'إب — مشروع الكيلو / مستشفى القاعدة',
+      region: 'hubaish_ibb',
+      publishedAt: '2026-12-01',
+      deadline: '2026-12-09',
+      source: 'YemenHR',
+      sourceUrl: 'https://yemenhr.com/jobs',
+      detail: 'إشراف هندسي على أنشطة البناء والتأهيل. تاريخ النشر 1 ديسمبر 2026. آخر موعد مدرج 9 ديسمبر 2026.'
+    },
+    {
+      id: 'yemenhr-direct-aid-health-sanaa-2026-12',
+      title: 'مشرف قسم تخصصي — الصحة والإغاثة',
+      organization: 'Direct Aid',
+      location: 'صنعاء',
+      region: 'sanaa_other',
+      publishedAt: '2026-12-02',
+      deadline: '2026-12-10',
+      source: 'YemenHR',
+      sourceUrl: 'https://yemenhr.com/jobs',
+      detail: 'إشراف على تخطيط ومتابعة برامج الصحة والإغاثة. تاريخ النشر 2 ديسمبر 2026. آخر موعد مدرج 10 ديسمبر 2026.'
+    },
+    {
+      id: 'yemenhr-zam-admin-sanaa-2026-12',
+      title: 'منسق إداري — ZAM Law Firm',
+      organization: 'ZAM Law Firm',
+      location: 'صنعاء',
+      region: 'sanaa_other',
+      publishedAt: '2026-11-26',
+      deadline: '2026-12-10',
+      source: 'YemenHR',
+      sourceUrl: 'https://yemenhr.com/jobs',
+      detail: 'وظيفة تنسيق إداري. تاريخ النشر 26 نوفمبر 2026. آخر موعد مدرج 10 ديسمبر 2026.'
+    }
+  ];
+
+  const JOB_PORTALS = [
+    {
+      id: 'portal-yemenhr',
+      title: 'YemenHR — وظائف اليمن',
+      region: 'حبيش وإب وصنعاء وبقية المحافظات',
+      detail: 'منصة تعرض إعلانات وظائف ومناقصات في اليمن. استخدم البحث باسم المدينة أو المجال.',
+      source: 'YemenHR',
+      url: 'https://yemenhr.com/jobs'
+    },
+    {
+      id: 'portal-unicef-yemen',
+      title: 'UNICEF — فرص العمل في اليمن',
+      region: 'اليمن والفرص الدولية',
+      detail: 'صفحة فرص العمل الرسمية لليونيسف. راجع شروط كل إعلان وموقعه.',
+      source: 'UNICEF',
+      url: 'https://www.unicef.org/yemen/job-opportunities'
+    },
+    {
+      id: 'portal-saudi-bayt',
+      title: 'وظائف المملكة العربية السعودية',
+      region: 'السعودية',
+      detail: 'بوابة بحث عن وظائف منشورة في مدن المملكة؛ لا تمثل إعلاناً محدداً.',
+      source: 'Bayt',
+      url: 'https://www.bayt.com/en/saudi-arabia/jobs/'
+    },
+    {
+      id: 'portal-qatar-moi',
+      title: 'بوابة التوظيف — وزارة الداخلية القطرية',
+      region: 'قطر',
+      detail: 'بوابة حكومية للبحث عن الشواغر وإرسال طلبات التوظيف عند توفرها.',
+      source: 'وزارة الداخلية القطرية',
+      url: 'https://portal.moi.gov.qa/careers/guest/home_home.do?request_locale=en'
+    },
+    {
+      id: 'portal-gulf-bayt',
+      title: 'وظائف الخليج والدول العربية',
+      region: 'الخليج',
+      detail: 'بوابة بحث إقليمية. حدّد الدولة والإقامة والخبرة قبل التقديم.',
+      source: 'Bayt',
+      url: 'https://www.bayt.com/en/international/jobs/'
+    },
+    {
+      id: 'portal-upwork-remote',
+      title: 'وظائف ومشاريع عن بُعد',
+      region: 'العمل عن بُعد والعمل الحر',
+      detail: 'مشاريع مستقلة في التقنية والتصميم والكتابة والإدارة. راجع شروط المنصة والرسوم والقيود الجغرافية.',
+      source: 'Upwork',
+      url: 'https://www.upwork.com/freelance-jobs/remote/'
+    }
+  ];
+
+  const YEMEN_JOB_LAST_UPDATED = '2026-12-06';
   const $ = id => document.getElementById(id);
   const make = (tag, className, value) => {
     const node = document.createElement(tag);
@@ -181,25 +273,90 @@
     }
   }
   function renderOpenJobs(payload) {
-    const root=$('officialJobListings'),status=$('officialJobsStatus');if(!root)return;
+    const root = $('officialJobListings');
+    const status = $('officialJobsStatus');
+    if (!root) return;
     root.replaceChildren();
-    const items=Array.isArray(payload?.items)?payload.items.filter(item=>item.title&&item.sourceUrl&&/^https:\/\//i.test(item.sourceUrl)):[];
-    if(items.length){
-      items.slice(0,30).forEach(item=>{
-        const card=make('article','job-card');card.append(make('span','job-source-badge','مصدر مفتوح · '+clean(item.source,40)));
-        card.append(make('h4','job-card-title',item.title),make('p','job-card-body',item.body||''),make('p','job-card-meta',[item.location,item.publishedAt].filter(Boolean).join(' · ')));
-        const link=make('a','job-contact-link','فتح الإعلان الأصلي');link.href=item.sourceUrl;link.target='_blank';link.rel='noopener noreferrer';link.referrerPolicy='no-referrer';card.append(link);root.append(card);
+
+    const today = new Date();
+    const activeSeed = VERIFIED_YEMEN_OPPORTUNITIES.filter(item =>
+      new Date(item.deadline + 'T23:59:59+03:00').getTime() >= today.getTime()
+    );
+    const external = Array.isArray(payload?.items)
+      ? payload.items.filter(item => item.title && item.sourceUrl && /^https:\/\//i.test(item.sourceUrl))
+      : [];
+    const externalTitles = new Set(external.map(item => normalizeArabic(item.title)));
+    const currentItems = [
+      ...external.map(item => ({
+        id: String(item.id || item.title),
+        title: clean(item.title, 180),
+        organization: clean(item.source || item.organization || 'مصدر خارجي', 100),
+        location: clean(item.location, 120),
+        detail: clean(item.body || '', 900),
+        source: clean(item.source || 'مصدر خارجي', 100),
+        sourceUrl: item.sourceUrl,
+        publishedAt: item.publishedAt || item.date || '',
+        deadline: item.deadline || ''
+      })),
+      ...activeSeed.filter(item => !externalTitles.has(normalizeArabic(item.title)))
+    ];
+
+    if (currentItems.length) {
+      const heading = make('p', 'job-source-group-heading', 'إعلانات منشورة — تحقق من الشاغر قبل التقديم');
+      root.append(heading);
+      currentItems.slice(0, 30).forEach(item => {
+        const card = make('article', 'job-card job-open-source-card');
+        card.dataset.jobSource = item.source || 'external';
+        card.append(
+          make('span', 'job-source-badge', 'فرصة منشورة · ' + clean(item.source, 60)),
+          make('h4', 'job-card-title', item.title),
+          make('p', 'job-card-body', item.detail || item.organization),
+          make('p', 'job-card-meta', [
+            item.location,
+            item.publishedAt ? 'النشر: ' + formatDate(item.publishedAt) : '',
+            item.deadline ? 'آخر موعد: ' + formatDate(item.deadline) : ''
+          ].filter(Boolean).join(' · '))
+        );
+        const link = make('a', 'job-contact-link', 'فتح المصدر والتحقق من الإعلان');
+        link.href = item.sourceUrl;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.referrerPolicy = 'no-referrer';
+        card.append(link);
+        root.append(card);
       });
-      if(status)status.textContent='فرص منشورة من ReliefWeb · '+items.length;
-      return;
     }
-    const note=payload?.status==='external_source_deferred'
-      ? clean(payload.note,240)||'مصدر الوظائف الخارجي مؤجل حتى اعتماد شروطه. لن نعرض نتائج غير مراجعة.'
-      : payload?.status==='blocked_missing_approved_appname'
-        ? 'بوابة ReliefWeb تنتظر اسم التطبيق المعتمد من الجهة. لا نعرض نتائج وهمية.'
-        : 'لا توجد وظائف مفتوحة مسترجعة من المصدر في آخر تحديث.';
-    root.append(make('p','job-empty-state',note));
-    if(status)status.textContent=payload?.status==='external_source_deferred'?'المصدر مؤجل':payload?.updatedAt?'آخر فحص '+formatDate(payload.updatedAt):'المصدر ينتظر التهيئة';
+
+    root.append(make('p', 'job-source-group-heading', 'بوابات توظيف حسب المنطقة'));
+    JOB_PORTALS.forEach(item => {
+      const card = make('article', 'job-card job-portal-card');
+      card.append(
+        make('span', 'job-source-badge', item.region),
+        make('h4', 'job-card-title', item.title),
+        make('p', 'job-card-body', item.detail),
+        make('p', 'job-card-meta', 'المصدر: ' + item.source)
+      );
+      const link = make('a', 'job-contact-link', 'فتح بوابة الوظائف');
+      link.href = item.url;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.referrerPolicy = 'no-referrer';
+      card.append(link);
+      root.append(card);
+    });
+
+    if (!activeSeed.length && !external.length) {
+      root.prepend(make('p', 'job-empty-state',
+        'لا توجد حالياً فرصة محلية محددة مؤكدة داخل حبيش أو إب أو صنعاء في السجل الاحتياطي. استخدم بوابات البحث أعلاه، وتابع إعلانات المجتمع المعتمدة.'));
+    } else {
+      root.prepend(make('p', 'job-open-source-note',
+        'تاريخ مراجعة الإعلانات الاحتياطية: 6 ديسمبر 2026. قد يُغلق الإعلان أو يتغير قبل تحديث الدليل. الروابط العامة تفتح صفحة المصدر، وليست رابط تقديم مضموناً.'));
+    }
+    if (status) {
+      status.textContent = currentItems.length
+        ? currentItems.length.toLocaleString('ar-YE') + ' فرص منشورة + ' + JOB_PORTALS.length.toLocaleString('ar-YE') + ' بوابات'
+        : 'بوابات التوظيف متاحة · لا توجد فرص محددة نشطة في النسخة الاحتياطية';
+    }
   }
   async function refreshOpenJobs(){
     try{const payload=await fetchJson('/api/open-jobs');renderOpenJobs(payload);}
