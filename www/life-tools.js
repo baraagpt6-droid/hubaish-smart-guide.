@@ -51,16 +51,19 @@
   synonymGroups.forEach(group => group.forEach(term => synonymMap.set(normalizeArabic(term), group.map(normalizeArabic))));
   function expandSearch(query) {
     const base = normalizeArabic(query);
-    const expanded = new Set([base]);
-    base.split(' ').forEach(token => {
-      const values = synonymMap.get(token);
-      if (values) values.forEach(value => expanded.add(value));
+    const variants = new Set([base]);
+    const tokens = base.split(' ').filter(Boolean);
+    tokens.forEach((token, index) => {
+      const values = synonymMap.get(token) || [];
+      values.forEach(value => {
+        const next = tokens.slice(); next[index] = value; variants.add(next.join(' '));
+      });
     });
     synonymGroups.forEach(group => {
       const normalized = group.map(normalizeArabic);
-      if (normalized.some(term => base.includes(term))) normalized.forEach(term => expanded.add(term));
+      if (normalized.some(term => tokens.includes(term))) normalized.forEach(term => variants.add(term));
     });
-    return Array.from(expanded).join(' ');
+    return Array.from(variants).filter(Boolean);
   }
   function safeText(value, max = 700) {
     return String(value || '').replace(/[\u0000-\u001F\u007F]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
@@ -174,22 +177,23 @@
   }
   function fallbackSearch(query) {
     const tokens = normalizeArabic(query).split(' ').filter(Boolean);
-    const expanded = normalizeArabic(expandSearch(query)).split(' ').filter(Boolean);
+    const variants = expandSearch(query).map(value => value.split(' ').filter(Boolean));
     return searchRecords.map(item => {
-      const target = item.key;
-      const score = expanded.reduce((sum, token) => sum + (target.includes(token) ? 1 : 0), 0);
-      return { item, score: score / Math.max(1, expanded.length) };
+      const score = Math.max(0, ...variants.map(group => group.reduce((sum, token) => sum + (item.key.includes(token) ? 1 : 0), 0) / Math.max(1, group.length)));
+      return { item, score };
     }).filter(row => row.score > 0 || tokens.some(token => row.item.title.includes(token)))
-      .sort((a, b) => b.score - a.score)
-      .slice(0, 8)
-      .map(row => row.item);
+      .sort((a, b) => b.score - a.score).slice(0, 8).map(row => row.item);
   }
   function search(query) {
-    const value = expandSearch(query);
-    if (!normalizeArabic(value)) return [];
+    const variants = expandSearch(query);
+    if (!variants.length) return [];
     if (searchIndex) {
-      const result = searchIndex.search(value, { limit: 10 });
-      return result.slice(0, 8).map(row => row.item);
+      const matches = new Map();
+      variants.forEach(variant => searchIndex.search(variant, { limit: 10 }).forEach(row => {
+        const existing = matches.get(row.item.key);
+        if (!existing || row.score < existing.score) matches.set(row.item.key, { item: row.item, score: row.score });
+      }));
+      return Array.from(matches.values()).sort((a, b) => a.score - b.score).slice(0, 8).map(row => row.item);
     }
     return fallbackSearch(query);
   }
@@ -496,7 +500,8 @@
     const detail = document.createElement('p'); detail.textContent = [item.name,item.location,item.body].filter(Boolean).join(' · ');
     const qrBox = document.createElement('div'); qrBox.id = 'lifeBusinessQr'; qrBox.className = 'life-business-qr';
     const status = document.createElement('p'); status.className = 'small muted'; status.textContent = 'ينشئ التطبيق رمزاً يفتح بطاقة الإعلان في سوق حبيش.';
-    const link = location.origin + location.pathname + '#market=' + encodeURIComponent(String(item.id));
+    const targetKind = ['job','candidate'].includes(item.type) ? 'work' : 'market';
+    const link = location.origin + location.pathname + '#' + targetKind + '=' + encodeURIComponent(String(item.id));
     const actions = document.createElement('div'); actions.className = 'life-tool-actions';
     const save = document.createElement('button'); save.type='button'; save.className='life-tool-primary'; save.textContent='حفظ رمز QR';
     save.addEventListener('click', () => {
@@ -529,12 +534,77 @@
     } catch (error) { window.alert(error.message || 'تعذر إرسال البلاغ الآن.'); }
   }
   function handleDeepLink() {
-    const match = String(location.hash || '').match(/^#market=(.+)$/);
-    if (!match) return;
-    const id = decodeURIComponent(match[1]);
-    const tryOpen = () => window.HubaishMarket?.openItem?.(id);
-    if (!tryOpen()) window.setTimeout(tryOpen, 1400);
+    const hash = String(location.hash || '');
+    const market = hash.match(/^#market=(.+)$/);
+    const work = hash.match(/^#work=(.+)$/);
+    if (market) {
+      const id = decodeURIComponent(market[1]);
+      const tryOpen = () => window.HubaishMarket?.openItem?.(id);
+      if (!tryOpen()) window.setTimeout(tryOpen, 1400);
+      return;
+    }
+    if (work) {
+      const id = decodeURIComponent(work[1]);
+      const tryOpen = () => {
+        const card = Array.from(document.querySelectorAll('#jobListings [data-business-id],#jobSeekers [data-business-id]')).find(node => node.dataset.businessId === id);
+        if (!card) return false;
+        document.querySelector('.nav-btn[data-tab="services"]')?.click();
+        card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        card.classList.add('market-card-highlight');
+        return true;
+      };
+      if (!tryOpen()) window.setTimeout(tryOpen, 1400);
+    }
   }
+  async function initCommodityHistory() {
+    const status=$('commodityPriceStatus'),canvas=$('commodityHistoryChart');
+    if(!canvas)return;
+    try{
+      const response=await fetch('/api/daily-rates',{cache:'no-store'});
+      if(!response.ok)throw new Error('HTTP '+response.status);
+      const payload=await response.json(),items=Array.isArray(payload.rates)?payload.rates.filter(row=>['fuel','gas','grain','commodity'].includes(row.type)):[];
+      if(!items.length){
+        if(status)status.textContent='لا توجد أسعار سلع موثقة بعد. يضيف المشرف السعر مع الوحدة والمصدر وتاريخ التحديث.';
+        if($('commodityChartFallback')){$('commodityChartFallback').hidden=false;$('commodityChartFallback').textContent='لا توجد سلسلة أسعار منشورة حتى الآن.';}
+        return;
+      }
+      const series=items.map(row=>({...row,history:Array.isArray(row.history)&&row.history.length?row.history:[{date:String(row.updatedAt||'').slice(0,10),value:row.value}]}));
+      const labels=Array.from(new Set(series.flatMap(row=>row.history.map(point=>point.date).filter(Boolean)))).sort().slice(-30);
+      if(status)status.textContent=items.map(row=>row.name+': '+Number(row.value).toLocaleString('ar-YE')+' '+row.unit+' · '+row.source).join(' | ');
+      if(typeof window.Chart!=='function'||!labels.length){if($('commodityChartFallback')){$('commodityChartFallback').hidden=false;$('commodityChartFallback').textContent='السجل متاح نصياً؛ الرسم غير متاح على هذا الجهاز.';}return;}
+      if(window.HubaishCommodityChart)window.HubaishCommodityChart.destroy();
+      window.HubaishCommodityChart=new window.Chart(canvas,{type:'line',data:{labels,datasets:series.slice(0,6).map(row=>({label:row.name+' ('+row.unit+')',data:labels.map(date=>row.history.find(point=>point.date===date)?.value??null),tension:.25,spanGaps:false}))},options:{responsive:true,maintainAspectRatio:false,animation:{duration:300},plugins:{legend:{display:true,labels:{color:'#9cac9f',font:{size:9}}}},scales:{x:{ticks:{maxTicksLimit:5,color:'#9cac9f'},grid:{display:false}},y:{ticks:{color:'#9cac9f'},grid:{color:'rgba(150,165,155,.14)'}}}}});
+    }catch{if(status)status.textContent='تعذر تحميل أسعار السلع. لا تُعرض بيانات غير موثقة.';}
+  }
+  const weatherDescriptions={0:'سماء صافية',1:'غالباً صافٍ',2:'غائم جزئياً',3:'غائم',45:'ضباب',48:'ضباب متجمد',51:'رذاذ خفيف',53:'رذاذ متوسط',55:'رذاذ كثيف',61:'مطر خفيف',63:'مطر متوسط',65:'مطر غزير',71:'ثلوج خفيفة',73:'ثلوج متوسطة',75:'ثلوج كثيفة',80:'زخات مطر خفيفة',81:'زخات مطر',82:'زخات غزيرة',95:'عاصفة رعدية',96:'عاصفة رعدية وبَرَد',99:'عاصفة رعدية وبَرَد كثيف'};
+  async function initWeather(){
+    try{
+      const response=await fetch('/api/weather',{cache:'no-store'});if(!response.ok)throw new Error('HTTP '+response.status);
+      const payload=await response.json();if(!payload.current||!payload.daily)throw new Error('no weather');
+      $('weatherTemperature')&&($('weatherTemperature').textContent=Math.round(Number(payload.current.temperature_2m))+'°');
+      $('weatherDescription')&&($('weatherDescription').textContent=weatherDescriptions[Number(payload.current.weather_code)]||'حالة جوية متغيرة');
+      $('weatherUpdatedAt')&&($('weatherUpdatedAt').textContent='آخر تحديث '+new Date(payload.updatedAt).toLocaleTimeString('ar-YE',{hour:'2-digit',minute:'2-digit'}));
+      $('weatherHighLow')&&($('weatherHighLow').textContent='العظمى '+Math.round(payload.daily.temperature_2m_max?.[0]??0)+'° · الصغرى '+Math.round(payload.daily.temperature_2m_min?.[0]??0)+'°');
+      $('weatherRainChance')&&($('weatherRainChance').textContent='احتمال المطر '+(payload.daily.precipitation_probability_max?.[0]??'—')+'%');
+      $('weatherHumidity')&&($('weatherHumidity').textContent='الرطوبة '+(payload.current.relative_humidity_2m??'—')+'%');
+    }catch{$('weatherDescription')&&($('weatherDescription').textContent='بيانات الطقس غير متاحة حالياً. يظهر هذا القسم بعد أول تحديث مجدول.');$('weatherUpdatedAt')&&($('weatherUpdatedAt').textContent='لا توجد نسخة محفوظة');}
+  }
+  async function initPrayerReference(){
+    const list=$('prayerReferenceList');if(!list)return;
+    try{
+      const response=await fetch('/api/prayer-times',{cache:'no-store'});if(!response.ok)throw new Error('HTTP '+response.status);
+      const payload=await response.json();if(!payload.timings)throw new Error('no prayer times');
+      list.replaceChildren();
+      [['Fajr','الفجر'],['Dhuhr','الظهر'],['Asr','العصر'],['Maghrib','المغرب'],['Isha','العشاء']].forEach(([key,label])=>{
+        const item=document.createElement('div');item.className='prayer-reference-item';
+        const name=document.createElement('span');name.textContent=label;
+        const time=document.createElement('strong');time.textContent=String(payload.timings[key]||'—').split(' ')[0];
+        item.append(name,time);list.append(item);
+      });
+      $('prayerReferenceStatus')&&($('prayerReferenceStatus').textContent='مرجع AlAdhan اليومي · '+payload.date+' · قد يختلف عن تقويم المسجد المحلي.');
+    }catch{$('prayerReferenceStatus')&&($('prayerReferenceStatus').textContent='لم تصل نسخة يومية من مرجع الصلاة بعد. تبقى المواقيت التقريبية في البطاقة الأساسية.');}
+  }
+
   function init() {
     initCompass();
     initRates();

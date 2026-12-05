@@ -6,7 +6,9 @@
   const LABELS = {
     all: 'كل الإعلانات',
     shop: 'محلات',
-    artisan: 'أسر منتجة وحرف',
+    artisan: 'حرفيون',
+    family: 'أسر منتجة',
+    driver: 'سائقون ونقل',
     service: 'خدمات',
     weekly_market: 'السوق الأسبوعي',
     sale: 'للبيع',
