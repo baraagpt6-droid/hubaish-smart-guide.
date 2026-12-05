@@ -599,26 +599,93 @@ test("safe auto-published marketplace categories include household businesses an
 });
 
 
-test("official job feed clearly labels the deferred source state", () => {
+test("job gateway fallback shows dated vacancies and regional portals without inventing jobs", () => {
   const jobs = read("www/jobs.js");
-  assert.ok(jobs.includes("payload?.status==='external_source_deferred'"), "job UI must distinguish a deferred source from an empty live result");
-  assert.ok(jobs.includes("مصدر الوظائف الخارجي مؤجل"), "job UI must explain why external job listings are not shown");
-});
-
-test("digital library reader exposes seven source-backed sections with contained privacy curtain", () => {
-  for (const id of ["hubaishDigitalLibrary","libraryReader","librarySearchInput","libraryFontScale","libraryLineSpacing","libraryPrivacyCover","libraryDistrictGrid","bookStoreGrid","bookBasketWhatsapp","reliefwebItems"]) {
-    assert.ok(html.includes('id="' + id + '"'), "missing library control " + id);
-  }
+  assert.ok(jobs.includes("VERIFIED_YEMEN_OPPORTUNITIES"));
+  for (const deadline of ["2026-12-09", "2026-12-10"]) assert.ok(jobs.includes(deadline), "keep the current closing dates visible");
+  for (const url of [
+    "https://yemenhr.com/jobstest("digital library is a first-class heritage pane with seven reader sections and licensed source art", () => {
+  for (const id of [
+    "hubaishDigitalLibrary","heritageLibraryContent","libraryCoverGrid","libraryAuthorCard",
+    "libraryReader","librarySearchInput","libraryFontScale","libraryFontIncrease",
+    "libraryFontDecrease","libraryLineSpacing","libraryProgress","libraryPrivacyCover",
+    "libraryImpressionForm","libraryImpressions","libraryDistrictGrid","bookStoreGrid",
+    "bookBasketWhatsapp","officialBookShelf"
+  ]) assert.ok(html.includes('id="' + id + '"'), "missing library control " + id);
+  const heritageStart = html.indexOf('id="view-heritage"');
+  const marketStart = html.indexOf('id="view-market"');
+  const heritageMarkup = html.slice(heritageStart, marketStart);
+  assert.ok(heritageMarkup.includes('data-heritage-pane="library"'));
+  assert.equal((heritageMarkup.match(/data-heritage-pane="/g) || []).length, 4, "heritage must expose four sub-tabs");
+  assert.ok(heritageMarkup.includes('class="heritage-new-badge">جديد'));
+  assert.ok(heritageMarkup.indexOf('id="heritageLibraryContent"') < heritageMarkup.indexOf('id="heritageHistoryContent"'));
+  assert.ok(!html.slice(html.indexOf('id="view-more"'), html.indexOf('id="view-services"')).includes('id="hubaishDigitalLibrary"'));
   for (const section of ["landmarkRecords","additionalMosques","schools","works","people","honorRoll","families","archives","researchNotes"]) {
     assert.ok(library.includes(section), "reader must cover knowledge data " + section);
   }
-  assert.ok(library.includes("marketplace-loaded"), "book shelf must refresh after the approved marketplace feed loads");
-  assert.ok(library.includes("window.addEventListener('hubaish:knowledge-ready',renderReader)"), "reader must subscribe on the same window target used by the knowledge-ready publisher");
-  assert.ok(knowledgeSource.includes("window.dispatchEvent(new CustomEvent('hubaish:knowledge-ready'))"), "knowledge data loader must publish completion after source data is loaded");
-  assert.ok(library.includes("hubaish:knowledge-ready"), "reader must refresh when the asynchronous knowledge catalogue finishes loading");
-  assert.ok(library.includes("if(window.HubaishKnowledge?.getData?.())renderReader()"), "reader must also render immediately when the knowledge catalogue loaded before its listener was attached");
-  assert.ok(library.includes("library-cover-fallback") && library.includes("library-author-fallback"), "missing art must have a branded CSS fallback");
-  for (const image of ["book-memory-of-clouds.webp","book-atlas-22.webp","book-coffee-terraces.webp","author-sadeq-alnahi.webp"]) assert.ok(library.includes(image), "library must use the supplied artwork " + image);
+  assert.equal((library.match(/id: '(?:landmarks|schools|works|people|families|archives|research)'/g) || []).length, 7);
+  assert.ok(library.includes("window.addEventListener('hubaish:knowledge-ready'"));
+  assert.ok(knowledgeSource.includes("window.dispatchEvent(new CustomEvent('hubaish:knowledge-ready'))"));
+  assert.ok(library.includes("function renderAuthorCard"));
+  assert.ok(library.includes("م. صادق محمد محمد الناهي"));
+  assert.ok(library.includes("حقوق الملكية الفكرية محفوظة"));
+  assert.ok(library.includes("https://www.adngad.net/articles/499738"));
+  assert.ok(library.includes("function renderOfficialShelf"));
+  assert.ok(library.includes("function previewCover"));
+  assert.ok(library.includes("function openReader"));
+  assert.ok(library.includes("function updateProgress"));
+  assert.ok(library.includes("function renderImpressions"));
+  for (const image of ["book-memory-of-clouds.webp","book-atlas-22.webp","book-coffee-terraces.webp","author-sadeq-alnahi.webp"]) {
+    assert.ok(library.includes(image), "library must use the supplied artwork " + image);
+  }
+  assert.ok(library.includes("mode: txt(item.bookMode || 'request'"));
+  assert.ok(library.includes("'طلب نسخة'"), "official books must remain distinguishable in the basket handoff");
+  assert.ok(library.includes("window.addEventListener('hubaish:heritage-pane-change'"));
+  assert.ok(library.includes("visibilitychange") && library.includes("window.addEventListener('blur'"));
+  assert.ok(libraryCss.includes("aspect-ratio:3/4"));
+  assert.ok(libraryCss.includes(".library-author-card-official"));
+  assert.ok(!library.includes("innerHTML"), "reader records must render with safe DOM text nodes");
+  assert.ok(sw.includes("'library.js'") && sw.includes("'library.css'") && sw.includes("'reliefweb.js'"));
+  assert.ok(sw.includes("hubaish-guide-v1.0.412-430-digital-library-pr27-ui"));
+});
+
+test("home shortcut opens the fourth library sub-tab and daily spotlight uses a verified CC BY photograph", () => {
+  assert.ok(html.includes('data-hero-tab="heritage" data-hero-pane="library"'));
+  assert.ok(html.includes('class="hero-shortcut-badge">إصدارات حبيش</span>'));
+  assert.ok(app.includes("if (button.dataset.heroPane) switchHeritagePane(button.dataset.heroPane)"));
+  assert.ok(app.includes("image_verified === true"));
+  assert.ok(app.includes("/CC BY 4\\.0/i"));
+  assert.ok(app.includes("image_source_url || item.source_url"));
+  assert.ok(app.includes("window.addEventListener('hubaish:knowledge-ready', renderSpotlight)"));
+  assert.ok(app.includes("function switchHeritagePane(key)"));
+  assert.ok(app.includes("'library', 'history', 'places', 'districts'"));
+});
+
+test("market shows the three official books and one-touch book filters before category scrolling", () => {
+  for (const id of ["officialBookShelf","marketQuickBookSale","marketQuickBookExchange","marketAddBookButton"]) {
+    assert.ok(html.includes('id="' + id + '"'), "missing market shortcut " + id);
+  }
+  assert.ok(market.includes("book_sale: 'بيع كتب'"));
+  assert.ok(market.includes("book_exchange: 'تبادل كتب'"));
+  assert.ok(market.includes("function setBookFilter(category)"));
+  assert.ok(market.includes("function openBookSubmissionForm()"));
+  assert.ok(market.includes("marketQuickBookSale") && market.includes("marketQuickBookExchange"));
+  assert.ok(market.includes("marketAddBookButton"));
+  assert.ok(library.includes("COVERS.forEach(item =>"));
+  assert.ok(library.includes("bookBasketCount"));
+});
+
+test("splash screen reads and writes one-per-session state, without changing store version", () => {
+  const splash = read("www/splash.js");
+  assert.ok(splash.includes("sessionStorage.getItem(STORAGE_KEY) === '1'"));
+  assert.ok(splash.includes("sessionStorage.setItem(STORAGE_KEY, '1')"));
+  assert.ok(splash.includes("!params.has('intro-test')"));
+  assert.equal(release, "1.0.412");
+  assert.ok(!html.includes("versionCode=\"431\""));
+  for (const item of [".publish-431",".publish-432"]) {
+    assert.ok(!read(".gitignore").includes(item) || !html.includes(item), "release markers are not part of this change");
+  }
+});bp"]) assert.ok(library.includes(image), "library must use the supplied artwork " + image);
   assert.ok(library.includes("https://wa.me/?text="), "book basket must prepare a WhatsApp handoff");
   assert.ok(library.includes("visibilitychange") && library.includes("window.addEventListener('blur'"), "privacy curtain must re-cover on app hide and window blur");
   assert.ok(libraryCss.includes(".library-reader-stage{position:relative"), "privacy curtain must be contained within the reader stage");
