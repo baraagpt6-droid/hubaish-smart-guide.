@@ -199,6 +199,18 @@ body.nearby-sheet-open::before {
 .job-empty-state p { margin: 5px 0 0; color: var(--muted); font-size: 11px; line-height: 1.65; }
 .job-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
 .job-form { display: grid; gap: 10px; margin-top: 12px; }
+.hubaish-jobs-panel .job-form {
+  padding-bottom: calc(28px + env(safe-area-inset-bottom, 0px));
+  scroll-margin-block: 96px 140px;
+}
+.hubaish-jobs-panel .job-form button[type="submit"] {
+  position: relative;
+  z-index: 2;
+  min-height: 46px;
+  width: 100%;
+  touch-action: manipulation;
+  scroll-margin-block: 100px 140px;
+}
 .job-field-error { color: #B91C1C; font-size: 10px; font-weight: 700; }
 html[data-theme="dark"] .job-field-error { color: #FCA5A5; }
 .job-field [aria-invalid="true"] { border-color: #B91C1C !important; outline: 1px solid rgba(185,28,28,.22); }
