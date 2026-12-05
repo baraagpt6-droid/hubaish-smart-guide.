@@ -523,6 +523,10 @@ test("life tools expose compass, cached currency, commodity history, weather and
   assert.match(tools,/unified-search-result/);
   assert.match(tools,/threshold: 0\.30/);
   assert.match(tools,/minMatchCharLength: 3/);
+  assert.ok(tools.includes("tab: 'uzal',") && tools.includes("targetId: name,") && tools.includes("recordType: 'district'"),
+    "district search entries must keep their direct target and legacy-compatible district tab");
+  assert.ok(tools.includes("HubaishNavigateToTab(item.tab)"), "unified search must use the five-tab navigation adapter");
+  assert.ok(tools.includes("#uzalList [data-explore-id]"), "district search must locate the exact rendered sub-district card");
   assert.equal((tools.match(/filter\(item => item\.scope === 'hubaish_district'\)/g)||[]).length,2,'unified search must exclude uncertain and adjacent records from app state');
   assert.match(tools,/singleTokenScoreLimit = strictSingleToken \? 0\.24 : 1/,'short single-token searches must reject unrelated fuzzy matches');
   assert.match(tools,/\.replace\(\/ة\/g, 'ه'\)/,'Arabic normalization must equate ta marbuta and ha for local search');

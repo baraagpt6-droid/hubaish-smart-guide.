@@ -155,8 +155,13 @@
       if (profileResponse.ok) {
         const profile = await profileResponse.json();
         (profile.subDistricts || []).forEach(name => addSearchRecord(rows, {
-          title: 'عزلة ' + name, body: 'قائمة العزل المرجعية في مديرية حبيش', location: name,
-          categoryLabel: 'عزلة وقرية', tab: 'heritage'
+          title: 'عزلة ' + name,
+          body: 'قائمة العزل المرجعية في مديرية حبيش',
+          location: name,
+          categoryLabel: 'عزلة وقرية',
+          tab: 'uzal',
+          targetId: name,
+          recordType: 'district'
         }));
         (profile.records || []).forEach(item => addSearchRecord(rows, {
           title: item.title,
@@ -292,11 +297,32 @@
       detail.textContent = [item.category, item.location].filter(Boolean).join(' · ');
       button.append(title, detail);
       button.addEventListener('click', () => {
-        document.querySelector('.nav-btn[data-tab="' + item.tab + '"]')?.click();
+        if (typeof window.HubaishNavigateToTab === 'function') {
+          window.HubaishNavigateToTab(item.tab);
+        } else {
+          const fallbackTab = item.tab === 'uzal' ? 'heritage' : item.tab;
+          document.querySelector('.nav-btn[data-tab="' + fallbackTab + '"]')?.click();
+          if (item.tab === 'uzal') {
+            window.setTimeout(() => document.querySelector('[data-heritage-pane="districts"]')?.click(), 0);
+          }
+        }
         const dock = $('globalSearchResults');
         dock.hidden = true;
         const status = $('globalSearchInput');
         if (status) status.blur();
+
+        if (item.recordType === 'district' && item.targetId) {
+          window.setTimeout(() => {
+            const target = Array.from(document.querySelectorAll('#uzalList [data-explore-id]')).find(node =>
+              normalizeArabic(node.dataset.exploreId) === normalizeArabic(item.targetId));
+            if (!target) return;
+            target.classList.add('navigation-highlight');
+            target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            window.setTimeout(() => target.classList.remove('navigation-highlight'), 2000);
+          }, 220);
+          return;
+        }
+
         if (item.targetId) {
           window.setTimeout(() => {
             const target = Array.from(document.querySelectorAll('[data-market-id],[data-service-id],[data-knowledge-id]')).find(node =>
