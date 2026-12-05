@@ -745,7 +745,8 @@ try {
   await expect(page.locator('#officialJobListings .job-portal-card')).toHaveCount(6);
   await page.locator('#jobAddButton').click();
   await expect(page.locator('#jobListingForm')).toBeVisible();
-  await expect(page.locator('#jobListingForm').locator('xpath=ancestor::details')).toHaveAttribute('open', '');
+  const jobDetailsOpen = await page.locator('#jobListingForm').evaluate(form => form.closest('details')?.open === true);
+  if (!jobDetailsOpen) throw new Error('The visible announce-job button must open the job form directly.');
   await page.locator('#jobListingForm [name="name"]').fill('جهة اختبار Playwright');
   await page.locator('#jobListingForm [name="title"]').fill('فرصة اختبار كهربائي');
   await page.locator('#jobListingForm [name="jobRegion"]').selectOption('saudi');
@@ -969,7 +970,7 @@ try {
   await page.locator('#libraryPrivacyToggle').click();
   await expect(page.locator('#libraryPrivacyCover')).toBeVisible();
   await page.locator('.nav-btn[data-tab="more"]').click();
-  await expect(page.locator('#libraryPrivacyCover')).toBeVisible();
+  await expect(page.locator('#libraryReader')).toHaveClass(/is-covered/);
   await page.locator('#view-more.active').waitFor({state:'visible',timeout:5000});
   await page.locator('#view-more .more-tab-button[data-more-tab="explore"]').click();
   await page.locator('#view-more [data-more-panel="explore"].active').waitFor({state:'visible',timeout:5000});
