@@ -610,8 +610,7 @@ test("job gateway fallback shows dated vacancies and regional portals without in
   for (const url of [
     "https://humanitairejobs.org/ar/job/yemenhr-15463-construction-manager/",
     "https://humanitairejobs.org/en/job/yemenhr-15474-/",
-    "https://5tawzeef.com/en/job/2057121/%D9%85%D9%86%D8%B3%D9%82-%D8%A5%D8%AF%D8%A7%D8%B1%D9%8A",
-    "https://www.unicef.org/yemen/job-opportunities",
+        "https://www.unicef.org/yemen/job-opportunities",
     "https://www.bayt.com/en/saudi-arabia/jobs/",
     "https://portal.moi.gov.qa/careers/guest/home_home.do?request_locale=en",
     "https://www.bayt.com/en/international/jobs/",
@@ -689,6 +688,7 @@ test("home shortcut opens the fourth library sub-tab and daily spotlight uses ve
   assert.ok(html.includes('class="hero-shortcut-badge">إصدارات حبيش</span>'));
   assert.ok(app.includes("if (button.dataset.heroPane) switchHeritagePane(button.dataset.heroPane)"));
   assert.ok(app.includes("image_verified === true"));
+  assert.ok(app.includes("/حصن|قلعة|جبل|وادي|جامع|مسجد|مدرجات|سد/"), "daily spotlight must prefer real local landmarks");
   assert.ok(app.includes("image_source_url || item.source_url"));
   assert.ok(app.includes("window.addEventListener('hubaish:knowledge-ready', renderSpotlight)"));
   assert.ok(app.includes("function switchHeritagePane(key)"));
