@@ -639,10 +639,11 @@ test("free source integrations run on a six-hour Worker schedule and browser rea
     assert.ok(workerSource.includes(key), "Worker must cache a validated source snapshot " + key);
   }
   assert.ok(workerSource.includes('async scheduled(event,env,ctx)'), "scheduled Worker handler must exist");
+  assert.ok(workerSource.includes("ReliefWeb approved appname is not configured"), "ReliefWeb calls must remain disabled until the approved appname is present");
   assert.ok(lifeToolsSource.includes("DATA_WORKER + '/api/weather'") && lifeToolsSource.includes("DATA_WORKER + '/api/prayer-times'") && lifeToolsSource.includes("DATA_WORKER + '/api/exchange-rates'"), "browser life-tools must read the Worker snapshots");
   assert.ok(reliefweb.includes("+'/api/reliefweb'"), "ReliefWeb client must read its cached Worker endpoint");
   assert.ok(!lifeToolsSource.includes("api.open-meteo.com") && !reliefweb.includes("api.reliefweb.int"), "browser clients must not call upstream providers directly");
-  assert.ok(workerSource.includes('appname:"hubaish-smart-guide"'), "ReliefWeb must identify the application");
+  assert.ok(workerSource.includes('env.RELIEFWEB_APPNAME') && workerSource.includes('appname:approvedAppname'), "ReliefWeb must use an explicitly configured approved appname rather than an invented identifier");
   assert.ok(workerSource.includes('API_NAMESPACE_RE=/^\\/api(?:\\/|$)/'), "API path matching must keep forward slashes escaped");
 });
 function workerConfigIncludesCron(config) {
