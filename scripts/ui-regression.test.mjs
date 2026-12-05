@@ -612,6 +612,8 @@ test("digital library reader exposes seven source-backed sections with contained
     assert.ok(library.includes(section), "reader must cover knowledge data " + section);
   }
   assert.ok(library.includes("marketplace-loaded"), "book shelf must refresh after the approved marketplace feed loads");
+  assert.ok(library.includes("window.addEventListener('hubaish:knowledge-ready',renderReader)"), "reader must subscribe on the same window target used by the knowledge-ready publisher");
+  assert.ok(knowledge.includes("window.dispatchEvent(new CustomEvent('hubaish:knowledge-ready'))"), "knowledge data loader must publish completion after source data is loaded");
   assert.ok(library.includes("hubaish:knowledge-ready"), "reader must refresh when the asynchronous knowledge catalogue finishes loading");
   assert.ok(library.includes("if(window.HubaishKnowledge?.getData?.())renderReader()"), "reader must also render immediately when the knowledge catalogue loaded before its listener was attached");
   assert.ok(library.includes("library-cover-fallback") && library.includes("library-author-fallback"), "missing art must have a branded CSS fallback");
