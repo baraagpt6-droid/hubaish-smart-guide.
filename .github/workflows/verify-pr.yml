@@ -78,8 +78,6 @@ jobs:
     name: Android ${{ matrix.api-level }} WebView launch and asset parity
     runs-on: ubuntu-24.04
     timeout-minutes: 45
-    env:
-      ANDROID_I_WANT_MY_TCG: 'yes'
     strategy:
       fail-fast: false
       matrix:
@@ -127,14 +125,31 @@ jobs:
         run: |
           cd android
           ./gradlew --no-daemon assembleDebug
+      - name: Enable KVM or allow Android Emulator TCG fallback
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -e /dev/kvm ]]; then
+            echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+            sudo udevadm control --reload-rules
+            sudo udevadm trigger --name-match=kvm || true
+            sudo chmod 0666 /dev/kvm || true
+          fi
+          if [[ -r /dev/kvm && -w /dev/kvm ]]; then
+            echo "KVM is available; Android Emulator will use hardware acceleration."
+          else
+            echo "ANDROID_I_WANT_MY_TCG=yes" >> "$GITHUB_ENV"
+            echo "::warning::/dev/kvm is unavailable. Enabling Android Emulator TCG fallback."
+          fi
+
       - name: Boot Android ${{ matrix.api-level }} emulator and verify app startup
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: ${{ matrix.api-level }}
           target: google_apis
           arch: x86_64
-          profile: pixel_6
+          profile: pixel_2
           emulator-boot-timeout: 1200
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
           script: bash scripts/test-android-emulator.sh "$GITHUB_WORKSPACE/android/app/build/outputs/apk/debug/app-debug.apk" "${{ matrix.api-level }}" "$RUNNER_TEMP/hubaish-android-${{ matrix.api-level }}.log"
