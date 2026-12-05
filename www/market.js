@@ -379,6 +379,7 @@
       renderFilters();
       render();
       window.dispatchEvent(new CustomEvent('hubaish:marketplace-loaded'));
+      window.HubaishLibrary?.refresh?.();
       setStatus(
         payload.listDegraded
           ? 'قائمة السوق جزئية مؤقتاً. أعد المحاولة لاحقاً.'

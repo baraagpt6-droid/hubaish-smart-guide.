@@ -1322,7 +1322,7 @@ test("API namespace matching keeps the slash escaped and does not accept lookali
  const nested=await worker.fetch(makeRequest("/v1/api/weather"),env);
  assert.equal(valid.status,200);
  assert.equal(lookalike.status,404);
- assert.equal(nested.status,404);
+ assert.equal(nested.status,401,"a non-API-prefixed path proceeds through the ordinary authenticated route guard");
 });
 test("admin report and auto-publish review routes reject editor sessions", async () => {
  const editor={...rootUser(),username:"editor",role:"editor",sessionVersion:"editor-v1"};
