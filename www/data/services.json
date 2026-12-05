@@ -140,6 +140,95 @@
       "lastRecordUpdate": "2015-08-08",
       "reviewedAt": "2026-12-05",
       "operatingStatus": "unknown"
+    },
+    {
+      "id": "health-jaafara-2025",
+      "type": "service",
+      "name": "المركز الصحي في الجعافرة",
+      "title": "المركز الصحي في الجعافرة",
+      "body": "خبر منشور عن افتتاح مشروع إعادة تأهيل وتجهيز المركز الصحي في عزلة الجعافرة بتاريخ 22 فبراير 2025. يثبت الخبر المشروع في ذلك التاريخ ولا يؤكد التشغيل الحالي أو ساعات العمل أو الكادر أو رقم التواصل.",
+      "location": "عزلة الجعافرة، مديرية حبيش، محافظة إب",
+      "serviceCategory": "health",
+      "evidenceTier": "dated_project",
+      "source": "إذاعة إب نقلاً عن وكالة سبأ، 22 فبراير 2025 — افتتاح مشروع إعادة تأهيل المركز الصحي بعزلة الجعافرة.",
+      "sourceUrl": "https://ibbradio.com/?p=23288",
+      "publishedAt": "2025-02-22",
+      "operatingStatus": "unknown",
+      "reviewedAt": "2026-12-05"
+    },
+    {
+      "id": "saeed-medical-2024",
+      "type": "service",
+      "name": "مركز السعيد الطبي",
+      "title": "مركز السعيد الطبي",
+      "body": "خبر افتتاح منشأة طبية في سوق العودي على خط مفرق حبيش/ظُلمة بتاريخ 30 نوفمبر 2024. الخدمات التي وردت في الخبر هي خدمات معلنة وقت الافتتاح ولا تثبت استمرارها حالياً.",
+      "location": "سوق العودي، خط مفرق حبيش/ظُلمة، مديرية حبيش، محافظة إب",
+      "serviceCategory": "health",
+      "evidenceTier": "dated_project",
+      "source": "إب نيوز، 30 نوفمبر 2024 — افتتاح مركز السعيد الطبي في مديرية حبيش.",
+      "sourceUrl": "https://www.ibb-news.com/185188",
+      "publishedAt": "2024-11-30",
+      "operatingStatus": "unknown",
+      "reviewedAt": "2026-12-05"
+    },
+    {
+      "id": "dhulmah-health-2026",
+      "type": "service",
+      "name": "المركز الصحي بظُلمة",
+      "title": "المركز الصحي بظُلمة",
+      "body": "خبر متابعة منشور بتاريخ 23 أغسطس 2026 عن تفقد المركز الصحي بظُلمة ومستوى الخدمات وأعمال التأهيل والصيانة الجارية. الخبر لا يثبت اكتمال التأهيل أو تحويل المركز إلى مستشفى ريفي.",
+      "location": "ظُلمة، مركز مديرية حبيش، محافظة إب",
+      "serviceCategory": "health",
+      "evidenceTier": "dated_project",
+      "source": "وعد الإخبارية، 23 أغسطس 2026 — تفقد المركز الصحي بمديرية حبيش وأعمال التأهيل.",
+      "sourceUrl": "https://www.wbaad.com/index.php?countpage=780&currenpage=7&name=News&new_topic=0",
+      "publishedAt": "2026-08-23",
+      "operatingStatus": "unknown",
+      "reviewedAt": "2026-12-05"
+    },
+    {
+      "id": "aisha-school-2026",
+      "type": "service",
+      "name": "مدرسة عائشة للبنات",
+      "title": "مدرسة عائشة للبنات",
+      "body": "أدرج خبر افتتاح المشاريع الخدمية في محافظة إب بناء مدرسة عائشة للبنات في عزلة الجعافرة بتاريخ 23 أغسطس 2026. لا يورد الخبر المراحل الدراسية أو أعداد الطالبات أو بيانات التواصل.",
+      "location": "عزلة الجعافرة، مديرية حبيش، محافظة إب",
+      "serviceCategory": "education",
+      "evidenceTier": "dated_project",
+      "source": "إذاعة إب نقلاً عن وكالة سبأ، 23 أغسطس 2026 — افتتاح مشاريع خدمية وصحية في الحزم وحبيش.",
+      "sourceUrl": "https://ibbradio.com/?p=30668",
+      "publishedAt": "2026-08-23",
+      "operatingStatus": "unknown",
+      "reviewedAt": "2026-12-05"
+    },
+    {
+      "id": "zawahi-school-historical",
+      "type": "service",
+      "name": "مدرسة الزواحي التاريخية",
+      "title": "مدرسة الزواحي التاريخية",
+      "body": "يذكر الجندي دراسة يوسف بن علي بمدرسة الزواحي قبل وفاته سنة 687هـ، وتورد المراجع روايات مختلفة عن منشئي المدرسة. هذا سجل تاريخي لمركز علم وليس دليلاً على وجود مدرسة عاملة اليوم.",
+      "location": "قرية الزواحي، جبال حبيش؛ العزلة المعاصرة غير محسومة بين المصادر",
+      "serviceCategory": "education",
+      "evidenceTier": "historical_ref",
+      "source": "بهاء الدين الجندي، السلوك في طبقات العلماء والملوك، ص431؛ مع مقابلة رواية الأكوع عن المدرسة وأوقافها.",
+      "sourceUrl": "https://ablibrary.net/book_content/b/13555/431?lang=ar",
+      "publishedAt": "مرجع تاريخي",
+      "operatingStatus": "historical",
+      "reviewedAt": "2026-12-05"
+    },
+    {
+      "id": "wuhaza-historical-centre",
+      "type": "service",
+      "name": "هجرة وحاظة العلمية",
+      "title": "هجرة وحاظة — مركز علم ومدرسة تاريخية",
+      "body": "تحفظ الموسوعة ورود وحاظة ضمن هجر العلم في جبال حبيش خلال القرنين الخامس والسادس الهجريين، مع تراجم ومؤلفات مرتبطة بعلمائها. هذا مرجع لمركز علم تاريخي وليس سجلاً لمدرسة عاملة حالياً.",
+      "location": "جبال حبيش، عزلة شباع وفق المراجع التاريخية",
+      "serviceCategory": "education",
+      "evidenceTier": "historical_ref",
+      "source": "الأكوع، هجر العلم ومعاقله، ج4، ص2329–2331؛ الجندي، السلوك؛ الأفضل العباس، العطايا السنية.",
+      "publishedAt": "القرنان الخامس والسادس الهجريان",
+      "operatingStatus": "historical",
+      "reviewedAt": "2026-12-05"
     }
   ],
   "sources": [
@@ -149,6 +238,48 @@
       "url": "https://www.geonames.org/",
       "fetchedAt": "2026-12-05",
       "note": "Three HSPC records assigned to ADM2 Hubaysh / 1108. Historical catalogue coordinates; not evidence of current operation."
+    },
+    {
+      "id": "ibb-radio-saada-health-jaafara",
+      "name": "إذاعة إب نقلاً عن وكالة سبأ — مركز الجعافرة الصحي",
+      "url": "https://ibbradio.com/?p=23288",
+      "fetchedAt": "2026-12-05",
+      "note": "خبر مشروع إعادة تأهيل مؤرخ؛ لا يثبت التشغيل الحالي."
+    },
+    {
+      "id": "ibb-news-saeed-clinic",
+      "name": "إب نيوز — مركز السعيد الطبي",
+      "url": "https://www.ibb-news.com/185188",
+      "fetchedAt": "2026-12-05",
+      "note": "خبر افتتاح مؤرخ؛ الخدمات لا تعد مؤكدة اليوم."
+    },
+    {
+      "id": "wbaad-dhulmah-health",
+      "name": "وعد الإخبارية — المركز الصحي بظُلمة",
+      "url": "https://www.wbaad.com/index.php?countpage=780&currenpage=7&name=News&new_topic=0",
+      "fetchedAt": "2026-12-05",
+      "note": "خبر تفقد وتأهيل مؤرخ في أغسطس 2026."
+    },
+    {
+      "id": "ibb-radio-aisha-school",
+      "name": "إذاعة إب نقلاً عن وكالة سبأ — مدرسة عائشة",
+      "url": "https://ibbradio.com/?p=30668",
+      "fetchedAt": "2026-12-05",
+      "note": "خبر افتتاح مشروع مدرسي، وليس قائمة مدارس عاملة."
+    },
+    {
+      "id": "al-jundi-zawahi-school",
+      "name": "الجندي — السلوك في طبقات العلماء والملوك، ص431",
+      "url": "https://ablibrary.net/book_content/b/13555/431?lang=ar",
+      "fetchedAt": "2026-12-05",
+      "note": "مرجع تاريخي لمركز علم ومدرسة الزواحي."
+    },
+    {
+      "id": "akou-hijra-wuhaza",
+      "name": "الأكوع — هجر العلم ومعاقله، ج4، ص2329–2331",
+      "url": "",
+      "fetchedAt": "2026-12-05",
+      "note": "مرجع تاريخي لهجرة وحاظة العلمية."
     }
   ]
 }

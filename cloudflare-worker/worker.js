@@ -447,6 +447,16 @@ async function route(req,env){
   const stored=env.ADMINS?await env.ADMINS.get(OPEN_JOBS_KEY,"json"):null;
   return json(stored||{schemaVersion:1,status:"not_cached_yet",items:[],updatedAt:null},200);
  }
+ if(req.method==="POST"&&path==="/api/refresh"){
+  if(!env.ADMINS)return json({error:"Scheduled refresh store unavailable."},503);
+  const previous=await env.ADMINS.get("community:scheduled-refresh:last","json"),completed=Date.parse(previous?.completedAt||"");
+  if(Number.isFinite(completed)&&Date.now()-completed<45*60*1000)return json({ok:true,status:"recently_refreshed",completedAt:previous.completedAt});
+  const ip=String(req.headers.get("CF-Connecting-IP")||"unknown"),key="community:refresh-request:"+b64u(await crypto.subtle.digest("SHA-256",enc(ip)));
+  if(await env.ADMINS.get(key))return json({ok:true,status:"already_requested"});
+  await env.ADMINS.put(key,"1",{expirationTtl:60*60*6});
+  const result=await runScheduledRefresh({cron:"github-actions"},env);
+  return json({ok:true,status:"refreshed",result},200);
+ }
  if(req.method==="GET"&&path==="/api/refresh-status"){
   const stored=env.ADMINS?await env.ADMINS.get("community:scheduled-refresh:last","json"):null;
   return json(stored||{status:"not_run_yet"},200);
@@ -622,10 +632,11 @@ async function route(req,env){
   const b=await readJson(req,path==="/public/community-submissions"?480000:path==="/content"?700000:16384);
   const types=new Set(["author","family","archive","marketplace","landmark","figure","photo","initiative","service","lost_found","job","candidate"]);
   const clean=(v,max)=>(typeof v==="string"?v:"").replace(/[\u0000-\u001F\u007F]/g," ").replace(/<script\b[^>]*>[\s\S]*?<\/script\s*>/gi," ").replace(/<[^>]*>/g," ").replace(/\b(?:javascript|vbscript|data|file)\s*:/gi,"blocked:").replace(/\bon[a-z]+\s*=/gi,"blocked=").trim().slice(0,max);
+  const suspiciousUrl=value=>{const urls=String(value||"").match(/(?:https?:\/\/|www\.)[^\s<>"']+/gi)||[];return urls.some(raw=>{try{const url=new URL(raw.startsWith("www.")?"https://"+raw:raw);return url.protocol!=="https:"||!!url.username||!!url.password||/(?:bit\.ly|tinyurl\.com|t\.co|goo\.gl|rb\.gy|cutt\.ly|is\.gd|tiny\.cc|ow\.ly|shorturl\.at)$/i.test(url.hostname)||/^(?:localhost|127\.|10\.|192\.168\.)/.test(url.hostname)}catch{return true}})};
   const maskPII=value=>String(value||"").replace(/((?:رقم\s*)?(?:البطاقة|الهوية|الجواز|الوثيقة|القيد|passport|identity\s*card|national\s*id)\s*(?:رقم|number|no)?\s*[:#-]?\s*)[\dA-Za-z-]{5,}/giu,"$1[مخفي]").replace(/\b\d{10,14}\b/g,"[رقم وثيقة مخفي]");
   const type=String(b.type||"");
   const name=maskPII(clean(b.name,120)),title=maskPII(clean(b.title,180)),body=maskPII(clean(b.body,5000)),source=clean(b.source,1000),location=maskPII(clean(b.location,120)),contact=clean(b.contact,160),ownerName=maskPII(clean(b.ownerName,160)),marketCategory=clean(b.marketCategory,40),serviceCategory=clean(b.serviceCategory,40),evidenceTier=clean(b.evidenceTier,40),serviceUrl=clean(b.serviceUrl,600),jobRegion=clean(b.jobRegion,40),jobCategory=clean(b.jobCategory,40),lostFoundKind=clean(b.lostFoundKind,40),lostFoundStatus=clean(b.lostFoundStatus,20);
-  if(/(?:javascript|vbscript|data|file)\s*:/i.test([b.name,b.title,b.body,b.location,b.source].join(" ")))return json({error:"احذف الرابط أو التعليمة غير الآمنة قبل الإرسال."},400);
+  if(/(?:javascript|vbscript|data|file)\s*:/i.test([b.name,b.title,b.body,b.location,b.source].join(" "))||[b.name,b.title,b.body,b.location].some(suspiciousUrl)||suspiciousUrl(source))return json({error:"احذف الروابط أو التعليمات غير الآمنة قبل الإرسال. يسمح برابط HTTPS موثوق في خانة المصدر فقط."},400);
   if(!types.has(type)||!name||!title||!body||b.publishConsent!==true)return json({error:"A valid category, name, title, content and rights consent are required."},400);
   if(publicType&&type!==publicType)return json({error:"نوع المساهمة لا يطابق مسار الإرسال."},400);
   if(type==="job"||type==="candidate"){
@@ -639,7 +650,7 @@ async function route(req,env){
    if(b.publicContact===true)return json({error:"لا يمكن نشر وسيلة التواصل علناً في بلاغات المفقودات."},400);
   }
   if(type==="marketplace"&&!contact)return json({error:"A contact method is required for a marketplace listing."},400);
-  if(type==="marketplace"&&!["shop","artisan","service","weekly_market","sale","wanted"].includes(marketCategory))return json({error:"A marketplace category is required."},400);
+  if(type==="marketplace"&&!["shop","artisan","family","driver","service","weekly_market","sale","wanted"].includes(marketCategory))return json({error:"A marketplace category is required."},400);
   if(type==="service"&&(!["health","education","food","shopping","maintenance","transport","agriculture_water","finance","public_services"].includes(serviceCategory)||!["official_data","historical_ref","dated_project","public_map","unverified"].includes(evidenceTier)))return json({error:"A valid service category and evidence tier are required."},400);
   if(type==="service"&&evidenceTier!=="unverified"&&!source&&!serviceUrl)return json({error:"A documented evidence tier requires a source reference or HTTPS service URL."},400);
   if(type==="service"&&serviceUrl){let parsed;try{parsed=new URL(serviceUrl)}catch{return json({error:"Invalid service URL."},400)}if(parsed.protocol!=="https:"||parsed.username||parsed.password)return json({error:"Service URLs must use HTTPS and contain no embedded credentials."},400)}
@@ -725,7 +736,7 @@ async function route(req,env){
   }
   const previous=await env.ADMINS.get(DAILY_RATES_KEY,"json");
   const merged=new Map((Array.isArray(previous?.rates)?previous.rates:[]).map(item=>[item.type+"|"+item.name,item]));
-  for(const item of rates)merged.set(item.type+"|"+item.name,item);
+  for(const item of rates){const key=item.type+"|"+item.name,old=merged.get(key)||{},history=Array.isArray(old.history)?old.history.slice():[];history.push({date:item.updatedAt.slice(0,10),updatedAt:item.updatedAt,value:item.value,unit:item.unit,source:item.source});merged.set(key,{...old,...item,history:history.slice(-90)});}
   const stored={schemaVersion:1,updatedAt:new Date().toISOString(),rates:[...merged.values()].slice(-30)};
   await env.ADMINS.put(DAILY_RATES_KEY,JSON.stringify(stored));
   await log(env,{actor:actor.username,action:"update_daily_rates",count:rates.length});
@@ -880,7 +891,7 @@ async function route(req,env){
   if((type==="author"||type==="figure"||type==="work")&&!name)return json({error:"أدخل اسم صاحب السجل أو المؤلف."},400);
   if(type==="family"&&!name)return json({error:"أدخل اسم الأسرة أو العائلة."},400);
   const marketCategory=String(b.marketCategory||"");
-  if(type==="marketplace"&&!["shop","artisan","service","weekly_market","sale","wanted"].includes(marketCategory))return json({error:"اختر تصنيف إعلان السوق."},400);
+  if(type==="marketplace"&&!["shop","artisan","family","driver","service","weekly_market","sale","wanted"].includes(marketCategory))return json({error:"اختر تصنيف إعلان السوق."},400);
   const contact=String(b.contact||"").trim().slice(0,160);
   const publicContact=b.publicContact===true&&type==="marketplace"&&!!contact;
   const record={id,type,name:name||String(b.ownerName||actor.displayName||actor.username).slice(0,120),title,body,source,location,ownerName:type==="archive"?String(b.ownerName).trim().slice(0,160):"",marketCategory:type==="marketplace"?marketCategory:"",publicContact,contact,contactPublic:publicContact,contactPublicValue:publicContact?contact:"",attachment,submittedAt:now,reviewedAt:now,reviewedBy:actor.username,status:"approved",publishConsent:true};
@@ -893,6 +904,10 @@ async function route(req,env){
  }
  if(path.startsWith("/admin/")&&actor.role!=="super_admin")return json({error:"يتطلب هذا الإجراء صلاحية المشرف العام."},403);
 
+ if(req.method==="GET"&&path==="/admin/community-published"){
+  const result=await indexedRecords(env,SUBMISSIONS_INDEX_KEY,submissionPrefixes,["community-published:"],value=>value.status==="approved"&&value.autoPublished===true);
+  return json({submissions:result.records.map(value=>({id:value.id,type:value.type,name:value.name,title:value.title,body:value.body,location:value.location,marketCategory:value.marketCategory||"",lostFoundKind:value.lostFoundKind||"",lostFoundStatus:value.lostFoundStatus||"",createdAt:value.reviewedAt||value.submittedAt,autoPublished:true,verified:value.verified===true,verifiedAt:value.verifiedAt||"",verifiedBy:value.verifiedBy||""})),listDegraded:result.listDegraded});
+ }
  if(req.method==="GET"&&path==="/admin/community-reports"){
   const result=await indexedRecords(env,COMMUNITY_REPORTS_INDEX_KEY,[COMMUNITY_REPORT_PREFIX],[COMMUNITY_REPORT_PREFIX],value=>value.status==="open");
   return json({reports:result.records.map(value=>({id:value.id,targetType:value.targetType,targetId:value.targetId,reason:value.reason,createdAt:value.createdAt,status:value.status})),listDegraded:result.listDegraded});
