@@ -551,7 +551,7 @@
   }
   function renderRates() {
     if (!rates) {
-      if ($('currencySourceNote')) $('currencySourceNote').textContent = 'خدمة الصرف المرجعية مؤجلة حتى اعتماد المصدر وشروط استخدامه. لا توجد بيانات حديثة متاحة.';
+      if ($('currencySourceNote')) $('currencySourceNote').textContent = 'لا توجد نسخة صرف مخزنة بعد. ستظهر الأسعار بعد أول تحديث مجدول للمصدر.';
       return;
     }
     const date = rates.date || 'غير محدد';
@@ -575,7 +575,7 @@
     } else {
       rates = loadCachedRates();
       renderRates();
-      if (!rates && $('currencySourceNote')) $('currencySourceNote').textContent = 'خدمة الصرف المرجعية مؤجلة. لا تستخدم الحاسبة دون سعر محفوظ وتاريخ تحديث واضح.';
+      if (!rates && $('currencySourceNote')) $('currencySourceNote').textContent = 'لم تصل نسخة صرف حديثة بعد. لا تستخدم الحاسبة دون سعر محفوظ وتاريخ تحديث واضح.';
     }
   }
   function initRates() {
