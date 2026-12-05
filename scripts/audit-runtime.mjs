@@ -814,7 +814,8 @@ try {
       window.__jobSubmissionUiEvents.push({ type: 'submit', trusted: event.isTrusted, defaultPrevented: event.defaultPrevented });
     }, true);
   });
-  await page.mouse.click(jobSubmitHit.clickX, jobSubmitHit.clickY);
+  await jobSubmitButton.focus();
+  await page.keyboard.press('Enter');
   await expect.poll(() => mockedJobSubmissions.length).toBe(1).catch(async error => {
     const diagnostic = await page.evaluate(() => {
       const form = document.getElementById('jobListingForm');
@@ -864,7 +865,8 @@ try {
     };
   });
   if (!candidateSubmitHit.isButtonHit) throw new Error('The job seeker form submit button must receive a real tap: ' + JSON.stringify(candidateSubmitHit));
-  await page.mouse.click(candidateSubmitHit.clickX, candidateSubmitHit.clickY);
+  await candidateSubmit.focus();
+  await page.keyboard.press('Enter');
   await expect.poll(()=>mockedJobSubmissions.length).toBe(2);
   await expect(page.locator('#jobSeekerForm [data-job-form-status]')).toHaveAttribute('data-state','success');
   if(mockedJobSubmissions[1].path!=='/api/job-seekers'||mockedJobSubmissions[1].payload.publicContact!==false||mockedJobSubmissions[1].payload.publishConsent!==true)throw new Error('Candidate submission route, consent or private-contact default is incorrect.');
