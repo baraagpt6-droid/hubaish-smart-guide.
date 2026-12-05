@@ -612,6 +612,7 @@ test("digital library reader exposes seven source-backed sections with contained
     assert.ok(library.includes(section), "reader must cover knowledge data " + section);
   }
   assert.ok(library.includes("marketplace-loaded"), "book shelf must refresh after the approved marketplace feed loads");
+  assert.ok(library.includes("hubaish:knowledge-ready"), "reader must refresh when the asynchronous knowledge catalogue finishes loading");
   assert.ok(library.includes("library-cover-fallback") && library.includes("library-author-fallback"), "missing art must have a branded CSS fallback");
   for (const image of ["book-atlas-22.webp","book-coffee-terraces.webp","author-sadeq-alnahi.webp"]) assert.ok(library.includes(image), "library must use the supplied artwork " + image);
   assert.ok(library.includes("https://wa.me/?text="), "book basket must prepare a WhatsApp handoff");
