@@ -31,6 +31,17 @@
     window.setTimeout(() => splash.remove(), 320);
   };
   const params = new URLSearchParams(location.search);
+  if (!params.has('intro-test') && !params.has('e2e')) {
+    try {
+      if (sessionStorage.getItem(STORAGE_KEY) === '1') {
+        splash.setAttribute('aria-hidden', 'true');
+        splash.remove();
+        return;
+      }
+    } catch {
+      // Continue with the intro when session storage is unavailable.
+    }
+  }
   if ((navigator.webdriver && !params.has('intro-test')) || params.has('e2e')) {
     if (!params.has('intro-test')) { finish(true); return; }
   }
