@@ -193,9 +193,13 @@
       if(status)status.textContent='فرص منشورة من ReliefWeb · '+items.length;
       return;
     }
-    const note=payload?.status==='blocked_missing_approved_appname'?'بوابة ReliefWeb تنتظر اسم التطبيق المعتمد من الجهة. لا نعرض نتائج وهمية.':'لا توجد وظائف مفتوحة مسترجعة من المصدر في آخر تحديث.';
+    const note=payload?.status==='external_source_deferred'
+      ? clean(payload.note,240)||'مصدر الوظائف الخارجي مؤجل حتى اعتماد شروطه. لن نعرض نتائج غير مراجعة.'
+      : payload?.status==='blocked_missing_approved_appname'
+        ? 'بوابة ReliefWeb تنتظر اسم التطبيق المعتمد من الجهة. لا نعرض نتائج وهمية.'
+        : 'لا توجد وظائف مفتوحة مسترجعة من المصدر في آخر تحديث.';
     root.append(make('p','job-empty-state',note));
-    if(status)status.textContent=payload?.updatedAt?'آخر فحص '+formatDate(payload.updatedAt):'المصدر ينتظر التهيئة';
+    if(status)status.textContent=payload?.status==='external_source_deferred'?'المصدر مؤجل':payload?.updatedAt?'آخر فحص '+formatDate(payload.updatedAt):'المصدر ينتظر التهيئة';
   }
   async function refreshOpenJobs(){
     try{const payload=await fetchJson('/api/open-jobs');renderOpenJobs(payload);}
