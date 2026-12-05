@@ -1224,35 +1224,33 @@ test("community reports are rate-limited, indexed and visible only to a super ad
  assert.equal(overLimit.filter(response=>response.status===429).length,2);
 });
 
-test("scheduled Worker refreshes exchange, weather and prayer feeds and safely gates ReliefWeb jobs", async () => {
- const kv=new MemoryKV(),env=makeEnv(kv),originalFetch=globalThis.fetch;
- const calls=[];
- globalThis.fetch=async (url,options={})=>{
-  calls.push(String(url));
-  if(String(url).includes("/currencies/yer.json"))return new Response(JSON.stringify({date:"2026-12-05",yer:{usd:0.0005,sar:0.0019}}),{status:200});
-  if(String(url).includes("api.open-meteo.com"))return new Response(JSON.stringify({timezone:"Asia/Aden",current:{temperature_2m:22},daily:{time:["2026-12-05"]}}),{status:200});
-  if(String(url).includes("api.aladhan.com"))return new Response(JSON.stringify({code:200,data:{timings:{Fajr:"05:10",Dhuhr:"12:00",Asr:"15:10",Maghrib:"18:00",Isha:"19:10"},meta:{}}}),{status:200});
-  throw new Error("Unexpected external URL");
- };
- let scheduledPromise;
+test("external data integrations stay deferred until source terms and quotas are approved", async () => {
+ const env=makeEnv(new MemoryKV()),originalFetch=globalThis.fetch,calls=[];
+ globalThis.fetch=async url=>{calls.push(String(url));throw new Error("External data fetch must remain disabled in this PR.");};
  try {
-  await worker.scheduled({cron:"0 */6 * * *"},env,{waitUntil(promise){scheduledPromise=promise}});
-  await scheduledPromise;
- } finally { globalThis.fetch=originalFetch; }
- assert.ok(calls.some(url=>url.includes("currencies/yer.json")));
- assert.ok(calls.some(url=>url.includes("api.open-meteo.com")));
- assert.ok(calls.some(url=>url.includes("api.aladhan.com")));
- assert.equal(calls.some(url=>url.includes("api.reliefweb.int")),false);
- assert.equal((await kv.get("community:open-jobs:v1","json")).status,"blocked_missing_approved_appname");
- const exchange=await worker.fetch(makeRequest("/api/exchange-rates"),env);
- assert.equal((await exchange.json()).rates.yer.usd,0.0005);
- const weather=await worker.fetch(makeRequest("/api/weather"),env);
- assert.equal((await weather.json()).current.temperature_2m,22);
- const prayer=await worker.fetch(makeRequest("/api/prayer-times"),env);
- assert.equal((await prayer.json()).timings.Fajr,"05:10");
+  assert.equal(typeof worker.scheduled,"undefined","the Worker must not expose a scheduled ingestion handler");
+  const [exchangeResponse,weatherResponse,prayerResponse,jobsResponse,refreshResponse]=await Promise.all([
+   worker.fetch(makeRequest("/api/exchange-rates"),env),
+   worker.fetch(makeRequest("/api/weather"),env),
+   worker.fetch(makeRequest("/api/prayer-times"),env),
+   worker.fetch(makeRequest("/api/open-jobs"),env),
+   worker.fetch(makeRequest("/api/refresh","POST",{}),env)
+  ]);
+  assert.equal(exchangeResponse.status,200);
+  assert.equal((await exchangeResponse.json()).sourceStatus,"external_sources_deferred");
+  assert.equal(weatherResponse.status,200);
+  assert.equal((await weatherResponse.json()).sourceStatus,"external_sources_deferred");
+  assert.equal(prayerResponse.status,200);
+  assert.equal((await prayerResponse.json()).sourceStatus,"external_sources_deferred");
+  assert.equal(jobsResponse.status,200);
+  assert.equal((await jobsResponse.json()).status,"external_source_deferred");
+  assert.equal(refreshResponse.status,409);
+  assert.equal((await refreshResponse.json()).status,"external_sources_deferred");
+  assert.deepEqual(calls,[],"the deferred endpoint reads must not call external APIs");
+ } finally {
+  globalThis.fetch=originalFetch;
+ }
 });
-
-
 test("admin report and auto-publish review routes reject editor sessions", async () => {
  const editor={...rootUser(),username:"editor",role:"editor",sessionVersion:"editor-v1"};
  const kv=new MemoryKV({"user:root":rootUser(),"user:editor":editor}),env=makeEnv(kv);
