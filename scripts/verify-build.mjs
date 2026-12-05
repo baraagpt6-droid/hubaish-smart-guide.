@@ -909,15 +909,15 @@ const gradleMirrorCommand = 'python3 scripts/android_gradle_repositories.py andr
 if (!androidRepositories.includes('https://maven-central.storage-download.googleapis.com/maven2/') ||
     !androidRepositories.includes('def main():') ||
     !androidVerificationWorkflow.includes(gradleMirrorCommand) ||
-    !prVerificationWorkflow.includes(gradleMirrorCommand) ||
     !workflow.includes(gradleMirrorCommand)) {
   throw new Error('Every Android Gradle build path must apply the free Google-hosted Maven Central mirror before dependency resolution.');
 }
-const androidMatrixJob = prVerificationWorkflow.split('  android-14-15:\n')[1] ?? '';
-if (androidMatrixJob.includes("ANDROID_I_WANT_MY_TCG: 'yes'") ||
-    !androidMatrixJob.includes('if [[ -r /dev/kvm && -w /dev/kvm ]]') ||
-    !androidMatrixJob.includes('profile: pixel_2') ||
-    !androidMatrixJob.includes('-camera-back none')) {
-  throw new Error('Android matrix emulators must prefer KVM, use the verified pixel_2 profile and disable the unused camera device.');
+if (prVerificationWorkflow.includes('android-14-15:')) {
+  throw new Error('Android 14/15 emulator launches must run once in the comprehensive verification workflow to avoid competing TCG instances.');
+}
+if ((androidVerificationWorkflow.match(/api-level: 35/g)||[]).length !== 1 ||
+    (androidVerificationWorkflow.match(/api-level: 34/g)||[]).length !== 1 ||
+    (androidVerificationWorkflow.match(/emulator-boot-timeout: 1200/g)||[]).length !== 2) {
+  throw new Error('The comprehensive Android verification workflow must launch both API 34 and API 35 emulators with the extended boot timeout.');
 }
 console.log('Build check passed: Hubaish 1.0.412/430 metadata, 22/54/17/105,998 home stats, four gateways, accordion details, instant tabs, direct highlighted card navigation with return, school-first filter results, eight-item compass and 96px FAB safe area.');
