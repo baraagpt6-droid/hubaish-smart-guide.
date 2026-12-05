@@ -414,8 +414,10 @@ async function refreshExchangeRates(env){
  await putExternalSnapshot(env,EXTERNAL_RATES_KEY,{schemaVersion:1,base:"USD",rates,history,date,source:"Fawazahmed0 Currency API",sourceUrl:"https://github.com/fawazahmed0/exchange-api"});
 }
 async function refreshReliefWeb(env){
+ const approvedAppname=String(env.RELIEFWEB_APPNAME||"").trim();
+ if(!/^[A-Za-z0-9][A-Za-z0-9_-]{2,79}$/.test(approvedAppname))throw new Error("ReliefWeb approved appname is not configured.");
  const url=new URL("https://api.reliefweb.int/v2/reports");
- const params=new URLSearchParams({appname:"hubaish-smart-guide",limit:"8","sort[]":"date:desc","filter[field]":"country.iso3","filter[value]":"YEM"});
+ const params=new URLSearchParams({appname:approvedAppname,limit:"8","sort[]":"date:desc","filter[field]":"country.iso3","filter[value]":"YEM"});
  for(const field of ["title","date","source","url","country"])params.append("fields[include][]",field);
  url.search=params.toString();
  const payload=await externalFetchJson(url.href,{headers:{Accept:"application/json"}});
