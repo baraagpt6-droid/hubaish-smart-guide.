@@ -911,4 +911,11 @@ if (!androidRepositories.includes('https://maven-central.storage-download.google
     !workflow.includes(gradleMirrorCommand)) {
   throw new Error('Every Android Gradle build path must apply the free Google-hosted Maven Central mirror before dependency resolution.');
 }
+const androidMatrixJob = prVerificationWorkflow.split('  android-14-15:\\n')[1] ?? '';
+if (androidMatrixJob.includes("ANDROID_I_WANT_MY_TCG: 'yes'") ||
+    !androidMatrixJob.includes('if [[ -r /dev/kvm && -w /dev/kvm ]]') ||
+    !androidMatrixJob.includes('profile: pixel_2') ||
+    !androidMatrixJob.includes('-camera-back none')) {
+  throw new Error('Android matrix emulators must prefer KVM, use the verified pixel_2 profile and disable the unused camera device.');
+}
 console.log('Build check passed: Hubaish 1.0.412/430 metadata, 22/54/17/105,998 home stats, four gateways, accordion details, instant tabs, direct highlighted card navigation with return, school-first filter results, eight-item compass and 96px FAB safe area.');
