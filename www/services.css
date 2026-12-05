@@ -228,3 +228,8 @@ html[data-theme=light] .service-contribution-form>.service-consent>.service-cons
 .services-community-cta strong{font-size:14px;color:var(--text)}
 .services-community-cta p{margin:0;color:var(--muted);font-size:11px;line-height:1.7}
 .service-card-actions{display:flex;gap:8px;flex-wrap:wrap}
+
+/* Keep the service panel stationary while form controls receive touch input. */
+#hubaishServicesPanel.item-card:active {
+  transform: none !important;
+}
