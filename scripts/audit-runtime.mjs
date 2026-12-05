@@ -755,7 +755,23 @@ try {
   await page.locator('#jobSeekerRegionFilter').selectOption('hubaish_ibb');
   await expect(page.locator('#officialJobListings .job-open-source-card')).toHaveCount(2);
   await expect(page.locator('#officialJobListings .job-portal-card')).toHaveCount(6);
-  await page.locator('#jobAddButton').click();
+  const jobAddButton = page.locator('#jobAddButton');
+  await jobAddButton.evaluate(node => node.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' }));
+  const jobButtonHit = await jobAddButton.evaluate(node => {
+    const rect = node.getBoundingClientRect();
+    const x = rect.left + rect.width / 2;
+    const y = rect.top + rect.height / 2;
+    const hit = document.elementFromPoint(x, y);
+    return {
+      rect: { x: rect.x, y: rect.y, width: rect.width, height: rect.height },
+      viewport: { width: innerWidth, height: innerHeight },
+      hitId: hit?.id || '',
+      hitTag: hit?.tagName || '',
+      isButtonHit: hit === node || node.contains(hit)
+    };
+  });
+  if (!jobButtonHit.isButtonHit) throw new Error('The mobile announce-job CTA must receive pointer events without an overlay: ' + JSON.stringify(jobButtonHit));
+  await jobAddButton.click();
   await expect(page.locator('#jobListingForm')).toBeVisible();
   const jobDetailsOpen = await page.locator('#jobListingForm').evaluate(form => form.closest('details')?.open === true);
   if (!jobDetailsOpen) throw new Error('The visible announce-job button must open the job form directly.');
