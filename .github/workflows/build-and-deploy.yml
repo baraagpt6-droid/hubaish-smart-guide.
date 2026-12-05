@@ -134,6 +134,8 @@ jobs:
         run: npx cap sync android
       - name: Patch Android app label and status-bar layout
         run: python3 scripts/patch-android-config.py
+      - name: Apply free Google Maven Central mirror to generated Gradle repositories
+        run: python3 scripts/android_gradle_repositories.py android
       - name: Set Android version and build signed APK and AAB
         id: apk
         shell: bash
