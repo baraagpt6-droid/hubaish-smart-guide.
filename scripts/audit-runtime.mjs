@@ -959,9 +959,15 @@ try {
     return {hitId:hit?.id||'',hitTag:hit?.tagName||'',checkboxId:node.id};
   });
   if(consentSurface.hitId!=='servicePublishConsent')throw new Error('The consent checkbox touch surface is covered: '+JSON.stringify(consentSurface));
-  const serviceSubmit = servicesPane.locator('#serviceContributionForm button[type="submit"]');
+  const serviceForm = servicesPane.locator('#serviceContributionForm');
+  await serviceForm.evaluate(form => {
+    form.dataset.qaSubmitObserved = 'false';
+    form.addEventListener('submit', () => { form.dataset.qaSubmitObserved = 'true'; }, { capture: true, once: true });
+  });
+  const serviceSubmit = serviceForm.locator('button[type="submit"]');
+  await serviceSubmit.evaluate(button => button.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' }));
+  await page.waitForTimeout(300);
   const serviceSubmitPoint = await serviceSubmit.evaluate(button => {
-    button.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
     const rect = button.getBoundingClientRect();
     const point = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
     const hit = document.elementFromPoint(point.x, point.y);
@@ -974,8 +980,24 @@ try {
   if (serviceSubmitPoint.hit?.tag !== 'BUTTON' || serviceSubmitPoint.hit?.id !== '') {
     throw new Error('Service submit button touch target is blocked: ' + JSON.stringify(serviceSubmitPoint));
   }
-  await page.waitForTimeout(260);
+  const servicePostRequest = page.waitForRequest(request =>
+    request.method() === 'POST' && request.url().endsWith('/public/community-submissions')
+  , { timeout: 5000 }).catch(() => null);
   await page.mouse.click(serviceSubmitPoint.x, serviceSubmitPoint.y);
+  const observedPost = await servicePostRequest;
+  const submitDiagnostics = await serviceForm.evaluate(form => ({
+    submitObserved: form.dataset.qaSubmitObserved === 'true',
+    status: form.querySelector('#serviceContributionStatus')?.textContent || '',
+    state: form.querySelector('#serviceContributionStatus')?.dataset.state || '',
+    buttonDisabled: form.querySelector('button[type="submit"]')?.disabled === true
+  }));
+  if (!submitDiagnostics.submitObserved || !observedPost) {
+    throw new Error('Service form submit did not reach its request handler: ' + JSON.stringify({
+      ...submitDiagnostics,
+      requestObserved: Boolean(observedPost),
+      recentPageErrors: pageErrors.slice(-5)
+    }));
+  }
   await expect(servicesPane.locator('#serviceContributionStatus')).toContainText('تم استلام المساهمة', {timeout:10000});
   const servicePayload=mockedSubmissions.find(item=>item.type==='service'&&item.title==='اختبار خدمة آلية');
   if(!servicePayload||servicePayload.serviceCategory!=='health'||servicePayload.evidenceTier!=='dated_project'||servicePayload.publicContact!==false||servicePayload.contact!=='700000000') {
