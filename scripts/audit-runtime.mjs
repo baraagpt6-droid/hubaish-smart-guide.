@@ -905,20 +905,58 @@ try {
 
   await page.locator('.nav-btn[data-tab="home"]').click();
   await page.locator('#view-home.active').waitFor({ state: 'visible', timeout: 5000 });
-  await page.locator('.nav-btn[data-tab="more"]').click();
-  await page.locator('#view-more.active').waitFor({state:'visible',timeout:5000});
+  const libraryShortcut = page.locator('#view-home [data-hero-tab="heritage"][data-hero-pane="library"]');
+  await expect(libraryShortcut).toBeVisible();
+  await libraryShortcut.click();
+  await page.locator('#view-heritage.active').waitFor({ state: 'visible', timeout: 5000 });
+  await expect(page.locator('#view-heritage [data-heritage-pane="library"]')).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('#heritageLibraryContent').waitFor({ state: 'visible', timeout: 5000 });
+  await expect(page.locator('#libraryCoverGrid .library-cover-card')).toHaveCount(3);
+  await expect(page.locator('#libraryAuthorCard .library-author-card-official')).toHaveCount(1);
   await page.locator('#librarySectionTabs [data-library-section]').first().waitFor({state:'visible',timeout:5000});
   if (await page.locator('#librarySectionTabs [data-library-section]').count() !== 8) throw new Error('The reader must expose all seven knowledge sections plus All.');
-  await page.locator('#libraryPrivacyReveal').click();
+  const sourceArt = await page.locator('#libraryCoverGrid img, #libraryAuthorCard img').evaluateAll(nodes => nodes.map(node => ({
+    source: node.getAttribute('src'),
+    width: node.naturalWidth,
+    height: node.naturalHeight
+  })));
+  if (sourceArt.length !== 4 || sourceArt.some(item => item.width < 1 || item.height < 1)) {
+    throw new Error('The three official cover images and author portrait must load from the bundled image assets: ' + JSON.stringify(sourceArt));
+  }
+  for (const theme of ['light', 'dark']) {
+    await page.evaluate(value => { document.documentElement.dataset.theme = value; }, theme);
+    await expect(page.locator('#libraryCoverGrid')).toBeVisible();
+    await expect(page.locator('#libraryAuthorCard .library-author-card-official')).toBeVisible();
+    await expect(page.locator('#librarySectionTabs')).toBeVisible();
+    const palette = await page.locator('#libraryReader').evaluate(node => ({
+      background: getComputedStyle(node).backgroundColor,
+      color: getComputedStyle(node).color
+    }));
+    if (!palette.background || !palette.color || palette.color === 'rgba(0, 0, 0, 0)') {
+      throw new Error('The interactive reader has no readable ' + theme + ' palette: ' + JSON.stringify(palette));
+    }
+  }
+  const previewButton = page.locator('#libraryCoverGrid .library-cover-card').first().getByRole('button', { name: 'معاينة الغلاف' });
+  await previewButton.click();
+  await expect(page.locator('dialog.library-cover-dialog')).toBeVisible();
+  await page.locator('dialog.library-cover-dialog button').click();
+  await expect(page.locator('dialog.library-cover-dialog')).toHaveCount(0);
+  await page.locator('#libraryCoverGrid .library-cover-card').first().getByRole('button', { name: 'اقرأ الآن' }).click();
+  await expect(page.locator('#libraryPrivacyCover')).toBeHidden();
+  await page.locator('#librarySectionTabs [data-library-section="all"]').click();
   await page.locator('#libraryRecords .library-record-card').first().waitFor({state:'visible',timeout:5000});
   if (await page.locator('#libraryRecords .library-record-card').count() < 10) throw new Error('The local knowledge reader did not render the existing source-backed records.');
   await page.locator('#librarySearchInput').fill('وحاظة');
   if (await page.locator('#libraryRecords .library-record-card').count() === 0) throw new Error('Internal Arabic library search returned no matching Wuhaza entry.');
   await page.locator('#librarySearchInput').fill('');
-  await page.locator('#libraryFontScale').evaluate(node=>{node.value='1.15';node.dispatchEvent(new Event('input',{bubbles:true}))});
+  await page.locator('#libraryFontIncrease').click();
+  await page.locator('#libraryFontDecrease').click();
   await page.locator('#libraryLineSpacing').evaluate(node=>{node.value='2.05';node.dispatchEvent(new Event('input',{bubbles:true}))});
   await page.locator('#libraryPrivacyToggle').click();
   await expect(page.locator('#libraryPrivacyCover')).toBeVisible();
+  await page.locator('.nav-btn[data-tab="more"]').click();
+  await expect(page.locator('#libraryPrivacyCover')).toBeVisible();
+  await page.locator('#view-more.active').waitFor({state:'visible',timeout:5000});
   await page.locator('#view-more .more-tab-button[data-more-tab="explore"]').click();
   await page.locator('#view-more [data-more-panel="explore"].active').waitFor({state:'visible',timeout:5000});
   await page.locator('#flagshipOverviewTitle').click();
