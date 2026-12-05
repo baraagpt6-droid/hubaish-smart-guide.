@@ -13,7 +13,9 @@
     weekly_market: 'السوق الأسبوعي',
     sale: 'للبيع',
     wanted: 'للطلب',
-    book: 'كتب ومراجع'
+    book: 'كتب ومراجع',
+    book_sale: 'بيع كتب',
+    book_exchange: 'تبادل كتب'
   };
   const $ = id => document.getElementById(id);
   let records = [];
@@ -83,7 +85,10 @@
   function visibleRecords() {
     const query = normalizeArabic($('marketSearchInput')?.value || '');
     return records.filter(item => {
-      const categoryMatch = activeCategory === 'all' || item.marketCategory === activeCategory;
+      const categoryMatch = activeCategory === 'all' ||
+        item.marketCategory === activeCategory ||
+        (activeCategory === 'book_sale' && item.marketCategory === 'book' && item.bookMode !== 'exchange') ||
+        (activeCategory === 'book_exchange' && item.marketCategory === 'book' && item.bookMode === 'exchange');
       const searchable = normalizeArabic([
         item.title, item.name, item.body, item.location, item.source,
         LABELS[item.marketCategory] || ''
@@ -317,6 +322,25 @@
     form.addEventListener('submit', submitListing);
   }
 
+  function openBookSubmissionForm() {
+    const form = $('marketListingForm');
+    const category = form?.querySelector('[name="marketCategory"]');
+    if (category) {
+      category.value = 'book';
+      category.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    openSubmissionForm();
+  }
+
+  function setBookFilter(category) {
+    activeCategory = category;
+    renderFilters();
+    render();
+    const button = $('marketCategoryFilters')?.querySelector('[data-market-filter="' + category + '"]');
+    button?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+    $('marketDirectoryTitle')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
   function openSubmissionForm() {
     const { form, card } = moveSubmissionForm();
     if (!form || !card) return;
@@ -411,6 +435,9 @@
       renderFilters();
       render();
     });
+    $('marketQuickBookSale')?.addEventListener('click', () => setBookFilter('book_sale'));
+    $('marketQuickBookExchange')?.addEventListener('click', () => setBookFilter('book_exchange'));
+    $('marketAddBookButton')?.addEventListener('click', openBookSubmissionForm);
     const { form } = moveSubmissionForm();
     bindSubmissionForm(form);
     $('marketRefreshButton')?.addEventListener('click', () => load());
@@ -420,5 +447,13 @@
     load();
   }
 
-  window.HubaishMarket = { init, refresh: load, openSubmissionForm, openItem, getRecords: () => records.slice() };
+  window.HubaishMarket = {
+    init,
+    refresh: load,
+    openSubmissionForm,
+    openBookSubmissionForm,
+    setBookFilter,
+    openItem,
+    getRecords: () => records.slice()
+  };
 })();
