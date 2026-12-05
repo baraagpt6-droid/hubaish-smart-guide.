@@ -29,7 +29,7 @@
       publishedAt: '2026-12-01',
       deadline: '2026-12-09',
       source: 'YemenHR',
-      sourceUrl: 'https://yemenhr.com/jobs/construction-manager-msf-ibb-22c807de',
+      sourceUrl: 'https://humanitairejobs.org/ar/job/yemenhr-15463-construction-manager/',
       detail: 'إشراف هندسي على أنشطة البناء والتأهيل في مشروع الكيلو بمستشفى القاعدة في إب. نُشر 1 ديسمبر 2026، وآخر موعد 9 ديسمبر 2026 الساعة 5 مساءً بتوقيت اليمن.'
     },
     {
@@ -41,7 +41,7 @@
       publishedAt: '2026-12-02',
       deadline: '2026-12-10',
       source: 'YemenHR',
-      sourceUrl: 'https://yemenhr.com/jobs/mshrf-ksm-tkhssy-alsh-oalaghath-direct-aid-sanaa-51e48a7c',
+      sourceUrl: 'https://humanitairejobs.org/en/job/yemenhr-15474-/',
       detail: 'إشراف على تخطيط ومتابعة برامج الصحة والإغاثة في صنعاء. نُشر 2 ديسمبر 2026، وآخر موعد 10 ديسمبر 2026 الساعة 23:59 بتوقيت عدن.'
     },
     {
@@ -53,7 +53,7 @@
       publishedAt: '2026-11-26',
       deadline: '2026-12-10',
       source: 'YemenHR',
-      sourceUrl: 'https://yemenhr.com/jobs/mnsk-adary-zam-law-firm-sanaa-0ff8dad9',
+      sourceUrl: 'https://5tawzeef.com/en/job/2057121/%D9%85%D9%86%D8%B3%D9%82-%D8%A5%D8%AF%D8%A7%D8%B1%D9%8A',
       detail: 'تنسيق العمليات الإدارية اليومية والمواعيد والملفات في مكتب ZAM Law Firm بصنعاء. نُشر 26 نوفمبر 2026، وآخر موعد 10 ديسمبر 2026.'
     }
   ];
