@@ -128,6 +128,7 @@
         <div class="hero-shortcuts" aria-label="بوابات الدليل الأساسية">
           <button class="hero-shortcut" type="button" data-hero-tab="uzal"><span class="hero-shortcut-icon">⌘</span><strong>العزل الـ22</strong><small>قائمة العزل المرجعية</small></button>
           <button class="hero-shortcut" type="button" data-hero-tab="places"><span class="hero-shortcut-icon">⌂</span><strong>المعالم والحصون</strong><small>المواقع المنشورة</small></button>
+          <button class="hero-shortcut hero-shortcut-library" type="button" data-hero-tab="heritage" data-hero-pane="library"><span class="hero-shortcut-icon" aria-hidden="true">▣</span><strong>المكتبة الرقمية</strong><small>إصدارات حبيش</small><span class="hero-shortcut-badge">إصدارات حبيش</span></button>
           <button class="hero-shortcut" type="button" data-hero-tab="history"><span class="hero-shortcut-icon">▤</span><strong>التاريخ والمحطات</strong><small>الذاكرة المحلية</small></button>
           <button class="hero-shortcut" type="button" data-open-assistant="true"><span class="hero-shortcut-icon">✦</span><strong>مساعد حبيش الذكي</strong><small>اسأل عن حبيش</small></button>
           <button class="hero-shortcut" type="button" id="openDistrictAtlasHome"><span class="hero-shortcut-icon">▦</span><strong>ملف مديرية حبيش</strong><small>الإحصاءات والمراجع</small></button>
@@ -321,10 +322,46 @@
         <span class="tag tag-gold">ذاكرة حبيش</span>
       </header>
       <nav class="heritage-subnav" aria-label="أقسام التراث والعزل">
+        <button type="button" data-heritage-pane="library" aria-pressed="false"><span>المكتبة والقارئ</span><span class="heritage-new-badge">جديد</span></button>
         <button type="button" class="active" data-heritage-pane="history" aria-pressed="true">التاريخ والأعلام والأسر</button>
         <button type="button" data-heritage-pane="places" aria-pressed="false">المعالم والطبيعة</button>
         <button type="button" data-heritage-pane="districts" aria-pressed="false">العزل والقرى (22)</button>
       </nav>
+      <div class="heritage-pane" id="heritageLibraryContent" hidden>
+      <section id="hubaishDigitalLibrary" class="library-shell" aria-labelledby="digitalLibraryTitle">
+        <section class="library-section" aria-labelledby="digitalLibraryTitle">
+          <header class="library-section-head"><div><span class="library-eyebrow">HUBAISH DIGITAL LIBRARY</span><h3 id="digitalLibraryTitle">المكتبة الرقمية لحبيش</h3><p class="library-intro">فهرس بصري وسجل معرفي من بيانات المشروع والمراجع المرفقة. لا يعني ظهور الغلاف توفر نص كتاب كامل أو إذن لإعادة نشره.</p></div></header>
+          <div id="libraryCoverGrid" class="library-cover-grid" aria-label="مواد المكتبة المرفقة"></div>
+          <div id="libraryAuthorCard" aria-label="بطاقة المؤلف الرسمية"></div>
+        </section>
+        <section id="libraryReader" class="library-section" aria-labelledby="libraryReaderTitle">
+          <header class="library-section-head"><div><span class="library-eyebrow">PRIVATE READING VIEW</span><h3 id="libraryReaderTitle">القارئ التفاعلي · أبواب المعرفة السبعة</h3><p class="library-intro">أبواب بحثية مترابطة مع السجلات والمراجع المنشورة. لا يعرض هذا الإصدار مخطوطة كاملة للكتاب ما لم يكن نصها متاحاً بحق نشر واضح.</p></div><button id="libraryPrivacyToggle" class="btn-sm" type="button" aria-pressed="true">ستار الخصوصية</button></header>
+          <div class="library-reader-controls">
+            <input id="librarySearchInput" type="search" maxlength="100" placeholder="ابحث داخل أبواب المكتبة…" aria-label="بحث داخلي في المكتبة">
+            <label>حجم الخط <span class="library-font-size-controls"><button id="libraryFontDecrease" type="button" aria-label="تصغير الخط">A-</button><input id="libraryFontScale" type="range" min=".9" max="1.25" step=".05" value="1"><button id="libraryFontIncrease" type="button" aria-label="تكبير الخط">A+</button></span></label>
+            <label>تباعد الأسطر <input id="libraryLineSpacing" type="range" min="1.55" max="2.35" step=".05" value="1.85"></label>
+          </div>
+          <nav id="librarySectionTabs" class="library-section-tabs" aria-label="أبواب القارئ"></nav>
+          <div class="library-reader-progress" aria-label="مؤشر تقدم القراءة"><span id="libraryProgressLabel">كل أبواب المعرفة</span><progress id="libraryProgress" max="7" value="0"></progress></div>
+          <p id="libraryResultCount" class="library-result-count" aria-live="polite">يجري تحميل السجلات…</p>
+          <div class="library-reader-stage"><div class="library-reader-content"><div id="libraryRecords" class="library-records"></div></div><div id="libraryPrivacyCover" class="library-privacy-cover" role="status"><div class="library-privacy-card"><span class="library-eyebrow">PRIVACY CURTAIN</span><strong>القارئ مخفي عن العرض</strong><p>اضغط لإظهار السجلات. يُعاد ستار الخصوصية عند إخفاء التطبيق أو انتقاله إلى نافذة أخرى.</p><button id="libraryPrivacyReveal" class="btn-primary" type="button">إظهار محتوى القارئ</button></div></div></div>
+          <p class="small muted">ستار الخصوصية يخفي محتوى القارئ عند مغادرة هذا القسم أو إخفاء التطبيق. لا يمنع لقطات الشاشة في بقية التطبيق، ولا يمثل تشفيراً أو حماية DRM للملفات.</p>
+          <section class="library-impressions" aria-labelledby="libraryImpressionsTitle">
+            <header><h4 id="libraryImpressionsTitle">سجل انطباعات القراء</h4><p>تُحفظ الانطباعات على هذا الجهاز فقط، ولا تُرسل إلى الخادم.</p></header>
+            <form id="libraryImpressionForm" novalidate>
+              <label for="libraryImpressionInput">اكتب انطباعك أو ملاحظة القراءة</label>
+              <textarea id="libraryImpressionInput" name="impression" rows="3" maxlength="500" required placeholder="ما المعلومة التي لفتت انتباهك؟"></textarea>
+              <div class="library-impression-actions"><button type="submit" class="btn-primary">حفظ الانطباع</button><span id="libraryImpressionStatus" role="status" aria-live="polite"></span></div>
+            </form>
+            <div id="libraryImpressions" class="library-impressions-list" aria-live="polite"></div>
+          </section>
+        </section>
+        <section class="library-section" aria-labelledby="libraryDistrictTitle">
+          <header class="library-section-head"><div><span class="library-eyebrow">HUBAISH 22 REFERENCE NAMES</span><h3 id="libraryDistrictTitle">فهرس العزل الـ22</h3><p class="library-intro">الأسماء من القائمة المرجعية في المشروع، وهي بانتظار اعتماد مديرية حبيش وتصويبها. لا تمثل حدوداً إدارية مصدقة.</p></div></header>
+          <div id="libraryDistrictGrid" class="library-district-grid"></div>
+        </section>
+      </section>
+      </div>
       <div class="heritage-pane" id="heritageHistoryContent"></div>
       <div class="heritage-pane" id="heritagePlacesContent" hidden></div>
       <div class="heritage-pane" id="heritageDistrictsContent" hidden></div>
@@ -344,6 +381,7 @@
           <div class="book-basket-actions"><button class="btn-primary" id="bookBasketWhatsapp" type="button" disabled>إرسال الطلب عبر واتساب</button><button class="btn-sm" id="bookBasketClear" type="button">إفراغ السلة</button></div>
           <p id="bookBasketStatus" class="book-basket-status" role="status" aria-live="polite">تُجهّز رسالة الطلب لتختار جهة الإرسال من واتساب.</p>
         </section>
+        <section id="officialBookShelf" class="official-book-shelf" aria-labelledby="officialBookShelfTitle"></section>
       </section>
       <section class="market-directory-shell" aria-labelledby="marketDirectoryTitle">
         <div class="market-directory-head">
@@ -351,6 +389,11 @@
           <button id="marketAddButton" type="button" class="btn-primary">+ أعلن عن منتج أو خدمة</button>
         </div>
         <div class="market-directory-controls">
+          <div class="market-book-quick-actions" role="group" aria-label="فلاتر الكتب وإضافة إعلان">
+            <button id="marketQuickBookSale" type="button" class="market-book-quick-filter" aria-pressed="false">بيع كتب</button>
+            <button id="marketQuickBookExchange" type="button" class="market-book-quick-filter" aria-pressed="false">تبادل كتب</button>
+            <button id="marketAddBookButton" type="button" class="market-book-quick-add">+ اعرض كتاباً للبيع أو التبادل</button>
+          </div>
           <input id="marketSearchInput" class="market-directory-search" type="search" maxlength="100" autocomplete="off" placeholder="ابحث عن محل أو منتج أو حرفة أو قرية">
           <div id="marketCategoryFilters" class="market-filter-row" role="group" aria-label="تصنيفات السوق"></div>
           <p id="marketDirectoryCount" class="market-directory-count" aria-live="polite">يجري تجهيز السوق…</p>
@@ -418,23 +461,6 @@
 
     <section id="view-more" class="view-section">
       <div class="section-header"><h2 class="section-title" data-i18n="navMore">المزيد</h2><p class="section-sub">مجتمع حبيش، الأعلام، المراجع، الاختبار والمساهمات</p></div>
-      <section id="hubaishDigitalLibrary" class="library-shell" aria-labelledby="digitalLibraryTitle">
-        <section class="library-section" aria-labelledby="digitalLibraryTitle">
-          <header class="library-section-head"><div><span class="library-eyebrow">HUBAISH DIGITAL LIBRARY</span><h3 id="digitalLibraryTitle">المكتبة الرقمية لحبيش</h3><p class="library-intro">فهرس بصري وسجل معرفي من بيانات المشروع والمراجع المرفقة. لا يعني ظهور الغلاف توفر نص كتاب كامل أو إذن لإعادة نشره.</p></div></header>
-          <div id="libraryCoverGrid" class="library-cover-grid" aria-label="مواد المكتبة المرفقة"></div>
-        </section>
-        <section id="libraryReader" class="library-section" aria-labelledby="libraryReaderTitle">
-          <header class="library-section-head"><div><span class="library-eyebrow">PRIVATE READING VIEW</span><h3 id="libraryReaderTitle">القارئ المعرفي</h3><p class="library-intro">سبعة أبواب للبحث في السجلات والمراجع المنشورة داخل الدليل.</p></div><button id="libraryPrivacyToggle" class="btn-sm" type="button" aria-pressed="true">ستار الخصوصية</button></header>
-          <div class="library-reader-controls"><input id="librarySearchInput" type="search" maxlength="100" placeholder="ابحث داخل أبواب المكتبة…" aria-label="بحث داخلي في المكتبة"><label>حجم الخط <input id="libraryFontScale" type="range" min=".9" max="1.25" step=".05" value="1"></label><label>تباعد الأسطر <input id="libraryLineSpacing" type="range" min="1.55" max="2.35" step=".05" value="1.85"></label></div>
-          <nav id="librarySectionTabs" class="library-section-tabs" aria-label="أبواب القارئ"></nav><p id="libraryResultCount" class="library-result-count" aria-live="polite">يجري تحميل السجلات…</p>
-          <div class="library-reader-stage"><div class="library-reader-content"><div id="libraryRecords" class="library-records"></div></div><div id="libraryPrivacyCover" class="library-privacy-cover" role="status"><div class="library-privacy-card"><span class="library-eyebrow">PRIVACY CURTAIN</span><strong>القارئ مخفي عن العرض</strong><p>اضغط لإظهار السجلات. يُعاد ستار الخصوصية عند إخفاء التطبيق أو انتقاله إلى نافذة أخرى.</p><button id="libraryPrivacyReveal" class="btn-primary" type="button">إظهار محتوى القارئ</button></div></div></div>
-          <p class="small muted">ستار الخصوصية يخفي العرض على الشاشة فقط، ولا يمثل تشفيراً أو حماية DRM لملفات التطبيق.</p>
-        </section>
-        <section class="library-section" aria-labelledby="libraryDistrictTitle">
-          <header class="library-section-head"><div><span class="library-eyebrow">HUBAISH 22 REFERENCE NAMES</span><h3 id="libraryDistrictTitle">فهرس العزل الـ22</h3><p class="library-intro">الأسماء من القائمة المرجعية في المشروع، وهي بانتظار اعتماد مديرية حبيش وتصويبها. لا تمثل حدوداً إدارية مصدقة.</p></div></header>
-          <div id="libraryDistrictGrid" class="library-district-grid"></div>
-        </section>
-      </section>
       <section id="hubaishJobsPanel" class="item-card hubaish-jobs-panel" aria-labelledby="hubaishJobsTitle">
         <header class="job-section-heading">
           <div><span class="tag tag-gold">HUBAISH JOBS & SKILLS</span><h3 id="hubaishJobsTitle">بوابة الوظائف والمهارات</h3><p>فرص المجتمع وبطاقات الباحثين بعد اعتماد المشرف. لا تعرض هذه القائمة الوظائف المنقولة من مواقع خارجية.</p></div>
@@ -482,7 +508,7 @@
           </select>
         </label>
         <div id="jobSeekers" class="job-list" aria-live="polite"><p class="job-form-note">يجري تحميل ملفات الباحثين…</p></div>
-        <section class="job-open-source-panel"><div class="job-open-source-head"><h3>وظائف من المصادر المفتوحة</h3><span id="officialJobsStatus" role="status" aria-live="polite">يجري التحقق من المصدر</span></div><div id="officialJobListings" class="job-list"></div><p class="small muted">لا تُعرض فرص إلا مع رابط مباشر ومصدر وتاريخ نشر. قد يتطلب مصدر ReliefWeb اسماً معتمداً قبل التفعيل.</p></section>
+        <section class="job-open-source-panel"><div class="job-open-source-head"><h3>فرص عمل ومصادر توظيف</h3><span id="officialJobsStatus" role="status" aria-live="polite">يجري التحقق من المصادر</span></div><div id="officialJobListings" class="job-list" aria-live="polite"></div><p class="small muted">تُعرض الفرص المحددة حتى تاريخ إغلاقها، مع رابط المصدر وتاريخ النشر. روابط البوابات صفحات بحث وليست ضماناً باستمرار الشاغر أو ملاءمة شروطه. تحقّق من الإعلان الأصلي ولا تدفع رسوماً مقابل وعد بالتوظيف.</p></section>
         <details class="job-form-disclosure">
           <summary>+ أعلن عن وظيفة شاغرة</summary>
           <form id="jobListingForm" class="job-form" novalidate>
