@@ -108,6 +108,8 @@
       button.setAttribute('aria-pressed', String(activeCategory === value));
       root.append(button);
     });
+    $('marketQuickBookSale')?.setAttribute('aria-pressed', String(activeCategory === 'book_sale'));
+    $('marketQuickBookExchange')?.setAttribute('aria-pressed', String(activeCategory === 'book_exchange'));
   }
 
   function renderCard(item) {
