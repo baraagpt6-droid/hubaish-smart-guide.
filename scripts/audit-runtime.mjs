@@ -487,11 +487,17 @@ try {
   const response = await page.goto(baseUrl, { waitUntil: 'domcontentloaded', timeout: 30000 });
   if (!response?.ok()) throw new Error('App shell returned HTTP ' + (response?.status() ?? 'no response'));
   await page.locator('#view-home.active').waitFor({ state: 'visible', timeout: 15000 });
+  await expect(page.locator('#appSplash')).toHaveCount(0);
   await page.locator('#globalSearchInput').waitFor({ state: 'visible', timeout: 10000 });
   await page.evaluate(async () => {
     Object.defineProperty(navigator, 'onLine', { configurable: true, value: true });
     await window.HubaishCloud?.sync?.(true);
   });
+  await page.waitForFunction(() => Array.isArray(window.HubaishKnowledge?.getLiveData?.()?.landmarks) && window.HubaishKnowledge.getLiveData().landmarks.length > 0, { timeout: 10000 });
+  await page.waitForFunction(() => document.querySelector('#spotlightContainer .spotlight-feature-card') !== null, { timeout: 10000 });
+  const spotlightTitle = await page.locator('#spotlightContainer .spotlight-feature-title').innerText();
+  if (!spotlightTitle.trim() || spotlightTitle.includes('معلم اليوم المميز')) throw new Error('Home spotlight must show a real verified Hubaish landmark title.');
+  await expect(page.locator('#spotlightContainer button').filter({ hasText: 'فتح التفاصيل' })).toHaveCount(1);
   const heroShortcuts = page.locator('#view-home [data-hero-tab], #view-home [data-open-assistant]');
   await page.waitForFunction(() =>
     document.querySelectorAll('#view-home [data-hero-tab], #view-home [data-open-assistant]').length === 4,
@@ -652,10 +658,14 @@ try {
   await expect(page.locator('#marketDirectory .market-contact-link')).toHaveCount(0);
   await expect(page.locator('#marketDirectory .market-private-note')).toHaveCount(3);
   await expect(page.locator('#marketDirectory .market-card').filter({hasText:'عسل حبيش للاختبار'})).toHaveCount(1);
-  await page.locator('#bookStoreGrid .book-store-card').first().waitFor({state:'visible',timeout:5000});
+  await expect(page.locator('#officialBookShelf .official-book-card')).toHaveCount(3);
+  const shelfRatios = await page.locator('#officialBookShelf .official-book-card > img').evaluateAll(nodes => nodes.map(node => node.naturalHeight / node.naturalWidth));
+  if (shelfRatios.length !== 3 || shelfRatios.some(value => Math.abs(value - 4 / 3) > 0.04)) throw new Error('Official shelf covers must load in portrait 3:4 ratio: ' + JSON.stringify(shelfRatios));
+  await page.locator('#officialBookShelf .official-book-card button').first().click();
+  await expect(page.locator('#bookBasketCount')).toHaveText(/[1١]/);
   await expect(page.locator('#bookStoreGrid .book-store-card')).toHaveCount(1);
   await page.locator('#bookStoreGrid .book-store-card button').click();
-  await expect(page.locator('#bookBasketCount')).toHaveText(/[1١]/);
+  await expect(page.locator('#bookBasketCount')).toHaveText(/[2٢]/);
   await expect(page.locator('#bookBasketWhatsapp')).toBeEnabled();
   await page.evaluate(() => {
     window.__hubaishOpenedUrls = [];
@@ -731,7 +741,11 @@ try {
   await page.locator('#jobSearchInput').fill('');
   await page.locator('#jobRegionFilter').selectOption('hubaish_ibb');
   await page.locator('#jobSeekerRegionFilter').selectOption('hubaish_ibb');
-  await page.locator('#jobListingForm').evaluate(form=>{form.closest('details').open=true});
+  await expect(page.locator('#officialJobListings .job-open-source-card')).toHaveCount(2);
+  await expect(page.locator('#officialJobListings .job-portal-card')).toHaveCount(6);
+  await page.locator('#jobAddButton').click();
+  await expect(page.locator('#jobListingForm')).toBeVisible();
+  await expect(page.locator('#jobListingForm').locator('xpath=ancestor::details')).toHaveAttribute('open', '');
   await page.locator('#jobListingForm [name="name"]').fill('جهة اختبار Playwright');
   await page.locator('#jobListingForm [name="title"]').fill('فرصة اختبار كهربائي');
   await page.locator('#jobListingForm [name="jobRegion"]').selectOption('saudi');
