@@ -1003,7 +1003,8 @@ try {
   if(!servicePayload||servicePayload.serviceCategory!=='health'||servicePayload.evidenceTier!=='dated_project'||servicePayload.publicContact!==false||servicePayload.contact!=='700000000') {
     throw new Error('Service contribution must send the evidence category, tier, private contact and explicit consent.');
   }
-  if(await servicesPane.locator('.service-card').count()!==0)throw new Error('Pending service submissions must not appear in the public services list.');
+  if(await servicesPane.locator('.service-card').filter({hasText:'اختبار خدمة آلية'}).count()!==0)throw new Error('Pending service submissions must not appear in the public services list.');
+  if(await servicesPane.locator('.service-card').count()<1)throw new Error('Source-backed local services must remain visible while pending submissions stay private.');
   await page.locator('.nav-btn[data-tab="more"]').click();
   await page.locator('#view-more.active').waitFor({state:'visible',timeout:5000});
   await page.locator('.nav-btn[data-tab="more"]').click();
