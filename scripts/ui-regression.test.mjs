@@ -517,7 +517,7 @@ test("runtime audit fixtures cover the open jobs and exchange rates reads", () =
   assert.ok(jobs.includes("fetchJson('/api/open-jobs')"), "Jobs module must request the open jobs feed");
   assert.ok(audit.includes("'/api/open-jobs': { status: 'ok', items: [], updatedAt: null }"),
     "Playwright must mock the open jobs Worker read instead of sending it to an external endpoint");
-  assert.ok(tools.includes("fetch('/api/exchange-rates'"), "Life tools must request the exchange rates endpoint");
+  assert.ok(tools.includes("fetch(DATA_WORKER + '/api/exchange-rates'"), "Life tools must request the cached Worker exchange rates endpoint");
   assert.ok(audit.includes("window.__hubaishExchangeRateFixtureRequests = 0") &&
     audit.includes("requestUrl.pathname === '/api/exchange-rates'") &&
     audit.includes("new Response(JSON.stringify(exchangeRateFixture)"),
