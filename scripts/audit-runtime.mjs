@@ -659,7 +659,17 @@ try {
   await expect(page.locator('#marketDirectory .market-private-note')).toHaveCount(3);
   await expect(page.locator('#marketDirectory .market-card').filter({hasText:'عسل حبيش للاختبار'})).toHaveCount(1);
   await expect(page.locator('#officialBookShelf .official-book-card')).toHaveCount(3);
-  const shelfRatios = await page.locator('#officialBookShelf .official-book-card > img').evaluateAll(nodes => nodes.map(node => {
+  const officialShelf = page.locator('#officialBookShelf');
+  await officialShelf.scrollIntoViewIfNeeded();
+  const shelfImages = page.locator('#officialBookShelf .official-book-card > img');
+  await shelfImages.evaluateAll(nodes => nodes.forEach(node => { node.loading = 'eager'; }));
+  await expect.poll(
+    () => shelfImages.evaluateAll(nodes => nodes.map(node =>
+      node.complete && node.naturalWidth > 0 && node.naturalHeight > 0
+    )),
+    { timeout: 15000 }
+  ).toEqual([true, true, true]);
+  const shelfRatios = await shelfImages.evaluateAll(nodes => nodes.map(node => {
     const rect = node.getBoundingClientRect();
     return {
       naturalWidth: node.naturalWidth,
