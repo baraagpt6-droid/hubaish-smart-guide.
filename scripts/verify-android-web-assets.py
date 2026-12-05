@@ -20,6 +20,7 @@ REQUIRED_ASSETS = (
     "data/live-content.json", "data/heritage-knowledge.json",
     "data/geography-review.json", "data/district-profile.json",
     "data/services.json", "data/hubaish-boundaries.geojson",
+    "assets/images/library/book-atlas-22.webp", "assets/images/library/book-coffee-terraces.webp", "assets/images/library/author-sadeq-alnahi.webp",
 )
 
 

@@ -612,8 +612,8 @@ test("digital library reader exposes seven source-backed sections with contained
     assert.ok(library.includes(section), "reader must cover knowledge data " + section);
   }
   assert.ok(library.includes("marketplace-loaded"), "book shelf must refresh after the approved marketplace feed loads");
-  assert.ok(library.includes("library-cover-fallback") && library.includes("library-author-fallback"), "local CSS cover fallbacks must render without requesting missing artwork files");
-  assert.ok(!library.includes("./assets/images/library/"), "library UI must not request artwork paths that are absent from the repository");
+  assert.ok(library.includes("library-cover-fallback") && library.includes("library-author-fallback"), "missing art must have a branded CSS fallback");
+  for (const image of ["book-atlas-22.webp","book-coffee-terraces.webp","author-sadeq-alnahi.webp"]) assert.ok(library.includes(image), "library must use the supplied artwork " + image);
   assert.ok(library.includes("https://wa.me/?text="), "book basket must prepare a WhatsApp handoff");
   assert.ok(library.includes("visibilitychange") && library.includes("window.addEventListener('blur'"), "privacy curtain must re-cover on app hide and window blur");
   assert.ok(libraryCss.includes(".library-reader-stage{position:relative"), "privacy curtain must be contained within the reader stage");

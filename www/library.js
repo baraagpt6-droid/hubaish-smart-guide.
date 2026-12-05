@@ -13,9 +13,9 @@
     {id:'research',title:'البحوث والمراجع',keys:['researchNotes']}
   ];
   const COVERS=[
-    {id:'memory-clouds',title:'حبيش.. ذاكرة الغيم وحكاية المكان',subtitle:'من حصون ذي الكلاع إلى نبض الحاضر والتنمية',credit:'م. صادق محمد الناهي',type:'غلاف توضيحي'},
-    {id:'atlas-22',title:'أطلس العزل الـ22 والأسواق الشعبية في حبيش',subtitle:'منظومة دليل حبيش الرقمي',credit:'منظومة دليل حبيش الرقمي',type:'غلاف توضيحي'},
-    {id:'coffee-terraces',title:'مدرجات البن في حبيش',subtitle:'مشهد بصري للمرتفعات الزراعية',credit:'محتوى توضيحي من مواد المكتبة',type:'غلاف توضيحي'}
+    {id:'memory-clouds',title:'حبيش.. ذاكرة الغيم وحكاية المكان',subtitle:'من حصون ذي الكلاع إلى نبض الحاضر والتنمية',credit:'م. صادق محمد الناهي',type:'غلاف توضيحي',file:''},
+    {id:'atlas-22',title:'أطلس العزل الـ22 والأسواق الشعبية في حبيش',subtitle:'منظومة دليل حبيش الرقمي',credit:'منظومة دليل حبيش الرقمي',type:'غلاف مرفق',file:'book-atlas-22.webp'},
+    {id:'coffee-terraces',title:'مدرجات البن في حبيش',subtitle:'مشهد بصري للمرتفعات الزراعية',credit:'صورة مرفقة',type:'صورة مرفقة',file:'book-coffee-terraces.webp'}
   ];
   let active='all',query='',covered=true,cart=loadCart(),started=false;
   const txt=(v,n=1200)=>String(v??'').replace(/[\u0000-\u001f\u007f]/g,' ').replace(/\s+/g,' ').trim().slice(0,n);
@@ -30,8 +30,20 @@
   function body(r){return txt(r.summary||r.body||r.bio||r.description||r.note||r.contribution||r.period||r.kind||'لا يتوفر وصف إضافي في المصدر المحلي.',1800)}
   function renderCovers(){
     const root=$('libraryCoverGrid');if(!root)return;root.replaceChildren();
-    COVERS.forEach(x=>{const card=el('article','library-cover-card'),art=el('div','library-cover-fallback');art.append(el('span','','HUBAISH DIGITAL LIBRARY'),el('strong','',x.title),el('span','','حبيش • اليمن'));const copy=el('div','library-cover-copy');copy.append(el('span','library-eyebrow',x.type),el('h4','library-cover-title',x.title),el('p','library-cover-subtitle',x.subtitle),el('small','library-cover-attribution',x.credit));card.append(art,copy);root.append(card)});
-    const author=el('article','library-author-card'),portrait=el('div','library-author-fallback','ص');portrait.setAttribute('aria-label','رمز تعريفي للمؤلف');const copy=el('div','library-author-copy');copy.append(el('span','library-eyebrow','بيانات النسبة'),el('strong','','م. صادق محمد الناهي'),el('p','','نسبة المؤلف كما تظهر على غلاف المادة المرفقة.'));author.append(portrait,copy);root.append(author);
+    COVERS.forEach(x=>{
+      const card=el('article','library-cover-card');
+      if(x.file){
+        const img=document.createElement('img');img.src='./assets/images/library/'+x.file;img.alt=x.title;img.loading='lazy';img.decoding='async';
+        img.addEventListener('error',()=>{const fallback=el('div','library-cover-fallback');fallback.append(el('span','','HUBAISH DIGITAL LIBRARY'),el('strong','',x.title));img.replaceWith(fallback)},{once:true});
+        card.append(img);
+      }else{
+        const art=el('div','library-cover-fallback');art.append(el('span','','HUBAISH DIGITAL LIBRARY'),el('strong','',x.title),el('span','','حبيش • اليمن'));card.append(art);
+      }
+      const copy=el('div','library-cover-copy');copy.append(el('span','library-eyebrow',x.type),el('h4','library-cover-title',x.title),el('p','library-cover-subtitle',x.subtitle),el('small','library-cover-attribution',x.credit));card.append(copy);root.append(card);
+    });
+    const author=el('article','library-author-card'),portrait=document.createElement('img');portrait.src='./assets/images/library/author-sadeq-alnahi.webp';portrait.alt='صورة م. صادق محمد الناهي كما وردت مع مواد المكتبة';portrait.loading='lazy';portrait.decoding='async';
+    portrait.addEventListener('error',()=>{const fallback=el('div','library-author-fallback','ص');portrait.replaceWith(fallback)},{once:true});
+    const copy=el('div','library-author-copy');copy.append(el('span','library-eyebrow','صورة مرفقة'),el('strong','','م. صادق محمد الناهي'),el('p','','نسبة المؤلف كما تظهر على غلاف المادة المرفقة.'));author.append(portrait,copy);root.append(author);
   }
   function renderTabs(){const root=$('librarySectionTabs');if(!root)return;root.replaceChildren();[{id:'all',title:'الكل'},...SECTIONS.map(s=>({id:s.id,title:s.title}))].forEach(x=>{const b=el('button','library-section-tab'+(active===x.id?' active':''),x.title);b.type='button';b.dataset.librarySection=x.id;b.setAttribute('aria-pressed',String(active===x.id));root.append(b)})}
   function renderReader(){
