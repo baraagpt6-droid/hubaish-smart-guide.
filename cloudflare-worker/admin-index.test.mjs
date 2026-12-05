@@ -1272,6 +1272,7 @@ test("public source endpoints read cached snapshots and never call upstream APIs
 
 test("six-hour schedule caches validated Open-Meteo, Aladhan, Fawazahmed0 and ReliefWeb snapshots", async () => {
  const kv=new MemoryKV(),env=makeEnv(kv),originalFetch=globalThis.fetch,calls=[];
+ env.RELIEFWEB_APPNAME="hubaish-test-approved";
  globalThis.fetch=async input=>{
   const url=new URL(typeof input==="string"?input:input.url);
   calls.push(url);
@@ -1306,10 +1307,28 @@ test("six-hour schedule caches validated Open-Meteo, Aladhan, Fawazahmed0 and Re
   assert.ok(calls.some(url=>url.hostname==="api.aladhan.com"));
   assert.ok(calls.some(url=>url.hostname==="cdn.jsdelivr.net"||url.hostname==="latest.currency-api.pages.dev"));
   const reliefRequest=calls.find(url=>url.hostname==="api.reliefweb.int");
-  assert.equal(reliefRequest.searchParams.get("appname"),"hubaish-smart-guide");
+  assert.equal(reliefRequest.searchParams.get("appname"),"hubaish-test-approved");
   const response=await worker.fetch(makeRequest("/api/reliefweb"),env);
   assert.equal(response.status,200);
   assert.equal((await response.json()).items.length,1);
+ } finally {
+  globalThis.fetch=originalFetch;
+ }
+});
+
+test("ReliefWeb source is skipped until an approved appname is configured", async () => {
+ const kv=new MemoryKV(),env=makeEnv(kv),originalFetch=globalThis.fetch,calls=[];
+ globalThis.fetch=async input=>{
+  const url=new URL(typeof input==="string"?input:input.url);
+  calls.push(url);
+  throw new Error("No upstream requests are expected without an approved ReliefWeb appname.");
+ };
+ try {
+  let scheduledWork;
+  worker.scheduled({cron:"0 */6 * * *",scheduledTime:Date.parse("2026-12-06T00:00:00Z")},env,{waitUntil(promise){scheduledWork=promise;}});
+  await scheduledWork;
+  assert.equal(calls.some(url=>url.hostname==="api.reliefweb.int"),false);
+  assert.equal(await kv.get("external:reliefweb:v1","json"),null);
  } finally {
   globalThis.fetch=originalFetch;
  }
