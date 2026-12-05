@@ -454,6 +454,13 @@ test("marketplace directory displays only public approved Worker records using s
   assert.match(market, /createElement/);
   assert.doesNotMatch(market, /innerHTML\s*=/);
   assert.match(market, /normalizeArabic/);
+  assert.match(market, /function bindSubmissionForm/);
+  assert.match(market, /WORKER \\+ API_PATH/);
+  assert.match(market, /method: 'POST'/);
+  const knowledge = read("www/knowledge.js");
+  assert.doesNotMatch(knowledge, /bindForm\\('marketListingForm'/,
+    "market listings must not use the legacy knowledge.js submission handler");
+  assert.doesNotMatch(knowledge, /if\\(type==='marketplace'\\)/);
   assert.match(html, /id="marketDirectory"/);
   assert.match(html, /id="marketListingForm"/);
   assert.match(html, /name="location" maxlength="120" required autocomplete="off"/);

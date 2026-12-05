@@ -1160,6 +1160,54 @@ test("marketplace safe auto-publish masks identity numbers and supports admin ve
  assert.equal((await after.json()).submissions.length,0);
 });
 
+test("marketplace deduplication distinguishes different listings from the same IP and preserves the daily rate limit", async () => {
+ const kv=new MemoryKV(),env=makeEnv(kv),ip="198.51.100.42";
+ const base={
+  type:"marketplace",
+  name:"أسرة منتجة",
+  title:"عسل بلدي",
+  body:"عسل من مناحل الأسرة. <script>alert(1)</script> رقم الهوية 123456789012",
+  source:"إعلان مجتمعي",
+  location:"ربع ظلمة",
+  marketCategory:"family",
+  contact:"700000000",
+  publicContact:false,
+  publishConsent:true
+ };
+ const post=payload=>new Request("https://worker.test/api/marketplace",{
+  method:"POST",
+  headers:{"Content-Type":"application/json","CF-Connecting-IP":ip},
+  body:JSON.stringify(payload)
+ });
+ const first=await worker.fetch(post(base),env);
+ assert.equal(first.status,201);
+
+ const differentListing=await worker.fetch(post({...base,name:"متجر العسل",marketCategory:"shop"}),env);
+ assert.equal(differentListing.status,201,
+  "a distinct seller/category from the same IP must not be rejected as a duplicate");
+
+ const repeated=await worker.fetch(post(base),env);
+ assert.equal(repeated.status,409,"an exact repeat must still be rejected");
+
+ const publicFeed=await worker.fetch(makeRequest("/api/marketplace"),env);
+ const feed=await publicFeed.json();
+ assert.equal(feed.submissions.length,2);
+ assert.doesNotMatch(feed.submissions[0].body,/alert\(1\)|123456789012/);
+ assert.match(feed.submissions[0].body,/مخفي/);
+
+ for(let index=3;index<=6;index++){
+  const response=await worker.fetch(post({
+   ...base,
+   name:"معلن اختبار "+index,
+   title:"إعلان تجريبي "+index,
+   marketCategory:index%2?"family":"shop"
+  }),env);
+  assert.equal(response.status,201,"the daily allowance should count six accepted submissions");
+ }
+ const overLimit=await worker.fetch(post({...base,name:"معلن سابع",title:"إعلان سابع"}),env);
+ assert.equal(overLimit.status,429,"the same IP must remain subject to the six-submission daily limit");
+});
+
 test("community reports are rate-limited, indexed and visible only to a super admin", async () => {
  const kv=new MemoryKV({"user:root":rootUser()}),env=makeEnv(kv),token=await makeToken("root","super_admin","root-v1");
  const report=await worker.fetch(makeRequest("/api/community-reports","POST",{targetType:"marketplace",targetId:"12345678-1234-1234-1234-123456789012",reason:"معلومة غير صحيحة"}),env);
