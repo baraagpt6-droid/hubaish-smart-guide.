@@ -12,7 +12,8 @@
     service: 'خدمات',
     weekly_market: 'السوق الأسبوعي',
     sale: 'للبيع',
-    wanted: 'للطلب'
+    wanted: 'للطلب',
+    book: 'كتب ومراجع'
   };
   const $ = id => document.getElementById(id);
   let records = [];
@@ -139,6 +140,15 @@
     }
 
     const actions = element('div', 'market-card-actions');
+    if (item.marketCategory === 'book') {
+      const mode = item.bookMode === 'exchange' ? 'للتبادل' : 'للبيع';
+      meta.append(element('span', '', mode));
+      if (Number(item.bookPrice) > 0) meta.append(element('span', '', Number(item.bookPrice).toLocaleString('ar-YE') + ' ' + (item.bookCurrency || 'YER')));
+      const addBook = element('button', 'market-qr-button', 'أضف إلى سلة الكتب');
+      addBook.type = 'button';
+      addBook.addEventListener('click', () => window.HubaishLibrary?.addBook(item));
+      actions.append(addBook);
+    }
     const share = element('button', 'market-share-button', 'مشاركة الإعلان');
     share.type = 'button';
     share.addEventListener('click', async () => {
@@ -239,6 +249,9 @@
       name: value('name', 120),
       title: value('title', 180),
       marketCategory: value('marketCategory', 40),
+      bookMode: value('bookMode', 20) || 'sale',
+      bookPrice: Number(value('bookPrice', 24)) || 0,
+      bookCurrency: value('bookCurrency', 6) || 'YER',
       location: value('location', 120),
       body: value('body', 3000),
       source: value('source', 1000),
@@ -254,6 +267,9 @@
       }
       if (!Object.prototype.hasOwnProperty.call(LABELS, payload.marketCategory) || payload.marketCategory === 'all') {
         throw new Error('اختر تصنيفاً صالحاً للإعلان.');
+      }
+      if (payload.marketCategory === 'book' && (!['sale','exchange'].includes(payload.bookMode) || !Number.isFinite(payload.bookPrice) || payload.bookPrice < 0 || !['YER','SAR','USD'].includes(payload.bookCurrency))) {
+        throw new Error('تحقق من نوع عرض الكتاب والسعر والعملة.');
       }
       if (!payload.publishConsent) {
         throw new Error('يلزم تأكيد صحة بيانات الإعلان وامتلاك حق نشرها.');
@@ -290,6 +306,13 @@
   function bindSubmissionForm(form) {
     if (!form || form.dataset.marketSubmitReady === 'true') return;
     form.dataset.marketSubmitReady = 'true';
+    const category = form.querySelector('[name="marketCategory"]');
+    const bookFields = $('bookListingFields');
+    const syncBookFields = () => {
+      if (bookFields) bookFields.hidden = category?.value !== 'book';
+    };
+    category?.addEventListener('change', syncBookFields);
+    syncBookFields();
     form.addEventListener('submit', submitListing);
   }
 
@@ -360,6 +383,7 @@
           : 'تم تحديث الإعلانات المعتمدة الآن.',
         payload.listDegraded ? 'warning' : 'success'
       );
+      window.dispatchEvent(new CustomEvent('hubaish:marketplace-updated'));
     } catch (error) {
       if (records.length) {
         render();
