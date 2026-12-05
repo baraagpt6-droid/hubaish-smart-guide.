@@ -911,7 +911,7 @@ if (!androidRepositories.includes('https://maven-central.storage-download.google
     !workflow.includes(gradleMirrorCommand)) {
   throw new Error('Every Android Gradle build path must apply the free Google-hosted Maven Central mirror before dependency resolution.');
 }
-const androidMatrixJob = prVerificationWorkflow.split('  android-14-15:\\n')[1] ?? '';
+const androidMatrixJob = prVerificationWorkflow.split('  android-14-15:\n')[1] ?? '';
 if (androidMatrixJob.includes("ANDROID_I_WANT_MY_TCG: 'yes'") ||
     !androidMatrixJob.includes('if [[ -r /dev/kvm && -w /dev/kvm ]]') ||
     !androidMatrixJob.includes('profile: pixel_2') ||
