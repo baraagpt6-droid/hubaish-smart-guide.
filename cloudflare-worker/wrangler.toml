@@ -11,5 +11,3 @@ ALLOWED_ORIGIN = "https://baraagpt6-droid.github.io,https://localhost,capacitor:
 binding = "ADMINS"
 id = "c34ad73bd79444119bd6884856516cf2"
 
-[triggers]
-crons = ["0 */6 * * *", "30 3 * * *"]
