@@ -1143,25 +1143,30 @@ try {
     const image = document.querySelector('.heritage-lightbox-image');
     const previousTheme = root.dataset.theme;
     root.dataset.theme = 'light';
-    const lightBackground = getComputedStyle(sheet).backgroundColor;
+    const lightPageBackground = getComputedStyle(root).getPropertyValue('--bg').trim();
+    const lightViewerBackground = getComputedStyle(sheet).backgroundColor;
     root.dataset.theme = 'dark';
-    const darkBackground = getComputedStyle(sheet).backgroundColor;
+    const darkPageBackground = getComputedStyle(root).getPropertyValue('--bg').trim();
+    const darkViewerBackground = getComputedStyle(sheet).backgroundColor;
     root.dataset.theme = previousTheme;
     return {
       imageVisible: !!image && !image.hidden,
       imageLoaded: !!image && image.complete && image.naturalWidth > 0,
       title: document.getElementById('heritageLightboxTitle')?.textContent || '',
       source: document.getElementById('heritageLightboxSource')?.href || '',
-      lightBackground,
-      darkBackground
+      lightPageBackground,
+      darkPageBackground,
+      lightViewerBackground,
+      darkViewerBackground
     };
   });
   if (!internalViewerAudit.imageVisible || !internalViewerAudit.imageLoaded ||
       !internalViewerAudit.title || !internalViewerAudit.source.startsWith('https://') ||
-      internalViewerAudit.lightBackground === internalViewerAudit.darkBackground ||
-      internalViewerAudit.lightBackground === 'rgba(0, 0, 0, 0)' ||
-      internalViewerAudit.darkBackground === 'rgba(0, 0, 0, 0)') {
-    throw new Error('The in-app photo fallback must render a sourced, watermarked image with light/dark surfaces: ' + JSON.stringify(internalViewerAudit));
+      !internalViewerAudit.lightPageBackground || !internalViewerAudit.darkPageBackground ||
+      internalViewerAudit.lightPageBackground === internalViewerAudit.darkPageBackground ||
+      internalViewerAudit.lightViewerBackground === 'rgba(0, 0, 0, 0)' ||
+      internalViewerAudit.darkViewerBackground === 'rgba(0, 0, 0, 0)') {
+    throw new Error('The in-app photo fallback must render a sourced, watermarked image while the app light/dark theme tokens switch correctly: ' + JSON.stringify(internalViewerAudit));
   }
   await page.locator('.heritage-lightbox-close').click();
   await page.locator('.heritage-lightbox').waitFor({ state: 'hidden', timeout: 5000 });
