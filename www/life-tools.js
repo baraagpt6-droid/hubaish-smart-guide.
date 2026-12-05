@@ -216,15 +216,30 @@
     }
     const variants = expandSearch(query);
     if (!variants.length) return [];
+
+    const ranked = new Map();
+    const addPriorityMatches = (rows, score) => rows.forEach(item => {
+      if (item?.key && !ranked.has(item.key)) ranked.set(item.key, { item, score });
+    });
+
+    const exactTitles = searchRecords.filter(item => normalizeArabic(item.title) === normalizedQuery);
+    addPriorityMatches(exactTitles, -2);
+
+    const knowledgeMatches = window.HubaishKnowledge?.search?.(query) || [];
+    const knowledgeTitles = new Set(knowledgeMatches.map(item => normalizeArabic(item.title)));
+    const directKnowledgeRows = searchRecords.filter(item => knowledgeTitles.has(normalizeArabic(item.title)));
+    addPriorityMatches(directKnowledgeRows, -1);
+
     if (searchIndex) {
-      const matches = new Map();
       variants.forEach(variant => searchIndex.search(variant, { limit: 10 }).forEach(row => {
-        const existing = matches.get(row.item.key);
-        if (!existing || row.score < existing.score) matches.set(row.item.key, { item: row.item, score: row.score });
+        const existing = ranked.get(row.item.key);
+        if (!existing || row.score < existing.score) ranked.set(row.item.key, { item: row.item, score: row.score });
       }));
-      return Array.from(matches.values()).sort((a, b) => a.score - b.score).slice(0, 8).map(row => row.item);
+      return Array.from(ranked.values()).sort((a, b) => a.score - b.score).slice(0, 8).map(row => row.item);
     }
-    return fallbackSearch(query);
+
+    addPriorityMatches(fallbackSearch(query).map(item => item), 1);
+    return Array.from(ranked.values()).sort((a, b) => a.score - b.score).slice(0, 8).map(row => row.item);
   }
   function renderSearch(query) {
     const host = $('globalSearchResults');
