@@ -526,6 +526,14 @@ test("gallery video cards bypass GLightbox and use the in-app video player", () 
     "the internal video player must expose native controls and inline playback");
 });
 
+test("gallery photos are tested through GLightbox and the branded internal fallback", () => {
+  const audit = read("scripts/audit-runtime.mjs");
+  assert.ok(audit.includes("window.__hubaishGLightboxCalls"), "Playwright must inspect GLightbox photo options");
+  assert.ok(audit.includes("GLightbox must receive only the four verified photos"), "GLightbox must never receive video entries");
+  assert.ok(audit.includes("window.GLightbox = undefined"), "Playwright must exercise the in-app photo fallback");
+  assert.ok(audit.includes(".heritage-lightbox-watermark"), "the internal photo fallback must retain the archive watermark");
+});
+
 test("More starts with the gallery and keeps assistant, admin and settings as separate panels", () => {
   assert.match(app, /const defs=\[\['gallery','moreGallery'\],\['assistant','moreAssistant'\],\['explore','moreExplore'\],\['contribute','moreContribute'\],\['admin','moreAdmin'\],\['settings','moreSettings'\]\]/);
   assert.match(app, /move\('#assistantMoreTitle',pane\('assistant'\),'article'\)/);

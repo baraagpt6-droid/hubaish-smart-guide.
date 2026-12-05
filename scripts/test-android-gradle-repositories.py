@@ -15,7 +15,7 @@ class MavenMirrorTests(unittest.TestCase):
             (android / "app").mkdir(parents=True)
             (android / "capacitor-plugin").mkdir(parents=True)
             (android / "build.gradle").write_text(
-                "buildscript {\n    repositories {\n        google()\n        mavenCentral()\n    }\n}\n",
+                "buildscript {\n    repositories {\n        google()\n        mavenCentral()\n    }\n    dependencies {\n        classpath \"org.jetbrains.kotlin:kotlin-gradle-plugin:2.2.0\"\n    }\n}\n",
                 encoding="utf-8",
             )
             (android / "settings.gradle").write_text(
@@ -23,7 +23,8 @@ class MavenMirrorTests(unittest.TestCase):
                 encoding="utf-8",
             )
             (android / "app" / "build.gradle.kts").write_text(
-                "repositories {\n    google()\n    mavenCentral()\n}\n",
+                "repositories {\n    google()\n    mavenCentral()\n}\n"
+                "dependencies {\n    implementation(\"org.jetbrains.kotlin:kotlin-stdlib:2.2.0\")\n}\n",
                 encoding="utf-8",
             )
             ignored = android / ".gradle" / "caches"
@@ -32,6 +33,8 @@ class MavenMirrorTests(unittest.TestCase):
 
             result = ensure_maven_central_mirror(android)
             self.assertEqual(result, {"declarations": 3, "inserted": 3, "modified_files": 3})
+            self.assertIn("org.jetbrains.kotlin:kotlin-gradle-plugin:2.2.0", (android / "build.gradle").read_text(encoding="utf-8"))
+            self.assertIn("org.jetbrains.kotlin:kotlin-stdlib:2.2.0", (android / "app" / "build.gradle.kts").read_text(encoding="utf-8"))
 
             for path in (android / "build.gradle", android / "settings.gradle", android / "app" / "build.gradle.kts"):
                 lines = path.read_text(encoding="utf-8").splitlines()

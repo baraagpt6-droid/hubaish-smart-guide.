@@ -14,7 +14,7 @@ const required = [
   'cloudflare-worker/worker.js','cloudflare-worker/admin-index.test.mjs','cloudflare-worker/wrangler.toml',
   'capacitor.config.json','package.json','scripts/generate-icons.py',
   'scripts/apply-android-icons.py','scripts/patch-android-config.py','scripts/android_gradle_repositories.py','scripts/test-android-gradle-repositories.py',
-  'scripts/serve.mjs','scripts/configure-cloudflare-kv.mjs','scripts/resolve-cloudflare-worker-url.mjs','.github/workflows/deploy-cloudflare-worker.yml','.github/workflows/build-and-deploy.yml',
+  'scripts/serve.mjs','scripts/verify-android-web-assets.py','scripts/configure-cloudflare-kv.mjs','scripts/resolve-cloudflare-worker-url.mjs','.github/workflows/deploy-cloudflare-worker.yml','.github/workflows/build-and-deploy.yml',
   '.github/workflows/worker-production-health.yml','.github/workflows/deploy-cloudflare-worker.yml','scripts/configure-cloudflare-kv.mjs','README.md','cloudflare-worker/README.md',
   'assets/icon-only.png','assets/icon-foreground.png','assets/icon-background.png',
   'assets/splash.png','assets/splash-dark.png',
@@ -600,7 +600,7 @@ if (!playWorkflow.includes('workflow_dispatch:') ||
     playWorkflow.includes("approve_draft")) {
   throw new Error('Google Play workflow must run automatically on main only for explicit .publish-* markers, preserve manual dispatch, require explicit release approval, use WIF, verify signing and read back the release.');
 }
-const pythonSyntax = spawnSync('python3', ['-m','py_compile','scripts/android_gradle_repositories.py','scripts/test-android-gradle-repositories.py','scripts/patch-android-config.py','scripts/prepare-android-release.py','scripts/resolve-play-release.py','scripts/promote-play-draft.py','scripts/retire-obsolete-play-draft.py','scripts/retire-preview-419-draft.py','scripts/cleanup-430-draft.py'], { encoding: 'utf8' });
+const pythonSyntax = spawnSync('python3', ['-m','py_compile','scripts/android_gradle_repositories.py','scripts/test-android-gradle-repositories.py','scripts/patch-android-config.py','scripts/prepare-android-release.py','scripts/resolve-play-release.py','scripts/promote-play-draft.py','scripts/retire-obsolete-play-draft.py','scripts/retire-preview-419-draft.py','scripts/cleanup-430-draft.py','scripts/verify-android-web-assets.py'], { encoding: 'utf8' });
 if(pythonSyntax.status!==0)throw new Error('Python release/native build script syntax error: '+(pythonSyntax.stderr||pythonSyntax.stdout));
 const androidRepositoryTests = spawnSync('python3', ['scripts/test-android-gradle-repositories.py'], { encoding: 'utf8' });
 if(androidRepositoryTests.status!==0)throw new Error('Android Maven mirror regression tests failed: '+(androidRepositoryTests.stdout||'')+(androidRepositoryTests.stderr||''));
@@ -887,4 +887,6 @@ if(!html.includes('aria-label="إحصاءات دليل حبيش"')||
 }
 const prVerificationWorkflow = await read('.github/workflows/verify-pr.yml');
 if(!prVerificationWorkflow.includes('name: Verify Build')||!prVerificationWorkflow.includes('name: Playwright 360px–1024px')||!prVerificationWorkflow.includes('node scripts/audit-runtime.mjs'))throw new Error('Pull requests must run credential-free Verify Build and Playwright 360px–1024px checks.');
+const androidVerificationWorkflow = await read('.github/workflows/verify-pr-build.yml');
+if(!androidVerificationWorkflow.includes('python3 scripts/verify-android-web-assets.py'))throw new Error('Generated Android web assets must be compared with canonical www sources after Capacitor sync.');
 console.log('Build check passed: Hubaish 1.0.412/430 metadata, 22/54/17/105,998 home stats, four gateways, accordion details, instant tabs, direct highlighted card navigation with return, school-first filter results, eight-item compass and 96px FAB safe area.');

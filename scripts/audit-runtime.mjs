@@ -1094,6 +1094,83 @@ try {
   if (!(await page.locator('#knowledgeLandmarksList').innerText()).includes('مسجد مروحة')) throw new Error('The Marwaha Mosque landmark record must remain available.');
   await page.locator('#hubaishGallery [data-gallery-filter="photos"]').click();
   if (await galleryCards.count() !== 4) throw new Error('The Photos filter must show four remaining verified images.');
+
+  // Exercise the actual GLightbox photo path and prove video entries are excluded.
+  const photoCard = page.locator('#heritageGalleryGrid .heritage-gallery-card:not(.is-video-card)').first();
+  const glightboxReady = await page.evaluate(() => typeof window.GLightbox === 'function');
+  if (!glightboxReady) throw new Error('GLightbox did not load for the verified-photo viewer test.');
+  await page.evaluate(() => {
+    const original = window.GLightbox;
+    window.__hubaishOriginalGLightbox = original;
+    window.__hubaishGLightboxCalls = [];
+    window.GLightbox = options => {
+      window.__hubaishGLightboxCalls.push({
+        elements: (options.elements || []).map(item => ({
+          href: String(item.href || ''),
+          type: String(item.type || ''),
+          title: String(item.title || '')
+        })),
+        touchNavigation: options.touchNavigation === true,
+        loop: options.loop === true,
+        zoomable: options.zoomable === true,
+        keyboardNavigation: options.keyboardNavigation === true
+      });
+      return original(options);
+    };
+  });
+  await photoCard.click();
+  await page.locator('.glightbox-container').waitFor({ state: 'visible', timeout: 10000 });
+  const glightboxAudit = await page.evaluate(() => window.__hubaishGLightboxCalls?.[0] || null);
+  if (!glightboxAudit || glightboxAudit.elements.length !== 4 ||
+      glightboxAudit.elements.some(item => item.type !== 'image' || /\.(?:mp4|webm)(?:$|\?)/i.test(item.href)) ||
+      !glightboxAudit.touchNavigation || !glightboxAudit.loop ||
+      !glightboxAudit.zoomable || !glightboxAudit.keyboardNavigation) {
+    throw new Error('GLightbox must receive only the four verified photos with mobile navigation and zoom enabled: ' + JSON.stringify(glightboxAudit));
+  }
+  await page.keyboard.press('Escape');
+  await page.locator('.glightbox-container').waitFor({ state: 'hidden', timeout: 10000 });
+
+  // When the external viewer is unavailable, photos must open in the branded in-app lightbox.
+  await page.evaluate(() => { window.GLightbox = undefined; });
+  await photoCard.click();
+  await page.locator('.heritage-lightbox:not([hidden])').waitFor({ state: 'visible', timeout: 10000 });
+  const internalImage = page.locator('.heritage-lightbox-image');
+  await expect(internalImage).toBeVisible();
+  await expect(page.locator('.heritage-lightbox-watermark')).toBeVisible();
+  const internalViewerAudit = await page.evaluate(() => {
+    const root = document.documentElement;
+    const sheet = document.querySelector('.heritage-lightbox-sheet');
+    const image = document.querySelector('.heritage-lightbox-image');
+    const previousTheme = root.dataset.theme;
+    root.dataset.theme = 'light';
+    const lightBackground = getComputedStyle(sheet).backgroundColor;
+    root.dataset.theme = 'dark';
+    const darkBackground = getComputedStyle(sheet).backgroundColor;
+    root.dataset.theme = previousTheme;
+    return {
+      imageVisible: !!image && !image.hidden,
+      imageLoaded: !!image && image.complete && image.naturalWidth > 0,
+      title: document.getElementById('heritageLightboxTitle')?.textContent || '',
+      source: document.getElementById('heritageLightboxSource')?.href || '',
+      lightBackground,
+      darkBackground
+    };
+  });
+  if (!internalViewerAudit.imageVisible || !internalViewerAudit.imageLoaded ||
+      !internalViewerAudit.title || !internalViewerAudit.source.startsWith('https://') ||
+      internalViewerAudit.lightBackground === internalViewerAudit.darkBackground ||
+      internalViewerAudit.lightBackground === 'rgba(0, 0, 0, 0)' ||
+      internalViewerAudit.darkBackground === 'rgba(0, 0, 0, 0)') {
+    throw new Error('The in-app photo fallback must render a sourced, watermarked image with light/dark surfaces: ' + JSON.stringify(internalViewerAudit));
+  }
+  await page.locator('.heritage-lightbox-close').click();
+  await page.locator('.heritage-lightbox').waitFor({ state: 'hidden', timeout: 5000 });
+  await page.evaluate(() => {
+    if (window.__hubaishOriginalGLightbox) window.GLightbox = window.__hubaishOriginalGLightbox;
+    delete window.__hubaishOriginalGLightbox;
+    delete window.__hubaishGLightboxCalls;
+  });
+
   await page.locator('#hubaishGallery [data-gallery-filter="videos"]').click();
   if (await galleryCards.count() !== 1) throw new Error('The Videos filter must show one isolated test video.');
   const videoCard = page.locator('#heritageGalleryGrid .is-video-card').filter({ hasText: 'فيديو اختبار المعرض' }).first();
