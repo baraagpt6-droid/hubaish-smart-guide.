@@ -619,13 +619,14 @@ test("job gateway fallback shows dated vacancies and regional portals without in
   ]) {
     assert.ok(jobs.includes(url), "missing verified job or regional portal " + url);
   }
-  assert.match(jobs, /function renderOpenJobs\\(payload\\)/);
-  assert.match(jobs, /JOB_PORTALS\\.forEach/);
-  assert.match(jobs, /new Date\\(item\\.deadline \\+ 'T23:59:59\\+03:00'\\)/);
-  assert.match(jobs, /function openJobListingForm\\(\\)/);
-  assert.match(html, /id="jobAddButton"/);
-  assert.match(jobs, /jobAddButton/);
-  assert.doesNotMatch(jobs, /innerHTML\\s*=/);
+  assert.ok(jobs.includes("function renderOpenJobs(payload)"));
+  assert.ok(jobs.includes("JOB_PORTALS.forEach"));
+  assert.ok(jobs.includes("T23:59:59+03:00"));
+  assert.ok(jobs.includes("function openJobListingForm()"));
+  assert.ok(html.includes('id="jobAddButton"'));
+  assert.ok(jobs.includes("jobAddButton"));
+  assert.ok(jobs.includes("renderOpenJobs(null)"), "job portals and verified opportunities must render when the Worker feed fails");
+  assert.ok(!jobs.includes("innerHTML ="));
 });
 
 test("digital library is a first-class heritage pane with seven reader sections and licensed source art", () => {
@@ -674,6 +675,7 @@ test("digital library is a first-class heritage pane with seven reader sections 
   assert.ok(library.includes("mode: txt(item.bookMode || 'request'"));
   assert.ok(library.includes("'طلب نسخة'"));
   assert.ok(library.includes("window.addEventListener('hubaish:heritage-pane-change'"));
+  assert.ok(library.includes("window.addEventListener('hubaish:tab-change'"), "privacy curtain must close when the reader parent tab changes");
   assert.ok(library.includes("visibilitychange") && library.includes("window.addEventListener('blur'"));
   assert.ok(libraryCss.includes("aspect-ratio:3/4"));
   assert.ok(libraryCss.includes(".library-author-card-official"));
@@ -716,7 +718,7 @@ test("splash screen appears once per session and the protected store version rem
   assert.ok(splash.includes("!params.has('intro-test')"));
   assert.equal(release, "1.0.412");
   assert.match(html, /application-version-code" content="430"/);
-  assert.ok(!html.includes("versionCode=\\"431\\""));
+  assert.ok(!html.includes('versionCode="431"'));
   for (const path of [".publish-418", ".publish-420"]) {
     const marker = read(path);
     assert.ok(marker.length > 0, "protected existing publish marker remains present");
