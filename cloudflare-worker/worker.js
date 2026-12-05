@@ -8,7 +8,7 @@ const OWNER="baraagpt6-droid",REPO="hubaish-smart-guide.",BRANCH="main",FILE="ww
 const ROLES=new Set(["super_admin","editor"]),ITER=100000,UP="user:",AUDIT="audit:latest",LIVE_KEY="live-content:published",UPDATES_KEY="updates:latest";
 const ADMIN_INDEX_KEY="admins:index",ADMIN_INDEX_STATE_KEY="admins:index:state",ADMIN_INDEX_RETRY_MS=5*60*1000,ADMIN_INDEX_MAX_PAGES=25;
 const DAILY_RATES_KEY="community:daily-rates:v1",BULLETINS_KEY="community:bulletins:v1";
-const EXCHANGE_RATES_KEY="community:exchange-rates:v1",WEATHER_KEY="community:weather:v1",PRAYER_TIMES_KEY="community:prayer-times:v1",OPEN_JOBS_KEY="community:open-jobs:v1",COMMUNITY_REPORT_PREFIX="community-report:",COMMUNITY_REPORTS_INDEX_KEY="community:reports:index";
+const COMMUNITY_REPORT_PREFIX="community-report:",COMMUNITY_REPORTS_INDEX_KEY="community:reports:index";
 const ADMIN_INDEX_ISSUES=new Set(["KV_LIST_FAILED","KV_LIST_RESPONSE_INVALID","ADMIN_KEY_INVALID","ADMIN_RECORD_READ_FAILED","ADMIN_RECORD_INVALID","ADMIN_INDEX_PAGE_LIMIT","ADMIN_INDEX_MISSING","ADMIN_INDEX_INVALID","ADMIN_INDEX_INCOMPLETE","ADMIN_INDEX_READ_FAILED","ADMIN_INDEX_STATE_READ_FAILED","ADMIN_INDEX_WRITE_FAILED","ADMIN_INDEX_MIGRATION_FAILED"]);
 function adminIndexError(code,kvListOk=null){const error=new Error("Administrator index migration failed.");error.code=ADMIN_INDEX_ISSUES.has(code)?code:"ADMIN_INDEX_MIGRATION_FAILED";if(typeof kvListOk==="boolean")error.kvListOk=kvListOk;return error;}
 function b64bytes(bytes){let binary='';for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,Math.min(i+0x8000,bytes.length)));return btoa(binary)}
@@ -356,68 +356,6 @@ async function healthStatus(env){
 }
 
 function yemenDate(now=new Date()){return new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Aden",year:"numeric",month:"2-digit",day:"2-digit"}).format(now)}
-async function fetchExternalJson(url,options={}){
- const response=await fetch(url,{...options,headers:{Accept:"application/json",...(options.headers||{})},signal:AbortSignal.timeout(12000)});
- if(!response.ok)throw new Error("External source returned HTTP "+response.status);
- return await response.json();
-}
-async function refreshExchangeRates(env){
- if(!env.ADMINS)return {ok:false,reason:"kv_unavailable"};
- const urls=["https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/yer.json","https://latest.currency-api.pages.dev/v1/currencies/yer.json"];
- let payload=null,lastError="source_unavailable";
- for(const url of urls){try{const candidate=await fetchExternalJson(url);if(Number(candidate?.yer?.usd)>0&&Number(candidate?.yer?.sar)>0){payload=candidate;break}lastError="invalid_payload"}catch(error){lastError=String(error?.message||lastError).slice(0,120)}}
- if(!payload?.yer)return {ok:false,reason:lastError};
- const previous=await env.ADMINS.get(EXCHANGE_RATES_KEY,"json")||{history:[]},date=String(payload.date||yemenDate());
- const history=Array.isArray(previous.history)?previous.history.filter(item=>item?.date!==date):[];
- history.push({date,yerPerUsd:1/Number(payload.yer.usd),yerPerSar:1/Number(payload.yer.sar)});
- const stored={schemaVersion:1,date,updatedAt:new Date().toISOString(),source:"Fawazahmed0 Exchange Rates API",sourceUrl:"https://github.com/fawazahmed0/exchange-api",yer:{usd:Number(payload.yer.usd),sar:Number(payload.yer.sar)},history:history.slice(-90)};
- await env.ADMINS.put(EXCHANGE_RATES_KEY,JSON.stringify(stored),{expirationTtl:60*60*24*180});
- return {ok:true,date};
-}
-async function refreshHubaishWeather(env){
- if(!env.ADMINS)return {ok:false,reason:"kv_unavailable"};
- const url="https://api.open-meteo.com/v1/forecast?latitude=14.1167&longitude=44.0833&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FAden&forecast_days=3";
- const payload=await fetchExternalJson(url);
- if(!payload?.current||!payload?.daily)return {ok:false,reason:"invalid_payload"};
- const stored={schemaVersion:1,location:"مديرية حبيش، محافظة إب",latitude:14.1167,longitude:44.0833,updatedAt:new Date().toISOString(),source:"Open-Meteo",sourceUrl:"https://open-meteo.com/",timezone:payload.timezone||"Asia/Aden",current:payload.current,daily:payload.daily};
- await env.ADMINS.put(WEATHER_KEY,JSON.stringify(stored),{expirationTtl:60*60*24*3});
- return {ok:true,updatedAt:stored.updatedAt};
-}
-async function refreshHubaishPrayerTimes(env){
- if(!env.ADMINS)return {ok:false,reason:"kv_unavailable"};
- const date=yemenDate(),url="https://api.aladhan.com/v1/timings/"+date+"?latitude=14.1167&longitude=44.0833&method=4&school=0";
- const payload=await fetchExternalJson(url);
- if(Number(payload?.code)!==200||!payload?.data?.timings)return {ok:false,reason:"invalid_payload"};
- const stored={schemaVersion:1,date,updatedAt:new Date().toISOString(),source:"AlAdhan API",sourceUrl:"https://aladhan.com/prayer-times-api",timezone:"Asia/Aden",timings:payload.data.timings,meta:payload.data.meta||{}};
- await env.ADMINS.put(PRAYER_TIMES_KEY,JSON.stringify(stored),{expirationTtl:60*60*48});
- return {ok:true,date};
-}
-async function refreshOpenJobs(env){
- if(!env.ADMINS)return {ok:false,reason:"kv_unavailable"};
- const appname=String(env.RELIEFWEB_APPNAME||"").trim();
- if(!appname){
-  const stored={schemaVersion:1,updatedAt:new Date().toISOString(),source:"ReliefWeb API",status:"blocked_missing_approved_appname",items:[],note:"يتطلب مصدر الوظائف اسم تطبيق معتمداً من ReliefWeb؛ لم تُجرَ أي طلبات قبل اعتماده."};
-  await env.ADMINS.put(OPEN_JOBS_KEY,JSON.stringify(stored),{expirationTtl:60*60*24*2});
-  return {ok:false,reason:"blocked_missing_approved_appname"};
- }
- const url="https://api.reliefweb.int/v2/jobs?appname="+encodeURIComponent(appname);
- const payload=await fetchExternalJson(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({limit:50,profile:"list",sort:["date:desc"],query:{value:"Yemen OR Saudi Arabia OR Qatar OR remote",fields:["title","body","country.name","city"]}})});
- const rows=Array.isArray(payload?.data)?payload.data:[];
- const items=rows.map(row=>{const fields=row.fields||{},country=String(fields.country?.name||fields.country||""),city=String(fields.city||""),title=String(fields.title||""),body=String(fields.body||"").replace(/<[^>]*>/g," ").replace(/\\s+/g," ").trim().slice(0,1000);return {id:"reliefweb-"+String(row.id||""),title,body,location:[city,country].filter(Boolean).join(", "),source:"ReliefWeb",sourceUrl:String(fields.url||"").startsWith("https://")?fields.url:"",publishedAt:fields.date?.created||fields.date?.changed||"",region:/qatar/i.test(country)?"gulf":/saudi/i.test(country)?"saudi":/yemen/i.test(country)?"hubaish_ibb":"remote",category:"general"}}).filter(item=>item.title&&item.sourceUrl);
- const stored={schemaVersion:1,updatedAt:new Date().toISOString(),source:"ReliefWeb API",sourceUrl:"https://apidoc.reliefweb.int/",status:"updated",items:items.slice(0,50)};
- await env.ADMINS.put(OPEN_JOBS_KEY,JSON.stringify(stored),{expirationTtl:60*60*24*2});
- return {ok:true,count:stored.items.length};
-}
-async function runScheduledRefresh(controller,env){
- const results={startedAt:new Date().toISOString(),cron:String(controller?.cron||""),exchangeRates:null,weather:null,prayerTimes:null,openJobs:null};
- const tasks=[["exchangeRates",()=>refreshExchangeRates(env)],["weather",()=>refreshHubaishWeather(env)],["prayerTimes",()=>refreshHubaishPrayerTimes(env)],["openJobs",()=>refreshOpenJobs(env)]];
- const settled=await Promise.allSettled(tasks.map(([,fn])=>fn()));
- settled.forEach((result,index)=>{results[tasks[index][0]]=result.status==="fulfilled"?result.value:{ok:false,reason:String(result.reason?.message||"refresh_failed").slice(0,140)}});
- results.completedAt=new Date().toISOString();
- if(env.ADMINS)await env.ADMINS.put("community:scheduled-refresh:last",JSON.stringify(results),{expirationTtl:60*60*24*14});
- return results;
-}
-
 async function route(req,env){
  const u=new URL(req.url),requestedPath=u.pathname;
  const publicRouteTypes={"/api/services":"service","/api/marketplace":"marketplace","/api/lost-found":"lost_found","/api/jobs":"job","/api/job-seekers":"candidate"};
@@ -432,34 +370,22 @@ async function route(req,env){
   return json({items,latestUpdateId:String(feed.latestUpdateId||items[0]?.id||""),updatedAt:feed.updatedAt||null},200,{"Cache-Control":"no-store","X-Hubaish-Update-Feed":"1"});
  }
  if(req.method==="GET"&&path==="/api/exchange-rates"){
-  const stored=env.ADMINS?await env.ADMINS.get(EXCHANGE_RATES_KEY,"json"):null;
-  return json(stored?{schemaVersion:1,rates:{date:stored.date,yer:stored.yer},history:Array.isArray(stored.history)?stored.history:[],updatedAt:stored.updatedAt,source:stored.source,sourceUrl:stored.sourceUrl}:{schemaVersion:1,rates:null,history:[],updatedAt:null,sourceStatus:"not_cached_yet"},200);
+  return json({schemaVersion:1,rates:null,history:[],updatedAt:null,sourceStatus:"external_sources_deferred"},200);
  }
  if(req.method==="GET"&&path==="/api/weather"){
-  const stored=env.ADMINS?await env.ADMINS.get(WEATHER_KEY,"json"):null;
-  return json(stored||{schemaVersion:1,current:null,daily:null,updatedAt:null,sourceStatus:"not_cached_yet"},200);
+  return json({schemaVersion:1,current:null,daily:null,updatedAt:null,sourceStatus:"external_sources_deferred"},200);
  }
  if(req.method==="GET"&&path==="/api/prayer-times"){
-  const stored=env.ADMINS?await env.ADMINS.get(PRAYER_TIMES_KEY,"json"):null;
-  return json(stored||{schemaVersion:1,timings:null,date:yemenDate(),updatedAt:null,sourceStatus:"not_cached_yet"},200);
+  return json({schemaVersion:1,timings:null,date:yemenDate(),updatedAt:null,sourceStatus:"external_sources_deferred"},200);
  }
  if(req.method==="GET"&&path==="/api/open-jobs"){
-  const stored=env.ADMINS?await env.ADMINS.get(OPEN_JOBS_KEY,"json"):null;
-  return json(stored||{schemaVersion:1,status:"not_cached_yet",items:[],updatedAt:null},200);
+  return json({schemaVersion:1,status:"external_source_deferred",items:[],updatedAt:null,note:"مصدر الوظائف الخارجي مؤجل حتى اعتماد شروطه"},200);
  }
  if(req.method==="POST"&&path==="/api/refresh"){
-  if(!env.ADMINS)return json({error:"Scheduled refresh store unavailable."},503);
-  const previous=await env.ADMINS.get("community:scheduled-refresh:last","json"),completed=Date.parse(previous?.completedAt||"");
-  if(Number.isFinite(completed)&&Date.now()-completed<45*60*1000)return json({ok:true,status:"recently_refreshed",completedAt:previous.completedAt});
-  const ip=String(req.headers.get("CF-Connecting-IP")||"unknown"),key="community:refresh-request:"+b64u(await crypto.subtle.digest("SHA-256",enc(ip)));
-  if(await env.ADMINS.get(key))return json({ok:true,status:"already_requested"});
-  await env.ADMINS.put(key,"1",{expirationTtl:60*60*6});
-  const result=await runScheduledRefresh({cron:"github-actions"},env);
-  return json({ok:true,status:"refreshed",result},200);
+  return json({ok:false,status:"external_sources_deferred",message:"External data refresh is not enabled in this release."},409);
  }
  if(req.method==="GET"&&path==="/api/refresh-status"){
-  const stored=env.ADMINS?await env.ADMINS.get("community:scheduled-refresh:last","json"):null;
-  return json(stored||{status:"not_run_yet"},200);
+  return json({status:"external_sources_deferred"},200);
  }
  if(req.method==="POST"&&path==="/api/community-reports"){
   if(!env.ADMINS)return json({error:"Reporting store unavailable."},503);
@@ -1071,6 +997,5 @@ async function route(req,env){
  return json({error:"Not found."},404)
 }
 export default {
- async fetch(req,env){const h=cors(req,env);const origin=req.headers.get("Origin")||"";if(origin&&!h["Access-Control-Allow-Origin"])return json({error:"Origin not allowed."},403);try{const r=await route(req,env),headers=new Headers(r.headers);for(const [k,v] of Object.entries(h))headers.set(k,v);return new Response(r.body,{status:r.status,headers})}catch(e){const status=Number(e?.status)||500;const message=status>=400&&status<500?String(e?.message||"Invalid request.").slice(0,160):"Worker internal error.";return json({error:message},status,h)}},
- async scheduled(controller,env,ctx){const task=runScheduledRefresh(controller,env);if(ctx?.waitUntil)ctx.waitUntil(task);else await task;}
+ async fetch(req,env){const h=cors(req,env);const origin=req.headers.get("Origin")||"";if(origin&&!h["Access-Control-Allow-Origin"])return json({error:"Origin not allowed."},403);try{const r=await route(req,env),headers=new Headers(r.headers);for(const [k,v] of Object.entries(h))headers.set(k,v);return new Response(r.body,{status:r.status,headers})}catch(e){const status=Number(e?.status)||500;const message=status>=400&&status<500?String(e?.message||"Invalid request.").slice(0,160):"Worker internal error.";return json({error:message},status,h)}}
 };
