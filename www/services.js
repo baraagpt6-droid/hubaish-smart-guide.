@@ -17,10 +17,10 @@
     public_services: 'الخدمات العامة'
   };
   const EVIDENCE = {
-    official_data: 'بيانات رسمية',
+    official_data: 'موثق من جهة رسمية',
     historical_ref: 'مرجع تاريخي',
     dated_project: 'مشروع مؤرخ',
-    public_map: 'خريطة عامة',
+    public_map: 'بيانات خرائط مفتوحة',
     unverified: 'غير متحقق'
   };
   const root = document.getElementById(ROOT_ID);
@@ -208,6 +208,9 @@
       contact.dir = 'auto';
       card.append(contact);
     }
+    if (item.verified === true) card.append(create('span', 'service-evidence service-evidence-official_data', 'موثّق ✓'));
+    const recordId = safeText(item.id, 100);
+    if (/^[0-9a-f-]{20,40}$/i.test(recordId)) { const actions = create('div', 'service-card-actions'); const report = create('button', 'service-card-report', 'إبلاغ'); report.type = 'button'; report.addEventListener('click', () => window.HubaishLifeTools?.reportRecord('service', recordId)); actions.append(report); card.append(actions); }
     card.append(create('small', 'service-card-reviewed', 'آخر مراجعة: ' + safeText(item.createdAt || item.reviewedAt || 'غير محدد', 40)));
     return card;
   }
@@ -215,7 +218,7 @@
   function renderServices() {
     if (!list) return;
     const term = safeText(query, 100).toLocaleLowerCase('ar');
-    const rows = deduplicateServices(approved.filter(item => item.type === 'service'))
+    const rows = deduplicateServices([...(Array.isArray(seed.services) ? seed.services : []), ...approved].filter(item => item.type === 'service'))
       .filter(item => activeCategory === 'all' || item.serviceCategory === activeCategory)
       .filter(item => !term || [item.name, item.title, item.body, item.location, item.source, CATEGORIES[item.serviceCategory], EVIDENCE[item.evidenceTier]]
         .join(' ').toLocaleLowerCase('ar').includes(term));
@@ -419,9 +422,9 @@
         const payload = await remote.json();
         approved = deduplicateServices(payload.submissions).filter(item => item.type === 'service');
         renderServices();
-        setStatus('تظهر هنا المساهمات التي اعتمدها المشرف فقط · ' + approved.length + ' خدمة', 'ready');
+        setStatus('السجلات المرجعية المؤرخة والخرائط العامة تظهر مع مصدرها، والإضافات المجتمعية بعد اعتماد المشرف · ' + (approved.length + (seed.services || []).length) + ' سجل', 'ready');
       } catch {
-        setStatus('تعذر الاتصال بمصدر الخدمات المعتمدة. أعد المحاولة للتحقق من التحديثات.', 'error');
+        approved = []; renderServices(); setStatus('تعذر الاتصال بالمساهمات الجديدة. تبقى السجلات المحلية المؤرخة ظاهرة بمصادرها.', 'warning');
       }
       await renderBoundaryMap();
     } catch (error) {

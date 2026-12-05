@@ -104,6 +104,8 @@
   }
   function createCard(item, type) {
     const card = make('article', 'job-card');
+    card.dataset.businessId = String(item.id || '');
+    card.dataset.businessType = type;
     const badges = make('div', 'job-card-badges');
     badges.append(
       make('span', 'job-source-badge', 'إعلان مجتمعي معتمد'),
@@ -116,6 +118,13 @@
     card.append(badges, title, description, meta);
     if (type === 'candidate') card.append(make('span', 'job-candidate-note', 'ملف باحث عن عمل'));
     contactActions(card, item);
+    if (type === 'candidate' || item.jobCategory === 'transport') {
+      const qr = make('button', 'job-business-qr', 'بطاقة رقمية QR'); qr.type = 'button';
+      qr.addEventListener('click', () => window.HubaishLifeTools?.showBusinessCard({ ...item, type }));
+      const report = make('button', 'job-business-report', 'إبلاغ'); report.type = 'button';
+      report.addEventListener('click', () => window.HubaishLifeTools?.reportRecord(type, item.id));
+      const actions = make('div', 'job-card-actions'); actions.append(qr, report); card.append(actions);
+    }
     return card;
   }
   function renderList(targetId, items, type) {
@@ -170,6 +179,31 @@
         ? 'تعذر التحديث الآن · تعرض آخر نسخة محفوظة'
         : 'الاتصال غير متاح · لا توجد إعلانات محفوظة لهذا الجهاز بعد';
     }
+  }
+  function renderOpenJobs(payload) {
+    const root=$('officialJobListings'),status=$('officialJobsStatus');if(!root)return;
+    root.replaceChildren();
+    const items=Array.isArray(payload?.items)?payload.items.filter(item=>item.title&&item.sourceUrl&&/^https:\/\//i.test(item.sourceUrl)):[];
+    if(items.length){
+      items.slice(0,30).forEach(item=>{
+        const card=make('article','job-card');card.append(make('span','job-source-badge','مصدر مفتوح · '+clean(item.source,40)));
+        card.append(make('h4','job-card-title',item.title),make('p','job-card-body',item.body||''),make('p','job-card-meta',[item.location,item.publishedAt].filter(Boolean).join(' · ')));
+        const link=make('a','job-contact-link','فتح الإعلان الأصلي');link.href=item.sourceUrl;link.target='_blank';link.rel='noopener noreferrer';link.referrerPolicy='no-referrer';card.append(link);root.append(card);
+      });
+      if(status)status.textContent='فرص منشورة من ReliefWeb · '+items.length;
+      return;
+    }
+    const note=payload?.status==='external_source_deferred'
+      ? clean(payload.note,240)||'مصدر الوظائف الخارجي مؤجل حتى اعتماد شروطه. لن نعرض نتائج غير مراجعة.'
+      : payload?.status==='blocked_missing_approved_appname'
+        ? 'بوابة ReliefWeb تنتظر اسم التطبيق المعتمد من الجهة. لا نعرض نتائج وهمية.'
+        : 'لا توجد وظائف مفتوحة مسترجعة من المصدر في آخر تحديث.';
+    root.append(make('p','job-empty-state',note));
+    if(status)status.textContent=payload?.status==='external_source_deferred'?'المصدر مؤجل':payload?.updatedAt?'آخر فحص '+formatDate(payload.updatedAt):'المصدر ينتظر التهيئة';
+  }
+  async function refreshOpenJobs(){
+    try{const payload=await fetchJson('/api/open-jobs');renderOpenJobs(payload);}
+    catch{if($('officialJobsStatus'))$('officialJobsStatus').textContent='تعذر تحديث مصدر الوظائف';}
   }
   function setStatus(form, message, kind = 'info') {
     const node = form.querySelector('[data-job-form-status]');
@@ -268,8 +302,11 @@
     });
     window.addEventListener('online', refresh);
     refresh();
+    refreshOpenJobs();
   }
   window.HubaishJobsRefresh = refresh;
+  window.setInterval(() => { if (!document.hidden) { refresh(); refreshOpenJobs(); } }, 6 * 60 * 60 * 1000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once: true });
   else init();
 })();

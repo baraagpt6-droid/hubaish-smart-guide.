@@ -951,19 +951,26 @@ test("bulletins require a future expiry and publish moderator notices only", asy
  assert.equal(body.items[0].title,"حملة صحية");
 });
 
-test("lost-found public alias validates records and keeps phone contact private", async () => {
+test("lost-found public alias auto-publishes after PII masking and keeps phone contact private", async () => {
  const kv=new MemoryKV({"user:root":rootUser()}),env=makeEnv(kv),token=await makeToken("root","super_admin","root-v1");
  const safe={type:"lost_found",name:"بلاغ تجريبي",title:"مفتاح مفقود",body:"مجموعة مفاتيح قرب السوق.",location:"مركز ظلمة",lostFoundKind:"keys",lostFoundStatus:"lost",contact:"700000000",publicContact:false,publishConsent:true};
  const mismatch=await worker.fetch(makeRequest("/api/services","POST",safe),env);
  assert.equal(mismatch.status,400);
- const sensitive=await worker.fetch(makeRequest("/api/lost-found","POST",{...safe,body:"رقم البطاقة 12345678"}),env);
- assert.equal(sensitive.status,400);
- const submitted=await worker.fetch(makeRequest("/api/lost-found","POST",safe),env),payload=await submitted.json();
- assert.equal(submitted.status,201);
- const pending=await worker.fetch(makeRequest("/review/community-submissions","GET",undefined,token),env);
- assert.equal((await pending.json()).submissions.some(row=>row.id===payload.id&&row.contact==="700000000"),true);
+ const sensitive=await worker.fetch(makeRequest("/api/lost-found","POST",{...safe,body:"رقم البطاقة 12345678"}),env),masked=await sensitive.json();
+ assert.equal(sensitive.status,201);
+ assert.equal(masked.status,"approved");
  const publicFeed=await worker.fetch(makeRequest("/api/lost-found"),env),publicBody=await publicFeed.json();
- assert.equal(publicBody.submissions.length,0);
+ assert.equal(publicBody.submissions.length,1);
+ assert.equal(publicBody.submissions[0].autoPublished,true);
+ assert.equal(publicBody.submissions[0].verified,false);
+ assert.match(publicBody.submissions[0].body, /مخفي/);
+ assert.doesNotMatch(publicBody.submissions[0].body, /12345678/);
+ assert.equal(publicBody.submissions[0].contactPublic,false);
+ assert.equal(publicBody.submissions[0].contactPublicValue,"");
+ const duplicate=await worker.fetch(makeRequest("/api/lost-found","POST",{...safe,body:"رقم البطاقة 12345678"}),env);
+ assert.equal(duplicate.status,409);
+ const pending=await worker.fetch(makeRequest("/review/community-submissions","GET",undefined,token),env);
+ assert.equal((await pending.json()).submissions.some(row=>row.id===masked.id),false);
 });
 
 test("public interaction counts are idempotent per IP", async () => {
@@ -1127,4 +1134,150 @@ test("community jobs are validated, private while pending, super-admin moderated
   assert.equal(candidatesBody.submissions[0].jobCategory, "trades");
   assert.equal(candidatesBody.submissions[0].contactPublic, true);
   assert.equal(candidatesBody.submissions[0].contactPublicValue, "+967700000000");
+});
+
+
+test("marketplace safe auto-publish masks identity numbers and supports admin verification and deletion", async () => {
+ const kv=new MemoryKV({"user:root":rootUser()}),env=makeEnv(kv),token=await makeToken("root","super_admin","root-v1");
+ const payload={type:"marketplace",name:"أسرة منتجة",title:"عسل بلدي",body:"عسل من مناحل الأسرة. رقم الهوية 123456789012",source:"إعلان مجتمعي",location:"ربع ظلمة",marketCategory:"family",contact:"700000000",publicContact:false,publishConsent:true};
+ const submitted=await worker.fetch(makeRequest("/api/marketplace","POST",payload),env),created=await submitted.json();
+ assert.equal(submitted.status,201);
+ assert.equal(created.status,"approved");
+ const feed=await worker.fetch(makeRequest("/api/marketplace"),env),data=await feed.json();
+ assert.equal(data.submissions.length,1);
+ assert.equal(data.submissions[0].autoPublished,true);
+ assert.equal(data.submissions[0].verified,false);
+ assert.match(data.submissions[0].body,/مخفي/);
+ assert.doesNotMatch(data.submissions[0].body,/123456789012/);
+ assert.equal(data.submissions[0].contactPublic,false);
+ const verified=await worker.fetch(makeRequest("/admin/community-published","PATCH",{id:created.id,action:"verify"},token),env);
+ assert.equal(verified.status,200);
+ const verifiedFeed=await worker.fetch(makeRequest("/api/marketplace"),env);
+ assert.equal((await verifiedFeed.json()).submissions[0].verified,true);
+ const deleted=await worker.fetch(makeRequest("/admin/community-published","DELETE",{id:created.id},token),env);
+ assert.equal(deleted.status,200);
+ const after=await worker.fetch(makeRequest("/api/marketplace"),env);
+ assert.equal((await after.json()).submissions.length,0);
+});
+
+test("marketplace deduplication distinguishes different listings from the same IP and preserves the daily rate limit", async () => {
+ const kv=new MemoryKV(),env=makeEnv(kv),ip="198.51.100.42";
+ const base={
+  type:"marketplace",
+  name:"أسرة منتجة",
+  title:"عسل بلدي",
+  body:"عسل من مناحل الأسرة. <script>alert(1)</script> رقم الهوية 123456789012",
+  source:"إعلان مجتمعي",
+  location:"ربع ظلمة",
+  marketCategory:"family",
+  contact:"700000000",
+  publicContact:false,
+  publishConsent:true
+ };
+ const post=payload=>new Request("https://worker.test/api/marketplace",{
+  method:"POST",
+  headers:{"Content-Type":"application/json","CF-Connecting-IP":ip},
+  body:JSON.stringify(payload)
+ });
+ const first=await worker.fetch(post(base),env);
+ assert.equal(first.status,201);
+
+ const differentListing=await worker.fetch(post({...base,name:"متجر العسل",marketCategory:"shop"}),env);
+ assert.equal(differentListing.status,201,
+  "a distinct seller/category from the same IP must not be rejected as a duplicate");
+
+ const repeated=await worker.fetch(post(base),env);
+ assert.equal(repeated.status,409,"an exact repeat must still be rejected");
+
+ const publicFeed=await worker.fetch(makeRequest("/api/marketplace"),env);
+ const feed=await publicFeed.json();
+ assert.equal(feed.submissions.length,2);
+ assert.doesNotMatch(feed.submissions[0].body,/alert\(1\)|123456789012/);
+ assert.match(feed.submissions[0].body,/مخفي/);
+
+ for(let index=3;index<=6;index++){
+  const response=await worker.fetch(post({
+   ...base,
+   name:"معلن اختبار "+index,
+   title:"إعلان تجريبي "+index,
+   marketCategory:index%2?"family":"shop"
+  }),env);
+  assert.equal(response.status,201,"the daily allowance should count six accepted submissions");
+ }
+ const overLimit=await worker.fetch(post({...base,name:"معلن سابع",title:"إعلان سابع"}),env);
+ assert.equal(overLimit.status,429,"the same IP must remain subject to the six-submission daily limit");
+});
+
+test("community reports are rate-limited, indexed and visible only to a super admin", async () => {
+ const kv=new MemoryKV({"user:root":rootUser()}),env=makeEnv(kv),token=await makeToken("root","super_admin","root-v1");
+ const report=await worker.fetch(makeRequest("/api/community-reports","POST",{targetType:"marketplace",targetId:"12345678-1234-1234-1234-123456789012",reason:"معلومة غير صحيحة"}),env);
+ assert.equal(report.status,201);
+ const listing=await worker.fetch(makeRequest("/admin/community-reports","GET",undefined,token),env);
+ const body=await listing.json();
+ assert.equal(body.reports.length,1);
+ assert.equal(body.reports[0].status,"open");
+ const reviewed=await worker.fetch(makeRequest("/admin/community-reports","PATCH",{id:body.reports[0].id,action:"review"},token),env);
+ assert.equal(reviewed.status,200);
+ const closed=await worker.fetch(makeRequest("/admin/community-reports","GET",undefined,token),env);
+ assert.equal((await closed.json()).reports.length,0);
+ const overLimit=await Promise.all(Array.from({length:6},()=>worker.fetch(makeRequest("/api/community-reports","POST",{targetType:"lost_found",targetId:"12345678-1234-1234-1234-123456789012",reason:"بلاغ تجريبي"}),env)));
+ assert.equal(overLimit.filter(response=>response.status===429).length,2);
+});
+
+test("external data integrations stay deferred until source terms and quotas are approved", async () => {
+ const env=makeEnv(new MemoryKV()),originalFetch=globalThis.fetch,calls=[];
+ globalThis.fetch=async url=>{calls.push(String(url));throw new Error("External data fetch must remain disabled in this PR.");};
+ try {
+  assert.equal(typeof worker.scheduled,"undefined","the Worker must not expose a scheduled ingestion handler");
+  const [exchangeResponse,weatherResponse,prayerResponse,jobsResponse,refreshResponse]=await Promise.all([
+   worker.fetch(makeRequest("/api/exchange-rates"),env),
+   worker.fetch(makeRequest("/api/weather"),env),
+   worker.fetch(makeRequest("/api/prayer-times"),env),
+   worker.fetch(makeRequest("/api/open-jobs"),env),
+   worker.fetch(makeRequest("/api/refresh","POST",{}),env)
+  ]);
+  assert.equal(exchangeResponse.status,200);
+  assert.equal((await exchangeResponse.json()).sourceStatus,"external_sources_deferred");
+  assert.equal(weatherResponse.status,200);
+  assert.equal((await weatherResponse.json()).sourceStatus,"external_sources_deferred");
+  assert.equal(prayerResponse.status,200);
+  assert.equal((await prayerResponse.json()).sourceStatus,"external_sources_deferred");
+  assert.equal(jobsResponse.status,200);
+  assert.equal((await jobsResponse.json()).status,"external_source_deferred");
+  assert.equal(refreshResponse.status,409);
+  assert.equal((await refreshResponse.json()).status,"external_sources_deferred");
+  assert.deepEqual(calls,[],"the deferred endpoint reads must not call external APIs");
+ } finally {
+  globalThis.fetch=originalFetch;
+ }
+});
+test("admin report and auto-publish review routes reject editor sessions", async () => {
+ const editor={...rootUser(),username:"editor",role:"editor",sessionVersion:"editor-v1"};
+ const kv=new MemoryKV({"user:root":rootUser(),"user:editor":editor}),env=makeEnv(kv);
+ const token=await makeToken("editor","editor","editor-v1");
+ for(const path of ["/admin/community-reports","/admin/community-published"]){
+  const response=await worker.fetch(makeRequest(path,"GET",undefined,token),env);
+  assert.equal(response.status,403,path+" must stay super_admin-only");
+ }
+});
+
+test("public submissions reject script and unsafe shortened URLs", async () => {
+ const kv=new MemoryKV({"user:root":rootUser()}),env=makeEnv(kv);
+ const base={type:"marketplace",name:"QA",title:"Test listing",body:"safe body",location:"Hubaish",marketCategory:"family",contact:"700000000",publishConsent:true};
+ const xss=await worker.fetch(makeRequest("/api/marketplace","POST",{...base,body:"<script>alert(1)</script>javascript:alert(1)"}),env);
+ assert.equal(xss.status,400);
+ const shortener=await worker.fetch(makeRequest("/api/marketplace","POST",{...base,title:"second listing",source:"https://bit.ly/unsafe"}),env);
+ assert.equal(shortener.status,400);
+});
+
+test("daily commodity updates preserve a dated source history for Chart.js", async () => {
+ const kv=new MemoryKV({"user:root":rootUser()}),env=makeEnv(kv),token=await makeToken("root","super_admin","root-v1");
+ const first=await worker.fetch(makeRequest("/admin/daily-rates","POST",{rates:[{type:"commodity",name:"قمح",value:100,unit:"كيلوغرام",source:"سعر سوق محلي مؤرخ"}]},token),env);
+ assert.equal(first.status,201);
+ const second=await worker.fetch(makeRequest("/admin/daily-rates","POST",{rates:[{type:"commodity",name:"قمح",value:110,unit:"كيلوغرام",source:"سعر سوق محلي مؤرخ ثانٍ"}]},token),env);
+ assert.equal(second.status,201);
+ const response=await worker.fetch(makeRequest("/api/daily-rates"),env),data=await response.json();
+ assert.equal(data.rates.length,1);
+ assert.equal(data.rates[0].history.length,2);
+ assert.equal(data.rates[0].history[1].value,110);
 });

@@ -351,8 +351,13 @@
     const form=$(id);if(!form)return;
     form.addEventListener('submit',async e=>{
       e.preventDefault();const button=form.querySelector('[type=submit]');if(button)button.disabled=true;
-      try{await submit(form,type);const note=form.querySelector('[aria-live]');if(note)note.textContent='وصل طلبك إلى قائمة مراجعة الإدارة. لن يظهر للزوار قبل الاعتماد.';else window.showToast?.('وصل الطلب إلى قائمة المراجعة.');}
-      catch(error){
+      try {
+        const result=await submit(form,type);
+        const published=result?.autoPublished===true;
+        const note=form.querySelector('[aria-live]');
+        if(note)note.textContent=published?'تم نشر الإعلان بعد فحص الحماية. لا تظهر وسيلة التواصل إلا بموافقتك.':'وصل طلبك إلى قائمة مراجعة الإدارة. لن يظهر للزوار قبل الاعتماد.';
+        else window.showToast?.(published?'تم نشر الإعلان بعد فحص الحماية.':'وصل الطلب إلى قائمة المراجعة.');
+      } catch(error){
         const note=form.querySelector('[aria-live]');
         if(note)note.textContent=error.message||'تعذر إرسال الطلب. حاول مرة أخرى.';
         window.showToast?.(error.message||'تعذر الإرسال.');
@@ -381,7 +386,6 @@
     bindForm('authorSubmissionForm','author');
     bindForm('familyCvForm','family');
     bindForm('archiveSubmissionForm','archive');
-    bindForm('marketListingForm','marketplace');
     bindForm('landmarkContributionForm','landmark');
     bindForm('figureContributionForm','figure');
     bindForm('photoContributionForm','photo');

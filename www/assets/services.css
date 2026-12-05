@@ -41,7 +41,9 @@
 .service-input[type=url],.service-input[type=tel]{direction:ltr;text-align:left;unicode-bidi:plaintext}
 .service-consent{display:flex!important;align-items:flex-start;gap:8px;line-height:1.7}
 .service-consent input{margin-top:3px}
-.service-contribution-status{min-height:22px;margin:0;color:var(--sub);font-size:11px;line-height:1.6}
+.service-contribution-status{position:relative;z-index:0;min-height:22px;margin:0;color:var(--sub);font-size:11px;line-height:1.6;pointer-events:none}
+.service-contribution-form>button[type=submit]{position:relative;z-index:1;pointer-events:auto}
+.service-contribution-status:empty{display:none}
 .service-contribution-status[data-state=error]{color:#bf453e}
 .service-contribution-status[data-state=success]{color:var(--green)}
 .service-contribution-status[data-state=loading]{color:var(--gold)}
@@ -220,4 +222,14 @@ html[data-theme=light] .service-contribution-form>.service-consent>.service-cons
 #hubaishServicesPanel :is(input,select,textarea,button) {
   box-sizing: border-box;
   max-width: 100%;
+}
+
+.services-community-cta{display:grid;gap:7px;margin:12px 0;padding:13px;border:1px solid var(--border);border-inline-start:3px solid var(--gold);border-radius:14px;background:var(--surface)}
+.services-community-cta strong{font-size:14px;color:var(--text)}
+.services-community-cta p{margin:0;color:var(--muted);font-size:11px;line-height:1.7}
+.service-card-actions{display:flex;gap:8px;flex-wrap:wrap}
+
+/* Keep the service panel stationary while form controls receive touch input. */
+#hubaishServicesPanel.item-card:active {
+  transform: none !important;
 }

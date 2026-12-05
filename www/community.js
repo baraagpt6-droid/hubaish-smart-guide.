@@ -2,7 +2,6 @@
 (() => {
   const WORKER='https://hubaish-cms.baraagpt6.workers.dev';
   const $=id=>document.getElementById(id);
-  const WEATHER_URL='https://api.open-meteo.com/v1/forecast?latitude=14.13779&longitude=44.09756&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code&timezone=Asia%2FAden';
   const CACHE_KEYS={weather:'hubaish.community.weather.v1',rates:'hubaish.community.rates.v1',bulletins:'hubaish.community.bulletins.v1',services:'hubaish.community.services.v1',market:'hubaish.community.market.v1',lost:'hubaish.community.lost.v1'};
   const weatherLabels={0:['سماء صافية','☀'],1:['غائم غالباً بشكل خفيف','🌤'],2:['غائم جزئياً','⛅'],3:['غائم','☁'],45:['ضباب','🌫'],48:['ضباب كثيف','🌫'],51:['رذاذ خفيف','🌦'],53:['رذاذ','🌦'],55:['رذاذ كثيف','🌧'],61:['مطر خفيف','🌦'],63:['مطر','🌧'],65:['مطر غزير','🌧'],80:['زخات مطر','🌦'],81:['زخات مطر','🌧'],82:['زخات غزيرة','🌧'],95:['عواصف رعدية','⛈']};
   const cacheRead=key=>{try{return JSON.parse(localStorage.getItem(key)||'null')}catch{return null}};
@@ -36,20 +35,17 @@
     $('communityFeelsLike').textContent='المحسوس '+Math.round(Number(current.apparent_temperature))+'°';
     $('communityHumidity').textContent='الرطوبة '+Math.round(Number(current.relative_humidity_2m))+'%';
     $('communityWind').textContent='الرياح '+Math.round(Number(current.wind_speed_10m))+' كم/س';
-    $('communityWeatherUpdated').textContent='Open-Meteo · '+(data.current.time?dateLabel(data.current.time):'وقت القراءة غير معروف');
+    $('communityWeatherUpdated').textContent='آخر قراءة محفوظة · '+(data.current.time?dateLabel(data.current.time):'وقت القراءة غير معروف');
   }
-  async function loadWeather(){
+  function loadWeather(){
     const cached=cacheRead(CACHE_KEYS.weather);
-    if(cached)renderWeather(cached,true);
-    try{
-      const response=await fetch(WEATHER_URL,{headers:{Accept:'application/json'},cache:'no-store',signal:AbortSignal.timeout(9000)});
-      if(!response.ok)throw new Error('weather unavailable');
-      const data=await response.json();
-      if(!data?.current||!Number.isFinite(Number(data.current.temperature_2m)))throw new Error('invalid weather payload');
-      cacheWrite(CACHE_KEYS.weather,data);renderWeather(data,false);
-    }catch{
-      if(!cached)$('communityWeatherState').textContent='الطقس غير متاح دون اتصال.';
-    }
+    if(cached){renderWeather(cached,true);return}
+    $('communityWeatherState').textContent='خدمة الطقس مؤجلة حتى اعتماد مصدر موثق وشروط استخدامه.';
+    $('communityTemperature').textContent='—';
+    $('communityFeelsLike').textContent='المحسوس —';
+    $('communityHumidity').textContent='الرطوبة —';
+    $('communityWind').textContent='الرياح —';
+    $('communityWeatherUpdated').textContent='لا توجد قراءة محفوظة.';
   }
   function renderRates(data){
     const box=$('communityRatesList');box.replaceChildren();
@@ -105,6 +101,9 @@
       const actions=make('div','community-card-actions');card.append(actions);
       addAction(card,'مفيد','helpful',item._type,item.id);
       if(item._type!=='lost_found')addAction(card,'متاح / يعمل حالياً','confirm',item._type,item.id);
+      if(item.autoPublished===true)card.append(make('small','community-auto-published','نُشر بعد فحص الحماية · غير موثّق'));
+      if(item.verified===true)card.append(make('small','community-verified','موثّق ✓'));
+      const report=make('button','community-report-button','إبلاغ');report.type='button';report.addEventListener('click',()=>window.HubaishLifeTools?.reportRecord(item._type,item.id));card.querySelector('.community-card-actions').append(report);
       if(item.contactPublic&&item.contactPublicValue){
         const contact=make('a','','اتصال');contact.href='tel:'+String(item.contactPublicValue).replace(/[^\d+]/g,'');contact.rel='nofollow';actions.append(contact);
         if(/^\+?(?:967|966)/.test(String(item.contactPublicValue).replace(/\s/g,''))){
@@ -124,7 +123,7 @@
     ]);
     cacheWrite(CACHE_KEYS.services,services);cacheWrite(CACHE_KEYS.market,market);cacheWrite(CACHE_KEYS.lost,lost);
     renderActivity(services.submissions,market.submissions,lost.submissions);
-    $('communityActivityUpdated').textContent='تُعرض الإضافات بعد اعتماد المشرف';
+    $('communityActivityUpdated').textContent='تُعرض الخدمات المعتمدة والإعلانات المنشورة بعد فحص الحماية';
   }
   async function updateInteraction(button){
     const kind=button.dataset.communityInteraction,type=button.dataset.targetType,id=button.dataset.targetId;
@@ -220,11 +219,8 @@
   function openHubaishMap(){
     $('communityNearbyPanel').hidden=true;
     document.body.classList.remove('nearby-sheet-open');
-    document.querySelector('[data-tab="more"]')?.click();
-    window.requestAnimationFrame(()=>window.setTimeout(()=>{
-      document.querySelector('#view-more [data-more-tab="services"]')?.click();
-      $('hubaishServicesMap')?.scrollIntoView({behavior:'smooth',block:'center'});
-    },100));
+    window.HubaishNavigateToTab?.('services');
+    window.requestAnimationFrame(()=>window.setTimeout(()=>$('hubaishServicesMap')?.scrollIntoView({behavior:'smooth',block:'center'}),100));
   }
   function runSearch(query){
     const input=$('globalSearchInput');if(!input)return;
@@ -243,42 +239,45 @@
     },110));
   }
   function openServiceContribution(category){
-    openMoreTarget('serviceContributionForm','services');
+    window.HubaishNavigateToTab?.('services');
     window.setTimeout(()=>{
       const select=$('serviceCategory');
       if(select&&category){
         select.value=category;
         select.dispatchEvent(new Event('change',{bubbles:true}));
       }
+      $('serviceContributionForm')?.scrollIntoView({behavior:'smooth',block:'center'});
       $('serviceName')?.focus({preventScroll:true});
-    },240);
+    },100);
   }
   function openServiceCategory(category){
-    openMoreTarget('hubaishServicesPanel','services');
+    window.HubaishNavigateToTab?.('services');
     window.setTimeout(()=>{
       const button=$('serviceCategoryFilters')?.querySelector('[data-category="'+category+'"]');
       button?.click();
       $('hubaishServicesSearch')?.focus({preventScroll:true});
-    },240);
+      $('hubaishServicesPanel')?.scrollIntoView({behavior:'smooth',block:'start'});
+    },100);
   }
   function action(name){
     if(name==='health'){showNearby('health');return}
     if(name==='pharmacy'){showNearby('health');return}
     if(name==='education'){
-      document.querySelector('[data-tab="places"]')?.click();
-      window.requestAnimationFrame(()=>window.setTimeout(()=>document.querySelector('#placeFilters [data-pcat="school"]')?.click(),80));
+      window.HubaishNavigateToTab?.('heritage');
+      window.HubaishSetHeritagePane?.('districts');
+      window.setTimeout(()=>document.querySelector('#districtAtlas [data-atlas-tab="education"]')?.click(),100);
       return;
     }
     if(name==='exchange'){openServiceContribution('finance');return}
     if(name==='driver'){openServiceContribution('transport');return}
     if(name==='artisan'){openServiceContribution('maintenance');return}
-    if(name==='jobs'){openMoreTarget('hubaishJobsPanel','jobs');return}
+    if(name==='jobs'){window.HubaishNavigateToTab?.('services');$('hubaishJobsPanel')?.scrollIntoView({behavior:'smooth',block:'start'});return}
     if(name==='families'){openMoreTarget('familyCvForm','contribute');return}
-    if(name==='market'){openMoreTarget('marketListingForm','contribute');return}
-    if(name==='lost'){openMoreTarget('communityLostForm','contribute');return}
+    if(name==='market'){window.HubaishNavigateToTab?.('market');window.setTimeout(()=>window.HubaishMarket?.openSubmissionForm?.(),100);return}
+    if(name==='lost'){window.HubaishNavigateToTab?.('services');$('communityLostFormCard')?.scrollIntoView({behavior:'smooth',block:'start'});return}
     if(name==='shops'){openServiceCategory('shopping');return}
-    if(name==='districts'){document.querySelector('[data-tab="uzal"]')?.click();return}
-    if(name==='map'){openMoreTarget('hubaishServicesMap','services');return}
+    if(name==='districts'){window.HubaishNavigateToTab?.('heritage');window.HubaishSetHeritagePane?.('districts');return}
+    if(name==='map'){openHubaishMap();return}
     if(name==='nearby'){showNearby('all');return}
     if(name==='service'){openServiceContribution('public_services');return}
   }
@@ -293,7 +292,7 @@
     if(!payload.name||!payload.title||!payload.body||!payload.location||!payload.publishConsent){setStatus('أكمل الحقول المطلوبة والموافقة.','error');return}
     const submit=form.querySelector('button[type=submit]');submit.disabled=true;setStatus('يجري إرسال البلاغ إلى مراجعة المشرف…');
     try{
-      await fetchJson('/api/lost-found',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+      const response=await fetchJson('/api/lost-found',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
       form.reset();setStatus('تم استلام البلاغ. سيُراجع قبل عرضه، ولن يظهر رقم التواصل للعامة.','success');
     }catch(error){setStatus(error.message||'تعذر إرسال البلاغ. تحقق من الاتصال وحاول مجدداً.','error')}
     finally{submit.disabled=false}

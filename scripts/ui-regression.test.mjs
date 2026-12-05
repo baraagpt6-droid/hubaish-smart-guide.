@@ -11,6 +11,19 @@ const notifications = read("www/notifications.js");
 const html = read("www/index.html");
 const worker = read("cloudflare-worker/worker.js");
 const release = read("release-version.txt").trim();
+const gallery = read("www/gallery.js");
+
+
+test("legacy tab maps are initialized before persisted state is normalized", () => {
+  const stateInitialization = app.indexOf("let state = loadState();");
+  const legacyTabMap = app.indexOf("const LEGACY_TAB_MAP = Object.freeze");
+  const legacyHeritagePane = app.indexOf("const LEGACY_HERITAGE_PANE = Object.freeze");
+  assert.ok(stateInitialization >= 0, "the primary app state initializer must exist");
+  assert.ok(legacyTabMap >= 0 && legacyTabMap < stateInitialization,
+    "LEGACY_TAB_MAP must initialize before loadState calls normalizeState");
+  assert.ok(legacyHeritagePane >= 0 && legacyHeritagePane < stateInitialization,
+    "LEGACY_HERITAGE_PANE must initialize before loadState calls normalizeState");
+});
 
 test("light theme gives knowledge cards and open accordions light readable surfaces", () => {
   assert.match(styles, /html\[data-theme="?light"?\][^{]*\.story-card/);
@@ -161,7 +174,7 @@ test("OCHA Admin 2 map contains the exact Hobeish feature and no invented point 
 test("seeded health facilities have source URLs, coordinates and a verified Hubaish Admin-2 assignment", () => {
   const seed = JSON.parse(read("www/data/services.json"));
   const geo = JSON.parse(read("www/data/hubaish-boundaries.geojson"));
-  assert.equal(seed.services.length, 4);
+  assert.equal(seed.services.length, 10);
   const expected = new Map([
     ["wb-ehcp-hobeish-district-center-hc-2022", [14.137790, 44.097560]],
     ["geonames-7447548-markaz-sihhi-hubaysh", [14.10536, 44.09529]],
@@ -170,15 +183,27 @@ test("seeded health facilities have source URLs, coordinates and a verified Huba
   ]);
   const hobeish = geo.features.find(feature => feature.properties?.adm2_pcode === "YE1108");
   assert.ok(hobeish);
-  for (const facility of seed.services) {
+  const mappedFacilities = seed.services.filter(item => Number.isFinite(item.latitude));
+  assert.equal(mappedFacilities.length, 4);
+  for (const facility of mappedFacilities) {
     assert.ok(expected.has(facility.id));
     assert.equal(facility.serviceCategory, "health");
-    assert.ok(facility.operatingStatus === "unknown");
+    assert.equal(facility.operatingStatus, "unknown");
     assert.match(facility.sourceUrl, /^https:\/\//);
     assert.match(facility.body, /لا يؤكد|لا يثبت/);
     assert.deepEqual([facility.latitude, facility.longitude], expected.get(facility.id));
   }
-  assert.equal(seed.services.filter(item => item.evidenceTier === "dated_project").length, 1);
+  for (const id of ["health-jaafara-2025","saeed-medical-2024","dhulmah-health-2026","aisha-school-2026","zawahi-school-historical","wuhaza-historical-centre"]) {
+    const item = seed.services.find(row => row.id === id);
+    assert.ok(item, "missing sourced entry " + id);
+    assert.ok(item.source);
+    assert.match(item.body, /لا يؤكد|لا يثبت|لا تثبت|ولا تثبت|ليس دليلاً|ليس سجلاً/);
+    assert.notEqual(item.operatingStatus, "current");
+  }
+  assert.equal(seed.services.filter(item => item.evidenceTier === "dated_project").length, 5);
+  assert.equal(seed.services.filter(item => item.evidenceTier === "historical_ref").length, 2);
+  assert.equal(seed.services.filter(item => item.serviceCategory === "health").length, 7);
+  assert.equal(seed.services.filter(item => item.serviceCategory === "education").length, 3);
   assert.equal(seed.services.filter(item => item.evidenceTier === "public_map").length, 3);
   assert.match(read("www/services.js"), /pointInHubaishGeometry/);
   assert.match(read("www/services.js"), /service-map-facility-point/);
@@ -192,10 +217,11 @@ test("the public app release identity remains 1.0.412 / versionCode 430", () => 
 });
 
 
-test("community live weather and daily cards stay non-blocking on small screens", () => {
+test("community cached weather and daily cards stay non-blocking on small screens", () => {
   const js = read("www/community.js");
   const css = read("www/community.css");
-  assert.match(js, /api\.open-meteo\.com/);
+  assert.doesNotMatch(js, /api\.open-meteo\.com|WEATHER_URL/);
+  assert.match(js, /خدمة الطقس مؤجلة حتى اعتماد مصدر موثق/);
   assert.match(js, /hubaish\.community\.weather\.v1/);
   assert.match(js, /لا توجد حالياً صيدليات أو مرافق صحية معتمدة في الدليل/);
   assert.match(js, /رقم التواصل للعامة/);
@@ -276,11 +302,11 @@ test("floating assistant disables its child buttons only while scroll-muted", ()
 
 
 test("community routes are tested in PR isolation and rechecked against production only after deployment", () => {
-  assert.match(html, /connect-src[^"]*https:\/\/api\.open-meteo\.com/);
+  assert.doesNotMatch(html, /connect-src[^"]*https:\/\/api\.open-meteo\.com/);
   const audit = read("scripts/audit-runtime.mjs");
   const workerTests = read("cloudflare-worker/admin-index.test.mjs");
   const deployment = read(".github/workflows/deploy-cloudflare-worker.yml");
-  assert.ok(audit.includes("https://api.open-meteo.com/v1/forecast"));
+  assert.doesNotMatch(audit, /api\.open-meteo\.com/);
 
   const productionProbeBlock = audit.match(/const workerChecks = await Promise\.all\(\[([\s\S]*?)\]\);/);
   assert.ok(productionProbeBlock, "runtime audit must declare bounded production health probes");
@@ -347,9 +373,12 @@ test("community jobs use moderated Worker endpoints and consent-controlled conta
   assert.match(jobs, /publishConsent:\s*data\.get\('publishConsent'\)\s*===\s*'on'/);
   assert.doesNotMatch(jobs, /innerHTML\s*=/);
   const app = read("www/app.js");
-  assert.match(app, /move\('#hubaishJobsPanel',pane\('jobs'\)\)/);
-  assert.match(app, /moreJobs/);
+  assert.match(app, /moveToMainView\('#hubaishJobsPanel'\s*,\s*'servicesContent'\)/);
+  assert.match(app, /moveToMainView\('#hubaishServicesPanel'\s*,\s*'servicesContent'\)/);
   assert.match(serviceWorker, /jobs\.js/);
+  assert.match(serviceWorker, /market\.js/);
+  assert.match(serviceWorker, /market\.css/);
+  assert.match(serviceWorker, /life-hub\.css/);
   assert.match(serviceWorker, /flagship\.css/);
   assert.match(flagshipStyles, /html\[data-theme="light"\] \.brand-text strong/);
   assert.match(flagshipStyles, /html\[data-theme="dark"\] \.brand-text strong/);
@@ -371,15 +400,216 @@ test("light and dark top bars keep the Hubaish Smart Guide title readable", () =
   assert.match(flagshipStyles, /html\[data-theme="light"\] \.brand-text strong\s*\{\s*color:\s*#0F3D2E/);
   assert.match(flagshipStyles, /html\[data-theme="dark"\] \.brand-text strong\s*\{\s*color:\s*#F8FAFC/);
   assert.match(flagshipStyles, /html\[data-theme="dark"\] \.brand-text small\s*\{\s*color:\s*#D4AF37/);
-  assert.match(flagshipStyles, /\.ai-fab-wrap\s*\{[^}]*left:\s*16px\s*!important;[^}]*right:\s*auto\s*!important;[^}]*bottom:\s*calc\(84px/);
+  assert.match(flagshipStyles, /\.ai-fab-wrap\s*\{[^}]*left:\s*16px\s*!important;[^}]*right:\s*auto\s*!important;[^}]*bottom:\s*calc\(100px/);
 });
 
 
-test("More navigation keeps six exclusive panels including Jobs and Services", () => {
+test("More keeps gallery first, then assistant, explore, contributions, administration and settings", () => {
   const app = read("www/app.js");
-  assert.ok(app.includes("const defs=[['explore','moreExplore'],['gallery','moreGallery'],['contribute','moreContribute'],['jobs','moreJobs'],['admin','moreAdmin'],['services','moreServices']]"));
-  assert.ok(app.includes("move('#hubaishJobsPanel',pane('jobs'))"));
-  assert.ok(app.includes("move('#hubaishServicesPanel',pane('services'))"));
-  assert.ok(app.includes("const valid=['explore','gallery','contribute','jobs','admin','services'];"));
+  assert.ok(app.includes("const defs=[['gallery','moreGallery'],['assistant','moreAssistant'],['explore','moreExplore'],['contribute','moreContribute'],['admin','moreAdmin'],['settings','moreSettings']]"));
+  assert.ok(app.includes("move('#flagshipOverviewTitle',pane('explore'),'section')"));
+  assert.ok(app.includes("move('#assistantMoreTitle',pane('assistant'),'article')"));
+  assert.ok(app.includes("move('.reading-settings',pane('settings'))"));
+  assert.ok(app.includes("const valid=['gallery','assistant','explore','contribute','admin','settings'];"));
   assert.ok(app.includes("refreshAdminConnection"));
+});
+
+test("runtime audit switches legacy sections through the five-tab navigation adapter", () => {
+  const audit = read("scripts/audit-runtime.mjs");
+  assert.ok(audit.includes("window.HubaishNavigateToTab(tab)"),
+    "legacy history/place/district checks must use the five-tab navigation adapter");
+  assert.ok(!audit.includes("document.querySelector('.nav-btn[data-tab=\"'+tab+'\"]').click()"),
+    "runtime audit must not click legacy tabs that are no longer rendered as navigation buttons");
+});
+
+test("primary navigation exposes exactly five life-centred destinations", () => {
+  const nav = [...html.matchAll(/<button class="nav-btn(?: active)?" data-tab="([^"]+)"/g)]
+    .map(match => match[1]);
+  assert.deepEqual(nav, ["home", "heritage", "market", "services", "more"]);
+  for (const id of ["view-heritage", "view-market", "view-services"]) {
+    assert.match(html, new RegExp('id="' + id + '"'));
+  }
+});
+
+test("feature layer uses the explicit core state bridge", () => {
+  assert.match(app, /window\.HubaishGetAppState\s*=\s*\(\)\s*=>\s*state/);
+  assert.match(app, /window\.HubaishSetAppState\s*=\s*value\s*=>/);
+  const features = read("www/features.js");
+  assert.match(features, /const emptyAppState = \(\) =>/);
+  assert.match(features, /let state = window\.HubaishGetAppState\?\.\(\) \|\| emptyAppState\(\)/);
+  assert.match(features, /function renderPeople\(\).*HubaishGetAppState/);
+  assert.match(features, /state=window\.HubaishGetAppState\?\.\(\)\|\|state/);
+  assert.match(features, /state\?\.lang\|\|document\.documentElement\.lang\|\|'AR'/);
+  assert.match(features, /state=window\.HubaishSetAppState\?\.\(normalized\)\|\|normalized/);
+});
+
+test("legacy deep links resolve into the heritage tab before saved state hydration", () => {
+  assert.match(app, /const LEGACY_TAB_MAP\s*=\s*Object\.freeze\(\{[^}]*history:\s*['"]heritage['"][^}]*places:\s*['"]heritage['"][^}]*uzal:\s*['"]heritage['"]/);
+  assert.ok(app.indexOf("const LEGACY_TAB_MAP") < app.indexOf("let state = loadState()"), "legacy maps must be initialized before normalizeState is called during startup");
+  assert.match(app, /function switchHeritagePane\(/);
+  assert.match(app, /function initFiveTabArchitecture\(/);
+  const initBlock = app.slice(app.indexOf('function init() {'), app.indexOf('function localizeHomeStaticContent()'));
+  assert.ok(initBlock.indexOf('initFloatingAssistant();') < initBlock.indexOf('initFiveTabArchitecture();'), 'the assistant launcher must initialize before DOM relocation');
+  assert.match(app, /if \(legacyPane\) state\.heritagePane = legacyPane/);
+  const notifications = read("www/notifications.js");
+  assert.match(notifications, /const legacyPane=\{history:'history',places:'places',uzal:'districts'\}\[tab\]/);
+  assert.match(notifications, /HubaishSetHeritagePane\?\.\(legacyPane\)/);
+});
+
+test("marketplace directory displays only public approved Worker records using safe DOM nodes", () => {
+  const market = read("www/market.js");
+  assert.match(market, /API_PATH\s*=\s*['"]\/api\/marketplace['"]/);
+  assert.match(market, /hubaish-cms\.baraagpt6\.workers\.dev/);
+  assert.match(market, /submissions/);
+  assert.match(market, /contactPublicValue/);
+  assert.match(market, /createElement/);
+  assert.doesNotMatch(market, /innerHTML\s*=/);
+  assert.match(market, /normalizeArabic/);
+  assert.match(market, /function bindSubmissionForm/);
+  assert.ok(market.includes('WORKER + API_PATH'));
+  assert.match(market, /method: 'POST'/);
+  const knowledge = read("www/knowledge.js");
+  assert.equal(knowledge.includes("bindForm('marketListingForm'"), false,
+    "market listings must not use the legacy knowledge.js submission handler");
+  assert.equal(knowledge.includes("if(type==='marketplace')"), false);
+  assert.match(html, /id="marketDirectory"/);
+  assert.match(html, /id="marketListingForm"/);
+  assert.match(html, /name="location" maxlength="120" required autocomplete="off"/);
+  const marketForm = html.match(/<form id="marketListingForm"[\s\S]*?<\/form>/)?.[0] || "";
+  assert.equal([...marketForm.matchAll(/name="location"/g)].length, 1, "market listing must show exactly one locality field");
+  assert.match(read("www/sw.js"), /market\.js/);
+});
+
+test("service form keeps a stable touch target while the card is active", () => {
+  const serviceStyles = read("www/services.css");
+  assert.match(serviceStyles, /\.service-contribution-status\{[^}]*pointer-events:none/);
+  assert.match(serviceStyles, /\.service-contribution-form>button\[type=submit\]\{[^}]*z-index:1/);
+  assert.match(serviceStyles, /\.service-contribution-status:empty\{display:none\}/);
+  assert.match(serviceStyles, /#hubaishServicesPanel\.item-card:active\s*\{\s*transform:\s*none\s*!important/);
+  assert.equal(serviceStyles, read("www/assets/services.css"),
+    "www/services.css and its Android/PWA mirror must stay byte-identical");
+});
+
+test("jobs, services and lost-and-found live in the Services destination", () => {
+  assert.match(html, /id="view-services"[\s\S]*id="servicesContent"/);
+  assert.match(app, /moveToMainView\('#hubaishJobsPanel'\s*,\s*'servicesContent'\)/);
+  assert.match(app, /moveToMainView\('#hubaishServicesPanel'\s*,\s*'servicesContent'\)/);
+  assert.match(app, /moveToMainView\('#communityLostFormCard'\s*,\s*'servicesContent'\)/);
+});
+
+test("floating assistant reserves safe space above the bottom navigation", () => {
+  const styles = read("www/styles.css");
+  const flagship = read("www/flagship.css");
+  assert.match(styles, /\.ai-fab-wrap\{bottom:calc\(100px \+ env\(safe-area-inset-bottom,0px\)\)!important\}/);
+  assert.match(flagship, /bottom: calc\(100px \+ env\(safe-area-inset-bottom,0px\)\) !important/);
+});
+
+test("runtime audit fixtures cover the open jobs and exchange rates reads", () => {
+  const audit = read("scripts/audit-runtime.mjs");
+  const jobs = read("www/jobs.js");
+  const tools = read("www/life-tools.js");
+  assert.ok(jobs.includes("fetchJson('/api/open-jobs')"), "Jobs module must request the open jobs feed");
+  assert.ok(audit.includes("'/api/open-jobs': { status: 'ok', items: [], updatedAt: null }"),
+    "Playwright must mock the open jobs Worker read instead of sending it to an external endpoint");
+  assert.ok(tools.includes("fetch('/api/exchange-rates'"), "Life tools must request the exchange rates endpoint");
+  assert.ok(audit.includes("window.__hubaishExchangeRateFixtureRequests = 0") &&
+    audit.includes("requestUrl.pathname === '/api/exchange-rates'") &&
+    audit.includes("new Response(JSON.stringify(exchangeRateFixture)"),
+    "Playwright must intercept local exchange rates before Service Worker fetch handling");
+});
+
+test("gallery video cards bypass GLightbox and use the in-app video player", () => {
+  assert.ok(gallery.includes("if(video){openAt(i);return}"),
+    "video cards must open the native-controls in-app lightbox instead of the external photo viewer");
+  assert.ok(gallery.includes("const photoItems=items.filter(entry=>!isVideo(entry))"),
+    "GLightbox must be limited to photo records");
+  assert.ok(gallery.includes("video.controls=true;video.playsInline=true;video.preload='metadata'"),
+    "the internal video player must expose native controls and inline playback");
+});
+
+test("gallery photos are tested through GLightbox and the branded internal fallback", () => {
+  const audit = read("scripts/audit-runtime.mjs");
+  assert.ok(audit.includes("window.__hubaishGLightboxCalls"), "Playwright must inspect GLightbox photo options");
+  assert.ok(audit.includes("GLightbox must receive only the four verified photos"), "GLightbox must never receive video entries");
+  assert.ok(audit.includes("window.GLightbox = undefined"), "Playwright must exercise the in-app photo fallback");
+  assert.ok(audit.includes(".heritage-lightbox-watermark"), "the internal photo fallback must retain the archive watermark");
+  assert.ok(audit.includes("lightPageBackground") && audit.includes("darkPageBackground"),
+    "the runtime test must verify actual app theme tokens without requiring the fixed dark viewer surface to recolor");
+});
+
+test("More starts with the gallery and keeps assistant, admin and settings as separate panels", () => {
+  assert.match(app, /const defs=\[\['gallery','moreGallery'\],\['assistant','moreAssistant'\],\['explore','moreExplore'\],\['contribute','moreContribute'\],\['admin','moreAdmin'\],\['settings','moreSettings'\]\]/);
+  assert.match(app, /move\('#assistantMoreTitle',pane\('assistant'\),'article'\)/);
+  assert.match(app, /move\('.reading-settings',pane\('settings'\)\)/);
+});
+
+
+test("district administration keeps current and historical sub-district counts separate", () => {
+  const profile = JSON.parse(read("www/data/district-profile.json"));
+  assert.equal(profile.subDistricts.length, 22);
+  assert.equal(profile.administrativeCounts.currentReferenceListCount, 22);
+  assert.equal(profile.administrativeCounts.historicalReferenceCount, 27);
+  assert.match(profile.administrativeCounts.note, /لا تُدمج القائمتان/);
+});
+
+test("life tools expose compass, cached currency, commodity history, weather and prayer reference", () => {
+  const html = read("www/index.html");
+  const tools = read("www/life-tools.js");
+  const styles = read("www/life-tools.css");
+  for (const id of ["qiblaDial","qiblaStartButton","qiblaManualHeading","currencyAmount","currencyHistoryChart","commodityHistoryChart","weatherTemperature","prayerReferenceList"]) {
+    assert.ok(html.includes('id="' + id + '"'), "missing UI element " + id);
+  }
+  for (const token of ["DeviceOrientationEvent","CACHE_RATES","Chart","Fuse","normalizeArabic","reportRecord","GLightbox"]) assert.ok(tools.includes(token), "missing behavior " + token);
+  assert.match(html,/class="life-tool-card weather-card"/);
+  assert.match(styles,/\.life-tool-card/);
+  assert.match(tools,/HubaishKnowledge\?\.allRecords\?\.\(\)/);
+  assert.match(tools,/hubaish:knowledge-ready/);
+  assert.match(tools,/unified-search-result/);
+  assert.match(tools,/recordType: 'district'/);
+  assert.match(tools,/window\.HubaishNavigateToRecord/);
+  assert.match(tools,/className = 'item-title'/);
+  assert.match(app,/window\.HubaishNavigateToRecord = navigateToRecord/);
+  assert.match(tools,/threshold: 0\.30/);
+  assert.match(tools,/minMatchCharLength: 3/);
+  assert.equal((tools.match(/filter\(item => item\.scope === 'hubaish_district'\)/g)||[]).length,2,'unified search must exclude uncertain and adjacent records from app state');
+  assert.match(tools,/singleTokenScoreLimit = strictSingleToken \? 0\.24 : 1/,'short single-token searches must reject unrelated fuzzy matches');
+  assert.match(tools,/\.replace\(\/ة\/g, 'ه'\)/,'Arabic normalization must equate ta marbuta and ha for local search');
+});
+
+test("safe auto-published marketplace categories include household businesses and drivers", () => {
+  const html = read("www/index.html");
+  const market = read("www/market.js");
+  const worker = read("cloudflare-worker/worker.js");
+  for (const value of ["family","driver"]) {
+    assert.match(html,new RegExp('option value="' + value + '"'));
+    assert.ok(market.includes(value));
+    assert.ok(worker.includes(value));
+  }
+  assert.match(market,/بطاقة رقمية QR/);
+  assert.match(market,/إبلاغ/);
+  assert.match(worker,/community-submit-dedupe:/);
+  assert.match(worker,/maskPII/);
+});
+
+
+test("official job feed clearly labels the deferred source state", () => {
+  const jobs = read("www/jobs.js");
+  assert.ok(jobs.includes("payload?.status==='external_source_deferred'"), "job UI must distinguish a deferred source from an empty live result");
+  assert.ok(jobs.includes("مصدر الوظائف الخارجي مؤجل"), "job UI must explain why external job listings are not shown");
+});
+
+test("external data ingestion remains disabled until source terms are approved", () => {
+  const workerSource = read("cloudflare-worker/worker.js");
+  const workerConfig = read("cloudflare-worker/wrangler.toml");
+  const lifeToolsSource = read("www/life-tools.js");
+  for (const url of ["api.open-meteo.com", "api.aladhan.com", "api.reliefweb.int", "currency-api.pages.dev"]) {
+    assert.ok(!workerSource.includes(url), "Worker must not call deferred external data source " + url);
+  }
+  assert.ok(!workerConfig.includes("[triggers]"), "Cloudflare cron ingestion must remain disabled in this PR");
+  assert.ok(!lifeToolsSource.includes("cdn.jsdelivr.net/npm/@fawazahmed0/currency-api"), "the browser must not bypass the Worker to fetch currency data");
+  assert.ok(workerSource.includes('sourceStatus:"external_sources_deferred"'), "public life-tool endpoints must return a safe deferred state");
+  const communitySource = read("www/community.js");
+  const indexSource = read("www/index.html");
+  assert.ok(!communitySource.includes("api.open-meteo.com"), "community weather must not call an unapproved external API");
+  assert.ok(!indexSource.includes("api.open-meteo.com") && !indexSource.includes("latest.currency-api.pages.dev"), "CSP must not allow deferred weather or currency APIs");
 });

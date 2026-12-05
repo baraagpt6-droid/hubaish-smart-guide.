@@ -103,7 +103,39 @@ try {
     reducedMotion: 'reduce'
   });
   const page = await context.newPage();
-  await page.addInitScript(() => {
+  const appScriptResponses = [];
+  const appScriptRequestFailures = [];
+  page.on('response', response => {
+    if (new URL(response.url()).pathname.endsWith('/app.js')) {
+      appScriptResponses.push({ url: response.url(), status: response.status(), contentType: response.headers()['content-type'] || '' });
+    }
+  });
+  page.on('requestfailed', request => {
+    if (new URL(request.url()).pathname.endsWith('/app.js')) {
+      appScriptRequestFailures.push({ url: request.url(), failure: request.failure()?.errorText || 'unknown' });
+    }
+  });
+  await page.addInitScript((exchangeRateFixture) => {
+    const nativeFetch = window.fetch.bind(window);
+    window.__hubaishExchangeRateFixtureRequests = 0;
+    window.fetch = (input, init) => {
+      let requestUrl;
+      try {
+        const rawUrl = typeof input === 'string' ? input : input?.url;
+        requestUrl = new URL(rawUrl, window.location.href);
+      } catch {}
+      if (requestUrl?.origin === window.location.origin && requestUrl.pathname === '/api/exchange-rates') {
+        window.__hubaishExchangeRateFixtureRequests += 1;
+        return Promise.resolve(new Response(JSON.stringify(exchangeRateFixture), {
+          status: 200,
+          headers: { 'content-type': 'application/json', 'cache-control': 'no-store' }
+        }));
+      }
+      return nativeFetch(input, init);
+    };
+    localStorage.removeItem('hubaish_live_feed_v1_0_407_425');
+    localStorage.removeItem('hubaish_github_live_content_v1');
+    Object.defineProperty(navigator, 'onLine', { configurable: true, value: true });
     localStorage.setItem('hubaish_notifications_known_v1', JSON.stringify(['runtime-prior-update']));
     window.__notificationPermissionRequests = 0;
     window.__notificationSettingsCalls = 0;
@@ -119,6 +151,11 @@ try {
       isNotified: () => false,
       show: () => {}
     };
+  }, {
+    rates: { yer: { usd: 2500, sar: 666 } },
+    history: [],
+    source: 'Local Playwright fixture',
+    date: '2026-12-05'
   });
   // The local UI test uses a deterministic first-admin state. Live Worker
   // readiness and the real /setup/status endpoint are checked by the dedicated
@@ -200,7 +237,9 @@ try {
     })
     });
   });
+  let liveContentFixtureRequests = 0;
   await page.route(workerUrl + '/api/live-content', async route => {
+    liveContentFixtureRequests += 1;
     try {
       // Keep gallery browser tests deterministic and isolated from the live KV snapshot.
       const live = JSON.parse(await readFile(resolve(root, 'www/data/live-content.json'), 'utf8'));
@@ -229,10 +268,38 @@ try {
     'content-type': 'application/json'
   };
   const workerReadFixtures = {
+    '/api/open-jobs': { status: 'ok', items: [], updatedAt: null },
     '/api/daily-rates': { schemaVersion: 1, rates: [], updatedAt: null },
     '/api/bulletins': { schemaVersion: 1, items: [], updatedAt: null },
     '/api/services': { submissions: [] },
-    '/api/marketplace': { submissions: [] },
+    '/api/marketplace': { submissions: [
+      {
+        id: 'runtime-market-honey',
+        type: 'marketplace',
+        name: 'أسرة اختبار مجتمعية',
+        title: 'عسل حبيش للاختبار',
+        body: 'إعلان اصطناعي لا يمثل منتجاً حقيقياً. اختبار البحث العربي فقط.',
+        source: 'سجل Playwright افتراضي',
+        location: 'ربع ظلمة',
+        marketCategory: 'artisan',
+        contactPublic: false,
+        contactPublicValue: '',
+        createdAt: new Date().toISOString()
+      },
+      {
+        id: 'runtime-market-shop',
+        type: 'marketplace',
+        name: 'محل اختبار',
+        title: 'بقالة تجريبية <img src=x onerror=alert(1)>',
+        body: 'نص اصطناعي لا يمثل محلاً حقيقياً. يستخدم لفحص عرض النص بأمان.',
+        source: '',
+        location: 'شباع',
+        marketCategory: 'shop',
+        contactPublic: false,
+        contactPublicValue: '',
+        createdAt: new Date().toISOString()
+      }
+    ] },
     '/api/lost-found': { submissions: [] },
     '/api/jobs': { submissions: [{
       id: 'runtime-test-job',
@@ -269,12 +336,28 @@ try {
         let submission;
         try { submission = route.request().postDataJSON(); }
         catch { return route.fulfill({ status: 400, headers: workerFixtureHeaders, body: JSON.stringify({ error: 'Invalid QA submission JSON.' }) }); }
-        mockedJobSubmissions.push({ path, payload: submission });
-        const expectedType = path === '/api/jobs' ? 'job' : 'candidate';
-        if (submission?.type !== expectedType || !submission?.title || !submission?.body || submission.publishConsent !== true) {
-          return route.fulfill({ status: 400, headers: workerFixtureHeaders, contentType: 'application/json', body: JSON.stringify({ error: 'Invalid QA job submission.' }) });
+        const isMarketplace = path === '/api/marketplace';
+        const target = isMarketplace ? mockedMarketplaceSubmissions : mockedJobSubmissions;
+        target.push({ path, payload: submission });
+        const expectedType = {
+          '/api/marketplace': 'marketplace',
+          '/api/jobs': 'job',
+          '/api/job-seekers': 'candidate'
+        }[path];
+        if (!expectedType || submission?.type !== expectedType || !submission?.title || !submission?.body || submission.publishConsent !== true) {
+          return route.fulfill({ status: 400, headers: workerFixtureHeaders, contentType: 'application/json', body: JSON.stringify({ error: 'Invalid QA community submission.' }) });
         }
-        return route.fulfill({ status: 201, headers: workerFixtureHeaders, contentType: 'application/json', body: JSON.stringify({ ok: true, id: 'runtime-job-submission-' + mockedJobSubmissions.length, status: 'pending' }) });
+        return route.fulfill({
+          status: 201,
+          headers: workerFixtureHeaders,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            ok: true,
+            id: 'runtime-submission-' + target.length,
+            status: isMarketplace ? 'approved' : 'pending',
+            autoPublished: isMarketplace
+          })
+        });
       }
       return route.fulfill({ status: 200, headers: workerFixtureHeaders, body: JSON.stringify(payload) });
     });
@@ -283,17 +366,6 @@ try {
     if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: workerFixtureHeaders });
     return route.fulfill({ status: 200, headers: workerFixtureHeaders, body: JSON.stringify({ ok: true, count: 1 }) });
   });
-  await page.route('https://api.open-meteo.com/v1/forecast**', async route => route.fulfill({
-    status: 200,
-    headers: { 'access-control-allow-origin': '*', 'content-type': 'application/json', 'cache-control': 'no-store' },
-    body: JSON.stringify({
-      latitude: 14.13779,
-      longitude: 44.09756,
-      timezone: 'Asia/Aden',
-      current_units: { time: 'iso8601', interval: 'seconds', temperature_2m: '°C', apparent_temperature: '°C', relative_humidity_2m: '%', wind_speed_10m: 'km/h', weather_code: 'wmo code' },
-      current: { time: new Date().toISOString(), interval: 900, temperature_2m: 24.2, apparent_temperature: 25.1, relative_humidity_2m: 48, wind_speed_10m: 7.5, weather_code: 1 }
-    })
-  }));
   await page.route('https://example.com/hubaish-runtime-video.mp4', route => route.fulfill({
     status: 200, contentType: 'video/mp4', headers: { 'accept-ranges': 'bytes' }, body: Buffer.alloc(0)
   }));
@@ -305,6 +377,7 @@ try {
   const mockedSubmissions = [];
   const mockedVisitorMedia = [];
   const mockedJobSubmissions = [];
+  const mockedMarketplaceSubmissions = [];
   const openedPopups = [];
   page.on('popup', popup => openedPopups.push(popup.url()));
   let intentionalOffline = false;
@@ -370,7 +443,7 @@ try {
       }
       return route.fulfill({
         status: 201, headers: corsHeaders, contentType: 'application/json',
-        body: JSON.stringify({ ok: true, id: 'qa-' + mockedSubmissions.length, status: 'pending' })
+        body: JSON.stringify({ ok: true, id: 'qa-' + mockedSubmissions.length, status: payload.type === 'marketplace' || payload.type === 'lost_found' ? 'approved' : 'pending', autoPublished: payload.type === 'marketplace' || payload.type === 'lost_found', verified: false, message: payload.type === 'marketplace' || payload.type === 'lost_found' ? 'تم نشر المساهمة بعد فحص الحماية الآلي.' : 'تم استلام الطلب وهو بانتظار المراجعة.' })
       });
     }
     return route.continue();
@@ -394,6 +467,10 @@ try {
   if (!response?.ok()) throw new Error('App shell returned HTTP ' + (response?.status() ?? 'no response'));
   await page.locator('#view-home.active').waitFor({ state: 'visible', timeout: 15000 });
   await page.locator('#globalSearchInput').waitFor({ state: 'visible', timeout: 10000 });
+  await page.evaluate(async () => {
+    Object.defineProperty(navigator, 'onLine', { configurable: true, value: true });
+    await window.HubaishCloud?.sync?.(true);
+  });
   const heroShortcuts = page.locator('#view-home [data-hero-tab], #view-home [data-open-assistant]');
   await page.waitForFunction(() =>
     document.querySelectorAll('#view-home [data-hero-tab], #view-home [data-open-assistant]').length === 4,
@@ -426,6 +503,28 @@ try {
   await expect(communityShare).toContainText('مشاركة الرابط');
   await page.waitForFunction(()=>document.querySelector('#updatesUnreadCount')?.textContent==='1'&&!document.querySelector('#updatesUnreadCount')?.hidden,{timeout:10000});
   if(await page.locator('#updatesList .updates-item').count()!==1)throw new Error('Repeated update IDs and update keys must render exactly once.');
+  try {
+    await page.waitForFunction(
+      () => Boolean(window.HubaishCloud?.exportData?.()?.landmarks?.some(row => row.id === 'runtime-gallery-video-test')),
+      null,
+      { timeout: 15000 }
+    );
+  } catch {
+    const diagnostic = await page.evaluate(() => ({
+      cloudReady: Boolean(window.HubaishCloud),
+      galleryReady: Boolean(window.HubaishGallery),
+      landmarkCount: window.HubaishCloud?.exportData?.()?.landmarks?.length || 0,
+      hasFixture: Boolean(window.HubaishCloud?.exportData?.()?.landmarks?.some(row => row.id === 'runtime-gallery-video-test')),
+      workerUrl: window.HubaishCloud?.exportData ? 'cloud-export-ready' : 'cloud-export-missing'
+    }));
+    throw new Error('The isolated /api/live-content fixture was not loaded. ' +
+      JSON.stringify({ requests: liveContentFixtureRequests, diagnostic }));
+  }
+  await page.waitForFunction(
+    () => Boolean(document.querySelector('#hubaishGallery #heritageGalleryGrid .is-video-card')?.textContent.includes('فيديو اختبار المعرض')),
+    null,
+    { timeout: 10000 }
+  );
   if(await page.locator('#notificationsPermissionBtn').count()!==1)throw new Error('The notification permission control is missing.');
   const permissionRequestsBeforeBell = await page.evaluate(() => window.__notificationPermissionRequests);
   await page.locator('#updatesBell').click();
@@ -476,7 +575,7 @@ try {
   await page.locator('#view-home [data-community-action="health"]').click();
   await page.locator('#communityNearbyPanel:not([hidden])').waitFor({state:'visible',timeout:10000});
   await expect(page.locator('#communityNearbyTitle')).toContainText('الصيدليات والمرافق الصحية');
-  await expect.poll(() => page.locator('#communityNearbyResults .community-nearby-result').count(), { timeout: 10000, message: 'The internal health sheet should load the four source-backed health facility records.' }).toBe(4);
+  await expect.poll(() => page.locator('#communityNearbyResults .community-nearby-result').count(), { timeout: 10000, message: 'The internal health sheet should load the seven source-backed health facility and historical project records.' }).toBe(7);
   if(!(await page.locator('#communityNearbyMessage').innerText()).includes('لا توجد صيدلية مسجلة'))throw new Error('The app must not label the historical health-facility records as pharmacies.');
   if(openedPopups.length!==popupCountBeforeHealth)throw new Error('The nearby health shortcut opened an external window instead of an in-app screen.');
   await page.locator('#communityNearbyClose').click();
@@ -491,6 +590,30 @@ try {
   });
   if(themeState.light.title!=='rgb(15, 61, 46)'||themeState.light.sub!=='rgb(71, 85, 105)'||!themeState.light.background.includes('255, 255, 255'))throw new Error('Light topbar palette is not applied: '+JSON.stringify(themeState.light));
   if(themeState.dark.title!=='rgb(248, 250, 252)'||themeState.dark.sub!=='rgb(212, 175, 55)'||!themeState.dark.background.includes('8, 27, 20'))throw new Error('Dark topbar palette is not applied: '+JSON.stringify(themeState.dark));
+  const assistantBoot = await page.evaluate(() => ({
+    readyState: document.readyState,
+    appStateBridge: typeof window.HubaishGetAppState === 'function',
+    coreState: (() => { try { const value = window.HubaishGetAppState?.(); return value ? { lang: value.lang, tab: value.tab, places: value.places?.length } : null; } catch (error) { return String(error?.message || error); } })(),
+    runtimeReady: Boolean(window.HubaishRuntime),
+    featureReady: Boolean(window.HubaishFeatures),
+    cloudReady: Boolean(window.HubaishCloud),
+    lifecycleDiagnostics: window.HubaishLifecycle?.getDiagnostics?.() || null,
+    appScriptElements: Array.from(document.scripts).filter(script => /\/app\.js(?:$|\?)/.test(script.src)).map(script => ({ src: script.src, type: script.type || 'classic', async: script.async, defer: script.defer, noModule: script.noModule })),
+    appScriptResources: performance.getEntriesByType('resource').filter(entry => /\/app\.js(?:$|\?)/.test(entry.name)).map(entry => ({ name: entry.name, duration: Math.round(entry.duration), transferSize: entry.transferSize, decodedBodySize: entry.decodedBodySize })),
+    appStateProperty: Object.getOwnPropertyDescriptor(window, 'HubaishGetAppState') ? { configurable: Object.getOwnPropertyDescriptor(window, 'HubaishGetAppState').configurable, type: typeof Object.getOwnPropertyDescriptor(window, 'HubaishGetAppState').value } : null,
+    assistantWrap: Boolean(document.getElementById('aiFabWrap')),
+    assistantButton: Boolean(document.getElementById('aiFabOpen'))
+  }));
+  if (!assistantBoot.assistantWrap) {
+    throw new Error('Floating assistant was not created during app initialization. ' +
+      JSON.stringify({
+        assistantBoot,
+        appScriptResponses,
+        appScriptRequestFailures,
+        pageErrors,
+        consoleErrors: consoleErrors.slice(-20)
+      }));
+  }
   const fabBox = await page.locator('.ai-fab-wrap').boundingBox();
   const navBox = await page.locator('.bottom-nav').boundingBox();
   const viewportWidth = page.viewportSize().width;
@@ -501,10 +624,49 @@ try {
   await page.locator('#aiModal.open').waitFor({state:'visible',timeout:5000});
   await page.locator('#aiModal [data-close="aiModal"]').click();
   await page.locator('#aiModal').waitFor({state:'hidden',timeout:5000});
-  await page.locator('#view-home [data-community-action="jobs"]').click();
-  await page.locator('#view-more.active').waitFor({state:'visible',timeout:5000});
-  await page.locator('#view-more [data-more-tab="jobs"].active').waitFor({state:'visible',timeout:5000});
-  await page.locator('#view-more [data-more-panel="jobs"].active #hubaishJobsPanel').waitFor({state:'visible',timeout:5000});
+  await page.locator('.nav-btn[data-tab="market"]').click();
+  await page.locator('#view-market.active').waitFor({state:'visible',timeout:5000});
+  await expect(page.locator('#marketDirectory .market-card')).toHaveCount(2);
+  await expect(page.locator('#marketDirectory .market-card img')).toHaveCount(0);
+  await expect(page.locator('#marketDirectory .market-contact-link')).toHaveCount(0);
+  await expect(page.locator('#marketDirectory .market-private-note')).toHaveCount(2);
+  await expect(page.locator('#marketDirectory .market-card').filter({hasText:'عسل حبيش للاختبار'})).toHaveCount(1);
+  await page.locator('#marketSearchInput').fill('عسل حبيش');
+  await expect(page.locator('#marketDirectory .market-card')).toHaveCount(1);
+  await expect(page.locator('#marketDirectory .market-card').first()).toContainText('ربع ظلمة');
+  await page.locator('#marketSearchInput').fill('صيدليه');
+  await expect(page.locator('#marketDirectory .market-card')).toHaveCount(0);
+  await page.locator('#marketSearchInput').fill('');
+  await page.locator('#marketCategoryFilters [data-market-filter="shop"]').click();
+  await expect(page.locator('#marketDirectory .market-card')).toHaveCount(1);
+  await expect(page.locator('#marketDirectory .market-card').first()).toContainText('بقالة تجريبية');
+  await page.locator('#marketAddButton').click();
+  await page.locator('#marketListingForm [name="title"]').waitFor({state:'visible',timeout:5000});
+  await expect(page.locator('#marketListingForm [name="location"]')).toHaveAttribute('required','');
+  await page.locator('#marketListingForm [name="name"]').fill('اختبار أسرة منتجة');
+  await page.locator('#marketListingForm [name="title"]').fill('عسل اختباري');
+  await page.locator('#marketListingForm [name="marketCategory"]').selectOption('family');
+  await page.locator('#marketListingForm [name="location"]').fill('ربع ظلمة');
+  await page.locator('#marketListingForm [name="body"]').fill('إعلان اختباري لا يمثل منتجاً منشوراً.');
+  await page.locator('#marketListingForm [name="source"]').fill('اختبار تكاملي');
+  await page.locator('#marketListingForm [name="contact"]').fill('700000000');
+  await page.locator('#marketListingForm [name="publishConsent"]').check();
+  await page.locator('#marketListingForm button[type="submit"]').click();
+  await expect(page.locator('#marketListingForm [aria-live="polite"]')).toContainText('تم نشر الإعلان بعد فحص الحماية');
+  await expect.poll(() => mockedMarketplaceSubmissions.length).toBe(1);
+  if (
+    mockedMarketplaceSubmissions[0].path !== '/api/marketplace' ||
+    mockedMarketplaceSubmissions[0].payload.type !== 'marketplace' ||
+    mockedMarketplaceSubmissions[0].payload.publishConsent !== true ||
+    mockedMarketplaceSubmissions[0].payload.publicContact !== false
+  ) {
+    throw new Error('Marketplace listing must use the shared public route with explicit rights consent and private contact by default.');
+  }
+  await page.locator('.nav-btn[data-tab="home"]').click();
+  await page.locator('#view-home.active').waitFor({state:'visible',timeout:5000});
+  await page.locator('.nav-btn[data-tab="services"]').click();
+  await page.locator('#view-services.active').waitFor({state:'visible',timeout:5000});
+  await page.locator('#view-services #hubaishJobsPanel').waitFor({state:'visible',timeout:5000});
   await expect(page.locator('#jobListings .job-card')).toHaveCount(1);
   await expect(page.locator('#jobSeekers .job-card')).toHaveCount(1);
   await page.locator('#jobRegionFilter').selectOption('saudi');
@@ -530,6 +692,7 @@ try {
   await expect.poll(()=>mockedJobSubmissions.length).toBe(1);
   await expect(page.locator('#jobListingForm [data-job-form-status]')).toHaveAttribute('data-state','success');
   if(mockedJobSubmissions[0].path!=='/api/jobs'||mockedJobSubmissions[0].payload.publicContact!==false||mockedJobSubmissions[0].payload.publishConsent!==true)throw new Error('Job submission route, consent or private-contact default is incorrect.');
+  await page.locator('#jobListingForm').evaluate(form => { form.closest('details').open = false; });
   await page.locator('#jobSeekerForm').evaluate(form=>{form.closest('details').open=true});
   await page.locator('#jobSeekerForm [name="name"]').fill('باحث اختبار Playwright');
   await page.locator('#jobSeekerForm [name="title"]').fill('فني كهرباء');
@@ -541,7 +704,9 @@ try {
   await candidatePublishConsent.focus();
   await candidatePublishConsent.press('Space');
   await expect(candidatePublishConsent).toBeChecked();
-  await page.locator('#jobSeekerForm button[type="submit"]').click();
+  const candidateSubmit = page.locator('#jobSeekerForm button[type="submit"]');
+  await candidateSubmit.evaluate(button => button.scrollIntoView({ block: 'center', inline: 'nearest' }));
+  await candidateSubmit.click();
   await expect.poll(()=>mockedJobSubmissions.length).toBe(2);
   await expect(page.locator('#jobSeekerForm [data-job-form-status]')).toHaveAttribute('data-state','success');
   if(mockedJobSubmissions[1].path!=='/api/job-seekers'||mockedJobSubmissions[1].payload.publicContact!==false||mockedJobSubmissions[1].payload.publishConsent!==true)throw new Error('Candidate submission route, consent or private-contact default is incorrect.');
@@ -562,7 +727,8 @@ try {
   }
   await page.waitForFunction(() => window.HubaishKnowledge?.getData?.()?.landmarkRecords?.length === 15, { timeout: 15000 });
   await page.waitForFunction(() => window.HubaishKnowledge?.getLiveData?.()?.landmarks?.some(item => item.id === 'qubbat-al-zum'), { timeout: 15000 });
-  await page.locator('.nav-btn[data-tab="places"]').click();
+  await page.locator('.nav-btn[data-tab="heritage"]').click();
+  await page.locator('#view-heritage [data-heritage-pane="places"]').click();
   await page.locator('#view-places.active').waitFor({ state: 'visible', timeout: 10000 });
   await page.waitForFunction(() => document.querySelectorAll('#knowledgePublicPlacesList .knowledge-card').length >= 15, { timeout: 10000 });
   await page.locator('#placeFilters [data-pcat="school"]').click();
@@ -593,33 +759,37 @@ try {
   if (knowledgeCardCount !== 15) throw new Error('Expected 15 in-district core landmark cards; received ' + knowledgeCardCount + '.');
   const globalSearch = page.locator('#globalSearchInput');
   await globalSearch.fill('مصنعة وحاظة');
-  await page.locator('#globalSearchResults .search-result-card').first().waitFor({ state: 'visible', timeout: 10000 });
+  await page.locator('#globalSearchResults .unified-search-result').first().waitFor({ state: 'visible', timeout: 10000 });
   if (!(await page.locator('#globalSearchResults').innerText()).includes('مصنعة وحاظة')) {
     throw new Error('Unified search did not return the Wuhaza heritage record.');
   }
   await globalSearch.fill('عزله');
-  await page.waitForFunction(() => document.querySelectorAll('#globalSearchResults .search-result-card').length >= 22, { timeout: 10000 });
-  const districtResultCount = await page.locator('#globalSearchResults .search-result-card').count();
+  await page.waitForFunction(() => document.querySelectorAll('#globalSearchResults .unified-search-result').length >= 22, { timeout: 10000 });
+  const districtResultCount = await page.locator('#globalSearchResults .unified-search-result').count();
   if (districtResultCount < 22) throw new Error('Standalone generic عزله must restore all 22 Hubaish district entries; found ' + districtResultCount + '.');
   await globalSearch.fill('عزله جبل عميقه');
-  await page.locator('#globalSearchResults .search-result-card').first().waitFor({ state: 'visible', timeout: 10000 });
+  await page.locator('#globalSearchResults .unified-search-result').first().waitFor({ state: 'visible', timeout: 10000 });
   if (!(await page.locator('#globalSearchResults').innerText()).includes('جبل عميقة')) {
     throw new Error('Arabic search normalization did not match عزله جبل عميقه to جبل عميقة.');
   }
   await globalSearch.fill('ظلمه');
-  await page.locator('#globalSearchResults .search-result-card').first().waitFor({ state: 'visible', timeout: 10000 });
+  await page.locator('#globalSearchResults .unified-search-result').first().waitFor({ state: 'visible', timeout: 10000 });
   if (!(await page.locator('#globalSearchResults').innerText()).includes('ظلمة')) {
     throw new Error('Arabic search did not match the local spelling ظلمه to ظُلمة.');
   }
   await globalSearch.fill('آل الناهي');
-  await page.locator('#globalSearchResults .search-result-card').first().waitFor({ state: 'visible', timeout: 10000 });
+  await page.locator('#globalSearchResults .unified-search-result').first().waitFor({ state: 'visible', timeout: 10000 });
+  await page.waitForFunction(
+    () => document.querySelector('#globalSearchResults')?.innerText.includes('آل الناهي'),
+    { timeout: 10000 }
+  );
   if (!(await page.locator('#globalSearchResults').innerText()).includes('آل الناهي')) {
     throw new Error('Unified search did not return the Nahi family entry.');
   }
   await globalSearch.fill('صهبان');
   await page.waitForTimeout(150);
-  if (await page.locator('#globalSearchResults .search-result-card').count()) {
-    throw new Error('The excluded geographic region is still returned in search results.');
+  if (await page.locator('#globalSearchResults .unified-search-result').count()) {
+    throw new Error('A short unmatched geographic term must not return loosely similar local records.');
   }
   await page.evaluate(() => {
     window.__mockSpeechText = 'ظلمه';
@@ -630,12 +800,20 @@ try {
     Object.defineProperty(window, 'webkitSpeechRecognition', { configurable: true, value: undefined });
   });
   await page.locator('#globalMicBtn').click();
-  await page.locator('#globalSearchResults .search-result-card').first().waitFor({ state: 'visible', timeout: 10000 });
-  if (!(await page.locator('#globalSearchResults').innerText()).includes('ظلمة')) {
+  await page.waitForFunction(() => {
+    const tools = window.HubaishLifeTools;
+    const rendered = document.querySelector('#globalSearchResults')?.innerText || '';
+    return !!tools && tools.normalizeArabic(rendered).includes(tools.normalizeArabic('ظلمة'));
+  }, { timeout: 10000 });
+  const voiceResults = await page.locator('#globalSearchResults').innerText();
+  const normalizedVoiceResults = await page.evaluate(value => window.HubaishLifeTools.normalizeArabic(value), voiceResults);
+  const normalizedLocalName = await page.evaluate(() => window.HubaishLifeTools.normalizeArabic('ظلمة'));
+  if (!normalizedVoiceResults.includes(normalizedLocalName)) {
     throw new Error('Voice search did not normalize ظلمه into the local ظُلمة spelling.');
   }
   await globalSearch.fill('');
-  await page.locator('.nav-btn[data-tab="uzal"]').click();
+  await page.locator('.nav-btn[data-tab="heritage"]').click();
+  await page.locator('#view-heritage [data-heritage-pane="districts"]').click();
   await page.locator('#view-uzal.active').waitFor({ state: 'visible', timeout: 5000 });
   await page.locator('#uzalSearchInput').fill('عزله');
   if (await page.locator('#uzalList .uzal-card').count() !== 22) throw new Error('Standalone عزله in the district tab must restore all 22 entries.');
@@ -647,9 +825,11 @@ try {
   await page.locator('#languagePickerButton').click();
   await page.locator('[data-language="EN"]').click();
   await page.waitForFunction(() => document.documentElement.lang.toLowerCase() === 'en', { timeout: 10000 });
-  await page.locator('.nav-btn[data-tab="history"]').click();
+  await page.locator('.nav-btn[data-tab="heritage"]').click();
+  await page.locator('#view-heritage [data-heritage-pane="history"]').click();
   await page.locator('#view-history.active').waitFor({ state: 'visible', timeout: 10000 });
-  await page.locator('.nav-btn[data-tab="places"]').click();
+  await page.locator('.nav-btn[data-tab="heritage"]').click();
+  await page.locator('#view-heritage [data-heritage-pane="places"]').click();
   await page.locator('#view-places.active').waitFor({ state: 'visible', timeout: 10000 });
   await page.locator('.nav-btn[data-tab="home"]').click();
   await page.locator('#view-home.active').waitFor({ state: 'visible', timeout: 10000 });
@@ -658,7 +838,8 @@ try {
   await page.waitForFunction(() => document.documentElement.lang.toLowerCase() === 'ar', { timeout: 10000 });
 
   // Check all twenty-two districts, the local assistant, and the protected archive viewer.
-  await page.locator('.nav-btn[data-tab="uzal"]').click();
+  await page.locator('.nav-btn[data-tab="heritage"]').click();
+  await page.locator('#view-heritage [data-heritage-pane="districts"]').click();
   await page.locator('#view-uzal.active').waitFor({ state: 'visible', timeout: 10000 });
   const districtCount = await page.locator('#uzalList .uzal-card').count();
   if (districtCount !== 22) throw new Error('Expected 22 sub-district cards; received ' + districtCount + '.');
@@ -669,11 +850,18 @@ try {
 
   await page.locator('.nav-btn[data-tab="home"]').click();
   await page.locator('#view-home.active').waitFor({ state: 'visible', timeout: 5000 });
-  await page.locator('#openDistrictAtlasHome').click();
-  await page.locator('#view-more.active').waitFor({ state: 'visible', timeout: 5000 });
+  await page.locator('.nav-btn[data-tab="more"]').click();
+  await page.locator('#view-more.active').waitFor({state:'visible',timeout:5000});
+  await page.locator('#view-more .more-tab-button[data-more-tab="explore"]').click();
+  await page.locator('#view-more [data-more-panel="explore"].active').waitFor({state:'visible',timeout:5000});
   await page.locator('#flagshipOverviewTitle').click();
   const geoSummary=await page.locator('#geoProfileIntro').evaluate(node=>({clamp:getComputedStyle(node).webkitLineClamp,lines:node.getBoundingClientRect().height/parseFloat(getComputedStyle(node).lineHeight)}));
   if(geoSummary.clamp!=='3'||geoSummary.lines>3.2)throw new Error('The geographic profile summary must show only three lines in the encyclopedia: '+JSON.stringify(geoSummary));
+  await page.locator('.nav-btn[data-tab="home"]').click();
+  await page.locator('#view-home.active').waitFor({state:'visible',timeout:5000});
+  await page.locator('#openDistrictAtlasHome').click();
+  await page.locator('#view-heritage.active').waitFor({ state: 'visible', timeout: 5000 });
+  await page.locator('#view-heritage [data-heritage-pane="districts"].active').waitFor({ state: 'visible', timeout: 5000 });
   await page.locator('#districtAtlas').waitFor({ state: 'visible', timeout: 5000 });
   await page.waitForFunction(() => document.querySelector('#districtAtlasStatus')?.textContent?.includes('آخر مراجعة للبيانات'), { timeout: 10000 });
   if (await page.locator('#districtAtlas .ha-stat-card').count() !== 6) throw new Error('District factbook must render six source-backed administrative and demographic statistics.');
@@ -709,8 +897,8 @@ try {
   const moreTabButtons = page.locator('#view-more .more-tab-button');
   const morePanelKeys = await page.locator('#view-more [data-more-panel]').evaluateAll(nodes => nodes.map(node => node.dataset.morePanel));
   if (await moreTabButtons.count() !== 6 ||
-      JSON.stringify(morePanelKeys) !== JSON.stringify(['explore','gallery','contribute','jobs','admin','services'])) {
-    throw new Error('More view must expose five ordered panels including Hubaish Services. ' +
+      JSON.stringify(morePanelKeys) !== JSON.stringify(['gallery','assistant','explore','contribute','admin','settings'])) {
+    throw new Error('More view must expose gallery, assistant, explore, contributions, admin and settings in order. ' +
       JSON.stringify({ buttons: await moreTabButtons.count(), panels: morePanelKeys }));
   }
   await page.locator('#view-more .more-tab-button[data-more-tab="explore"]').click();
@@ -727,8 +915,8 @@ try {
     throw new Error('Gallery & People must contain the sourced gallery and geographic-review records.');
   }
 
-  await page.locator('#view-more .more-tab-button[data-more-tab="services"]').click();
-  const servicesPane=page.locator('#view-more [data-more-panel="services"].active');
+  await page.locator('.nav-btn[data-tab="services"]').click();
+  const servicesPane=page.locator('#view-services.active');
   await servicesPane.waitFor({state:'visible',timeout:5000});
   await expect(servicesPane.locator('#hubaishServicesPanel')).toHaveCount(1);
   await page.locator('#hubaishServicesMap svg .is-hubaish').waitFor({state:'visible',timeout:15000});
@@ -776,20 +964,63 @@ try {
   });
   if(consentHit.hit?.id!=='servicePublishConsent')throw new Error('Consent checkbox hit target is blocked or misplaced: '+JSON.stringify(consentHit));
   const consentControl=servicesPane.locator('#servicePublishConsent');
-  await servicesPane.locator('#servicePublishConsentLabel').click({timeout:5000});
+  await page.mouse.click(consentHit.point.x, consentHit.point.y);
   await expect(consentControl).toBeChecked();
   const consentSurface=await servicesPane.locator('#servicePublishConsent').evaluate(node=>{
     const rect=node.getBoundingClientRect(),x=rect.left+rect.width/2,y=rect.top+rect.height/2,hit=document.elementFromPoint(x,y);
     return {hitId:hit?.id||'',hitTag:hit?.tagName||'',checkboxId:node.id};
   });
   if(consentSurface.hitId!=='servicePublishConsent')throw new Error('The consent checkbox touch surface is covered: '+JSON.stringify(consentSurface));
-  await servicesPane.locator('button[type="submit"]').click();
+  const serviceForm = servicesPane.locator('#serviceContributionForm');
+  await serviceForm.evaluate(form => {
+    form.dataset.qaSubmitObserved = 'false';
+    form.addEventListener('submit', () => { form.dataset.qaSubmitObserved = 'true'; }, { capture: true, once: true });
+  });
+  const serviceSubmit = serviceForm.locator('button[type="submit"]');
+  await serviceSubmit.evaluate(button => button.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' }));
+  await page.waitForTimeout(300);
+  const serviceSubmitPoint = await serviceSubmit.evaluate(button => {
+    const rect = button.getBoundingClientRect();
+    const point = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+    const hit = document.elementFromPoint(point.x, point.y);
+    return {
+      ...point,
+      button: { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom },
+      hit: hit ? { tag: hit.tagName, id: hit.id, className: String(hit.className || '') } : null
+    };
+  });
+  if (serviceSubmitPoint.hit?.tag !== 'BUTTON' || serviceSubmitPoint.hit?.id !== '') {
+    throw new Error('Service submit button touch target is blocked: ' + JSON.stringify(serviceSubmitPoint));
+  }
+  const servicePostRequest = page.waitForRequest(request =>
+    request.method() === 'POST' && request.url().endsWith('/public/community-submissions')
+  , { timeout: 5000 }).catch(() => null);
+  await page.mouse.click(serviceSubmitPoint.x, serviceSubmitPoint.y);
+  const observedPost = await servicePostRequest;
+  const submitDiagnostics = await serviceForm.evaluate(form => ({
+    submitObserved: form.dataset.qaSubmitObserved === 'true',
+    status: form.querySelector('#serviceContributionStatus')?.textContent || '',
+    state: form.querySelector('#serviceContributionStatus')?.dataset.state || '',
+    buttonDisabled: form.querySelector('button[type="submit"]')?.disabled === true
+  }));
+  if (!submitDiagnostics.submitObserved || !observedPost) {
+    throw new Error('Service form submit did not reach its request handler: ' + JSON.stringify({
+      ...submitDiagnostics,
+      requestObserved: Boolean(observedPost),
+      recentPageErrors: pageErrors.slice(-5)
+    }));
+  }
   await expect(servicesPane.locator('#serviceContributionStatus')).toContainText('تم استلام المساهمة', {timeout:10000});
   const servicePayload=mockedSubmissions.find(item=>item.type==='service'&&item.title==='اختبار خدمة آلية');
   if(!servicePayload||servicePayload.serviceCategory!=='health'||servicePayload.evidenceTier!=='dated_project'||servicePayload.publicContact!==false||servicePayload.contact!=='700000000') {
     throw new Error('Service contribution must send the evidence category, tier, private contact and explicit consent.');
   }
-  if(await servicesPane.locator('.service-card').count()!==0)throw new Error('Pending service submissions must not appear in the public services list.');
+  if(await servicesPane.locator('.service-card').filter({hasText:'اختبار خدمة آلية'}).count()!==0)throw new Error('Pending service submissions must not appear in the public services list.');
+  if(await servicesPane.locator('.service-card').count()<1)throw new Error('Source-backed local services must remain visible while pending submissions stay private.');
+  await page.locator('.nav-btn[data-tab="more"]').click();
+  await page.locator('#view-more.active').waitFor({state:'visible',timeout:5000});
+  await page.locator('.nav-btn[data-tab="more"]').click();
+  await page.locator('#view-more.active').waitFor({state:'visible',timeout:5000});
   await page.locator('#view-more .more-tab-button[data-more-tab="gallery"]').click();
   await page.locator('#view-more [data-more-panel="gallery"].active').waitFor({state:'visible',timeout:5000});
   await page.locator('#languagePickerButton').click();
@@ -804,21 +1035,31 @@ try {
   // Exact district matching must outrank neighbouring landmarks and archive records.
   await page.locator('.nav-btn[data-tab="home"]').click();
   await page.locator('#view-home.active').waitFor({ state: 'visible', timeout: 5000 });
+  await page.locator('#qiblaManualButton').click();
+  await expect(page.locator('#qiblaManualControls')).toBeVisible();
+  await expect(page.locator('#qiblaBearingValue')).toContainText('°');
+  await page.locator('#qiblaManualHeading').fill('123');
+  await expect(page.locator('#qiblaManualValue')).toContainText('123');
+  await expect(page.locator('#currencyAmount')).toBeVisible();
+  await expect(page.locator('#weatherTemperature')).toBeVisible();
   await page.locator('#globalSearchInput').fill('عزلة شباع');
-  await page.locator('#globalSearchResults .search-result-card').first().waitFor({ state: 'visible', timeout: 5000 });
-  const firstDistrictResult=await page.locator('#globalSearchResults .search-result-card .item-title').first().innerText();
-  if(firstDistrictResult.trim()!=='عزلة شباع')throw new Error('Exact district search must place عزلة شباع first; received '+firstDistrictResult);
-  const openExactDistrict=page.locator('#globalSearchResults .search-result-card').first().locator('button').filter({hasText:'عرض العزلة'});
-  if(await openExactDistrict.count()!==1)throw new Error('Exact district result must expose a single direct profile action.');
+  await page.locator('#globalSearchResults .unified-search-result').first().waitFor({ state: 'visible', timeout: 5000 });
+  const firstDistrictResult = page.locator('#globalSearchResults .unified-search-result').first();
+  const firstDistrictTitle = await firstDistrictResult.locator('.item-title').innerText();
+  if (firstDistrictTitle.trim() !== 'عزلة شباع') throw new Error('Exact district search must place عزلة شباع first; received ' + firstDistrictTitle);
+  await expect(firstDistrictResult).toHaveAttribute('data-search-tab', 'heritage');
+  const openExactDistrict = firstDistrictResult.locator('button').filter({ hasText: 'عرض العزلة' });
+  if (await openExactDistrict.count() !== 1) throw new Error('District result must expose one direct "عرض العزلة" action.');
   await openExactDistrict.click();
-  await page.locator('#view-uzal.active').waitFor({state:'visible',timeout:5000});
-  const exactDistrictCard=page.locator('#uzalList [data-explore-id="شباع"]');
-  await exactDistrictCard.waitFor({state:'visible',timeout:5000});
-  await page.waitForFunction(() => document.querySelector('#uzalList [data-explore-id="شباع"]')?.classList.contains('navigation-highlight'), {timeout:5000});
-  if(!await exactDistrictCard.evaluate(node=>node.classList.contains('navigation-highlight')))throw new Error('Direct district navigation must highlight the exact target card.');
+  await page.locator('#view-heritage.active').waitFor({ state: 'visible', timeout: 5000 });
+  await page.locator('#heritageDistrictsContent:not([hidden])').waitFor({ state: 'visible', timeout: 5000 });
+  const exactDistrictCard = page.locator('#uzalList [data-explore-id="شباع"]');
+  await exactDistrictCard.waitFor({ state: 'visible', timeout: 5000 });
+  await page.waitForFunction(() => document.querySelector('#uzalList [data-explore-id="شباع"]')?.classList.contains('navigation-highlight'), { timeout: 5000 });
+  if (!await exactDistrictCard.evaluate(node => node.classList.contains('navigation-highlight'))) throw new Error('Direct district navigation must open the districts pane and highlight the exact card.');
   await page.locator('#navigationReturn').click();
-  await page.locator('#view-home.active').waitFor({state:'visible',timeout:5000});
-  if(!await page.locator('#navigationReturn').isHidden())throw new Error('Return-to-origin must hide after restoring the previous page position.');
+  await page.locator('#view-home.active').waitFor({ state: 'visible', timeout: 5000 });
+  if (!await page.locator('#navigationReturn').isHidden()) throw new Error('Return-to-origin must hide after restoring the previous page position.');
   await page.locator('#globalSearchInput').fill('');
   await page.locator('.nav-btn[data-tab="more"]').click();
   await page.locator('#view-more.active').waitFor({ state: 'visible', timeout: 5000 });
@@ -842,6 +1083,88 @@ try {
   if (!(await page.locator('#knowledgeLandmarksList').innerText()).includes('مسجد مروحة')) throw new Error('The Marwaha Mosque landmark record must remain available.');
   await page.locator('#hubaishGallery [data-gallery-filter="photos"]').click();
   if (await galleryCards.count() !== 4) throw new Error('The Photos filter must show four remaining verified images.');
+
+  // Exercise the actual GLightbox photo path and prove video entries are excluded.
+  const photoCard = page.locator('#heritageGalleryGrid .heritage-gallery-card:not(.is-video-card)').first();
+  const glightboxReady = await page.evaluate(() => typeof window.GLightbox === 'function');
+  if (!glightboxReady) throw new Error('GLightbox did not load for the verified-photo viewer test.');
+  await page.evaluate(() => {
+    const original = window.GLightbox;
+    window.__hubaishOriginalGLightbox = original;
+    window.__hubaishGLightboxCalls = [];
+    window.GLightbox = options => {
+      window.__hubaishGLightboxCalls.push({
+        elements: (options.elements || []).map(item => ({
+          href: String(item.href || ''),
+          type: String(item.type || ''),
+          title: String(item.title || '')
+        })),
+        touchNavigation: options.touchNavigation === true,
+        loop: options.loop === true,
+        zoomable: options.zoomable === true,
+        keyboardNavigation: options.keyboardNavigation === true
+      });
+      return original(options);
+    };
+  });
+  await photoCard.click();
+  await page.locator('.glightbox-container').waitFor({ state: 'visible', timeout: 10000 });
+  const glightboxAudit = await page.evaluate(() => window.__hubaishGLightboxCalls?.[0] || null);
+  if (!glightboxAudit || glightboxAudit.elements.length !== 4 ||
+      glightboxAudit.elements.some(item => item.type !== 'image' || /\.(?:mp4|webm)(?:$|\?)/i.test(item.href)) ||
+      !glightboxAudit.touchNavigation || !glightboxAudit.loop ||
+      !glightboxAudit.zoomable || !glightboxAudit.keyboardNavigation) {
+    throw new Error('GLightbox must receive only the four verified photos with mobile navigation and zoom enabled: ' + JSON.stringify(glightboxAudit));
+  }
+  await page.keyboard.press('Escape');
+  await page.locator('.glightbox-container').waitFor({ state: 'hidden', timeout: 10000 });
+
+  // When the external viewer is unavailable, photos must open in the branded in-app lightbox.
+  await page.evaluate(() => { window.GLightbox = undefined; });
+  await photoCard.click();
+  await page.locator('.heritage-lightbox:not([hidden])').waitFor({ state: 'visible', timeout: 10000 });
+  const internalImage = page.locator('.heritage-lightbox-image');
+  await expect(internalImage).toBeVisible();
+  await expect(page.locator('.heritage-lightbox-watermark')).toBeVisible();
+  const internalViewerAudit = await page.evaluate(() => {
+    const root = document.documentElement;
+    const sheet = document.querySelector('.heritage-lightbox-sheet');
+    const image = document.querySelector('.heritage-lightbox-image');
+    const previousTheme = root.dataset.theme;
+    root.dataset.theme = 'light';
+    const lightPageBackground = getComputedStyle(root).getPropertyValue('--bg').trim();
+    const lightViewerBackground = getComputedStyle(sheet).backgroundColor;
+    root.dataset.theme = 'dark';
+    const darkPageBackground = getComputedStyle(root).getPropertyValue('--bg').trim();
+    const darkViewerBackground = getComputedStyle(sheet).backgroundColor;
+    root.dataset.theme = previousTheme;
+    return {
+      imageVisible: !!image && !image.hidden,
+      imageLoaded: !!image && image.complete && image.naturalWidth > 0,
+      title: document.getElementById('heritageLightboxTitle')?.textContent || '',
+      source: document.getElementById('heritageLightboxSource')?.href || '',
+      lightPageBackground,
+      darkPageBackground,
+      lightViewerBackground,
+      darkViewerBackground
+    };
+  });
+  if (!internalViewerAudit.imageVisible || !internalViewerAudit.imageLoaded ||
+      !internalViewerAudit.title || !internalViewerAudit.source.startsWith('https://') ||
+      !internalViewerAudit.lightPageBackground || !internalViewerAudit.darkPageBackground ||
+      internalViewerAudit.lightPageBackground === internalViewerAudit.darkPageBackground ||
+      internalViewerAudit.lightViewerBackground === 'rgba(0, 0, 0, 0)' ||
+      internalViewerAudit.darkViewerBackground === 'rgba(0, 0, 0, 0)') {
+    throw new Error('The in-app photo fallback must render a sourced, watermarked image while the app light/dark theme tokens switch correctly: ' + JSON.stringify(internalViewerAudit));
+  }
+  await page.locator('.heritage-lightbox-close').click();
+  await page.locator('.heritage-lightbox').waitFor({ state: 'hidden', timeout: 5000 });
+  await page.evaluate(() => {
+    if (window.__hubaishOriginalGLightbox) window.GLightbox = window.__hubaishOriginalGLightbox;
+    delete window.__hubaishOriginalGLightbox;
+    delete window.__hubaishGLightboxCalls;
+  });
+
   await page.locator('#hubaishGallery [data-gallery-filter="videos"]').click();
   if (await galleryCards.count() !== 1) throw new Error('The Videos filter must show one isolated test video.');
   const videoCard = page.locator('#heritageGalleryGrid .is-video-card').filter({ hasText: 'فيديو اختبار المعرض' }).first();
@@ -861,8 +1184,32 @@ try {
 
   const sadiqText = await page.locator('#knowledgePeopleList').innerText();
   if (!sadiqText.includes('صادق محمد محمد الناهي')) throw new Error('The sourced Sadiq profile is missing.');
-  await page.locator('#view-more .more-tab-button[data-more-tab="gallery"]').click();
-  await page.locator('#view-more [data-more-panel="gallery"].active').waitFor({ state: 'visible', timeout: 10000 });
+  await page.locator('#view-more .more-tab-button[data-more-tab="assistant"]').click();
+  await page.locator('#view-more [data-more-panel="assistant"].active').waitFor({ state: 'visible', timeout: 10000 });
+  const assistantButtonState = await page.locator('#openAiBtn').evaluate(node => {
+    const rect = node.getBoundingClientRect();
+    const chain = [];
+    for (let current = node; current && chain.length < 7; current = current.parentElement) {
+      const style = getComputedStyle(current);
+      const box = current.getBoundingClientRect();
+      chain.push({
+        tag: current.tagName,
+        id: current.id,
+        className: String(current.className || ''),
+        display: style.display,
+        visibility: style.visibility,
+        opacity: style.opacity,
+        width: Math.round(box.width),
+        height: Math.round(box.height)
+      });
+    }
+    return { button: { display: getComputedStyle(node).display, visibility: getComputedStyle(node).visibility, opacity: getComputedStyle(node).opacity, rect: { width: rect.width, height: rect.height } }, chain };
+  });
+  if (assistantButtonState.button.display === 'none' || assistantButtonState.button.visibility === 'hidden' ||
+      assistantButtonState.button.rect.width < 1 || assistantButtonState.button.rect.height < 1) {
+    throw new Error('Assistant action inside the active More tab must be visible: ' + JSON.stringify(assistantButtonState));
+  }
+  await page.locator('#openAiBtn').scrollIntoViewIfNeeded();
   await page.locator('#openAiBtn').click();
   await page.locator('#aiModal.open').waitFor({ state: 'visible', timeout: 10000 });
   await page.evaluate(() => {
@@ -949,8 +1296,8 @@ try {
   await page.waitForFunction(() => document.querySelector('#workerHealthStatus')?.textContent?.includes('متصل بسحابة دليل حبيش'), { timeout: 8000 });
   await page.locator('#workerHealthRefresh').click();
   await page.waitForFunction(() => document.querySelector('#workerHealthStatus')?.textContent?.includes('متصل بسحابة دليل حبيش'), { timeout: 8000 });
-  await page.locator('#view-more .more-tab-button[data-more-tab="gallery"]').click();
-  await page.locator('#view-more [data-more-panel="gallery"].active').waitFor({ state: 'visible', timeout: 5000 });
+  await page.locator('#view-more .more-tab-button[data-more-tab="assistant"]').click();
+  await page.locator('#view-more [data-more-panel="assistant"].active').waitFor({ state: 'visible', timeout: 5000 });
   await page.locator('#openAiBtn').click();
   await page.locator('#aiModal.open').waitFor({ state: 'visible', timeout: 5000 });
   await page.evaluate(() => {
@@ -995,7 +1342,7 @@ try {
   ];
   const qaPhotoPath = resolve(root, 'www/icons/icon-192.png');
   for (const test of modalForms) {
-    await page.locator('[data-contribution-open="' + test.type + '"]').click();
+    await page.locator('#view-more [data-more-panel="contribute"] [data-contribution-open="' + test.type + '"]').click();
     const form = page.locator(test.selector);
     await form.waitFor({ state: 'visible', timeout: 5000 });
     await form.locator('[name="name"]').fill('اختبار آلي');
@@ -1032,7 +1379,7 @@ try {
     await page.locator('#contributionModalClose').click();
     await page.locator('#contributionModal').waitFor({ state: 'hidden', timeout: 5000 });
   }
-  await page.locator('[data-contribution-open="photo"]').click();
+  await page.locator('#view-more [data-more-panel="contribute"] [data-contribution-open="photo"]').click();
   const visitorVideoForm = page.locator('#photoContributionForm');
   await visitorVideoForm.waitFor({ state: 'visible', timeout: 5000 });
   await visitorVideoForm.locator('[name="mediaType"]').selectOption('photo');
@@ -1056,12 +1403,11 @@ try {
   }, { timeout: 10000 });
   await page.locator('#contributionModalClose').click();
   await page.locator('#contributionModal').waitFor({ state: 'hidden', timeout: 5000 });
-  await page.locator('.more-legacy-forms > summary').click();
+  if (!(await page.locator('.more-legacy-forms').evaluate(node => node.open))) await page.locator('.more-legacy-forms > summary').click();
   const legacyForms = [
     { selector: '#authorSubmissionForm', type: 'author' },
     { selector: '#familyCvForm', type: 'family' },
-    { selector: '#archiveSubmissionForm', type: 'archive' },
-    { selector: '#marketListingForm', type: 'marketplace' }
+    { selector: '#archiveSubmissionForm', type: 'archive' }
   ];
   for (const test of legacyForms) {
     const form = page.locator(test.selector);
@@ -1076,13 +1422,14 @@ try {
     await form.locator('button[type="submit"]').click();
     await page.waitForFunction(selector => {
       const form = document.querySelector(selector);
-      return form?.querySelector('[aria-live="polite"]')?.textContent?.includes('وصل طلبك');
+      const note=form?.querySelector('[aria-live="polite"]')?.textContent||'';
+      return note.includes('وصل طلبك')||note.includes('تم نشر الإعلان بعد فحص الحماية');
     }, test.selector, { timeout: 10000 });
   }
   const submittedTypes = mockedSubmissions.map(item => item.type).sort();
-  const expectedTypes = ['archive','author','family','figure','initiative','landmark','marketplace','service'];
-  if (mockedSubmissions.length !== 8 || JSON.stringify(submittedTypes) !== JSON.stringify(expectedTypes)) {
-    throw new Error('Legacy community and new service submissions must remain queued until moderator approval: ' + JSON.stringify(submittedTypes));
+  const expectedTypes = ['archive','author','family','figure','initiative','landmark','service'];
+  if (mockedSubmissions.length !== 7 || JSON.stringify(submittedTypes) !== JSON.stringify(expectedTypes)) {
+    throw new Error('Community review submissions must remain queued until moderator approval: ' + JSON.stringify(submittedTypes));
   }
   const photoPayload=mockedVisitorMedia.find(item=>item.mediaType==='photo');
   if(!photoPayload?.attachment?.dataUrl?.startsWith('data:image/webp;base64,')||
@@ -1131,7 +1478,7 @@ try {
     await page.evaluate(value => { document.documentElement.dataset.theme = value; }, theme);
     for (const width of [360, 375, 390, 414, 600, 768, 820, 1024]) {
       await page.setViewportSize({ width, height: width < 500 ? 800 : 900 });
-      for (const tab of ['home', 'history', 'places', 'uzal', 'more']) {
+      for (const tab of ['home', 'heritage', 'market', 'services', 'more']) {
         await page.locator('.nav-btn[data-tab="' + tab + '"]').click();
         await page.locator('#view-' + tab + '.active').waitFor({ state: 'visible', timeout: 10000 });
         const size = await page.evaluate(() => ({
@@ -1143,15 +1490,15 @@ try {
         layouts.push({ width, theme, tab, overflowPx: overflow });
         if (overflow > 0) throw new Error('Horizontal overflow ' + overflow + 'px at viewport ' + width + 'px in ' + theme + '/' + tab + '.');
         if (tab === 'more') {
-          await page.locator('#view-more .more-tab-button[data-more-tab="services"]').click();
-          await page.locator('#view-more [data-more-panel="services"].active').waitFor({ state: 'visible', timeout: 10000 });
+          await page.locator('#view-more .more-tab-button[data-more-tab="gallery"]').click();
+          await page.locator('#view-more [data-more-panel="gallery"].active').waitFor({ state: 'visible', timeout: 10000 });
           const servicesSize = await page.evaluate(() => ({
             viewport: document.documentElement.clientWidth,
             document: document.documentElement.scrollWidth,
             body: document.body.scrollWidth
           }));
           const servicesOverflow = Math.max(servicesSize.document, servicesSize.body) - servicesSize.viewport;
-          layouts.push({ width, theme, tab: 'more/services', overflowPx: servicesOverflow });
+          layouts.push({ width, theme, tab: 'more/gallery', overflowPx: servicesOverflow });
           if (servicesOverflow > 0) {
             const offenders = await page.evaluate(() => Array.from(document.querySelectorAll('body *')).map(element => {
               const rect = element.getBoundingClientRect();
@@ -1324,7 +1671,8 @@ try {
 
   const instantTabs=await page.evaluate(()=>{
     const order=['history','places','uzal','more','home'];
-    for(const tab of order)document.querySelector('.nav-btn[data-tab="'+tab+'"]').click();
+    if(typeof window.HubaishNavigateToTab!=='function')throw new Error('Five-tab navigation adapter is not initialized.');
+    for(const tab of order)window.HubaishNavigateToTab(tab);
     const active=[...document.querySelectorAll('.view-section.active')];
     return {count:active.length,tab:active[0]?.id,animation:active[0]?getComputedStyle(active[0]).animationDuration:null};
   });
@@ -1371,6 +1719,7 @@ try {
   }
 
   intentionalOffline = true;
+  await page.evaluate(() => { delete navigator.onLine; });
   await context.setOffline(true);
   await page.reload({ waitUntil: 'domcontentloaded', timeout: 20000 });
   await page.locator('#view-home.active').waitFor({ state: 'visible', timeout: 10000 });

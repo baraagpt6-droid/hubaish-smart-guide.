@@ -8,7 +8,7 @@
   <meta name="application-version-code" content="430">
   <meta name="description" content="دليل مديرية حبيش، موسوعة جغرافية وتاريخية للعزل والمعالم والتاريخ والمجتمع ومواقيت الصلاة ومعرض الصور الموثقة والأرشيف الوثائقي.">
   <meta name="referrer" content="strict-origin-when-cross-origin">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://upload.wikimedia.org https://al-jandprovince.com https://hekmahyemanya.com; connect-src 'self' https://api.mymemory.translated.net https://api.github.com https://raw.githubusercontent.com https://*.workers.dev https://api.open-meteo.com; media-src 'self' blob: https:; worker-src 'self'; manifest-src 'self'; upgrade-insecure-requests">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src 'self' https://fonts.gstatic.com https://cdn.jsdelivr.net data:; img-src 'self' data: blob: https://upload.wikimedia.org https://al-jandprovince.com https://hekmahyemanya.com; connect-src 'self' https://api.mymemory.translated.net https://api.github.com https://raw.githubusercontent.com https://*.workers.dev https://cdn.jsdelivr.net; media-src 'self' blob: https:; worker-src 'self'; manifest-src 'self'; upgrade-insecure-requests">
   <title>دليل حبيش | Hubaish Guide</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -22,6 +22,10 @@
   <link rel="stylesheet" href="./services.css">
   <link rel="stylesheet" href="./community.css">
   <link rel="stylesheet" href="./flagship.css">
+  <link rel="stylesheet" href="./life-hub.css">
+  <link rel="stylesheet" href="./market.css">
+  <link rel="stylesheet" href="./life-tools.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/glightbox@3.3.1/dist/css/glightbox.min.css">
   <script src="./lifecycle.js" defer></script>
   <script src="./splash.js" defer></script>
   <script src="./app.js" defer></script>
@@ -36,6 +40,12 @@
   <script src="./services.js" defer></script>
   <script src="./community.js" defer></script>
   <script src="./jobs.js" defer></script>
+  <script src="./market.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/fuse.js@7.1.0/dist/fuse.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/glightbox@3.3.1/dist/js/glightbox.min.js" defer></script>
+  <script src="./life-tools.js" defer></script>
 </head>
 <body>
   <div id="appSplash" class="app-splash" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle" aria-describedby="welcomeCopy">
@@ -125,10 +135,40 @@
       <section class="prayer-card" aria-labelledby="prayerTitle">
         <div class="prayer-head"><strong id="prayerTitle">مواقيت الصلاة في حبيش</strong><span id="prayerCountdown" class="prayer-countdown">--:--</span></div>
         <p id="prayerDate" class="muted small">التوقيت المحلي لليمن — Asia/Aden</p>
-        <div id="prayerGrid" class="prayer-grid"></div>
+        <div id="prayerGrid" class="prayer-grid"></div><p id="prayerReferenceStatus" class="small muted" aria-live="polite">مرجع المواقيت اليومي مؤجل حتى اعتماد المصدر وشروط استخدامه. تبقى البطاقة الأساسية تقديراً حسابياً.</p><div id="prayerReferenceList" class="prayer-reference-grid"></div>
         <p class="small muted note">حساب فلكي تقريبي لإحداثيات حبيش. قد تختلف الدقائق عن تقويم المسجد المحلي.</p>
       </section>
 
+      <section class="life-tools-grid" aria-label="أدوات حبيش اليومية">
+        <article class="life-tool-card qibla-card" aria-labelledby="qiblaTitle">
+          <div class="life-tool-heading"><div><span class="life-tool-eyebrow">اتجاه الصلاة</span><h2 id="qiblaTitle">بوصلة القبلة</h2></div><span class="life-tool-live" id="qiblaModeLabel">وضع يدوي جاهز</span></div>
+          <div class="qibla-compass-layout">
+            <div class="qibla-dial" id="qiblaDial" role="img" aria-label="بوصلة القبلة">
+              <span class="qibla-cardinal north">ش</span><span class="qibla-cardinal east">ق</span><span class="qibla-cardinal south">ج</span><span class="qibla-cardinal west">غ</span>
+              <svg viewBox="0 0 240 240" aria-hidden="true"><circle cx="120" cy="120" r="105" class="qibla-ring"/><circle cx="120" cy="120" r="84" class="qibla-ring-inner"/><path d="M120 27v14M213 120h-14M120 213v-14M27 120h14" class="qibla-ticks"/><g id="qiblaNeedle" class="qibla-needle"><path d="M120 34 136 124 120 111 104 124Z" class="qibla-needle-north"/><path d="M120 206 104 124 120 135 136 124Z" class="qibla-needle-south"/><circle cx="120" cy="120" r="8" class="qibla-centre"/></g></svg>
+              <span class="qibla-kaaba-mark" aria-hidden="true">الكعبة</span>
+            </div>
+            <div class="qibla-readout"><strong id="qiblaBearingValue">331.6°</strong><span>اتجاه القبلة من مركز حبيش</span><p id="qiblaHeadingText" aria-live="polite">اضبط اتجاه الهاتف أو استخدم الوضع اليدوي.</p></div>
+          </div>
+          <div class="life-tool-actions"><button type="button" class="life-tool-primary" id="qiblaStartButton">تشغيل مستشعر الاتجاه</button><button type="button" class="life-tool-secondary" id="qiblaManualButton">الوضع اليدوي</button></div>
+          <div id="qiblaManualControls" class="qibla-manual" hidden><label for="qiblaManualHeading">اتجاه الهاتف الحالي <output id="qiblaManualValue">0°</output></label><input id="qiblaManualHeading" type="range" min="0" max="359" step="1" value="0"><p class="small muted">حرّك المؤشر لمحاكاة اتجاه الشمال أمام الهاتف.</p></div>
+          <p class="life-tool-footnote">زاوية القبلة المحسوبة نحو 331.6° من إحداثيات مركز حبيش. قد تختلف قراءة المستشعر بحسب معايرة الهاتف والمجال المغناطيسي.</p>
+        </article>
+        <article class="life-tool-card exchange-card" aria-labelledby="exchangeTitle">
+          <div class="life-tool-heading"><div><span class="life-tool-eyebrow">تحويل مرجعي</span><h2 id="exchangeTitle">حاسبة الصرف</h2></div><span id="exchangeUpdateLabel" class="life-tool-live">آخر سعر محفوظ</span></div>
+          <div class="exchange-input-row"><label for="currencyAmount">المبلغ<input id="currencyAmount" type="number" min="0" step="any" value="1000" inputmode="decimal"></label><label for="currencyFrom">من<select id="currencyFrom"><option value="YER">ريال يمني</option><option value="SAR">ريال سعودي</option><option value="USD">دولار أمريكي</option></select></label><label for="currencyTo">إلى<select id="currencyTo"><option value="SAR">ريال سعودي</option><option value="YER">ريال يمني</option><option value="USD">دولار أمريكي</option></select></label></div>
+          <div class="exchange-result"><span>الناتج التقريبي</span><strong id="currencyResult" aria-live="polite">—</strong><button type="button" id="currencySwapButton" aria-label="عكس عملتي التحويل">⇄</button></div>
+          <p id="currencySourceNote" class="life-tool-footnote">بيانات الصرف المرجعية مؤجلة حتى اعتماد المصدر. لا تعرض الحاسبة سعر سوق محلياً.</p>
+          <div class="exchange-chart-wrap"><div class="life-tool-heading"><h3>تغير مرجع الصرف</h3><span id="currencyChartRange">آخر 30 يوماً</span></div><canvas id="currencyHistoryChart" aria-label="رسم تغير أسعار الصرف"></canvas><div id="currencyChartFallback" class="currency-chart-fallback" hidden></div></div>
+          <div class="exchange-chart-wrap commodity-chart-wrap"><div class="life-tool-heading"><h3>حركة أسعار السلع المحلية</h3><span>سجل المشرف</span></div><canvas id="commodityHistoryChart" aria-label="رسم أسعار السلع المحلية المسجلة"></canvas><div id="commodityChartFallback" class="currency-chart-fallback" hidden></div></div>
+          <div class="commodity-note"><strong>أسعار السلع المحلية</strong><span id="commodityPriceStatus">لا توجد أسعار سلع موثقة بمصدر وتاريخ نشر في السجل الحالي.</span></div>
+          <button type="button" class="life-tool-secondary" id="exchangeRefreshButton">تحديث الأسعار المرجعية</button>
+        </article>
+      </section>
+      <article class="life-tool-card weather-card" aria-labelledby="hubaishWeatherTitle"><div class="life-tool-heading"><div><span class="life-tool-eyebrow">الطقس في حبيش</span><h2 id="hubaishWeatherTitle">حالة الطقس</h2></div><span id="weatherUpdatedAt" class="life-tool-live">المصدر مؤجل</span></div><div class="weather-summary"><strong id="weatherTemperature">—</strong><div><span id="weatherDescription">خدمة الطقس مؤجلة حتى اعتماد المصدر</span><small id="weatherLocation">مديرية حبيش، محافظة إب</small></div></div><div class="weather-metrics"><span id="weatherHighLow">العظمى والصغرى —</span><span id="weatherRainChance">احتمال المطر —</span><span id="weatherHumidity">الرطوبة —</span></div><p class="life-tool-footnote">خدمة الطقس مؤجلة حتى مراجعة المصدر وشروط استخدامه. لا تُعرض توقعات غير موثقة.</p></article>
+      <section class="unified-search-help" id="unifiedSearchHelp" hidden>
+        <span>بحث الدليل الشامل</span><small>ابحث في التاريخ والمعالم والعزل والمدارس والخدمات والسوق والوظائف والمفقودات.</small>
+      </section>
 
       <section class="flagship-shortcuts" aria-labelledby="communityShortcutsTitle">
         <div class="flagship-shortcuts-head">
@@ -272,6 +312,54 @@
       </article>
     </section>
 
+    <section id="view-heritage" class="view-section">
+      <header class="life-hub-heading">
+        <div><h2>التراث والعزل</h2><p>التاريخ، المعالم، والقرى في مساحة واحدة</p></div>
+        <span class="tag tag-gold">ذاكرة حبيش</span>
+      </header>
+      <nav class="heritage-subnav" aria-label="أقسام التراث والعزل">
+        <button type="button" class="active" data-heritage-pane="history" aria-pressed="true">التاريخ والأعلام والأسر</button>
+        <button type="button" data-heritage-pane="places" aria-pressed="false">المعالم والطبيعة</button>
+        <button type="button" data-heritage-pane="districts" aria-pressed="false">العزل والقرى (22)</button>
+      </nav>
+      <div class="heritage-pane" id="heritageHistoryContent"></div>
+      <div class="heritage-pane" id="heritagePlacesContent" hidden></div>
+      <div class="heritage-pane" id="heritageDistrictsContent" hidden></div>
+    </section>
+
+    <section id="view-market" class="view-section">
+      <header class="life-hub-heading">
+        <div><h2>سوق حبيش</h2><p>منتجات الأسر، الحرف، المحلات والإعلانات المنشورة</p></div>
+        <button id="marketRefreshButton" type="button" class="btn-sm">تحديث السوق</button>
+      </header>
+      <section class="market-directory-shell" aria-labelledby="marketDirectoryTitle">
+        <div class="market-directory-head">
+          <div><h3 id="marketDirectoryTitle">السوق المفتوح</h3><p>لا تظهر الإعلانات إلا بعد اعتمادها. لا تُنشر وسيلة التواصل إلا بموافقة صاحب الإعلان.</p></div>
+          <button id="marketAddButton" type="button" class="btn-primary">+ أعلن عن منتج أو خدمة</button>
+        </div>
+        <div class="market-directory-controls">
+          <input id="marketSearchInput" class="market-directory-search" type="search" maxlength="100" autocomplete="off" placeholder="ابحث عن محل أو منتج أو حرفة أو قرية">
+          <div id="marketCategoryFilters" class="market-filter-row" role="group" aria-label="تصنيفات السوق"></div>
+          <p id="marketDirectoryCount" class="market-directory-count" aria-live="polite">يجري تجهيز السوق…</p>
+          <p id="marketDirectoryStatus" role="status" aria-live="polite">يجري تحميل الإعلانات المعتمدة…</p>
+        </div>
+        <div id="marketDirectory" aria-live="polite"><div class="market-skeleton"><span class="market-skeleton-card"></span><span class="market-skeleton-card"></span></div></div>
+      </section>
+      <div id="marketFridayContent"></div>
+      <div id="marketFormContent"></div>
+    </section>
+
+    <section id="view-services" class="view-section">
+      <header class="life-hub-heading">
+        <div><h2>الخدمات والوظائف</h2><p>دليل الخدمات، فرص العمل، التعليم والبلاغات المجتمعية</p></div>
+      </header>
+      <a class="life-hub-feature-link" href="#view-heritage" data-services-action="students">
+        <div><strong>ركن الطلاب والمعلمين</strong><span>افتح بيانات التعليم والمدارس المتاحة ضمن ملف المديرية</span></div>
+        <span aria-hidden="true">←</span>
+      </a>
+      <div id="servicesContent"></div>
+    </section>
+
     <section id="view-history" class="view-section">
       <div class="section-header"><h2 class="section-title" data-i18n="navHistory">تاريخ مديرية حبيش</h2><p class="section-sub">خط زمني للمحطات التاريخية والروايات المحلية</p></div>
       <label class="search-box"><span>⌕</span><input id="histSearchInput" class="search-input" type="search" placeholder="ابحث في المحطات التاريخية..."><button class="mic-btn" id="histMicBtn" type="button" aria-label="بحث صوتي"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3m-4 0h8"/></svg></button></label>
@@ -359,6 +447,7 @@
           </select>
         </label>
         <div id="jobSeekers" class="job-list" aria-live="polite"><p class="job-form-note">يجري تحميل ملفات الباحثين…</p></div>
+        <section class="job-open-source-panel"><div class="job-open-source-head"><h3>وظائف من المصادر المفتوحة</h3><span id="officialJobsStatus" role="status" aria-live="polite">يجري التحقق من المصدر</span></div><div id="officialJobListings" class="job-list"></div><p class="small muted">لا تُعرض فرص إلا مع رابط مباشر ومصدر وتاريخ نشر. قد يتطلب مصدر ReliefWeb اسماً معتمداً قبل التفعيل.</p></section>
         <details class="job-form-disclosure">
           <summary>+ أعلن عن وظيفة شاغرة</summary>
           <form id="jobListingForm" class="job-form" novalidate>
@@ -471,6 +560,7 @@
           <div class="ha-loading"><span class="ha-spinner" aria-hidden="true"></span><p>يجري تجهيز ملف مديرية حبيش...</p></div>
         </div>
       </section><section id="hubaishServicesPanel" class="item-card hubaish-services" aria-labelledby="hubaishServicesTitle">
+          <div class="services-community-cta"><strong>مدارس ومرافق حبيش</strong><p>السجلات المؤرخة والمراجع التاريخية والخرائط المفتوحة تحمل مصدرها وحدود التحقق. لا يعني ورود المنشأة أنها تعمل اليوم.</p><button id="openServiceContribution" type="button" class="btn-secondary">+ أضف مدرسة / صيدلية / محل في قريتك</button></div>
         <header class="services-intro">
           <span class="tag tag-gold">HUBAISH SERVICES DIRECTORY</span>
           <h3 id="hubaishServicesTitle">خدمات حبيش</h3>
@@ -579,7 +669,7 @@
 <section class="knowledge-section"><h4 class="item-title">لوحة الشرف والإسناد</h4><div id="knowledgeHonorRoll" class="knowledge-grid"></div></section>
 <section class="knowledge-section"><h4 class="item-title">الأرشيف الوثائقي والنقوش</h4><div id="knowledgeArchiveList" class="knowledge-grid"></div><p class="small muted">تعرض الوثائق بعد مراجعتها داخل عارض بعلامة مائية. العلامة المائية تقلل إعادة الاستخدام غير المنسوب، لكنها لا تمنع استخراج ملف ثابت من جهاز أو حزمة تطبيق.</p></section>
 <section class="knowledge-section"><details class="knowledge-accordion"><summary>السجلات الزراعية والمواسم</summary><div id="knowledgeAgriculture" class="knowledge-agriculture"></div></details></section>
-<section class="knowledge-section"><details class="knowledge-accordion"><summary>سوق حبيش الأسبوعي وسوق حبيش المفتوح</summary><div id="knowledgeFridayMarket" class="market-day-card"></div><h5 class="item-title">الإعلانات والعروض المعتمدة</h5><div id="knowledgeMarketList" class="knowledge-grid"></div></details></section>
+<section class="knowledge-section"><details class="knowledge-accordion"><summary>سوق حبيش الأسبوعي وسوق حبيش المفتوح</summary><div id="knowledgeFridayMarket" class="market-day-card"></div><div id="knowledgeMarketList" class="knowledge-grid" hidden></div></details></section>
 </section>
 <section class="item-card knowledge-submission-panel"><h3 class="item-title">انشر كتابك أو بحثك</h3><p class="item-body">أرسل ملخصاً أو فصلاً أو بحثاً. لن يُنشر المحتوى إلا بعد مراجعته إدارياً وتأكيد حقك في إرساله ونشره.</p><form id="authorSubmissionForm" class="knowledge-form">
 <label>اسم المؤلف أو الباحث<input class="input-field" name="name" maxlength="120" required></label><label>عنوان الكتاب أو البحث<input class="input-field" name="title" maxlength="180" required></label><label>ملخص البحث أو الفصل أو النص<textarea class="input-field" name="body" rows="4" maxlength="5000" required></textarea></label><label>المصدر أو بيانات النشر<input class="input-field" name="source" maxlength="1000"></label><label>وسيلة تواصل خاصة بالمراجعة<input class="input-field" name="contact" maxlength="160" placeholder="بريد أو هاتف (اختياري)"></label><label>ملف اختياري PDF أو DOCX أو TXT أو صورة<input class="input-field" type="file" accept=".pdf,.docx,.txt,image/jpeg,image/png,image/webp"></label><label class="knowledge-consent"><input type="checkbox" name="publishConsent" required> أؤكد أنني صاحب المادة أو مفوض بإرسالها، وأوافق على مراجعتها قبل النشر، وأحتفظ بحقي في نسب العمل إلى اسمي.</label><p class="small muted" aria-live="polite"></p><button type="submit" class="btn-primary">إرسال للمراجعة</button></form></section>
@@ -588,7 +678,7 @@
 <section class="item-card knowledge-submission-panel"><h3 class="item-title">أودع وثيقة أو مخطوطاً</h3><p class="item-body">أرسل صورة الوثيقة وبيانات صاحبها أو المحقق وتاريخها. لا تُعتمد الأعمار المنقولة أو التفريغات النصية حتى فحص الأصل.</p><form id="archiveSubmissionForm" class="knowledge-form">
 <label>اسم المودع<input class="input-field" name="name" maxlength="120" required></label><label>اسم صاحب الوثيقة أو المحقق (إن كان معروفاً)<input class="input-field" name="ownerName" maxlength="160"></label><label>عنوان الوثيقة أو المخطوط<input class="input-field" name="title" maxlength="180" required></label><label>وصف المحتوى والتاريخ واسم المالك أو المحقق<textarea class="input-field" name="body" rows="4" maxlength="5000" required></textarea></label><label>المصدر أو رقم الحفظ أو بيانات الوثيقة<input class="input-field" name="source" maxlength="1000"></label><label>وسيلة تواصل خاصة بالمراجعة<input class="input-field" name="contact" maxlength="160"></label><label>ملف الوثيقة<input class="input-field" type="file" accept=".pdf,.docx,.txt,image/jpeg,image/png,image/webp"></label><label class="knowledge-consent"><input type="checkbox" name="publishConsent" required> أملك الوثيقة أو إذن صاحبها في إرسالها، وأوافق على نشر نسخة العرض الموسومة بعد اعتماد الإدارة، مع بقاء حقوق الوثيقة ونسبتها لصاحبها.</label><p class="small muted" aria-live="polite"></p><button type="submit" class="btn-primary">إرسال الوثيقة للمراجعة</button></form></section>
 <section class="item-card knowledge-submission-panel"><h3 class="item-title">أضف محلاً أو إعلان بيع وشراء</h3><p class="item-body">يقبل الدليل بيانات المحلات والحرفيين والخدمات والإعلانات المحلية. لن يظهر رقم التواصل إلا عندما تختار عرضه للعامة.</p><form id="marketListingForm" class="knowledge-form">
-<label>اسم المعلن أو المحل<input class="input-field" name="name" maxlength="120" required></label><label>عنوان الإعلان أو المحل<input class="input-field" name="title" maxlength="180" required></label><label>تصنيف المحل أو الإعلان<select class="input-field" name="marketCategory" required><option value="">اختر التصنيف</option><option value="shop">محل تجاري</option><option value="artisan">حرفي أو حرفة</option><option value="service">مرفق أو خدمة</option><option value="weekly_market">سوق الجمعة</option><option value="sale">بيع أو عرض</option><option value="wanted">طلب شراء</option></select></label><label>التفاصيل والموقع داخل حبيش والسعر إن وجد<textarea class="input-field" name="body" rows="4" maxlength="3000" required></textarea></label><label>التصنيف أو رابط إضافي<input class="input-field" name="source" maxlength="1000"></label><label>رقم أو وسيلة التواصل<input class="input-field" name="contact" maxlength="160" required></label><label class="knowledge-consent"><input type="checkbox" name="publicContact"> أوافق على إظهار وسيلة التواصل هذه للعامة.</label><label class="knowledge-consent"><input type="checkbox" name="publishConsent" required> أؤكد أن بيانات الإعلان صحيحة وأملك حق نشرها، وأوافق على مراجعتها قبل عرضها.</label><p class="small muted" aria-live="polite"></p><button type="submit" class="btn-primary">إرسال الإعلان للمراجعة</button></form></section>
+<label>اسم المعلن أو المحل<input class="input-field" name="name" maxlength="120" required></label><label>عنوان الإعلان أو المحل<input class="input-field" name="title" maxlength="180" required></label><label>تصنيف المحل أو الإعلان<select class="input-field" name="marketCategory" required><option value="">اختر التصنيف</option><option value="shop">محل تجاري</option><option value="artisan">حرفي أو حرفة</option><option value="family">أسرة منتجة</option><option value="driver">سائق أو خدمة نقل</option><option value="service">مرفق أو خدمة</option><option value="weekly_market">سوق الجمعة</option><option value="sale">بيع أو عرض</option><option value="wanted">طلب شراء</option></select></label><label>العزلة أو القرية كما يعرفها الأهالي<input class="input-field" name="location" maxlength="120" required autocomplete="off" placeholder="اسم العزلة أو القرية"></label><label>التفاصيل والموقع داخل حبيش والسعر إن وجد<textarea class="input-field" name="body" rows="4" maxlength="3000" required></textarea></label><label>التصنيف أو رابط إضافي<input class="input-field" name="source" maxlength="1000"></label><label>رقم أو وسيلة التواصل<input class="input-field" name="contact" maxlength="160" required></label><label class="knowledge-consent"><input type="checkbox" name="publicContact"> أوافق على إظهار وسيلة التواصل هذه للعامة.</label><label class="knowledge-consent"><input type="checkbox" name="publishConsent" required> أؤكد أن بيانات الإعلان صحيحة وأملك حق نشرها. ينشر إعلان السوق بعد فحص الحماية الآلي مع إمكانية الإبلاغ والحذف الإداري.</label><p class="small muted" aria-live="polite"></p><button type="submit" class="btn-primary">نشر الإعلان بعد فحص الحماية</button></form></section>
       <article class="item-card hub-panel"><details class="knowledge-accordion"><summary id="referencesSectionTitle">مكتبة المراجع والمصادر</summary><div id="referenceList" class="reference-list"></div></details></article>
       <article class="item-card hub-panel"><details class="knowledge-accordion"><summary id="socialSectionTitle">منصات وروابط المجتمع</summary><div id="socialLinksList" class="card-actions"></div></details></article>
       <article class="item-card hub-panel" id="communityContributePanel"><h3 class="item-title" id="contributionSectionTitle">شارك بمعرفتك</h3><p class="item-body">أرسل معلومة عن معلم أو شخصية أو صورة أو مبادرة. تدخل كل مساهمة قائمة مراجعة خاصة ولا تظهر للزوار قبل اعتمادها.</p><div class="community-share-actions"><button class="btn-secondary" type="button" data-contribution-open="landmark">+ معلم</button><button class="btn-secondary" type="button" data-contribution-open="figure">+ شخصية</button><button class="btn-secondary" type="button" data-contribution-open="photo">+ صورة</button><button class="btn-secondary" type="button" data-contribution-open="initiative">+ مبادرة</button></div></article>
@@ -629,6 +719,8 @@
             </div>
           </section>
           <section id="communitySubmissionReview" class="cloud-editor" aria-labelledby="communitySubmissionReviewTitle"><h4 class="item-title" id="communitySubmissionReviewTitle">مراجعة طلبات الكتب والسير والوثائق والإعلانات</h4><div class="card-actions"><button class="btn-secondary" id="communitySubmissionRefresh" type="button">تحديث قائمة المراجعة</button><span id="communitySubmissionStatus" class="small muted" aria-live="polite"></span></div><div id="communitySubmissionList" class="cloud-list"></div></section>
+          <section id="communityReportReview" class="cloud-editor" aria-labelledby="communityReportReviewTitle"><h4 class="item-title" id="communityReportReviewTitle">بلاغات المجتمع</h4><div class="card-actions"><button class="btn-secondary" id="communityReportsRefresh" type="button">تحديث البلاغات</button><span id="communityReportsStatus" class="small muted" aria-live="polite"></span></div><div id="communityReportList" class="cloud-list"></div></section>
+          <section id="communityAutoPublishedReview" class="cloud-editor" aria-labelledby="communityAutoPublishedReviewTitle"><h4 class="item-title" id="communityAutoPublishedReviewTitle">إعلانات منشورة بعد فحص الحماية</h4><div class="card-actions"><button class="btn-secondary" id="communityAutoPublishedRefresh" type="button">تحديث الإعلانات</button><span id="communityAutoPublishedStatus" class="small muted" aria-live="polite"></span></div><div id="communityAutoPublishedList" class="cloud-list"></div></section>
           <section id="communityBulletinAdmin" class="cloud-editor" aria-labelledby="communityBulletinAdminTitle">
             <h4 class="item-title" id="communityBulletinAdminTitle">نشر إعلان يومي لأهالي حبيش</h4>
             <p class="small muted">انشر تنبيهاً صحياً أو تعليمياً أو متعلقاً بالطرق. يختفي الإعلان بعد تاريخ الانتهاء. أرفق المصدر عند توفره.</p>
@@ -787,11 +879,11 @@
 
 
   <nav class="bottom-nav" aria-label="التنقل الرئيسي">
-    <button class="nav-btn active" data-tab="home"><svg class="nav-icon" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7M5 9v12h14V9M9 21v-7h6v7"/></svg><span data-i18n="navHome">الرئيسية</span></button>
-    <button class="nav-btn" data-tab="history"><svg class="nav-icon" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h12v17H7a3 3 0 0 1 0-6h12M7 15V4a3 3 0 0 0-3-3"/></svg><span data-i18n="navHistory">التاريخ</span></button>
-    <button class="nav-btn" data-tab="places"><svg class="nav-icon" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="m2 20 7-12 4 7 3-5 6 10H2ZM9 8l2-4 3 5"/></svg><span data-i18n="navPlaces">المعالم</span></button>
-    <button class="nav-btn" data-tab="uzal"><svg class="nav-icon" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3zM8 4v16M16 4v16M3 12h18"/></svg><span data-i18n="navUzal">العزل</span></button>
-    <button class="nav-btn" data-tab="more"><svg class="nav-icon" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg><span data-i18n="navMore">المزيد</span></button>
+    <button class="nav-btn active" data-tab="home" aria-current="page"><svg class="nav-icon" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7M5 9v12h14V9M9 21v-7h6v7"/></svg><span>الرئيسية</span></button>
+    <button class="nav-btn" data-tab="heritage"><svg class="nav-icon" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M6 20V9l6-5 6 5v11M9 12h6M9 16h6"/></svg><span>التراث والعزل</span></button>
+    <button class="nav-btn" data-tab="market"><svg class="nav-icon" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9 5 4h14l2 5M4 9v11h16V9M9 20v-6h6v6M3 9h18M8 9a2 2 0 0 0 4 0 2 2 0 0 0 4 0"/></svg><span>سوق حبيش</span></button>
+    <button class="nav-btn" data-tab="services"><svg class="nav-icon" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18M5 5l14 14M19 5 5 19"/></svg><span>الخدمات والوظائف</span></button>
+    <button class="nav-btn" data-tab="more"><svg class="nav-icon" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg><span>المزيد</span></button>
   </nav>
 
   <div class="modal-backdrop image-lightbox-backdrop" id="imageLightbox" aria-hidden="true"><section class="image-lightbox-sheet" role="dialog" aria-modal="true" aria-label="عرض الصورة"><button class="image-lightbox-close" type="button" data-close="imageLightbox" aria-label="إغلاق الصورة">×</button><img id="imageLightboxImage" alt=""><p id="imageLightboxCaption" class="small muted"></p></section></div>

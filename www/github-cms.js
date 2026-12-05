@@ -405,7 +405,7 @@
   }
   async function restoreWorkerSession(){
     if(!workerToken){adminStatus();return}
-    try{const verified=await readWorkerJson(await workerRequest('/auth/me'),'انتهت صلاحية الجلسة.');workerUser=verified.user;if(workerUser.role==='super_admin'){await loadWorkerAdminData();await loadCommunitySubmissions();await loadVisitorMedia()}adminStatus()}catch{signOut()}
+    try{const verified=await readWorkerJson(await workerRequest('/auth/me'),'انتهت صلاحية الجلسة.');workerUser=verified.user;if(workerUser.role==='super_admin'){await loadWorkerAdminData();await loadCommunitySubmissions();await loadVisitorMedia();await loadCommunityReports();await loadAutoPublished()}adminStatus()}catch{signOut()}
   }
   function signOut(){
     workerToken='';workerUser=null;['hubaish_worker_session','hubaish_worker_user'].forEach(key=>{localStorage.removeItem(key);sessionStorage.removeItem(key)});
@@ -465,6 +465,54 @@
       if(!(result.submissions||[]).length){const empty=document.createElement('p');empty.className='empty-state';empty.textContent='لا توجد طلبات معلقة.';root.append(empty)}
       if(statusNode)statusNode.textContent=(result.listDegraded?'فهرس KV غير جاهز مؤقتاً · ':'')+'طلبات معلقة: '+(result.submissions||[]).length;
     }catch(error){if(statusNode)statusNode.textContent=error.message}
+  }
+  async function loadCommunityReports(){
+    if(!isAdmin()||workerUser?.role!=='super_admin')return;
+    const root=$('communityReportList'),status=$('communityReportsStatus');if(!root)return;
+    if(status)status.textContent='جارٍ تحميل البلاغات...';
+    try{
+      const payload=await readWorkerJson(await workerRequest('/admin/community-reports'),'تعذر تحميل البلاغات.');
+      root.replaceChildren();
+      for(const report of payload.reports||[]){
+        const row=document.createElement('article');row.className='cloud-admin-row';
+        const body=document.createElement('div'),title=document.createElement('strong'),meta=document.createElement('p'),reason=document.createElement('p'),actions=document.createElement('div');
+        title.textContent='بلاغ على '+({marketplace:'إعلان سوق',lost_found:'مفقودات',service:'خدمة',job:'وظيفة',candidate:'بطاقة مهنية'}[report.targetType]||report.targetType);
+        meta.className='small muted';meta.textContent=(report.createdAt||'')+' · '+report.targetId;
+        reason.className='small';reason.textContent=report.reason||'بدون سبب';body.append(title,meta,reason);actions.className='cloud-row-actions';
+        const close=document.createElement('button');close.type='button';close.className='btn-primary';close.textContent='إغلاق البلاغ';
+        close.addEventListener('click',async()=>{close.disabled=true;try{await readWorkerJson(await workerRequest('/admin/community-reports',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:report.id,action:'review'})}),'تعذر إغلاق البلاغ.');await loadCommunityReports()}catch(error){close.disabled=false;toast(error.message)}});
+        actions.append(close);row.append(body,actions);root.append(row);
+      }
+      if(!(payload.reports||[]).length)root.append(Object.assign(document.createElement('p'),{className:'empty-state',textContent:'لا توجد بلاغات مفتوحة.'}));
+      if(status)status.textContent='بلاغات مفتوحة: '+(payload.reports||[]).length+(payload.listDegraded?' · الفهرس جزئي':'');
+    }catch(error){if(status)status.textContent=error.message}
+  }
+  async function loadAutoPublished(){
+    if(!isAdmin()||workerUser?.role!=='super_admin')return;
+    const root=$('communityAutoPublishedList'),status=$('communityAutoPublishedStatus');if(!root)return;
+    if(status)status.textContent='جارٍ تحميل الإعلانات...';
+    try{
+      const payload=await readWorkerJson(await workerRequest('/admin/community-published'),'تعذر تحميل الإعلانات المنشورة.');
+      root.replaceChildren();
+      for(const item of payload.submissions||[]){
+        const row=document.createElement('article');row.className='cloud-admin-row';
+        const body=document.createElement('div'),title=document.createElement('strong'),meta=document.createElement('p'),details=document.createElement('p'),actions=document.createElement('div');
+        title.textContent=item.title||item.name||'إعلان من المجتمع';
+        meta.className='small muted';meta.textContent=(item.name||'')+' · '+({marketplace:'سوق',lost_found:'مفقودات'}[item.type]||item.type)+' · '+(item.createdAt||'');
+        details.className='small';details.textContent=(item.location||'')+' · '+String(item.body||'').slice(0,400)+(item.verified?' · موثّق ✓':' · غير موثّق');
+        body.append(title,meta,details);actions.className='cloud-row-actions';
+        if(!item.verified){
+          const verify=document.createElement('button');verify.type='button';verify.className='btn-primary';verify.textContent='توثيق ✓';
+          verify.addEventListener('click',async()=>{verify.disabled=true;try{await readWorkerJson(await workerRequest('/admin/community-published',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:item.id,action:'verify'})}),'تعذر توثيق الإعلان.');toast('تم توثيق الإعلان.');await loadAutoPublished()}catch(error){verify.disabled=false;toast(error.message)}});
+          actions.append(verify);
+        }
+        const remove=document.createElement('button');remove.type='button';remove.className='btn-sm mini-danger';remove.textContent='حذف الإعلان';
+        remove.addEventListener('click',async()=>{if(!window.confirm('حذف الإعلان المنشور نهائياً؟'))return;remove.disabled=true;try{await readWorkerJson(await workerRequest('/admin/community-published',{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:item.id,action:'delete'})}),'تعذر حذف الإعلان.');toast('تم حذف الإعلان.');await loadAutoPublished()}catch(error){remove.disabled=false;toast(error.message)}});
+        actions.append(remove);row.append(body,actions);root.append(row);
+      }
+      if(!(payload.submissions||[]).length)root.append(Object.assign(document.createElement('p'),{className:'empty-state',textContent:'لا توجد إعلانات منشورة تلقائياً حالياً.'}));
+      if(status)status.textContent='إعلانات منشورة بعد الحماية: '+(payload.submissions||[]).length;
+    }catch(error){if(status)status.textContent=error.message}
   }
   async function loadVisitorMedia(){
     if(!isAdmin()||workerUser?.role!=='super_admin')return;
@@ -1168,6 +1216,8 @@ async function readQuickImageDataUrl(file){
     $('communityBulletinForm')?.addEventListener('submit',submitCommunityBulletin);
     $('dailyRatesAdminForm')?.addEventListener('submit',submitDailyRate);
     $('communitySubmissionRefresh')?.addEventListener('click',loadCommunitySubmissions);
+    $('communityReportsRefresh')?.addEventListener('click',loadCommunityReports);
+    $('communityAutoPublishedRefresh')?.addEventListener('click',loadAutoPublished);
     $('cloudPhotoReviewRefresh')?.addEventListener('click',loadVisitorMedia);
     $('cloudBackToContentList')?.addEventListener('click',()=>{switchAdminTab('list');$('cloudContentList')?.scrollIntoView({behavior:'smooth',block:'start'})});
     $('cloudQuickType')?.addEventListener('change',quickAddTypeChanged);

@@ -87,7 +87,17 @@
         },{once:true});button.append(img);
       }
       const caption=el('span','heritage-gallery-card-copy');caption.append(el('strong','',galleryTitle(row)),el('small','',district(row)||t().unknown));
-      button.append(caption);button.addEventListener('click',()=>openAt(i));grid.append(button);
+      button.append(caption);button.addEventListener('click',()=>{
+        // Video playback stays in the app's accessible native-controls viewer.
+        if(video){openAt(i);return}
+        if(typeof window.GLightbox==='function'){
+          const photoItems=items.filter(entry=>!isVideo(entry));
+          const photoIndex=photoItems.findIndex(entry=>String(entry.id)===String(row.id));
+          const elements=photoItems.map(entry=>({href:String(entry.image_url||''),type:'image',title:galleryTitle(entry),description:String(entry['image_caption_'+lang().toLowerCase()]||entry.image_caption_ar||localized(entry,'description'))})).filter(entry=>entry.href);
+          if(elements.length){const viewer=window.GLightbox({elements,touchNavigation:true,loop:true,zoomable:true,keyboardNavigation:true,closeOnOutsideClick:true});viewer.openAt(Math.max(0,photoIndex));return;}
+        }
+        openAt(i);
+      });grid.append(button);
     });
   }
   function build(root){
@@ -190,7 +200,7 @@
     const row=items[index];if(!row)return;const payload={title:galleryTitle(row),text:String(row['image_caption_'+lang().toLowerCase()]||row.image_caption_ar||''),url:row._source};
     try{if(navigator.share)await navigator.share(payload);else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(row._source);window.showToast?.(t().copied)}}catch(error){if(error?.name!=='AbortError')window.showToast?.(t().sourceLabel)}
   }
-  function open(){active='all';if(typeof window.switchTab==='function')window.switchTab('more');if(typeof window.switchMoreTab==='function')window.switchMoreTab('explore');render();document.getElementById('hubaishGallery')?.scrollIntoView({behavior:'smooth',block:'start'})}
+  function open(){active='all';if(typeof window.switchTab==='function')window.switchTab('more');if(typeof window.switchMoreTab==='function')window.switchMoreTab('gallery');render();document.getElementById('hubaishGallery')?.scrollIntoView({behavior:'smooth',block:'start'})}
   document.addEventListener('keydown',event=>{if(!overlay||overlay.hidden)return;if(event.key==='Escape')closeOverlay();else if(event.key==='ArrowLeft')move(lang()==='AR'?1:-1);else if(event.key==='ArrowRight')move(lang()==='AR'?-1:1)});
   window.addEventListener('hubaish:languagechange',()=>{if(document.getElementById('hubaishGallery'))render();if(overlay&&!overlay.hidden)renderCurrent()});
   window.HubaishGallery={render,open,openItem,close:closeOverlay};
