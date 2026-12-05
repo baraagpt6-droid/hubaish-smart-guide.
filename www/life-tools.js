@@ -550,7 +550,7 @@
   }
   function renderRates() {
     if (!rates) {
-      if ($('currencySourceNote')) $('currencySourceNote').textContent = 'لا توجد أسعار محفوظة بعد. اتصل بالإنترنت مرة واحدة لتحميل سعر مرجعي.';
+      if ($('currencySourceNote')) $('currencySourceNote').textContent = 'خدمة الصرف المرجعية مؤجلة حتى اعتماد المصدر وشروط استخدامه. لا توجد بيانات حديثة متاحة.';
       return;
     }
     const date = rates.date || 'غير محدد';
@@ -574,7 +574,7 @@
     } else {
       rates = loadCachedRates();
       renderRates();
-      if (!rates && $('currencySourceNote')) $('currencySourceNote').textContent = 'تعذر تحميل سعر مرجعي. لا تستخدم الحاسبة حتى يتوفر سعر محفوظ.';
+      if (!rates && $('currencySourceNote')) $('currencySourceNote').textContent = 'خدمة الصرف المرجعية مؤجلة. لا تستخدم الحاسبة دون سعر محفوظ وتاريخ تحديث واضح.';
     }
   }
   function initRates() {
@@ -686,20 +686,20 @@
   async function initWeather(){
     try{
       const response=await fetch('/api/weather',{cache:'no-store'});if(!response.ok)throw new Error('HTTP '+response.status);
-      const payload=await response.json();if(!payload.current||!payload.daily)throw new Error('no weather');
+      const payload=await response.json();if(payload.sourceStatus==='external_sources_deferred'){$('weatherDescription')&&($('weatherDescription').textContent='خدمة الطقس مؤجلة حتى اعتماد المصدر وشروط استخدامه.');$('weatherUpdatedAt')&&($('weatherUpdatedAt').textContent='المصدر مؤجل');return;}if(!payload.current||!payload.daily)throw new Error('no weather');
       $('weatherTemperature')&&($('weatherTemperature').textContent=Math.round(Number(payload.current.temperature_2m))+'°');
       $('weatherDescription')&&($('weatherDescription').textContent=weatherDescriptions[Number(payload.current.weather_code)]||'حالة جوية متغيرة');
       $('weatherUpdatedAt')&&($('weatherUpdatedAt').textContent='آخر تحديث '+new Date(payload.updatedAt).toLocaleTimeString('ar-YE',{hour:'2-digit',minute:'2-digit'}));
       $('weatherHighLow')&&($('weatherHighLow').textContent='العظمى '+Math.round(payload.daily.temperature_2m_max?.[0]??0)+'° · الصغرى '+Math.round(payload.daily.temperature_2m_min?.[0]??0)+'°');
       $('weatherRainChance')&&($('weatherRainChance').textContent='احتمال المطر '+(payload.daily.precipitation_probability_max?.[0]??'—')+'%');
       $('weatherHumidity')&&($('weatherHumidity').textContent='الرطوبة '+(payload.current.relative_humidity_2m??'—')+'%');
-    }catch{$('weatherDescription')&&($('weatherDescription').textContent='بيانات الطقس غير متاحة حالياً. يظهر هذا القسم بعد أول تحديث مجدول.');$('weatherUpdatedAt')&&($('weatherUpdatedAt').textContent='لا توجد نسخة محفوظة');}
+    }catch{$('weatherDescription')&&($('weatherDescription').textContent='خدمة الطقس مؤجلة حتى اعتماد مصدر موثق.');$('weatherUpdatedAt')&&($('weatherUpdatedAt').textContent='لا توجد نسخة محفوظة');}
   }
   async function initPrayerReference(){
     const list=$('prayerReferenceList');if(!list)return;
     try{
       const response=await fetch('/api/prayer-times',{cache:'no-store'});if(!response.ok)throw new Error('HTTP '+response.status);
-      const payload=await response.json();if(!payload.timings)throw new Error('no prayer times');
+      const payload=await response.json();if(payload.sourceStatus==='external_sources_deferred'){$('prayerReferenceStatus')&&($('prayerReferenceStatus').textContent='مرجع المواقيت اليومية مؤجل حتى اعتماد المصدر وشروط استخدامه. تبقى المواقيت التقريبية في البطاقة الأساسية.');return;}if(!payload.timings)throw new Error('no prayer times');
       list.replaceChildren();
       [['Fajr','الفجر'],['Dhuhr','الظهر'],['Asr','العصر'],['Maghrib','المغرب'],['Isha','العشاء']].forEach(([key,label])=>{
         const item=document.createElement('div');item.className='prayer-reference-item';
@@ -707,8 +707,8 @@
         const time=document.createElement('strong');time.textContent=String(payload.timings[key]||'—').split(' ')[0];
         item.append(name,time);list.append(item);
       });
-      $('prayerReferenceStatus')&&($('prayerReferenceStatus').textContent='مرجع AlAdhan اليومي · '+payload.date+' · قد يختلف عن تقويم المسجد المحلي.');
-    }catch{$('prayerReferenceStatus')&&($('prayerReferenceStatus').textContent='لم تصل نسخة يومية من مرجع الصلاة بعد. تبقى المواقيت التقريبية في البطاقة الأساسية.');}
+      $('prayerReferenceStatus')&&($('prayerReferenceStatus').textContent='مرجع يومي محفوظ · '+payload.date+' · قد يختلف عن تقويم المسجد المحلي.');
+    }catch{$('prayerReferenceStatus')&&($('prayerReferenceStatus').textContent='مرجع المواقيت اليومية مؤجل حتى اعتماد مصدر موثق. تبقى المواقيت التقريبية في البطاقة الأساسية.');}
   }
 
   function init() {
