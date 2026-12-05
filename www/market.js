@@ -313,6 +313,7 @@
     };
     category?.addEventListener('change', syncBookFields);
     syncBookFields();
+    form.addEventListener('reset', () => window.setTimeout(syncBookFields, 0));
     form.addEventListener('submit', submitListing);
   }
 
@@ -377,6 +378,7 @@
       writeCache(records, new Date().toISOString());
       renderFilters();
       render();
+      window.dispatchEvent(new CustomEvent('hubaish:marketplace-loaded'));
       setStatus(
         payload.listDegraded
           ? 'قائمة السوق جزئية مؤقتاً. أعد المحاولة لاحقاً.'
