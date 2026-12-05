@@ -77,4 +77,3 @@ jobs:
           path: district-atlas-preview.png
           if-no-files-found: ignore
           retention-days: 7
-
