@@ -481,19 +481,6 @@
         if (parsed) return { ...parsed, history: Array.isArray(json.history) ? json.history : [] , source: json.source || 'Fawazahmed0 Currency API' };
       }
     } catch {}
-    const urls = [
-      'https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/yer.json',
-      'https://latest.currency-api.pages.dev/v1/currencies/yer.json'
-    ];
-    for (const url of urls) {
-      try {
-        const response = await fetch(url, { cache: 'no-store' });
-        if (!response.ok) continue;
-        const payload = await response.json();
-        const parsed = parseRatePayload(payload);
-        if (parsed) return { ...parsed, history: [], source: 'Fawazahmed0 Currency API' };
-      } catch {}
-    }
     return null;
   }
   function factorToYER(code) {
