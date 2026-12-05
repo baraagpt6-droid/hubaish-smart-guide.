@@ -413,6 +413,14 @@ test("More keeps gallery first, then assistant, explore, contributions, administ
   assert.ok(app.includes("refreshAdminConnection"));
 });
 
+test("runtime audit switches legacy sections through the five-tab navigation adapter", () => {
+  const audit = read("scripts/audit-runtime.mjs");
+  assert.ok(audit.includes("window.HubaishNavigateToTab(tab)"),
+    "legacy history/place/district checks must use the five-tab navigation adapter");
+  assert.ok(!audit.includes("document.querySelector('.nav-btn[data-tab=\"'+tab+'\"]').click()"),
+    "runtime audit must not click legacy tabs that are no longer rendered as navigation buttons");
+});
+
 test("primary navigation exposes exactly five life-centred destinations", () => {
   const nav = [...html.matchAll(/<button class="nav-btn(?: active)?" data-tab="([^"]+)"/g)]
     .map(match => match[1]);

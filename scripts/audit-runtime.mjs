@@ -1577,7 +1577,8 @@ try {
 
   const instantTabs=await page.evaluate(()=>{
     const order=['history','places','uzal','more','home'];
-    for(const tab of order)document.querySelector('.nav-btn[data-tab="'+tab+'"]').click();
+    if(typeof window.HubaishNavigateToTab!=='function')throw new Error('Five-tab navigation adapter is not initialized.');
+    for(const tab of order)window.HubaishNavigateToTab(tab);
     const active=[...document.querySelectorAll('.view-section.active')];
     return {count:active.length,tab:active[0]?.id,animation:active[0]?getComputedStyle(active[0]).animationDuration:null};
   });
