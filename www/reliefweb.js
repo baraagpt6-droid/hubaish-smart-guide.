@@ -8,7 +8,7 @@
   function render(payload){
     const root=$('reliefwebItems'),status=$('reliefwebStatus');if(!root)return;root.replaceChildren();
     const state=payload.sourceStatus||'pending_initial_sync';
-    if(status)status.textContent=state==='live_cached'?'آخر تحديث للمصدر: '+dateLabel(payload.updatedAt):state==='stale_cache'?'تعرض نسخة قديمة من المصدر: '+dateLabel(payload.updatedAt):'لم تصل النسخة الأولى من المصدر بعد. قد يتطلب ReliefWeb اعتماد اسم التطبيق قبل إتاحة الطلب.';
+    if(status)status.textContent=state==='live_cached'?'آخر تحديث للمصدر: '+dateLabel(payload.updatedAt):state==='stale_cache'?'تعرض نسخة قديمة من المصدر: '+dateLabel(payload.updatedAt):'تحديث ReliefWeb متوقف إلى أن يُضبط اسم التطبيق المعتمد من الجهة المالكة للمصدر.';
     const items=Array.isArray(payload.items)?payload.items:[];
     if(!items.length){root.append(el('p','library-empty',state==='pending_initial_sync'?'لا توجد مستجدات مخزنة حتى الآن.':'لا توجد تقارير مطابقة في آخر نسخة مستلمة.'));return;}
     items.forEach(item=>{
