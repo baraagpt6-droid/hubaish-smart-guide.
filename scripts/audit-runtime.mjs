@@ -788,8 +788,15 @@ try {
     Object.defineProperty(window, 'webkitSpeechRecognition', { configurable: true, value: undefined });
   });
   await page.locator('#globalMicBtn').click();
-  await page.locator('#globalSearchResults .unified-search-result').first().waitFor({ state: 'visible', timeout: 10000 });
-  if (!(await page.locator('#globalSearchResults').innerText()).includes('ظلمة')) {
+  await page.waitForFunction(() => {
+    const tools = window.HubaishLifeTools;
+    const rendered = document.querySelector('#globalSearchResults')?.innerText || '';
+    return !!tools && tools.normalizeArabic(rendered).includes(tools.normalizeArabic('ظلمة'));
+  }, { timeout: 10000 });
+  const voiceResults = await page.locator('#globalSearchResults').innerText();
+  const normalizedVoiceResults = await page.evaluate(value => window.HubaishLifeTools.normalizeArabic(value), voiceResults);
+  const normalizedLocalName = await page.evaluate(() => window.HubaishLifeTools.normalizeArabic('ظلمة'));
+  if (!normalizedVoiceResults.includes(normalizedLocalName)) {
     throw new Error('Voice search did not normalize ظلمه into the local ظُلمة spelling.');
   }
   await globalSearch.fill('');

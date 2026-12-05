@@ -515,6 +515,7 @@ test("life tools expose compass, cached currency, commodity history, weather and
   assert.match(tools,/minMatchCharLength: 3/);
   assert.equal((tools.match(/filter\(item => item\.scope === 'hubaish_district'\)/g)||[]).length,2,'unified search must exclude uncertain and adjacent records from app state');
   assert.match(tools,/singleTokenScoreLimit = strictSingleToken \? 0\.24 : 1/,'short single-token searches must reject unrelated fuzzy matches');
+  assert.match(tools,/\.replace\(\/ة\/g, 'ه'\)/,'Arabic normalization must equate ta marbuta and ha for local search');
 });
 
 test("safe auto-published marketplace categories include household businesses and drivers", () => {
