@@ -951,19 +951,26 @@ test("bulletins require a future expiry and publish moderator notices only", asy
  assert.equal(body.items[0].title,"حملة صحية");
 });
 
-test("lost-found public alias validates records and keeps phone contact private", async () => {
+test("lost-found public alias auto-publishes after PII masking and keeps phone contact private", async () => {
  const kv=new MemoryKV({"user:root":rootUser()}),env=makeEnv(kv),token=await makeToken("root","super_admin","root-v1");
  const safe={type:"lost_found",name:"بلاغ تجريبي",title:"مفتاح مفقود",body:"مجموعة مفاتيح قرب السوق.",location:"مركز ظلمة",lostFoundKind:"keys",lostFoundStatus:"lost",contact:"700000000",publicContact:false,publishConsent:true};
  const mismatch=await worker.fetch(makeRequest("/api/services","POST",safe),env);
  assert.equal(mismatch.status,400);
- const sensitive=await worker.fetch(makeRequest("/api/lost-found","POST",{...safe,body:"رقم البطاقة 12345678"}),env);
- assert.equal(sensitive.status,400);
- const submitted=await worker.fetch(makeRequest("/api/lost-found","POST",safe),env),payload=await submitted.json();
- assert.equal(submitted.status,201);
- const pending=await worker.fetch(makeRequest("/review/community-submissions","GET",undefined,token),env);
- assert.equal((await pending.json()).submissions.some(row=>row.id===payload.id&&row.contact==="700000000"),true);
+ const sensitive=await worker.fetch(makeRequest("/api/lost-found","POST",{...safe,body:"رقم البطاقة 12345678"}),env),masked=await sensitive.json();
+ assert.equal(sensitive.status,201);
+ assert.equal(masked.status,"approved");
  const publicFeed=await worker.fetch(makeRequest("/api/lost-found"),env),publicBody=await publicFeed.json();
- assert.equal(publicBody.submissions.length,0);
+ assert.equal(publicBody.submissions.length,1);
+ assert.equal(publicBody.submissions[0].autoPublished,true);
+ assert.equal(publicBody.submissions[0].verified,false);
+ assert.match(publicBody.submissions[0].body, /مخفي/);
+ assert.doesNotMatch(publicBody.submissions[0].body, /12345678/);
+ assert.equal(publicBody.submissions[0].contactPublic,false);
+ assert.equal(publicBody.submissions[0].contactPublicValue,"");
+ const duplicate=await worker.fetch(makeRequest("/api/lost-found","POST",{...safe,body:"مجموعة مفاتيح قرب السوق."}),env);
+ assert.equal(duplicate.status,409);
+ const pending=await worker.fetch(makeRequest("/review/community-submissions","GET",undefined,token),env);
+ assert.equal((await pending.json()).submissions.some(row=>row.id===masked.id),false);
 });
 
 test("public interaction counts are idempotent per IP", async () => {
@@ -1127,4 +1134,72 @@ test("community jobs are validated, private while pending, super-admin moderated
   assert.equal(candidatesBody.submissions[0].jobCategory, "trades");
   assert.equal(candidatesBody.submissions[0].contactPublic, true);
   assert.equal(candidatesBody.submissions[0].contactPublicValue, "+967700000000");
+});
+
+
+test("marketplace safe auto-publish masks identity numbers and supports admin verification and deletion", async () => {
+ const kv=new MemoryKV({"user:root":rootUser()}),env=makeEnv(kv),token=await makeToken("root","super_admin","root-v1");
+ const payload={type:"marketplace",name:"أسرة منتجة",title:"عسل بلدي",body:"عسل من مناحل الأسرة. رقم الهوية 123456789012",source:"إعلان مجتمعي",location:"ربع ظلمة",marketCategory:"family",contact:"700000000",publicContact:false,publishConsent:true};
+ const submitted=await worker.fetch(makeRequest("/api/marketplace","POST",payload),env),created=await submitted.json();
+ assert.equal(submitted.status,201);
+ assert.equal(created.status,"approved");
+ const feed=await worker.fetch(makeRequest("/api/marketplace"),env),data=await feed.json();
+ assert.equal(data.submissions.length,1);
+ assert.equal(data.submissions[0].autoPublished,true);
+ assert.equal(data.submissions[0].verified,false);
+ assert.match(data.submissions[0].body,/مخفي/);
+ assert.doesNotMatch(data.submissions[0].body,/123456789012/);
+ assert.equal(data.submissions[0].contactPublic,false);
+ const verified=await worker.fetch(makeRequest("/admin/community-published","PATCH",{id:created.id,action:"verify"},token),env);
+ assert.equal(verified.status,200);
+ const verifiedFeed=await worker.fetch(makeRequest("/api/marketplace"),env);
+ assert.equal((await verifiedFeed.json()).submissions[0].verified,true);
+ const deleted=await worker.fetch(makeRequest("/admin/community-published","DELETE",{id:created.id},token),env);
+ assert.equal(deleted.status,200);
+ const after=await worker.fetch(makeRequest("/api/marketplace"),env);
+ assert.equal((await after.json()).submissions.length,0);
+});
+
+test("community reports are rate-limited, indexed and visible only to a super admin", async () => {
+ const kv=new MemoryKV({"user:root":rootUser()}),env=makeEnv(kv),token=await makeToken("root","super_admin","root-v1");
+ const report=await worker.fetch(makeRequest("/api/community-reports","POST",{targetType:"marketplace",targetId:"12345678-1234-1234-1234-123456789012",reason:"معلومة غير صحيحة"}),env);
+ assert.equal(report.status,201);
+ const listing=await worker.fetch(makeRequest("/admin/community-reports","GET",undefined,token),env);
+ const body=await listing.json();
+ assert.equal(body.reports.length,1);
+ assert.equal(body.reports[0].status,"open");
+ const reviewed=await worker.fetch(makeRequest("/admin/community-reports","PATCH",{id:body.reports[0].id,action:"review"},token),env);
+ assert.equal(reviewed.status,200);
+ const closed=await worker.fetch(makeRequest("/admin/community-reports","GET",undefined,token),env);
+ assert.equal((await closed.json()).reports.length,0);
+ const overLimit=await Promise.all(Array.from({length:6},()=>worker.fetch(makeRequest("/api/community-reports","POST",{targetType:"lost_found",targetId:"12345678-1234-1234-1234-123456789012",reason:"بلاغ تجريبي"}),env)));
+ assert.equal(overLimit.filter(response=>response.status===429).length,1);
+});
+
+test("scheduled Worker refreshes exchange, weather and prayer feeds and safely gates ReliefWeb jobs", async () => {
+ const kv=new MemoryKV(),env=makeEnv(kv),originalFetch=globalThis.fetch;
+ const calls=[];
+ globalThis.fetch=async (url,options={})=>{
+  calls.push(String(url));
+  if(String(url).includes("/currencies/yer.json"))return new Response(JSON.stringify({date:"2026-12-05",yer:{usd:0.0005,sar:0.0019}}),{status:200});
+  if(String(url).includes("api.open-meteo.com"))return new Response(JSON.stringify({timezone:"Asia/Aden",current:{temperature_2m:22},daily:{time:["2026-12-05"]}}),{status:200});
+  if(String(url).includes("api.aladhan.com"))return new Response(JSON.stringify({code:200,data:{timings:{Fajr:"05:10",Dhuhr:"12:00",Asr:"15:10",Maghrib:"18:00",Isha:"19:10"},meta:{}}}),{status:200});
+  throw new Error("Unexpected external URL");
+ };
+ let scheduledPromise;
+ try {
+  await worker.scheduled({cron:"0 */6 * * *"},env,{waitUntil(promise){scheduledPromise=promise}});
+  await scheduledPromise;
+ } finally { globalThis.fetch=originalFetch; }
+ assert.ok(calls.some(url=>url.includes("currencies/yer.json")));
+ assert.ok(calls.some(url=>url.includes("api.open-meteo.com")));
+ assert.ok(calls.some(url=>url.includes("api.aladhan.com")));
+ assert.equal(calls.some(url=>url.includes("api.reliefweb.int")),false);
+ assert.equal((await kv.get("community:open-jobs:v1","json")).status,"blocked_missing_approved_appname");
+ const exchange=await worker.fetch(makeRequest("/api/exchange-rates"),env);
+ assert.equal((await exchange.json()).rates.yer.usd,0.0005);
+ const weather=await worker.fetch(makeRequest("/api/weather"),env);
+ assert.equal((await weather.json()).current.temperature_2m,22);
+ const prayer=await worker.fetch(makeRequest("/api/prayer-times"),env);
+ assert.equal((await prayer.json()).timings.Fajr,"05:10");
 });
