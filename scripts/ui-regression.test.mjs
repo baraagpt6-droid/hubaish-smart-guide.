@@ -474,7 +474,7 @@ test("service form keeps a stable touch target while the card is active", () => 
   assert.match(serviceStyles, /\.service-contribution-status\{[^}]*pointer-events:none/);
   assert.match(serviceStyles, /\.service-contribution-form>button\[type=submit\]\{[^}]*z-index:1/);
   assert.match(serviceStyles, /\.service-contribution-status:empty\{display:none\}/);
-  assert.match(serviceStyles, /#hubaishServicesPanel\.item-card:active\{\s*transform:\s*none\s*!important/);
+  assert.match(serviceStyles, /#hubaishServicesPanel\.item-card:active\s*\{\s*transform:\s*none\s*!important/);
   assert.equal(serviceStyles, read("www/assets/services.css"),
     "www/services.css and its Android/PWA mirror must stay byte-identical");
 });
