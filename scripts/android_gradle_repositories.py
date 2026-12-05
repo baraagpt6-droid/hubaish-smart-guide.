@@ -1,0 +1,79 @@
+#!/usr/bin/env python3
+"""Add Google's Maven Central mirror before every generated Gradle fallback."""
+
+from pathlib import Path
+import os
+import re
+
+MAVEN_CENTRAL_MIRROR = "https://maven-central.storage-download.googleapis.com/maven2/"
+MAVEN_CENTRAL_LINE = re.compile(
+    r"^([ \t]*)mavenCentral[ \t]*\([ \t]*\)([ \t]*(?://[^\r\n]*)?)(\r?\n|$)",
+    re.MULTILINE,
+)
+SKIP_DIRECTORY_NAMES = {".git", ".gradle", "build", "node_modules"}
+
+
+def _gradle_files(android_dir: Path):
+    for current, directories, files in os.walk(android_dir):
+        directories[:] = sorted(name for name in directories if name not in SKIP_DIRECTORY_NAMES)
+        current_path = Path(current)
+        for filename in sorted(files):
+            if filename.endswith((".gradle", ".gradle.kts")):
+                yield current_path / filename
+
+
+def ensure_maven_central_mirror(android_dir: Path):
+    """Ensure the mirror immediately precedes each Maven Central fallback.
+
+    The transformation is idempotent and covers Groovy and Kotlin Gradle
+    scripts, including pluginManagement/buildscript repositories.
+    """
+    android_dir = Path(android_dir)
+    if not android_dir.is_dir():
+        raise RuntimeError(f"Generated Android project directory is missing: {android_dir}")
+
+    declaration_count = 0
+    inserted_count = 0
+    modified_files = 0
+
+    for gradle_file in _gradle_files(android_dir):
+        source = gradle_file.read_text(encoding="utf-8")
+        file_insertions = 0
+
+        def add_mirror(match):
+            nonlocal file_insertions, declaration_count
+            declaration_count += 1
+            prefix = source[:match.start()]
+            previous_line = prefix.splitlines()[-1] if prefix.splitlines() else ""
+            if "maven {" in previous_line and MAVEN_CENTRAL_MIRROR in previous_line:
+                return match.group(0)
+
+            file_insertions += 1
+            indent = match.group(1)
+            newline = match.group(4)
+            mirror_line = indent + 'maven { url = uri("' + MAVEN_CENTRAL_MIRROR + '") }'
+            return mirror_line + newline + match.group(0)
+
+        updated = MAVEN_CENTRAL_LINE.sub(add_mirror, source)
+        if updated != source:
+            gradle_file.write_text(updated, encoding="utf-8", newline="")
+            inserted_count += file_insertions
+            modified_files += 1
+
+    if declaration_count == 0:
+        raise RuntimeError("No mavenCentral() fallback was found in generated Gradle scripts.")
+
+    for gradle_file in _gradle_files(android_dir):
+        lines = gradle_file.read_text(encoding="utf-8").splitlines()
+        for index, line in enumerate(lines):
+            if re.match(r"^[ \t]*mavenCentral[ \t]*\([ \t]*\)", line):
+                if index == 0 or MAVEN_CENTRAL_MIRROR not in lines[index - 1]:
+                    raise RuntimeError(
+                        f"Maven mirror is not immediately before mavenCentral() in {gradle_file}:{index + 1}"
+                    )
+
+    return {
+        "declarations": declaration_count,
+        "inserted": inserted_count,
+        "modified_files": modified_files,
+    }

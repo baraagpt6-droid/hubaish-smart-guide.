@@ -3,42 +3,20 @@ import os
 import re
 from pathlib import Path
 
+from android_gradle_repositories import ensure_maven_central_mirror
+
 gradle = Path("android/app/build.gradle")
 if not gradle.is_file():
     raise SystemExit("Generated android/app/build.gradle was not found.")
 
-# Maven Central can throttle CI builds with HTTP 429. Put Google's documented
-# Cloud Storage mirror first while retaining Maven Central as the fallback.
+# Use the same repository patch as the non-release Android verification build.
 android_dir = Path("android")
-if not android_dir.is_dir():
-    raise SystemExit("Generated android project directory was not found.")
-maven_mirror = "https://maven-central.storage-download.googleapis.com/maven2/"
-mirror_count = 0
-mirror_files = 0
-for gradle_file in android_dir.rglob("*.gradle"):
-    gradle_source = gradle_file.read_text(encoding="utf-8")
-    if maven_mirror in gradle_source:
-        if "mavenCentral()" not in gradle_source:
-            raise SystemExit(f"Maven mirror fallback missing from {gradle_file}.")
-        continue
-
-    def add_mirror(match):
-        indent = match.group(1)
-        return indent + 'maven { url = uri("' + maven_mirror + '") }\n' + indent + "mavenCentral()"
-
-    gradle_source, count = re.subn(
-        r"(?m)^([ \t]*)mavenCentral[ \t]*\([ \t]*\)",
-        add_mirror,
-        gradle_source,
-    )
-    if count:
-        gradle_file.write_text(gradle_source, encoding='utf-8')
-        mirror_count += count
-        mirror_files += 1
-
-if mirror_count < 1:
-    raise SystemExit("Could not locate mavenCentral() in generated Android Gradle files.")
-print(f"Configured GCS Maven Central mirror in {mirror_files} Gradle file(s); Maven Central fallback retained.")
+mirror_result = ensure_maven_central_mirror(android_dir)
+print(
+    "Android Gradle repositories: "
+    f"{mirror_result['inserted']} mirror(s) inserted across "
+    f"{mirror_result['modified_files']} file(s); Maven Central retained as fallback."
+)
 source = gradle.read_text(encoding="utf-8")
 version_code = os.environ.get("ANDROID_VERSION_CODE", "").strip()
 version_name = os.environ.get("ANDROID_VERSION_NAME", "").strip()

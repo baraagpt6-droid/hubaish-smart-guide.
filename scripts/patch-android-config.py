@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 from pathlib import Path
 import re
+
+from android_gradle_repositories import ensure_maven_central_mirror
 import xml.etree.ElementTree as ET
 
 ANDROID_NS = "http://schemas.android.com/apk/res/android"
@@ -8,6 +10,13 @@ ET.register_namespace("android", ANDROID_NS)
 ROOT = Path("android/app/src/main")
 if not ROOT.exists():
     raise SystemExit("Capacitor Android project was not generated.")
+
+mirror_result = ensure_maven_central_mirror(Path("android"))
+print(
+    "Android Gradle repositories: "
+    f"{mirror_result['inserted']} mirror(s) inserted across "
+    f"{mirror_result['modified_files']} file(s); Maven Central retained as fallback."
+)
 
 # Use the short launcher name on all generated Android resource variants.
 string_files = list((ROOT / "res").glob("values*/strings.xml"))

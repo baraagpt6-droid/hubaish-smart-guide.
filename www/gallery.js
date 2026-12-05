@@ -88,9 +88,13 @@
       }
       const caption=el('span','heritage-gallery-card-copy');caption.append(el('strong','',galleryTitle(row)),el('small','',district(row)||t().unknown));
       button.append(caption);button.addEventListener('click',()=>{
+        // Video playback stays in the app's accessible native-controls viewer.
+        if(video){openAt(i);return}
         if(typeof window.GLightbox==='function'){
-          const elements=items.map(entry=>({href:isVideo(entry)?String(entry.video_url||''):String(entry.image_url||''),type:isVideo(entry)?'video':'image',source:isVideo(entry)?'local':'',title:galleryTitle(entry),description:String(entry['image_caption_'+lang().toLowerCase()]||entry.image_caption_ar||localized(entry,'description'))})).filter(entry=>entry.href);
-          if(elements.length){const viewer=window.GLightbox({elements,touchNavigation:true,loop:true,zoomable:true,keyboardNavigation:true,closeOnOutsideClick:true});viewer.openAt(Math.min(i,elements.length-1));return;}
+          const photoItems=items.filter(entry=>!isVideo(entry));
+          const photoIndex=photoItems.findIndex(entry=>String(entry.id)===String(row.id));
+          const elements=photoItems.map(entry=>({href:String(entry.image_url||''),type:'image',title:galleryTitle(entry),description:String(entry['image_caption_'+lang().toLowerCase()]||entry.image_caption_ar||localized(entry,'description'))})).filter(entry=>entry.href);
+          if(elements.length){const viewer=window.GLightbox({elements,touchNavigation:true,loop:true,zoomable:true,keyboardNavigation:true,closeOnOutsideClick:true});viewer.openAt(Math.max(0,photoIndex));return;}
         }
         openAt(i);
       });grid.append(button);

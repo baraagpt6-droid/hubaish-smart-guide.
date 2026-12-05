@@ -11,6 +11,8 @@ const notifications = read("www/notifications.js");
 const html = read("www/index.html");
 const worker = read("cloudflare-worker/worker.js");
 const release = read("release-version.txt").trim();
+const gallery = read("www/gallery.js");
+
 
 test("legacy tab maps are initialized before persisted state is normalized", () => {
   const stateInitialization = app.indexOf("let state = loadState();");
@@ -491,6 +493,15 @@ test("floating assistant reserves safe space above the bottom navigation", () =>
   const flagship = read("www/flagship.css");
   assert.match(styles, /\.ai-fab-wrap\{bottom:calc\(100px \+ env\(safe-area-inset-bottom,0px\)\)!important\}/);
   assert.match(flagship, /bottom: calc\(100px \+ env\(safe-area-inset-bottom,0px\)\) !important/);
+});
+
+test("gallery video cards bypass GLightbox and use the in-app video player", () => {
+  assert.ok(gallery.includes("if(video){openAt(i);return}"),
+    "video cards must open the native-controls in-app lightbox instead of the external photo viewer");
+  assert.ok(gallery.includes("const photoItems=items.filter(entry=>!isVideo(entry))"),
+    "GLightbox must be limited to photo records");
+  assert.ok(gallery.includes("video.controls=true;video.playsInline=true;video.preload='metadata'"),
+    "the internal video player must expose native controls and inline playback");
 });
 
 test("More starts with the gallery and keeps assistant, admin and settings as separate panels", () => {
