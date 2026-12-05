@@ -521,6 +521,8 @@ const emulatorWorkflowChecks = {
   emulatorScriptLaunchesPackage: androidEmulatorTestScript.includes('adb shell monkey -p "$PACKAGE_NAME" 1'),
   emulatorScriptWaitsTenSeconds: androidEmulatorTestScript.includes('sleep 10'),
   emulatorScriptChecksPid: androidEmulatorTestScript.includes('pidof "$PACKAGE_NAME"'),
+  emulatorScriptWaitsForPackageManager: androidEmulatorTestScript.includes('cmd package list packages') && androidEmulatorTestScript.includes('INSTALLED=0') && androidEmulatorTestScript.includes('for attempt in 1 2 3'),
+  emulatorScriptChecksPackageScopedCrash: androidEmulatorTestScript.includes('AndroidRuntime: Process: com\\.hubaish\\.guide'),
   emulatorScriptChecksLogcatFatal: androidEmulatorTestScript.includes('FATAL EXCEPTION') && androidEmulatorTestScript.includes('adb logcat -d -v threadtime')
 };
 if(Object.values(emulatorWorkflowChecks).some(value=>!value)) {
