@@ -43,18 +43,6 @@
       source: 'YemenHR',
       sourceUrl: 'https://humanitairejobs.org/en/job/yemenhr-15474-/',
       detail: 'إشراف على تخطيط ومتابعة برامج الصحة والإغاثة في صنعاء. نُشر 2 ديسمبر 2026، وآخر موعد 10 ديسمبر 2026 الساعة 23:59 بتوقيت عدن.'
-    },
-    {
-      id: 'yemenhr-zam-admin-sanaa-2026-12',
-      title: 'منسق إداري — ZAM Law Firm',
-      organization: 'ZAM Law Firm',
-      location: 'صنعاء',
-      region: 'sanaa_other',
-      publishedAt: '2026-11-26',
-      deadline: '2026-12-10',
-      source: 'YemenHR',
-      sourceUrl: 'https://5tawzeef.com/en/job/2057121/%D9%85%D9%86%D8%B3%D9%82-%D8%A5%D8%AF%D8%A7%D8%B1%D9%8A',
-      detail: 'تنسيق العمليات الإدارية اليومية والمواعيد والملفات في مكتب ZAM Law Firm بصنعاء. نُشر 26 نوفمبر 2026، وآخر موعد 10 ديسمبر 2026.'
     }
   ];
 
@@ -358,9 +346,14 @@
         : 'بوابات التوظيف متاحة · لا توجد فرص محددة نشطة في النسخة الاحتياطية';
     }
   }
-  async function refreshOpenJobs(){
-    try{const payload=await fetchJson('/api/open-jobs');renderOpenJobs(payload);}
-    catch{if($('officialJobsStatus'))$('officialJobsStatus').textContent='تعذر تحديث مصدر الوظائف';}
+  async function refreshOpenJobs() {
+    try {
+      const payload = await fetchJson('/api/open-jobs');
+      renderOpenJobs(payload);
+    } catch {
+      renderOpenJobs(null);
+      if ($('officialJobsStatus')) $('officialJobsStatus').textContent = 'تعذر تحديث المصدر الحي · تعرض فرص التحقق وروابط التوظيف';
+    }
   }
   function setStatus(form, message, kind = 'info') {
     const node = form.querySelector('[data-job-form-status]');
