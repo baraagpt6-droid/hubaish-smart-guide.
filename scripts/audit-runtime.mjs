@@ -657,8 +657,13 @@ try {
   await page.locator('#bookStoreGrid .book-store-card button').click();
   await expect(page.locator('#bookBasketCount')).toHaveText(/[1١]/);
   await expect(page.locator('#bookBasketWhatsapp')).toBeEnabled();
+  await page.evaluate(() => {
+    window.__hubaishOpenedUrls = [];
+    window.open = url => { window.__hubaishOpenedUrls.push(String(url)); return null; };
+  });
   await page.locator('#bookBasketWhatsapp').click();
-  await expect.poll(()=>openedPopups.some(url=>url.startsWith('https://wa.me/?text='))).toBe(true);
+  const handoff=await page.evaluate(()=>window.__hubaishOpenedUrls.find(url=>url.startsWith('https://wa.me/?text='))||'');
+  if(!handoff||!decodeURIComponent(handoff).includes('كتاب مدرجات البن للاختبار'))throw new Error('Book basket must open a WhatsApp handoff containing the selected book title.');
 
   await page.locator('#marketSearchInput').fill('عسل حبيش');
   await expect(page.locator('#marketDirectory .market-card')).toHaveCount(1);
