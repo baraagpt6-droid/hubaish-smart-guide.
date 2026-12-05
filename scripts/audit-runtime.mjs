@@ -366,17 +366,6 @@ try {
     if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: workerFixtureHeaders });
     return route.fulfill({ status: 200, headers: workerFixtureHeaders, body: JSON.stringify({ ok: true, count: 1 }) });
   });
-  await page.route('https://api.open-meteo.com/v1/forecast**', async route => route.fulfill({
-    status: 200,
-    headers: { 'access-control-allow-origin': '*', 'content-type': 'application/json', 'cache-control': 'no-store' },
-    body: JSON.stringify({
-      latitude: 14.13779,
-      longitude: 44.09756,
-      timezone: 'Asia/Aden',
-      current_units: { time: 'iso8601', interval: 'seconds', temperature_2m: '°C', apparent_temperature: '°C', relative_humidity_2m: '%', wind_speed_10m: 'km/h', weather_code: 'wmo code' },
-      current: { time: new Date().toISOString(), interval: 900, temperature_2m: 24.2, apparent_temperature: 25.1, relative_humidity_2m: 48, wind_speed_10m: 7.5, weather_code: 1 }
-    })
-  }));
   await page.route('https://example.com/hubaish-runtime-video.mp4', route => route.fulfill({
     status: 200, contentType: 'video/mp4', headers: { 'accept-ranges': 'bytes' }, body: Buffer.alloc(0)
   }));
