@@ -10,4 +10,3 @@ ALLOWED_ORIGIN = "https://baraagpt6-droid.github.io,https://localhost,capacitor:
 [[kv_namespaces]]
 binding = "ADMINS"
 id = "c34ad73bd79444119bd6884856516cf2"
-
