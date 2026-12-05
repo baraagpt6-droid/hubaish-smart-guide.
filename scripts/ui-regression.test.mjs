@@ -511,6 +511,7 @@ test("life tools expose compass, cached currency, commodity history, weather and
   assert.match(tools,/HubaishKnowledge\?\.allRecords\?\.\(\)/);
   assert.match(tools,/hubaish:knowledge-ready/);
   assert.match(tools,/unified-search-result/);
+  assert.equal((tools.match(/filter\(item => item\.scope === 'hubaish_district'\)/g)||[]).length,2,'unified search must exclude uncertain and adjacent records from app state');
 });
 
 test("safe auto-published marketplace categories include household businesses and drivers", () => {

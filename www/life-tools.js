@@ -103,7 +103,9 @@
   async function buildSearchIndex() {
     const rows = [];
     const appState = window.HubaishGetAppState?.() || {};
-    (Array.isArray(appState.places) ? appState.places : []).forEach(item => addSearchRecord(rows, {
+    (Array.isArray(appState.places) ? appState.places : [])
+      .filter(item => item.scope === 'hubaish_district')
+      .forEach(item => addSearchRecord(rows, {
       title: item.title,
       body: item.body,
       location: item.location || item.loc,
@@ -111,7 +113,9 @@
       tab: 'heritage',
       targetId: item.id
     }));
-    (Array.isArray(appState.history) ? appState.history : []).forEach(item => addSearchRecord(rows, {
+    (Array.isArray(appState.history) ? appState.history : [])
+      .filter(item => item.scope === 'hubaish_district')
+      .forEach(item => addSearchRecord(rows, {
       title: item.title,
       body: item.body,
       location: item.location || item.loc,
