@@ -50,7 +50,7 @@ def ensure_maven_central_mirror(android_dir: Path):
 
             file_insertions += 1
             indent = match.group(1)
-            newline = match.group(4)
+            newline = match.group(3)
             mirror_line = indent + 'maven { url = uri("' + MAVEN_CENTRAL_MIRROR + '") }'
             return mirror_line + newline + match.group(0)
 
