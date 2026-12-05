@@ -959,7 +959,23 @@ try {
     return {hitId:hit?.id||'',hitTag:hit?.tagName||'',checkboxId:node.id};
   });
   if(consentSurface.hitId!=='servicePublishConsent')throw new Error('The consent checkbox touch surface is covered: '+JSON.stringify(consentSurface));
-  await servicesPane.locator('#serviceContributionForm button[type="submit"]').click();
+  const serviceSubmit = servicesPane.locator('#serviceContributionForm button[type="submit"]');
+  const serviceSubmitPoint = await serviceSubmit.evaluate(button => {
+    button.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+    const rect = button.getBoundingClientRect();
+    const point = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+    const hit = document.elementFromPoint(point.x, point.y);
+    return {
+      ...point,
+      button: { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom },
+      hit: hit ? { tag: hit.tagName, id: hit.id, className: String(hit.className || '') } : null
+    };
+  });
+  if (serviceSubmitPoint.hit?.tag !== 'BUTTON' || serviceSubmitPoint.hit?.id !== '') {
+    throw new Error('Service submit button touch target is blocked: ' + JSON.stringify(serviceSubmitPoint));
+  }
+  await page.waitForTimeout(260);
+  await page.mouse.click(serviceSubmitPoint.x, serviceSubmitPoint.y);
   await expect(servicesPane.locator('#serviceContributionStatus')).toContainText('تم استلام المساهمة', {timeout:10000});
   const servicePayload=mockedSubmissions.find(item=>item.type==='service'&&item.title==='اختبار خدمة آلية');
   if(!servicePayload||servicePayload.serviceCategory!=='health'||servicePayload.evidenceTier!=='dated_project'||servicePayload.publicContact!==false||servicePayload.contact!=='700000000') {
