@@ -13,7 +13,7 @@
     {id:'research',title:'البحوث والمراجع',keys:['researchNotes']}
   ];
   const COVERS=[
-    {id:'memory-clouds',title:'حبيش.. ذاكرة الغيم وحكاية المكان',subtitle:'من حصون ذي الكلاع إلى نبض الحاضر والتنمية',credit:'م. صادق محمد الناهي',type:'غلاف توضيحي',file:''},
+    {id:'memory-clouds',title:'حبيش.. ذاكرة الغيم وحكاية المكان',subtitle:'من حصون ذي الكلاع إلى نبض الحاضر والتنمية',credit:'م. صادق محمد الناهي',type:'غلاف مرفق',file:'book-memory-of-clouds.webp'},
     {id:'atlas-22',title:'أطلس العزل الـ22 والأسواق الشعبية في حبيش',subtitle:'منظومة دليل حبيش الرقمي',credit:'منظومة دليل حبيش الرقمي',type:'غلاف مرفق',file:'book-atlas-22.webp'},
     {id:'coffee-terraces',title:'مدرجات البن في حبيش',subtitle:'مشهد بصري للمرتفعات الزراعية',credit:'صورة مرفقة',type:'صورة مرفقة',file:'book-coffee-terraces.webp'}
   ];

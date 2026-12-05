@@ -618,7 +618,7 @@ test("digital library reader exposes seven source-backed sections with contained
   assert.ok(library.includes("hubaish:knowledge-ready"), "reader must refresh when the asynchronous knowledge catalogue finishes loading");
   assert.ok(library.includes("if(window.HubaishKnowledge?.getData?.())renderReader()"), "reader must also render immediately when the knowledge catalogue loaded before its listener was attached");
   assert.ok(library.includes("library-cover-fallback") && library.includes("library-author-fallback"), "missing art must have a branded CSS fallback");
-  for (const image of ["book-atlas-22.webp","book-coffee-terraces.webp","author-sadeq-alnahi.webp"]) assert.ok(library.includes(image), "library must use the supplied artwork " + image);
+  for (const image of ["book-memory-of-clouds.webp","book-atlas-22.webp","book-coffee-terraces.webp","author-sadeq-alnahi.webp"]) assert.ok(library.includes(image), "library must use the supplied artwork " + image);
   assert.ok(library.includes("https://wa.me/?text="), "book basket must prepare a WhatsApp handoff");
   assert.ok(library.includes("visibilitychange") && library.includes("window.addEventListener('blur'"), "privacy curtain must re-cover on app hide and window blur");
   assert.ok(libraryCss.includes(".library-reader-stage{position:relative"), "privacy curtain must be contained within the reader stage");
