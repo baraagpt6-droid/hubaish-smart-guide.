@@ -511,8 +511,10 @@ test("runtime audit fixtures cover the open jobs and exchange rates reads", () =
   assert.ok(audit.includes("'/api/open-jobs': { status: 'ok', items: [], updatedAt: null }"),
     "Playwright must mock the open jobs Worker read instead of sending it to an external endpoint");
   assert.ok(tools.includes("fetch('/api/exchange-rates'"), "Life tools must request the exchange rates endpoint");
-  assert.ok(audit.includes("page.route(baseUrl + '/api/exchange-rates'"),
-    "Playwright must provide a deterministic local exchange-rate response");
+  assert.ok(audit.includes("window.__hubaishExchangeRateFixtureRequests = 0") &&
+    audit.includes("requestUrl.pathname === '/api/exchange-rates'") &&
+    audit.includes("new Response(JSON.stringify(exchangeRateFixture)"),
+    "Playwright must intercept local exchange rates before Service Worker fetch handling");
 });
 
 test("gallery video cards bypass GLightbox and use the in-app video player", () => {

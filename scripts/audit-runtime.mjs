@@ -115,7 +115,24 @@ try {
       appScriptRequestFailures.push({ url: request.url(), failure: request.failure()?.errorText || 'unknown' });
     }
   });
-  await page.addInitScript(() => {
+  await page.addInitScript((exchangeRateFixture) => {
+    const nativeFetch = window.fetch.bind(window);
+    window.__hubaishExchangeRateFixtureRequests = 0;
+    window.fetch = (input, init) => {
+      let requestUrl;
+      try {
+        const rawUrl = typeof input === 'string' ? input : input?.url;
+        requestUrl = new URL(rawUrl, window.location.href);
+      } catch {}
+      if (requestUrl?.origin === window.location.origin && requestUrl.pathname === '/api/exchange-rates') {
+        window.__hubaishExchangeRateFixtureRequests += 1;
+        return Promise.resolve(new Response(JSON.stringify(exchangeRateFixture), {
+          status: 200,
+          headers: { 'content-type': 'application/json', 'cache-control': 'no-store' }
+        }));
+      }
+      return nativeFetch(input, init);
+    };
     localStorage.removeItem('hubaish_live_feed_v1_0_407_425');
     localStorage.removeItem('hubaish_github_live_content_v1');
     Object.defineProperty(navigator, 'onLine', { configurable: true, value: true });
@@ -134,6 +151,11 @@ try {
       isNotified: () => false,
       show: () => {}
     };
+  }, {
+    rates: { yer: { usd: 2500, sar: 666 } },
+    history: [],
+    source: 'Local Playwright fixture',
+    date: '2026-12-05'
   });
   // The local UI test uses a deterministic first-admin state. Live Worker
   // readiness and the real /setup/status endpoint are checked by the dedicated
@@ -245,17 +267,6 @@ try {
     'cache-control': 'no-store',
     'content-type': 'application/json'
   };
-  await page.route(baseUrl + '/api/exchange-rates', route => route.fulfill({
-    status: 200,
-    headers: { 'content-type': 'application/json', 'cache-control': 'no-store' },
-    body: JSON.stringify({
-      rates: { yer: { usd: 2500, sar: 666 } },
-      history: [],
-      source: 'Local Playwright fixture',
-      date: '2026-12-05'
-    })
-  }));
-
   const workerReadFixtures = {
     '/api/open-jobs': { status: 'ok', items: [], updatedAt: null },
     '/api/daily-rates': { schemaVersion: 1, rates: [], updatedAt: null },
