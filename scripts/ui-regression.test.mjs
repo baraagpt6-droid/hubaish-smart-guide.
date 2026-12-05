@@ -592,6 +592,12 @@ test("safe auto-published marketplace categories include household businesses an
 });
 
 
+test("official job feed clearly labels the deferred source state", () => {
+  const jobs = read("www/jobs.js");
+  assert.ok(jobs.includes("payload?.status==='external_source_deferred'"), "job UI must distinguish a deferred source from an empty live result");
+  assert.ok(jobs.includes("مصدر الوظائف الخارجي مؤجل"), "job UI must explain why external job listings are not shown");
+});
+
 test("external data ingestion remains disabled until source terms are approved", () => {
   const workerSource = read("cloudflare-worker/worker.js");
   const workerConfig = read("cloudflare-worker/wrangler.toml");
