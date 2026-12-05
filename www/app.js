@@ -435,7 +435,9 @@ function renderSpotlight() {
   const live = window.HubaishKnowledge?.getLiveData?.();
   const verifiedPhotos = (Array.isArray(live?.landmarks) ? live.landmarks : [])
     .filter(item => item && item.scope === 'hubaish_district' && item.image_verified === true &&
-      /CC BY 4\.0/i.test(String(item.image_license || '')) && validHttpUrl(item.image_url));
+      /CC BY 4\.0/i.test(String(item.image_license || '')) &&
+      /حصن|قلعة|جبل|وادي|جامع|مسجد|مدرجات|سد/.test(String(item.title_ar || '')) &&
+      validHttpUrl(item.image_url));
   if (verifiedPhotos.length) {
     const date = getYemenDateParts();
     const day = dayOfYear(date.year, date.month, date.day);
