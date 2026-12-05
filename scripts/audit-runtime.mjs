@@ -793,13 +793,15 @@ try {
     const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
     return {
       rect: { x: rect.x, y: rect.y, width: rect.width, height: rect.height },
+      clickX: x,
+      clickY: y,
       hitId: hit?.id || '',
       hitTag: hit?.tagName || '',
       isButtonHit: hit === node || node.contains(hit)
     };
   });
   if (!jobSubmitHit.isButtonHit) throw new Error('The job form submit button must receive touch/click events above fixed navigation: ' + JSON.stringify(jobSubmitHit));
-  await jobSubmitButton.click();
+  await page.mouse.click(jobSubmitHit.clickX, jobSubmitHit.clickY);
   await expect.poll(()=>mockedJobSubmissions.length).toBe(1);
   await expect(page.locator('#jobListingForm [data-job-form-status]')).toHaveAttribute('data-state','success');
   if(mockedJobSubmissions[0].path!=='/api/jobs'||mockedJobSubmissions[0].payload.publicContact!==false||mockedJobSubmissions[0].payload.publishConsent!==true)throw new Error('Job submission route, consent or private-contact default is incorrect.');
@@ -816,8 +818,22 @@ try {
   await candidatePublishConsent.press('Space');
   await expect(candidatePublishConsent).toBeChecked();
   const candidateSubmit = page.locator('#jobSeekerForm button[type="submit"]');
-  await candidateSubmit.evaluate(button => button.scrollIntoView({ block: 'center', inline: 'nearest' }));
-  await candidateSubmit.click();
+  await candidateSubmit.evaluate(button => button.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' }));
+  const candidateSubmitHit = await candidateSubmit.evaluate(node => {
+    const rect = node.getBoundingClientRect();
+    const x = rect.left + rect.width / 2;
+    const y = rect.top + rect.height / 2;
+    const hit = document.elementFromPoint(x, y);
+    return {
+      clickX: x,
+      clickY: y,
+      isButtonHit: hit === node || node.contains(hit),
+      hitId: hit?.id || '',
+      hitTag: hit?.tagName || ''
+    };
+  });
+  if (!candidateSubmitHit.isButtonHit) throw new Error('The job seeker form submit button must receive a real tap: ' + JSON.stringify(candidateSubmitHit));
+  await page.mouse.click(candidateSubmitHit.clickX, candidateSubmitHit.clickY);
   await expect.poll(()=>mockedJobSubmissions.length).toBe(2);
   await expect(page.locator('#jobSeekerForm [data-job-form-status]')).toHaveAttribute('data-state','success');
   if(mockedJobSubmissions[1].path!=='/api/job-seekers'||mockedJobSubmissions[1].payload.publicContact!==false||mockedJobSubmissions[1].payload.publishConsent!==true)throw new Error('Candidate submission route, consent or private-contact default is incorrect.');
