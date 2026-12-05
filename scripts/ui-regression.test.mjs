@@ -730,6 +730,12 @@ test("free source integrations use the six-hour Worker cache and never call prov
   const workerSource = read("cloudflare-worker/worker.js");
   const lifeToolsSource = read("www/life-tools.js");
   assert.ok(workerConfigIncludesCron(wrangler), "the Worker must declare its six-hour cron");
+  const productionNamespace = wrangler.match(/^\\[\\[kv_namespaces\\]\\]\\s*\\n[\\s\\S]*?^\\s*id\\s*=\\s*"([^"]+)"/m)?.[1];
+  const previewNamespace = wrangler.match(/^\\[\\[previews\\.kv_namespaces\\]\\]\\s*\\n[\\s\\S]*?^\\s*id\\s*=\\s*"([^"]+)"/m)?.[1];
+  assert.ok(productionNamespace, "the production Worker must retain its ADMINS namespace");
+  assert.ok(previewNamespace, "Cloudflare previews must have a dedicated KV namespace");
+  assert.notEqual(previewNamespace, productionNamespace, "preview KV must never point at production ADMINS");
+  assert.match(wrangler, /^\\[previews\\.vars\\]$/m, "Workers preview must declare its isolated vars block");
   for (const url of [
     "api.open-meteo.com",
     "api.aladhan.com",
