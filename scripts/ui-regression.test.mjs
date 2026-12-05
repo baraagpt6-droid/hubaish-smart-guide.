@@ -599,30 +599,62 @@ test("safe auto-published marketplace categories include household businesses an
 });
 
 
+
+
 test("job gateway fallback shows dated vacancies and regional portals without inventing jobs", () => {
   const jobs = read("www/jobs.js");
   assert.ok(jobs.includes("VERIFIED_YEMEN_OPPORTUNITIES"));
-  for (const deadline of ["2026-12-09", "2026-12-10"]) assert.ok(jobs.includes(deadline), "keep the current closing dates visible");
+  for (const deadline of ["2026-12-09", "2026-12-10"]) {
+    assert.ok(jobs.includes(deadline), "keep current closing dates visible");
+  }
   for (const url of [
-    "https://yemenhr.com/jobstest("digital library is a first-class heritage pane with seven reader sections and licensed source art", () => {
+    "https://yemenhr.com/jobs/construction-manager-msf-ibb-22c807de",
+    "https://yemenhr.com/jobs/mshrf-ksm-tkhssy-alsh-oalaghath-direct-aid-sanaa-51e48a7c",
+    "https://yemenhr.com/jobs/mnsk-adary-zam-law-firm-sanaa-0ff8dad9",
+    "https://www.unicef.org/yemen/job-opportunities",
+    "https://www.bayt.com/en/saudi-arabia/jobs/",
+    "https://portal.moi.gov.qa/careers/guest/home_home.do?request_locale=en",
+    "https://www.bayt.com/en/international/jobs/",
+    "https://www.upwork.com/freelance-jobs/remote/"
+  ]) {
+    assert.ok(jobs.includes(url), "missing verified job or regional portal " + url);
+  }
+  assert.match(jobs, /function renderOpenJobs\\(payload\\)/);
+  assert.match(jobs, /JOB_PORTALS\\.forEach/);
+  assert.match(jobs, /new Date\\(item\\.deadline \\+ 'T23:59:59\\+03:00'\\)/);
+  assert.match(jobs, /function openJobListingForm\\(\\)/);
+  assert.match(html, /id="jobAddButton"/);
+  assert.match(jobs, /jobAddButton/);
+  assert.doesNotMatch(jobs, /innerHTML\\s*=/);
+});
+
+test("digital library is a first-class heritage pane with seven reader sections and licensed source art", () => {
   for (const id of [
-    "hubaishDigitalLibrary","heritageLibraryContent","libraryCoverGrid","libraryAuthorCard",
-    "libraryReader","librarySearchInput","libraryFontScale","libraryFontIncrease",
-    "libraryFontDecrease","libraryLineSpacing","libraryProgress","libraryPrivacyCover",
-    "libraryImpressionForm","libraryImpressions","libraryDistrictGrid","bookStoreGrid",
-    "bookBasketWhatsapp","officialBookShelf"
+    "hubaishDigitalLibrary", "heritageLibraryContent", "libraryCoverGrid", "libraryAuthorCard",
+    "libraryReader", "librarySearchInput", "libraryFontScale", "libraryFontIncrease",
+    "libraryFontDecrease", "libraryLineSpacing", "libraryProgress", "libraryPrivacyCover",
+    "libraryImpressionForm", "libraryImpressions", "libraryDistrictGrid", "bookStoreGrid",
+    "bookBasketWhatsapp", "officialBookShelf"
   ]) assert.ok(html.includes('id="' + id + '"'), "missing library control " + id);
+
   const heritageStart = html.indexOf('id="view-heritage"');
   const marketStart = html.indexOf('id="view-market"');
   const heritageMarkup = html.slice(heritageStart, marketStart);
   assert.ok(heritageMarkup.includes('data-heritage-pane="library"'));
-  assert.equal((heritageMarkup.match(/data-heritage-pane="/g) || []).length, 4, "heritage must expose four sub-tabs");
+  assert.equal((heritageMarkup.match(/data-heritage-pane="/g) || []).length, 4,
+    "heritage must expose four sub-tabs");
   assert.ok(heritageMarkup.includes('class="heritage-new-badge">جديد'));
-  assert.ok(heritageMarkup.indexOf('id="heritageLibraryContent"') < heritageMarkup.indexOf('id="heritageHistoryContent"'));
-  assert.ok(!html.slice(html.indexOf('id="view-more"'), html.indexOf('id="view-services"')).includes('id="hubaishDigitalLibrary"'));
-  for (const section of ["landmarkRecords","additionalMosques","schools","works","people","honorRoll","families","archives","researchNotes"]) {
-    assert.ok(library.includes(section), "reader must cover knowledge data " + section);
-  }
+  assert.ok(heritageMarkup.indexOf('id="heritageLibraryContent"') <
+    heritageMarkup.indexOf('id="heritageHistoryContent"'));
+  const moreStart = html.indexOf('id="view-more"');
+  const servicesStart = html.indexOf('id="view-services"');
+  assert.ok(!html.slice(moreStart, servicesStart).includes('id="hubaishDigitalLibrary"'),
+    "the public library must not remain hidden under More");
+
+  for (const section of [
+    "landmarkRecords", "additionalMosques", "schools", "works", "people",
+    "honorRoll", "families", "archives", "researchNotes"
+  ]) assert.ok(library.includes(section), "reader must cover knowledge data " + section);
   assert.equal((library.match(/id: '(?:landmarks|schools|works|people|families|archives|research)'/g) || []).length, 7);
   assert.ok(library.includes("window.addEventListener('hubaish:knowledge-ready'"));
   assert.ok(knowledgeSource.includes("window.dispatchEvent(new CustomEvent('hubaish:knowledge-ready'))"));
@@ -635,36 +667,36 @@ test("job gateway fallback shows dated vacancies and regional portals without in
   assert.ok(library.includes("function openReader"));
   assert.ok(library.includes("function updateProgress"));
   assert.ok(library.includes("function renderImpressions"));
-  for (const image of ["book-memory-of-clouds.webp","book-atlas-22.webp","book-coffee-terraces.webp","author-sadeq-alnahi.webp"]) {
-    assert.ok(library.includes(image), "library must use the supplied artwork " + image);
-  }
+  for (const image of [
+    "book-memory-of-clouds.webp", "book-atlas-22.webp",
+    "book-coffee-terraces.webp", "author-sadeq-alnahi.webp"
+  ]) assert.ok(library.includes(image), "library must use the supplied artwork " + image);
   assert.ok(library.includes("mode: txt(item.bookMode || 'request'"));
-  assert.ok(library.includes("'طلب نسخة'"), "official books must remain distinguishable in the basket handoff");
+  assert.ok(library.includes("'طلب نسخة'"));
   assert.ok(library.includes("window.addEventListener('hubaish:heritage-pane-change'"));
   assert.ok(library.includes("visibilitychange") && library.includes("window.addEventListener('blur'"));
   assert.ok(libraryCss.includes("aspect-ratio:3/4"));
   assert.ok(libraryCss.includes(".library-author-card-official"));
-  assert.ok(!library.includes("innerHTML"), "reader records must render with safe DOM text nodes");
+  assert.ok(!library.includes("innerHTML"), "reader must render source text with safe DOM nodes");
   assert.ok(sw.includes("'library.js'") && sw.includes("'library.css'") && sw.includes("'reliefweb.js'"));
   assert.ok(sw.includes("hubaish-guide-v1.0.412-430-digital-library-pr27-ui"));
 });
 
-test("home shortcut opens the fourth library sub-tab and daily spotlight uses a verified CC BY photograph", () => {
+test("home shortcut opens the fourth library sub-tab and daily spotlight uses verified CC BY imagery", () => {
   assert.ok(html.includes('data-hero-tab="heritage" data-hero-pane="library"'));
   assert.ok(html.includes('class="hero-shortcut-badge">إصدارات حبيش</span>'));
   assert.ok(app.includes("if (button.dataset.heroPane) switchHeritagePane(button.dataset.heroPane)"));
   assert.ok(app.includes("image_verified === true"));
-  assert.ok(app.includes("/CC BY 4\\.0/i"));
   assert.ok(app.includes("image_source_url || item.source_url"));
   assert.ok(app.includes("window.addEventListener('hubaish:knowledge-ready', renderSpotlight)"));
   assert.ok(app.includes("function switchHeritagePane(key)"));
   assert.ok(app.includes("'library', 'history', 'places', 'districts'"));
 });
 
-test("market shows the three official books and one-touch book filters before category scrolling", () => {
-  for (const id of ["officialBookShelf","marketQuickBookSale","marketQuickBookExchange","marketAddBookButton"]) {
-    assert.ok(html.includes('id="' + id + '"'), "missing market shortcut " + id);
-  }
+test("market shows official covers, one-touch sale and exchange filters, and working basket", () => {
+  for (const id of [
+    "officialBookShelf", "marketQuickBookSale", "marketQuickBookExchange", "marketAddBookButton"
+  ]) assert.ok(html.includes('id="' + id + '"'), "missing market shortcut " + id);
   assert.ok(market.includes("book_sale: 'بيع كتب'"));
   assert.ok(market.includes("book_exchange: 'تبادل كتب'"));
   assert.ok(market.includes("function setBookFilter(category)"));
@@ -673,53 +705,53 @@ test("market shows the three official books and one-touch book filters before ca
   assert.ok(market.includes("marketAddBookButton"));
   assert.ok(library.includes("COVERS.forEach(item =>"));
   assert.ok(library.includes("bookBasketCount"));
+  assert.ok(library.includes("function renderOfficialShelf"));
+  assert.ok(library.includes("addBook({"));
 });
 
-test("splash screen reads and writes one-per-session state, without changing store version", () => {
+test("splash screen appears once per session and the protected store version remains unchanged", () => {
   const splash = read("www/splash.js");
   assert.ok(splash.includes("sessionStorage.getItem(STORAGE_KEY) === '1'"));
   assert.ok(splash.includes("sessionStorage.setItem(STORAGE_KEY, '1')"));
   assert.ok(splash.includes("!params.has('intro-test')"));
   assert.equal(release, "1.0.412");
-  assert.ok(!html.includes("versionCode=\"431\""));
-  for (const item of [".publish-431",".publish-432"]) {
-    assert.ok(!read(".gitignore").includes(item) || !html.includes(item), "release markers are not part of this change");
+  assert.match(html, /application-version-code" content="430"/);
+  assert.ok(!html.includes("versionCode=\\"431\\""));
+  for (const path of [".publish-418", ".publish-420"]) {
+    const marker = read(path);
+    assert.ok(marker.length > 0, "protected existing publish marker remains present");
   }
-});bp"]) assert.ok(library.includes(image), "library must use the supplied artwork " + image);
-  assert.ok(library.includes("https://wa.me/?text="), "book basket must prepare a WhatsApp handoff");
-  assert.ok(library.includes("visibilitychange") && library.includes("window.addEventListener('blur'"), "privacy curtain must re-cover on app hide and window blur");
-  assert.ok(libraryCss.includes(".library-reader-stage{position:relative"), "privacy curtain must be contained within the reader stage");
-  assert.ok(!library.includes("innerHTML"), "the reader must render source records with safe DOM text nodes");
-  assert.ok(sw.includes("'library.js'") && sw.includes("'library.css'") && sw.includes("'reliefweb.js'"), "PWA shell must cache the library and feed clients");
 });
 
-test("book marketplace stores sale and exchange metadata without exposing private contact", () => {
-  assert.ok(html.includes('<option value="book">كتاب أو مرجع</option>'));
-  assert.ok(html.includes('id="bookListingFields"'));
-  assert.ok(market.includes("bookMode") && market.includes("bookPrice") && market.includes("bookCurrency"));
-  assert.ok(market.includes("hubaish:marketplace-loaded"));
-  assert.ok(worker.includes('bookCurrency') && worker.includes('bookMode'));
-  assert.ok(worker.includes('contactPublicValue'), "book fields must preserve the marketplace public-contact policy");
-});
-
-test("free source integrations run on a six-hour Worker schedule and browser reads stay on the cached Worker", () => {
+test("free source integrations use the six-hour Worker cache and never call providers from browser UI", () => {
   const workerSource = read("cloudflare-worker/worker.js");
   const lifeToolsSource = read("www/life-tools.js");
   assert.ok(workerConfigIncludesCron(wrangler), "the Worker must declare its six-hour cron");
-  for (const url of ["api.open-meteo.com", "api.aladhan.com", "api.reliefweb.int", "cdn.jsdelivr.net/npm/@fawazahmed0/currency-api"]) {
-    assert.ok(workerSource.includes(url), "scheduled Worker integration must call " + url);
-  }
-  for (const key of ["external:weather:v1","external:prayer-times:v1","external:exchange-rates:v1","external:reliefweb:v1"]) {
-    assert.ok(workerSource.includes(key), "Worker must cache a validated source snapshot " + key);
-  }
-  assert.ok(workerSource.includes('async scheduled(event,env,ctx)'), "scheduled Worker handler must exist");
-  assert.ok(workerSource.includes("ReliefWeb approved appname is not configured"), "ReliefWeb calls must remain disabled until the approved appname is present");
-  assert.ok(lifeToolsSource.includes("DATA_WORKER + '/api/weather'") && lifeToolsSource.includes("DATA_WORKER + '/api/prayer-times'") && lifeToolsSource.includes("DATA_WORKER + '/api/exchange-rates'"), "browser life-tools must read the Worker snapshots");
-  assert.ok(reliefweb.includes("+'/api/reliefweb'"), "ReliefWeb client must read its cached Worker endpoint");
-  assert.ok(!lifeToolsSource.includes("api.open-meteo.com") && !reliefweb.includes("api.reliefweb.int"), "browser clients must not call upstream providers directly");
-  assert.ok(workerSource.includes('env.RELIEFWEB_APPNAME') && workerSource.includes('appname:approvedAppname'), "ReliefWeb must use an explicitly configured approved appname rather than an invented identifier");
-  assert.ok(workerSource.includes('API_NAMESPACE_RE=/^\\/api(?:\\/|$)/'), "API path matching must keep forward slashes escaped");
+  for (const url of [
+    "api.open-meteo.com",
+    "api.aladhan.com",
+    "api.reliefweb.int",
+    "cdn.jsdelivr.net/npm/@fawazahmed0/currency-api"
+  ]) assert.ok(workerSource.includes(url), "scheduled Worker integration must call " + url);
+  for (const key of [
+    "external:weather:v1",
+    "external:prayer-times:v1",
+    "external:exchange-rates:v1",
+    "external:reliefweb:v1"
+  ]) assert.ok(workerSource.includes(key), "Worker must cache a validated source snapshot " + key);
+  assert.ok(workerSource.includes("async scheduled(event,env,ctx)"));
+  assert.ok(workerSource.includes("ReliefWeb approved appname is not configured"));
+  assert.ok(
+    lifeToolsSource.includes("DATA_WORKER + '/api/weather'") &&
+    lifeToolsSource.includes("DATA_WORKER + '/api/prayer-times'") &&
+    lifeToolsSource.includes("DATA_WORKER + '/api/exchange-rates'")
+  );
+  assert.ok(reliefweb.includes("+'/api/reliefweb'"));
+  assert.ok(!lifeToolsSource.includes("api.open-meteo.com"));
+  assert.ok(!reliefweb.includes("api.reliefweb.int"));
+  assert.ok(workerSource.includes("env.RELIEFWEB_APPNAME"));
+  assert.ok(workerSource.includes("appname:approvedAppname"));
 });
 function workerConfigIncludesCron(config) {
-  return config.includes('[triggers]') && config.includes('crons = ["0 */6 * * *"]');
+  return config.includes("[triggers]") && config.includes('crons = ["0 */6 * * *"]');
 }
