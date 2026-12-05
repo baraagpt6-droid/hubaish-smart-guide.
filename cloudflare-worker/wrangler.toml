@@ -13,3 +13,12 @@ id = "c34ad73bd79444119bd6884856516cf2"
 
 [triggers]
 crons = ["0 */6 * * *"]
+
+# Isolated Workers Builds Preview environment.
+# This namespace is never used by the production Worker or hubaish-admins.
+[previews.vars]
+ALLOWED_ORIGIN = "https://baraagpt6-droid.github.io,https://localhost,capacitor://localhost"
+
+[[previews.kv_namespaces]]
+binding = "ADMINS"
+id = "071da468fe86436994160a9b83eb9a92"

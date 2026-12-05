@@ -162,7 +162,7 @@ function normalizeState(value) {
     tab: ['home', 'heritage', 'market', 'services', 'more'].includes(source.tab)
       ? source.tab
       : (LEGACY_TAB_MAP[source.tab] || 'home'),
-    heritagePane: ['history', 'places', 'districts'].includes(source.heritagePane)
+    heritagePane: ['library', 'history', 'places', 'districts'].includes(source.heritagePane)
       ? source.heritagePane
       : (LEGACY_HERITAGE_PANE[source.tab] || 'history'),
     favs, places, history, socials
@@ -430,7 +430,63 @@ function createContentCard(item, options = {}) {
 
 function renderSpotlight() {
   const target = document.getElementById('spotlightContainer');
+  if (!target) return;
   target.replaceChildren();
+  const live = window.HubaishKnowledge?.getLiveData?.();
+  const verifiedPhotos = (Array.isArray(live?.landmarks) ? live.landmarks : [])
+    .filter(item => item && item.image_verified === true &&
+      /CC BY 4\.0/i.test(String(item.image_license || '')) &&
+      /حصن|قلعة|جبل|وادي|جامع|مسجد|مدرجات|سد/.test(String(item.title_ar || '')) &&
+      (item.scope === 'hubaish_district' ||
+        /مديرية حبيش|حبيش/.test(String(item.location_ar || item.importance_ar || item.description_ar || ''))) &&
+      validHttpUrl(item.image_url));
+  if (verifiedPhotos.length) {
+    const date = getYemenDateParts();
+    const day = dayOfYear(date.year, date.month, date.day);
+    const item = verifiedPhotos[day % verifiedPhotos.length];
+    const card = element('article', 'spotlight-feature-card');
+    const photo = element('img', 'spotlight-feature-image');
+    photo.src = item.image_url;
+    photo.alt = cleanText(item.image_alt_ar || item.title_ar || 'معلم موثق من حبيش', 180);
+    photo.loading = 'lazy';
+    photo.decoding = 'async';
+    photo.referrerPolicy = 'no-referrer';
+    photo.addEventListener('error', () => photo.classList.add('is-unavailable'), { once: true });
+    const copy = element('div', 'spotlight-feature-copy');
+    copy.append(
+      element('span', 'tag tag-gold', 'معلم موثق من حبيش'),
+      element('h3', 'spotlight-feature-title', item.title_ar || 'معلم من حبيش'),
+      element('p', 'spotlight-feature-description', item.description_ar || item.importance_ar || 'سجل موثق ضمن بيانات المعالم المحلية.')
+    );
+    const credit = element('p', 'spotlight-feature-credit', 'الصورة: ' + cleanText(item.image_credit || item.image_photographer || 'المصور غير محدد', 160) + ' · ' + cleanText(item.image_license, 60));
+    const actions = element('div', 'card-actions');
+    const detailsButton = element('button', 'btn-sm', 'فتح التفاصيل');
+    detailsButton.type = 'button';
+    const source = element('a', 'btn-sm', 'المصدر');
+    source.href = item.image_source_url || item.source_url;
+    source.target = '_blank';
+    source.rel = 'noopener noreferrer';
+    source.referrerPolicy = 'no-referrer';
+    actions.append(detailsButton, source);
+    copy.append(credit, actions);
+    card.append(photo, copy);
+    const dialog = element('dialog', 'spotlight-detail-dialog');
+    dialog.setAttribute('aria-label', item.title_ar || 'تفاصيل المعلم');
+    const panel = element('section', 'spotlight-detail-panel');
+    const close = element('button', 'btn-sm', 'إغلاق');
+    close.type = 'button';
+    close.addEventListener('click', () => dialog.close());
+    panel.append(close, element('h3', 'item-title', item.title_ar || 'معلم من حبيش'),
+      element('p', 'item-body', item.description_ar || item.importance_ar || ''),
+      element('p', 'small muted', item.location_ar || item.cuzla || 'الموقع ضمن مديرية حبيش؛ الموضع التفصيلي حسب المصدر.'),
+      element('p', 'small muted', 'المصدر: ' + cleanText(item.source_text || item.source_url || '', 600)),
+      element('p', 'small muted', 'حقوق الصورة: ' + cleanText(item.image_credit || '', 160) + ' · ' + cleanText(item.image_license || '', 80)));
+    dialog.append(panel);
+    dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
+    detailsButton.addEventListener('click', () => dialog.showModal());
+    target.append(card, dialog);
+    return;
+  }
   const candidates = [...state.places, ...state.history].filter(item => item.scope === 'hubaish_district');
   if (!candidates.length) return appendEmpty(target, 'لا توجد محطات مسجلة.');
   const date = getYemenDateParts();
@@ -582,7 +638,7 @@ function toggleFavorite(id) {
 }
 
 function switchHeritagePane(key) {
-  const valid = ['history', 'places', 'districts'];
+  const valid = ['library', 'history', 'places', 'districts'];
   if (!valid.includes(key)) return;
   const root = document.getElementById('view-heritage');
   if (!root) return;
@@ -592,6 +648,7 @@ function switchHeritagePane(key) {
     button.setAttribute('aria-pressed', String(active));
   });
   const panels = {
+    library: document.getElementById('heritageLibraryContent'),
     history: document.getElementById('heritageHistoryContent'),
     places: document.getElementById('heritagePlacesContent'),
     districts: document.getElementById('heritageDistrictsContent')
@@ -605,6 +662,7 @@ function switchHeritagePane(key) {
   });
   state.heritagePane = key;
   saveState();
+  window.dispatchEvent(new CustomEvent('hubaish:heritage-pane-change', { detail: { pane: key } }));
 }
 
 function moveToMainView(selector, targetId, closestSelector) {
@@ -679,6 +737,7 @@ function switchTab(tab) {
   });
   if (nextTab === 'heritage') switchHeritagePane(state.heritagePane || 'history');
   saveState();
+  window.dispatchEvent(new CustomEvent('hubaish:tab-change', { detail: { tab: nextTab, heritagePane: state.heritagePane } }));
 }
 
 function openModal(id) {
@@ -1538,9 +1597,11 @@ function bindEvents() {
     button.addEventListener('click', () => {
       const tab = button.dataset.heroTab;
       switchTab(tab);
+      if (button.dataset.heroPane) switchHeritagePane(button.dataset.heroPane);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     });
   });
+  window.addEventListener('hubaish:knowledge-ready', renderSpotlight);
   document.querySelectorAll('[data-open-assistant]').forEach(button => button.addEventListener('click', () => openModal('aiModal')));
   document.querySelectorAll('[data-hero-target]').forEach(button => {
     button.addEventListener('click', () => {

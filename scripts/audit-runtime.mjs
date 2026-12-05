@@ -487,22 +487,28 @@ try {
   const response = await page.goto(baseUrl, { waitUntil: 'domcontentloaded', timeout: 30000 });
   if (!response?.ok()) throw new Error('App shell returned HTTP ' + (response?.status() ?? 'no response'));
   await page.locator('#view-home.active').waitFor({ state: 'visible', timeout: 15000 });
+  await expect(page.locator('#appSplash')).toHaveCount(0);
   await page.locator('#globalSearchInput').waitFor({ state: 'visible', timeout: 10000 });
   await page.evaluate(async () => {
     Object.defineProperty(navigator, 'onLine', { configurable: true, value: true });
     await window.HubaishCloud?.sync?.(true);
   });
+  await page.waitForFunction(() => Array.isArray(window.HubaishKnowledge?.getLiveData?.()?.landmarks) && window.HubaishKnowledge.getLiveData().landmarks.length > 0, { timeout: 10000 });
+  await page.waitForFunction(() => document.querySelector('#spotlightContainer .spotlight-feature-card') !== null, { timeout: 10000 });
+  const spotlightTitle = await page.locator('#spotlightContainer .spotlight-feature-title').innerText();
+  if (!spotlightTitle.trim() || spotlightTitle.includes('معلم اليوم المميز')) throw new Error('Home spotlight must show a real verified Hubaish landmark title.');
+  await expect(page.locator('#spotlightContainer button').filter({ hasText: 'فتح التفاصيل' })).toHaveCount(1);
   const heroShortcuts = page.locator('#view-home [data-hero-tab], #view-home [data-open-assistant]');
   await page.waitForFunction(() =>
-    document.querySelectorAll('#view-home [data-hero-tab], #view-home [data-open-assistant]').length === 4,
+    document.querySelectorAll('#view-home [data-hero-tab], #view-home [data-open-assistant]').length === 5,
     { timeout: 5000 }
   );
-  if (await heroShortcuts.count() !== 4) {
+  if (await heroShortcuts.count() !== 5) {
     const diagnostic = await page.locator('#view-home').evaluate(node => ({
       hero: node.querySelector('.hero-shortcuts')?.outerHTML || null,
       directActions: node.querySelectorAll('[data-hero-tab], [data-open-assistant]').length
     }));
-    throw new Error('The smart home hero must expose four equal quick gateways. Found ' + JSON.stringify(diagnostic));
+    throw new Error('The smart home hero must expose five equal quick gateways. Found ' + JSON.stringify(diagnostic));
   }
   const homeStats=await page.locator('#view-more .flagship-overview .bento-stats [data-count]').evaluateAll(nodes=>nodes.map(node=>Number(node.dataset.count)));
   if(JSON.stringify(homeStats)!==JSON.stringify([22,54,17,105998]))throw new Error('The 22 sub-districts, 54 landmarks, 17 history entries and 2004 population must live in the More encyclopedia overview.');
@@ -652,10 +658,36 @@ try {
   await expect(page.locator('#marketDirectory .market-contact-link')).toHaveCount(0);
   await expect(page.locator('#marketDirectory .market-private-note')).toHaveCount(3);
   await expect(page.locator('#marketDirectory .market-card').filter({hasText:'عسل حبيش للاختبار'})).toHaveCount(1);
-  await page.locator('#bookStoreGrid .book-store-card').first().waitFor({state:'visible',timeout:5000});
+  await expect(page.locator('#officialBookShelf .official-book-card')).toHaveCount(3);
+  const officialShelf = page.locator('#officialBookShelf');
+  await officialShelf.scrollIntoViewIfNeeded();
+  const shelfImages = page.locator('#officialBookShelf .official-book-card > img');
+  await shelfImages.evaluateAll(nodes => nodes.forEach(node => { node.loading = 'eager'; }));
+  await expect.poll(
+    () => shelfImages.evaluateAll(nodes => nodes.map(node =>
+      node.complete && node.naturalWidth > 0 && node.naturalHeight > 0
+    )),
+    { timeout: 15000 }
+  ).toEqual([true, true, true]);
+  const shelfRatios = await shelfImages.evaluateAll(nodes => nodes.map(node => {
+    const rect = node.getBoundingClientRect();
+    return {
+      naturalWidth: node.naturalWidth,
+      naturalHeight: node.naturalHeight,
+      displayRatio: rect.height / rect.width,
+      objectFit: getComputedStyle(node).objectFit
+    };
+  }));
+  if (shelfRatios.length !== 3 || shelfRatios.some(item =>
+    item.naturalWidth < 1 || item.naturalHeight < 1 ||
+    Math.abs(item.displayRatio - 4 / 3) > 0.04 ||
+    item.objectFit !== 'cover'
+  )) throw new Error('Official shelf covers must load and render inside portrait 3:4 frames: ' + JSON.stringify(shelfRatios));
+  await page.locator('#officialBookShelf .official-book-card button').first().click();
+  await expect(page.locator('#bookBasketCount')).toHaveText(/[1١]/);
   await expect(page.locator('#bookStoreGrid .book-store-card')).toHaveCount(1);
   await page.locator('#bookStoreGrid .book-store-card button').click();
-  await expect(page.locator('#bookBasketCount')).toHaveText(/[1١]/);
+  await expect(page.locator('#bookBasketCount')).toHaveText(/[2٢]/);
   await expect(page.locator('#bookBasketWhatsapp')).toBeEnabled();
   await page.evaluate(() => {
     window.__hubaishOpenedUrls = [];
@@ -731,7 +763,28 @@ try {
   await page.locator('#jobSearchInput').fill('');
   await page.locator('#jobRegionFilter').selectOption('hubaish_ibb');
   await page.locator('#jobSeekerRegionFilter').selectOption('hubaish_ibb');
-  await page.locator('#jobListingForm').evaluate(form=>{form.closest('details').open=true});
+  await expect(page.locator('#officialJobListings .job-open-source-card')).toHaveCount(2);
+  await expect(page.locator('#officialJobListings .job-portal-card')).toHaveCount(6);
+  const jobAddButton = page.locator('#jobAddButton');
+  await jobAddButton.evaluate(node => node.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' }));
+  const jobButtonHit = await jobAddButton.evaluate(node => {
+    const rect = node.getBoundingClientRect();
+    const x = rect.left + rect.width / 2;
+    const y = rect.top + rect.height / 2;
+    const hit = document.elementFromPoint(x, y);
+    return {
+      rect: { x: rect.x, y: rect.y, width: rect.width, height: rect.height },
+      viewport: { width: innerWidth, height: innerHeight },
+      hitId: hit?.id || '',
+      hitTag: hit?.tagName || '',
+      isButtonHit: hit === node || node.contains(hit)
+    };
+  });
+  if (!jobButtonHit.isButtonHit) throw new Error('The mobile announce-job CTA must receive pointer events without an overlay: ' + JSON.stringify(jobButtonHit));
+  await jobAddButton.click();
+  await expect(page.locator('#jobListingForm')).toBeVisible();
+  const jobDetailsOpen = await page.locator('#jobListingForm').evaluate(form => form.closest('details')?.open === true);
+  if (!jobDetailsOpen) throw new Error('The visible announce-job button must open the job form directly.');
   await page.locator('#jobListingForm [name="name"]').fill('جهة اختبار Playwright');
   await page.locator('#jobListingForm [name="title"]').fill('فرصة اختبار كهربائي');
   await page.locator('#jobListingForm [name="jobRegion"]').selectOption('saudi');
@@ -743,8 +796,55 @@ try {
   await jobPublishConsent.focus();
   await jobPublishConsent.press('Space');
   await expect(jobPublishConsent).toBeChecked();
-  await page.locator('#jobListingForm button[type="submit"]').click();
-  await expect.poll(()=>mockedJobSubmissions.length).toBe(1);
+  const jobSubmitButton = page.locator('#jobListingForm button[type="submit"]');
+  await jobSubmitButton.evaluate(node => node.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' }));
+  const jobSubmitHit = await jobSubmitButton.evaluate(node => {
+    const rect = node.getBoundingClientRect();
+    const x = rect.left + rect.width / 2;
+    const y = rect.top + rect.height / 2;
+    const hit = document.elementFromPoint(x, y);
+    return {
+      rect: { x: rect.x, y: rect.y, width: rect.width, height: rect.height },
+      clickX: x,
+      clickY: y,
+      hitId: hit?.id || '',
+      hitTag: hit?.tagName || '',
+      isButtonHit: hit === node || node.contains(hit)
+    };
+  });
+  if (!jobSubmitHit.isButtonHit) throw new Error('The job form submit button must receive touch/click events above fixed navigation: ' + JSON.stringify(jobSubmitHit));
+  await page.evaluate(() => {
+    const form = document.getElementById('jobListingForm');
+    const button = form?.querySelector('button[type="submit"]');
+    window.__jobSubmissionUiEvents = [];
+    button?.addEventListener('click', event => {
+      window.__jobSubmissionUiEvents.push({ type: 'click', trusted: event.isTrusted });
+    });
+    form?.addEventListener('submit', event => {
+      window.__jobSubmissionUiEvents.push({ type: 'submit', trusted: event.isTrusted, defaultPrevented: event.defaultPrevented });
+    }, true);
+  });
+  await jobSubmitButton.focus();
+  await page.keyboard.press('Enter');
+  await expect.poll(() => mockedJobSubmissions.length).toBe(1).catch(async error => {
+    const diagnostic = await page.evaluate(() => {
+      const form = document.getElementById('jobListingForm');
+      return {
+        events: window.__jobSubmissionUiEvents || [],
+        status: form?.querySelector('[data-job-form-status]')?.textContent || '',
+        state: form?.querySelector('[data-job-form-status]')?.dataset.state || '',
+        values: form ? Array.from(form.elements).filter(item => item.name).map(item => ({
+          name: item.name,
+          value: item.type === 'checkbox' ? item.checked : item.value,
+          required: item.required,
+          invalid: item.getAttribute('aria-invalid')
+        })) : [],
+        open: form?.closest('details')?.open,
+        activeElement: document.activeElement?.outerHTML?.slice(0, 260) || ''
+      };
+    });
+    throw new Error('The job form was tapped but no Worker POST was recorded. ' + JSON.stringify(diagnostic) + ' | ' + error.message);
+  });
   await expect(page.locator('#jobListingForm [data-job-form-status]')).toHaveAttribute('data-state','success');
   if(mockedJobSubmissions[0].path!=='/api/jobs'||mockedJobSubmissions[0].payload.publicContact!==false||mockedJobSubmissions[0].payload.publishConsent!==true)throw new Error('Job submission route, consent or private-contact default is incorrect.');
   await page.locator('#jobListingForm').evaluate(form => { form.closest('details').open = false; });
@@ -760,8 +860,23 @@ try {
   await candidatePublishConsent.press('Space');
   await expect(candidatePublishConsent).toBeChecked();
   const candidateSubmit = page.locator('#jobSeekerForm button[type="submit"]');
-  await candidateSubmit.evaluate(button => button.scrollIntoView({ block: 'center', inline: 'nearest' }));
-  await candidateSubmit.click();
+  await candidateSubmit.evaluate(button => button.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' }));
+  const candidateSubmitHit = await candidateSubmit.evaluate(node => {
+    const rect = node.getBoundingClientRect();
+    const x = rect.left + rect.width / 2;
+    const y = rect.top + rect.height / 2;
+    const hit = document.elementFromPoint(x, y);
+    return {
+      clickX: x,
+      clickY: y,
+      isButtonHit: hit === node || node.contains(hit),
+      hitId: hit?.id || '',
+      hitTag: hit?.tagName || ''
+    };
+  });
+  if (!candidateSubmitHit.isButtonHit) throw new Error('The job seeker form submit button must receive a real tap: ' + JSON.stringify(candidateSubmitHit));
+  await candidateSubmit.focus();
+  await page.keyboard.press('Enter');
   await expect.poll(()=>mockedJobSubmissions.length).toBe(2);
   await expect(page.locator('#jobSeekerForm [data-job-form-status]')).toHaveAttribute('data-state','success');
   if(mockedJobSubmissions[1].path!=='/api/job-seekers'||mockedJobSubmissions[1].payload.publicContact!==false||mockedJobSubmissions[1].payload.publishConsent!==true)throw new Error('Candidate submission route, consent or private-contact default is incorrect.');
@@ -905,20 +1020,58 @@ try {
 
   await page.locator('.nav-btn[data-tab="home"]').click();
   await page.locator('#view-home.active').waitFor({ state: 'visible', timeout: 5000 });
-  await page.locator('.nav-btn[data-tab="more"]').click();
-  await page.locator('#view-more.active').waitFor({state:'visible',timeout:5000});
+  const libraryShortcut = page.locator('#view-home [data-hero-tab="heritage"][data-hero-pane="library"]');
+  await expect(libraryShortcut).toBeVisible();
+  await libraryShortcut.click();
+  await page.locator('#view-heritage.active').waitFor({ state: 'visible', timeout: 5000 });
+  await expect(page.locator('#view-heritage [data-heritage-pane="library"]')).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('#heritageLibraryContent').waitFor({ state: 'visible', timeout: 5000 });
+  await expect(page.locator('#libraryCoverGrid .library-cover-card')).toHaveCount(3);
+  await expect(page.locator('#libraryAuthorCard .library-author-card-official')).toHaveCount(1);
   await page.locator('#librarySectionTabs [data-library-section]').first().waitFor({state:'visible',timeout:5000});
   if (await page.locator('#librarySectionTabs [data-library-section]').count() !== 8) throw new Error('The reader must expose all seven knowledge sections plus All.');
-  await page.locator('#libraryPrivacyReveal').click();
+  const sourceArt = await page.locator('#libraryCoverGrid img, #libraryAuthorCard img').evaluateAll(nodes => nodes.map(node => ({
+    source: node.getAttribute('src'),
+    width: node.naturalWidth,
+    height: node.naturalHeight
+  })));
+  if (sourceArt.length !== 4 || sourceArt.some(item => item.width < 1 || item.height < 1)) {
+    throw new Error('The three official cover images and author portrait must load from the bundled image assets: ' + JSON.stringify(sourceArt));
+  }
+  for (const theme of ['light', 'dark']) {
+    await page.evaluate(value => { document.documentElement.dataset.theme = value; }, theme);
+    await expect(page.locator('#libraryCoverGrid')).toBeVisible();
+    await expect(page.locator('#libraryAuthorCard .library-author-card-official')).toBeVisible();
+    await expect(page.locator('#librarySectionTabs')).toBeVisible();
+    const palette = await page.locator('#libraryReader').evaluate(node => ({
+      background: getComputedStyle(node).backgroundColor,
+      color: getComputedStyle(node).color
+    }));
+    if (!palette.background || !palette.color || palette.color === 'rgba(0, 0, 0, 0)') {
+      throw new Error('The interactive reader has no readable ' + theme + ' palette: ' + JSON.stringify(palette));
+    }
+  }
+  const previewButton = page.locator('#libraryCoverGrid .library-cover-card').first().getByRole('button', { name: 'معاينة الغلاف' });
+  await previewButton.click();
+  await expect(page.locator('dialog.library-cover-dialog')).toBeVisible();
+  await page.locator('dialog.library-cover-dialog button').click();
+  await expect(page.locator('dialog.library-cover-dialog')).toHaveCount(0);
+  await page.locator('#libraryCoverGrid .library-cover-card').first().getByRole('button', { name: 'اقرأ الآن' }).click();
+  await expect(page.locator('#libraryPrivacyCover')).toBeHidden();
+  await page.locator('#librarySectionTabs [data-library-section="all"]').click();
   await page.locator('#libraryRecords .library-record-card').first().waitFor({state:'visible',timeout:5000});
   if (await page.locator('#libraryRecords .library-record-card').count() < 10) throw new Error('The local knowledge reader did not render the existing source-backed records.');
   await page.locator('#librarySearchInput').fill('وحاظة');
   if (await page.locator('#libraryRecords .library-record-card').count() === 0) throw new Error('Internal Arabic library search returned no matching Wuhaza entry.');
   await page.locator('#librarySearchInput').fill('');
-  await page.locator('#libraryFontScale').evaluate(node=>{node.value='1.15';node.dispatchEvent(new Event('input',{bubbles:true}))});
+  await page.locator('#libraryFontIncrease').click();
+  await page.locator('#libraryFontDecrease').click();
   await page.locator('#libraryLineSpacing').evaluate(node=>{node.value='2.05';node.dispatchEvent(new Event('input',{bubbles:true}))});
   await page.locator('#libraryPrivacyToggle').click();
   await expect(page.locator('#libraryPrivacyCover')).toBeVisible();
+  await page.locator('.nav-btn[data-tab="more"]').click();
+  await expect(page.locator('#libraryReader')).toHaveClass(/is-covered/);
+  await page.locator('#view-more.active').waitFor({state:'visible',timeout:5000});
   await page.locator('#view-more .more-tab-button[data-more-tab="explore"]').click();
   await page.locator('#view-more [data-more-panel="explore"].active').waitFor({state:'visible',timeout:5000});
   await page.locator('#flagshipOverviewTitle').click();
