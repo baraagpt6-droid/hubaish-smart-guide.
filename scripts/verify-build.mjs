@@ -94,16 +94,19 @@ const expectedFacilityIds=[
  'wb-ehcp-hobeish-district-center-hc-2022',
  'geonames-7447548-markaz-sihhi-hubaysh',
  'geonames-7448590-wahdah-sihhiyah-suq-ar-rubu',
- 'geonames-7448587-wahdah-sihhiyah-milkan'
+ 'geonames-7448587-wahdah-sihhiyah-milkan',
+ 'health-jaafara-2025','saeed-medical-2024','dhulmah-health-2026','aisha-school-2026','zawahi-school-historical','wuhaza-historical-centre'
 ];
 for(const id of expectedFacilityIds)if(!facilityIds.has(id))throw new Error('A source-backed Hubaish health facility record is missing: '+id);
 if(servicesProfile.services.length!==expectedFacilityIds.length)throw new Error('Hubaish health facilities must be sourced and reviewed individually; unexpected or duplicate records were found.');
-if(servicesProfile.services.filter(item=>item.evidenceTier==='public_map').length!==3||servicesProfile.services.filter(item=>item.evidenceTier==='dated_project').length!==1)throw new Error('Health facility evidence tiers do not match their source records.');
+if(servicesProfile.services.filter(item=>item.evidenceTier==='public_map').length!==3||servicesProfile.services.filter(item=>item.evidenceTier==='dated_project').length!==5||servicesProfile.services.filter(item=>item.evidenceTier==='historical_ref').length!==2)throw new Error('Service evidence tiers do not match their source records.');
+if(servicesProfile.services.length!==expectedFacilityIds.length||servicesProfile.services.filter(item=>item.serviceCategory==='health').length!==7||servicesProfile.services.filter(item=>item.serviceCategory==='education').length!==3)throw new Error('The expanded health and education catalogue is incomplete.');
 if(!servicesJs.includes('/public/community-submissions')||!servicesJs.includes('evidenceTier')||!servicesJs.includes('YE1108')||servicesJs.includes('innerHTML'))throw new Error('Services portal must use safe DOM rendering, OCHA boundaries and approved public Worker submissions.');
 
 
 if(districtProfile.schemaVersion!==1||districtProfile.scope!=="مديرية حبيش، محافظة إب، الجمهورية اليمنية")throw new Error('District factbook schema or geography scope is invalid.');
 if(!Array.isArray(districtProfile.statistics)||districtProfile.statistics.length<5||!Array.isArray(districtProfile.subDistricts)||districtProfile.subDistricts.length!==22||!Array.isArray(districtProfile.records)||!Array.isArray(districtProfile.sources)||districtProfile.records.length<12||districtProfile.sources.length<10)throw new Error('District factbook is missing statistics, reference districts, records or sources.');
+if(districtProfile.administrativeCounts?.currentReferenceListCount!==22||districtProfile.administrativeCounts?.historicalReferenceCount!==27)throw new Error('The contemporary 22-name reference and separate historical 27-name count must remain distinct.');
 const atlasSourceIds=new Set(districtProfile.sources.map(x=>x.id));
 for(const record of districtProfile.records){
   if(!record.id||!record.title||!record.summary||!record.sourceId||!atlasSourceIds.has(record.sourceId))throw new Error('District factbook record has incomplete content or a missing source: '+String(record.id||record.title));

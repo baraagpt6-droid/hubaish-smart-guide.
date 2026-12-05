@@ -614,6 +614,16 @@ try {
   await page.locator('#marketAddButton').click();
   await page.locator('#marketListingForm [name="title"]').waitFor({state:'visible',timeout:5000});
   await expect(page.locator('#marketListingForm [name="location"]')).toHaveAttribute('required','');
+  await page.locator('#marketListingForm [name="name"]').fill('اختبار أسرة منتجة');
+  await page.locator('#marketListingForm [name="title"]').fill('عسل اختباري');
+  await page.locator('#marketListingForm [name="marketCategory"]').selectOption('family');
+  await page.locator('#marketListingForm [name="location"]').fill('ربع ظلمة');
+  await page.locator('#marketListingForm [name="body"]').fill('إعلان اختباري لا يمثل منتجاً منشوراً.');
+  await page.locator('#marketListingForm [name="source"]').fill('اختبار تكاملي');
+  await page.locator('#marketListingForm [name="contact"]').fill('700000000');
+  await page.locator('#marketListingForm [name="publishConsent"]').check();
+  await page.locator('#marketListingForm button[type="submit"]').click();
+  await expect(page.locator('#marketListingForm [aria-live="polite"]')).toContainText('تم نشر الإعلان بعد فحص الحماية');
   await page.locator('.nav-btn[data-tab="home"]').click();
   await page.locator('#view-home.active').waitFor({state:'visible',timeout:5000});
   await page.locator('.nav-btn[data-tab="services"]').click();
@@ -934,6 +944,13 @@ try {
   // Exact district matching must outrank neighbouring landmarks and archive records.
   await page.locator('.nav-btn[data-tab="home"]').click();
   await page.locator('#view-home.active').waitFor({ state: 'visible', timeout: 5000 });
+  await page.locator('#qiblaManualButton').click();
+  await expect(page.locator('#qiblaManualControls')).toBeVisible();
+  await expect(page.locator('#qiblaBearingValue')).toContainText('°');
+  await page.locator('#qiblaManualHeading').fill('123');
+  await expect(page.locator('#qiblaManualValue')).toContainText('123');
+  await expect(page.locator('#currencyAmount')).toBeVisible();
+  await expect(page.locator('#weatherTemperature')).toBeVisible();
   await page.locator('#globalSearchInput').fill('عزلة شباع');
   await page.locator('#globalSearchResults .search-result-card').first().waitFor({ state: 'visible', timeout: 5000 });
   const firstDistrictResult=await page.locator('#globalSearchResults .search-result-card .item-title').first().innerText();
@@ -1210,12 +1227,11 @@ try {
   }, { timeout: 10000 });
   await page.locator('#contributionModalClose').click();
   await page.locator('#contributionModal').waitFor({ state: 'hidden', timeout: 5000 });
-  await page.locator('.more-legacy-forms > summary').click();
+  if (!(await page.locator('.more-legacy-forms').evaluate(node => node.open))) await page.locator('.more-legacy-forms > summary').click();
   const legacyForms = [
     { selector: '#authorSubmissionForm', type: 'author' },
     { selector: '#familyCvForm', type: 'family' },
-    { selector: '#archiveSubmissionForm', type: 'archive' },
-    { selector: '#marketListingForm', type: 'marketplace' }
+    { selector: '#archiveSubmissionForm', type: 'archive' }
   ];
   for (const test of legacyForms) {
     const form = page.locator(test.selector);
@@ -1230,7 +1246,8 @@ try {
     await form.locator('button[type="submit"]').click();
     await page.waitForFunction(selector => {
       const form = document.querySelector(selector);
-      return form?.querySelector('[aria-live="polite"]')?.textContent?.includes('وصل طلبك');
+      const note=form?.querySelector('[aria-live="polite"]')?.textContent||'';
+      return note.includes('وصل طلبك')||note.includes('تم نشر الإعلان بعد فحص الحماية');
     }, test.selector, { timeout: 10000 });
   }
   const submittedTypes = mockedSubmissions.map(item => item.type).sort();

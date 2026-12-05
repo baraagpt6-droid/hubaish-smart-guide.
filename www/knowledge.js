@@ -352,10 +352,11 @@
     form.addEventListener('submit',async e=>{
       e.preventDefault();const button=form.querySelector('[type=submit]');if(button)button.disabled=true;
       try {
-        await submit(form,type);
+        const result=await submit(form,type);
+        const published=result?.autoPublished===true;
         const note=form.querySelector('[aria-live]');
-        if(note)note.textContent='وصل طلبك إلى قائمة مراجعة الإدارة. لن يظهر للزوار قبل الاعتماد.';
-        else window.showToast?.('وصل الطلب إلى قائمة المراجعة.');
+        if(note)note.textContent=published?'تم نشر الإعلان بعد فحص الحماية. لا تظهر وسيلة التواصل إلا بموافقتك.':'وصل طلبك إلى قائمة مراجعة الإدارة. لن يظهر للزوار قبل الاعتماد.';
+        else window.showToast?.(published?'تم نشر الإعلان بعد فحص الحماية.':'وصل الطلب إلى قائمة المراجعة.');
         if(type==='marketplace')window.dispatchEvent(new CustomEvent('hubaish:marketplace-updated'));
       } catch(error){
         const note=form.querySelector('[aria-live]');

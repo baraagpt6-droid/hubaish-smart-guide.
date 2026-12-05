@@ -1203,3 +1203,35 @@ test("scheduled Worker refreshes exchange, weather and prayer feeds and safely g
  const prayer=await worker.fetch(makeRequest("/api/prayer-times"),env);
  assert.equal((await prayer.json()).timings.Fajr,"05:10");
 });
+
+
+test("admin report and auto-publish review routes reject editor sessions", async () => {
+ const editor={...rootUser(),username:"editor",role:"editor",sessionVersion:"editor-v1"};
+ const kv=new MemoryKV({"user:root":rootUser(),"user:editor":editor}),env=makeEnv(kv);
+ const token=await makeToken("editor","editor","editor-v1");
+ for(const path of ["/admin/community-reports","/admin/community-published"]){
+  const response=await worker.fetch(makeRequest(path,"GET",undefined,token),env);
+  assert.equal(response.status,403,path+" must stay super_admin-only");
+ }
+});
+
+test("public submissions reject script and unsafe shortened URLs", async () => {
+ const kv=new MemoryKV({"user:root":rootUser()}),env=makeEnv(kv);
+ const base={type:"marketplace",name:"QA",title:"Test listing",body:"safe body",location:"Hubaish",marketCategory:"family",contact:"700000000",publishConsent:true};
+ const xss=await worker.fetch(makeRequest("/api/marketplace","POST",{...base,body:"<script>alert(1)</script>javascript:alert(1)"}),env);
+ assert.equal(xss.status,400);
+ const shortener=await worker.fetch(makeRequest("/api/marketplace","POST",{...base,title:"second listing",source:"https://bit.ly/unsafe"}),env);
+ assert.equal(shortener.status,400);
+});
+
+test("daily commodity updates preserve a dated source history for Chart.js", async () => {
+ const kv=new MemoryKV({"user:root":rootUser()}),env=makeEnv(kv),token=await makeToken("root","super_admin","root-v1");
+ const first=await worker.fetch(makeRequest("/admin/daily-rates","POST",{rates:[{type:"commodity",name:"قمح",value:100,unit:"كيلوغرام",source:"سعر سوق محلي مؤرخ"}]},token),env);
+ assert.equal(first.status,201);
+ const second=await worker.fetch(makeRequest("/admin/daily-rates","POST",{rates:[{type:"commodity",name:"قمح",value:110,unit:"كيلوغرام",source:"سعر سوق محلي مؤرخ ثانٍ"}]},token),env);
+ assert.equal(second.status,201);
+ const response=await worker.fetch(makeRequest("/api/daily-rates"),env),data=await response.json();
+ assert.equal(data.rates.length,1);
+ assert.equal(data.rates[0].history.length,2);
+ assert.equal(data.rates[0].history[1].value,110);
+});

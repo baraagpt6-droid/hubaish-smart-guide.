@@ -172,7 +172,7 @@ test("OCHA Admin 2 map contains the exact Hobeish feature and no invented point 
 test("seeded health facilities have source URLs, coordinates and a verified Hubaish Admin-2 assignment", () => {
   const seed = JSON.parse(read("www/data/services.json"));
   const geo = JSON.parse(read("www/data/hubaish-boundaries.geojson"));
-  assert.equal(seed.services.length, 4);
+  assert.equal(seed.services.length, 10);
   const expected = new Map([
     ["wb-ehcp-hobeish-district-center-hc-2022", [14.137790, 44.097560]],
     ["geonames-7447548-markaz-sihhi-hubaysh", [14.10536, 44.09529]],
@@ -181,15 +181,27 @@ test("seeded health facilities have source URLs, coordinates and a verified Huba
   ]);
   const hobeish = geo.features.find(feature => feature.properties?.adm2_pcode === "YE1108");
   assert.ok(hobeish);
-  for (const facility of seed.services) {
+  const mappedFacilities = seed.services.filter(item => Number.isFinite(item.latitude));
+  assert.equal(mappedFacilities.length, 4);
+  for (const facility of mappedFacilities) {
     assert.ok(expected.has(facility.id));
     assert.equal(facility.serviceCategory, "health");
-    assert.ok(facility.operatingStatus === "unknown");
+    assert.equal(facility.operatingStatus, "unknown");
     assert.match(facility.sourceUrl, /^https:\/\//);
     assert.match(facility.body, /لا يؤكد|لا يثبت/);
     assert.deepEqual([facility.latitude, facility.longitude], expected.get(facility.id));
   }
-  assert.equal(seed.services.filter(item => item.evidenceTier === "dated_project").length, 1);
+  for (const id of ["health-jaafara-2025","saeed-medical-2024","dhulmah-health-2026","aisha-school-2026","zawahi-school-historical","wuhaza-historical-centre"]) {
+    const item = seed.services.find(row => row.id === id);
+    assert.ok(item, "missing sourced entry " + id);
+    assert.ok(item.source);
+    assert.match(item.body, /لا يؤكد|لا يثبت|ليس دليلاً|ليس سجلاً/);
+    assert.notEqual(item.operatingStatus, "current");
+  }
+  assert.equal(seed.services.filter(item => item.evidenceTier === "dated_project").length, 5);
+  assert.equal(seed.services.filter(item => item.evidenceTier === "historical_ref").length, 2);
+  assert.equal(seed.services.filter(item => item.serviceCategory === "health").length, 7);
+  assert.equal(seed.services.filter(item => item.serviceCategory === "education").length, 3);
   assert.equal(seed.services.filter(item => item.evidenceTier === "public_map").length, 3);
   assert.match(read("www/services.js"), /pointInHubaishGeometry/);
   assert.match(read("www/services.js"), /service-map-facility-point/);
@@ -468,4 +480,39 @@ test("More starts with the gallery and keeps assistant, admin and settings as se
   assert.match(app, /const defs=\[\['gallery','moreGallery'\],\['assistant','moreAssistant'\],\['explore','moreExplore'\],\['contribute','moreContribute'\],\['admin','moreAdmin'\],\['settings','moreSettings'\]\]/);
   assert.match(app, /move\('#assistantMoreTitle',pane\('assistant'\),'article'\)/);
   assert.match(app, /move\('.reading-settings',pane\('settings'\)\)/);
+});
+
+
+test("district administration keeps current and historical sub-district counts separate", () => {
+  const profile = JSON.parse(read("www/data/district-profile.json"));
+  assert.equal(profile.subDistricts.length, 22);
+  assert.equal(profile.administrativeCounts.currentReferenceListCount, 22);
+  assert.equal(profile.administrativeCounts.historicalReferenceCount, 27);
+  assert.match(profile.administrativeCounts.note, /لا تُدمج القائمتان/);
+});
+
+test("life tools expose compass, cached currency, commodity history, weather and prayer reference", () => {
+  const html = read("www/index.html");
+  const tools = read("www/life-tools.js");
+  const styles = read("www/life-tools.css");
+  for (const id of ["qiblaDial","qiblaStartButton","qiblaManualHeading","currencyAmount","currencyHistoryChart","commodityHistoryChart","weatherTemperature","prayerReferenceList"]) {
+    assert.ok(html.includes('id="' + id + '"'), "missing UI element " + id);
+  }
+  for (const token of ["DeviceOrientationEvent","CACHE_RATES","Chart","Fuse","normalizeArabic","reportRecord","GLightbox"]) assert.ok(tools.includes(token), "missing behavior " + token);
+  assert.match(styles,/\.weather-card/);
+});
+
+test("safe auto-published marketplace categories include household businesses and drivers", () => {
+  const html = read("www/index.html");
+  const market = read("www/market.js");
+  const worker = read("cloudflare-worker/worker.js");
+  for (const value of ["family","driver"]) {
+    assert.match(html,new RegExp('option value="' + value + '"'));
+    assert.ok(market.includes(value));
+    assert.ok(worker.includes(value));
+  }
+  assert.match(market,/بطاقة رقمية QR/);
+  assert.match(market,/إبلاغ/);
+  assert.match(worker,/community-submit-dedupe:/);
+  assert.match(worker,/maskPII/);
 });
