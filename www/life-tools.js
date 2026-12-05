@@ -196,8 +196,8 @@
         ],
         includeScore: true,
         ignoreLocation: true,
-        threshold: 0.42,
-        minMatchCharLength: 2,
+        threshold: 0.30,
+        minMatchCharLength: 3,
         findAllMatches: true
       });
     } else searchIndex = null;

@@ -511,6 +511,8 @@ test("life tools expose compass, cached currency, commodity history, weather and
   assert.match(tools,/HubaishKnowledge\?\.allRecords\?\.\(\)/);
   assert.match(tools,/hubaish:knowledge-ready/);
   assert.match(tools,/unified-search-result/);
+  assert.match(tools,/threshold: 0\.30/);
+  assert.match(tools,/minMatchCharLength: 3/);
   assert.equal((tools.match(/filter\(item => item\.scope === 'hubaish_district'\)/g)||[]).length,2,'unified search must exclude uncertain and adjacent records from app state');
 });
 
