@@ -78,6 +78,8 @@ jobs:
     name: Android ${{ matrix.api-level }} WebView launch and asset parity
     runs-on: ubuntu-24.04
     timeout-minutes: 45
+    env:
+      ANDROID_I_WANT_MY_TCG: 'yes'
     strategy:
       fail-fast: false
       matrix:
