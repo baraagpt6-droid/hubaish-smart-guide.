@@ -269,6 +269,10 @@ try {
   };
   const workerReadFixtures = {
     '/api/open-jobs': { status: 'ok', items: [], updatedAt: null },
+    '/api/weather': { schemaVersion: 1, sourceStatus: 'live_cached', source: 'Open-Meteo', updatedAt: new Date().toISOString(), current: { temperature_2m: 24, relative_humidity_2m: 55, weather_code: 2 }, daily: { time: ['2026-12-06'], temperature_2m_max: [28], temperature_2m_min: [18], precipitation_probability_max: [20] } },
+    '/api/prayer-times': { schemaVersion: 1, sourceStatus: 'live_cached', source: 'Aladhan', updatedAt: new Date().toISOString(), date: '06-12-2026', calculationMethodName: 'Muslim World League', timings: { Fajr: '04:55', Dhuhr: '11:55', Asr: '15:10', Maghrib: '17:38', Isha: '18:48' } },
+    '/api/exchange-rates': { schemaVersion: 1, sourceStatus: 'live_cached', source: 'Fawazahmed0 Currency API', updatedAt: new Date().toISOString(), date: '2026-12-06', rates: { yer: { usd: 0.004, sar: 0.015 } }, history: [{ date: '2026-12-06', yerPerUsd: 0.004, yerPerSar: 0.015 }] },
+    '/api/reliefweb': { schemaVersion: 1, sourceStatus: 'live_cached', source: 'ReliefWeb API', updatedAt: new Date().toISOString(), items: [{ id: 'runtime-reliefweb-yemen', title: 'تقرير إنساني تجريبي عن اليمن', date: '2026-12-05T10:00:00Z', source: 'OCHA', url: 'https://reliefweb.int/report/yemen/example' }] },
     '/api/daily-rates': { schemaVersion: 1, rates: [], updatedAt: null },
     '/api/bulletins': { schemaVersion: 1, items: [], updatedAt: null },
     '/api/services': { submissions: [] },
@@ -282,6 +286,22 @@ try {
         source: 'سجل Playwright افتراضي',
         location: 'ربع ظلمة',
         marketCategory: 'artisan',
+        contactPublic: false,
+        contactPublicValue: '',
+        createdAt: new Date().toISOString()
+      },
+      {
+        id: 'runtime-market-book',
+        type: 'marketplace',
+        name: 'ناشر اختبار الكتب',
+        title: 'كتاب مدرجات البن للاختبار',
+        body: 'إعلان كتاب اصطناعي لا يمثل كتاباً متاحاً للبيع.',
+        source: 'سجل Playwright افتراضي',
+        location: 'ربع ظلمة',
+        marketCategory: 'book',
+        bookMode: 'exchange',
+        bookPrice: 0,
+        bookCurrency: 'YER',
         contactPublic: false,
         contactPublicValue: '',
         createdAt: new Date().toISOString()
@@ -667,6 +687,8 @@ try {
   await page.locator('.nav-btn[data-tab="services"]').click();
   await page.locator('#view-services.active').waitFor({state:'visible',timeout:5000});
   await page.locator('#view-services #hubaishJobsPanel').waitFor({state:'visible',timeout:5000});
+  await page.locator('#reliefwebItems .book-store-card').first().waitFor({state:'visible',timeout:5000});
+  await expect(page.locator('#reliefwebItems')).toContainText('تقرير إنساني تجريبي');
   await expect(page.locator('#jobListings .job-card')).toHaveCount(1);
   await expect(page.locator('#jobSeekers .job-card')).toHaveCount(1);
   await page.locator('#jobRegionFilter').selectOption('saudi');
@@ -852,6 +874,18 @@ try {
   await page.locator('#view-home.active').waitFor({ state: 'visible', timeout: 5000 });
   await page.locator('.nav-btn[data-tab="more"]').click();
   await page.locator('#view-more.active').waitFor({state:'visible',timeout:5000});
+  await page.locator('#librarySectionTabs [data-library-section]').first().waitFor({state:'visible',timeout:5000});
+  if (await page.locator('#librarySectionTabs [data-library-section]').count() !== 8) throw new Error('The reader must expose all seven knowledge sections plus All.');
+  await page.locator('#libraryPrivacyReveal').click();
+  await page.locator('#libraryRecords .library-record-card').first().waitFor({state:'visible',timeout:5000});
+  if (await page.locator('#libraryRecords .library-record-card').count() < 10) throw new Error('The local knowledge reader did not render the existing source-backed records.');
+  await page.locator('#librarySearchInput').fill('وحاظة');
+  if (await page.locator('#libraryRecords .library-record-card').count() === 0) throw new Error('Internal Arabic library search returned no matching Wuhaza entry.');
+  await page.locator('#librarySearchInput').fill('');
+  await page.locator('#libraryFontScale').evaluate(node=>{node.value='1.15';node.dispatchEvent(new Event('input',{bubbles:true}))});
+  await page.locator('#libraryLineSpacing').evaluate(node=>{node.value='2.05';node.dispatchEvent(new Event('input',{bubbles:true}))});
+  await page.locator('#libraryPrivacyToggle').click();
+  await expect(page.locator('#libraryPrivacyCover')).toBeVisible();
   await page.locator('#view-more .more-tab-button[data-more-tab="explore"]').click();
   await page.locator('#view-more [data-more-panel="explore"].active').waitFor({state:'visible',timeout:5000});
   await page.locator('#flagshipOverviewTitle').click();
