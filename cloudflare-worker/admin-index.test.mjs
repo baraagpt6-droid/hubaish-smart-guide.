@@ -1208,6 +1208,24 @@ test("marketplace deduplication distinguishes different listings from the same I
  assert.equal(overLimit.status,429,"the same IP must remain subject to the six-submission daily limit");
 });
 
+test("book listings preserve exchange metadata and keep contact private by default", async () => {
+ const kv=new MemoryKV(),env=makeEnv(kv);
+ const payload={type:"marketplace",name:"قارئ تجريبي",title:"كتاب ذاكرة الغيم",body:"إعلان اختبار لكتاب مجتمعي.",source:"إعلان مالك الكتاب",location:"ربع ظلمة",marketCategory:"book",bookMode:"exchange",bookPrice:0,bookCurrency:"SAR",contact:"700000000",publicContact:false,publishConsent:true};
+ const post=await worker.fetch(makeRequest("/api/marketplace","POST",payload),env);
+ assert.equal(post.status,201);
+ const created=await post.json();
+ assert.equal(created.autoPublished,true);
+ const response=await worker.fetch(makeRequest("/api/marketplace"),env),feed=await response.json();
+ const book=feed.submissions.find(row=>row.id===created.id);
+ assert.ok(book);
+ assert.equal(book.marketCategory,"book");
+ assert.equal(book.bookMode,"exchange");
+ assert.equal(book.bookPrice,0);
+ assert.equal(book.bookCurrency,"SAR");
+ assert.equal(book.contactPublic,false);
+ assert.equal(book.contactPublicValue,"");
+});
+
 test("community reports are rate-limited, indexed and visible only to a super admin", async () => {
  const kv=new MemoryKV({"user:root":rootUser()}),env=makeEnv(kv),token=await makeToken("root","super_admin","root-v1");
  const report=await worker.fetch(makeRequest("/api/community-reports","POST",{targetType:"marketplace",targetId:"12345678-1234-1234-1234-123456789012",reason:"معلومة غير صحيحة"}),env);
