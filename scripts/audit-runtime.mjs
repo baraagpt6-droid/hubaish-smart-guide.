@@ -790,7 +790,9 @@ try {
   await jobSubmitButton.evaluate(node => node.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' }));
   const jobSubmitHit = await jobSubmitButton.evaluate(node => {
     const rect = node.getBoundingClientRect();
-    const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+    const x = rect.left + rect.width / 2;
+    const y = rect.top + rect.height / 2;
+    const hit = document.elementFromPoint(x, y);
     return {
       rect: { x: rect.x, y: rect.y, width: rect.width, height: rect.height },
       clickX: x,
