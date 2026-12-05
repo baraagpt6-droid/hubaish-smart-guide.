@@ -270,6 +270,8 @@
     refresh();
   }
   window.HubaishJobsRefresh = refresh;
+  window.setInterval(() => { if (!document.hidden) refresh(); }, 6 * 60 * 60 * 1000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once: true });
   else init();
 })();

@@ -105,6 +105,9 @@
       const actions=make('div','community-card-actions');card.append(actions);
       addAction(card,'مفيد','helpful',item._type,item.id);
       if(item._type!=='lost_found')addAction(card,'متاح / يعمل حالياً','confirm',item._type,item.id);
+      if(item.autoPublished===true)card.append(make('small','community-auto-published','نُشر بعد فحص الحماية · غير موثّق'));
+      if(item.verified===true)card.append(make('small','community-verified','موثّق ✓'));
+      const report=make('button','community-report-button','إبلاغ');report.type='button';report.addEventListener('click',()=>window.HubaishLifeTools?.reportRecord(item._type,item.id));card.querySelector('.community-card-actions').append(report);
       if(item.contactPublic&&item.contactPublicValue){
         const contact=make('a','','اتصال');contact.href='tel:'+String(item.contactPublicValue).replace(/[^\d+]/g,'');contact.rel='nofollow';actions.append(contact);
         if(/^\+?(?:967|966)/.test(String(item.contactPublicValue).replace(/\s/g,''))){
@@ -124,7 +127,7 @@
     ]);
     cacheWrite(CACHE_KEYS.services,services);cacheWrite(CACHE_KEYS.market,market);cacheWrite(CACHE_KEYS.lost,lost);
     renderActivity(services.submissions,market.submissions,lost.submissions);
-    $('communityActivityUpdated').textContent='تُعرض الإضافات بعد اعتماد المشرف';
+    $('communityActivityUpdated').textContent='تُعرض الخدمات المعتمدة والإعلانات المنشورة بعد فحص الحماية';
   }
   async function updateInteraction(button){
     const kind=button.dataset.communityInteraction,type=button.dataset.targetType,id=button.dataset.targetId;
@@ -293,7 +296,7 @@
     if(!payload.name||!payload.title||!payload.body||!payload.location||!payload.publishConsent){setStatus('أكمل الحقول المطلوبة والموافقة.','error');return}
     const submit=form.querySelector('button[type=submit]');submit.disabled=true;setStatus('يجري إرسال البلاغ إلى مراجعة المشرف…');
     try{
-      await fetchJson('/api/lost-found',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+      const response=await fetchJson('/api/lost-found',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
       form.reset();setStatus('تم استلام البلاغ. سيُراجع قبل عرضه، ولن يظهر رقم التواصل للعامة.','success');
     }catch(error){setStatus(error.message||'تعذر إرسال البلاغ. تحقق من الاتصال وحاول مجدداً.','error')}
     finally{submit.disabled=false}

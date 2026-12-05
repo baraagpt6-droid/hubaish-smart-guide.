@@ -104,10 +104,13 @@
 
   function renderCard(item) {
     const card = element('article', 'market-card');
+    card.dataset.marketId = String(item.id || '');
     const head = element('div', 'market-card-head');
     const category = element('span', 'market-card-category', LABELS[item.marketCategory] || 'إعلان محلي');
     const date = element('time', 'market-card-date', dateLabel(item.createdAt));
     head.append(category, date);
+    if (item.autoPublished === true) head.append(element('span', 'market-card-publish-state', 'نُشر بعد فحص الحماية'));
+    if (item.verified === true) head.append(element('span', 'market-card-verified', 'موثّق ✓'));
     const title = element('h3', 'market-card-title', item.title || item.name || 'إعلان من المجتمع');
     const owner = element('p', 'market-card-owner', item.name || 'معلن من المجتمع');
     const body = element('p', 'market-card-body', item.body || 'لا يوجد وصف إضافي.');
@@ -149,6 +152,14 @@
       }
     });
     actions.append(share);
+    const qr = element('button', 'market-qr-button', 'بطاقة رقمية QR');
+    qr.type = 'button';
+    qr.addEventListener('click', () => window.HubaishLifeTools?.showBusinessCard(item));
+    actions.append(qr);
+    const report = element('button', 'market-report-button', 'إبلاغ');
+    report.type = 'button';
+    report.addEventListener('click', () => window.HubaishLifeTools?.reportRecord('marketplace', item.id));
+    actions.append(report);
     const sourceUrl = safeSourceUrl(item.source);
     if (sourceUrl) {
       const source = element('a', 'market-source-link', 'فتح المصدر');
@@ -195,11 +206,35 @@
     root.append(grid);
   }
 
-  function openSubmissionForm() {
+  function moveSubmissionForm() {
     const form = $('marketListingForm');
-    if (!form) return;
-    form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    const target = $('marketFormContent');
+    const card = form?.closest('.knowledge-submission-panel');
+    if (card && target && card.parentElement !== target) target.append(card);
+    if (card) card.hidden = true;
+    return { form, card };
+  }
+
+  function openSubmissionForm() {
+    const { form, card } = moveSubmissionForm();
+    if (!form || !card) return;
+    card.hidden = false;
+    card.classList.add('market-form-is-open');
+    card.scrollIntoView({ behavior: 'smooth', block: 'start' });
     form.querySelector('input[name="title"]')?.focus({ preventScroll: true });
+  }
+
+  function openItem(id) {
+    const item = records.find(row => String(row.id) === String(id));
+    if (!item) return false;
+    document.querySelector('.nav-btn[data-tab="market"]')?.click();
+    render();
+    window.requestAnimationFrame(() => {
+      const card = Array.from(document.querySelectorAll('#marketDirectory [data-market-id]')).find(node => node.dataset.marketId === String(id));
+      card?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      card?.classList.add('market-card-highlight');
+    });
+    return true;
   }
 
   async function load({ silent = false } = {}) {
@@ -271,6 +306,7 @@
       renderFilters();
       render();
     });
+    moveSubmissionForm();
     $('marketRefreshButton')?.addEventListener('click', () => load());
     $('marketAddButton')?.addEventListener('click', openSubmissionForm);
     document.addEventListener('hubaish:marketplace-updated', () => load({ silent: true }));
@@ -278,5 +314,5 @@
     load();
   }
 
-  window.HubaishMarket = { init, refresh: load, openSubmissionForm, getRecords: () => records.slice() };
+  window.HubaishMarket = { init, refresh: load, openSubmissionForm, openItem, getRecords: () => records.slice() };
 })();

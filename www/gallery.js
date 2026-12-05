@@ -87,7 +87,13 @@
         },{once:true});button.append(img);
       }
       const caption=el('span','heritage-gallery-card-copy');caption.append(el('strong','',galleryTitle(row)),el('small','',district(row)||t().unknown));
-      button.append(caption);button.addEventListener('click',()=>openAt(i));grid.append(button);
+      button.append(caption);button.addEventListener('click',()=>{
+        if(typeof window.GLightbox==='function'){
+          const elements=items.map(entry=>({href:isVideo(entry)?String(entry.video_url||''):String(entry.image_url||''),type:isVideo(entry)?'video':'image',source:isVideo(entry)?'local':'',title:galleryTitle(entry),description:String(entry['image_caption_'+lang().toLowerCase()]||entry.image_caption_ar||localized(entry,'description'))})).filter(entry=>entry.href);
+          if(elements.length){const viewer=window.GLightbox({elements,touchNavigation:true,loop:true,zoomable:true,keyboardNavigation:true,closeOnOutsideClick:true});viewer.openAt(Math.min(i,elements.length-1));return;}
+        }
+        openAt(i);
+      });grid.append(button);
     });
   }
   function build(root){
