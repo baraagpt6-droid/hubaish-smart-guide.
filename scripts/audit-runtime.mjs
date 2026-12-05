@@ -767,17 +767,12 @@ try {
   }
   await globalSearch.fill('آل الناهي');
   await page.locator('#globalSearchResults .unified-search-result').first().waitFor({ state: 'visible', timeout: 10000 });
+  await page.waitForFunction(
+    () => document.querySelector('#globalSearchResults')?.innerText.includes('آل الناهي'),
+    { timeout: 10000 }
+  );
   if (!(await page.locator('#globalSearchResults').innerText()).includes('آل الناهي')) {
-    const searchDiagnostics = await page.evaluate(() => ({
-      query: document.getElementById('globalSearchInput')?.value || '',
-      rendered: document.getElementById('globalSearchResults')?.innerText || '',
-      knowledgeReady: typeof window.HubaishKnowledge?.allRecords === 'function',
-      knowledgeRecords: (window.HubaishKnowledge?.allRecords?.() || []).filter(item => String(item.title || '').includes('الناهي')).map(item => ({title:item.title,category:item.category})),
-      knowledgeSearch: (window.HubaishKnowledge?.search?.('آل الناهي') || []).map(item => ({title:item.title,category:item.category})),
-      lifeToolsSearch: (window.HubaishLifeTools?.search?.('آل الناهي') || []).map(item => ({title:item.title,category:item.category})),
-      recordCount: window.HubaishKnowledge?.allRecords?.().length || 0
-    }));
-    throw new Error('Unified search did not return the Nahi family entry: ' + JSON.stringify(searchDiagnostics));
+    throw new Error('Unified search did not return the Nahi family entry.');
   }
   await globalSearch.fill('صهبان');
   await page.waitForTimeout(150);
