@@ -43,3 +43,22 @@
 .job-open-source-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .job-open-source-head h3{margin:0;font-size:15px;color:var(--text)}
 .job-open-source-head span{font-size:10px;color:var(--muted)}
+
+
+/* PR #27 — Book market actions and source-backed job links */
+.market-book-quick-actions{display:flex;align-items:stretch;gap:7px;flex-wrap:wrap;padding:9px;border:1px solid var(--border);border-radius:14px;background:var(--surface)}
+.market-book-quick-filter,.market-book-quick-add{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:8px 11px;border:1px solid var(--border);border-radius:11px;background:var(--elevated);color:var(--text);font:inherit;font-size:11px;font-weight:850;touch-action:manipulation}
+.market-book-quick-filter[aria-pressed=true]{border-color:var(--green);background:var(--green);color:#fff}
+.market-book-quick-add{flex:1 1 100%;border-color:var(--strong);background:var(--gold-soft);color:var(--text)}
+.job-source-group-heading{margin:8px 0 2px;color:var(--gold);font-size:12px;font-weight:900}
+.job-open-source-note{margin:0;padding:9px 11px;border:1px solid var(--border);border-radius:11px;background:var(--elevated);color:var(--muted);font-size:10px;line-height:1.8}
+.job-open-source-card,.job-portal-card{border-color:var(--strong)}
+.job-open-source-card .job-card-meta,.job-portal-card .job-card-meta{line-height:1.75}
+.job-portal-card{background:linear-gradient(135deg,var(--surface),var(--green-soft))}
+.job-portal-card .job-source-badge{background:var(--gold-soft);color:var(--gold)}
+@media(min-width:520px){
+  .market-book-quick-add{flex:0 1 auto}
+}
+@media(prefers-reduced-motion:reduce){
+  .market-book-quick-filter,.market-book-quick-add{transition:none!important}
+}
