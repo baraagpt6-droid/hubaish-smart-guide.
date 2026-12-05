@@ -608,9 +608,9 @@ test("job gateway fallback shows dated vacancies and regional portals without in
     assert.ok(jobs.includes(deadline), "keep current closing dates visible");
   }
   for (const url of [
-    "https://yemenhr.com/jobs/construction-manager-msf-ibb-22c807de",
-    "https://yemenhr.com/jobs/mshrf-ksm-tkhssy-alsh-oalaghath-direct-aid-sanaa-51e48a7c",
-    "https://yemenhr.com/jobs/mnsk-adary-zam-law-firm-sanaa-0ff8dad9",
+    "https://humanitairejobs.org/ar/job/yemenhr-15463-construction-manager/",
+    "https://humanitairejobs.org/en/job/yemenhr-15474-/",
+    "https://5tawzeef.com/en/job/2057121/%D9%85%D9%86%D8%B3%D9%82-%D8%A5%D8%AF%D8%A7%D8%B1%D9%8A",
     "https://www.unicef.org/yemen/job-opportunities",
     "https://www.bayt.com/en/saudi-arabia/jobs/",
     "https://portal.moi.gov.qa/careers/guest/home_home.do?request_locale=en",
