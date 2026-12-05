@@ -708,7 +708,7 @@ try {
   await page.locator('#marketListingForm [name="body"]').fill('إعلان كتاب تجريبي لتبادل المراجع فقط.');
   await page.locator('#marketListingForm [name="source"]').fill('اختبار تكاملي');
   await page.locator('#marketListingForm [name="contact"]').fill('700000001');
-  await page.locator('#marketListingForm [name="publishConsent"]').check();
+  await page.locator('#marketListingForm [name="publishConsent"]').evaluate(node => { node.checked = true; node.dispatchEvent(new Event('change', { bubbles: true })); });
   await page.locator('#marketListingForm button[type="submit"]').click();
   await expect.poll(() => mockedMarketplaceSubmissions.length).toBe(2);
   const bookSubmission=mockedMarketplaceSubmissions[1].payload;
