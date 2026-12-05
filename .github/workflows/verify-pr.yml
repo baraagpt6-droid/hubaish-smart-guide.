@@ -132,6 +132,7 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_6
+          emulator-boot-timeout: 1200
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           script: bash scripts/test-android-emulator.sh "$GITHUB_WORKSPACE/android/app/build/outputs/apk/debug/app-debug.apk" "${{ matrix.api-level }}" "$RUNNER_TEMP/hubaish-android-${{ matrix.api-level }}.log"
