@@ -659,8 +659,20 @@ try {
   await expect(page.locator('#marketDirectory .market-private-note')).toHaveCount(3);
   await expect(page.locator('#marketDirectory .market-card').filter({hasText:'عسل حبيش للاختبار'})).toHaveCount(1);
   await expect(page.locator('#officialBookShelf .official-book-card')).toHaveCount(3);
-  const shelfRatios = await page.locator('#officialBookShelf .official-book-card > img').evaluateAll(nodes => nodes.map(node => node.naturalHeight / node.naturalWidth));
-  if (shelfRatios.length !== 3 || shelfRatios.some(value => Math.abs(value - 4 / 3) > 0.04)) throw new Error('Official shelf covers must load in portrait 3:4 ratio: ' + JSON.stringify(shelfRatios));
+  const shelfRatios = await page.locator('#officialBookShelf .official-book-card > img').evaluateAll(nodes => nodes.map(node => {
+    const rect = node.getBoundingClientRect();
+    return {
+      naturalWidth: node.naturalWidth,
+      naturalHeight: node.naturalHeight,
+      displayRatio: rect.height / rect.width,
+      objectFit: getComputedStyle(node).objectFit
+    };
+  }));
+  if (shelfRatios.length !== 3 || shelfRatios.some(item =>
+    item.naturalWidth < 1 || item.naturalHeight < 1 ||
+    Math.abs(item.displayRatio - 4 / 3) > 0.04 ||
+    item.objectFit !== 'cover'
+  )) throw new Error('Official shelf covers must load and render inside portrait 3:4 frames: ' + JSON.stringify(shelfRatios));
   await page.locator('#officialBookShelf .official-book-card button').first().click();
   await expect(page.locator('#bookBasketCount')).toHaveText(/[1١]/);
   await expect(page.locator('#bookStoreGrid .book-store-card')).toHaveCount(1);
