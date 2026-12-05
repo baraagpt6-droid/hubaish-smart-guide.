@@ -733,6 +733,7 @@ function switchTab(tab) {
   });
   if (nextTab === 'heritage') switchHeritagePane(state.heritagePane || 'history');
   saveState();
+  window.dispatchEvent(new CustomEvent('hubaish:tab-change', { detail: { tab: nextTab, heritagePane: state.heritagePane } }));
 }
 
 function openModal(id) {
