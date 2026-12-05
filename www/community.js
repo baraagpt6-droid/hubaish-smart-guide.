@@ -2,7 +2,6 @@
 (() => {
   const WORKER='https://hubaish-cms.baraagpt6.workers.dev';
   const $=id=>document.getElementById(id);
-  const WEATHER_URL='https://api.open-meteo.com/v1/forecast?latitude=14.13779&longitude=44.09756&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code&timezone=Asia%2FAden';
   const CACHE_KEYS={weather:'hubaish.community.weather.v1',rates:'hubaish.community.rates.v1',bulletins:'hubaish.community.bulletins.v1',services:'hubaish.community.services.v1',market:'hubaish.community.market.v1',lost:'hubaish.community.lost.v1'};
   const weatherLabels={0:['سماء صافية','☀'],1:['غائم غالباً بشكل خفيف','🌤'],2:['غائم جزئياً','⛅'],3:['غائم','☁'],45:['ضباب','🌫'],48:['ضباب كثيف','🌫'],51:['رذاذ خفيف','🌦'],53:['رذاذ','🌦'],55:['رذاذ كثيف','🌧'],61:['مطر خفيف','🌦'],63:['مطر','🌧'],65:['مطر غزير','🌧'],80:['زخات مطر','🌦'],81:['زخات مطر','🌧'],82:['زخات غزيرة','🌧'],95:['عواصف رعدية','⛈']};
   const cacheRead=key=>{try{return JSON.parse(localStorage.getItem(key)||'null')}catch{return null}};
@@ -36,20 +35,17 @@
     $('communityFeelsLike').textContent='المحسوس '+Math.round(Number(current.apparent_temperature))+'°';
     $('communityHumidity').textContent='الرطوبة '+Math.round(Number(current.relative_humidity_2m))+'%';
     $('communityWind').textContent='الرياح '+Math.round(Number(current.wind_speed_10m))+' كم/س';
-    $('communityWeatherUpdated').textContent='Open-Meteo · '+(data.current.time?dateLabel(data.current.time):'وقت القراءة غير معروف');
+    $('communityWeatherUpdated').textContent='آخر قراءة محفوظة · '+(data.current.time?dateLabel(data.current.time):'وقت القراءة غير معروف');
   }
-  async function loadWeather(){
+  function loadWeather(){
     const cached=cacheRead(CACHE_KEYS.weather);
-    if(cached)renderWeather(cached,true);
-    try{
-      const response=await fetch(WEATHER_URL,{headers:{Accept:'application/json'},cache:'no-store',signal:AbortSignal.timeout(9000)});
-      if(!response.ok)throw new Error('weather unavailable');
-      const data=await response.json();
-      if(!data?.current||!Number.isFinite(Number(data.current.temperature_2m)))throw new Error('invalid weather payload');
-      cacheWrite(CACHE_KEYS.weather,data);renderWeather(data,false);
-    }catch{
-      if(!cached)$('communityWeatherState').textContent='الطقس غير متاح دون اتصال.';
-    }
+    if(cached){renderWeather(cached,true);return}
+    $('communityWeatherState').textContent='خدمة الطقس مؤجلة حتى اعتماد مصدر موثق وشروط استخدامه.';
+    $('communityTemperature').textContent='—';
+    $('communityFeelsLike').textContent='المحسوس —';
+    $('communityHumidity').textContent='الرطوبة —';
+    $('communityWind').textContent='الرياح —';
+    $('communityWeatherUpdated').textContent='لا توجد قراءة محفوظة.';
   }
   function renderRates(data){
     const box=$('communityRatesList');box.replaceChildren();
