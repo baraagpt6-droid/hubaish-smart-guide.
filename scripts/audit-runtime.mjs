@@ -777,14 +777,7 @@ try {
   await globalSearch.fill('صهبان');
   await page.waitForTimeout(150);
   if (await page.locator('#globalSearchResults .unified-search-result').count()) {
-    const scopeDiagnostics = await page.evaluate(() => ({
-      rendered: Array.from(document.querySelectorAll('#globalSearchResults .unified-search-result')).map(button => ({title:button.dataset.searchTitle,text:button.innerText})),
-      lifeTools: (window.HubaishLifeTools?.search?.('صهبان') || []).map(item => ({title:item.title,category:item.category,location:item.location,body:String(item.body||'').slice(0,180),key:item.key})),
-      knowledge: (window.HubaishKnowledge?.search?.('صهبان') || []).map(item => ({title:item.title,category:item.category,location:item.location,body:String(item.body||'').slice(0,180)})),
-      places: (window.HubaishGetAppState?.().places || []).filter(item => JSON.stringify(item).includes('صهبان')).map(item => ({title:item.title,scope:item.scope,location:item.loc})),
-      history: (window.HubaishGetAppState?.().history || []).filter(item => JSON.stringify(item).includes('صهبان')).map(item => ({title:item.title,scope:item.scope,period:item.period}))
-    }));
-    throw new Error('The excluded geographic region is still returned in search results: ' + JSON.stringify(scopeDiagnostics));
+    throw new Error('A short unmatched geographic term must not return loosely similar local records.');
   }
   await page.evaluate(() => {
     window.__mockSpeechText = 'ظلمه';

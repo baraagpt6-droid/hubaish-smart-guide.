@@ -221,6 +221,9 @@
     const variants = expandSearch(query);
     if (!variants.length) return [];
 
+    const tokens = normalizedQuery.split(' ').filter(Boolean);
+    const strictSingleToken = tokens.length === 1 && tokens[0].length <= 6;
+    const singleTokenScoreLimit = strictSingleToken ? 0.24 : 1;
     const ranked = new Map();
     const addPriorityMatches = (rows, score) => rows.forEach(item => {
       if (item?.key && !ranked.has(item.key)) ranked.set(item.key, { item, score });
@@ -231,18 +234,29 @@
 
     const knowledgeMatches = window.HubaishKnowledge?.search?.(query) || [];
     const knowledgeTitles = new Set(knowledgeMatches.map(item => normalizeArabic(item.title)));
-    const directKnowledgeRows = searchRecords.filter(item => knowledgeTitles.has(normalizeArabic(item.title)));
+    const directKnowledgeRows = searchRecords.filter(item =>
+      knowledgeTitles.has(normalizeArabic(item.title)) &&
+      (!strictSingleToken || normalizeArabic([item.title, item.body, item.location].join(' ')).includes(normalizedQuery))
+    );
     addPriorityMatches(directKnowledgeRows, -1);
 
     if (searchIndex) {
       variants.forEach(variant => searchIndex.search(variant, { limit: 10 }).forEach(row => {
+        if (strictSingleToken && row.score > singleTokenScoreLimit) return;
         const existing = ranked.get(row.item.key);
         if (!existing || row.score < existing.score) ranked.set(row.item.key, { item: row.item, score: row.score });
       }));
       return Array.from(ranked.values()).sort((a, b) => a.score - b.score).slice(0, 8).map(row => row.item);
     }
 
-    addPriorityMatches(fallbackSearch(query).map(item => item), 1);
+    const fallbackRows = fallbackSearch(query);
+    if (strictSingleToken) {
+      addPriorityMatches(fallbackRows.filter(item =>
+        normalizeArabic([item.title, item.body, item.location].join(' ')).includes(normalizedQuery)
+      ), 0);
+    } else {
+      addPriorityMatches(fallbackRows, 1);
+    }
     return Array.from(ranked.values()).sort((a, b) => a.score - b.score).slice(0, 8).map(row => row.item);
   }
   function renderSearch(query) {
