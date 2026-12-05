@@ -5,8 +5,8 @@ import { fileURLToPath } from 'node:url';
 
 const root = resolve(fileURLToPath(new URL('../', import.meta.url)));
 const required = [
-  'www/index.html','www/lifecycle.js','www/styles.css','www/flagship.css','www/life-hub.css','www/market.css','www/market.js','www/jobs.js','www/app.js','www/upgrade-400.js','www/catalog.js','www/features.js','www/district-atlas.js','www/district-atlas.css','www/services.js','www/services.css','www/data/services.json','www/data/hubaish-boundaries.geojson','www/data/district-profile.json',
-  'www/github-cms.js','www/gallery.js','www/knowledge.js','www/notifications.js','www/splash.js','www/data/live-content.json','www/data/heritage-knowledge.json','www/data/geography-review.json','www/sw.js',
+  'www/index.html','www/library.js','www/library.css','www/reliefweb.js','www/lifecycle.js','www/styles.css','www/flagship.css','www/life-hub.css','www/market.css','www/market.js','www/jobs.js','www/app.js','www/upgrade-400.js','www/catalog.js','www/features.js','www/district-atlas.js','www/district-atlas.css','www/services.js','www/services.css','www/data/services.json','www/data/hubaish-boundaries.geojson','www/data/district-profile.json',
+  'www/github-cms.js','www/gallery.js','www/library.js','www/library.css','www/reliefweb.js','www/knowledge.js','www/notifications.js','www/splash.js','www/data/live-content.json','www/data/heritage-knowledge.json','www/data/geography-review.json','www/sw.js',
   'www/manifest.json','www/manifest.webmanifest','www/icons/icon.svg',
   'www/icons/icon-192.png','www/icons/icon-512.png','www/icons/apple-touch-icon.png',
   'www/icons/favicon-32.png','www/icons/photo-fallback.svg','www/assets/app.js',
@@ -40,7 +40,7 @@ const [html,css,app,catalog,features,cms,sw,worker,wrangler,workflow,readme,work
   read('.github/workflows/build-and-deploy.yml'),read('README.md'),
   read('cloudflare-worker/README.md'),read('scripts/patch-android-config.py'),read('.github/workflows/deploy-cloudflare-worker.yml'),read('scripts/configure-cloudflare-kv.mjs'),read('www/gallery.js'),read('www/knowledge.js'),
   read('.github/workflows/play-status-monitor.yml'),read('scripts/monitor-play-status.py'),read('scripts/audit-runtime.mjs'),
-  read('.github/workflows/worker-production-health.yml'),read('scripts/resolve-cloudflare-worker-url.mjs'),read('scripts/serve.mjs')
+  read('.github/workflows/worker-production-health.yml'),read('scripts/resolve-cloudflare-worker-url.mjs'),read('scripts/serve.mjs'),read('www/library.js'),read('www/library.css'),read('www/reliefweb.js')
 ]);
 const manifest=JSON.parse(await read('www/manifest.webmanifest'));
 const manifestJson=JSON.parse(await read('www/manifest.json'));
@@ -123,7 +123,7 @@ if(districtProfile.records.some(x=>x.phone||x.whatsapp||x.openNow||x.hours||x.bu
 if(!districtProfile.unknowns?.some(x=>x.includes('محلات'))||!districtProfile.geography?.boundaryNote)throw new Error('Factbook must disclose missing commercial data and geographic boundary limits.');
 if(!districtAtlasJs.includes("fetch(DATA_URL")||!districtAtlasJs.includes("renderError")||!districtAtlasJs.includes("setActiveTab")||!districtAtlasJs.includes("noopener noreferrer"))throw new Error('District atlas must use local fetch, error handling, navigation tabs and safe external links.');
 if(!html.includes('id="districtAtlas"')||!html.includes('id="districtAtlasPanel"')||!html.includes('id="districtAtlasSearch"')||!html.includes('id="openDistrictAtlasHome"'))throw new Error('District atlas interface or Home shortcut is incomplete.');
-if(!sw.includes("'flagship.css'")||!sw.includes("'jobs.js'")||!sw.includes("five-tab-life-hub-market-directory")||!sw.includes("'life-hub.css'")||!sw.includes("'market.css'")||!sw.includes("'market.js'")||!sw.includes("'district-atlas.js'")||!sw.includes("'district-atlas.css'")||!sw.includes("'data/district-profile.json'")||!sw.includes("'services.js'")||!sw.includes("'services.css'")||!sw.includes("'data/services.json'")||!sw.includes("'data/hubaish-boundaries.geojson'"))throw new Error('Five-tab, marketplace, district atlas and Hubaish services resources must be cached offline under the current cache identity.');
+if(!sw.includes("'flagship.css'")||!sw.includes("'jobs.js'")||!sw.includes("digital-library-source-hub")||!sw.includes("'library.css'")||!sw.includes("'library.js'")||!sw.includes("'reliefweb.js'")||!sw.includes("'life-hub.css'")||!sw.includes("'market.css'")||!sw.includes("'market.js'")||!sw.includes("'district-atlas.js'")||!sw.includes("'district-atlas.css'")||!sw.includes("'data/district-profile.json'")||!sw.includes("'services.js'")||!sw.includes("'services.css'")||!sw.includes("'data/services.json'")||!sw.includes("'data/hubaish-boundaries.geojson'"))throw new Error('Five-tab, marketplace, district atlas and Hubaish services resources must be cached offline under the current cache identity.');
 
 const forbiddenExternalLabels=["صهبان","وادي بناء","جبل هران","المحويت","سفيان","سحار","مخلاف الحبيشية","ذو حبيش","بنو حبيش"];
 for(const label of forbiddenExternalLabels)if(geographyPayload.includes(label))throw new Error('Out-of-scope geographic label found in public guide data: '+label);
@@ -142,7 +142,7 @@ const assets = {
 if (assets.app!==app || assets.catalog!==catalog || assets.features!==features || assets.styles!==css || assets.districtAtlas!==districtAtlasJs || assets.districtAtlasCss!==districtAtlasCss || assets.services!==servicesJs || assets.servicesCss!==servicesCss) {
   throw new Error('Android duplicate web assets do not match the current web sources.');
 }
-for (const file of ['www/lifecycle.js','www/app.js','www/market.js','www/catalog.js','www/features.js','www/district-atlas.js','www/services.js','www/jobs.js','www/github-cms.js','www/gallery.js','www/knowledge.js','www/notifications.js','www/sw.js','www/upgrade-400.js','cloudflare-worker/worker.js','cloudflare-worker/admin-index.test.mjs','scripts/audit-runtime.mjs','scripts/resolve-cloudflare-worker-url.mjs']) {
+for (const file of ['www/lifecycle.js','www/app.js','www/market.js','www/catalog.js','www/features.js','www/district-atlas.js','www/services.js','www/jobs.js','www/github-cms.js','www/gallery.js','www/knowledge.js','www/notifications.js','www/library.js','www/reliefweb.js','www/sw.js','www/upgrade-400.js','cloudflare-worker/worker.js','cloudflare-worker/admin-index.test.mjs','scripts/audit-runtime.mjs','scripts/resolve-cloudflare-worker-url.mjs']) {
   const result=spawnSync(process.execPath,['--check',resolve(root,file)],{encoding:'utf8'});
   if(result.status!==0)throw new Error('JavaScript syntax error in '+file+': '+(result.stderr||result.stdout));
 }
@@ -857,6 +857,11 @@ if(!app.includes("const defs=[['gallery','moreGallery'],['assistant','moreAssist
    !app.includes("moveToMainView('#hubaishServicesPanel', 'servicesContent')")||
    !app.includes("const valid=['gallery','assistant','explore','contribute','admin','settings'];")||
    !app.includes("refreshAdminConnection"))throw new Error('Five-tab content ownership or More subnavigation is incomplete.');
+if(!html.includes('id="hubaishDigitalLibrary"')||!html.includes('id="libraryReader"')||!html.includes('id="libraryPrivacyCover"')||!html.includes('id="librarySearchInput"')||!html.includes('id="libraryFontScale"')||!html.includes('id="libraryLineSpacing"')||!html.includes('id="libraryDistrictGrid"')||!html.includes('id="bookStoreGrid"')||!html.includes('id="bookBasketWhatsapp"')||!html.includes('id="reliefwebItems"'))throw new Error('Digital library reader, privacy curtain, book basket or ReliefWeb panel is incomplete.');
+if(!libraryJs.includes("landmarkRecords")||!libraryJs.includes("additionalMosques")||!libraryJs.includes("researchNotes")||!libraryJs.includes("bookMode")||!libraryJs.includes("marketplace-loaded")||!libraryJs.includes("visibilitychange")||!libraryCss.includes(".library-reader-stage{position:relative"))throw new Error('Library seven-section catalogue, book listing shelf, privacy lifecycle or contained curtain behavior is incomplete.');
+if(!reliefwebJs.includes("'/api/reliefweb'")&&!reliefwebJs.includes("+'/api/reliefweb'"))throw new Error('ReliefWeb cached-feed client route is missing.');
+if(!worker.includes('async scheduled(event,env,ctx)')||!worker.includes('EXTERNAL_RELIEFWEB_KEY')||!worker.includes('EXTERNAL_WEATHER_KEY')||!worker.includes('EXTERNAL_PRAYER_KEY')||!worker.includes('EXTERNAL_RATES_KEY')||!wrangler.includes('0 */6 * * *'))throw new Error('Six-hour scheduled source snapshot ingestion is incomplete.');
+if(!marketJs.includes("LABELS")||!marketJs.includes("bookMode")||!worker.includes('bookCurrency')||!marketJs.includes("hubaish:marketplace-loaded"))throw new Error('Book listing metadata and store refresh events are incomplete.');
 if(!marketJs.includes("API_PATH = '/api/marketplace'")||!marketJs.includes('contactPublicValue')||marketJs.includes('innerHTML'))throw new Error('Market must read the public approved-only endpoint and render without unsafe HTML sinks.');
 if(!worker.includes('path==="/api/status"')||!cms.includes("DEFAULT_WORKER_URL+'/api/status'")||!cloudflareDeployWorkflow.includes("check('/api/status')"))throw new Error('A no-store direct Cloudflare connection ping is missing from the app or production verification.');
 if(!html.includes('id="updatesBell"')||!html.includes('id="updatesPanel"')||!html.includes('id="updatesUnreadCount"')||!html.includes('id="notificationsPermissionBtn"')||!html.includes('id="notificationSettingsBtn"')||!html.includes('id="updatesRefreshBtn"')||
