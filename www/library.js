@@ -13,9 +13,9 @@
     {id:'research',title:'البحوث والمراجع',keys:['researchNotes']}
   ];
   const COVERS=[
-    {file:'book-memory-of-clouds.jpg',title:'حبيش.. ذاكرة الغيم وحكاية المكان',subtitle:'من حصون ذي الكلاع إلى نبض الحاضر والتنمية',credit:'م. صادق محمد الناهي',type:'غلاف مرفق'},
-    {file:'book-atlas-22.jpg',title:'أطلس العزل الـ22 والأسواق الشعبية في حبيش',subtitle:'منظومة دليل حبيش الرقمي',credit:'منظومة دليل حبيش الرقمي',type:'غلاف مرفق'},
-    {file:'book-coffee-terraces.jpg',title:'مدرجات البن في حبيش',subtitle:'مشهد بصري للمرتفعات الزراعية',credit:'صورة مرفقة',type:'صورة توضيحية'}
+    {id:'memory-clouds',title:'حبيش.. ذاكرة الغيم وحكاية المكان',subtitle:'من حصون ذي الكلاع إلى نبض الحاضر والتنمية',credit:'م. صادق محمد الناهي',type:'غلاف توضيحي'},
+    {id:'atlas-22',title:'أطلس العزل الـ22 والأسواق الشعبية في حبيش',subtitle:'منظومة دليل حبيش الرقمي',credit:'منظومة دليل حبيش الرقمي',type:'غلاف توضيحي'},
+    {id:'coffee-terraces',title:'مدرجات البن في حبيش',subtitle:'مشهد بصري للمرتفعات الزراعية',credit:'محتوى توضيحي من مواد المكتبة',type:'غلاف توضيحي'}
   ];
   let active='all',query='',covered=true,cart=loadCart(),started=false;
   const txt=(v,n=1200)=>String(v??'').replace(/[\u0000-\u001f\u007f]/g,' ').replace(/\s+/g,' ').trim().slice(0,n);
