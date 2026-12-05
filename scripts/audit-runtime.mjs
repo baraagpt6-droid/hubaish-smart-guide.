@@ -500,15 +500,15 @@ try {
   await expect(page.locator('#spotlightContainer button').filter({ hasText: 'فتح التفاصيل' })).toHaveCount(1);
   const heroShortcuts = page.locator('#view-home [data-hero-tab], #view-home [data-open-assistant]');
   await page.waitForFunction(() =>
-    document.querySelectorAll('#view-home [data-hero-tab], #view-home [data-open-assistant]').length === 4,
+    document.querySelectorAll('#view-home [data-hero-tab], #view-home [data-open-assistant]').length === 5,
     { timeout: 5000 }
   );
-  if (await heroShortcuts.count() !== 4) {
+  if (await heroShortcuts.count() !== 5) {
     const diagnostic = await page.locator('#view-home').evaluate(node => ({
       hero: node.querySelector('.hero-shortcuts')?.outerHTML || null,
       directActions: node.querySelectorAll('[data-hero-tab], [data-open-assistant]').length
     }));
-    throw new Error('The smart home hero must expose four equal quick gateways. Found ' + JSON.stringify(diagnostic));
+    throw new Error('The smart home hero must expose five equal quick gateways. Found ' + JSON.stringify(diagnostic));
   }
   const homeStats=await page.locator('#view-more .flagship-overview .bento-stats [data-count]').evaluateAll(nodes=>nodes.map(node=>Number(node.dataset.count)));
   if(JSON.stringify(homeStats)!==JSON.stringify([22,54,17,105998]))throw new Error('The 22 sub-districts, 54 landmarks, 17 history entries and 2004 population must live in the More encyclopedia overview.');
