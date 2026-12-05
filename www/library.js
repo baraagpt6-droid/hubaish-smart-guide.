@@ -77,7 +77,7 @@
     $('libraryLineSpacing')?.addEventListener('input',e=>{config.spacing=Number(e.target.value)||1.85;apply()});
     $('bookBasketWhatsapp')?.addEventListener('click',sendBasket);
     $('bookBasketClear')?.addEventListener('click',()=>{cart=[];saveCart();renderBasket()});
-    document.addEventListener('hubaish:marketplace-updated',refreshBooks);
+    document.addEventListener('hubaish:marketplace-loaded',refreshBooks);
     document.addEventListener('visibilitychange',()=>{if(document.hidden)privacy(true)});
     window.addEventListener('blur',()=>privacy(true));
     apply();privacy(true);
