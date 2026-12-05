@@ -414,7 +414,7 @@ try {
       }
       return route.fulfill({
         status: 201, headers: corsHeaders, contentType: 'application/json',
-        body: JSON.stringify({ ok: true, id: 'qa-' + mockedSubmissions.length, status: 'pending' })
+        body: JSON.stringify({ ok: true, id: 'qa-' + mockedSubmissions.length, status: payload.type === 'marketplace' || payload.type === 'lost_found' ? 'approved' : 'pending', autoPublished: payload.type === 'marketplace' || payload.type === 'lost_found', verified: false, message: payload.type === 'marketplace' || payload.type === 'lost_found' ? 'تم نشر المساهمة بعد فحص الحماية الآلي.' : 'تم استلام الطلب وهو بانتظار المراجعة.' })
       });
     }
     return route.continue();

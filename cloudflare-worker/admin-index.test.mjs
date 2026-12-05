@@ -967,7 +967,7 @@ test("lost-found public alias auto-publishes after PII masking and keeps phone c
  assert.doesNotMatch(publicBody.submissions[0].body, /12345678/);
  assert.equal(publicBody.submissions[0].contactPublic,false);
  assert.equal(publicBody.submissions[0].contactPublicValue,"");
- const duplicate=await worker.fetch(makeRequest("/api/lost-found","POST",{...safe,body:"مجموعة مفاتيح قرب السوق."}),env);
+ const duplicate=await worker.fetch(makeRequest("/api/lost-found","POST",{...safe,body:"رقم البطاقة 12345678"}),env);
  assert.equal(duplicate.status,409);
  const pending=await worker.fetch(makeRequest("/review/community-submissions","GET",undefined,token),env);
  assert.equal((await pending.json()).submissions.some(row=>row.id===masked.id),false);
@@ -1173,7 +1173,7 @@ test("community reports are rate-limited, indexed and visible only to a super ad
  const closed=await worker.fetch(makeRequest("/admin/community-reports","GET",undefined,token),env);
  assert.equal((await closed.json()).reports.length,0);
  const overLimit=await Promise.all(Array.from({length:6},()=>worker.fetch(makeRequest("/api/community-reports","POST",{targetType:"lost_found",targetId:"12345678-1234-1234-1234-123456789012",reason:"بلاغ تجريبي"}),env)));
- assert.equal(overLimit.filter(response=>response.status===429).length,1);
+ assert.equal(overLimit.filter(response=>response.status===429).length,2);
 });
 
 test("scheduled Worker refreshes exchange, weather and prayer feeds and safely gates ReliefWeb jobs", async () => {
