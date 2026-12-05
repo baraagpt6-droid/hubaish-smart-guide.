@@ -546,7 +546,7 @@ try {
   await page.locator('#view-home [data-community-action="health"]').click();
   await page.locator('#communityNearbyPanel:not([hidden])').waitFor({state:'visible',timeout:10000});
   await expect(page.locator('#communityNearbyTitle')).toContainText('الصيدليات والمرافق الصحية');
-  await expect.poll(() => page.locator('#communityNearbyResults .community-nearby-result').count(), { timeout: 10000, message: 'The internal health sheet should load the four source-backed health facility records.' }).toBe(4);
+  await expect.poll(() => page.locator('#communityNearbyResults .community-nearby-result').count(), { timeout: 10000, message: 'The internal health sheet should load the seven source-backed health facility and historical project records.' }).toBe(7);
   if(!(await page.locator('#communityNearbyMessage').innerText()).includes('لا توجد صيدلية مسجلة'))throw new Error('The app must not label the historical health-facility records as pharmacies.');
   if(openedPopups.length!==popupCountBeforeHealth)throw new Error('The nearby health shortcut opened an external window instead of an in-app screen.');
   await page.locator('#communityNearbyClose').click();
