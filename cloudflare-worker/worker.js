@@ -7,6 +7,8 @@
 const OWNER="baraagpt6-droid",REPO="hubaish-smart-guide.",BRANCH="main",FILE="www/data/live-content.json";
 const ROLES=new Set(["super_admin","editor"]),ITER=100000,UP="user:",AUDIT="audit:latest",LIVE_KEY="live-content:published",UPDATES_KEY="updates:latest";
 const ADMIN_INDEX_KEY="admins:index",ADMIN_INDEX_STATE_KEY="admins:index:state",ADMIN_INDEX_RETRY_MS=5*60*1000,ADMIN_INDEX_MAX_PAGES=25;
+const EXTERNAL_WEATHER_KEY="external:weather:v1",EXTERNAL_PRAYER_KEY="external:prayer-times:v1",EXTERNAL_RATES_KEY="external:exchange-rates:v1",EXTERNAL_RELIEFWEB_KEY="external:reliefweb:v1";
+const API_NAMESPACE_RE=/^\\/api(?:\\/|$)/;
 const DAILY_RATES_KEY="community:daily-rates:v1",BULLETINS_KEY="community:bulletins:v1";
 const COMMUNITY_REPORT_PREFIX="community-report:",COMMUNITY_REPORTS_INDEX_KEY="community:reports:index";
 const ADMIN_INDEX_ISSUES=new Set(["KV_LIST_FAILED","KV_LIST_RESPONSE_INVALID","ADMIN_KEY_INVALID","ADMIN_RECORD_READ_FAILED","ADMIN_RECORD_INVALID","ADMIN_INDEX_PAGE_LIMIT","ADMIN_INDEX_MISSING","ADMIN_INDEX_INVALID","ADMIN_INDEX_INCOMPLETE","ADMIN_INDEX_READ_FAILED","ADMIN_INDEX_STATE_READ_FAILED","ADMIN_INDEX_WRITE_FAILED","ADMIN_INDEX_MIGRATION_FAILED"]);
@@ -356,9 +358,98 @@ async function healthStatus(env){
 }
 
 function yemenDate(now=new Date()){return new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Aden",year:"numeric",month:"2-digit",day:"2-digit"}).format(now)}
+function safeDateInYemen(now=new Date()){
+ const parts=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Aden",day:"2-digit",month:"2-digit",year:"numeric"}).formatToParts(now);
+ const part=type=>parts.find(item=>item.type===type)?.value||"";
+ return [part("day"),part("month"),part("year")].join("-");
+}
+async function externalFetchJson(url,options={}){
+ const signal=typeof AbortSignal!=="undefined"&&typeof AbortSignal.timeout==="function"?AbortSignal.timeout(12000):undefined;
+ const response=await fetch(url,{...options,...(signal?{signal}:{})});
+ if(!response.ok)throw new Error("Upstream HTTP "+response.status);
+ const payload=await response.json();
+ if(!payload||typeof payload!=="object")throw new Error("Upstream JSON payload is invalid.");
+ return payload;
+}
+async function putExternalSnapshot(env,key,payload){
+ if(!env.ADMINS)throw new Error("External snapshot KV is unavailable.");
+ await env.ADMINS.put(key,JSON.stringify({...payload,updatedAt:new Date().toISOString()}),{expirationTtl:60*60*72});
+}
+async function refreshWeather(env){
+ const url=new URL("https://api.open-meteo.com/v1/forecast");
+ url.search=new URLSearchParams({
+  latitude:"14.1167",longitude:"44.0833",
+  current:"temperature_2m,relative_humidity_2m,weather_code",
+  daily:"temperature_2m_max,temperature_2m_min,precipitation_probability_max",
+  forecast_days:"1",timezone:"Asia/Aden"
+ }).toString();
+ const data=await externalFetchJson(url.href,{headers:{Accept:"application/json"}});
+ if(!data.current||!data.daily||!Array.isArray(data.daily.time)||!data.daily.time.length)throw new Error("Open-Meteo returned an incomplete forecast.");
+ await putExternalSnapshot(env,EXTERNAL_WEATHER_KEY,{schemaVersion:1,current:data.current,daily:data.daily,date:data.daily.time[0],timezone:data.timezone||"Asia/Aden",source:"Open-Meteo",sourceUrl:"https://open-meteo.com/"});
+}
+async function refreshPrayerTimes(env){
+ const url=new URL("https://api.aladhan.com/v1/timings/"+safeDateInYemen());
+ url.search=new URLSearchParams({latitude:"14.1167",longitude:"44.0833",method:"3",school:"0",timezonestring:"Asia/Aden"}).toString();
+ const response=await externalFetchJson(url.href,{headers:{Accept:"application/json"}});
+ const timings=response?.data?.timings;
+ if(Number(response?.code)!==200||!timings||!["Fajr","Dhuhr","Asr","Maghrib","Isha"].every(key=>typeof timings[key]==="string"))throw new Error("Aladhan returned incomplete prayer times.");
+ await putExternalSnapshot(env,EXTERNAL_PRAYER_KEY,{schemaVersion:1,timings,date:response.data.date?.gregorian?.date||yemenDate(),calculationMethod:3,calculationMethodName:"Muslim World League",school:0,source:"Aladhan",sourceUrl:"https://aladhan.com/prayer-times-api"});
+}
+async function refreshExchangeRates(env){
+ const urls=[
+  "https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.json",
+  "https://latest.currency-api.pages.dev/v1/currencies/usd.json"
+ ];
+ let data=null,lastError=null;
+ for(const url of urls){try{data=await externalFetchJson(url,{headers:{Accept:"application/json"}});break;}catch(error){lastError=error;}}
+ if(!data)throw lastError||new Error("Currency sources unavailable.");
+ const usd=data.usd||{},usdToYer=Number(usd.yer),usdToSar=Number(usd.sar);
+ if(!Number.isFinite(usdToYer)||usdToYer<=0||!Number.isFinite(usdToSar)||usdToSar<=0)throw new Error("Currency response is missing USD, YER or SAR rates.");
+ const rates={yer:{usd:1/usdToYer,sar:usdToSar/usdToYer}};
+ let history=[];
+ try{const previous=await env.ADMINS.get(EXTERNAL_RATES_KEY,"json");if(Array.isArray(previous?.history))history=previous.history;}catch{}
+ const date=String(data.date||yemenDate());
+ const point={date,yerUsd:rates.yer.usd,yerSar:rates.yer.sar,source:"Fawazahmed0 Currency API"};
+ history=history.filter(item=>item?.date!==date).concat(point).sort((a,b)=>String(a.date).localeCompare(String(b.date))).slice(-30);
+ await putExternalSnapshot(env,EXTERNAL_RATES_KEY,{schemaVersion:1,base:"USD",rates,history,date,source:"Fawazahmed0 Currency API",sourceUrl:"https://github.com/fawazahmed0/exchange-api"});
+}
+async function refreshReliefWeb(env){
+ const url=new URL("https://api.reliefweb.int/v2/reports");
+ const params=new URLSearchParams({appname:"hubaish-smart-guide",limit:"8","sort[]":"date:desc","filter[field]":"country.iso3","filter[value]":"YEM"});
+ for(const field of ["title","date","source","url","country"])params.append("fields[include][]",field);
+ url.search=params.toString();
+ const payload=await externalFetchJson(url.href,{headers:{Accept:"application/json"}});
+ if(!Array.isArray(payload.data))throw new Error("ReliefWeb returned an invalid reports collection.");
+ const items=payload.data.slice(0,8).map(item=>{
+  const fields=item?.fields||{},sources=Array.isArray(fields.source)?fields.source:[];
+  let target="";try{const candidate=new URL(String(fields.url||""));if(candidate.protocol==="https:"&&candidate.hostname==="reliefweb.int")target=candidate.href;}catch{}
+  return {id:String(item.id||""),title:String(fields.title||"").trim().slice(0,220),date:fields.date?.created||fields.date?.original||"",source:String(sources[0]?.name||"ReliefWeb partner").slice(0,120),url:target};
+ }).filter(item=>item.id&&item.title&&item.url);
+ await putExternalSnapshot(env,EXTERNAL_RELIEFWEB_KEY,{schemaVersion:1,items,source:"ReliefWeb API",sourceUrl:"https://reliefweb.int/"});
+}
+async function refreshExternalSources(env){
+ const jobs=[
+  ["Open-Meteo",()=>refreshWeather(env)],
+  ["Aladhan",()=>refreshPrayerTimes(env)],
+  ["Fawazahmed0",()=>refreshExchangeRates(env)],
+  ["ReliefWeb",()=>refreshReliefWeb(env)]
+ ];
+ const results=await Promise.allSettled(jobs.map(([,run])=>run()));
+ return results.map((result,index)=>({source:jobs[index][0],ok:result.status==="fulfilled",error:result.status==="rejected"?"refresh_failed":null}));
+}
+async function readExternalSnapshot(env,key){
+ if(!env.ADMINS)return null;
+ try{return await env.ADMINS.get(key,"json");}catch{return null;}
+}
+function externalSnapshotStatus(snapshot){
+ if(!snapshot?.updatedAt)return "pending_initial_sync";
+ const age=Date.now()-Date.parse(snapshot.updatedAt);
+ return Number.isFinite(age)&&age<=12*60*60*1000?"live_cached":"stale_cache";
+}
 async function route(req,env){
  const u=new URL(req.url),requestedPath=u.pathname;
- const publicRouteTypes={"/api/services":"service","/api/marketplace":"marketplace","/api/lost-found":"lost_found","/api/jobs":"job","/api/job-seekers":"candidate"};
+ if(requestedPath.startsWith("/api")&&!API_NAMESPACE_RE.test(requestedPath))return json({error:"Not found."},404);
+ const publicRouteTypes={"/api/services":"service","/api/marketplace":"marketplace","/api/lost-found":"lost_found","/api/jobs":"job","/api-job-seekers":"candidate"};
  const publicType=publicRouteTypes[requestedPath]||"";
  const path=publicType?"/public/community-submissions":requestedPath;
  if(req.method==="OPTIONS")return new Response(null,{status:204});
@@ -370,22 +461,33 @@ async function route(req,env){
   return json({items,latestUpdateId:String(feed.latestUpdateId||items[0]?.id||""),updatedAt:feed.updatedAt||null},200,{"Cache-Control":"no-store","X-Hubaish-Update-Feed":"1"});
  }
  if(req.method==="GET"&&path==="/api/exchange-rates"){
-  return json({schemaVersion:1,rates:null,history:[],updatedAt:null,sourceStatus:"external_sources_deferred"},200);
+  const stored=await readExternalSnapshot(env,EXTERNAL_RATES_KEY);
+  return json({schemaVersion:1,rates:stored?.rates||null,history:Array.isArray(stored?.history)?stored.history:[],date:stored?.date||null,updatedAt:stored?.updatedAt||null,source:stored?.source||"Fawazahmed0 Currency API",sourceStatus:externalSnapshotStatus(stored)},200);
  }
  if(req.method==="GET"&&path==="/api/weather"){
-  return json({schemaVersion:1,current:null,daily:null,updatedAt:null,sourceStatus:"external_sources_deferred"},200);
+  const stored=await readExternalSnapshot(env,EXTERNAL_WEATHER_KEY);
+  return json({schemaVersion:1,current:stored?.current||null,daily:stored?.daily||null,date:stored?.date||null,timezone:stored?.timezone||"Asia/Aden",updatedAt:stored?.updatedAt||null,source:stored?.source||"Open-Meteo",sourceUrl:stored?.sourceUrl||"https://open-meteo.com/",sourceStatus:externalSnapshotStatus(stored)},200);
  }
  if(req.method==="GET"&&path==="/api/prayer-times"){
-  return json({schemaVersion:1,timings:null,date:yemenDate(),updatedAt:null,sourceStatus:"external_sources_deferred"},200);
+  const stored=await readExternalSnapshot(env,EXTERNAL_PRAYER_KEY);
+  return json({schemaVersion:1,timings:stored?.timings||null,date:stored?.date||yemenDate(),calculationMethod:stored?.calculationMethod||3,calculationMethodName:stored?.calculationMethodName||"Muslim World League",updatedAt:stored?.updatedAt||null,source:stored?.source||"Aladhan",sourceUrl:stored?.sourceUrl||"https://aladhan.com/prayer-times-api",sourceStatus:externalSnapshotStatus(stored)},200);
+ }
+ if(req.method==="GET"&&path==="/api/reliefweb"){
+  const stored=await readExternalSnapshot(env,EXTERNAL_RELIEFWEB_KEY);
+  return json({schemaVersion:1,items:Array.isArray(stored?.items)?stored.items:[],updatedAt:stored?.updatedAt||null,source:stored?.source||"ReliefWeb API",sourceUrl:stored?.sourceUrl||"https://reliefweb.int/",sourceStatus:externalSnapshotStatus(stored)},200);
  }
  if(req.method==="GET"&&path==="/api/open-jobs"){
-  return json({schemaVersion:1,status:"external_source_deferred",items:[],updatedAt:null,note:"مصدر الوظائف الخارجي مؤجل حتى اعتماد شروطه"},200);
+  return json({schemaVersion:1,status:"external_source_deferred",items:[],updatedAt:null,note:"لا يوجد مصدر وظائف خارجي معتمد ضمن هذه الواجهة."},200);
  }
  if(req.method==="POST"&&path==="/api/refresh"){
-  return json({ok:false,status:"external_sources_deferred",message:"External data refresh is not enabled in this release."},409);
+  return json({ok:false,status:"scheduled_refresh_only",message:"تُحدّث المصادر تلقائياً كل ست ساعات."},409);
  }
  if(req.method==="GET"&&path==="/api/refresh-status"){
-  return json({status:"external_sources_deferred"},200);
+  const [weather,prayer,rates,relief]=await Promise.all([
+   readExternalSnapshot(env,EXTERNAL_WEATHER_KEY),readExternalSnapshot(env,EXTERNAL_PRAYER_KEY),
+   readExternalSnapshot(env,EXTERNAL_RATES_KEY),readExternalSnapshot(env,EXTERNAL_RELIEFWEB_KEY)
+  ]);
+  return json({status:"scheduled",sources:{weather:externalSnapshotStatus(weather),prayer:externalSnapshotStatus(prayer),exchange:externalSnapshotStatus(rates),reliefweb:externalSnapshotStatus(relief)}},200);
  }
  if(req.method==="POST"&&path==="/api/community-reports"){
   if(!env.ADMINS)return json({error:"Reporting store unavailable."},503);
@@ -997,5 +1099,10 @@ async function route(req,env){
  return json({error:"Not found."},404)
 }
 export default {
- async fetch(req,env){const h=cors(req,env);const origin=req.headers.get("Origin")||"";if(origin&&!h["Access-Control-Allow-Origin"])return json({error:"Origin not allowed."},403);try{const r=await route(req,env),headers=new Headers(r.headers);for(const [k,v] of Object.entries(h))headers.set(k,v);return new Response(r.body,{status:r.status,headers})}catch(e){const status=Number(e?.status)||500;const message=status>=400&&status<500?String(e?.message||"Invalid request.").slice(0,160):"Worker internal error.";return json({error:message},status,h)}}
+ async fetch(req,env){const h=cors(req,env);const origin=req.headers.get("Origin")||"";if(origin&&!h["Access-Control-Allow-Origin"])return json({error:"Origin not allowed."},403);try{const r=await route(req,env),headers=new Headers(r.headers);for(const [k,v] of Object.entries(h))headers.set(k,v);return new Response(r.body,{status:r.status,headers})}catch(e){const status=Number(e?.status)||500;const message=status>=400&&status<500?String(e?.message||"Invalid request.").slice(0,160):"Worker internal error.";return json({error:message},status,h)}},
+ async scheduled(event,env,ctx){
+  const work=refreshExternalSources(env);
+  if(ctx&&typeof ctx.waitUntil==="function")ctx.waitUntil(work);
+  else await work;
+ }
 };
