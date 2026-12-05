@@ -961,6 +961,8 @@ function navigateToRecord(id, preferredCategory = '', fallbackTitle = '') {
   return true;
 }
 
+window.HubaishNavigateToRecord = navigateToRecord;
+
 function openKnowledgeRecord(id) {
   const item = window.HubaishKnowledge?.getRecord?.(id);
   if (!item) return navigateToRecord(id);
