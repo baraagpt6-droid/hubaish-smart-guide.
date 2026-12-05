@@ -1300,7 +1300,8 @@ test("six-hour schedule caches validated Open-Meteo, Aladhan, Fawazahmed0 and Re
   assert.equal((await kv.get("external:weather:v1","json")).current.temperature_2m,24);
   assert.equal((await kv.get("external:prayer-times:v1","json")).timings.Fajr,"04:55");
   assert.equal((await kv.get("external:exchange-rates:v1","json")).rates.yer.sar,3.75/250.25);
-  assert.equal((await kv.get("external:exchange-rates:v1","json")).history[0].yerPerUsd,1/250.25);
+  assert.equal((await kv.get("external:exchange-rates:v1","json")).history[0].yerPerUsd,250.25);
+  assert.equal((await kv.get("external:exchange-rates:v1","json")).history[0].yerPerSar,250.25/3.75);
   const relief=await kv.get("external:reliefweb:v1","json");
   assert.equal(relief.items[0].source,"OCHA");
   assert.ok(calls.some(url=>url.hostname==="api.open-meteo.com"));
