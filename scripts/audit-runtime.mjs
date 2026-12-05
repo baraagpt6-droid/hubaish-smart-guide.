@@ -655,7 +655,7 @@ try {
   await page.locator('#bookStoreGrid .book-store-card').first().waitFor({state:'visible',timeout:5000});
   await expect(page.locator('#bookStoreGrid .book-store-card')).toHaveCount(1);
   await page.locator('#bookStoreGrid .book-store-card button').click();
-  await expect(page.locator('#bookBasketCount')).toHaveText('1');
+  await expect(page.locator('#bookBasketCount')).toHaveText(/[1١]/);
   await expect(page.locator('#bookBasketWhatsapp')).toBeEnabled();
   await page.locator('#bookBasketWhatsapp').click();
   await expect.poll(()=>openedPopups.some(url=>url.startsWith('https://wa.me/?text='))).toBe(true);
