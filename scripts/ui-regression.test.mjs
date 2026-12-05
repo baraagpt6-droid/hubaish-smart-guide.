@@ -503,6 +503,18 @@ test("floating assistant reserves safe space above the bottom navigation", () =>
   assert.match(flagship, /bottom: calc\(100px \+ env\(safe-area-inset-bottom,0px\)\) !important/);
 });
 
+test("runtime audit fixtures cover the open jobs and exchange rates reads", () => {
+  const audit = read("scripts/audit-runtime.mjs");
+  const jobs = read("www/jobs.js");
+  const tools = read("www/life-tools.js");
+  assert.ok(jobs.includes("fetchJson('/api/open-jobs')"), "Jobs module must request the open jobs feed");
+  assert.ok(audit.includes("'/api/open-jobs': { status: 'ok', items: [], updatedAt: null }"),
+    "Playwright must mock the open jobs Worker read instead of sending it to an external endpoint");
+  assert.ok(tools.includes("fetch('/api/exchange-rates'"), "Life tools must request the exchange rates endpoint");
+  assert.ok(audit.includes("page.route(baseUrl + '/api/exchange-rates'"),
+    "Playwright must provide a deterministic local exchange-rate response");
+});
+
 test("gallery video cards bypass GLightbox and use the in-app video player", () => {
   assert.ok(gallery.includes("if(video){openAt(i);return}"),
     "video cards must open the native-controls in-app lightbox instead of the external photo viewer");

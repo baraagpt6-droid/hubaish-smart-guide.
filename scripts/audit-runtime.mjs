@@ -245,7 +245,19 @@ try {
     'cache-control': 'no-store',
     'content-type': 'application/json'
   };
+  await page.route(baseUrl + '/api/exchange-rates', route => route.fulfill({
+    status: 200,
+    headers: { 'content-type': 'application/json', 'cache-control': 'no-store' },
+    body: JSON.stringify({
+      rates: { yer: { usd: 2500, sar: 666 } },
+      history: [],
+      source: 'Local Playwright fixture',
+      date: '2026-12-05'
+    })
+  }));
+
   const workerReadFixtures = {
+    '/api/open-jobs': { status: 'ok', items: [], updatedAt: null },
     '/api/daily-rates': { schemaVersion: 1, rates: [], updatedAt: null },
     '/api/bulletins': { schemaVersion: 1, items: [], updatedAt: null },
     '/api/services': { submissions: [] },
