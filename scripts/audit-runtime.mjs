@@ -786,7 +786,20 @@ try {
   await jobPublishConsent.focus();
   await jobPublishConsent.press('Space');
   await expect(jobPublishConsent).toBeChecked();
-  await page.locator('#jobListingForm button[type="submit"]').click();
+  const jobSubmitButton = page.locator('#jobListingForm button[type="submit"]');
+  await jobSubmitButton.evaluate(node => node.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' }));
+  const jobSubmitHit = await jobSubmitButton.evaluate(node => {
+    const rect = node.getBoundingClientRect();
+    const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+    return {
+      rect: { x: rect.x, y: rect.y, width: rect.width, height: rect.height },
+      hitId: hit?.id || '',
+      hitTag: hit?.tagName || '',
+      isButtonHit: hit === node || node.contains(hit)
+    };
+  });
+  if (!jobSubmitHit.isButtonHit) throw new Error('The job form submit button must receive touch/click events above fixed navigation: ' + JSON.stringify(jobSubmitHit));
+  await jobSubmitButton.click();
   await expect.poll(()=>mockedJobSubmissions.length).toBe(1);
   await expect(page.locator('#jobListingForm [data-job-form-status]')).toHaveAttribute('data-state','success');
   if(mockedJobSubmissions[0].path!=='/api/jobs'||mockedJobSubmissions[0].payload.publicContact!==false||mockedJobSubmissions[0].payload.publishConsent!==true)throw new Error('Job submission route, consent or private-contact default is incorrect.');
