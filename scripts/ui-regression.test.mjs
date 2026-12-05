@@ -689,6 +689,7 @@ test("home shortcut opens the fourth library sub-tab and daily spotlight uses ve
   assert.ok(app.includes("if (button.dataset.heroPane) switchHeritagePane(button.dataset.heroPane)"));
   assert.ok(app.includes("image_verified === true"));
   assert.ok(app.includes("/حصن|قلعة|جبل|وادي|جامع|مسجد|مدرجات|سد/"), "daily spotlight must prefer real local landmarks");
+  assert.ok(app.includes("/مديرية حبيش|حبيش/"), "landmark source records without optional scope metadata must still be recognized as local");
   assert.ok(app.includes("image_source_url || item.source_url"));
   assert.ok(app.includes("window.addEventListener('hubaish:knowledge-ready', renderSpotlight)"));
   assert.ok(app.includes("function switchHeritagePane(key)"));
