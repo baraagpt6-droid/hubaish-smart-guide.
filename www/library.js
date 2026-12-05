@@ -600,7 +600,7 @@
       renderReader();
       renderAuthorCard();
     });
-    document.addEventListener('hubaish:heritage-pane-change', event => {
+    window.addEventListener('hubaish:heritage-pane-change', event => {
       if (event.detail?.pane !== 'library') privacy(true);
     });
     document.addEventListener('visibilitychange', () => {
