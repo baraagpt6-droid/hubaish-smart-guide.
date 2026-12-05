@@ -217,10 +217,11 @@ test("the public app release identity remains 1.0.412 / versionCode 430", () => 
 });
 
 
-test("community live weather and daily cards stay non-blocking on small screens", () => {
+test("community cached weather and daily cards stay non-blocking on small screens", () => {
   const js = read("www/community.js");
   const css = read("www/community.css");
-  assert.match(js, /api\.open-meteo\.com/);
+  assert.doesNotMatch(js, /api\.open-meteo\.com|WEATHER_URL/);
+  assert.match(js, /خدمة الطقس مؤجلة حتى اعتماد مصدر موثق/);
   assert.match(js, /hubaish\.community\.weather\.v1/);
   assert.match(js, /لا توجد حالياً صيدليات أو مرافق صحية معتمدة في الدليل/);
   assert.match(js, /رقم التواصل للعامة/);
@@ -301,11 +302,11 @@ test("floating assistant disables its child buttons only while scroll-muted", ()
 
 
 test("community routes are tested in PR isolation and rechecked against production only after deployment", () => {
-  assert.match(html, /connect-src[^"]*https:\/\/api\.open-meteo\.com/);
+  assert.doesNotMatch(html, /connect-src[^"]*https:\/\/api\.open-meteo\.com/);
   const audit = read("scripts/audit-runtime.mjs");
   const workerTests = read("cloudflare-worker/admin-index.test.mjs");
   const deployment = read(".github/workflows/deploy-cloudflare-worker.yml");
-  assert.ok(audit.includes("https://api.open-meteo.com/v1/forecast"));
+  assert.doesNotMatch(audit, /api\.open-meteo\.com/);
 
   const productionProbeBlock = audit.match(/const workerChecks = await Promise\.all\(\[([\s\S]*?)\]\);/);
   assert.ok(productionProbeBlock, "runtime audit must declare bounded production health probes");
@@ -601,4 +602,8 @@ test("external data ingestion remains disabled until source terms are approved",
   assert.ok(!workerConfig.includes("[triggers]"), "Cloudflare cron ingestion must remain disabled in this PR");
   assert.ok(!lifeToolsSource.includes("cdn.jsdelivr.net/npm/@fawazahmed0/currency-api"), "the browser must not bypass the Worker to fetch currency data");
   assert.ok(workerSource.includes('sourceStatus:"external_sources_deferred"'), "public life-tool endpoints must return a safe deferred state");
+  const communitySource = read("www/community.js");
+  const indexSource = read("www/index.html");
+  assert.ok(!communitySource.includes("api.open-meteo.com"), "community weather must not call an unapproved external API");
+  assert.ok(!indexSource.includes("api.open-meteo.com") && !indexSource.includes("latest.currency-api.pages.dev"), "CSP must not allow deferred weather or currency APIs");
 });
