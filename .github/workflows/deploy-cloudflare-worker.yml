@@ -183,7 +183,12 @@ jobs:
             }
             console.log('PASS: /api/updates returns the public moderator-approved update feed.');
 
+            const validSnapshotState = body => ['pending_initial_sync', 'live_cached', 'stale_cache'].includes(body.sourceStatus);
             const publicCommunityRoutes = [
+              ['/api/weather', body => body.schemaVersion === 1 && validSnapshotState(body) && (body.current === null || typeof body.current === 'object'), 'weather snapshot'],
+              ['/api/prayer-times', body => body.schemaVersion === 1 && validSnapshotState(body) && (body.timings === null || typeof body.timings === 'object'), 'prayer-time snapshot'],
+              ['/api/exchange-rates', body => body.schemaVersion === 1 && validSnapshotState(body) && (body.rates === null || typeof body.rates === 'object'), 'exchange-rate snapshot'],
+              ['/api/reliefweb', body => body.schemaVersion === 1 && validSnapshotState(body) && Array.isArray(body.items), 'ReliefWeb report snapshot'],
               ['/api/services', body => Array.isArray(body.submissions), 'services'],
               ['/api/marketplace', body => Array.isArray(body.submissions), 'marketplace'],
               ['/api/lost-found', body => Array.isArray(body.submissions), 'lost-found'],
@@ -251,6 +256,10 @@ jobs:
               { path: '/auth/login', method: 'POST', body: 'not-json', contentType: 'application/json', expectedStatus: 400 },
               { path: '/api/live-content', method: 'GET', expectedStatus: 200 },
               { path: '/api/updates', method: 'GET', expectedStatus: 200 },
+              { path: '/api/weather', method: 'GET', expectedStatus: 200 },
+              { path: '/api/prayer-times', method: 'GET', expectedStatus: 200 },
+              { path: '/api/exchange-rates', method: 'GET', expectedStatus: 200 },
+              { path: '/api/reliefweb', method: 'GET', expectedStatus: 200 },
               { path: '/api/services', method: 'GET', expectedStatus: 200 },
               { path: '/api/marketplace', method: 'GET', expectedStatus: 200 },
               { path: '/api/lost-found', method: 'GET', expectedStatus: 200 },
