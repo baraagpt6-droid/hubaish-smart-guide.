@@ -589,3 +589,16 @@ test("safe auto-published marketplace categories include household businesses an
   assert.match(worker,/community-submit-dedupe:/);
   assert.match(worker,/maskPII/);
 });
+
+
+test("external data ingestion remains disabled until source terms are approved", () => {
+  const workerSource = read("cloudflare-worker/worker.js");
+  const workerConfig = read("cloudflare-worker/wrangler.toml");
+  const lifeToolsSource = read("www/life-tools.js");
+  for (const url of ["api.open-meteo.com", "api.aladhan.com", "api.reliefweb.int", "currency-api.pages.dev"]) {
+    assert.ok(!workerSource.includes(url), "Worker must not call deferred external data source " + url);
+  }
+  assert.ok(!workerConfig.includes("[triggers]"), "Cloudflare cron ingestion must remain disabled in this PR");
+  assert.ok(!lifeToolsSource.includes("cdn.jsdelivr.net/npm/@fawazahmed0/currency-api"), "the browser must not bypass the Worker to fetch currency data");
+  assert.ok(workerSource.includes('sourceStatus:"external_sources_deferred"'), "public life-tool endpoints must return a safe deferred state");
+});
