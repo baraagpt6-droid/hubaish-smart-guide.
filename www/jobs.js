@@ -29,8 +29,8 @@
       publishedAt: '2026-12-01',
       deadline: '2026-12-09',
       source: 'YemenHR',
-      sourceUrl: 'https://yemenhr.com/jobs',
-      detail: 'إشراف هندسي على أنشطة البناء والتأهيل. تاريخ النشر 1 ديسمبر 2026. آخر موعد مدرج 9 ديسمبر 2026.'
+      sourceUrl: 'https://yemenhr.com/jobs/construction-manager-msf-ibb-22c807de',
+      detail: 'إشراف هندسي على أنشطة البناء والتأهيل في مشروع الكيلو بمستشفى القاعدة في إب. نُشر 1 ديسمبر 2026، وآخر موعد 9 ديسمبر 2026 الساعة 5 مساءً بتوقيت اليمن.'
     },
     {
       id: 'yemenhr-direct-aid-health-sanaa-2026-12',
@@ -41,8 +41,8 @@
       publishedAt: '2026-12-02',
       deadline: '2026-12-10',
       source: 'YemenHR',
-      sourceUrl: 'https://yemenhr.com/jobs',
-      detail: 'إشراف على تخطيط ومتابعة برامج الصحة والإغاثة. تاريخ النشر 2 ديسمبر 2026. آخر موعد مدرج 10 ديسمبر 2026.'
+      sourceUrl: 'https://yemenhr.com/jobs/mshrf-ksm-tkhssy-alsh-oalaghath-direct-aid-sanaa-51e48a7c',
+      detail: 'إشراف على تخطيط ومتابعة برامج الصحة والإغاثة في صنعاء. نُشر 2 ديسمبر 2026، وآخر موعد 10 ديسمبر 2026 الساعة 23:59 بتوقيت عدن.'
     },
     {
       id: 'yemenhr-zam-admin-sanaa-2026-12',
@@ -53,8 +53,8 @@
       publishedAt: '2026-11-26',
       deadline: '2026-12-10',
       source: 'YemenHR',
-      sourceUrl: 'https://yemenhr.com/jobs',
-      detail: 'وظيفة تنسيق إداري. تاريخ النشر 26 نوفمبر 2026. آخر موعد مدرج 10 ديسمبر 2026.'
+      sourceUrl: 'https://yemenhr.com/jobs/mnsk-adary-zam-law-firm-sanaa-0ff8dad9',
+      detail: 'تنسيق العمليات الإدارية اليومية والمواعيد والملفات في مكتب ZAM Law Firm بصنعاء. نُشر 26 نوفمبر 2026، وآخر موعد 10 ديسمبر 2026.'
     }
   ];
 
@@ -443,6 +443,14 @@
       if (button) button.disabled = false;
     }
   }
+  function openJobListingForm() {
+    const form = $('jobListingForm');
+    const disclosure = form?.closest('details');
+    if (!form || !disclosure) return;
+    disclosure.open = true;
+    disclosure.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    window.setTimeout(() => form.querySelector('[name="name"]')?.focus({ preventScroll: true }), 180);
+  }
   function init() {
     const root = $('hubaishJobsPanel');
     if (!root || root.dataset.ready === 'true') return;
@@ -452,6 +460,7 @@
     $('jobSearchInput')?.addEventListener('input', event => { state.query = clean(event.target.value, 100); render(); });
     $('jobSeekerRegionFilter')?.addEventListener('change', event => { state.seekerRegion = event.target.value; render(); });
     $('jobsRefreshButton')?.addEventListener('click', refresh);
+    $('jobAddButton')?.addEventListener('click', openJobListingForm);
     $('jobListingForm')?.addEventListener('submit', event => submitForm(event, 'job'));
     $('jobSeekerForm')?.addEventListener('submit', event => submitForm(event, 'candidate'));
     root.addEventListener('input', event => {
@@ -462,6 +471,7 @@
     refreshOpenJobs();
   }
   window.HubaishJobsRefresh = refresh;
+  window.HubaishJobsOpenForm = openJobListingForm;
   window.setInterval(() => { if (!document.hidden) { refresh(); refreshOpenJobs(); } }, 6 * 60 * 60 * 1000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once: true });
