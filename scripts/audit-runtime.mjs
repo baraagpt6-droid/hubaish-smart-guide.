@@ -313,12 +313,28 @@ try {
         let submission;
         try { submission = route.request().postDataJSON(); }
         catch { return route.fulfill({ status: 400, headers: workerFixtureHeaders, body: JSON.stringify({ error: 'Invalid QA submission JSON.' }) }); }
-        mockedJobSubmissions.push({ path, payload: submission });
-        const expectedType = path === '/api/jobs' ? 'job' : 'candidate';
-        if (submission?.type !== expectedType || !submission?.title || !submission?.body || submission.publishConsent !== true) {
-          return route.fulfill({ status: 400, headers: workerFixtureHeaders, contentType: 'application/json', body: JSON.stringify({ error: 'Invalid QA job submission.' }) });
+        const isMarketplace = path === '/api/marketplace';
+        const target = isMarketplace ? mockedMarketplaceSubmissions : mockedJobSubmissions;
+        target.push({ path, payload: submission });
+        const expectedType = {
+          '/api/marketplace': 'marketplace',
+          '/api/jobs': 'job',
+          '/api/job-seekers': 'candidate'
+        }[path];
+        if (!expectedType || submission?.type !== expectedType || !submission?.title || !submission?.body || submission.publishConsent !== true) {
+          return route.fulfill({ status: 400, headers: workerFixtureHeaders, contentType: 'application/json', body: JSON.stringify({ error: 'Invalid QA community submission.' }) });
         }
-        return route.fulfill({ status: 201, headers: workerFixtureHeaders, contentType: 'application/json', body: JSON.stringify({ ok: true, id: 'runtime-job-submission-' + mockedJobSubmissions.length, status: 'pending' }) });
+        return route.fulfill({
+          status: 201,
+          headers: workerFixtureHeaders,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            ok: true,
+            id: 'runtime-submission-' + target.length,
+            status: isMarketplace ? 'approved' : 'pending',
+            autoPublished: isMarketplace
+          })
+        });
       }
       return route.fulfill({ status: 200, headers: workerFixtureHeaders, body: JSON.stringify(payload) });
     });
@@ -349,6 +365,7 @@ try {
   const mockedSubmissions = [];
   const mockedVisitorMedia = [];
   const mockedJobSubmissions = [];
+  const mockedMarketplaceSubmissions = [];
   const openedPopups = [];
   page.on('popup', popup => openedPopups.push(popup.url()));
   let intentionalOffline = false;
@@ -624,6 +641,15 @@ try {
   await page.locator('#marketListingForm [name="publishConsent"]').check();
   await page.locator('#marketListingForm button[type="submit"]').click();
   await expect(page.locator('#marketListingForm [aria-live="polite"]')).toContainText('تم نشر الإعلان بعد فحص الحماية');
+  await expect.poll(() => mockedMarketplaceSubmissions.length).toBe(1);
+  if (
+    mockedMarketplaceSubmissions[0].path !== '/api/marketplace' ||
+    mockedMarketplaceSubmissions[0].payload.type !== 'marketplace' ||
+    mockedMarketplaceSubmissions[0].payload.publishConsent !== true ||
+    mockedMarketplaceSubmissions[0].payload.publicContact !== false
+  ) {
+    throw new Error('Marketplace listing must use the shared public route with explicit rights consent and private contact by default.');
+  }
   await page.locator('.nav-btn[data-tab="home"]').click();
   await page.locator('#view-home.active').waitFor({state:'visible',timeout:5000});
   await page.locator('.nav-btn[data-tab="services"]').click();
@@ -654,6 +680,7 @@ try {
   await expect.poll(()=>mockedJobSubmissions.length).toBe(1);
   await expect(page.locator('#jobListingForm [data-job-form-status]')).toHaveAttribute('data-state','success');
   if(mockedJobSubmissions[0].path!=='/api/jobs'||mockedJobSubmissions[0].payload.publicContact!==false||mockedJobSubmissions[0].payload.publishConsent!==true)throw new Error('Job submission route, consent or private-contact default is incorrect.');
+  await page.locator('#jobListingForm').evaluate(form => { form.closest('details').open = false; });
   await page.locator('#jobSeekerForm').evaluate(form=>{form.closest('details').open=true});
   await page.locator('#jobSeekerForm [name="name"]').fill('باحث اختبار Playwright');
   await page.locator('#jobSeekerForm [name="title"]').fill('فني كهرباء');
@@ -665,7 +692,9 @@ try {
   await candidatePublishConsent.focus();
   await candidatePublishConsent.press('Space');
   await expect(candidatePublishConsent).toBeChecked();
-  await page.locator('#jobSeekerForm button[type="submit"]').click();
+  const candidateSubmit = page.locator('#jobSeekerForm button[type="submit"]');
+  await candidateSubmit.evaluate(button => button.scrollIntoView({ block: 'center', inline: 'nearest' }));
+  await candidateSubmit.click();
   await expect.poll(()=>mockedJobSubmissions.length).toBe(2);
   await expect(page.locator('#jobSeekerForm [data-job-form-status]')).toHaveAttribute('data-state','success');
   if(mockedJobSubmissions[1].path!=='/api/job-seekers'||mockedJobSubmissions[1].payload.publicContact!==false||mockedJobSubmissions[1].payload.publishConsent!==true)throw new Error('Candidate submission route, consent or private-contact default is incorrect.');

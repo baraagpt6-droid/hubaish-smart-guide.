@@ -195,7 +195,7 @@ test("seeded health facilities have source URLs, coordinates and a verified Huba
     const item = seed.services.find(row => row.id === id);
     assert.ok(item, "missing sourced entry " + id);
     assert.ok(item.source);
-    assert.match(item.body, /لا يؤكد|لا يثبت|ليس دليلاً|ليس سجلاً/);
+    assert.match(item.body, /لا يؤكد|لا يثبت|لا تثبت|ولا تثبت|ليس دليلاً|ليس سجلاً/);
     assert.notEqual(item.operatingStatus, "current");
   }
   assert.equal(seed.services.filter(item => item.evidenceTier === "dated_project").length, 5);
@@ -506,7 +506,8 @@ test("life tools expose compass, cached currency, commodity history, weather and
     assert.ok(html.includes('id="' + id + '"'), "missing UI element " + id);
   }
   for (const token of ["DeviceOrientationEvent","CACHE_RATES","Chart","Fuse","normalizeArabic","reportRecord","GLightbox"]) assert.ok(tools.includes(token), "missing behavior " + token);
-  assert.match(styles,/\.weather-card/);
+  assert.match(html,/class="life-tool-card weather-card"/);
+  assert.match(styles,/\.life-tool-card/);
 });
 
 test("safe auto-published marketplace categories include household businesses and drivers", () => {

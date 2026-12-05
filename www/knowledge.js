@@ -357,7 +357,6 @@
         const note=form.querySelector('[aria-live]');
         if(note)note.textContent=published?'تم نشر الإعلان بعد فحص الحماية. لا تظهر وسيلة التواصل إلا بموافقتك.':'وصل طلبك إلى قائمة مراجعة الإدارة. لن يظهر للزوار قبل الاعتماد.';
         else window.showToast?.(published?'تم نشر الإعلان بعد فحص الحماية.':'وصل الطلب إلى قائمة المراجعة.');
-        if(type==='marketplace')window.dispatchEvent(new CustomEvent('hubaish:marketplace-updated'));
       } catch(error){
         const note=form.querySelector('[aria-live]');
         if(note)note.textContent=error.message||'تعذر إرسال الطلب. حاول مرة أخرى.';
@@ -387,7 +386,6 @@
     bindForm('authorSubmissionForm','author');
     bindForm('familyCvForm','family');
     bindForm('archiveSubmissionForm','archive');
-    bindForm('marketListingForm','marketplace');
     bindForm('landmarkContributionForm','landmark');
     bindForm('figureContributionForm','figure');
     bindForm('photoContributionForm','photo');

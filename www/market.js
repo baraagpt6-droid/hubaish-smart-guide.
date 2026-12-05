@@ -217,6 +217,82 @@
     return { form, card };
   }
 
+  function setSubmissionStatus(form, message, state) {
+    const note = form.querySelector('[aria-live]');
+    if (!note) return;
+    note.textContent = message;
+    if (state) note.dataset.state = state;
+    else delete note.dataset.state;
+  }
+
+  async function submitListing(event) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    if (form.dataset.submitting === 'true') return;
+    const button = form.querySelector('button[type="submit"]');
+    form.dataset.submitting = 'true';
+    if (button) button.disabled = true;
+
+    const value = (name, max) => String(form.querySelector('[name="' + name + '"]')?.value || '').trim().slice(0, max);
+    const payload = {
+      type: 'marketplace',
+      name: value('name', 120),
+      title: value('title', 180),
+      marketCategory: value('marketCategory', 40),
+      location: value('location', 120),
+      body: value('body', 3000),
+      source: value('source', 1000),
+      contact: value('contact', 160),
+      publicContact: form.querySelector('[name="publicContact"]')?.checked === true,
+      publishConsent: form.querySelector('[name="publishConsent"]')?.checked === true
+    };
+
+    let timer = 0;
+    try {
+      if (!payload.name || !payload.title || !payload.body || !payload.location || !payload.contact) {
+        throw new Error('أكمل اسم المعلن والعنوان والتفاصيل والموقع ووسيلة التواصل.');
+      }
+      if (!Object.prototype.hasOwnProperty.call(LABELS, payload.marketCategory) || payload.marketCategory === 'all') {
+        throw new Error('اختر تصنيفاً صالحاً للإعلان.');
+      }
+      if (!payload.publishConsent) {
+        throw new Error('يلزم تأكيد صحة بيانات الإعلان وامتلاك حق نشرها.');
+      }
+
+      const controller = new AbortController();
+      timer = window.setTimeout(() => controller.abort(), 20000);
+      setSubmissionStatus(form, 'يجري إرسال الإعلان إلى فحص الحماية…', 'loading');
+      const response = await fetch(WORKER + API_PATH, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify(payload),
+        cache: 'no-store',
+        signal: controller.signal
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error || 'تعذر إرسال الإعلان.');
+      if (result.autoPublished !== true) throw new Error('لم يؤكد الخادم إتمام فحص الإعلان ونشره.');
+      form.reset();
+      setSubmissionStatus(form, 'تم نشر الإعلان بعد فحص الحماية الآلي. لا تظهر وسيلة التواصل إلا بموافقتك.', 'success');
+      window.dispatchEvent(new CustomEvent('hubaish:marketplace-updated'));
+    } catch (error) {
+      const message = error?.name === 'AbortError'
+        ? 'انتهت مهلة الاتصال. حاول إرسال الإعلان مرة أخرى.'
+        : error?.message || 'تعذر إرسال الإعلان. حاول مرة أخرى.';
+      setSubmissionStatus(form, message, 'error');
+    } finally {
+      if (timer) window.clearTimeout(timer);
+      delete form.dataset.submitting;
+      if (button) button.disabled = false;
+    }
+  }
+
+  function bindSubmissionForm(form) {
+    if (!form || form.dataset.marketSubmitReady === 'true') return;
+    form.dataset.marketSubmitReady = 'true';
+    form.addEventListener('submit', submitListing);
+  }
+
   function openSubmissionForm() {
     const { form, card } = moveSubmissionForm();
     if (!form || !card) return;
@@ -308,7 +384,8 @@
       renderFilters();
       render();
     });
-    moveSubmissionForm();
+    const { form } = moveSubmissionForm();
+    bindSubmissionForm(form);
     $('marketRefreshButton')?.addEventListener('click', () => load());
     $('marketAddButton')?.addEventListener('click', openSubmissionForm);
     document.addEventListener('hubaish:marketplace-updated', () => load({ silent: true }));

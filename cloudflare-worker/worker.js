@@ -666,7 +666,22 @@ async function route(req,env){
   const ip=String(req.headers.get("CF-Connecting-IP")||"unknown"),ipHash=b64u(await crypto.subtle.digest("SHA-256",enc(ip)));
   const rateKey="community-submit-rate:"+ipHash,rate=await env.ADMINS.get(rateKey,"json")||{count:0};
   if(Number(rate.count||0)>=6)return json({error:"تم بلوغ حد الإرسال اليومي. حاول غداً."},429);
-  const fingerprint=b64u(await crypto.subtle.digest("SHA-256",enc([type,title.toLocaleLowerCase("ar"),body.toLocaleLowerCase("ar"),location.toLocaleLowerCase("ar")].join("|")))),duplicateKey="community-submit-dedupe:"+fingerprint;
+  const dedupePayload={
+   type,
+   name:name.normalize("NFKC").toLocaleLowerCase("ar"),
+   title:title.normalize("NFKC").toLocaleLowerCase("ar"),
+   body:body.normalize("NFKC").toLocaleLowerCase("ar"),
+   source:source.normalize("NFKC").toLocaleLowerCase("ar"),
+   location:location.normalize("NFKC").toLocaleLowerCase("ar"),
+   ownerName:ownerName.normalize("NFKC").toLocaleLowerCase("ar"),
+   marketCategory,serviceCategory,evidenceTier,serviceUrl,jobRegion,jobCategory,lostFoundKind,lostFoundStatus,
+   attachment:attachment?{
+    name:attachment.name,
+    mimeType:attachment.mimeType,
+    digest:b64u(await crypto.subtle.digest("SHA-256",enc(attachment.dataUrl)))
+   }:null
+  };
+  const fingerprint=b64u(await crypto.subtle.digest("SHA-256",enc(JSON.stringify(dedupePayload)))),duplicateKey="community-submit-dedupe:"+fingerprint;
   if(await env.ADMINS.get(duplicateKey))return json({error:"وصلتنا مساهمة مشابهة مؤخراً. راجع إعلانك السابق قبل التكرار."},409);
   const id=crypto.randomUUID(),submittedAt=new Date().toISOString(),autoPublished=type==="marketplace"||type==="lost_found";
   const record={id,type,name,title,body,source,location,contact:type==="lost_found"?"":contact,ownerName:type==="archive"?ownerName:type==="photo"?(ownerName||name):"",marketCategory:type==="marketplace"?marketCategory:"",serviceCategory:type==="service"?serviceCategory:"",jobRegion:type==="job"||type==="candidate"?jobRegion:"",jobCategory:type==="job"||type==="candidate"?jobCategory:"",evidenceTier:type==="service"?evidenceTier:"",serviceUrl:type==="service"?serviceUrl:"",lostFoundKind:type==="lost_found"?lostFoundKind:"",lostFoundStatus:type==="lost_found"?lostFoundStatus:"",publicContact:type!=="lost_found"&&b.publicContact===true&&["marketplace","service","job","candidate"].includes(type),publishConsent:true,attachment:type==="lost_found"?null:attachment,submittedAt,reviewedAt:autoPublished?submittedAt:"",reviewedBy:autoPublished?"system:safe-auto-publish":"",status:autoPublished?"approved":"pending",autoPublished,verified:false};
