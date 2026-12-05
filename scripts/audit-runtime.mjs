@@ -993,6 +993,30 @@ try {
   if (!sadiqText.includes('صادق محمد محمد الناهي')) throw new Error('The sourced Sadiq profile is missing.');
   await page.locator('#view-more .more-tab-button[data-more-tab="assistant"]').click();
   await page.locator('#view-more [data-more-panel="assistant"].active').waitFor({ state: 'visible', timeout: 10000 });
+  const assistantButtonState = await page.locator('#openAiBtn').evaluate(node => {
+    const rect = node.getBoundingClientRect();
+    const chain = [];
+    for (let current = node; current && chain.length < 7; current = current.parentElement) {
+      const style = getComputedStyle(current);
+      const box = current.getBoundingClientRect();
+      chain.push({
+        tag: current.tagName,
+        id: current.id,
+        className: String(current.className || ''),
+        display: style.display,
+        visibility: style.visibility,
+        opacity: style.opacity,
+        width: Math.round(box.width),
+        height: Math.round(box.height)
+      });
+    }
+    return { button: { display: getComputedStyle(node).display, visibility: getComputedStyle(node).visibility, opacity: getComputedStyle(node).opacity, rect: { width: rect.width, height: rect.height } }, chain };
+  });
+  if (assistantButtonState.button.display === 'none' || assistantButtonState.button.visibility === 'hidden' ||
+      assistantButtonState.button.rect.width < 1 || assistantButtonState.button.rect.height < 1) {
+    throw new Error('Assistant action inside the active More tab must be visible: ' + JSON.stringify(assistantButtonState));
+  }
+  await page.locator('#openAiBtn').scrollIntoViewIfNeeded();
   await page.locator('#openAiBtn').click();
   await page.locator('#aiModal.open').waitFor({ state: 'visible', timeout: 10000 });
   await page.evaluate(() => {
