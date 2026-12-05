@@ -119,6 +119,8 @@ jobs:
         run: npx cap sync android
       - name: Apply the existing Android 14/15 system-bar configuration
         run: python3 scripts/patch-android-config.py
+      - name: Apply free Google Maven Central mirror to generated Gradle repositories
+        run: python3 scripts/android_gradle_repositories.py android
       - name: Verify every required Android web asset matches www
         run: python3 scripts/verify-android-web-assets.py
       - name: Build an unsigned debug APK for emulator-only testing
