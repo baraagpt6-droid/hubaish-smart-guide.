@@ -90,7 +90,7 @@
     $('bookBasketWhatsapp')?.addEventListener('click',sendBasket);
     $('bookBasketClear')?.addEventListener('click',()=>{cart=[];saveCart();renderBasket()});
     document.addEventListener('hubaish:marketplace-loaded',refreshBooks);
-    document.addEventListener('hubaish:knowledge-ready',renderReader);
+    window.addEventListener('hubaish:knowledge-ready',renderReader);
     if(window.HubaishKnowledge?.getData?.())renderReader();
     document.addEventListener('visibilitychange',()=>{if(document.hidden)privacy(true)});
     window.addEventListener('blur',()=>privacy(true));
