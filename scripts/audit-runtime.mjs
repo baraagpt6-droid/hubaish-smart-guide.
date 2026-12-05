@@ -803,8 +803,37 @@ try {
     };
   });
   if (!jobSubmitHit.isButtonHit) throw new Error('The job form submit button must receive touch/click events above fixed navigation: ' + JSON.stringify(jobSubmitHit));
+  await page.evaluate(() => {
+    const form = document.getElementById('jobListingForm');
+    const button = form?.querySelector('button[type="submit"]');
+    window.__jobSubmissionUiEvents = [];
+    button?.addEventListener('click', event => {
+      window.__jobSubmissionUiEvents.push({ type: 'click', trusted: event.isTrusted });
+    });
+    form?.addEventListener('submit', event => {
+      window.__jobSubmissionUiEvents.push({ type: 'submit', trusted: event.isTrusted, defaultPrevented: event.defaultPrevented });
+    }, true);
+  });
   await page.mouse.click(jobSubmitHit.clickX, jobSubmitHit.clickY);
-  await expect.poll(()=>mockedJobSubmissions.length).toBe(1);
+  await expect.poll(() => mockedJobSubmissions.length).toBe(1).catch(async error => {
+    const diagnostic = await page.evaluate(() => {
+      const form = document.getElementById('jobListingForm');
+      return {
+        events: window.__jobSubmissionUiEvents || [],
+        status: form?.querySelector('[data-job-form-status]')?.textContent || '',
+        state: form?.querySelector('[data-job-form-status]')?.dataset.state || '',
+        values: form ? Array.from(form.elements).filter(item => item.name).map(item => ({
+          name: item.name,
+          value: item.type === 'checkbox' ? item.checked : item.value,
+          required: item.required,
+          invalid: item.getAttribute('aria-invalid')
+        })) : [],
+        open: form?.closest('details')?.open,
+        activeElement: document.activeElement?.outerHTML?.slice(0, 260) || ''
+      };
+    });
+    throw new Error('The job form was tapped but no Worker POST was recorded. ' + JSON.stringify(diagnostic) + ' | ' + error.message);
+  });
   await expect(page.locator('#jobListingForm [data-job-form-status]')).toHaveAttribute('data-state','success');
   if(mockedJobSubmissions[0].path!=='/api/jobs'||mockedJobSubmissions[0].payload.publicContact!==false||mockedJobSubmissions[0].payload.publishConsent!==true)throw new Error('Job submission route, consent or private-contact default is incorrect.');
   await page.locator('#jobListingForm').evaluate(form => { form.closest('details').open = false; });
