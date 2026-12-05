@@ -603,6 +603,9 @@
     window.addEventListener('hubaish:heritage-pane-change', event => {
       if (event.detail?.pane !== 'library') privacy(true);
     });
+    window.addEventListener('hubaish:tab-change', event => {
+      if (event.detail?.tab !== 'heritage') privacy(true);
+    });
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) privacy(true);
     });
