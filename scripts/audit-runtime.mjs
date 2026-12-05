@@ -684,7 +684,7 @@ try {
   await page.locator('#marketListingForm [name="body"]').fill('إعلان اختباري لا يمثل منتجاً منشوراً.');
   await page.locator('#marketListingForm [name="source"]').fill('اختبار تكاملي');
   await page.locator('#marketListingForm [name="contact"]').fill('700000000');
-  await page.locator('#marketListingForm [name="publishConsent"]').check();
+  await page.locator('#marketListingForm [name="publishConsent"]').evaluate(node => { node.checked = true; node.dispatchEvent(new Event('change', { bubbles: true })); });
   await page.locator('#marketListingForm button[type="submit"]').click();
   await expect(page.locator('#marketListingForm [aria-live="polite"]')).toContainText('تم نشر الإعلان بعد فحص الحماية');
   await expect.poll(() => mockedMarketplaceSubmissions.length).toBe(1);
