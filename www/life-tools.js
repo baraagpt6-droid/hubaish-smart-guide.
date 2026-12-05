@@ -119,6 +119,30 @@
       tab: 'heritage',
       targetId: item.id
     }));
+    const knowledgeRecords = window.HubaishKnowledge?.allRecords?.() || [];
+    knowledgeRecords.forEach(item => {
+      const categoryLabel = {
+        landmarkRecords: 'معلم وتراث',
+        additionalMosques: 'مسجد',
+        schools: 'مدرسة وتعليم',
+        works: 'مشاريع وأعمال',
+        people: 'شخصيات',
+        families: 'أسر وعائلات',
+        archives: 'أرشيف ووثائق',
+        researchNotes: 'بحوث ومراجع',
+        districtUpdates: 'العزل والقرى',
+        district: 'عزلة وقرية'
+      }[item.category] || 'الموسوعة';
+      addSearchRecord(rows, {
+        title: item.title,
+        body: [item.body, item.meta, item.source].filter(Boolean).join(' '),
+        location: item.location || item.cuzla,
+        categoryLabel,
+        tab: ['schools', 'works'].includes(item.category) ? 'services' : 'heritage',
+        targetId: item.id,
+        recordType: item.category
+      });
+    });
     try {
       const [profileResponse, servicesResponse] = await Promise.all([
         fetch('./data/district-profile.json', { cache: 'force-cache' }),
@@ -185,6 +209,11 @@
       .sort((a, b) => b.score - a.score).slice(0, 8).map(row => row.item);
   }
   function search(query) {
+    const normalizedQuery = normalizeArabic(query);
+    if (normalizedQuery === 'عزله') {
+      const districts = searchRecords.filter(item => item.category === 'عزلة وقرية');
+      if (districts.length) return districts.slice(0, 40);
+    }
     const variants = expandSearch(query);
     if (!variants.length) return [];
     if (searchIndex) {
@@ -257,6 +286,10 @@
       searchTimer = window.setTimeout(() => renderSearch(input.value), 60);
     });
     input.addEventListener('search', () => renderSearch(input.value));
+    window.addEventListener('hubaish:knowledge-ready', async () => {
+      await buildSearchIndex();
+      if (input.value.trim()) renderSearch(input.value);
+    });
     document.addEventListener('click', event => {
       if (!event.target.closest('.search-box') && !event.target.closest('#globalSearchResults')) {
         const host = $('globalSearchResults');
@@ -625,6 +658,10 @@
       });
     }
   }
-  document.addEventListener('DOMContentLoaded', init, { once: true });
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init, { once: true });
+  } else {
+    init();
+  }
   window.HubaishLifeTools = { normalizeArabic, search, refreshSearch: buildSearchIndex, refreshRates, showBusinessCard, reportRecord, qiblaBearing: QIBLA };
 })();

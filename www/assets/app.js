@@ -1430,7 +1430,7 @@ function bindEvents() {
     if (languagePickerMenu) languagePickerMenu.hidden = true;
     languagePickerButton?.setAttribute('aria-expanded', 'false');
   });
-  document.getElementById('globalSearchInput').addEventListener('input', event => renderGlobalSearch(event.target.value));
+
   document.getElementById('histSearchInput').addEventListener('input', event => renderHistory(currentEra, event.target.value));
   document.getElementById('placeSearchInput').addEventListener('input', event => renderPlaces(currentPlaceCategory, event.target.value));
   document.getElementById('uzalSearchInput').addEventListener('input', event => renderUzal(event.target.value));

@@ -508,6 +508,9 @@ test("life tools expose compass, cached currency, commodity history, weather and
   for (const token of ["DeviceOrientationEvent","CACHE_RATES","Chart","Fuse","normalizeArabic","reportRecord","GLightbox"]) assert.ok(tools.includes(token), "missing behavior " + token);
   assert.match(html,/class="life-tool-card weather-card"/);
   assert.match(styles,/\.life-tool-card/);
+  assert.match(tools,/HubaishKnowledge\?\.allRecords\?\.\(\)/);
+  assert.match(tools,/hubaish:knowledge-ready/);
+  assert.match(tools,/unified-search-result/);
 });
 
 test("safe auto-published marketplace categories include household businesses and drivers", () => {

@@ -747,32 +747,32 @@ try {
   if (knowledgeCardCount !== 15) throw new Error('Expected 15 in-district core landmark cards; received ' + knowledgeCardCount + '.');
   const globalSearch = page.locator('#globalSearchInput');
   await globalSearch.fill('مصنعة وحاظة');
-  await page.locator('#globalSearchResults .search-result-card').first().waitFor({ state: 'visible', timeout: 10000 });
+  await page.locator('#globalSearchResults .unified-search-result').first().waitFor({ state: 'visible', timeout: 10000 });
   if (!(await page.locator('#globalSearchResults').innerText()).includes('مصنعة وحاظة')) {
     throw new Error('Unified search did not return the Wuhaza heritage record.');
   }
   await globalSearch.fill('عزله');
-  await page.waitForFunction(() => document.querySelectorAll('#globalSearchResults .search-result-card').length >= 22, { timeout: 10000 });
-  const districtResultCount = await page.locator('#globalSearchResults .search-result-card').count();
+  await page.waitForFunction(() => document.querySelectorAll('#globalSearchResults .unified-search-result').length >= 22, { timeout: 10000 });
+  const districtResultCount = await page.locator('#globalSearchResults .unified-search-result').count();
   if (districtResultCount < 22) throw new Error('Standalone generic عزله must restore all 22 Hubaish district entries; found ' + districtResultCount + '.');
   await globalSearch.fill('عزله جبل عميقه');
-  await page.locator('#globalSearchResults .search-result-card').first().waitFor({ state: 'visible', timeout: 10000 });
+  await page.locator('#globalSearchResults .unified-search-result').first().waitFor({ state: 'visible', timeout: 10000 });
   if (!(await page.locator('#globalSearchResults').innerText()).includes('جبل عميقة')) {
     throw new Error('Arabic search normalization did not match عزله جبل عميقه to جبل عميقة.');
   }
   await globalSearch.fill('ظلمه');
-  await page.locator('#globalSearchResults .search-result-card').first().waitFor({ state: 'visible', timeout: 10000 });
+  await page.locator('#globalSearchResults .unified-search-result').first().waitFor({ state: 'visible', timeout: 10000 });
   if (!(await page.locator('#globalSearchResults').innerText()).includes('ظلمة')) {
     throw new Error('Arabic search did not match the local spelling ظلمه to ظُلمة.');
   }
   await globalSearch.fill('آل الناهي');
-  await page.locator('#globalSearchResults .search-result-card').first().waitFor({ state: 'visible', timeout: 10000 });
+  await page.locator('#globalSearchResults .unified-search-result').first().waitFor({ state: 'visible', timeout: 10000 });
   if (!(await page.locator('#globalSearchResults').innerText()).includes('آل الناهي')) {
     throw new Error('Unified search did not return the Nahi family entry.');
   }
   await globalSearch.fill('صهبان');
   await page.waitForTimeout(150);
-  if (await page.locator('#globalSearchResults .search-result-card').count()) {
+  if (await page.locator('#globalSearchResults .unified-search-result').count()) {
     throw new Error('The excluded geographic region is still returned in search results.');
   }
   await page.evaluate(() => {
@@ -784,7 +784,7 @@ try {
     Object.defineProperty(window, 'webkitSpeechRecognition', { configurable: true, value: undefined });
   });
   await page.locator('#globalMicBtn').click();
-  await page.locator('#globalSearchResults .search-result-card').first().waitFor({ state: 'visible', timeout: 10000 });
+  await page.locator('#globalSearchResults .unified-search-result').first().waitFor({ state: 'visible', timeout: 10000 });
   if (!(await page.locator('#globalSearchResults').innerText()).includes('ظلمة')) {
     throw new Error('Voice search did not normalize ظلمه into the local ظُلمة spelling.');
   }
@@ -981,10 +981,10 @@ try {
   await expect(page.locator('#currencyAmount')).toBeVisible();
   await expect(page.locator('#weatherTemperature')).toBeVisible();
   await page.locator('#globalSearchInput').fill('عزلة شباع');
-  await page.locator('#globalSearchResults .search-result-card').first().waitFor({ state: 'visible', timeout: 5000 });
-  const firstDistrictResult=await page.locator('#globalSearchResults .search-result-card .item-title').first().innerText();
+  await page.locator('#globalSearchResults .unified-search-result').first().waitFor({ state: 'visible', timeout: 5000 });
+  const firstDistrictResult=await page.locator('#globalSearchResults .unified-search-result .item-title').first().innerText();
   if(firstDistrictResult.trim()!=='عزلة شباع')throw new Error('Exact district search must place عزلة شباع first; received '+firstDistrictResult);
-  const openExactDistrict=page.locator('#globalSearchResults .search-result-card').first().locator('button').filter({hasText:'عرض العزلة'});
+  const openExactDistrict=page.locator('#globalSearchResults .unified-search-result').first().locator('button').filter({hasText:'عرض العزلة'});
   if(await openExactDistrict.count()!==1)throw new Error('Exact district result must expose a single direct profile action.');
   await openExactDistrict.click();
   await page.locator('#view-uzal.active').waitFor({state:'visible',timeout:5000});
