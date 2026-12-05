@@ -400,6 +400,7 @@ try {
   const mockedMarketplaceSubmissions = [];
   const openedPopups = [];
   page.on('popup', popup => openedPopups.push(popup.url()));
+  await page.route('https://wa.me/**', route => route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>WhatsApp test handoff</title>' }));
   let intentionalOffline = false;
   let intentionalMissingImage = false;
   const isIntentionalMissingImage = value => {
@@ -646,11 +647,19 @@ try {
   await page.locator('#aiModal').waitFor({state:'hidden',timeout:5000});
   await page.locator('.nav-btn[data-tab="market"]').click();
   await page.locator('#view-market.active').waitFor({state:'visible',timeout:5000});
-  await expect(page.locator('#marketDirectory .market-card')).toHaveCount(2);
+  await expect(page.locator('#marketDirectory .market-card')).toHaveCount(3);
   await expect(page.locator('#marketDirectory .market-card img')).toHaveCount(0);
   await expect(page.locator('#marketDirectory .market-contact-link')).toHaveCount(0);
-  await expect(page.locator('#marketDirectory .market-private-note')).toHaveCount(2);
+  await expect(page.locator('#marketDirectory .market-private-note')).toHaveCount(3);
   await expect(page.locator('#marketDirectory .market-card').filter({hasText:'عسل حبيش للاختبار'})).toHaveCount(1);
+  await page.locator('#bookStoreGrid .book-store-card').first().waitFor({state:'visible',timeout:5000});
+  await expect(page.locator('#bookStoreGrid .book-store-card')).toHaveCount(1);
+  await page.locator('#bookStoreGrid .book-store-card button').click();
+  await expect(page.locator('#bookBasketCount')).toHaveText('1');
+  await expect(page.locator('#bookBasketWhatsapp')).toBeEnabled();
+  await page.locator('#bookBasketWhatsapp').click();
+  await expect.poll(()=>openedPopups.some(url=>url.startsWith('https://wa.me/?text='))).toBe(true);
+
   await page.locator('#marketSearchInput').fill('عسل حبيش');
   await expect(page.locator('#marketDirectory .market-card')).toHaveCount(1);
   await expect(page.locator('#marketDirectory .market-card').first()).toContainText('ربع ظلمة');
@@ -682,6 +691,25 @@ try {
   ) {
     throw new Error('Marketplace listing must use the shared public route with explicit rights consent and private contact by default.');
   }
+  await page.locator('#marketAddButton').click();
+  await page.locator('#marketListingForm [name="marketCategory"]').selectOption('book');
+  await expect(page.locator('#bookListingFields')).toBeVisible();
+  await page.locator('#marketListingForm [name="name"]').fill('ناشر اختبار');
+  await page.locator('#marketListingForm [name="title"]').fill('مرجع حبيش التجريبي');
+  await page.locator('#marketListingForm [name="bookMode"]').selectOption('exchange');
+  await page.locator('#marketListingForm [name="bookPrice"]').fill('0');
+  await page.locator('#marketListingForm [name="bookCurrency"]').selectOption('YER');
+  await page.locator('#marketListingForm [name="location"]').fill('ربع ظلمة');
+  await page.locator('#marketListingForm [name="body"]').fill('إعلان كتاب تجريبي لتبادل المراجع فقط.');
+  await page.locator('#marketListingForm [name="source"]').fill('اختبار تكاملي');
+  await page.locator('#marketListingForm [name="contact"]').fill('700000001');
+  await page.locator('#marketListingForm [name="publishConsent"]').check();
+  await page.locator('#marketListingForm button[type="submit"]').click();
+  await expect.poll(() => mockedMarketplaceSubmissions.length).toBe(2);
+  const bookSubmission=mockedMarketplaceSubmissions[1].payload;
+  if(bookSubmission.marketCategory!=='book'||bookSubmission.bookMode!=='exchange'||bookSubmission.bookPrice!==0||bookSubmission.bookCurrency!=='YER'||bookSubmission.publicContact!==false||bookSubmission.publishConsent!==true)throw new Error('Book exchange form must submit its sale/exchange metadata and preserve private seller contact.');
+  await expect(page.locator('#bookListingFields')).toBeHidden();
+
   await page.locator('.nav-btn[data-tab="home"]').click();
   await page.locator('#view-home.active').waitFor({state:'visible',timeout:5000});
   await page.locator('.nav-btn[data-tab="services"]').click();
