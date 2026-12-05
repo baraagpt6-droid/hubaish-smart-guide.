@@ -89,6 +89,14 @@ New, edited, password-reset, disabled/enabled, and deleted administrator account
 
 The migration change is limited to administrator discovery. Separate public-submission and moderation routes retain their own submission-listing behavior.
 
+## 7. Scheduled public data snapshots
+
+The Worker refreshes the Open-Meteo weather forecast, Aladhan prayer-time reference and Fawazahmed0 exchange-rate snapshot every six hours. Visitor endpoints read the latest validated KV snapshot; they do not call these providers directly.
+
+ReliefWeb Read/Search is intentionally gated. ReliefWeb requires a pre-approved `appname` on every API request. Do not invent one or reuse a generic project name. After ReliefWeb approves an application name, add it as the non-secret Worker environment variable `RELIEFWEB_APPNAME` for the Production environment. Until then, the scheduled job skips ReliefWeb and the site explains why the report feed is unavailable. The other scheduled data sources continue independently.
+
+The application only links to original ReliefWeb reports; it does not mirror full report bodies. Follow ReliefWeb's API terms and the source publishers' rights.
+
 ## 6. Use the administration panel
 
 Administrators sign in with their Worker username and password. The Worker URL is built into the application; the login form does not accept a custom endpoint or a GitHub token. Enable **Remember me** only on a device you control. Remembered sessions last up to 30 days; other sessions last up to 8 hours.
