@@ -409,7 +409,7 @@ async function refreshExchangeRates(env){
  let history=[];
  try{const previous=await env.ADMINS.get(EXTERNAL_RATES_KEY,"json");if(Array.isArray(previous?.history))history=previous.history;}catch{}
  const date=String(data.date||yemenDate());
- const point={date,yerUsd:rates.yer.usd,yerSar:rates.yer.sar,source:"Fawazahmed0 Currency API"};
+ const point={date,yerPerUsd:rates.yer.usd,yerPerSar:rates.yer.sar,source:"Fawazahmed0 Currency API"};
  history=history.filter(item=>item?.date!==date).concat(point).sort((a,b)=>String(a.date).localeCompare(String(b.date))).slice(-30);
  await putExternalSnapshot(env,EXTERNAL_RATES_KEY,{schemaVersion:1,base:"USD",rates,history,date,source:"Fawazahmed0 Currency API",sourceUrl:"https://github.com/fawazahmed0/exchange-api"});
 }
