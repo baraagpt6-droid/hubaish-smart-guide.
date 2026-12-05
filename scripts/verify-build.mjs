@@ -500,6 +500,15 @@ if(!html.includes('upgrade-400.js')||!css.includes('F7F5EE')||!css.includes('0D2
 const playWorkflow = await read('.github/workflows/google-play-closed-testing.yml');
 const androidVerifyWorkflow = await read('.github/workflows/verify-pr-build.yml');
 const androidEmulatorTestScript = await read('scripts/test-android-emulator.sh');
+const deployWorkflow = await read('.github/workflows/build-and-deploy.yml');
+const androidBuildWorkflow = deployWorkflow.split('\n  build-android:\n')[1]?.split('\n  publish-release:\n')[0] ?? '';
+const boundarySetupIndex = androidBuildWorkflow.indexOf("python-version: '3.12'");
+const boundaryExportIndex = androidBuildWorkflow.indexOf('python3 scripts/export-hubaish-boundary.py --output www/data');
+const boundaryBuildIndex = androidBuildWorkflow.indexOf('run: npm run build');
+if (boundarySetupIndex < 0 || boundaryExportIndex < 0 || boundaryBuildIndex < 0 ||
+    boundaryExportIndex > boundaryBuildIndex || !androidBuildWorkflow.includes('shapely==2.0.7')) {
+  throw new Error('The Android build job must generate the official OCHA boundary asset before npm run build.');
+}
 const emulatorWorkflowChecks = {
   kvmFallbackStep: androidVerifyWorkflow.includes('Enable KVM or allow Android Emulator TCG fallback'),
   tcgOptIn: androidVerifyWorkflow.includes('ANDROID_I_WANT_MY_TCG=yes'),
