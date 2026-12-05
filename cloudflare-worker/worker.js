@@ -673,7 +673,9 @@ async function route(req,env){
    body:body.normalize("NFKC").toLocaleLowerCase("ar"),
    source:source.normalize("NFKC").toLocaleLowerCase("ar"),
    location:location.normalize("NFKC").toLocaleLowerCase("ar"),
+   contact:contact.normalize("NFKC").toLocaleLowerCase("ar"),
    ownerName:ownerName.normalize("NFKC").toLocaleLowerCase("ar"),
+   publicContact:b.publicContact===true,
    marketCategory,serviceCategory,evidenceTier,serviceUrl,jobRegion,jobCategory,lostFoundKind,lostFoundStatus,
    attachment:attachment?{
     name:attachment.name,
