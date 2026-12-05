@@ -1149,7 +1149,7 @@ try {
   ];
   const qaPhotoPath = resolve(root, 'www/icons/icon-192.png');
   for (const test of modalForms) {
-    await page.locator('[data-contribution-open="' + test.type + '"]').click();
+    await page.locator('#view-more [data-more-panel="contribute"] [data-contribution-open="' + test.type + '"]').click();
     const form = page.locator(test.selector);
     await form.waitFor({ state: 'visible', timeout: 5000 });
     await form.locator('[name="name"]').fill('اختبار آلي');
