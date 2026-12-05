@@ -532,6 +532,8 @@ test("gallery photos are tested through GLightbox and the branded internal fallb
   assert.ok(audit.includes("GLightbox must receive only the four verified photos"), "GLightbox must never receive video entries");
   assert.ok(audit.includes("window.GLightbox = undefined"), "Playwright must exercise the in-app photo fallback");
   assert.ok(audit.includes(".heritage-lightbox-watermark"), "the internal photo fallback must retain the archive watermark");
+  assert.ok(audit.includes("lightPageBackground") && audit.includes("darkPageBackground"),
+    "the runtime test must verify actual app theme tokens without requiring the fixed dark viewer surface to recolor");
 });
 
 test("More starts with the gallery and keeps assistant, admin and settings as separate panels", () => {
