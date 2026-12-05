@@ -90,6 +90,7 @@
     $('bookBasketWhatsapp')?.addEventListener('click',sendBasket);
     $('bookBasketClear')?.addEventListener('click',()=>{cart=[];saveCart();renderBasket()});
     document.addEventListener('hubaish:marketplace-loaded',refreshBooks);
+    document.addEventListener('hubaish:knowledge-ready',renderReader);
     document.addEventListener('visibilitychange',()=>{if(document.hidden)privacy(true)});
     window.addEventListener('blur',()=>privacy(true));
     apply();privacy(true);
