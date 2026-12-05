@@ -903,4 +903,12 @@ const prVerificationWorkflow = await read('.github/workflows/verify-pr.yml');
 if(!prVerificationWorkflow.includes('name: Verify Build')||!prVerificationWorkflow.includes('name: Playwright 360px–1024px')||!prVerificationWorkflow.includes('node scripts/audit-runtime.mjs'))throw new Error('Pull requests must run credential-free Verify Build and Playwright 360px–1024px checks.');
 const androidVerificationWorkflow = await read('.github/workflows/verify-pr-build.yml');
 if(!androidVerificationWorkflow.includes('python3 scripts/verify-android-web-assets.py'))throw new Error('Generated Android web assets must be compared with canonical www sources after Capacitor sync.');
+const gradleMirrorCommand = 'python3 scripts/android_gradle_repositories.py android';
+if (!androidRepositories.includes('https://maven-central.storage-download.googleapis.com/maven2/') ||
+    !androidRepositories.includes('def main():') ||
+    !androidVerificationWorkflow.includes(gradleMirrorCommand) ||
+    !prVerificationWorkflow.includes(gradleMirrorCommand) ||
+    !workflow.includes(gradleMirrorCommand)) {
+  throw new Error('Every Android Gradle build path must apply the free Google-hosted Maven Central mirror before dependency resolution.');
+}
 console.log('Build check passed: Hubaish 1.0.412/430 metadata, 22/54/17/105,998 home stats, four gateways, accordion details, instant tabs, direct highlighted card navigation with return, school-first filter results, eight-item compass and 96px FAB safe area.');
