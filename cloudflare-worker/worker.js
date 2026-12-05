@@ -8,6 +8,7 @@ const OWNER="baraagpt6-droid",REPO="hubaish-smart-guide.",BRANCH="main",FILE="ww
 const ROLES=new Set(["super_admin","editor"]),ITER=100000,UP="user:",AUDIT="audit:latest",LIVE_KEY="live-content:published",UPDATES_KEY="updates:latest";
 const ADMIN_INDEX_KEY="admins:index",ADMIN_INDEX_STATE_KEY="admins:index:state",ADMIN_INDEX_RETRY_MS=5*60*1000,ADMIN_INDEX_MAX_PAGES=25;
 const DAILY_RATES_KEY="community:daily-rates:v1",BULLETINS_KEY="community:bulletins:v1";
+const EXCHANGE_RATES_KEY="community:exchange-rates:v1",WEATHER_KEY="community:weather:v1",PRAYER_TIMES_KEY="community:prayer-times:v1",OPEN_JOBS_KEY="community:open-jobs:v1",COMMUNITY_REPORT_PREFIX="community-report:",COMMUNITY_REPORTS_INDEX_KEY="community:reports:index";
 const ADMIN_INDEX_ISSUES=new Set(["KV_LIST_FAILED","KV_LIST_RESPONSE_INVALID","ADMIN_KEY_INVALID","ADMIN_RECORD_READ_FAILED","ADMIN_RECORD_INVALID","ADMIN_INDEX_PAGE_LIMIT","ADMIN_INDEX_MISSING","ADMIN_INDEX_INVALID","ADMIN_INDEX_INCOMPLETE","ADMIN_INDEX_READ_FAILED","ADMIN_INDEX_STATE_READ_FAILED","ADMIN_INDEX_WRITE_FAILED","ADMIN_INDEX_MIGRATION_FAILED"]);
 function adminIndexError(code,kvListOk=null){const error=new Error("Administrator index migration failed.");error.code=ADMIN_INDEX_ISSUES.has(code)?code:"ADMIN_INDEX_MIGRATION_FAILED";if(typeof kvListOk==="boolean")error.kvListOk=kvListOk;return error;}
 function b64bytes(bytes){let binary='';for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,Math.min(i+0x8000,bytes.length)));return btoa(binary)}
@@ -353,6 +354,70 @@ async function healthStatus(env){
  const status=ok&&indicators.adminIndexReady&&indicators.adminIndexStateReadOk?"healthy":"degraded";
  return json({ok,status,checks,kvGetOk:checks.kv.ok,kvIndexReadOk:indicators.kvIndexReadOk,adminIndexStateReadOk:indicators.adminIndexStateReadOk,kvListOk:indicators.kvListOk,kvListCheckedAt:indicators.kvListCheckedAt||null,adminIndexReady:indicators.adminIndexReady,adminIndexIssue:indicators.adminIndexIssue||null,bootstrapKeyConfigured:!!env.BOOTSTRAP_KEY,checkedAt:new Date().toISOString()},ok?200:503);
 }
+
+function yemenDate(now=new Date()){return new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Aden",year:"numeric",month:"2-digit",day:"2-digit"}).format(now)}
+async function fetchExternalJson(url,options={}){
+ const response=await fetch(url,{...options,headers:{Accept:"application/json",...(options.headers||{})},signal:AbortSignal.timeout(12000)});
+ if(!response.ok)throw new Error("External source returned HTTP "+response.status);
+ return await response.json();
+}
+async function refreshExchangeRates(env){
+ if(!env.ADMINS)return {ok:false,reason:"kv_unavailable"};
+ const urls=["https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/yer.json","https://latest.currency-api.pages.dev/v1/currencies/yer.json"];
+ let payload=null,lastError="source_unavailable";
+ for(const url of urls){try{const candidate=await fetchExternalJson(url);if(Number(candidate?.yer?.usd)>0&&Number(candidate?.yer?.sar)>0){payload=candidate;break}lastError="invalid_payload"}catch(error){lastError=String(error?.message||lastError).slice(0,120)}}
+ if(!payload?.yer)return {ok:false,reason:lastError};
+ const previous=await env.ADMINS.get(EXCHANGE_RATES_KEY,"json")||{history:[]},date=String(payload.date||yemenDate());
+ const history=Array.isArray(previous.history)?previous.history.filter(item=>item?.date!==date):[];
+ history.push({date,yerPerUsd:1/Number(payload.yer.usd),yerPerSar:1/Number(payload.yer.sar)});
+ const stored={schemaVersion:1,date,updatedAt:new Date().toISOString(),source:"Fawazahmed0 Exchange Rates API",sourceUrl:"https://github.com/fawazahmed0/exchange-api",yer:{usd:Number(payload.yer.usd),sar:Number(payload.yer.sar)},history:history.slice(-90)};
+ await env.ADMINS.put(EXCHANGE_RATES_KEY,JSON.stringify(stored),{expirationTtl:60*60*24*180});
+ return {ok:true,date};
+}
+async function refreshHubaishWeather(env){
+ if(!env.ADMINS)return {ok:false,reason:"kv_unavailable"};
+ const url="https://api.open-meteo.com/v1/forecast?latitude=14.1167&longitude=44.0833&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FAden&forecast_days=3";
+ const payload=await fetchExternalJson(url);
+ if(!payload?.current||!payload?.daily)return {ok:false,reason:"invalid_payload"};
+ const stored={schemaVersion:1,location:"مديرية حبيش، محافظة إب",latitude:14.1167,longitude:44.0833,updatedAt:new Date().toISOString(),source:"Open-Meteo",sourceUrl:"https://open-meteo.com/",timezone:payload.timezone||"Asia/Aden",current:payload.current,daily:payload.daily};
+ await env.ADMINS.put(WEATHER_KEY,JSON.stringify(stored),{expirationTtl:60*60*24*3});
+ return {ok:true,updatedAt:stored.updatedAt};
+}
+async function refreshHubaishPrayerTimes(env){
+ if(!env.ADMINS)return {ok:false,reason:"kv_unavailable"};
+ const date=yemenDate(),url="https://api.aladhan.com/v1/timings/"+date+"?latitude=14.1167&longitude=44.0833&method=4&school=0";
+ const payload=await fetchExternalJson(url);
+ if(Number(payload?.code)!==200||!payload?.data?.timings)return {ok:false,reason:"invalid_payload"};
+ const stored={schemaVersion:1,date,updatedAt:new Date().toISOString(),source:"AlAdhan API",sourceUrl:"https://aladhan.com/prayer-times-api",timezone:"Asia/Aden",timings:payload.data.timings,meta:payload.data.meta||{}};
+ await env.ADMINS.put(PRAYER_TIMES_KEY,JSON.stringify(stored),{expirationTtl:60*60*48});
+ return {ok:true,date};
+}
+async function refreshOpenJobs(env){
+ if(!env.ADMINS)return {ok:false,reason:"kv_unavailable"};
+ const appname=String(env.RELIEFWEB_APPNAME||"").trim();
+ if(!appname){
+  const stored={schemaVersion:1,updatedAt:new Date().toISOString(),source:"ReliefWeb API",status:"blocked_missing_approved_appname",items:[],note:"يتطلب مصدر الوظائف اسم تطبيق معتمداً من ReliefWeb؛ لم تُجرَ أي طلبات قبل اعتماده."};
+  await env.ADMINS.put(OPEN_JOBS_KEY,JSON.stringify(stored),{expirationTtl:60*60*24*2});
+  return {ok:false,reason:"blocked_missing_approved_appname"};
+ }
+ const url="https://api.reliefweb.int/v2/jobs?appname="+encodeURIComponent(appname);
+ const payload=await fetchExternalJson(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({limit:50,profile:"list",sort:["date:desc"],query:{value:"Yemen OR Saudi Arabia OR Qatar OR remote",fields:["title","body","country.name","city"]}})});
+ const rows=Array.isArray(payload?.data)?payload.data:[];
+ const items=rows.map(row=>{const fields=row.fields||{},country=String(fields.country?.name||fields.country||""),city=String(fields.city||""),title=String(fields.title||""),body=String(fields.body||"").replace(/<[^>]*>/g," ").replace(/\\s+/g," ").trim().slice(0,1000);return {id:"reliefweb-"+String(row.id||""),title,body,location:[city,country].filter(Boolean).join(", "),source:"ReliefWeb",sourceUrl:String(fields.url||"").startsWith("https://")?fields.url:"",publishedAt:fields.date?.created||fields.date?.changed||"",region:/qatar/i.test(country)?"gulf":/saudi/i.test(country)?"saudi":/yemen/i.test(country)?"hubaish_ibb":"remote",category:"general"}}).filter(item=>item.title&&item.sourceUrl);
+ const stored={schemaVersion:1,updatedAt:new Date().toISOString(),source:"ReliefWeb API",sourceUrl:"https://apidoc.reliefweb.int/",status:"updated",items:items.slice(0,50)};
+ await env.ADMINS.put(OPEN_JOBS_KEY,JSON.stringify(stored),{expirationTtl:60*60*24*2});
+ return {ok:true,count:stored.items.length};
+}
+async function runScheduledRefresh(controller,env){
+ const results={startedAt:new Date().toISOString(),cron:String(controller?.cron||""),exchangeRates:null,weather:null,prayerTimes:null,openJobs:null};
+ const tasks=[["exchangeRates",()=>refreshExchangeRates(env)],["weather",()=>refreshHubaishWeather(env)],["prayerTimes",()=>refreshHubaishPrayerTimes(env)],["openJobs",()=>refreshOpenJobs(env)]];
+ const settled=await Promise.allSettled(tasks.map(([,fn])=>fn()));
+ settled.forEach((result,index)=>{results[tasks[index][0]]=result.status==="fulfilled"?result.value:{ok:false,reason:String(result.reason?.message||"refresh_failed").slice(0,140)}});
+ results.completedAt=new Date().toISOString();
+ if(env.ADMINS)await env.ADMINS.put("community:scheduled-refresh:last",JSON.stringify(results),{expirationTtl:60*60*24*14});
+ return results;
+}
+
 async function route(req,env){
  const u=new URL(req.url),requestedPath=u.pathname;
  const publicRouteTypes={"/api/services":"service","/api/marketplace":"marketplace","/api/lost-found":"lost_found","/api/jobs":"job","/api/job-seekers":"candidate"};
@@ -365,6 +430,38 @@ async function route(req,env){
   const feed=await env.ADMINS.get(UPDATES_KEY,"json")||{items:[]};
   const items=Array.isArray(feed.items)?feed.items.slice(0,30):[];
   return json({items,latestUpdateId:String(feed.latestUpdateId||items[0]?.id||""),updatedAt:feed.updatedAt||null},200,{"Cache-Control":"no-store","X-Hubaish-Update-Feed":"1"});
+ }
+ if(req.method==="GET"&&path==="/api/exchange-rates"){
+  const stored=env.ADMINS?await env.ADMINS.get(EXCHANGE_RATES_KEY,"json"):null;
+  return json(stored?{schemaVersion:1,rates:{date:stored.date,yer:stored.yer},history:Array.isArray(stored.history)?stored.history:[],updatedAt:stored.updatedAt,source:stored.source,sourceUrl:stored.sourceUrl}:{schemaVersion:1,rates:null,history:[],updatedAt:null,sourceStatus:"not_cached_yet"},200);
+ }
+ if(req.method==="GET"&&path==="/api/weather"){
+  const stored=env.ADMINS?await env.ADMINS.get(WEATHER_KEY,"json"):null;
+  return json(stored||{schemaVersion:1,current:null,daily:null,updatedAt:null,sourceStatus:"not_cached_yet"},200);
+ }
+ if(req.method==="GET"&&path==="/api/prayer-times"){
+  const stored=env.ADMINS?await env.ADMINS.get(PRAYER_TIMES_KEY,"json"):null;
+  return json(stored||{schemaVersion:1,timings:null,date:yemenDate(),updatedAt:null,sourceStatus:"not_cached_yet"},200);
+ }
+ if(req.method==="GET"&&path==="/api/open-jobs"){
+  const stored=env.ADMINS?await env.ADMINS.get(OPEN_JOBS_KEY,"json"):null;
+  return json(stored||{schemaVersion:1,status:"not_cached_yet",items:[],updatedAt:null},200);
+ }
+ if(req.method==="GET"&&path==="/api/refresh-status"){
+  const stored=env.ADMINS?await env.ADMINS.get("community:scheduled-refresh:last","json"):null;
+  return json(stored||{status:"not_run_yet"},200);
+ }
+ if(req.method==="POST"&&path==="/api/community-reports"){
+  if(!env.ADMINS)return json({error:"Reporting store unavailable."},503);
+  const b=await readJson(req,4096),targetType=String(b.targetType||""),targetId=String(b.targetId||"").trim(),reason=String(b.reason||"").replace(/[\u0000-\u001F\u007F]/g," ").replace(/<[^>]*>/g," ").trim().slice(0,240);
+  if(!["marketplace","lost_found","service","job","candidate"].includes(targetType)||! /^[0-9a-f-]{20,40}$/i.test(targetId)||reason.length<4)return json({error:"حدد العنصر وسبب الإبلاغ."},400);
+  const ip=String(req.headers.get("CF-Connecting-IP")||"unknown"),ipHash=b64u(await crypto.subtle.digest("SHA-256",enc(ip))),rateKey="community-report-rate:"+ipHash,rate=await env.ADMINS.get(rateKey,"json")||{count:0};
+  if(Number(rate.count||0)>=5)return json({error:"بلغت حد الإبلاغ اليومي. حاول لاحقاً."},429);
+  const id=crypto.randomUUID(),report={id,targetType,targetId,reason,createdAt:new Date().toISOString(),status:"open"};
+  await env.ADMINS.put(COMMUNITY_REPORT_PREFIX+id,JSON.stringify(report),{expirationTtl:60*60*24*180});
+  await mutateRecordIndex(env,COMMUNITY_REPORTS_INDEX_KEY,[COMMUNITY_REPORT_PREFIX],id,"add");
+  await env.ADMINS.put(rateKey,JSON.stringify({count:Number(rate.count||0)+1}),{expirationTtl:86400});
+  return json({ok:true,id,status:"received"},201);
  }
  if(req.method==="GET"&&path==="/api/daily-rates"){
   if(!env.ADMINS)return json({schemaVersion:1,rates:[],updatedAt:null},200,{"Cache-Control":"no-store"});
@@ -514,7 +611,7 @@ async function route(req,env){
   if(!env.ADMINS)return json({error:"Public submissions store unavailable."},503);
   const result=await indexedRecords(env,SUBMISSIONS_INDEX_KEY,submissionPrefixes,["community-published:"],value=>value.status==="approved"&&(!publicType||value.type===publicType)),submissions=result.records.map(value=>({
    id:value.id,type:value.type,name:value.name,title:value.title,body:value.body,source:value.source,
-   createdAt:value.reviewedAt||value.submittedAt,
+   createdAt:value.reviewedAt||value.submittedAt,autoPublished:value.autoPublished===true,verified:value.verified===true,
    contactPublic:["marketplace","service","job","candidate"].includes(value.type)&&value.contactPublic===true,contactPublicValue:["marketplace","service","job","candidate"].includes(value.type)&&value.contactPublic===true?value.contactPublicValue:"",serviceCategory:value.serviceCategory||"",evidenceTier:value.evidenceTier||"",serviceUrl:value.type==="service"&&/^https:\/\//i.test(String(value.serviceUrl||""))?value.serviceUrl:"",ownerName:(value.type==="archive"||value.type==="photo")?(value.ownerName||value.name||""):"",marketCategory:value.marketCategory||"",jobRegion:value.type==="job"||value.type==="candidate"?value.jobRegion||"":"",jobCategory:value.type==="job"||value.type==="candidate"?value.jobCategory||"":"",lostFoundKind:value.type==="lost_found"?value.lostFoundKind||"":"",lostFoundStatus:value.type==="lost_found"?value.lostFoundStatus||"":"",location:value.location||"",
    hasAttachment:!!value.attachment,attachmentName:value.attachment?.name||"",attachmentUrl:(value.type==="archive"||value.type==="photo")&&["image/jpeg","image/png","image/webp"].includes(value.attachment?.mimeType)?"/public/community-submissions/attachment?id="+encodeURIComponent(value.id):""
   }));
@@ -524,9 +621,11 @@ async function route(req,env){
   if(!env.ADMINS)return json({error:"Submission store unavailable."},503);
   const b=await readJson(req,path==="/public/community-submissions"?480000:path==="/content"?700000:16384);
   const types=new Set(["author","family","archive","marketplace","landmark","figure","photo","initiative","service","lost_found","job","candidate"]);
-  const clean=(v,max)=>(typeof v==="string"?v:"").replace(/[\u0000-\u001F\u007F]/g," ").trim().slice(0,max);
+  const clean=(v,max)=>(typeof v==="string"?v:"").replace(/[\u0000-\u001F\u007F]/g," ").replace(/<script\b[^>]*>[\s\S]*?<\/script\s*>/gi," ").replace(/<[^>]*>/g," ").replace(/\b(?:javascript|vbscript|data|file)\s*:/gi,"blocked:").replace(/\bon[a-z]+\s*=/gi,"blocked=").trim().slice(0,max);
+  const maskPII=value=>String(value||"").replace(/((?:رقم\s*)?(?:البطاقة|الهوية|الجواز|الوثيقة|القيد|passport|identity\s*card|national\s*id)\s*(?:رقم|number|no)?\s*[:#-]?\s*)[\dA-Za-z-]{5,}/giu,"$1[مخفي]").replace(/\b\d{10,14}\b/g,"[رقم وثيقة مخفي]");
   const type=String(b.type||"");
-  const name=clean(b.name,120),title=clean(b.title,180),body=clean(b.body,5000),source=clean(b.source,1000),location=clean(b.location,120),contact=clean(b.contact,160),ownerName=clean(b.ownerName,160),marketCategory=clean(b.marketCategory,40),serviceCategory=clean(b.serviceCategory,40),evidenceTier=clean(b.evidenceTier,40),serviceUrl=clean(b.serviceUrl,600),jobRegion=clean(b.jobRegion,40),jobCategory=clean(b.jobCategory,40),lostFoundKind=clean(b.lostFoundKind,40),lostFoundStatus=clean(b.lostFoundStatus,20);
+  const name=maskPII(clean(b.name,120)),title=maskPII(clean(b.title,180)),body=maskPII(clean(b.body,5000)),source=clean(b.source,1000),location=maskPII(clean(b.location,120)),contact=clean(b.contact,160),ownerName=maskPII(clean(b.ownerName,160)),marketCategory=clean(b.marketCategory,40),serviceCategory=clean(b.serviceCategory,40),evidenceTier=clean(b.evidenceTier,40),serviceUrl=clean(b.serviceUrl,600),jobRegion=clean(b.jobRegion,40),jobCategory=clean(b.jobCategory,40),lostFoundKind=clean(b.lostFoundKind,40),lostFoundStatus=clean(b.lostFoundStatus,20);
+  if(/(?:javascript|vbscript|data|file)\s*:/i.test([b.name,b.title,b.body,b.location,b.source].join(" ")))return json({error:"احذف الرابط أو التعليمة غير الآمنة قبل الإرسال."},400);
   if(!types.has(type)||!name||!title||!body||b.publishConsent!==true)return json({error:"A valid category, name, title, content and rights consent are required."},400);
   if(publicType&&type!==publicType)return json({error:"نوع المساهمة لا يطابق مسار الإرسال."},400);
   if(type==="job"||type==="candidate"){
@@ -537,7 +636,6 @@ async function route(req,env){
   }
   if(type==="lost_found"){
    if(!location||!["lost","found"].includes(lostFoundStatus)||!["identity_document","phone","keys","personal_item","other"].includes(lostFoundKind))return json({error:"حدد نوع البلاغ وحالته والموقع داخل حبيش."},400);
-   if(/(?:رقم\s*(?:البطاقة|الهوية|الجواز|الوثيقة|القيد)|(?:national|identity|passport)\s*(?:id|number|no))\s*[:#-]?\s*[\dA-Za-z-]{4,}/iu.test(body))return json({error:"لا تكتب رقم البطاقة أو الهوية أو الجواز. أرسل وصفاً عاماً فقط."},400);
    if(b.publicContact===true)return json({error:"لا يمكن نشر وسيلة التواصل علناً في بلاغات المفقودات."},400);
   }
   if(type==="marketplace"&&!contact)return json({error:"A contact method is required for a marketplace listing."},400);
@@ -557,12 +655,17 @@ async function route(req,env){
   const ip=String(req.headers.get("CF-Connecting-IP")||"unknown"),ipHash=b64u(await crypto.subtle.digest("SHA-256",enc(ip)));
   const rateKey="community-submit-rate:"+ipHash,rate=await env.ADMINS.get(rateKey,"json")||{count:0};
   if(Number(rate.count||0)>=6)return json({error:"تم بلوغ حد الإرسال اليومي. حاول غداً."},429);
-  const id=crypto.randomUUID(),submittedAt=new Date().toISOString();
-  const record={id,type,name,title,body,source,location,contact,ownerName:type==="archive"?ownerName:type==="photo"?(ownerName||name):"",marketCategory:type==="marketplace"?marketCategory:"",serviceCategory:type==="service"?serviceCategory:"",jobRegion:type==="job"||type==="candidate"?jobRegion:"",jobCategory:type==="job"||type==="candidate"?jobCategory:"",evidenceTier:type==="service"?evidenceTier:"",serviceUrl:type==="service"?serviceUrl:"",lostFoundKind:type==="lost_found"?lostFoundKind:"",lostFoundStatus:type==="lost_found"?lostFoundStatus:"",publicContact:b.publicContact===true&&["marketplace","service","job","candidate"].includes(type),publishConsent:true,attachment:type==="lost_found"?null:attachment,submittedAt,status:"pending"};
-  await env.ADMINS.put("community-submission:"+id,JSON.stringify(record),{expirationTtl:60*60*24*90});
+  const fingerprint=b64u(await crypto.subtle.digest("SHA-256",enc([type,title.toLocaleLowerCase("ar"),body.toLocaleLowerCase("ar"),location.toLocaleLowerCase("ar")].join("|")))),duplicateKey="community-submit-dedupe:"+fingerprint;
+  if(await env.ADMINS.get(duplicateKey))return json({error:"وصلتنا مساهمة مشابهة مؤخراً. راجع إعلانك السابق قبل التكرار."},409);
+  const id=crypto.randomUUID(),submittedAt=new Date().toISOString(),autoPublished=type==="marketplace"||type==="lost_found";
+  const record={id,type,name,title,body,source,location,contact:type==="lost_found"?"":contact,ownerName:type==="archive"?ownerName:type==="photo"?(ownerName||name):"",marketCategory:type==="marketplace"?marketCategory:"",serviceCategory:type==="service"?serviceCategory:"",jobRegion:type==="job"||type==="candidate"?jobRegion:"",jobCategory:type==="job"||type==="candidate"?jobCategory:"",evidenceTier:type==="service"?evidenceTier:"",serviceUrl:type==="service"?serviceUrl:"",lostFoundKind:type==="lost_found"?lostFoundKind:"",lostFoundStatus:type==="lost_found"?lostFoundStatus:"",publicContact:type!=="lost_found"&&b.publicContact===true&&["marketplace","service","job","candidate"].includes(type),publishConsent:true,attachment:type==="lost_found"?null:attachment,submittedAt,reviewedAt:autoPublished?submittedAt:"",reviewedBy:autoPublished?"system:safe-auto-publish":"",status:autoPublished?"approved":"pending",autoPublished,verified:false};
+  const storageKey=autoPublished?"community-published:"+id:"community-submission:"+id;
+  await env.ADMINS.put(storageKey,JSON.stringify(record),{expirationTtl:autoPublished?60*60*24*365:60*60*24*90});
   await mutateRecordIndex(env,SUBMISSIONS_INDEX_KEY,submissionPrefixes,id,"add");
+  await env.ADMINS.put(duplicateKey,id,{expirationTtl:60*60*24*3});
   await env.ADMINS.put(rateKey,JSON.stringify({count:Number(rate.count||0)+1}),{expirationTtl:86400});
-  return json({ok:true,id,status:"pending",message:"تم استلام الطلب وهو بانتظار المراجعة."},201);
+  if(autoPublished)await recordPublishedUpdate(env,{kind:type,label:type==="marketplace"?"إعلان سوق جديد":"بلاغ مفقودات",title,targetId:id,targetKind:"community",updateKey:type+":"+id}).catch(()=>false);
+  return json({ok:true,id,status:record.status,autoPublished,verified:false,message:autoPublished?"تم نشر المساهمة بعد فحص الحماية الآلي.":"تم استلام المساهمة وهي بانتظار المراجعة."},201);
  }
  if(req.method==="GET"&&path==="/setup/status"){
   if(!env.ADMINS)return json({error:"ADMINS KV binding is missing."},503);
@@ -789,6 +892,37 @@ async function route(req,env){
   return json({ok:true,id,type,updatedAt:now},201);
  }
  if(path.startsWith("/admin/")&&actor.role!=="super_admin")return json({error:"يتطلب هذا الإجراء صلاحية المشرف العام."},403);
+
+ if(req.method==="GET"&&path==="/admin/community-reports"){
+  const result=await indexedRecords(env,COMMUNITY_REPORTS_INDEX_KEY,[COMMUNITY_REPORT_PREFIX],[COMMUNITY_REPORT_PREFIX],value=>value.status==="open");
+  return json({reports:result.records.map(value=>({id:value.id,targetType:value.targetType,targetId:value.targetId,reason:value.reason,createdAt:value.createdAt,status:value.status})),listDegraded:result.listDegraded});
+ }
+ if((req.method==="PATCH"||req.method==="DELETE")&&path==="/admin/community-reports"){
+  const b=await readJson(req,4096),id=String(b.id||"").trim(),key=COMMUNITY_REPORT_PREFIX+id;
+  if(!/^[0-9a-f-]{20,40}$/i.test(id))return json({error:"Invalid report id."},400);
+  const report=await env.ADMINS.get(key,"json");if(!report)return json({error:"Report not found."},404);
+  if(req.method==="DELETE"||b.action==="dismiss"){await env.ADMINS.delete(key);await mutateRecordIndex(env,COMMUNITY_REPORTS_INDEX_KEY,[COMMUNITY_REPORT_PREFIX],id,"remove");return json({ok:true,status:"dismissed"})}
+  report.status="reviewed";report.reviewedAt=new Date().toISOString();report.reviewedBy=actor.username;
+  await env.ADMINS.put(key,JSON.stringify(report),{expirationTtl:60*60*24*180});
+  await log(env,{actor:actor.username,action:"review_community_report",target:id});
+  return json({ok:true,status:"reviewed"});
+ }
+ if((req.method==="PATCH"||req.method==="DELETE")&&path==="/admin/community-published"){
+  const b=await readJson(req,4096),id=String(b.id||"").trim(),key="community-published:"+id;
+  if(!/^[0-9a-f-]{20,40}$/i.test(id))return json({error:"Invalid published record id."},400);
+  const record=await env.ADMINS.get(key,"json");if(!record||record.status!=="approved")return json({error:"Published record not found."},404);
+  if(req.method==="DELETE"||b.action==="delete"){
+   await env.ADMINS.delete(key);await mutateRecordIndex(env,SUBMISSIONS_INDEX_KEY,submissionPrefixes,id,"remove");
+   await log(env,{actor:actor.username,action:"delete_auto_published_record",target:id,type:record.type});
+   return json({ok:true,status:"deleted"});
+  }
+  if(b.action!=="verify")return json({error:"Unsupported published-record action."},400);
+  record.verified=true;record.verifiedAt=new Date().toISOString();record.verifiedBy=actor.username;
+  await env.ADMINS.put(key,JSON.stringify(record),{expirationTtl:60*60*24*365});
+  await log(env,{actor:actor.username,action:"verify_community_record",target:id,type:record.type});
+  return json({ok:true,status:"verified",id});
+ }
+
  if(req.method==="GET"&&path==="/review/photo-submissions"){
   const result=await indexedRecords(env,VISITOR_PHOTOS_INDEX_KEY,visitorPhotoPrefixes,["photo-submission:"],value=>value.status==="pending");
   const submissions=result.records.map(value=>({
@@ -904,4 +1038,7 @@ async function route(req,env){
  if(path==="/admin/audit"&&actor.role==="super_admin"&&req.method==="GET")return json({events:(await env.ADMINS.get(AUDIT,"json")||[]).slice(0,100)});
  return json({error:"Not found."},404)
 }
-export default {async fetch(req,env){const h=cors(req,env);const origin=req.headers.get("Origin")||"";if(origin&&!h["Access-Control-Allow-Origin"])return json({error:"Origin not allowed."},403);try{const r=await route(req,env),headers=new Headers(r.headers);for(const [k,v] of Object.entries(h))headers.set(k,v);return new Response(r.body,{status:r.status,headers})}catch(e){const status=Number(e?.status)||500;const message=status>=400&&status<500?String(e?.message||"Invalid request.").slice(0,160):"Worker internal error.";return json({error:message},status,h)}}};
+export default {
+ async fetch(req,env){const h=cors(req,env);const origin=req.headers.get("Origin")||"";if(origin&&!h["Access-Control-Allow-Origin"])return json({error:"Origin not allowed."},403);try{const r=await route(req,env),headers=new Headers(r.headers);for(const [k,v] of Object.entries(h))headers.set(k,v);return new Response(r.body,{status:r.status,headers})}catch(e){const status=Number(e?.status)||500;const message=status>=400&&status<500?String(e?.message||"Invalid request.").slice(0,160):"Worker internal error.";return json({error:message},status,h)}},
+ async scheduled(controller,env,ctx){const task=runScheduledRefresh(controller,env);if(ctx?.waitUntil)ctx.waitUntil(task);else await task;}
+};
