@@ -7,6 +7,8 @@
 const OWNER="baraagpt6-droid",REPO="hubaish-smart-guide.",BRANCH="main",FILE="www/data/live-content.json";
 const ROLES=new Set(["super_admin","editor"]),ITER=100000,UP="user:",AUDIT="audit:latest",LIVE_KEY="live-content:published",UPDATES_KEY="updates:latest";
 const ADMIN_INDEX_KEY="admins:index",ADMIN_INDEX_STATE_KEY="admins:index:state",ADMIN_INDEX_RETRY_MS=5*60*1000,ADMIN_INDEX_MAX_PAGES=25;
+const EXTERNAL_WEATHER_KEY="external:weather:v1",EXTERNAL_PRAYER_KEY="external:prayer-times:v1",EXTERNAL_RATES_KEY="external:exchange-rates:v1",EXTERNAL_RELIEFWEB_KEY="external:reliefweb:v1";
+const API_NAMESPACE_RE=/^\/api(?:\/|$)/;
 const DAILY_RATES_KEY="community:daily-rates:v1",BULLETINS_KEY="community:bulletins:v1";
 const COMMUNITY_REPORT_PREFIX="community-report:",COMMUNITY_REPORTS_INDEX_KEY="community:reports:index";
 const ADMIN_INDEX_ISSUES=new Set(["KV_LIST_FAILED","KV_LIST_RESPONSE_INVALID","ADMIN_KEY_INVALID","ADMIN_RECORD_READ_FAILED","ADMIN_RECORD_INVALID","ADMIN_INDEX_PAGE_LIMIT","ADMIN_INDEX_MISSING","ADMIN_INDEX_INVALID","ADMIN_INDEX_INCOMPLETE","ADMIN_INDEX_READ_FAILED","ADMIN_INDEX_STATE_READ_FAILED","ADMIN_INDEX_WRITE_FAILED","ADMIN_INDEX_MIGRATION_FAILED"]);
@@ -356,8 +358,99 @@ async function healthStatus(env){
 }
 
 function yemenDate(now=new Date()){return new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Aden",year:"numeric",month:"2-digit",day:"2-digit"}).format(now)}
+function safeDateInYemen(now=new Date()){
+ const parts=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Aden",day:"2-digit",month:"2-digit",year:"numeric"}).formatToParts(now);
+ const part=type=>parts.find(item=>item.type===type)?.value||"";
+ return [part("day"),part("month"),part("year")].join("-");
+}
+async function externalFetchJson(url,options={}){
+ const signal=typeof AbortSignal!=="undefined"&&typeof AbortSignal.timeout==="function"?AbortSignal.timeout(12000):undefined;
+ const response=await fetch(url,{...options,...(signal?{signal}:{})});
+ if(!response.ok)throw new Error("Upstream HTTP "+response.status);
+ const payload=await response.json();
+ if(!payload||typeof payload!=="object")throw new Error("Upstream JSON payload is invalid.");
+ return payload;
+}
+async function putExternalSnapshot(env,key,payload){
+ if(!env.ADMINS)throw new Error("External snapshot KV is unavailable.");
+ await env.ADMINS.put(key,JSON.stringify({...payload,updatedAt:new Date().toISOString()}),{expirationTtl:60*60*72});
+}
+async function refreshWeather(env){
+ const url=new URL("https://api.open-meteo.com/v1/forecast");
+ url.search=new URLSearchParams({
+  latitude:"14.1167",longitude:"44.0833",
+  current:"temperature_2m,relative_humidity_2m,weather_code",
+  daily:"temperature_2m_max,temperature_2m_min,precipitation_probability_max",
+  forecast_days:"1",timezone:"Asia/Aden"
+ }).toString();
+ const data=await externalFetchJson(url.href,{headers:{Accept:"application/json"}});
+ if(!data.current||!data.daily||!Array.isArray(data.daily.time)||!data.daily.time.length)throw new Error("Open-Meteo returned an incomplete forecast.");
+ await putExternalSnapshot(env,EXTERNAL_WEATHER_KEY,{schemaVersion:1,current:data.current,daily:data.daily,date:data.daily.time[0],timezone:data.timezone||"Asia/Aden",source:"Open-Meteo",sourceUrl:"https://open-meteo.com/"});
+}
+async function refreshPrayerTimes(env){
+ const url=new URL("https://api.aladhan.com/v1/timings/"+safeDateInYemen());
+ url.search=new URLSearchParams({latitude:"14.1167",longitude:"44.0833",method:"3",school:"0",timezonestring:"Asia/Aden"}).toString();
+ const response=await externalFetchJson(url.href,{headers:{Accept:"application/json"}});
+ const timings=response?.data?.timings;
+ if(Number(response?.code)!==200||!timings||!["Fajr","Dhuhr","Asr","Maghrib","Isha"].every(key=>typeof timings[key]==="string"))throw new Error("Aladhan returned incomplete prayer times.");
+ await putExternalSnapshot(env,EXTERNAL_PRAYER_KEY,{schemaVersion:1,timings,date:response.data.date?.gregorian?.date||yemenDate(),calculationMethod:3,calculationMethodName:"Muslim World League",school:0,source:"Aladhan",sourceUrl:"https://aladhan.com/prayer-times-api"});
+}
+async function refreshExchangeRates(env){
+ const urls=[
+  "https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.json",
+  "https://latest.currency-api.pages.dev/v1/currencies/usd.json"
+ ];
+ let data=null,lastError=null;
+ for(const url of urls){try{data=await externalFetchJson(url,{headers:{Accept:"application/json"}});break;}catch(error){lastError=error;}}
+ if(!data)throw lastError||new Error("Currency sources unavailable.");
+ const usd=data.usd||{},usdToYer=Number(usd.yer),usdToSar=Number(usd.sar);
+ if(!Number.isFinite(usdToYer)||usdToYer<=0||!Number.isFinite(usdToSar)||usdToSar<=0)throw new Error("Currency response is missing USD, YER or SAR rates.");
+ const rates={yer:{usd:1/usdToYer,sar:usdToSar/usdToYer}};
+ let history=[];
+ try{const previous=await env.ADMINS.get(EXTERNAL_RATES_KEY,"json");if(Array.isArray(previous?.history))history=previous.history;}catch{}
+ const date=String(data.date||yemenDate());
+ const point={date,yerPerUsd:1/rates.yer.usd,yerPerSar:1/rates.yer.sar,source:"Fawazahmed0 Currency API"};
+ history=history.filter(item=>item?.date!==date).concat(point).sort((a,b)=>String(a.date).localeCompare(String(b.date))).slice(-30);
+ await putExternalSnapshot(env,EXTERNAL_RATES_KEY,{schemaVersion:1,base:"USD",rates,history,date,source:"Fawazahmed0 Currency API",sourceUrl:"https://github.com/fawazahmed0/exchange-api"});
+}
+async function refreshReliefWeb(env){
+ const approvedAppname=String(env.RELIEFWEB_APPNAME||"").trim();
+ if(!/^[A-Za-z0-9][A-Za-z0-9_-]{2,79}$/.test(approvedAppname))throw new Error("ReliefWeb approved appname is not configured.");
+ const url=new URL("https://api.reliefweb.int/v2/reports");
+ const params=new URLSearchParams({appname:approvedAppname,limit:"8","sort[]":"date:desc","filter[field]":"country.iso3","filter[value]":"YEM"});
+ for(const field of ["title","date","source","url","country"])params.append("fields[include][]",field);
+ url.search=params.toString();
+ const payload=await externalFetchJson(url.href,{headers:{Accept:"application/json"}});
+ if(!Array.isArray(payload.data))throw new Error("ReliefWeb returned an invalid reports collection.");
+ const items=payload.data.slice(0,8).map(item=>{
+  const fields=item?.fields||{},sources=Array.isArray(fields.source)?fields.source:[];
+  let target="";try{const candidate=new URL(String(fields.url||""));if(candidate.protocol==="https:"&&candidate.hostname==="reliefweb.int")target=candidate.href;}catch{}
+  return {id:String(item.id||""),title:String(fields.title||"").trim().slice(0,220),date:fields.date?.created||fields.date?.original||"",source:String(sources[0]?.name||"ReliefWeb partner").slice(0,120),url:target};
+ }).filter(item=>item.id&&item.title&&item.url);
+ await putExternalSnapshot(env,EXTERNAL_RELIEFWEB_KEY,{schemaVersion:1,items,source:"ReliefWeb API",sourceUrl:"https://reliefweb.int/"});
+}
+async function refreshExternalSources(env){
+ const jobs=[
+  ["Open-Meteo",()=>refreshWeather(env)],
+  ["Aladhan",()=>refreshPrayerTimes(env)],
+  ["Fawazahmed0",()=>refreshExchangeRates(env)],
+  ["ReliefWeb",()=>refreshReliefWeb(env)]
+ ];
+ const results=await Promise.allSettled(jobs.map(([,run])=>run()));
+ return results.map((result,index)=>({source:jobs[index][0],ok:result.status==="fulfilled",error:result.status==="rejected"?"refresh_failed":null}));
+}
+async function readExternalSnapshot(env,key){
+ if(!env.ADMINS)return null;
+ try{return await env.ADMINS.get(key,"json");}catch{return null;}
+}
+function externalSnapshotStatus(snapshot){
+ if(!snapshot?.updatedAt)return "pending_initial_sync";
+ const age=Date.now()-Date.parse(snapshot.updatedAt);
+ return Number.isFinite(age)&&age<=12*60*60*1000?"live_cached":"stale_cache";
+}
 async function route(req,env){
  const u=new URL(req.url),requestedPath=u.pathname;
+ if(requestedPath.startsWith("/api")&&!API_NAMESPACE_RE.test(requestedPath))return json({error:"Not found."},404);
  const publicRouteTypes={"/api/services":"service","/api/marketplace":"marketplace","/api/lost-found":"lost_found","/api/jobs":"job","/api/job-seekers":"candidate"};
  const publicType=publicRouteTypes[requestedPath]||"";
  const path=publicType?"/public/community-submissions":requestedPath;
@@ -370,22 +463,33 @@ async function route(req,env){
   return json({items,latestUpdateId:String(feed.latestUpdateId||items[0]?.id||""),updatedAt:feed.updatedAt||null},200,{"Cache-Control":"no-store","X-Hubaish-Update-Feed":"1"});
  }
  if(req.method==="GET"&&path==="/api/exchange-rates"){
-  return json({schemaVersion:1,rates:null,history:[],updatedAt:null,sourceStatus:"external_sources_deferred"},200);
+  const stored=await readExternalSnapshot(env,EXTERNAL_RATES_KEY);
+  return json({schemaVersion:1,rates:stored?.rates||null,history:Array.isArray(stored?.history)?stored.history:[],date:stored?.date||null,updatedAt:stored?.updatedAt||null,source:stored?.source||"Fawazahmed0 Currency API",sourceStatus:externalSnapshotStatus(stored)},200);
  }
  if(req.method==="GET"&&path==="/api/weather"){
-  return json({schemaVersion:1,current:null,daily:null,updatedAt:null,sourceStatus:"external_sources_deferred"},200);
+  const stored=await readExternalSnapshot(env,EXTERNAL_WEATHER_KEY);
+  return json({schemaVersion:1,current:stored?.current||null,daily:stored?.daily||null,date:stored?.date||null,timezone:stored?.timezone||"Asia/Aden",updatedAt:stored?.updatedAt||null,source:stored?.source||"Open-Meteo",sourceUrl:stored?.sourceUrl||"https://open-meteo.com/",sourceStatus:externalSnapshotStatus(stored)},200);
  }
  if(req.method==="GET"&&path==="/api/prayer-times"){
-  return json({schemaVersion:1,timings:null,date:yemenDate(),updatedAt:null,sourceStatus:"external_sources_deferred"},200);
+  const stored=await readExternalSnapshot(env,EXTERNAL_PRAYER_KEY);
+  return json({schemaVersion:1,timings:stored?.timings||null,date:stored?.date||yemenDate(),calculationMethod:stored?.calculationMethod||3,calculationMethodName:stored?.calculationMethodName||"Muslim World League",updatedAt:stored?.updatedAt||null,source:stored?.source||"Aladhan",sourceUrl:stored?.sourceUrl||"https://aladhan.com/prayer-times-api",sourceStatus:externalSnapshotStatus(stored)},200);
+ }
+ if(req.method==="GET"&&path==="/api/reliefweb"){
+  const stored=await readExternalSnapshot(env,EXTERNAL_RELIEFWEB_KEY);
+  return json({schemaVersion:1,items:Array.isArray(stored?.items)?stored.items:[],updatedAt:stored?.updatedAt||null,source:stored?.source||"ReliefWeb API",sourceUrl:stored?.sourceUrl||"https://reliefweb.int/",sourceStatus:externalSnapshotStatus(stored)},200);
  }
  if(req.method==="GET"&&path==="/api/open-jobs"){
-  return json({schemaVersion:1,status:"external_source_deferred",items:[],updatedAt:null,note:"مصدر الوظائف الخارجي مؤجل حتى اعتماد شروطه"},200);
+  return json({schemaVersion:1,status:"external_source_deferred",items:[],updatedAt:null,note:"لا يوجد مصدر وظائف خارجي معتمد ضمن هذه الواجهة."},200);
  }
  if(req.method==="POST"&&path==="/api/refresh"){
-  return json({ok:false,status:"external_sources_deferred",message:"External data refresh is not enabled in this release."},409);
+  return json({ok:false,status:"scheduled_refresh_only",message:"تُحدّث المصادر تلقائياً كل ست ساعات."},409);
  }
  if(req.method==="GET"&&path==="/api/refresh-status"){
-  return json({status:"external_sources_deferred"},200);
+  const [weather,prayer,rates,relief]=await Promise.all([
+   readExternalSnapshot(env,EXTERNAL_WEATHER_KEY),readExternalSnapshot(env,EXTERNAL_PRAYER_KEY),
+   readExternalSnapshot(env,EXTERNAL_RATES_KEY),readExternalSnapshot(env,EXTERNAL_RELIEFWEB_KEY)
+  ]);
+  return json({status:"scheduled",sources:{weather:externalSnapshotStatus(weather),prayer:externalSnapshotStatus(prayer),exchange:externalSnapshotStatus(rates),reliefweb:externalSnapshotStatus(relief)}},200);
  }
  if(req.method==="POST"&&path==="/api/community-reports"){
   if(!env.ADMINS)return json({error:"Reporting store unavailable."},503);
@@ -548,7 +652,7 @@ async function route(req,env){
   const result=await indexedRecords(env,SUBMISSIONS_INDEX_KEY,submissionPrefixes,["community-published:"],value=>value.status==="approved"&&(!publicType||value.type===publicType)),submissions=result.records.map(value=>({
    id:value.id,type:value.type,name:value.name,title:value.title,body:value.body,source:value.source,
    createdAt:value.reviewedAt||value.submittedAt,autoPublished:value.autoPublished===true,verified:value.verified===true,
-   contactPublic:["marketplace","service","job","candidate"].includes(value.type)&&value.contactPublic===true,contactPublicValue:["marketplace","service","job","candidate"].includes(value.type)&&value.contactPublic===true?value.contactPublicValue:"",serviceCategory:value.serviceCategory||"",evidenceTier:value.evidenceTier||"",serviceUrl:value.type==="service"&&/^https:\/\//i.test(String(value.serviceUrl||""))?value.serviceUrl:"",ownerName:(value.type==="archive"||value.type==="photo")?(value.ownerName||value.name||""):"",marketCategory:value.marketCategory||"",jobRegion:value.type==="job"||value.type==="candidate"?value.jobRegion||"":"",jobCategory:value.type==="job"||value.type==="candidate"?value.jobCategory||"":"",lostFoundKind:value.type==="lost_found"?value.lostFoundKind||"":"",lostFoundStatus:value.type==="lost_found"?value.lostFoundStatus||"":"",location:value.location||"",
+   contactPublic:["marketplace","service","job","candidate"].includes(value.type)&&value.contactPublic===true,contactPublicValue:["marketplace","service","job","candidate"].includes(value.type)&&value.contactPublic===true?value.contactPublicValue:"",serviceCategory:value.serviceCategory||"",evidenceTier:value.evidenceTier||"",serviceUrl:value.type==="service"&&/^https:\/\//i.test(String(value.serviceUrl||""))?value.serviceUrl:"",ownerName:(value.type==="archive"||value.type==="photo")?(value.ownerName||value.name||""):"",marketCategory:value.marketCategory||"",bookMode:value.type==="marketplace"&&value.marketCategory==="book"?value.bookMode||"sale":"",bookPrice:value.type==="marketplace"&&value.marketCategory==="book"?Number(value.bookPrice)||0:0,bookCurrency:value.type==="marketplace"&&value.marketCategory==="book"?value.bookCurrency||"YER":"",jobRegion:value.type==="job"||value.type==="candidate"?value.jobRegion||"":"",jobCategory:value.type==="job"||value.type==="candidate"?value.jobCategory||"":"",lostFoundKind:value.type==="lost_found"?value.lostFoundKind||"":"",lostFoundStatus:value.type==="lost_found"?value.lostFoundStatus||"":"",location:value.location||"",
    hasAttachment:!!value.attachment,attachmentName:value.attachment?.name||"",attachmentUrl:(value.type==="archive"||value.type==="photo")&&["image/jpeg","image/png","image/webp"].includes(value.attachment?.mimeType)?"/public/community-submissions/attachment?id="+encodeURIComponent(value.id):""
   }));
   return json({submissions,listDegraded:result.listDegraded});
@@ -561,7 +665,7 @@ async function route(req,env){
   const suspiciousUrl=value=>{const urls=String(value||"").match(/(?:https?:\/\/|www\.)[^\s<>"']+/gi)||[];return urls.some(raw=>{try{const url=new URL(raw.startsWith("www.")?"https://"+raw:raw);return url.protocol!=="https:"||!!url.username||!!url.password||/(?:bit\.ly|tinyurl\.com|t\.co|goo\.gl|rb\.gy|cutt\.ly|is\.gd|tiny\.cc|ow\.ly|shorturl\.at)$/i.test(url.hostname)||/^(?:localhost|127\.|10\.|192\.168\.)/.test(url.hostname)}catch{return true}})};
   const maskPII=value=>String(value||"").replace(/((?:رقم\s*)?(?:البطاقة|الهوية|الجواز|الوثيقة|القيد|passport|identity\s*card|national\s*id)\s*(?:رقم|number|no)?\s*[:#-]?\s*)[\dA-Za-z-]{5,}/giu,"$1[مخفي]").replace(/\b\d{10,14}\b/g,"[رقم وثيقة مخفي]");
   const type=String(b.type||"");
-  const name=maskPII(clean(b.name,120)),title=maskPII(clean(b.title,180)),body=maskPII(clean(b.body,5000)),source=clean(b.source,1000),location=maskPII(clean(b.location,120)),contact=clean(b.contact,160),ownerName=maskPII(clean(b.ownerName,160)),marketCategory=clean(b.marketCategory,40),serviceCategory=clean(b.serviceCategory,40),evidenceTier=clean(b.evidenceTier,40),serviceUrl=clean(b.serviceUrl,600),jobRegion=clean(b.jobRegion,40),jobCategory=clean(b.jobCategory,40),lostFoundKind=clean(b.lostFoundKind,40),lostFoundStatus=clean(b.lostFoundStatus,20);
+  const name=maskPII(clean(b.name,120)),title=maskPII(clean(b.title,180)),body=maskPII(clean(b.body,5000)),source=clean(b.source,1000),location=maskPII(clean(b.location,120)),contact=clean(b.contact,160),ownerName=maskPII(clean(b.ownerName,160)),marketCategory=clean(b.marketCategory,40),bookMode=clean(b.bookMode,20)||"sale",bookPrice=Number(b.bookPrice||0),bookCurrency=clean(b.bookCurrency,6)||"YER",serviceCategory=clean(b.serviceCategory,40),evidenceTier=clean(b.evidenceTier,40),serviceUrl=clean(b.serviceUrl,600),jobRegion=clean(b.jobRegion,40),jobCategory=clean(b.jobCategory,40),lostFoundKind=clean(b.lostFoundKind,40),lostFoundStatus=clean(b.lostFoundStatus,20);
   if(/(?:javascript|vbscript|data|file)\s*:/i.test([b.name,b.title,b.body,b.location,b.source].join(" "))||[b.name,b.title,b.body,b.location].some(suspiciousUrl)||suspiciousUrl(source))return json({error:"احذف الروابط أو التعليمات غير الآمنة قبل الإرسال. يسمح برابط HTTPS موثوق في خانة المصدر فقط."},400);
   if(!types.has(type)||!name||!title||!body||b.publishConsent!==true)return json({error:"A valid category, name, title, content and rights consent are required."},400);
   if(publicType&&type!==publicType)return json({error:"نوع المساهمة لا يطابق مسار الإرسال."},400);
@@ -576,7 +680,8 @@ async function route(req,env){
    if(b.publicContact===true)return json({error:"لا يمكن نشر وسيلة التواصل علناً في بلاغات المفقودات."},400);
   }
   if(type==="marketplace"&&!contact)return json({error:"A contact method is required for a marketplace listing."},400);
-  if(type==="marketplace"&&!["shop","artisan","family","driver","service","weekly_market","sale","wanted"].includes(marketCategory))return json({error:"A marketplace category is required."},400);
+  if(type==="marketplace"&&!["shop","artisan","family","driver","service","weekly_market","sale","wanted","book"].includes(marketCategory))return json({error:"A marketplace category is required."},400);
+  if(type==="marketplace"&&marketCategory==="book"&&(!["sale","exchange"].includes(bookMode)||!Number.isFinite(bookPrice)||bookPrice<0||!["YER","SAR","USD"].includes(bookCurrency)))return json({error:"بيانات عرض الكتاب أو سعره أو عملته غير صالحة."},400);
   if(type==="service"&&(!["health","education","food","shopping","maintenance","transport","agriculture_water","finance","public_services"].includes(serviceCategory)||!["official_data","historical_ref","dated_project","public_map","unverified"].includes(evidenceTier)))return json({error:"A valid service category and evidence tier are required."},400);
   if(type==="service"&&evidenceTier!=="unverified"&&!source&&!serviceUrl)return json({error:"A documented evidence tier requires a source reference or HTTPS service URL."},400);
   if(type==="service"&&serviceUrl){let parsed;try{parsed=new URL(serviceUrl)}catch{return json({error:"Invalid service URL."},400)}if(parsed.protocol!=="https:"||parsed.username||parsed.password)return json({error:"Service URLs must use HTTPS and contain no embedded credentials."},400)}
@@ -602,7 +707,7 @@ async function route(req,env){
    contact:contact.normalize("NFKC").toLocaleLowerCase("ar"),
    ownerName:ownerName.normalize("NFKC").toLocaleLowerCase("ar"),
    publicContact:b.publicContact===true,
-   marketCategory,serviceCategory,evidenceTier,serviceUrl,jobRegion,jobCategory,lostFoundKind,lostFoundStatus,
+   marketCategory,bookMode,bookPrice,bookCurrency,serviceCategory,evidenceTier,serviceUrl,jobRegion,jobCategory,lostFoundKind,lostFoundStatus,
    attachment:attachment?{
     name:attachment.name,
     mimeType:attachment.mimeType,
@@ -612,7 +717,7 @@ async function route(req,env){
   const fingerprint=b64u(await crypto.subtle.digest("SHA-256",enc(JSON.stringify(dedupePayload)))),duplicateKey="community-submit-dedupe:"+fingerprint;
   if(await env.ADMINS.get(duplicateKey))return json({error:"وصلتنا مساهمة مشابهة مؤخراً. راجع إعلانك السابق قبل التكرار."},409);
   const id=crypto.randomUUID(),submittedAt=new Date().toISOString(),autoPublished=type==="marketplace"||type==="lost_found";
-  const record={id,type,name,title,body,source,location,contact:type==="lost_found"?"":contact,ownerName:type==="archive"?ownerName:type==="photo"?(ownerName||name):"",marketCategory:type==="marketplace"?marketCategory:"",serviceCategory:type==="service"?serviceCategory:"",jobRegion:type==="job"||type==="candidate"?jobRegion:"",jobCategory:type==="job"||type==="candidate"?jobCategory:"",evidenceTier:type==="service"?evidenceTier:"",serviceUrl:type==="service"?serviceUrl:"",lostFoundKind:type==="lost_found"?lostFoundKind:"",lostFoundStatus:type==="lost_found"?lostFoundStatus:"",publicContact:type!=="lost_found"&&b.publicContact===true&&["marketplace","service","job","candidate"].includes(type),publishConsent:true,attachment:type==="lost_found"?null:attachment,submittedAt,reviewedAt:autoPublished?submittedAt:"",reviewedBy:autoPublished?"system:safe-auto-publish":"",status:autoPublished?"approved":"pending",autoPublished,verified:false};
+  const record={id,type,name,title,body,source,location,contact:type==="lost_found"?"":contact,ownerName:type==="archive"?ownerName:type==="photo"?(ownerName||name):"",marketCategory:type==="marketplace"?marketCategory:"",bookMode:type==="marketplace"&&marketCategory==="book"?bookMode:"",bookPrice:type==="marketplace"&&marketCategory==="book"?bookPrice:0,bookCurrency:type==="marketplace"&&marketCategory==="book"?bookCurrency:"",serviceCategory:type==="service"?serviceCategory:"",jobRegion:type==="job"||type==="candidate"?jobRegion:"",jobCategory:type==="job"||type==="candidate"?jobCategory:"",evidenceTier:type==="service"?evidenceTier:"",serviceUrl:type==="service"?serviceUrl:"",lostFoundKind:type==="lost_found"?lostFoundKind:"",lostFoundStatus:type==="lost_found"?lostFoundStatus:"",publicContact:type!=="lost_found"&&b.publicContact===true&&["marketplace","service","job","candidate"].includes(type),publishConsent:true,attachment:type==="lost_found"?null:attachment,submittedAt,reviewedAt:autoPublished?submittedAt:"",reviewedBy:autoPublished?"system:safe-auto-publish":"",status:autoPublished?"approved":"pending",autoPublished,verified:false};
   const storageKey=autoPublished?"community-published:"+id:"community-submission:"+id;
   await env.ADMINS.put(storageKey,JSON.stringify(record),{expirationTtl:autoPublished?60*60*24*365:60*60*24*90});
   await mutateRecordIndex(env,SUBMISSIONS_INDEX_KEY,submissionPrefixes,id,"add");
@@ -997,5 +1102,10 @@ async function route(req,env){
  return json({error:"Not found."},404)
 }
 export default {
- async fetch(req,env){const h=cors(req,env);const origin=req.headers.get("Origin")||"";if(origin&&!h["Access-Control-Allow-Origin"])return json({error:"Origin not allowed."},403);try{const r=await route(req,env),headers=new Headers(r.headers);for(const [k,v] of Object.entries(h))headers.set(k,v);return new Response(r.body,{status:r.status,headers})}catch(e){const status=Number(e?.status)||500;const message=status>=400&&status<500?String(e?.message||"Invalid request.").slice(0,160):"Worker internal error.";return json({error:message},status,h)}}
+ async fetch(req,env){const h=cors(req,env);const origin=req.headers.get("Origin")||"";if(origin&&!h["Access-Control-Allow-Origin"])return json({error:"Origin not allowed."},403);try{const r=await route(req,env),headers=new Headers(r.headers);for(const [k,v] of Object.entries(h))headers.set(k,v);return new Response(r.body,{status:r.status,headers})}catch(e){const status=Number(e?.status)||500;const message=status>=400&&status<500?String(e?.message||"Invalid request.").slice(0,160):"Worker internal error.";return json({error:message},status,h)}},
+ async scheduled(event,env,ctx){
+  const work=refreshExternalSources(env);
+  if(ctx&&typeof ctx.waitUntil==="function")ctx.waitUntil(work);
+  else await work;
+ }
 };

@@ -24,6 +24,7 @@
   <link rel="stylesheet" href="./flagship.css">
   <link rel="stylesheet" href="./life-hub.css">
   <link rel="stylesheet" href="./market.css">
+  <link rel="stylesheet" href="./library.css">
   <link rel="stylesheet" href="./life-tools.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/glightbox@3.3.1/dist/css/glightbox.min.css">
   <script src="./lifecycle.js" defer></script>
@@ -41,11 +42,13 @@
   <script src="./community.js" defer></script>
   <script src="./jobs.js" defer></script>
   <script src="./market.js" defer></script>
+  <script src="./library.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/fuse.js@7.1.0/dist/fuse.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/glightbox@3.3.1/dist/js/glightbox.min.js" defer></script>
   <script src="./life-tools.js" defer></script>
+  <script src="./reliefweb.js" defer></script>
 </head>
 <body>
   <div id="appSplash" class="app-splash" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle" aria-describedby="welcomeCopy">
@@ -332,6 +335,16 @@
         <div><h2>سوق حبيش</h2><p>منتجات الأسر، الحرف، المحلات والإعلانات المنشورة</p></div>
         <button id="marketRefreshButton" type="button" class="btn-sm">تحديث السوق</button>
       </header>
+      <section class="library-section" aria-labelledby="bookStoreHeading">
+        <header class="library-section-head"><div><span class="library-eyebrow">HUBAISH BOOK EXCHANGE</span><h3 id="bookStoreHeading">متجر الكتب وتبادل المراجع</h3><p class="library-intro">إعلانات الكتب المنشورة بموافقة أصحابها فقط. الأسعار ووسائل التواصل تظهر وفق ما يصرح به المعلن.</p></div><span id="bookStoreStatus" class="library-result-count" role="status" aria-live="polite">يجري تحميل إعلانات الكتب…</span></header>
+        <div id="bookStoreGrid" class="book-store-grid"><p class="library-empty">يجري تحميل الكتب المعتمدة…</p></div>
+        <section class="book-basket" aria-labelledby="bookBasketHeading">
+          <div class="book-basket-head"><strong id="bookBasketHeading">سلة الكتب <span id="bookBasketCount">0</span></strong><span id="bookBasketTotal" class="library-result-count">0 كتب</span></div>
+          <div id="bookBasketItems" aria-live="polite"><p class="library-empty">السلة فارغة.</p></div>
+          <div class="book-basket-actions"><button class="btn-primary" id="bookBasketWhatsapp" type="button" disabled>إرسال الطلب عبر واتساب</button><button class="btn-sm" id="bookBasketClear" type="button">إفراغ السلة</button></div>
+          <p id="bookBasketStatus" class="book-basket-status" role="status" aria-live="polite">تُجهّز رسالة الطلب لتختار جهة الإرسال من واتساب.</p>
+        </section>
+      </section>
       <section class="market-directory-shell" aria-labelledby="marketDirectoryTitle">
         <div class="market-directory-head">
           <div><h3 id="marketDirectoryTitle">السوق المفتوح</h3><p>لا تظهر الإعلانات إلا بعد اعتمادها. لا تُنشر وسيلة التواصل إلا بموافقة صاحب الإعلان.</p></div>
@@ -353,6 +366,11 @@
       <header class="life-hub-heading">
         <div><h2>الخدمات والوظائف</h2><p>دليل الخدمات، فرص العمل، التعليم والبلاغات المجتمعية</p></div>
       </header>
+      <section class="library-section" id="reliefwebUpdates" aria-labelledby="reliefwebTitle">
+        <header class="library-section-head"><div><span class="library-eyebrow">RELIEFWEB • YEMEN</span><h3 id="reliefwebTitle">المستجدات الإنسانية في اليمن</h3><p class="library-intro">ملخصات عامة من ReliefWeb. تُعرض آخر نسخة مخزنة مع وقت التحديث والمصدر.</p></div><button class="btn-sm" id="reliefwebRefresh" type="button">تحديث القائمة</button></header>
+        <p id="reliefwebStatus" class="library-result-count" role="status" aria-live="polite">يجري تحميل المستجدات…</p><div id="reliefwebItems" class="book-store-grid" aria-live="polite"><p class="library-empty">يجري تحميل المحتوى…</p></div>
+        <p class="small muted">المصدر <a href="https://reliefweb.int/" target="_blank" rel="noopener noreferrer">ReliefWeb</a>. قد يتأخر التحديث إذا لم يكن اسم التطبيق مفعلاً لدى واجهة API.</p>
+      </section>
       <a class="life-hub-feature-link" href="#view-heritage" data-services-action="students">
         <div><strong>ركن الطلاب والمعلمين</strong><span>افتح بيانات التعليم والمدارس المتاحة ضمن ملف المديرية</span></div>
         <span aria-hidden="true">←</span>
@@ -400,6 +418,23 @@
 
     <section id="view-more" class="view-section">
       <div class="section-header"><h2 class="section-title" data-i18n="navMore">المزيد</h2><p class="section-sub">مجتمع حبيش، الأعلام، المراجع، الاختبار والمساهمات</p></div>
+      <section id="hubaishDigitalLibrary" class="library-shell" aria-labelledby="digitalLibraryTitle">
+        <section class="library-section" aria-labelledby="digitalLibraryTitle">
+          <header class="library-section-head"><div><span class="library-eyebrow">HUBAISH DIGITAL LIBRARY</span><h3 id="digitalLibraryTitle">المكتبة الرقمية لحبيش</h3><p class="library-intro">فهرس بصري وسجل معرفي من بيانات المشروع والمراجع المرفقة. لا يعني ظهور الغلاف توفر نص كتاب كامل أو إذن لإعادة نشره.</p></div></header>
+          <div id="libraryCoverGrid" class="library-cover-grid" aria-label="مواد المكتبة المرفقة"></div>
+        </section>
+        <section id="libraryReader" class="library-section" aria-labelledby="libraryReaderTitle">
+          <header class="library-section-head"><div><span class="library-eyebrow">PRIVATE READING VIEW</span><h3 id="libraryReaderTitle">القارئ المعرفي</h3><p class="library-intro">سبعة أبواب للبحث في السجلات والمراجع المنشورة داخل الدليل.</p></div><button id="libraryPrivacyToggle" class="btn-sm" type="button" aria-pressed="true">ستار الخصوصية</button></header>
+          <div class="library-reader-controls"><input id="librarySearchInput" type="search" maxlength="100" placeholder="ابحث داخل أبواب المكتبة…" aria-label="بحث داخلي في المكتبة"><label>حجم الخط <input id="libraryFontScale" type="range" min=".9" max="1.25" step=".05" value="1"></label><label>تباعد الأسطر <input id="libraryLineSpacing" type="range" min="1.55" max="2.35" step=".05" value="1.85"></label></div>
+          <nav id="librarySectionTabs" class="library-section-tabs" aria-label="أبواب القارئ"></nav><p id="libraryResultCount" class="library-result-count" aria-live="polite">يجري تحميل السجلات…</p>
+          <div class="library-reader-stage"><div class="library-reader-content"><div id="libraryRecords" class="library-records"></div></div><div id="libraryPrivacyCover" class="library-privacy-cover" role="status"><div class="library-privacy-card"><span class="library-eyebrow">PRIVACY CURTAIN</span><strong>القارئ مخفي عن العرض</strong><p>اضغط لإظهار السجلات. يُعاد ستار الخصوصية عند إخفاء التطبيق أو انتقاله إلى نافذة أخرى.</p><button id="libraryPrivacyReveal" class="btn-primary" type="button">إظهار محتوى القارئ</button></div></div></div>
+          <p class="small muted">ستار الخصوصية يخفي العرض على الشاشة فقط، ولا يمثل تشفيراً أو حماية DRM لملفات التطبيق.</p>
+        </section>
+        <section class="library-section" aria-labelledby="libraryDistrictTitle">
+          <header class="library-section-head"><div><span class="library-eyebrow">HUBAISH 22 REFERENCE NAMES</span><h3 id="libraryDistrictTitle">فهرس العزل الـ22</h3><p class="library-intro">الأسماء من القائمة المرجعية في المشروع، وهي بانتظار اعتماد مديرية حبيش وتصويبها. لا تمثل حدوداً إدارية مصدقة.</p></div></header>
+          <div id="libraryDistrictGrid" class="library-district-grid"></div>
+        </section>
+      </section>
       <section id="hubaishJobsPanel" class="item-card hubaish-jobs-panel" aria-labelledby="hubaishJobsTitle">
         <header class="job-section-heading">
           <div><span class="tag tag-gold">HUBAISH JOBS & SKILLS</span><h3 id="hubaishJobsTitle">بوابة الوظائف والمهارات</h3><p>فرص المجتمع وبطاقات الباحثين بعد اعتماد المشرف. لا تعرض هذه القائمة الوظائف المنقولة من مواقع خارجية.</p></div>
@@ -678,7 +713,7 @@
 <section class="item-card knowledge-submission-panel"><h3 class="item-title">أودع وثيقة أو مخطوطاً</h3><p class="item-body">أرسل صورة الوثيقة وبيانات صاحبها أو المحقق وتاريخها. لا تُعتمد الأعمار المنقولة أو التفريغات النصية حتى فحص الأصل.</p><form id="archiveSubmissionForm" class="knowledge-form">
 <label>اسم المودع<input class="input-field" name="name" maxlength="120" required></label><label>اسم صاحب الوثيقة أو المحقق (إن كان معروفاً)<input class="input-field" name="ownerName" maxlength="160"></label><label>عنوان الوثيقة أو المخطوط<input class="input-field" name="title" maxlength="180" required></label><label>وصف المحتوى والتاريخ واسم المالك أو المحقق<textarea class="input-field" name="body" rows="4" maxlength="5000" required></textarea></label><label>المصدر أو رقم الحفظ أو بيانات الوثيقة<input class="input-field" name="source" maxlength="1000"></label><label>وسيلة تواصل خاصة بالمراجعة<input class="input-field" name="contact" maxlength="160"></label><label>ملف الوثيقة<input class="input-field" type="file" accept=".pdf,.docx,.txt,image/jpeg,image/png,image/webp"></label><label class="knowledge-consent"><input type="checkbox" name="publishConsent" required> أملك الوثيقة أو إذن صاحبها في إرسالها، وأوافق على نشر نسخة العرض الموسومة بعد اعتماد الإدارة، مع بقاء حقوق الوثيقة ونسبتها لصاحبها.</label><p class="small muted" aria-live="polite"></p><button type="submit" class="btn-primary">إرسال الوثيقة للمراجعة</button></form></section>
 <section class="item-card knowledge-submission-panel"><h3 class="item-title">أضف محلاً أو إعلان بيع وشراء</h3><p class="item-body">يقبل الدليل بيانات المحلات والحرفيين والخدمات والإعلانات المحلية. لن يظهر رقم التواصل إلا عندما تختار عرضه للعامة.</p><form id="marketListingForm" class="knowledge-form">
-<label>اسم المعلن أو المحل<input class="input-field" name="name" maxlength="120" required></label><label>عنوان الإعلان أو المحل<input class="input-field" name="title" maxlength="180" required></label><label>تصنيف المحل أو الإعلان<select class="input-field" name="marketCategory" required><option value="">اختر التصنيف</option><option value="shop">محل تجاري</option><option value="artisan">حرفي أو حرفة</option><option value="family">أسرة منتجة</option><option value="driver">سائق أو خدمة نقل</option><option value="service">مرفق أو خدمة</option><option value="weekly_market">سوق الجمعة</option><option value="sale">بيع أو عرض</option><option value="wanted">طلب شراء</option></select></label><label>العزلة أو القرية كما يعرفها الأهالي<input class="input-field" name="location" maxlength="120" required autocomplete="off" placeholder="اسم العزلة أو القرية"></label><label>التفاصيل والموقع داخل حبيش والسعر إن وجد<textarea class="input-field" name="body" rows="4" maxlength="3000" required></textarea></label><label>التصنيف أو رابط إضافي<input class="input-field" name="source" maxlength="1000"></label><label>رقم أو وسيلة التواصل<input class="input-field" name="contact" maxlength="160" required></label><label class="knowledge-consent"><input type="checkbox" name="publicContact"> أوافق على إظهار وسيلة التواصل هذه للعامة.</label><label class="knowledge-consent"><input type="checkbox" name="publishConsent" required> أؤكد أن بيانات الإعلان صحيحة وأملك حق نشرها. ينشر إعلان السوق بعد فحص الحماية الآلي مع إمكانية الإبلاغ والحذف الإداري.</label><p class="small muted" aria-live="polite"></p><button type="submit" class="btn-primary">نشر الإعلان بعد فحص الحماية</button></form></section>
+<label>اسم المعلن أو المحل<input class="input-field" name="name" maxlength="120" required></label><label>عنوان الإعلان أو المحل<input class="input-field" name="title" maxlength="180" required></label><label>تصنيف المحل أو الإعلان<select class="input-field" name="marketCategory" required><option value="">اختر التصنيف</option><option value="shop">محل تجاري</option><option value="artisan">حرفي أو حرفة</option><option value="family">أسرة منتجة</option><option value="driver">سائق أو خدمة نقل</option><option value="service">مرفق أو خدمة</option><option value="weekly_market">سوق الجمعة</option><option value="sale">بيع أو عرض</option><option value="wanted">طلب شراء</option><option value="book">كتاب أو مرجع</option></select></label><div class="book-listing-fields" id="bookListingFields" hidden><label>نوع العرض<select class="input-field" name="bookMode"><option value="sale">للبيع</option><option value="exchange">للتبادل</option></select></label><label>السعر (اختياري)<input class="input-field" name="bookPrice" type="number" min="0" step="0.01" inputmode="decimal"></label><label>العملة<select class="input-field" name="bookCurrency"><option value="YER">ريال يمني</option><option value="SAR">ريال سعودي</option><option value="USD">دولار</option></select></label></div><label>العزلة أو القرية كما يعرفها الأهالي<input class="input-field" name="location" maxlength="120" required autocomplete="off" placeholder="اسم العزلة أو القرية"></label><label>التفاصيل والموقع داخل حبيش والسعر إن وجد<textarea class="input-field" name="body" rows="4" maxlength="3000" required></textarea></label><label>التصنيف أو رابط إضافي<input class="input-field" name="source" maxlength="1000"></label><label>رقم أو وسيلة التواصل<input class="input-field" name="contact" maxlength="160" required></label><label class="knowledge-consent"><input type="checkbox" name="publicContact"> أوافق على إظهار وسيلة التواصل هذه للعامة.</label><label class="knowledge-consent"><input type="checkbox" name="publishConsent" required> أؤكد أن بيانات الإعلان صحيحة وأملك حق نشرها. ينشر إعلان السوق بعد فحص الحماية الآلي مع إمكانية الإبلاغ والحذف الإداري.</label><p class="small muted" aria-live="polite"></p><button type="submit" class="btn-primary">نشر الإعلان بعد فحص الحماية</button></form></section>
       <article class="item-card hub-panel"><details class="knowledge-accordion"><summary id="referencesSectionTitle">مكتبة المراجع والمصادر</summary><div id="referenceList" class="reference-list"></div></details></article>
       <article class="item-card hub-panel"><details class="knowledge-accordion"><summary id="socialSectionTitle">منصات وروابط المجتمع</summary><div id="socialLinksList" class="card-actions"></div></details></article>
       <article class="item-card hub-panel" id="communityContributePanel"><h3 class="item-title" id="contributionSectionTitle">شارك بمعرفتك</h3><p class="item-body">أرسل معلومة عن معلم أو شخصية أو صورة أو مبادرة. تدخل كل مساهمة قائمة مراجعة خاصة ولا تظهر للزوار قبل اعتمادها.</p><div class="community-share-actions"><button class="btn-secondary" type="button" data-contribution-open="landmark">+ معلم</button><button class="btn-secondary" type="button" data-contribution-open="figure">+ شخصية</button><button class="btn-secondary" type="button" data-contribution-open="photo">+ صورة</button><button class="btn-secondary" type="button" data-contribution-open="initiative">+ مبادرة</button></div></article>

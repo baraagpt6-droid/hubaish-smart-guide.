@@ -269,6 +269,10 @@ try {
   };
   const workerReadFixtures = {
     '/api/open-jobs': { status: 'ok', items: [], updatedAt: null },
+    '/api/weather': { schemaVersion: 1, sourceStatus: 'live_cached', source: 'Open-Meteo', updatedAt: new Date().toISOString(), current: { temperature_2m: 24, relative_humidity_2m: 55, weather_code: 2 }, daily: { time: ['2026-12-06'], temperature_2m_max: [28], temperature_2m_min: [18], precipitation_probability_max: [20] } },
+    '/api/prayer-times': { schemaVersion: 1, sourceStatus: 'live_cached', source: 'Aladhan', updatedAt: new Date().toISOString(), date: '06-12-2026', calculationMethodName: 'Muslim World League', timings: { Fajr: '04:55', Dhuhr: '11:55', Asr: '15:10', Maghrib: '17:38', Isha: '18:48' } },
+    '/api/exchange-rates': { schemaVersion: 1, sourceStatus: 'live_cached', source: 'Fawazahmed0 Currency API', updatedAt: new Date().toISOString(), date: '2026-12-06', rates: { yer: { usd: 0.004, sar: 0.015 } }, history: [{ date: '2026-12-06', yerPerUsd: 0.004, yerPerSar: 0.015 }] },
+    '/api/reliefweb': { schemaVersion: 1, sourceStatus: 'live_cached', source: 'ReliefWeb API', updatedAt: new Date().toISOString(), items: [{ id: 'runtime-reliefweb-yemen', title: 'تقرير إنساني تجريبي عن اليمن', date: '2026-12-05T10:00:00Z', source: 'OCHA', url: 'https://reliefweb.int/report/yemen/example' }] },
     '/api/daily-rates': { schemaVersion: 1, rates: [], updatedAt: null },
     '/api/bulletins': { schemaVersion: 1, items: [], updatedAt: null },
     '/api/services': { submissions: [] },
@@ -282,6 +286,22 @@ try {
         source: 'سجل Playwright افتراضي',
         location: 'ربع ظلمة',
         marketCategory: 'artisan',
+        contactPublic: false,
+        contactPublicValue: '',
+        createdAt: new Date().toISOString()
+      },
+      {
+        id: 'runtime-market-book',
+        type: 'marketplace',
+        name: 'ناشر اختبار الكتب',
+        title: 'كتاب مدرجات البن للاختبار',
+        body: 'إعلان كتاب اصطناعي لا يمثل كتاباً متاحاً للبيع.',
+        source: 'سجل Playwright افتراضي',
+        location: 'ربع ظلمة',
+        marketCategory: 'book',
+        bookMode: 'exchange',
+        bookPrice: 0,
+        bookCurrency: 'YER',
         contactPublic: false,
         contactPublicValue: '',
         createdAt: new Date().toISOString()
@@ -380,6 +400,7 @@ try {
   const mockedMarketplaceSubmissions = [];
   const openedPopups = [];
   page.on('popup', popup => openedPopups.push(popup.url()));
+  await page.route('https://wa.me/**', route => route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>WhatsApp test handoff</title>' }));
   let intentionalOffline = false;
   let intentionalMissingImage = false;
   const isIntentionalMissingImage = value => {
@@ -626,11 +647,24 @@ try {
   await page.locator('#aiModal').waitFor({state:'hidden',timeout:5000});
   await page.locator('.nav-btn[data-tab="market"]').click();
   await page.locator('#view-market.active').waitFor({state:'visible',timeout:5000});
-  await expect(page.locator('#marketDirectory .market-card')).toHaveCount(2);
+  await expect(page.locator('#marketDirectory .market-card')).toHaveCount(3);
   await expect(page.locator('#marketDirectory .market-card img')).toHaveCount(0);
   await expect(page.locator('#marketDirectory .market-contact-link')).toHaveCount(0);
-  await expect(page.locator('#marketDirectory .market-private-note')).toHaveCount(2);
+  await expect(page.locator('#marketDirectory .market-private-note')).toHaveCount(3);
   await expect(page.locator('#marketDirectory .market-card').filter({hasText:'عسل حبيش للاختبار'})).toHaveCount(1);
+  await page.locator('#bookStoreGrid .book-store-card').first().waitFor({state:'visible',timeout:5000});
+  await expect(page.locator('#bookStoreGrid .book-store-card')).toHaveCount(1);
+  await page.locator('#bookStoreGrid .book-store-card button').click();
+  await expect(page.locator('#bookBasketCount')).toHaveText(/[1١]/);
+  await expect(page.locator('#bookBasketWhatsapp')).toBeEnabled();
+  await page.evaluate(() => {
+    window.__hubaishOpenedUrls = [];
+    window.open = url => { window.__hubaishOpenedUrls.push(String(url)); return null; };
+  });
+  await page.locator('#bookBasketWhatsapp').click();
+  const handoff=await page.evaluate(()=>window.__hubaishOpenedUrls.find(url=>url.startsWith('https://wa.me/?text='))||'');
+  if(!handoff||!decodeURIComponent(handoff).includes('كتاب مدرجات البن للاختبار'))throw new Error('Book basket must open a WhatsApp handoff containing the selected book title.');
+
   await page.locator('#marketSearchInput').fill('عسل حبيش');
   await expect(page.locator('#marketDirectory .market-card')).toHaveCount(1);
   await expect(page.locator('#marketDirectory .market-card').first()).toContainText('ربع ظلمة');
@@ -650,7 +684,7 @@ try {
   await page.locator('#marketListingForm [name="body"]').fill('إعلان اختباري لا يمثل منتجاً منشوراً.');
   await page.locator('#marketListingForm [name="source"]').fill('اختبار تكاملي');
   await page.locator('#marketListingForm [name="contact"]').fill('700000000');
-  await page.locator('#marketListingForm [name="publishConsent"]').check();
+  await page.locator('#marketListingForm [name="publishConsent"]').evaluate(node => { node.checked = true; node.dispatchEvent(new Event('change', { bubbles: true })); });
   await page.locator('#marketListingForm button[type="submit"]').click();
   await expect(page.locator('#marketListingForm [aria-live="polite"]')).toContainText('تم نشر الإعلان بعد فحص الحماية');
   await expect.poll(() => mockedMarketplaceSubmissions.length).toBe(1);
@@ -662,11 +696,32 @@ try {
   ) {
     throw new Error('Marketplace listing must use the shared public route with explicit rights consent and private contact by default.');
   }
+  await page.locator('#marketAddButton').click();
+  await page.locator('#marketListingForm [name="marketCategory"]').selectOption('book');
+  await expect(page.locator('#bookListingFields')).toBeVisible();
+  await page.locator('#marketListingForm [name="name"]').fill('ناشر اختبار');
+  await page.locator('#marketListingForm [name="title"]').fill('مرجع حبيش التجريبي');
+  await page.locator('#marketListingForm [name="bookMode"]').selectOption('exchange');
+  await page.locator('#marketListingForm [name="bookPrice"]').fill('0');
+  await page.locator('#marketListingForm [name="bookCurrency"]').selectOption('YER');
+  await page.locator('#marketListingForm [name="location"]').fill('ربع ظلمة');
+  await page.locator('#marketListingForm [name="body"]').fill('إعلان كتاب تجريبي لتبادل المراجع فقط.');
+  await page.locator('#marketListingForm [name="source"]').fill('اختبار تكاملي');
+  await page.locator('#marketListingForm [name="contact"]').fill('700000001');
+  await page.locator('#marketListingForm [name="publishConsent"]').evaluate(node => { node.checked = true; node.dispatchEvent(new Event('change', { bubbles: true })); });
+  await page.locator('#marketListingForm button[type="submit"]').click();
+  await expect.poll(() => mockedMarketplaceSubmissions.length).toBe(2);
+  const bookSubmission=mockedMarketplaceSubmissions[1].payload;
+  if(bookSubmission.marketCategory!=='book'||bookSubmission.bookMode!=='exchange'||bookSubmission.bookPrice!==0||bookSubmission.bookCurrency!=='YER'||bookSubmission.publicContact!==false||bookSubmission.publishConsent!==true)throw new Error('Book exchange form must submit its sale/exchange metadata and preserve private seller contact.');
+  await expect(page.locator('#bookListingFields')).toBeHidden();
+
   await page.locator('.nav-btn[data-tab="home"]').click();
   await page.locator('#view-home.active').waitFor({state:'visible',timeout:5000});
   await page.locator('.nav-btn[data-tab="services"]').click();
   await page.locator('#view-services.active').waitFor({state:'visible',timeout:5000});
   await page.locator('#view-services #hubaishJobsPanel').waitFor({state:'visible',timeout:5000});
+  await page.locator('#reliefwebItems .book-store-card').first().waitFor({state:'visible',timeout:5000});
+  await expect(page.locator('#reliefwebItems')).toContainText('تقرير إنساني تجريبي');
   await expect(page.locator('#jobListings .job-card')).toHaveCount(1);
   await expect(page.locator('#jobSeekers .job-card')).toHaveCount(1);
   await page.locator('#jobRegionFilter').selectOption('saudi');
@@ -852,6 +907,18 @@ try {
   await page.locator('#view-home.active').waitFor({ state: 'visible', timeout: 5000 });
   await page.locator('.nav-btn[data-tab="more"]').click();
   await page.locator('#view-more.active').waitFor({state:'visible',timeout:5000});
+  await page.locator('#librarySectionTabs [data-library-section]').first().waitFor({state:'visible',timeout:5000});
+  if (await page.locator('#librarySectionTabs [data-library-section]').count() !== 8) throw new Error('The reader must expose all seven knowledge sections plus All.');
+  await page.locator('#libraryPrivacyReveal').click();
+  await page.locator('#libraryRecords .library-record-card').first().waitFor({state:'visible',timeout:5000});
+  if (await page.locator('#libraryRecords .library-record-card').count() < 10) throw new Error('The local knowledge reader did not render the existing source-backed records.');
+  await page.locator('#librarySearchInput').fill('وحاظة');
+  if (await page.locator('#libraryRecords .library-record-card').count() === 0) throw new Error('Internal Arabic library search returned no matching Wuhaza entry.');
+  await page.locator('#librarySearchInput').fill('');
+  await page.locator('#libraryFontScale').evaluate(node=>{node.value='1.15';node.dispatchEvent(new Event('input',{bubbles:true}))});
+  await page.locator('#libraryLineSpacing').evaluate(node=>{node.value='2.05';node.dispatchEvent(new Event('input',{bubbles:true}))});
+  await page.locator('#libraryPrivacyToggle').click();
+  await expect(page.locator('#libraryPrivacyCover')).toBeVisible();
   await page.locator('#view-more .more-tab-button[data-more-tab="explore"]').click();
   await page.locator('#view-more [data-more-panel="explore"].active').waitFor({state:'visible',timeout:5000});
   await page.locator('#flagshipOverviewTitle').click();

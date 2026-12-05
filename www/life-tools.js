@@ -1,6 +1,7 @@
 'use strict';
 (() => {
   const $ = (id) => document.getElementById(id);
+  const DATA_WORKER = 'https://hubaish-cms.baraagpt6.workers.dev';
   const CACHE_RATES = 'hubaish.exchange.cache.v1';
   const CACHE_COMPASS = 'hubaish.qibla.manual-heading.v1';
   const HUBAISH = { latitude: 14.1167, longitude: 44.0833 };
@@ -474,7 +475,7 @@
   }
   async function getRates() {
     try {
-      const response = await fetch('/api/exchange-rates', { cache: 'no-store' });
+      const response = await fetch(DATA_WORKER + '/api/exchange-rates', { cache: 'no-store' });
       if (response.ok) {
         const json = await response.json();
         const parsed = parseRatePayload(json.rates || json);
@@ -550,7 +551,7 @@
   }
   function renderRates() {
     if (!rates) {
-      if ($('currencySourceNote')) $('currencySourceNote').textContent = 'خدمة الصرف المرجعية مؤجلة حتى اعتماد المصدر وشروط استخدامه. لا توجد بيانات حديثة متاحة.';
+      if ($('currencySourceNote')) $('currencySourceNote').textContent = 'لا توجد نسخة صرف مخزنة بعد. ستظهر الأسعار بعد أول تحديث مجدول للمصدر.';
       return;
     }
     const date = rates.date || 'غير محدد';
@@ -574,7 +575,7 @@
     } else {
       rates = loadCachedRates();
       renderRates();
-      if (!rates && $('currencySourceNote')) $('currencySourceNote').textContent = 'خدمة الصرف المرجعية مؤجلة. لا تستخدم الحاسبة دون سعر محفوظ وتاريخ تحديث واضح.';
+      if (!rates && $('currencySourceNote')) $('currencySourceNote').textContent = 'لم تصل نسخة صرف حديثة بعد. لا تستخدم الحاسبة دون سعر محفوظ وتاريخ تحديث واضح.';
     }
   }
   function initRates() {
@@ -685,11 +686,11 @@
   const weatherDescriptions={0:'سماء صافية',1:'غالباً صافٍ',2:'غائم جزئياً',3:'غائم',45:'ضباب',48:'ضباب متجمد',51:'رذاذ خفيف',53:'رذاذ متوسط',55:'رذاذ كثيف',61:'مطر خفيف',63:'مطر متوسط',65:'مطر غزير',71:'ثلوج خفيفة',73:'ثلوج متوسطة',75:'ثلوج كثيفة',80:'زخات مطر خفيفة',81:'زخات مطر',82:'زخات غزيرة',95:'عاصفة رعدية',96:'عاصفة رعدية وبَرَد',99:'عاصفة رعدية وبَرَد كثيف'};
   async function initWeather(){
     try{
-      const response=await fetch('/api/weather',{cache:'no-store'});if(!response.ok)throw new Error('HTTP '+response.status);
-      const payload=await response.json();if(payload.sourceStatus==='external_sources_deferred'){$('weatherDescription')&&($('weatherDescription').textContent='خدمة الطقس مؤجلة حتى اعتماد المصدر وشروط استخدامه.');$('weatherUpdatedAt')&&($('weatherUpdatedAt').textContent='المصدر مؤجل');return;}if(!payload.current||!payload.daily)throw new Error('no weather');
+      const response=await fetch(DATA_WORKER + '/api/weather',{cache:'no-store'});if(!response.ok)throw new Error('HTTP '+response.status);
+      const payload=await response.json();if(payload.sourceStatus==='pending_initial_sync'||!payload.current||!payload.daily){$('weatherDescription')&&($('weatherDescription').textContent='يجري انتظار أول تحديث مجدول لمصدر الطقس.');$('weatherUpdatedAt')&&($('weatherUpdatedAt').textContent='لا توجد نسخة مخزنة بعد');return;}
       $('weatherTemperature')&&($('weatherTemperature').textContent=Math.round(Number(payload.current.temperature_2m))+'°');
       $('weatherDescription')&&($('weatherDescription').textContent=weatherDescriptions[Number(payload.current.weather_code)]||'حالة جوية متغيرة');
-      $('weatherUpdatedAt')&&($('weatherUpdatedAt').textContent='آخر تحديث '+new Date(payload.updatedAt).toLocaleTimeString('ar-YE',{hour:'2-digit',minute:'2-digit'}));
+      $('weatherUpdatedAt')&&($('weatherUpdatedAt').textContent='آخر تحديث '+new Date(payload.updatedAt).toLocaleTimeString('ar-YE',{hour:'2-digit',minute:'2-digit'})+(payload.sourceStatus==='stale_cache'?' • نسخة قديمة':''));
       $('weatherHighLow')&&($('weatherHighLow').textContent='العظمى '+Math.round(payload.daily.temperature_2m_max?.[0]??0)+'° · الصغرى '+Math.round(payload.daily.temperature_2m_min?.[0]??0)+'°');
       $('weatherRainChance')&&($('weatherRainChance').textContent='احتمال المطر '+(payload.daily.precipitation_probability_max?.[0]??'—')+'%');
       $('weatherHumidity')&&($('weatherHumidity').textContent='الرطوبة '+(payload.current.relative_humidity_2m??'—')+'%');
@@ -698,8 +699,8 @@
   async function initPrayerReference(){
     const list=$('prayerReferenceList');if(!list)return;
     try{
-      const response=await fetch('/api/prayer-times',{cache:'no-store'});if(!response.ok)throw new Error('HTTP '+response.status);
-      const payload=await response.json();if(payload.sourceStatus==='external_sources_deferred'){$('prayerReferenceStatus')&&($('prayerReferenceStatus').textContent='مرجع المواقيت اليومية مؤجل حتى اعتماد المصدر وشروط استخدامه. تبقى المواقيت التقريبية في البطاقة الأساسية.');return;}if(!payload.timings)throw new Error('no prayer times');
+      const response=await fetch(DATA_WORKER + '/api/prayer-times',{cache:'no-store'});if(!response.ok)throw new Error('HTTP '+response.status);
+      const payload=await response.json();if(!payload.timings){$('prayerReferenceStatus')&&($('prayerReferenceStatus').textContent='لا توجد نسخة مخزنة من مرجع المواقيت حتى الآن. تبقى المواقيت التقريبية في البطاقة الأساسية.');return;}
       list.replaceChildren();
       [['Fajr','الفجر'],['Dhuhr','الظهر'],['Asr','العصر'],['Maghrib','المغرب'],['Isha','العشاء']].forEach(([key,label])=>{
         const item=document.createElement('div');item.className='prayer-reference-item';
@@ -707,7 +708,7 @@
         const time=document.createElement('strong');time.textContent=String(payload.timings[key]||'—').split(' ')[0];
         item.append(name,time);list.append(item);
       });
-      $('prayerReferenceStatus')&&($('prayerReferenceStatus').textContent='مرجع يومي محفوظ · '+payload.date+' · قد يختلف عن تقويم المسجد المحلي.');
+      $('prayerReferenceStatus')&&($('prayerReferenceStatus').textContent='مرجع محفوظ · '+payload.date+' · '+(payload.calculationMethodName||'طريقة الحساب غير محددة')+(payload.sourceStatus==='stale_cache'?' · النسخة قديمة':'')+' · قد يختلف عن تقويم المسجد المحلي.');
     }catch{$('prayerReferenceStatus')&&($('prayerReferenceStatus').textContent='مرجع المواقيت اليومية مؤجل حتى اعتماد مصدر موثق. تبقى المواقيت التقريبية في البطاقة الأساسية.');}
   }
 

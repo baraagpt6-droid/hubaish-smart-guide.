@@ -11,15 +11,16 @@ ANDROID_PUBLIC = ROOT / "android" / "app" / "src" / "main" / "assets" / "public"
 REQUIRED_ASSETS = (
     "index.html", "app.js", "catalog.js", "features.js", "gallery.js",
     "knowledge.js", "notifications.js", "community.js", "jobs.js", "market.js",
-    "life-tools.js", "lifecycle.js", "splash.js", "github-cms.js",
+    "life-tools.js", "library.js", "reliefweb.js", "lifecycle.js", "splash.js", "github-cms.js",
     "styles.css", "flagship.css", "life-hub.css", "market.css", "services.css",
-    "community.css", "life-tools.css", "district-atlas.css", "sw.js",
+    "community.css", "life-tools.css", "library.css", "district-atlas.css", "sw.js",
     "assets/app.js", "assets/catalog.js", "assets/features.js", "assets/styles.css",
     "assets/district-atlas.js", "assets/district-atlas.css",
     "assets/services.js", "assets/services.css",
     "data/live-content.json", "data/heritage-knowledge.json",
     "data/geography-review.json", "data/district-profile.json",
     "data/services.json", "data/hubaish-boundaries.geojson",
+    "assets/images/library/book-memory-of-clouds.webp", "assets/images/library/book-atlas-22.webp", "assets/images/library/book-coffee-terraces.webp", "assets/images/library/author-sadeq-alnahi.webp",
 )
 
 

@@ -12,6 +12,13 @@ const html = read("www/index.html");
 const worker = read("cloudflare-worker/worker.js");
 const release = read("release-version.txt").trim();
 const gallery = read("www/gallery.js");
+const library = read("www/library.js");
+const knowledgeSource = read("www/knowledge.js");
+const libraryCss = read("www/library.css");
+const market = read("www/market.js");
+const sw = read("www/sw.js");
+const wrangler = read("cloudflare-worker/wrangler.toml");
+const reliefweb = read("www/reliefweb.js");
 
 
 test("legacy tab maps are initialized before persisted state is normalized", () => {
@@ -511,7 +518,7 @@ test("runtime audit fixtures cover the open jobs and exchange rates reads", () =
   assert.ok(jobs.includes("fetchJson('/api/open-jobs')"), "Jobs module must request the open jobs feed");
   assert.ok(audit.includes("'/api/open-jobs': { status: 'ok', items: [], updatedAt: null }"),
     "Playwright must mock the open jobs Worker read instead of sending it to an external endpoint");
-  assert.ok(tools.includes("fetch('/api/exchange-rates'"), "Life tools must request the exchange rates endpoint");
+  assert.ok(tools.includes("fetch(DATA_WORKER + '/api/exchange-rates'"), "Life tools must request the cached Worker exchange rates endpoint");
   assert.ok(audit.includes("window.__hubaishExchangeRateFixtureRequests = 0") &&
     audit.includes("requestUrl.pathname === '/api/exchange-rates'") &&
     audit.includes("new Response(JSON.stringify(exchangeRateFixture)"),
@@ -598,18 +605,54 @@ test("official job feed clearly labels the deferred source state", () => {
   assert.ok(jobs.includes("مصدر الوظائف الخارجي مؤجل"), "job UI must explain why external job listings are not shown");
 });
 
-test("external data ingestion remains disabled until source terms are approved", () => {
-  const workerSource = read("cloudflare-worker/worker.js");
-  const workerConfig = read("cloudflare-worker/wrangler.toml");
-  const lifeToolsSource = read("www/life-tools.js");
-  for (const url of ["api.open-meteo.com", "api.aladhan.com", "api.reliefweb.int", "currency-api.pages.dev"]) {
-    assert.ok(!workerSource.includes(url), "Worker must not call deferred external data source " + url);
+test("digital library reader exposes seven source-backed sections with contained privacy curtain", () => {
+  for (const id of ["hubaishDigitalLibrary","libraryReader","librarySearchInput","libraryFontScale","libraryLineSpacing","libraryPrivacyCover","libraryDistrictGrid","bookStoreGrid","bookBasketWhatsapp","reliefwebItems"]) {
+    assert.ok(html.includes('id="' + id + '"'), "missing library control " + id);
   }
-  assert.ok(!workerConfig.includes("[triggers]"), "Cloudflare cron ingestion must remain disabled in this PR");
-  assert.ok(!lifeToolsSource.includes("cdn.jsdelivr.net/npm/@fawazahmed0/currency-api"), "the browser must not bypass the Worker to fetch currency data");
-  assert.ok(workerSource.includes('sourceStatus:"external_sources_deferred"'), "public life-tool endpoints must return a safe deferred state");
-  const communitySource = read("www/community.js");
-  const indexSource = read("www/index.html");
-  assert.ok(!communitySource.includes("api.open-meteo.com"), "community weather must not call an unapproved external API");
-  assert.ok(!indexSource.includes("api.open-meteo.com") && !indexSource.includes("latest.currency-api.pages.dev"), "CSP must not allow deferred weather or currency APIs");
+  for (const section of ["landmarkRecords","additionalMosques","schools","works","people","honorRoll","families","archives","researchNotes"]) {
+    assert.ok(library.includes(section), "reader must cover knowledge data " + section);
+  }
+  assert.ok(library.includes("marketplace-loaded"), "book shelf must refresh after the approved marketplace feed loads");
+  assert.ok(library.includes("window.addEventListener('hubaish:knowledge-ready',renderReader)"), "reader must subscribe on the same window target used by the knowledge-ready publisher");
+  assert.ok(knowledgeSource.includes("window.dispatchEvent(new CustomEvent('hubaish:knowledge-ready'))"), "knowledge data loader must publish completion after source data is loaded");
+  assert.ok(library.includes("hubaish:knowledge-ready"), "reader must refresh when the asynchronous knowledge catalogue finishes loading");
+  assert.ok(library.includes("if(window.HubaishKnowledge?.getData?.())renderReader()"), "reader must also render immediately when the knowledge catalogue loaded before its listener was attached");
+  assert.ok(library.includes("library-cover-fallback") && library.includes("library-author-fallback"), "missing art must have a branded CSS fallback");
+  for (const image of ["book-memory-of-clouds.webp","book-atlas-22.webp","book-coffee-terraces.webp","author-sadeq-alnahi.webp"]) assert.ok(library.includes(image), "library must use the supplied artwork " + image);
+  assert.ok(library.includes("https://wa.me/?text="), "book basket must prepare a WhatsApp handoff");
+  assert.ok(library.includes("visibilitychange") && library.includes("window.addEventListener('blur'"), "privacy curtain must re-cover on app hide and window blur");
+  assert.ok(libraryCss.includes(".library-reader-stage{position:relative"), "privacy curtain must be contained within the reader stage");
+  assert.ok(!library.includes("innerHTML"), "the reader must render source records with safe DOM text nodes");
+  assert.ok(sw.includes("'library.js'") && sw.includes("'library.css'") && sw.includes("'reliefweb.js'"), "PWA shell must cache the library and feed clients");
 });
+
+test("book marketplace stores sale and exchange metadata without exposing private contact", () => {
+  assert.ok(html.includes('<option value="book">كتاب أو مرجع</option>'));
+  assert.ok(html.includes('id="bookListingFields"'));
+  assert.ok(market.includes("bookMode") && market.includes("bookPrice") && market.includes("bookCurrency"));
+  assert.ok(market.includes("hubaish:marketplace-loaded"));
+  assert.ok(worker.includes('bookCurrency') && worker.includes('bookMode'));
+  assert.ok(worker.includes('contactPublicValue'), "book fields must preserve the marketplace public-contact policy");
+});
+
+test("free source integrations run on a six-hour Worker schedule and browser reads stay on the cached Worker", () => {
+  const workerSource = read("cloudflare-worker/worker.js");
+  const lifeToolsSource = read("www/life-tools.js");
+  assert.ok(workerConfigIncludesCron(wrangler), "the Worker must declare its six-hour cron");
+  for (const url of ["api.open-meteo.com", "api.aladhan.com", "api.reliefweb.int", "cdn.jsdelivr.net/npm/@fawazahmed0/currency-api"]) {
+    assert.ok(workerSource.includes(url), "scheduled Worker integration must call " + url);
+  }
+  for (const key of ["external:weather:v1","external:prayer-times:v1","external:exchange-rates:v1","external:reliefweb:v1"]) {
+    assert.ok(workerSource.includes(key), "Worker must cache a validated source snapshot " + key);
+  }
+  assert.ok(workerSource.includes('async scheduled(event,env,ctx)'), "scheduled Worker handler must exist");
+  assert.ok(workerSource.includes("ReliefWeb approved appname is not configured"), "ReliefWeb calls must remain disabled until the approved appname is present");
+  assert.ok(lifeToolsSource.includes("DATA_WORKER + '/api/weather'") && lifeToolsSource.includes("DATA_WORKER + '/api/prayer-times'") && lifeToolsSource.includes("DATA_WORKER + '/api/exchange-rates'"), "browser life-tools must read the Worker snapshots");
+  assert.ok(reliefweb.includes("+'/api/reliefweb'"), "ReliefWeb client must read its cached Worker endpoint");
+  assert.ok(!lifeToolsSource.includes("api.open-meteo.com") && !reliefweb.includes("api.reliefweb.int"), "browser clients must not call upstream providers directly");
+  assert.ok(workerSource.includes('env.RELIEFWEB_APPNAME') && workerSource.includes('appname:approvedAppname'), "ReliefWeb must use an explicitly configured approved appname rather than an invented identifier");
+  assert.ok(workerSource.includes('API_NAMESPACE_RE=/^\\/api(?:\\/|$)/'), "API path matching must keep forward slashes escaped");
+});
+function workerConfigIncludesCron(config) {
+  return config.includes('[triggers]') && config.includes('crons = ["0 */6 * * *"]');
+}

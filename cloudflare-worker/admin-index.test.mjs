@@ -1208,6 +1208,24 @@ test("marketplace deduplication distinguishes different listings from the same I
  assert.equal(overLimit.status,429,"the same IP must remain subject to the six-submission daily limit");
 });
 
+test("book listings preserve exchange metadata and keep contact private by default", async () => {
+ const kv=new MemoryKV(),env=makeEnv(kv);
+ const payload={type:"marketplace",name:"قارئ تجريبي",title:"كتاب ذاكرة الغيم",body:"إعلان اختبار لكتاب مجتمعي.",source:"إعلان مالك الكتاب",location:"ربع ظلمة",marketCategory:"book",bookMode:"exchange",bookPrice:0,bookCurrency:"SAR",contact:"700000000",publicContact:false,publishConsent:true};
+ const post=await worker.fetch(makeRequest("/api/marketplace","POST",payload),env);
+ assert.equal(post.status,201);
+ const created=await post.json();
+ assert.equal(created.autoPublished,true);
+ const response=await worker.fetch(makeRequest("/api/marketplace"),env),feed=await response.json();
+ const book=feed.submissions.find(row=>row.id===created.id);
+ assert.ok(book);
+ assert.equal(book.marketCategory,"book");
+ assert.equal(book.bookMode,"exchange");
+ assert.equal(book.bookPrice,0);
+ assert.equal(book.bookCurrency,"SAR");
+ assert.equal(book.contactPublic,false);
+ assert.equal(book.contactPublicValue,"");
+});
+
 test("community reports are rate-limited, indexed and visible only to a super admin", async () => {
  const kv=new MemoryKV({"user:root":rootUser()}),env=makeEnv(kv),token=await makeToken("root","super_admin","root-v1");
  const report=await worker.fetch(makeRequest("/api/community-reports","POST",{targetType:"marketplace",targetId:"12345678-1234-1234-1234-123456789012",reason:"معلومة غير صحيحة"}),env);
@@ -1224,32 +1242,107 @@ test("community reports are rate-limited, indexed and visible only to a super ad
  assert.equal(overLimit.filter(response=>response.status===429).length,2);
 });
 
-test("external data integrations stay deferred until source terms and quotas are approved", async () => {
+test("public source endpoints read cached snapshots and never call upstream APIs from visitor requests", async () => {
  const env=makeEnv(new MemoryKV()),originalFetch=globalThis.fetch,calls=[];
- globalThis.fetch=async url=>{calls.push(String(url));throw new Error("External data fetch must remain disabled in this PR.");};
+ globalThis.fetch=async url=>{calls.push(String(url));throw new Error("Visitor requests must use the scheduled KV snapshots.");};
  try {
-  assert.equal(typeof worker.scheduled,"undefined","the Worker must not expose a scheduled ingestion handler");
-  const [exchangeResponse,weatherResponse,prayerResponse,jobsResponse,refreshResponse]=await Promise.all([
+  assert.equal(typeof worker.scheduled,"function","a six-hour scheduled source refresh handler must exist");
+  const [exchangeResponse,weatherResponse,prayerResponse,reliefResponse,refreshResponse]=await Promise.all([
    worker.fetch(makeRequest("/api/exchange-rates"),env),
    worker.fetch(makeRequest("/api/weather"),env),
    worker.fetch(makeRequest("/api/prayer-times"),env),
-   worker.fetch(makeRequest("/api/open-jobs"),env),
+   worker.fetch(makeRequest("/api/reliefweb"),env),
    worker.fetch(makeRequest("/api/refresh","POST",{}),env)
   ]);
   assert.equal(exchangeResponse.status,200);
-  assert.equal((await exchangeResponse.json()).sourceStatus,"external_sources_deferred");
+  assert.equal((await exchangeResponse.json()).sourceStatus,"pending_initial_sync");
   assert.equal(weatherResponse.status,200);
-  assert.equal((await weatherResponse.json()).sourceStatus,"external_sources_deferred");
+  assert.equal((await weatherResponse.json()).sourceStatus,"pending_initial_sync");
   assert.equal(prayerResponse.status,200);
-  assert.equal((await prayerResponse.json()).sourceStatus,"external_sources_deferred");
-  assert.equal(jobsResponse.status,200);
-  assert.equal((await jobsResponse.json()).status,"external_source_deferred");
+  assert.equal((await prayerResponse.json()).sourceStatus,"pending_initial_sync");
+  assert.equal(reliefResponse.status,200);
+  assert.equal((await reliefResponse.json()).sourceStatus,"pending_initial_sync");
   assert.equal(refreshResponse.status,409);
-  assert.equal((await refreshResponse.json()).status,"external_sources_deferred");
-  assert.deepEqual(calls,[],"the deferred endpoint reads must not call external APIs");
+  assert.equal((await refreshResponse.json()).status,"scheduled_refresh_only");
+  assert.deepEqual(calls,[],"the public endpoints must not call external APIs directly");
  } finally {
   globalThis.fetch=originalFetch;
  }
+});
+
+test("six-hour schedule caches validated Open-Meteo, Aladhan, Fawazahmed0 and ReliefWeb snapshots", async () => {
+ const kv=new MemoryKV(),env=makeEnv(kv),originalFetch=globalThis.fetch,calls=[];
+ env.RELIEFWEB_APPNAME="hubaish-test-approved";
+ globalThis.fetch=async input=>{
+  const url=new URL(typeof input==="string"?input:input.url);
+  calls.push(url);
+  if(url.hostname==="api.open-meteo.com")return Response.json({
+   timezone:"Asia/Aden",
+   current:{temperature_2m:24,relative_humidity_2m:55,weather_code:2},
+   daily:{time:["2026-12-06"],temperature_2m_max:[28],temperature_2m_min:[18],precipitation_probability_max:[20]}
+  });
+  if(url.hostname==="api.aladhan.com")return Response.json({
+   code:200,data:{date:{gregorian:{date:"06-12-2026"}},timings:{Fajr:"04:55",Sunrise:"06:10",Dhuhr:"11:55",Asr:"15:10",Sunset:"17:38",Maghrib:"17:38",Isha:"18:48"}}
+  });
+  if(url.hostname==="cdn.jsdelivr.net"||url.hostname==="latest.currency-api.pages.dev")return Response.json({
+   date:"2026-12-06",usd:{usd:1,sar:3.75,yer:250.25}
+  });
+  if(url.hostname==="api.reliefweb.int")return Response.json({
+   data:[{id:"rw-1",fields:{title:"Yemen humanitarian update",date:{created:"2026-12-05T10:00:00+00:00"},url:"https://reliefweb.int/report/yemen/example",source:[{name:"OCHA"}]}}]
+  });
+  throw new Error("Unexpected upstream host: "+url.hostname);
+ };
+ try {
+  let scheduledWork;
+  worker.scheduled({cron:"0 */6 * * *",scheduledTime:Date.parse("2026-12-06T00:00:00Z")},env,{waitUntil(promise){scheduledWork=promise;}});
+  assert.ok(scheduledWork,"scheduled handler must register its async work with waitUntil");
+  await scheduledWork;
+  assert.equal((await kv.get("external:weather:v1","json")).current.temperature_2m,24);
+  assert.equal((await kv.get("external:prayer-times:v1","json")).timings.Fajr,"04:55");
+  assert.equal((await kv.get("external:exchange-rates:v1","json")).rates.yer.sar,3.75/250.25);
+  assert.equal((await kv.get("external:exchange-rates:v1","json")).history[0].yerPerUsd,250.25);
+  assert.equal((await kv.get("external:exchange-rates:v1","json")).history[0].yerPerSar,250.25/3.75);
+  const relief=await kv.get("external:reliefweb:v1","json");
+  assert.equal(relief.items[0].source,"OCHA");
+  assert.ok(calls.some(url=>url.hostname==="api.open-meteo.com"));
+  assert.ok(calls.some(url=>url.hostname==="api.aladhan.com"));
+  assert.ok(calls.some(url=>url.hostname==="cdn.jsdelivr.net"||url.hostname==="latest.currency-api.pages.dev"));
+  const reliefRequest=calls.find(url=>url.hostname==="api.reliefweb.int");
+  assert.equal(reliefRequest.searchParams.get("appname"),"hubaish-test-approved");
+  const response=await worker.fetch(makeRequest("/api/reliefweb"),env);
+  assert.equal(response.status,200);
+  assert.equal((await response.json()).items.length,1);
+ } finally {
+  globalThis.fetch=originalFetch;
+ }
+});
+
+test("ReliefWeb source is skipped until an approved appname is configured", async () => {
+ const kv=new MemoryKV(),env=makeEnv(kv),originalFetch=globalThis.fetch,calls=[];
+ globalThis.fetch=async input=>{
+  const url=new URL(typeof input==="string"?input:input.url);
+  calls.push(url);
+  throw new Error("No upstream requests are expected without an approved ReliefWeb appname.");
+ };
+ try {
+  let scheduledWork;
+  worker.scheduled({cron:"0 */6 * * *",scheduledTime:Date.parse("2026-12-06T00:00:00Z")},env,{waitUntil(promise){scheduledWork=promise;}});
+  await scheduledWork;
+  assert.equal(calls.some(url=>url.hostname==="api.reliefweb.int"),false);
+  assert.equal(await kv.get("external:reliefweb:v1","json"),null);
+ } finally {
+  globalThis.fetch=originalFetch;
+ }
+});
+
+test("API namespace matching keeps the slash escaped and does not accept lookalike paths", async () => {
+ const env=makeEnv(new MemoryKV());
+ const valid=await worker.fetch(makeRequest("/api/weather"),env);
+ const lookalike=await worker.fetch(makeRequest("/api-weather"),env);
+ const nested=await worker.fetch(makeRequest("/v1/api/weather"),env);
+ assert.equal(valid.status,200);
+ assert.equal(lookalike.status,404);
+ assert.equal(nested.status,401,"a non-API-prefixed path proceeds through the ordinary authenticated route guard");
 });
 test("admin report and auto-publish review routes reject editor sessions", async () => {
  const editor={...rootUser(),username:"editor",role:"editor",sessionVersion:"editor-v1"};
