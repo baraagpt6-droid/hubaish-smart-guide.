@@ -130,6 +130,26 @@ body.nearby-sheet-open::before {
 .hubaish-jobs-panel .job-section-heading { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 9px; }
 .hubaish-jobs-panel .job-section-heading h3 { margin: 0; color: var(--text); font-size: 18px; }
 .hubaish-jobs-panel .job-section-heading p { margin: 4px 0 0; color: var(--muted); font-size: 11px; line-height: 1.65; }
+.hubaish-jobs-panel .job-section-actions {
+  position: relative;
+  z-index: 2;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-height: 48px;
+  margin: 10px 0 12px;
+  scroll-margin-block: 100px 120px;
+}
+.hubaish-jobs-panel .job-section-actions button {
+  position: relative;
+  z-index: 1;
+  min-height: 44px;
+  touch-action: manipulation;
+  pointer-events: auto;
+}
 .jobs-filter-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0; }
 .jobs-filter-grid label,
 .job-field { display: grid; gap: 6px; color: var(--text); font-size: 11px; font-weight: 800; }
