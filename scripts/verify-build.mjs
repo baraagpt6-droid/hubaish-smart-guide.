@@ -500,6 +500,19 @@ if(!html.includes('upgrade-400.js')||!css.includes('F7F5EE')||!css.includes('0D2
 const playWorkflow = await read('.github/workflows/google-play-closed-testing.yml');
 const androidVerifyWorkflow = await read('.github/workflows/verify-pr-build.yml');
 const androidEmulatorTestScript = await read('scripts/test-android-emulator.sh');
+const deployWorkflow = await read('.github/workflows/build-and-deploy.yml');
+const androidBuildWorkflow = deployWorkflow.split('\n  build-android:\n')[1]?.split('\n  publish-release:\n')[0] ?? '';
+const boundarySetupIndex = androidBuildWorkflow.indexOf("python-version: '3.12'");
+const boundaryExportIndex = androidBuildWorkflow.indexOf('python3 scripts/export-hubaish-boundary.py --output www/data');
+const boundaryBuildIndex = androidBuildWorkflow.indexOf('run: npm run build');
+if (boundarySetupIndex < 0 || boundaryExportIndex < 0 || boundaryBuildIndex < 0 ||
+    boundaryExportIndex > boundaryBuildIndex || !androidBuildWorkflow.includes('shapely==2.0.7')) {
+  throw new Error('The Android build job must generate the official OCHA boundary asset before npm run build.');
+}
+const deployPathsIgnore = deployWorkflow.split('paths-ignore:')[1]?.split('workflow_dispatch:')[0] ?? '';
+if (!deployPathsIgnore.includes("'scripts/test-android-emulator.sh'")) {
+  throw new Error('Android emulator CI-only script changes must not trigger APK, GitHub Release or Pages deployment workflows.');
+}
 const emulatorWorkflowChecks = {
   kvmFallbackStep: androidVerifyWorkflow.includes('Enable KVM or allow Android Emulator TCG fallback'),
   tcgOptIn: androidVerifyWorkflow.includes('ANDROID_I_WANT_MY_TCG=yes'),
@@ -512,6 +525,8 @@ const emulatorWorkflowChecks = {
   emulatorScriptLaunchesPackage: androidEmulatorTestScript.includes('adb shell monkey -p "$PACKAGE_NAME" 1'),
   emulatorScriptWaitsTenSeconds: androidEmulatorTestScript.includes('sleep 10'),
   emulatorScriptChecksPid: androidEmulatorTestScript.includes('pidof "$PACKAGE_NAME"'),
+  emulatorScriptWaitsForPackageManager: androidEmulatorTestScript.includes('cmd package list packages') && androidEmulatorTestScript.includes('INSTALLED=0') && androidEmulatorTestScript.includes('for attempt in 1 2 3'),
+  emulatorScriptChecksPackageScopedCrash: androidEmulatorTestScript.includes('AndroidRuntime: Process: com\\.hubaish\\.guide'),
   emulatorScriptChecksLogcatFatal: androidEmulatorTestScript.includes('FATAL EXCEPTION') && androidEmulatorTestScript.includes('adb logcat -d -v threadtime')
 };
 if(Object.values(emulatorWorkflowChecks).some(value=>!value)) {
@@ -894,4 +909,19 @@ const prVerificationWorkflow = await read('.github/workflows/verify-pr.yml');
 if(!prVerificationWorkflow.includes('name: Verify Build')||!prVerificationWorkflow.includes('name: Playwright 360px–1024px')||!prVerificationWorkflow.includes('node scripts/audit-runtime.mjs'))throw new Error('Pull requests must run credential-free Verify Build and Playwright 360px–1024px checks.');
 const androidVerificationWorkflow = await read('.github/workflows/verify-pr-build.yml');
 if(!androidVerificationWorkflow.includes('python3 scripts/verify-android-web-assets.py'))throw new Error('Generated Android web assets must be compared with canonical www sources after Capacitor sync.');
+const gradleMirrorCommand = 'python3 scripts/android_gradle_repositories.py android';
+if (!androidRepositories.includes('https://maven-central.storage-download.googleapis.com/maven2/') ||
+    !androidRepositories.includes('def main():') ||
+    !androidVerificationWorkflow.includes(gradleMirrorCommand) ||
+    !workflow.includes(gradleMirrorCommand)) {
+  throw new Error('Every Android Gradle build path must apply the free Google-hosted Maven Central mirror before dependency resolution.');
+}
+if (prVerificationWorkflow.includes('android-14-15:')) {
+  throw new Error('Android 14/15 emulator launches must run once in the comprehensive verification workflow to avoid competing TCG instances.');
+}
+if ((androidVerificationWorkflow.match(/api-level: 35/g)||[]).length !== 1 ||
+    (androidVerificationWorkflow.match(/api-level: 34/g)||[]).length !== 1 ||
+    (androidVerificationWorkflow.match(/emulator-boot-timeout: 1200/g)||[]).length !== 2) {
+  throw new Error('The comprehensive Android verification workflow must launch both API 34 and API 35 emulators with the extended boot timeout.');
+}
 console.log('Build check passed: Hubaish 1.0.412/430 metadata, 22/54/17/105,998 home stats, four gateways, accordion details, instant tabs, direct highlighted card navigation with return, school-first filter results, eight-item compass and 96px FAB safe area.');

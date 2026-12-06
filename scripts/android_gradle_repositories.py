@@ -77,3 +77,29 @@ def ensure_maven_central_mirror(android_dir: Path):
         "inserted": inserted_count,
         "modified_files": modified_files,
     }
+
+def main():
+    import argparse
+
+    parser = argparse.ArgumentParser(
+        description="Add the free Google-hosted Maven Central mirror before generated Gradle Maven Central fallbacks."
+    )
+    parser.add_argument(
+        "android_dir",
+        nargs="?",
+        default="android",
+        help="Generated Android project directory (default: android).",
+    )
+    args = parser.parse_args()
+    result = ensure_maven_central_mirror(Path(args.android_dir))
+    print(
+        "PASS: Maven Central mirror configured "
+        f"({result['declarations']} declarations, "
+        f"{result['inserted']} insertions, "
+        f"{result['modified_files']} files changed)."
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

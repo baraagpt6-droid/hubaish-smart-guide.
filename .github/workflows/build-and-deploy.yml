@@ -18,6 +18,9 @@ on:
       - 'scripts/promote-play-draft.py'
       - 'scripts/retire-obsolete-play-draft.py'
       - 'scripts/verify-build.mjs'
+      - 'scripts/android_gradle_repositories.py'
+      - 'scripts/test-android-emulator.sh'
+      - 'scripts/test-android-emulator.sh'
       - '.publish-418'
       - '.publish-425'
       - '.publish-426'
@@ -104,6 +107,14 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y python3-cairosvg python3-pil
       - name: Generate PWA and favicon icons
         run: python3 scripts/generate-icons.py
+      - name: Set up Python 3.12 for Shapely boundary export
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Export official OCHA Admin-2 boundary for the Android build
+        run: |
+          python -m pip install --disable-pip-version-check --no-warn-script-location shapely==2.0.7
+          python3 scripts/export-hubaish-boundary.py --output www/data
       - uses: actions/setup-node@v7
         with:
           node-version: 22
@@ -126,6 +137,8 @@ jobs:
         run: npx cap sync android
       - name: Patch Android app label and status-bar layout
         run: python3 scripts/patch-android-config.py
+      - name: Apply free Google Maven Central mirror to generated Gradle repositories
+        run: python3 scripts/android_gradle_repositories.py android
       - name: Set Android version and build signed APK and AAB
         id: apk
         shell: bash
