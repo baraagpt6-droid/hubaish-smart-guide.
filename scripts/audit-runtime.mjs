@@ -1829,7 +1829,10 @@ try {
     await page.locator('#contributionModalClose').click();
     await page.locator('#contributionModal').waitFor({ state: 'hidden', timeout: 5000 });
   }
-  await page.locator('#view-more [data-more-panel="contribute"] [data-contribution-open="photo"]').click();
+  await page.locator('.nav-btn[data-tab="more"]').click();
+  await page.locator('#view-more.active').waitFor({ state: 'visible', timeout: 5000 });
+  await page.locator('#view-more [data-more-panel="gallery"].active').waitFor({ state: 'visible', timeout: 5000 });
+  await page.locator('#view-more [data-more-panel="gallery"] [data-contribution-open="photo"]').click();
   const visitorVideoForm = page.locator('#photoContributionForm');
   await visitorVideoForm.waitFor({ state: 'visible', timeout: 5000 });
   await visitorVideoForm.locator('[name="mediaType"]').selectOption('photo');
