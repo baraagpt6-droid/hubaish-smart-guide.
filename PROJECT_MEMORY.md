@@ -719,10 +719,10 @@ Version 1.0.408 / Android versionCode 426 for package com.hubaish.guide is compl
 - Added package-lock.json to the local-only C:\Projects\hubaish-smart-guide\.git\info\exclude file. No repository .gitignore or other tracked file was changed for this exclusion. package-lock.json remains present and unmodified. git status --porcelain=v1 --untracked-files=all returned empty after applying the local exclusion.
 - Silent runner: %LOCALAPPDATA%\HubaishSmartGuide\run_sync.vbs. It launches C:\Projects\hubaish-smart-guide\scripts\auto_sync.ps1 using Windows PowerShell with -WindowStyle Hidden.
 - User Startup shortcut: %APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\Hubaish Smart Guide Auto Sync.lnk. It targets wscript.exe with //B //Nologo and the exact VBS runner. This runs at the current user's logon.
-- Task Scheduler task HubaishSmartGuide_AutoSync was successfully created with schtasks.exe as BARAA\baraa, the standard signed-in user. No administrator elevation and no RunLevel Highest were used. Query confirmed task Status Ready, Run As User baraa, and repetition every 15 minutes.
+- Task Scheduler task HubaishSmartGuide_AutoSync was created and updated with schtasks.exe as BARAA\baraa, the standard signed-in user. No administrator elevation and no RunLevel Highest were used. Query confirmed task Status Ready, Run As User baraa, and repetition every 15 minutes. Battery restrictions are disabled, StartWhenAvailable is enabled, the execution limit is PT5M, and multiple overlapping instances are ignored.
 - The previous Access is denied result was from an earlier attempt using the PowerShell ScheduledTasks cmdlet. The later schtasks.exe creation succeeded; the earlier failure is superseded.
 - scripts/auto_sync.ps1 remains pull-only, restricted to this exact repository/main/origin, clean status and git pull --ff-only. It never pushes or removes/rewrites local changes. Logs are at %LOCALAPPDATA%\HubaishSmartGuide\auto-sync.log.
-- A final clean-tree run is required after this documentation commit is pushed, to verify the fast-forward pull path.
+- Final verification passed: PowerShell parser validation, direct run of run_sync.vbs, execution of the Startup-folder shortcut, and a scheduled-task run on battery power. Task Scheduler reported Status Ready and Last Result 0; the log records git pull --ff-only origin main, Already up to date, and Sync check finished. git status --porcelain is empty.
 - Protected app identity remains 1.0.412 / versionCode 430. No Play Console or release publishing operation is authorized.
 
 ## Mandatory browser policy — current as of 2026-12-07
@@ -730,3 +730,7 @@ Version 1.0.408 / Android versionCode 426 for package com.hubaish.guide is compl
 - Google Chrome is the primary and approved browser for every visible browser task, web-page inspection, and sign-in on BARAA because the owner's accounts and sessions are stored there. Use the connected Chrome window in visible/headed mode and confirm the active page with an actual desktop screenshot.
 - Brave is the only approved fallback when Chrome is unavailable.
 - Microsoft Edge is strictly prohibited for all future work. Never launch it, open it, navigate it, inspect it, use its DevTools, or automate it. Historical mentions of earlier Edge use are records only and do not override this rule.
+
+## PowerShell 5.1 auto-sync compatibility fix
+
+- The helper was corrected to capture Git stderr without treating normal fetch progress as a terminating error. The fix was committed and pushed as be547e1df832e6752e9c2656506642551521585a ([pages-only]); the subsequent direct and scheduled clean-tree tests completed successfully.
