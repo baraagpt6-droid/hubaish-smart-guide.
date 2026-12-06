@@ -43,7 +43,7 @@ This directive is the current owner-approved operating contract. It supersedes c
 ## Transparent operation and visible browser policy — 2026-12-07
 
 - Never perform commands, file edits, saves, uploads, or pushes silently. Before each consequential action, explain in plain Arabic what will run, which exact file or resource it targets, and whether it changes state. During execution, report meaningful output and errors. Afterward, state the verified result.
-- When using a browser, prefer the owner's connected Microsoft Edge window in visible/headed mode. Verify the active page with an actual desktop screenshot. Do not describe the BCD automation browser as visible when it is running in a separate background session.
+- Google Chrome is the primary and approved browser for every visual browsing task, web-page inspection, and sign-in on BARAA because the owner's accounts and sessions are stored there. Use the connected Chrome window in visible/headed mode and verify the active page with an actual desktop screenshot. Brave is the approved fallback only when Chrome is unavailable. Microsoft Edge is strictly prohibited: never launch it, open it, navigate it, inspect it, or automate it in any future step. Do not describe a BCD automation browser as visible when it is running in a separate background session.
 - If a visible browser connection is unavailable, disclose that limitation and show an actual screenshot of the laptop screen or the exact page text being read, step by step. Do not claim that an action succeeded unless the resulting page state or screenshot confirms it.
 - For every file save or edit, report the exact filename, absolute path, and concise change summary. Before any git push, report the branch and staged-file/diff summary. After a successful push, report the resulting commit and changed paths. Never claim sync, upload, or push success without a successful tool result and a state check.
 - Never write or expose passwords, access tokens, one-time device codes, or private keys in repository files, logs, or user-facing output. Store approved account metadata only in the local restricted vault outside Git.
@@ -539,8 +539,13 @@ The earlier restriction on releases after 428 was superseded by the owner's expl
 - Logs are stored outside the repository at %LOCALAPPDATA%\HubaishSmartGuide\auto-sync.log.
 - This helper is local-workstation convenience only. It must not access any other repository/app and must never run Google Play or release/publish operations. Preserve 1.0.412 / versionCode 430 without exception.
 
-## Windows auto-sync setup status
+## Windows auto-sync setup status — verified 2026-12-07
 
-- The manual Desktop shortcut is installed at C:\Users\baraa\OneDrive\Desktop\تحديث مجلد دليل حبيش الآن.lnk. It opens PowerShell visibly and runs scripts/auto_sync.ps1 with the interactive result.
-- Task Scheduler registration was attempted for HubaishSmartGuide_AutoSync, but Windows returned Access is denied. The current identity BARAA\baraa is not a member of local Administrators. The scheduled task is NOT installed; do not describe it as active.
-- Task Scheduler creation requires the owner to open an elevated PowerShell session and approve the Windows UAC prompt. Do not bypass elevation or store credentials.
+- The local-only Git exclusion at .git/info/exclude contains package-lock.json. The file itself remains present and untouched; it is not tracked, staged, or deleted. After this local exclusion, git status --porcelain=v1 --untracked-files=all returned an empty result.
+- The pull-only helper is scripts/auto_sync.ps1. It checks the exact repository root, main branch, exact origin remote and clean Git status, then invokes git pull --ff-only origin main. It never pushes, resets, stashes, cleans, or removes files.
+- Silent runner: %LOCALAPPDATA%\HubaishSmartGuide\run_sync.vbs. It launches the PowerShell helper with -WindowStyle Hidden and returns immediately.
+- User Startup shortcut: %APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\Hubaish Smart Guide Auto Sync.lnk. It targets wscript.exe //B //Nologo and the exact VBS runner path. It runs at the current user's logon.
+- Task Scheduler task HubaishSmartGuide_AutoSync was successfully created by schtasks.exe as the standard user BARAA\baraa, without RunLevel Highest or administrator elevation. It runs wscript.exe //B //Nologo with the VBS runner every 15 minutes. The task query confirmed Author BARAA\baraa, Run As User baraa, Status Ready, and the 15-minute repetition.
+- Logs are stored outside the repository at %LOCALAPPDATA%\HubaishSmartGuide\auto-sync.log.
+- An expected dirty-tree test previously confirmed that the helper skips without changing local data. After adding package-lock.json to the local .git/info/exclude and committing/pushing the documentation update, run the helper again to verify the clean-tree pull.
+- The helper is restricted to this Hubaish repository and must never run Google Play or release/publish operations. Preserve 1.0.412 / versionCode 430.

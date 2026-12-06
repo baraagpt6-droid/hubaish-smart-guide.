@@ -624,7 +624,7 @@ Version 1.0.408 / Android versionCode 426 for package com.hubaish.guide is compl
 ## 2026-12-07 — Verified Play eligibility, local account record, and transparency policy
 
 ### Account identity observations
-- The visible Microsoft Edge Google Play Console account chooser showed the signed-in Google account. The account email is masked in this public project memory as Baraa***@gmail.com.
+- Historical record only: an earlier Google Play Console account-chooser observation was made in Microsoft Edge. This is not approval to use Edge in future work. The mandatory Chrome-first / Brave-fallback / Edge-prohibited policy below supersedes this historical browser detail. The account email is masked in this public project memory as Baraa***@gmail.com.
 - The live Console developer-account chooser showed developer account SNTECHNOLOGYAI. The account ID visible in the Console URL and account home was 5265530741505620075.
 - The live app dashboard showed the app title دليل حبيش الذكي, package com.hubaish.guide, and Play Console app ID 4972862869830225328.
 - The connected GitHub profile returned nickname baraagpt6-droid. The owner typed baraag6-droid in the request; that spelling does not match the verified GitHub profile. Use baraagpt6-droid as the verified username.
@@ -711,12 +711,22 @@ Version 1.0.408 / Android versionCode 426 for package com.hubaish.guide is compl
 - Safety gates: exact repository root, exact origin URL, branch main, valid local Git/GitHub CLI executables and GitHub CLI authentication, a clean git status --porcelain=v1 --untracked-files=all result, and git pull --ff-only origin main. It never pushes, stashes, resets, cleans, or removes files.
 - Intended Windows Task Scheduler task: HubaishSmartGuide_AutoSync, at startup/logon and every 15 minutes. Intended manual Desktop shortcut: تحديث مجلد دليل حبيش الآن.
 - Log location: %LOCALAPPDATA%\HubaishSmartGuide\auto-sync.log.
-- At setup time, the only untracked item reported by Git was package-lock.json. The script must therefore skip pulls until the owner separately reviews/resolves that file. It must not modify or stage it.
+- Initial setup found package-lock.json as an untracked local file. The owner subsequently authorized adding that exact filename to .git/info/exclude only. The file remains on disk and is not staged or committed; the local-only exclusion made git status --porcelain empty.
 - This workstation helper is limited to this repository. The protected app version remains 1.0.412 / versionCode 430; no Play Console or release-publishing operation is authorized by this helper.
 
-## 2026-12-07 — Auto-sync installation result
+## 2026-12-07 — Verified standard-user auto-sync setup
 
-- Verified the manual Desktop shortcut at C:\Users\baraa\OneDrive\Desktop\تحديث مجلد دليل حبيش الآن.lnk. It targets Windows PowerShell, runs scripts/auto_sync.ps1 -Interactive, and was launched successfully on BARAA.
-- PowerShell parser validation passed. Runtime guard test passed: tracked/untracked changes were detected, pull was skipped, files were preserved, and the helper returned exit code 0 for this expected skip.
-- Task Scheduler registration for HubaishSmartGuide_AutoSync was attempted using logon, startup and 15-minute triggers. Windows returned Access is denied. The signed-in identity is BARAA\baraa and IsAdministrator=false. No task was installed.
-- Creating the Task Scheduler task requires an elevated administrator session and approval of the Windows UAC prompt. Do not bypass UAC or store credentials.
+- Added package-lock.json to the local-only C:\Projects\hubaish-smart-guide\.git\info\exclude file. No repository .gitignore or other tracked file was changed for this exclusion. package-lock.json remains present and unmodified. git status --porcelain=v1 --untracked-files=all returned empty after applying the local exclusion.
+- Silent runner: %LOCALAPPDATA%\HubaishSmartGuide\run_sync.vbs. It launches C:\Projects\hubaish-smart-guide\scripts\auto_sync.ps1 using Windows PowerShell with -WindowStyle Hidden.
+- User Startup shortcut: %APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\Hubaish Smart Guide Auto Sync.lnk. It targets wscript.exe with //B //Nologo and the exact VBS runner. This runs at the current user's logon.
+- Task Scheduler task HubaishSmartGuide_AutoSync was successfully created with schtasks.exe as BARAA\baraa, the standard signed-in user. No administrator elevation and no RunLevel Highest were used. Query confirmed task Status Ready, Run As User baraa, and repetition every 15 minutes.
+- The previous Access is denied result was from an earlier attempt using the PowerShell ScheduledTasks cmdlet. The later schtasks.exe creation succeeded; the earlier failure is superseded.
+- scripts/auto_sync.ps1 remains pull-only, restricted to this exact repository/main/origin, clean status and git pull --ff-only. It never pushes or removes/rewrites local changes. Logs are at %LOCALAPPDATA%\HubaishSmartGuide\auto-sync.log.
+- A final clean-tree run is required after this documentation commit is pushed, to verify the fast-forward pull path.
+- Protected app identity remains 1.0.412 / versionCode 430. No Play Console or release publishing operation is authorized.
+
+## Mandatory browser policy — current as of 2026-12-07
+
+- Google Chrome is the primary and approved browser for every visible browser task, web-page inspection, and sign-in on BARAA because the owner's accounts and sessions are stored there. Use the connected Chrome window in visible/headed mode and confirm the active page with an actual desktop screenshot.
+- Brave is the only approved fallback when Chrome is unavailable.
+- Microsoft Edge is strictly prohibited for all future work. Never launch it, open it, navigate it, inspect it, use its DevTools, or automate it. Historical mentions of earlier Edge use are records only and do not override this rule.
