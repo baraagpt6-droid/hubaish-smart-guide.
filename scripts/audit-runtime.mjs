@@ -954,8 +954,10 @@ try {
   });
   await expect(page.locator('#jobListingForm [data-job-form-status]')).toHaveAttribute('data-state','success');
   if(mockedJobSubmissions[0].path!=='/api/jobs'||mockedJobSubmissions[0].payload.publicContact!==false||mockedJobSubmissions[0].payload.publishConsent!==true)throw new Error('Job submission route, consent or private-contact default is incorrect.');
-  await page.locator('#jobListingForm').evaluate(form => { form.closest('details').open = false; });
-  await page.locator('#jobSeekerForm').evaluate(form=>{form.closest('details').open=true});
+  await page.locator('dialog.ux-drawer[open] .ux-drawer-close').click();
+  await expect(page.locator('dialog.ux-drawer[open]')).toHaveCount(0);
+  await page.locator('#uxOpenSeekerForm').click();
+  await page.locator('dialog.ux-drawer[open] #jobSeekerForm [name="name"]').waitFor({state:'visible',timeout:5000});
   await page.locator('#jobSeekerForm [name="name"]').fill('باحث اختبار Playwright');
   await page.locator('#jobSeekerForm [name="title"]').fill('فني كهرباء');
   await page.locator('#jobSeekerForm [name="jobRegion"]').selectOption('hubaish_ibb');
@@ -987,6 +989,8 @@ try {
   await expect.poll(()=>mockedJobSubmissions.length).toBe(2);
   await expect(page.locator('#jobSeekerForm [data-job-form-status]')).toHaveAttribute('data-state','success');
   if(mockedJobSubmissions[1].path!=='/api/job-seekers'||mockedJobSubmissions[1].payload.publicContact!==false||mockedJobSubmissions[1].payload.publishConsent!==true)throw new Error('Candidate submission route, consent or private-contact default is incorrect.');
+  await page.locator('dialog.ux-drawer[open] .ux-drawer-close').click();
+  await expect(page.locator('dialog.ux-drawer[open]')).toHaveCount(0);
   await page.locator('.nav-btn[data-tab="home"]').click();
   await page.locator('#view-home.active').waitFor({state:'visible',timeout:5000});
   await page.locator('#view-home [data-hero-tab="uzal"]').click();
