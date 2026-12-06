@@ -1171,9 +1171,15 @@ try {
   await expect(page.locator('#libraryPrivacyCover')).toBeHidden();
   await page.locator('#librarySectionTabs [data-library-section="all"]').click();
   await page.locator('#libraryRecords .library-record-card').first().waitFor({state:'visible',timeout:5000});
-  const readerPageCards = await page.locator('#libraryRecords .library-record-card').count();
-  if (readerPageCards === 0 || readerPageCards > 6) throw new Error('The local knowledge reader must render between one and six source-backed records per page.');
-  await expect(page.locator('#libraryPagination')).toBeVisible();
+  const firstPageCards = await page.locator('#libraryRecords .library-record-card').count();
+  if (firstPageCards < 1 || firstPageCards > 6) throw new Error('The reader must show between one and six records per page, received: ' + firstPageCards);
+  await page.locator('#libraryPagination').waitFor({state:'visible',timeout:5000});
+  const firstPageTitle = await page.locator('#libraryRecords .library-record-card').first().innerText();
+  await page.locator('#libraryPagination button').filter({hasText:'التالي'}).click();
+  await page.locator('#libraryRecords .library-record-card').first().waitFor({state:'visible',timeout:5000});
+  const nextPageCards = await page.locator('#libraryRecords .library-record-card').count();
+  const nextPageTitle = await page.locator('#libraryRecords .library-record-card').first().innerText();
+  if (nextPageCards < 1 || nextPageCards > 6 || nextPageTitle === firstPageTitle) throw new Error('The library next-page action did not switch to a new six-record slice.');
   await page.locator('#librarySearchInput').fill('وحاظة');
   if (await page.locator('#libraryRecords .library-record-card').count() === 0) throw new Error('Internal Arabic library search returned no matching Wuhaza entry.');
   await page.locator('#librarySearchInput').fill('');
