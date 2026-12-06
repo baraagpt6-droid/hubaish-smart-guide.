@@ -522,3 +522,15 @@ Version 1.0.408 / Android versionCode 426 for package com.hubaish.guide is compl
 - Capacitor Android output is generated and ignored by Git. The verification workflow syncs the canonical `www/` sources and checks the generated Android bundle with `scripts/verify-android-web-assets.py`.
 - Release guard remains `1.0.412 / versionCode 430`. No new `.publish-*` file or Play Store action was created. No production deployment has been initiated in this implementation step.
 - Status at this revision: source changes prepared on the feature branch; PR CI and live Worker deployment have not yet been run.
+
+
+## PR #30 — merged and deployed 2026-12-06
+
+- PR #30 merged into `main`: https://github.com/baraagpt6-droid/hubaish-smart-guide./pull/30.
+- Tested PR head: `480d45696c4f02f4815e44c5f1572e1bee3beabb`. Merge commit: `768154bb5ca2f7977da2788e6fb27142882ac5d8`.
+- Exact merge commit title: `feat: smart UX polish and Admin Hub [pages-only]`.
+- Final PR verification passed: `Verify Hubaish Pull Request #530` run `47678535398` and `Hubaish PR Verification #450` run `47678535332`. The completed checks include Verify Build, Playwright scenarios in dark and light themes, responsive/offline/Worker runtime audit, Android 15 (API 35) and Android 14 (API 34) emulator launches with logcat inspection, and staged release identity verification.
+- GitHub Pages deployment run `47679315955` completed successfully. `build-website` and `deploy-website` succeeded. `build-android` and `publish-release` were skipped by the `[pages-only]` merge guard. Live site: https://baraagpt6-droid.github.io/hubaish-smart-guide./index.html. The live page title is “دليل حبيش الذكي — الموسوعة الشاملة والخدمات المباشرة لمديرية حبيش” and the visible app identity is `v1.0.412 • Build 430`.
+- Cloudflare Worker deployment and Production verification run `47679315839` completed successfully. It deployed `hubaish-cms`, resolved the active `workers.dev` hostname, and passed live Worker checks. `/health` returned HTTP 200 with `status=healthy`, KV, GitHub content-read, session-secret, and administrator-index checks healthy. `/api/status` returned HTTP 200 with `status=connected`. Live verification timestamp: `2026-12-06T17:29:53Z`.
+- Release identity remains `release-version.txt = 1.0.412` / `versionCode = 430`. No new `.publish-*` marker was included in PR #30. No Google Play upload, Production change, tester/cohort change, or Closed Testing schedule change was performed.
+- The merge was website/Worker scope only. Android APK/AAB compilation for store publication and GitHub Release publishing were not run by this merge. Do not infer a Play Store release from the successful Pages/Worker deployments.
