@@ -423,8 +423,20 @@
         requests.unshift(result.request);
         toast('تم نشر طلبك المحفوظ بعد عودة الاتصال.');
       } catch (error) {
-        if (error.status === 409) {
-          toast(error.message);
+        if (error.status === 409 && item.pinWithPoints === true) {
+          try {
+            const fallbackItem = { ...item, pinWithPoints: false };
+            const fallbackResult = await api('/api/direct-requests', {
+              method: 'POST',
+              body: fallbackItem
+            });
+            if (fallbackResult.wallet) updateWallet(fallbackResult.wallet);
+            requests = requests.filter(row => row.id !== item.clientRequestId);
+            requests.unshift(fallbackResult.request);
+            toast('تم نشر طلبك بعد عودة الاتصال دون تثبيت؛ رصيد النقاط لم يعد كافياً.');
+          } catch {
+            remaining.push(item);
+          }
         } else {
           remaining.push(item);
         }
