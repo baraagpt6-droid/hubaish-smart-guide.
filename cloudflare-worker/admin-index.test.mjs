@@ -1581,3 +1581,20 @@ test("gold partner intake is readable and reviewable only by a super administrat
   assert.equal(adminUpdate.status, 200);
   assert.equal((await kv.get("gold-partner:" + submittedBody.id, "json")).status, "reviewing");
 });
+
+
+test("daily ambassador rewards are rate-limited per network across distinct wallets", async () => {
+  const env = makeEnv(new MemoryKV());
+  const responses = [];
+  for (let index = 1; index <= 11; index += 1) {
+    const suffix = String(index).padStart(12, "0");
+    const walletId = "55555555-5555-4555-8555-" + suffix;
+    const response = await worker.fetch(makeRequest("/api/direct-wallet/daily-reward", "POST", {
+      walletId,
+      idempotencyKey: "rate-limit-" + index
+    }), env);
+    responses.push(response.status);
+  }
+  assert.deepEqual(responses.slice(0, 10), Array(10).fill(201));
+  assert.equal(responses[10], 429);
+});
