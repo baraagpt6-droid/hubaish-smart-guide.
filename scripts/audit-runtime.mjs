@@ -1275,27 +1275,31 @@ try {
     await expect(marker).toHaveCount(1);
     await expect(marker.locator('title')).toContainText(coordinates);
   }
-  await expect(servicesPane.locator('#serviceCategory option')).toHaveCount(10);
-  await expect(servicesPane.locator('#serviceEvidence option')).toHaveCount(5);
-  await servicesPane.locator('#serviceName').fill('اختبار خدمة آلية');
-  await servicesPane.locator('#serviceCategory').selectOption('health');
-  await servicesPane.locator('#serviceLocation').fill('ربع ظلمة');
-  await servicesPane.locator('#serviceDescription').fill('مساهمة اصطناعية لا تمثل خدمة حقيقية. للاختبار فقط.');
-  await servicesPane.locator('#serviceEvidence').selectOption('dated_project');
-  await servicesPane.locator('#serviceSource').fill('اختبار Playwright');
-  await servicesPane.locator('#serviceUrl').fill('https://example.com/service');
-  await servicesPane.locator('#serviceContact').fill('700000000');
+  await page.locator('#openServiceContribution').click();
+  const serviceDrawer=page.locator('dialog.ux-drawer[open]');
+  await expect(serviceDrawer).toBeVisible();
+  const serviceForm=serviceDrawer.locator('#serviceContributionForm');
+  await expect(serviceForm.locator('#serviceCategory option')).toHaveCount(10);
+  await expect(serviceForm.locator('#serviceEvidence option')).toHaveCount(5);
+  await serviceForm.locator('#serviceName').fill('اختبار خدمة آلية');
+  await serviceForm.locator('#serviceCategory').selectOption('health');
+  await serviceForm.locator('#serviceLocation').fill('ربع ظلمة');
+  await serviceForm.locator('#serviceDescription').fill('مساهمة اصطناعية لا تمثل خدمة حقيقية. للاختبار فقط.');
+  await serviceForm.locator('#serviceEvidence').selectOption('dated_project');
+  await serviceForm.locator('#serviceSource').fill('اختبار Playwright');
+  await serviceForm.locator('#serviceUrl').fill('https://example.com/service');
+  await serviceForm.locator('#serviceContact').fill('700000000');
   await expect(page.locator('#aiFabWrap')).toHaveClass(/is-form-focused/);
   const fabHidden=await page.locator('#aiFabWrap').evaluate(node=>getComputedStyle(node).visibility==='hidden');
   if(!fabHidden)throw new Error('Floating assistant must temporarily hide while a form field has focus.');
-  const consentLayout=await servicesPane.locator('#serviceContributionForm').evaluate(form=>{
+  const consentLayout=await serviceForm.evaluate(form=>{
     const labels=[...form.querySelectorAll(':scope > .service-field,:scope > .service-consent')].map(field=>({name:field.querySelector('input,textarea,select')?.id||field.textContent.trim().slice(0,20),rect:field.getBoundingClientRect()}));
     const overlaps=[];
     for(let i=1;i<labels.length;i++)if(labels[i-1].rect.bottom>labels[i].rect.top+1)overlaps.push([labels[i-1].name,labels[i].name]);
     return {overlaps,labels:labels.map(item=>({name:item.name,top:item.rect.top,bottom:item.rect.bottom}))};
   });
   if(consentLayout.overlaps.length)throw new Error('Service form fields overlap adjacent consent labels: '+JSON.stringify(consentLayout));
-  const consentHit=await servicesPane.locator('#serviceContributionForm').evaluate(form=>{
+  const consentHit=await serviceForm.evaluate(form=>{
     const rect=node=>{const r=node.getBoundingClientRect();return {left:r.left,top:r.top,right:r.right,bottom:r.bottom,width:r.width,height:r.height}};
     const contact=form.querySelector('#serviceContact'),contactLabel=form.querySelector('label[for="serviceContact"]'),consent=form.querySelector('#servicePublishConsent'),consentLabel=form.querySelector('#servicePublishConsentLabel');
     consent?.scrollIntoView({block:'center',inline:'nearest'});
@@ -1303,15 +1307,15 @@ try {
     return {contact:rect(contact),contactLabel:rect(contactLabel),consent:target,consentLabel:rect(consentLabel),point,hit:hit?{tag:hit.tagName,id:hit.id,className:String(hit.className||''),rect:rect(hit)}:null};
   });
   if(consentHit.hit?.id!=='servicePublishConsent')throw new Error('Consent checkbox hit target is blocked or misplaced: '+JSON.stringify(consentHit));
-  const consentControl=servicesPane.locator('#servicePublishConsent');
+  const consentControl=serviceForm.locator('#servicePublishConsent');
   await page.mouse.click(consentHit.point.x, consentHit.point.y);
   await expect(consentControl).toBeChecked();
-  const consentSurface=await servicesPane.locator('#servicePublishConsent').evaluate(node=>{
+  const consentSurface=await serviceForm.locator('#servicePublishConsent').evaluate(node=>{
     const rect=node.getBoundingClientRect(),x=rect.left+rect.width/2,y=rect.top+rect.height/2,hit=document.elementFromPoint(x,y);
     return {hitId:hit?.id||'',hitTag:hit?.tagName||'',checkboxId:node.id};
   });
   if(consentSurface.hitId!=='servicePublishConsent')throw new Error('The consent checkbox touch surface is covered: '+JSON.stringify(consentSurface));
-  const serviceForm = servicesPane.locator('#serviceContributionForm');
+  const serviceForm = serviceForm;
   await serviceForm.evaluate(form => {
     form.dataset.qaSubmitObserved = 'false';
     form.addEventListener('submit', () => { form.dataset.qaSubmitObserved = 'true'; }, { capture: true, once: true });
@@ -1350,12 +1354,14 @@ try {
       recentPageErrors: pageErrors.slice(-5)
     }));
   }
-  await expect(servicesPane.locator('#serviceContributionStatus')).toContainText('تم استلام المساهمة', {timeout:10000});
+  await expect(serviceForm.locator('#serviceContributionStatus')).toContainText('تم استلام المساهمة', {timeout:10000});
   const servicePayload=mockedSubmissions.find(item=>item.type==='service'&&item.title==='اختبار خدمة آلية');
   if(!servicePayload||servicePayload.serviceCategory!=='health'||servicePayload.evidenceTier!=='dated_project'||servicePayload.publicContact!==false||servicePayload.contact!=='700000000') {
     throw new Error('Service contribution must send the evidence category, tier, private contact and explicit consent.');
   }
   if(await servicesPane.locator('.service-card').filter({hasText:'اختبار خدمة آلية'}).count()!==0)throw new Error('Pending service submissions must not appear in the public services list.');
+  await serviceDrawer.locator('.ux-drawer-close').click();
+  await expect(serviceDrawer).toHaveCount(0);
   if(await servicesPane.locator('.service-card').count()<1)throw new Error('Source-backed local services must remain visible while pending submissions stay private.');
   await page.locator('.nav-btn[data-tab="more"]').click();
   await page.locator('#view-more.active').waitFor({state:'visible',timeout:5000});
