@@ -20,7 +20,6 @@ on:
       - 'scripts/verify-build.mjs'
       - 'scripts/android_gradle_repositories.py'
       - 'scripts/test-android-emulator.sh'
-      - 'scripts/test-android-emulator.sh'
       - '.publish-418'
       - '.publish-425'
       - '.publish-426'
