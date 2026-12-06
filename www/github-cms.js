@@ -1310,7 +1310,7 @@ async function readQuickImageDataUrl(file){
     $('goldPartnerRequestRefresh')?.addEventListener('click',loadGoldPartnerRequests);
     $('communityAutoPublishedRefresh')?.addEventListener('click',loadAutoPublished);
     $('cloudPhotoReviewRefresh')?.addEventListener('click',loadVisitorMedia);
-    $('cloudBackToContentList')?.addEventListener('click',()=>{switchAdminTab('list');$('cloudContentList')?.scrollIntoView({behavior:'smooth',block:'start'})});
+    $('cloudBackToContentList')?.addEventListener('click',()=>{switchAdminTab('content');$('cloudContentList')?.scrollIntoView({behavior:'smooth',block:'start'})});
     $('cloudQuickType')?.addEventListener('change',quickAddTypeChanged);
     $('cloudQuickPreviewBtn')?.addEventListener('click',renderQuickAddPreview);
     $('cloudQuickAddForm')?.addEventListener('submit',submitQuickAdd);
@@ -1374,7 +1374,7 @@ async function readQuickImageDataUrl(file){
       const entry=buildAdminRows().find(x=>String(x.row.id)===id);
       if(!entry)return;
       if(button.dataset.cloudAction==='edit'){
-        switchAdminTab('edit');
+        switchAdminTab('content');
         put('cloudRecordId',entry.row.id);
         fillEditor(entry.row,entry.type);
         document.getElementById('cloudContentEditor')?.scrollIntoView({behavior:'smooth',block:'start'});
