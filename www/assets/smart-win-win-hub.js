@@ -83,13 +83,16 @@
     target.textContent = message || '';
     target.dataset.state = kind || 'info';
   };
-  const toast = message => {
+  const toast = (message, celebrate = false) => {
     const target = document.getElementById('toast');
     if (!target) return;
     target.textContent = message;
+    target.classList.toggle('wwh-toast-celebrate', Boolean(celebrate));
     target.classList.add('show');
     window.clearTimeout(toast.timer);
-    toast.timer = window.setTimeout(() => target.classList.remove('show'), 2800);
+    toast.timer = window.setTimeout(() => {
+      target.classList.remove('show', 'wwh-toast-celebrate');
+    }, 2800);
   };
   const normalize = value => {
     if (window.HubaishSearch?.normalize) return window.HubaishSearch.normalize(value);
@@ -473,7 +476,7 @@
       renderRequests();
       form.reset();
       setStatus('#wwhRequestFormStatus', 'تم نشر طلبك في بوابة حبيش. يمكنك استقبال التواصل مباشرة عبر واتساب.', 'success');
-      toast(payload.pinWithPoints ? 'نُشر طلبك وثُبّت 24 ساعة.' : 'تم نشر طلبك بنجاح.');
+      toast(payload.pinWithPoints ? 'نُشر طلبك وثُبّت 24 ساعة.' : 'تم نشر طلبك بنجاح.', true);
       setTab('requests');
     } catch (error) {
       if (error.message === 'offline' || !navigator.onLine || !error.status) {
@@ -521,7 +524,7 @@
       });
       updateWallet(result.wallet);
       setStatus('#wwhDailyStatus', 'أضيفت نقطة مجانية إلى رصيدك. عُد بعد 24 ساعة للمكافأة التالية.', 'success');
-      toast('وصلت نقطة اليوم إلى رصيدك.');
+      toast('وصلت نقطة اليوم إلى رصيدك.', true);
     } catch (error) {
       await loadWallet();
       setStatus('#wwhDailyStatus', error.message, 'warning');
@@ -729,6 +732,17 @@
     loadWallet();
     loadGoldConfig();
   });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' &&
+        document.getElementById('view-services')?.classList.contains('active') &&
+        navigator.onLine) loadRequests(false);
+  });
+  window.setInterval(() => {
+    if (document.visibilityState === 'visible' && navigator.onLine &&
+        document.getElementById('view-services')?.classList.contains('active')) {
+      loadRequests(false);
+    }
+  }, 60000);
   window.addEventListener('hubaish:languagechange', () => {
     fillDistrictSelect($('#wwhDistrictFilter'), true);
     fillDistrictSelect($('#wwhRequestDistrict'), false);
