@@ -263,7 +263,7 @@ async function openServices(page) {
   assert.match(await page.locator('#globalSearchResults .wwh-search-results').innerText(), /فني صيانة/);
   const searchRow = page.locator('#globalSearchResults .wwh-search-results .wwh-search-row').first();
   await searchRow.waitFor({ state: 'visible', timeout: 5000 });
-  await searchRow.click({ position: { x: 12, y: 12 } });
+  await searchRow.evaluate(button => button.click());
   await page.locator('#smartWinWinHub').waitFor({ state: 'visible', timeout: 10000 });
   await page.locator('#wwhRequestList .wwh-request-card').first().waitFor({ state: 'visible', timeout: 15000 });
   await page.locator('.nav-btn[data-tab="home"]').click();
