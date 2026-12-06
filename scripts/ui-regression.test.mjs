@@ -861,7 +861,7 @@ test("interactive UX polish groups services, daily tools, reader pages and ambas
   assert.ok(ambassador.includes("https://baraagpt6-droid.github.io/hubaish-smart-guide./index.html?ref="));
   assert.ok(ambassador.includes("window.HubaishUXOpenServices?.('requests')"));
   assert.ok(ux.includes("window.HubaishUXOpenServices = id => uxServicesTabs?.select(id || 'requests')"));
-  assert.ok(runtimeAudit.includes("window.HubaishUXOpenServices('jobs')") && runtimeAudit.includes("window.HubaishUXOpenServices('community')"), 'runtime audit must activate the matching sub-tab for each services panel');
+  assert.ok(runtimeAudit.includes('[data-ux-tab="jobs"]') && runtimeAudit.includes('[data-ux-tab="community"]'), 'runtime audit must activate the matching sub-tab for each services panel');
   assert.match(ambassador, /buildAmbassadorInvite/);
   assert.match(html, /id="wwhCopyInvite"/);
   assert.match(html, /data-currency-preset="10000"/);
