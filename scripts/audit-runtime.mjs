@@ -1171,7 +1171,9 @@ try {
   await expect(page.locator('#libraryPrivacyCover')).toBeHidden();
   await page.locator('#librarySectionTabs [data-library-section="all"]').click();
   await page.locator('#libraryRecords .library-record-card').first().waitFor({state:'visible',timeout:5000});
-  if (await page.locator('#libraryRecords .library-record-card').count() < 10) throw new Error('The local knowledge reader did not render the existing source-backed records.');
+  const readerPageCards = await page.locator('#libraryRecords .library-record-card').count();
+  if (readerPageCards === 0 || readerPageCards > 6) throw new Error('The local knowledge reader must render between one and six source-backed records per page.');
+  await expect(page.locator('#libraryPagination')).toBeVisible();
   await page.locator('#librarySearchInput').fill('وحاظة');
   if (await page.locator('#libraryRecords .library-record-card').count() === 0) throw new Error('Internal Arabic library search returned no matching Wuhaza entry.');
   await page.locator('#librarySearchInput').fill('');
