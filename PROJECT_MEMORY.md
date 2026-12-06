@@ -510,3 +510,15 @@ Version 1.0.408 / Android versionCode 426 for package com.hubaish.guide is compl
 - The final PR head b5f06f5f30a2bf7e66352b0228abba78eab38082 passed 40 Worker unit tests, 53 UI regression tests, Playwright scenarios for direct requests, filters, Fuse search, daily point rewards, ambassador sharing, five-point pinning, and private gold-package intake in both dark/light themes. The APK compiled; Android 15 and Android 14 emulators both launched the APK and passed logcat checks. Runtime navigation, responsive, offline-cache and live Worker audit passed.
 - Protected release remains 1.0.412 / versionCode 430. Root markers remain .publish-418 and .publish-420; no new .publish marker was added. No Play release was created and Production/tester/cohort state was not modified.
 - Production Worker API base used by the portal: https://hubaish-cms.baraagpt6.workers.dev. ADMIN_WHATSAPP is optional; if it is not configured, the private in-app gold-partner intake form remains available.
+
+
+## 2026-12-06 — Smart UX polish and Admin Hub implementation
+
+- Work branch: `feat/smart-ux-polish-and-admin-hub`.
+- Scope: reorganize the services portal into four sub-tabs; group prayer, qibla, weather and exchange tools; convert the 12 service shortcuts to horizontal pills; add form drawers and animated transitions; paginate library reader records by six; make the privacy curtain manual; add paper-copy request prefill; group the admin console into four tabs; improve the ambassador invite and Arabic social preview metadata.
+- Added `www/ux-polish.js` and `www/ux-polish.css` with byte-identical copies under `www/assets/`. Service Worker cache identity is `hubaish-guide-v1.0.412-430-smart-ux-admin-hub`.
+- Added a super-admin-only Worker API at `/admin/direct-requests` for listing, 24-hour pin/unpin and deletion. Every mutation is audited. The Worker test asserts that these admin actions leave user points unchanged.
+- Added Playwright coverage for service tabs, drawers, daily-tool tabs, currency presets, library paging, manual privacy, paper-copy requests, invite copy, and admin counters in dark/light themes.
+- Capacitor Android output is generated and ignored by Git. The verification workflow syncs the canonical `www/` sources and checks the generated Android bundle with `scripts/verify-android-web-assets.py`.
+- Release guard remains `1.0.412 / versionCode 430`. No new `.publish-*` file or Play Store action was created. No production deployment has been initiated in this implementation step.
+- Status at this revision: source changes prepared on the feature branch; PR CI and live Worker deployment have not yet been run.

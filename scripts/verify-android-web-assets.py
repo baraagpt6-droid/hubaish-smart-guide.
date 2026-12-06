@@ -17,6 +17,7 @@ REQUIRED_ASSETS = (
     "assets/app.js", "assets/catalog.js", "assets/features.js", "assets/styles.css",
     "assets/district-atlas.js", "assets/district-atlas.css",
     "assets/services.js", "assets/services.css", "smart-win-win-hub.js", "smart-win-win-hub.css", "assets/smart-win-win-hub.js", "assets/smart-win-win-hub.css",
+    "ux-polish.js", "ux-polish.css", "assets/ux-polish.js", "assets/ux-polish.css",
     "data/live-content.json", "data/heritage-knowledge.json",
     "data/geography-review.json", "data/district-profile.json",
     "data/services.json", "data/hubaish-boundaries.geojson",

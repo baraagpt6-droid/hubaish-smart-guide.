@@ -52,7 +52,10 @@
   const SECTION_INDEX = new Map(SECTIONS.map((section, index) => [section.id, index]));
   let active = 'all';
   let query = '';
-  let covered = true;
+  let covered = false;
+  let readerPage = 0;
+  let readerShowAll = false;
+  const READER_PAGE_SIZE = 6;
   let cart = loadCart();
   let impressions = loadImpressions();
   let started = false;
@@ -248,6 +251,7 @@
     const actions = el('div', 'library-cover-actions');
     const read = button('اقرأ الآن', 'btn-primary', () => openReader(item.sectionId, item.id));
     const preview = button('معاينة الغلاف', 'btn-sm', () => previewCover(item));
+    const paper = button('اطلب نسخة ورقية', 'btn-sm', () => requestPaperCopy(item));
     const add = button(options.compact ? '+ أضف للسلة' : 'اطلب النسخة (أضف للسلة)', 'btn-secondary', () => {
       addBook({
         id: 'official-' + item.id,
@@ -258,7 +262,7 @@
         location: 'مكتبة دليل حبيش الرسمية'
       });
     });
-    actions.append(read, preview, add);
+    actions.append(read, preview, paper, add);
     card.append(actions);
     return actions;
   }
@@ -301,6 +305,7 @@
       const copy = el('div', 'official-book-copy');
       copy.append(el('h4', '', item.title), el('small', '', item.type));
       card.append(copy);
+      card.append(button('اطلب نسخة ورقية', 'btn-secondary', () => requestPaperCopy(item)));
       card.append(button('+ أضف للسلة', 'btn-primary', () => {
         addBook({
           id: 'official-' + item.id,
@@ -371,7 +376,10 @@
         record.cuzla, record.category, record.source_year_ar
       ].join(' ')).includes(norm(query)))
     );
-    all.forEach(record => {
+    const pageCount = Math.max(1, Math.ceil(all.length / READER_PAGE_SIZE));
+    readerPage = Math.min(readerPage, pageCount - 1);
+    const visible = readerShowAll ? all : all.slice(readerPage * READER_PAGE_SIZE, (readerPage + 1) * READER_PAGE_SIZE);
+    visible.forEach(record => {
       const card = el('article', 'library-record-card');
       const head = el('div', 'library-record-head');
       head.append(el('span', 'library-record-section', record.section.title));
@@ -388,10 +396,12 @@
       if (location) meta.append(el('span', '', location));
       meta.append(el('span', '', source));
       card.append(meta);
+      if (record.section.id === 'works') card.append(button('اطلب نسخة ورقية', 'btn-sm', () => requestPaperCopy(record)));
       root.append(card);
     });
     const count = $('libraryResultCount');
-    if (count) count.textContent = all.length.toLocaleString('ar-YE') + ' سجل';
+    if (count) count.textContent = all.length.toLocaleString('ar-YE') + ' سجل' + (readerShowAll || all.length <= READER_PAGE_SIZE ? '' : ' · الصفحة ' + (readerPage + 1).toLocaleString('ar-YE') + ' من ' + pageCount.toLocaleString('ar-YE'));
+    renderPagination(all.length, pageCount);
     if (!all.length) {
       root.append(el('p', 'library-empty',
         Object.keys(data()).length
@@ -400,6 +410,37 @@
       ));
     }
     updateProgress(all.length);
+  }
+  function renderPagination(total, pageCount) {
+    const nav = $('libraryPagination');
+    if (!nav) return;
+    nav.replaceChildren();
+    if (total <= READER_PAGE_SIZE) { nav.hidden = true; return; }
+    nav.hidden = false;
+    const add = (label, handler, disabled, active) => {
+      const control = document.createElement('button');
+      control.type = 'button';
+      control.className = 'btn-sm' + (active ? ' is-active' : '');
+      control.textContent = label;
+      control.disabled = !!disabled;
+      control.addEventListener('click', handler);
+      nav.append(control);
+    };
+    add('السابق', () => { readerShowAll = false; readerPage = Math.max(0, readerPage - 1); renderReader(); }, readerShowAll || readerPage === 0, false);
+    add(readerShowAll ? 'عرض 6 سجلات' : 'عرض الكل', () => { readerShowAll = !readerShowAll; readerPage = 0; renderReader(); }, false, readerShowAll);
+    add('التالي', () => { readerShowAll = false; readerPage = Math.min(pageCount - 1, readerPage + 1); renderReader(); }, readerShowAll || readerPage >= pageCount - 1, false);
+  }
+  function requestPaperCopy(record) {
+    const bookTitle = title(record);
+    window.HubaishWinWinHub?.open?.('submit');
+    window.setTimeout(() => {
+      const titleField = document.getElementById('wwhRequestTitle');
+      const categoryField = document.getElementById('wwhRequestCategory');
+      if (titleField) { titleField.value = 'طلب نسخة ورقية: ' + bookTitle; titleField.dispatchEvent(new Event('input', { bubbles: true })); }
+      if (categoryField) { categoryField.value = 'book'; categoryField.dispatchEvent(new Event('change', { bubbles: true })); }
+      document.getElementById('wwhRequestForm')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      titleField?.focus({ preventScroll: true });
+    }, 220);
   }
   function renderDistricts() {
     const root = $('libraryDistrictGrid');
@@ -485,7 +526,7 @@
     reader?.classList.toggle('is-covered', covered);
     if (veil) veil.hidden = !covered;
     if (toggle) {
-      toggle.textContent = covered ? 'إظهار القارئ' : 'ستار الخصوصية';
+      toggle.textContent = covered ? 'إيقاف ستار الخصوصية' : 'تشغيل ستار الخصوصية';
       toggle.setAttribute('aria-pressed', String(covered));
     }
   }
@@ -547,12 +588,16 @@
   function bind() {
     $('librarySearchInput')?.addEventListener('input', event => {
       query = event.target.value;
+      readerPage = 0;
+      readerShowAll = false;
       renderReader();
     });
     $('librarySectionTabs')?.addEventListener('click', event => {
       const tab = event.target.closest('[data-library-section]');
       if (!tab) return;
       active = tab.dataset.librarySection || 'all';
+      readerPage = 0;
+      readerShowAll = false;
       renderTabs();
       renderReader();
     });
@@ -601,19 +646,18 @@
       renderAuthorCard();
     });
     window.addEventListener('hubaish:heritage-pane-change', event => {
-      if (event.detail?.pane !== 'library') privacy(true);
+      if (event.detail?.pane !== 'library') return;
     });
     window.addEventListener('hubaish:tab-change', event => {
-      if (event.detail?.tab !== 'heritage') privacy(true);
+      if (event.detail?.tab !== 'heritage') return;
     });
     document.addEventListener('visibilitychange', () => {
-      if (document.hidden) privacy(true);
+      if (document.hidden) return;
     });
-    window.addEventListener('blur', () => privacy(true));
     bindImpressions();
     apply();
     renderImpressions();
-    privacy(true);
+    privacy(false);
   }
   function refreshBooks() {
     const root = $('bookStoreGrid');

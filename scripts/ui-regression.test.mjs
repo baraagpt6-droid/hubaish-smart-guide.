@@ -818,3 +818,47 @@ test("smart direct-request and ambassador portal ships mirrored assets and no pa
   assert.equal(read("www/smart-win-win-hub.js"), read("www/assets/smart-win-win-hub.js"));
   assert.equal(read("www/smart-win-win-hub.css"), read("www/assets/smart-win-win-hub.css"));
 });
+
+test("interactive UX polish groups services, daily tools, reader pages and ambassador invite", () => {
+  const html = read("www/index.html");
+  const ux = read("www/ux-polish.js");
+  const uxCss = read("www/ux-polish.css");
+  const library = read("www/library.js");
+  const ambassador = read("www/smart-win-win-hub.js");
+  const worker = read("cloudflare-worker/worker.js");
+  const workerTests = read("cloudflare-worker/admin-index.test.mjs");
+  assert.match(html, /ux-polish\.js/);
+  assert.match(html, /ux-polish\.css/);
+  assert.match(html, /og:title" content="دليل حبيش الذكي/);
+  assert.match(html, /og:description" content="اكتشف العزل المرجعية/);
+  for (const label of ["طلبات الزبائن والمغتربين", "الوظائف والحرفيون", "المرافق والخدمات", "المفقودات والمبادرات"]) {
+    assert.ok(ux.includes(label), "services tab must include " + label);
+  }
+  for (const label of ["الصلاة", "القبلة", "الطقس", "الصرف"]) assert.ok(ux.includes("label: '" + label + "'"));
+  for (const label of ["الطلبات والبلاغات", "نشر إعلان سريع", "إدارة الموسوعة", "حالة النظام"]) assert.ok(ux.includes("label: '" + label + "'"));
+  assert.match(ux, /showModal\(\)/);
+  assert.ok(ux.includes('dataset.uxTabCount'), 'admin tabs must render live counter badges');
+  assert.ok(ux.includes("nodes: ['communityBulletinsList']"), 'publish badge must count live announcements');
+  assert.doesNotMatch(ux, /goldPartnerRequestList',?\s*\]\s*,\s*value:/, 'the aggregate tab count must not disclose private gold-partner totals');
+  assert.match(uxCss, /ux-drawer/);
+  assert.match(uxCss, /ux-button-pulse/);
+  assert.match(uxCss, /\.ux-quick-pills/);
+  assert.match(library, /const READER_PAGE_SIZE = 6/);
+  assert.match(library, /renderPagination\(all\.length, pageCount\)/);
+  assert.match(library, /readerShowAll/);
+  assert.match(library, /let covered = false/);
+  assert.match(library, /requestPaperCopy/);
+  assert.match(html, /id="libraryPagination"/);
+  assert.match(html, /id="libraryPrivacyCover" class="library-privacy-cover" role="status" hidden/);
+  assert.ok(ambassador.includes("https://baraagpt6-droid.github.io/hubaish-smart-guide./index.html?ref="));
+  assert.ok(ambassador.includes("window.HubaishUXOpenServices?.('requests')"));
+  assert.ok(ux.includes("window.HubaishUXOpenServices = id => uxServicesTabs?.select(id || 'requests')"));
+  assert.match(ambassador, /buildAmbassadorInvite/);
+  assert.match(html, /id="wwhCopyInvite"/);
+  assert.match(html, /data-currency-preset="10000"/);
+  assert.match(html, /id="commodityRatesDetails"/);
+  assert.ok(worker.includes('path==="/admin/direct-requests"'));
+  assert.match(workerTests, /direct request administration is protected and audits pin, unpin and delete actions/);
+  assert.equal(read("www/ux-polish.js"), read("www/assets/ux-polish.js"));
+  assert.equal(read("www/ux-polish.css"), read("www/assets/ux-polish.css"));
+});

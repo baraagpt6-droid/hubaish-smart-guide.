@@ -1,0 +1,402 @@
+'use strict';
+
+(() => {
+  const $ = (selector, root = document) => root.querySelector(selector);
+  const create = (tag, className, text) => {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  };
+
+  function buildTabs(host, items, className) {
+    const nav = create('div', className, '');
+    nav.setAttribute('role', 'tablist');
+    const panels = new Map();
+    items.forEach((item, index) => {
+      const tab = create('button', 'ux-tab-button', item.label);
+      tab.type = 'button';
+      tab.dataset.uxTab = item.id;
+      tab.setAttribute('role', 'tab');
+      tab.setAttribute('aria-selected', String(index === 0));
+      tab.tabIndex = index === 0 ? 0 : -1;
+      const panel = create('section', 'ux-tab-panel');
+      panel.dataset.uxPanel = item.id;
+      panel.setAttribute('role', 'tabpanel');
+      panel.hidden = index !== 0;
+      panel.id = 'ux-panel-' + item.id;
+      tab.setAttribute('aria-controls', panel.id);
+      nav.append(tab);
+      host.append(panel);
+      panels.set(item.id, panel);
+      tab.addEventListener('click', () => select(item.id));
+    });
+    function select(id) {
+      items.forEach(item => {
+        const tab = nav.querySelector('[data-ux-tab="' + item.id + '"]');
+        const panel = panels.get(item.id);
+        const active = item.id === id;
+        tab.classList.toggle('is-active', active);
+        tab.setAttribute('aria-selected', String(active));
+        tab.tabIndex = active ? 0 : -1;
+        panel.hidden = !active;
+        if (active) requestAnimationFrame(() => panel.classList.add('ux-tab-enter'));
+      });
+    }
+    nav.addEventListener('keydown', event => {
+      if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+      const tabs = [...nav.querySelectorAll('[role="tab"]')];
+      const current = tabs.indexOf(document.activeElement);
+      if (current < 0) return;
+      event.preventDefault();
+      const next = event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1
+        : (current + (event.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
+      tabs[next].focus();
+      tabs[next].click();
+    });
+    host.prepend(nav);
+    return { nav, panels, select };
+  }
+
+  let uxServicesTabs = null;
+
+  function buildServicesTabs() {
+    const view = $('#view-services');
+    if (!view || view.dataset.uxOrganized === 'true') return;
+    view.dataset.uxOrganized = 'true';
+    const header = view.querySelector('.section-header');
+    const stage = create('div', 'ux-services-hub');
+    if (header?.nextSibling) view.insertBefore(stage, header.nextSibling);
+    else view.append(stage);
+    const tabs = buildTabs(stage, [
+      { id: 'requests', label: 'طلبات الزبائن والمغتربين' },
+      { id: 'jobs', label: 'الوظائف والحرفيون' },
+      { id: 'facilities', label: 'المرافق والخدمات' },
+      { id: 'community', label: 'المفقودات والمبادرات' }
+    ], 'ux-services-tabs');
+    const move = (selector, tab) => {
+      const node = $(selector);
+      if (node) tabs.panels.get(tab)?.append(node);
+      return node;
+    };
+    move('#smartWinWinHub', 'requests');
+    move('#hubaishJobsPanel', 'jobs');
+    move('#hubaishServicesPanel', 'facilities');
+    move('[data-services-action="students"]', 'facilities');
+    move('#servicesContent', 'facilities');
+    move('#communityLostFormCard', 'community');
+    move('#reliefwebUpdates', 'community');
+    const lost = $('#communityLostFormCard');
+    if (lost) {
+      const trigger = create('button', 'btn-primary ux-form-launch', 'إرسال بلاغ مفقودات أو معثورات');
+      trigger.type = 'button';
+      trigger.id = 'uxOpenLostForm';
+      lost.before(trigger);
+      openDrawer(lost, 'بلاغ المفقودات والمعثورات', [trigger]);
+    }
+    uxServicesTabs = tabs;
+    window.HubaishUXOpenServices = id => uxServicesTabs?.select(id || 'requests');
+    tabs.select('requests');
+  }
+
+  function buildDailyTools() {
+    const view = $('#view-home');
+    if (!view || view.dataset.uxDailyTools === 'true') return;
+    const prayer = $('.prayer-card', view);
+    const qibla = $('.qibla-card', view);
+    const exchange = $('.exchange-card', view);
+    const weather = $('.weather-card', view);
+    if (![prayer, qibla, exchange, weather].every(Boolean)) return;
+    view.dataset.uxDailyTools = 'true';
+    const widget = create('section', 'ux-daily-tools');
+    const heading = create('header', 'ux-daily-heading');
+    heading.append(
+      create('strong', 'ux-daily-heading-copy', 'أدوات حبيش اليومية'),
+      create('p', 'ux-daily-subtitle', 'الصلاة والقبلة والطقس وتحويل العملات في مساحة واحدة')
+    );
+    widget.append(heading);
+    const tabs = buildTabs(widget, [
+      { id: 'prayer', label: 'الصلاة' },
+      { id: 'qibla', label: 'القبلة' },
+      { id: 'weather', label: 'الطقس' },
+      { id: 'exchange', label: 'الصرف' }
+    ], 'ux-daily-tabs');
+    tabs.panels.get('prayer').append(prayer);
+    tabs.panels.get('qibla').append(qibla);
+    tabs.panels.get('weather').append(weather);
+    tabs.panels.get('exchange').append(exchange);
+    const emptyGrid = $('.life-tools-grid', view);
+    if (emptyGrid && !emptyGrid.children.length) emptyGrid.remove();
+    const searchHelp = $('#unifiedSearchHelp', view);
+    const shortcuts = $('.flagship-shortcuts', view);
+    if (searchHelp) searchHelp.before(widget);
+    else if (shortcuts) shortcuts.before(widget);
+    else view.append(widget);
+    const quick = $('.flagship-shortcuts-grid', view);
+    if (quick) {
+      quick.classList.add('ux-quick-pills');
+      quick.setAttribute('aria-label', 'اختصارات سريعة لأقسام الدليل');
+    }
+    tabs.select('prayer');
+  }
+
+  function buildAdminTabs() {
+    const admin = $('#cloudAdminPanel');
+    if (!admin || admin.dataset.uxTabsReady === 'true') return;
+    admin.dataset.uxTabsReady = 'true';
+    const header = admin.querySelector('.cloud-admin-top');
+    const stage = create('div', 'ux-admin-hub');
+    if (header?.nextSibling) admin.insertBefore(stage, header.nextSibling);
+    else admin.prepend(stage);
+    const tabs = buildTabs(stage, [
+      { id: 'requests', label: 'الطلبات والبلاغات' },
+      { id: 'publish', label: 'نشر إعلان سريع' },
+      { id: 'encyclopedia', label: 'إدارة الموسوعة' },
+      { id: 'system', label: 'حالة النظام' }
+    ], 'ux-admin-tabs');
+    const panels = tabs.panels;
+    const move = (selector, tab) => {
+      const node = $(selector, admin);
+      if (node) panels.get(tab)?.append(node);
+      return node;
+    };
+    move('#communitySubmissionReview', 'requests');
+    const direct = create('section', 'cloud-editor ux-direct-requests-review');
+    direct.id = 'directRequestsReview';
+    const title = create('h4', 'item-title', 'طلبات الزبائن والمغتربين والطلبات المباشرة');
+    title.id = 'directRequestsReviewTitle';
+    const actions = create('div', 'card-actions');
+    const refresh = create('button', 'btn-secondary', 'تحديث الطلبات');
+    refresh.type = 'button';
+    refresh.id = 'directRequestsRefresh';
+    const status = create('span', 'small muted', 'تُحمّل الطلبات بعد التحقق من جلسة المشرف.');
+    status.id = 'directRequestsStatus';
+    status.setAttribute('role', 'status');
+    const list = create('div', 'cloud-list');
+    list.id = 'directRequestReviewList';
+    list.setAttribute('aria-live', 'polite');
+    actions.append(refresh, status);
+    direct.append(title, actions, list);
+    panels.get('requests').append(direct);
+    move('#communityReportReview', 'requests');
+    move('#communityAutoPublishedReview', 'requests');
+    move('#cloudPhotoReviewPanel', 'requests');
+    move('#cloudSuperAdminPanel', 'requests');
+    move('#communityBulletinAdmin', 'publish');
+    const overview = admin.querySelector('.cloud-dashboard-overview');
+    if (overview) panels.get('encyclopedia').append(overview);
+    move('#cloudQuickAddStudio', 'encyclopedia');
+    move('#cloudContentEditor', 'encyclopedia');
+    const manager = admin.querySelector('.cloud-manager-section');
+    if (manager) panels.get('encyclopedia').append(manager);
+    const system = create('section', 'ux-system-status');
+    system.innerHTML = '<div class="ux-system-row"><div><strong>اتصال Cloudflare Worker</strong><p id="uxWorkerStatus" role="status">لم يُجرَ الفحص بعد.</p></div><button type="button" class="btn-secondary" id="uxWorkerCheck">فحص الاتصال</button></div><div class="ux-system-row"><div><strong>قناة واتساب الإدارية</strong><p id="uxAdminWhatsappStatus" role="status">يجري التحقق من إعداد ADMIN_WHATSAPP.</p></div><span class="ux-system-state">إعداد اختياري</span></div><p class="small muted">لا يُعرض رقم الإدارة في لوحة الحالة. تُقرأ حالة التهيئة من إعداد Worker العام.</p>';
+    panels.get('system').append(system);
+    $('#uxWorkerCheck')?.addEventListener('click', () => $('#workerHealthRefresh')?.click());
+    const updateSystem = () => {
+      const worker = $('#workerHealthStatus')?.textContent || $('#cloudStatus')?.textContent || 'لم يُجرَ الفحص بعد.';
+      const workerNode = $('#uxWorkerStatus');
+      if (workerNode) workerNode.textContent = worker;
+      const routeStatus = $('#wwhGoldRouteStatus')?.textContent || '';
+      const whatsappNode = $('#uxAdminWhatsappStatus');
+      if (whatsappNode) {
+        if (/قناة التواصل الإدارية متاحة/.test(routeStatus)) whatsappNode.textContent = 'مفعّلة في إعداد Worker.';
+        else if (/لم تُفعّل الإدارة رقم واتساب/.test(routeStatus)) whatsappNode.textContent = 'غير مفعّلة. تبقى نماذج التواصل الخاصة متاحة.';
+        else whatsappNode.textContent = 'لم يُتحقق من الإعداد بعد.';
+      }
+    };
+    updateSystem();
+    ['workerHealthStatus', 'cloudStatus', 'wwhGoldRouteStatus'].forEach(id => {
+      const node = $('#' + id);
+      if (node) new MutationObserver(updateSystem).observe(node, { childList: true, subtree: true, characterData: true });
+    });
+    refresh.addEventListener('click', () => window.HubaishAdminRequests?.refresh?.());
+    const counters = [
+      ['communitySubmissionList', 'communitySubmissionReviewTitle'],
+      ['directRequestReviewList', 'directRequestsReviewTitle'],
+      ['communityReportList', 'communityReportReviewTitle'],
+      ['communityAutoPublishedList', 'communityAutoPublishedReviewTitle'],
+      ['goldPartnerRequestList', 'goldPartnerRequestTitle']
+    ];
+    counters.forEach(([listId, titleId]) => {
+      const listNode = $('#' + listId);
+      const titleNode = $('#' + titleId);
+      if (!listNode || !titleNode) return;
+      let badge = titleNode.querySelector('[data-ux-counter="' + listId + '"]');
+      if (!badge) {
+        badge = create('span', 'ux-live-count', '0');
+        badge.dataset.uxCounter = listId;
+        titleNode.append(badge);
+      }
+      const update = () => {
+        const count = [...listNode.children].filter(node => node.matches('article, .cloud-admin-row')).length;
+        badge.textContent = String(count);
+        badge.setAttribute('aria-label', count + ' سجلات');
+      };
+      new MutationObserver(update).observe(listNode, { childList: true });
+      update();
+    });
+    const tabCounters = [
+      {
+        id: 'requests',
+        nodes: ['communitySubmissionList', 'directRequestReviewList', 'communityReportList', 'communityAutoPublishedList'],
+        value: () => ['communitySubmissionList', 'directRequestReviewList', 'communityReportList', 'communityAutoPublishedList']
+          .reduce((sum, id) => sum + [...($('#' + id)?.children || [])].filter(node => node.matches('article, .cloud-admin-row')).length, 0)
+      },
+      {
+        id: 'publish',
+        nodes: ['communityBulletinsList'],
+        value: () => [...($('#communityBulletinsList')?.children || [])].filter(node => node.matches('.community-bulletin')).length
+      },
+      {
+        id: 'encyclopedia',
+        nodes: ['cloudAdminStats'],
+        value: () => [...($('#cloudAdminStats')?.querySelectorAll('.cloud-stat-tile strong') || [])]
+          .reduce((sum, node) => sum + (Number(node.textContent) || 0), 0)
+      },
+      {
+        id: 'system',
+        nodes: ['workerHealthStatus', 'wwhGoldRouteStatus'],
+        value: () => /متصل|connected|جاهز/i.test($('#workerHealthStatus')?.textContent || '') ? 1 : 0
+      }
+    ];
+    tabCounters.forEach(counter => {
+      const tab = tabs.nav.querySelector('[data-ux-tab="' + counter.id + '"]');
+      if (!tab) return;
+      const badge = create('span', 'ux-live-count', '0');
+      badge.dataset.uxTabCount = counter.id;
+      tab.append(badge);
+      const update = () => {
+        const count = Math.max(0, counter.value());
+        badge.textContent = String(count);
+        badge.setAttribute('aria-label', count + ' عناصر');
+      };
+      counter.nodes.forEach(id => {
+        const node = $('#' + id);
+        if (node) new MutationObserver(update).observe(node, { childList: true, subtree: true, characterData: true });
+      });
+      update();
+    });
+    tabs.select('requests');
+  }
+
+  function openDrawer(node, title, triggers) {
+    if (!node || node.dataset.uxDrawerReady === 'true') return null;
+    node.dataset.uxDrawerReady = 'true';
+    const placeholder = document.createComment('ux-drawer-placeholder');
+    node.parentNode?.insertBefore(placeholder, node);
+    const dialog = create('dialog', 'ux-drawer');
+    dialog.setAttribute('aria-label', title);
+    const shell = create('div', 'ux-drawer-shell');
+    const head = create('header', 'ux-drawer-head');
+    head.append(create('h3', '', title));
+    const close = create('button', 'ux-drawer-close', 'إغلاق');
+    close.type = 'button';
+    close.setAttribute('aria-label', 'إغلاق النافذة');
+    head.append(close);
+    shell.append(head, node);
+    dialog.append(shell);
+    document.body.append(dialog);
+    const open = () => {
+      shell.append(node);
+      node.hidden = false;
+      if (node.matches('details')) node.open = true;
+      if (typeof dialog.showModal === 'function') dialog.showModal();
+      else dialog.setAttribute('open', '');
+      close.focus({ preventScroll: true });
+    };
+    const restore = () => {
+      if (node.matches('details')) node.open = false;
+      else node.hidden = true;
+      placeholder.parentNode?.insertBefore(node, placeholder.nextSibling);
+    };
+    close.addEventListener('click', () => dialog.close());
+    dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
+    dialog.addEventListener('cancel', event => { event.preventDefault(); dialog.close(); });
+    dialog.addEventListener('close', restore);
+    (triggers || []).filter(Boolean).forEach(trigger => trigger.addEventListener('click', event => {
+      event.preventDefault();
+      open();
+    }));
+    return { open, dialog, node };
+  }
+
+  function setupDrawers() {
+    const listing = $('#jobListingForm')?.closest('details');
+    if (listing) openDrawer(listing, 'أعلن عن وظيفة شاغرة', [$('#jobAddButton')]);
+    const seeker = $('#jobSeekerForm')?.closest('details');
+    if (seeker) {
+      const actions = $('#hubaishJobsPanel')?.querySelector('.job-section-actions');
+      const trigger = create('button', 'btn-secondary ux-form-launch', 'سجّل سيرتك ومهاراتك');
+      trigger.type = 'button';
+      trigger.id = 'uxOpenSeekerForm';
+      actions?.append(trigger);
+      openDrawer(seeker, 'تسجيل السيرة والمهارات', [trigger]);
+    }
+    const serviceCard = $('#serviceContributionForm')?.closest('.service-form-card');
+    if (serviceCard) openDrawer(serviceCard, 'إضافة مدرسة أو صيدلية أو محل أو خدمة', [$('#openServiceContribution')]);
+    const marketForm = $('#marketListingForm');
+    const marketCard = marketForm?.closest('.knowledge-submission-panel');
+    const marketView = $('#view-market');
+    if (marketCard && marketView) {
+      const trigger = create('button', 'btn-primary ux-form-launch', 'أضف محلاً أو إعلاناً للسوق');
+      trigger.type = 'button';
+      trigger.id = 'uxOpenMarketForm';
+      (marketView.querySelector('.section-header') || marketView.firstElementChild)?.after(trigger);
+      openDrawer(marketCard, 'إضافة محل أو إعلان بيع وشراء', [trigger, $('#marketAddButton')]);
+    }
+  }
+
+  function setupCurrencyPresets() {
+    const amount = $('#currencyAmount');
+    if (!amount) return;
+    document.querySelectorAll('[data-currency-preset]').forEach(button => button.addEventListener('click', () => {
+      amount.value = button.dataset.currencyPreset;
+      amount.dispatchEvent(new Event('input', { bubbles: true }));
+      document.querySelectorAll('[data-currency-preset]').forEach(item => item.classList.toggle('is-active', item === button));
+    }));
+  }
+
+  function setupAdminAdvancedFields() {
+    const form = $('#cloudContentForm');
+    if (!form || form.dataset.uxAdvancedReady === 'true') return;
+    form.dataset.uxAdvancedReady = 'true';
+    const details = create('details', 'ux-admin-advanced');
+    details.append(create('summary', '', 'خيارات متقدمة · الترجمات والإحداثيات والارتفاع'));
+    const grid = create('div', 'ux-admin-advanced-grid');
+    [...form.querySelectorAll('input[id], textarea[id], select[id]')]
+      .filter(control => /(?:En|Tr|Fr|Elevation|Latitude|Longitude)$/.test(control.id))
+      .forEach(control => {
+        const label = control.closest('label');
+        if (label?.parentNode) grid.append(label);
+      });
+    details.append(grid);
+    form.append(details);
+  }
+
+  function setupMotion() {
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return;
+    const elements = document.querySelectorAll('.item-card, .life-tool-card, .library-record-card, .cloud-editor, .wwh-request-card, .book-cover-card');
+    const observer = new IntersectionObserver(entries => entries.forEach(entry => {
+      if (!entry.isIntersecting) return;
+      entry.target.classList.add('ux-entered');
+      observer.unobserve(entry.target);
+    }), { threshold: 0.08, rootMargin: '0px 0px -24px 0px' });
+    elements.forEach((node, index) => {
+      node.style.setProperty('--ux-stagger', Math.min(index % 6, 5) * 55 + 'ms');
+      observer.observe(node);
+    });
+  }
+
+  function initialize() {
+    buildServicesTabs();
+    buildDailyTools();
+    buildAdminTabs();
+    setupDrawers();
+    setupCurrencyPresets();
+    setupAdminAdvancedFields();
+    setupMotion();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initialize, { once: true });
+  else initialize();
+})();
