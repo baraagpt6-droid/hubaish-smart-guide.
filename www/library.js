@@ -645,15 +645,6 @@
       renderReader();
       renderAuthorCard();
     });
-    window.addEventListener('hubaish:heritage-pane-change', event => {
-      if (event.detail?.pane !== 'library') return;
-    });
-    window.addEventListener('hubaish:tab-change', event => {
-      if (event.detail?.tab !== 'heritage') return;
-    });
-    document.addEventListener('visibilitychange', () => {
-      if (document.hidden) return;
-    });
     bindImpressions();
     apply();
     renderImpressions();

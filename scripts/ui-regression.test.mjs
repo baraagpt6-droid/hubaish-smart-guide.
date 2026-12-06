@@ -675,14 +675,14 @@ test("digital library is a first-class heritage pane with seven reader sections 
   ]) assert.ok(library.includes(image), "library must use the supplied artwork " + image);
   assert.ok(library.includes("mode: txt(item.bookMode || 'request'"));
   assert.ok(library.includes("'طلب نسخة'"));
-  assert.ok(library.includes("window.addEventListener('hubaish:heritage-pane-change'"));
-  assert.ok(library.includes("window.addEventListener('hubaish:tab-change'"), "privacy curtain must close when the reader parent tab changes");
-  assert.ok(library.includes("visibilitychange") && library.includes("window.addEventListener('blur'"));
+  assert.ok(library.includes("let covered = false"), "the reader must be visible by default");
+  assert.ok(library.includes("privacy(false);"), "reader privacy must start disabled");
+  assert.ok(!library.includes("visibilitychange") && !library.includes("window.addEventListener('blur'"), "privacy curtain must not activate when the browser loses focus");
   assert.ok(libraryCss.includes("aspect-ratio:3/4"));
   assert.ok(libraryCss.includes(".library-author-card-official"));
   assert.ok(!library.includes("innerHTML"), "reader must render source text with safe DOM nodes");
   assert.ok(sw.includes("'library.js'") && sw.includes("'library.css'") && sw.includes("'reliefweb.js'"));
-  assert.ok(sw.includes("hubaish-guide-v1.0.412-430-smart-win-win-hub"));
+  assert.ok(sw.includes("hubaish-guide-v1.0.412-430-smart-ux-admin-hub"));
 });
 
 test("home shortcut opens the fourth library sub-tab and daily spotlight uses verified CC BY imagery", () => {
@@ -830,7 +830,7 @@ test("interactive UX polish groups services, daily tools, reader pages and ambas
   assert.match(html, /ux-polish\.js/);
   assert.match(html, /ux-polish\.css/);
   assert.match(html, /og:title" content="دليل حبيش الذكي/);
-  assert.match(html, /og:description" content="اكتشف العزل المرجعية/);
+  assert.match(html, /og:description" content="تعرّف على عزل مديرية حبيش الـ22/);
   for (const label of ["طلبات الزبائن والمغتربين", "الوظائف والحرفيون", "المرافق والخدمات", "المفقودات والمبادرات"]) {
     assert.ok(ux.includes(label), "services tab must include " + label);
   }
