@@ -795,6 +795,13 @@ try {
   await expect(page.locator('#marketDirectory .market-card')).toHaveCount(1);
   await expect(page.locator('#marketDirectory .market-card').first()).toContainText('بقالة تجريبية');
   await page.locator('#marketAddButton').click();
+  await page.locator('dialog.ux-drawer[open]').waitFor({ state: 'visible', timeout: 5000 });
+  if (!(await page.locator('#marketFormContent').evaluate(node => !!node.closest('.ux-drawer-shell')))) {
+    throw new Error('The native market form container must remain inside its drawer shell.');
+  }
+  if (!(await page.locator('#marketListingForm').evaluate(node => !!node.closest('dialog.ux-drawer[open]')))) {
+    throw new Error('The market listing form must remain inside the open drawer after market.js moves it into marketFormContent.');
+  }
   await page.locator('#marketListingForm [name="title"]').waitFor({state:'visible',timeout:5000});
   await expect(page.locator('#marketListingForm [name="location"]')).toHaveAttribute('required','');
   await page.locator('#marketListingForm [name="name"]').fill('اختبار أسرة منتجة');
