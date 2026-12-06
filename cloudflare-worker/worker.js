@@ -448,6 +448,209 @@ function externalSnapshotStatus(snapshot){
  const age=Date.now()-Date.parse(snapshot.updatedAt);
  return Number.isFinite(age)&&age<=12*60*60*1000?"live_cached":"stale_cache";
 }
+
+
+const WIN_WIN_DISTRICTS = new Set([
+ "ربع ظلمة","جبل عميقة","بني معين","بني الضاحيتين","صائر","جبل خضراء",
+ "نقيل العقاب","الفراعي","السلق","وادي المعقاب","الجعافرة","شباع",
+ "الذارحي","التفادي","كومان","الوطئة","قحزة","المشيرق","الصدر","العارضة",
+ "بني شبيب","الناحية"
+]);
+const DIRECT_REQUEST_PREFIX="direct-request:",DIRECT_WALLET_PREFIX="direct-wallet:",GOLD_PARTNER_PREFIX="gold-partner:";
+const DIRECT_REQUEST_CATEGORIES=new Set(["craft","delivery","book","general"]);
+const WIN_WIN_UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const WIN_WIN_UNSAFE=/(?:<|>|(?:javascript|vbscript|data|file)\s*:|(?:https?:\/\/|www\.)|on[a-z]+\s*=)/i;
+function winWinText(value,max){
+ return (typeof value==="string"?value:"").replace(/[\u0000-\u001F\u007F]/g," ").replace(/<[^>]*>/g," ").trim().slice(0,max);
+}
+function winWinPhone(value){
+ const raw=String(value||"").trim();
+ if(!/^\+?[0-9\s().-]{8,24}$/.test(raw))return null;
+ let digits=raw.replace(/\D/g,"");
+ if(digits.startsWith("00"))digits=digits.slice(2);
+ if(!raw.startsWith("+")&&!raw.startsWith("00")&&digits.length===9&&digits.startsWith("7"))digits="967"+digits;
+ if(digits.length<8||digits.length>15)return null;
+ return digits;
+}
+function winWinWalletId(value){
+ const id=String(value||"").trim();
+ return WIN_WIN_UUID.test(id)?id:"";
+}
+function winWinWalletView(walletId,wallet){
+ const points=Math.max(0,Math.min(10000,Number(wallet?.points)||0));
+ const earnedPoints=Math.max(0,Math.min(100000,Number(wallet?.earnedPoints)||0));
+ const lastDailyRewardAt=wallet?.lastDailyRewardAt||null;
+ const lastTime=lastDailyRewardAt?Date.parse(lastDailyRewardAt):NaN;
+ const dailyRewardAvailable=!Number.isFinite(lastTime)||Date.now()-lastTime>=86400000;
+ const level=earnedPoints>=20?"سفير دليل حبيش":earnedPoints>=5?"نشيط في حبيش":"مساهم جديد";
+ const progress=earnedPoints>=20?100:earnedPoints>=5?Math.min(100,((earnedPoints-5)/15)*100):Math.min(100,(earnedPoints/5)*100);
+ return {
+  walletId,points,earnedPoints,lastDailyRewardAt,dailyRewardAvailable,
+  nextRewardAt:dailyRewardAvailable?null:new Date(lastTime+86400000).toISOString(),
+  referralCode:"HB-"+walletId.replace(/-/g,"").slice(-6).toUpperCase(),
+  level,levelProgress:Math.round(progress),
+  pointsToNextLevel:earnedPoints>=20?0:earnedPoints>=5?20-earnedPoints:5-earnedPoints
+ };
+}
+async function winWinWallet(env,walletId){
+ const stored=await env.ADMINS.get(DIRECT_WALLET_PREFIX+walletId,"json");
+ return stored&&typeof stored==="object"?stored:{walletId,points:0,earnedPoints:0,lastDailyRewardAt:null,updatedAt:null};
+}
+async function winWinRateLimit(env,req,prefix,maxCount,ttlSeconds){
+ const ip=String(req.headers.get("CF-Connecting-IP")||"unknown");
+ const ipHash=b64u(await crypto.subtle.digest("SHA-256",enc(ip)));
+ const key=prefix+ipHash;
+ const current=await env.ADMINS.get(key,"json")||{count:0};
+ const count=Math.max(0,Number(current.count)||0);
+ if(count>=maxCount)return false;
+ await env.ADMINS.put(key,JSON.stringify({count:count+1,updatedAt:new Date().toISOString()}),{expirationTtl:ttlSeconds});
+ return true;
+}
+async function winWinListRequests(env){
+ const requests=[];
+ let cursor=null;
+ for(let page=0;page<5;page++){
+  const result=await env.ADMINS.list({prefix:DIRECT_REQUEST_PREFIX,limit:100,...(cursor?{cursor}:{})});
+  if(!result||!Array.isArray(result.keys))throw requestError(503,"قائمة الطلبات غير متاحة حالياً.");
+  for(const entry of result.keys){
+   const key=String(entry?.name||"");
+   if(!key.startsWith(DIRECT_REQUEST_PREFIX))continue;
+   const record=await env.ADMINS.get(key,"json");
+   if(!record||record.status!=="active")continue;
+   requests.push(record);
+  }
+  if(result.list_complete===true||!result.cursor)break;
+  cursor=result.cursor;
+ }
+ const now=Date.now();
+ return requests
+  .filter(item=>!item.expiresAt||Date.parse(item.expiresAt)>now)
+  .map(item=>({...item,pinned:!!item.pinnedUntil&&Date.parse(item.pinnedUntil)>now}))
+  .sort((a,b)=>Number(b.pinned)-Number(a.pinned)||Date.parse(b.createdAt)-Date.parse(a.createdAt))
+  .slice(0,300);
+}
+async function handleWinWinApi(req,env,url,path){
+ if(!path.startsWith("/api/direct-")&&!path.startsWith("/api/gold-partner/"))return null;
+ if(!env.ADMINS)return json({error:"خدمة الطلبات غير متاحة حالياً."},503);
+ if(req.method==="GET"&&path==="/api/direct-requests"){
+  const all=await winWinListRequests(env);
+  const district=String(url.searchParams.get("district")||"");
+  const category=String(url.searchParams.get("category")||"");
+  if(district&&!WIN_WIN_DISTRICTS.has(district))return json({error:"العزلة غير موجودة في قائمة حبيش المرجعية."},400);
+  if(category&&!DIRECT_REQUEST_CATEGORIES.has(category))return json({error:"تصنيف الطلب غير صالح."},400);
+  const requests=all.filter(item=>(!district||item.district===district)&&(!category||item.category===category));
+  return json({schemaVersion:1,requests,updatedAt:new Date().toISOString(),districtsReference:"www/data/district-profile.json"});
+ }
+ if(req.method==="POST"&&path==="/api/direct-requests"){
+  const body=await readJson(req,16384);
+  const clientRequestId=String(body.clientRequestId||"").trim();
+  const walletId=winWinWalletId(body.walletId);
+  const title=winWinText(body.title,120);
+  const category=String(body.category||"");
+  const district=winWinText(body.district,90);
+  const ownerName=winWinText(body.ownerName,80);
+  const whatsapp=winWinPhone(body.whatsapp);
+  if(!WIN_WIN_UUID.test(clientRequestId)||!walletId||!title||!DIRECT_REQUEST_CATEGORIES.has(category)||!WIN_WIN_DISTRICTS.has(district)||!ownerName||!whatsapp||body.consentToPublishContact!==true){
+   return json({error:"أكمل العنوان والتصنيف والعزلة والاسم ورقم واتساب الدولي وموافقة نشر وسيلة التواصل."},400);
+  }
+  if([body.title,body.ownerName,body.district].some(value=>WIN_WIN_UNSAFE.test(String(value||"")))){
+   return json({error:"احذف الوسوم والروابط من الحقول النصية قبل الإرسال."},400);
+  }
+  const key=DIRECT_REQUEST_PREFIX+clientRequestId;
+  const existing=await env.ADMINS.get(key,"json");
+  if(existing)return json({ok:true,duplicate:true,request:{...existing,pinned:!!existing.pinnedUntil&&Date.parse(existing.pinnedUntil)>Date.now()}},200);
+  if(!await winWinRateLimit(env,req,"direct-request-rate:",10,86400))return json({error:"وصلت إلى حد نشر الطلبات اليومي. حاول لاحقاً."},429);
+  const now=Date.now(),wallet=await winWinWallet(env,walletId);
+  const pinWithPoints=body.pinWithPoints===true;
+  if(pinWithPoints&&Number(wallet.points||0)<5)return json({error:"تحتاج إلى خمس نقاط مجانية لتثبيت الطلب."},409);
+  const createdAt=new Date(now).toISOString();
+  const request={
+   id:clientRequestId,title,category,district,ownerName,whatsapp,
+   createdAt,updatedAt:createdAt,status:"active",
+   pinnedUntil:pinWithPoints?new Date(now+86400000).toISOString():null,
+   expiresAt:new Date(now+30*86400000).toISOString(),
+   pointsUsed:pinWithPoints?5:0
+  };
+  await env.ADMINS.put(key,JSON.stringify(request),{expirationTtl:30*86400});
+  if(pinWithPoints){
+   const next={...wallet,points:Math.max(0,Number(wallet.points||0)-5),updatedAt:createdAt};
+   try{await env.ADMINS.put(DIRECT_WALLET_PREFIX+walletId,JSON.stringify(next));}
+   catch{await env.ADMINS.delete(key);throw requestError(503,"تعذر حفظ رصيد النقاط. لم يتم تثبيت الطلب.");}
+  }else if(!wallet.updatedAt){
+   await env.ADMINS.put(DIRECT_WALLET_PREFIX+walletId,JSON.stringify({...wallet,updatedAt:createdAt}));
+  }
+  return json({ok:true,duplicate:false,request:{...request,pinned:!!request.pinnedUntil},wallet:winWinWalletView(walletId,pinWithPoints?{...wallet,points:wallet.points-5,updatedAt:createdAt}:wallet)},201);
+ }
+ if(req.method==="POST"&&path==="/api/direct-requests/report"){
+  const body=await readJson(req,4096);
+  const targetId=String(body.requestId||"");
+  const reason=winWinText(body.reason,240);
+  if(!WIN_WIN_UUID.test(targetId)||reason.length<4||WIN_WIN_UNSAFE.test(reason))return json({error:"حدد الطلب وسبب الإبلاغ."},400);
+  const record=await env.ADMINS.get(DIRECT_REQUEST_PREFIX+targetId,"json");
+  if(!record||record.status!=="active")return json({error:"الطلب غير موجود."},404);
+  if(!await winWinRateLimit(env,req,"direct-request-report-rate:",3,86400))return json({error:"بلغت حد الإبلاغ اليومي."},429);
+  const id=crypto.randomUUID();
+  await env.ADMINS.put("direct-request-report:"+id,JSON.stringify({id,targetId,reason,createdAt:new Date().toISOString(),status:"open"}),{expirationTtl:180*86400});
+  return json({ok:true,id,status:"received"},201);
+ }
+ if(req.method==="GET"&&path==="/api/direct-wallet"){
+  const walletId=winWinWalletId(url.searchParams.get("walletId"));
+  if(!walletId)return json({error:"معرّف المحفظة غير صالح."},400);
+  const wallet=await winWinWallet(env,walletId);
+  return json({wallet:winWinWalletView(walletId,wallet)});
+ }
+ if(req.method==="POST"&&path==="/api/direct-wallet/daily-reward"){
+  const body=await readJson(req,4096);
+  const walletId=winWinWalletId(body.walletId);
+  const idempotencyKey=String(body.idempotencyKey||"");
+  if(!walletId||!/^[A-Za-z0-9._:-]{1,80}$/.test(idempotencyKey))return json({error:"بيانات مكافأة الدخول غير صالحة."},400);
+  const rewardKey="direct-daily-reward:"+walletId+":"+idempotencyKey;
+  const replay=await env.ADMINS.get(rewardKey,"json");
+  if(replay){
+   const current=await winWinWallet(env,walletId);
+   return json({ok:true,duplicate:true,wallet:winWinWalletView(walletId,current)});
+  }
+  const wallet=await winWinWallet(env,walletId),last=wallet.lastDailyRewardAt?Date.parse(wallet.lastDailyRewardAt):NaN;
+  if(Number.isFinite(last)&&Date.now()-last<86400000)return json({error:"مكافأة اليوم مُنحت بالفعل. عد بعد مرور 24 ساعة.",wallet:winWinWalletView(walletId,wallet)},409);
+  const now=new Date().toISOString();
+  const next={...wallet,points:Math.min(10000,Number(wallet.points||0)+1),earnedPoints:Math.min(100000,Number(wallet.earnedPoints||0)+1),lastDailyRewardAt:now,updatedAt:now};
+  await env.ADMINS.put(rewardKey,JSON.stringify({createdAt:now}),{expirationTtl:90*86400});
+  await env.ADMINS.put(DIRECT_WALLET_PREFIX+walletId,JSON.stringify(next));
+  return json({ok:true,duplicate:false,wallet:winWinWalletView(walletId,next)},201);
+ }
+ if(req.method==="POST"&&path==="/api/direct-wallet/pin"){
+  const body=await readJson(req,4096),walletId=winWinWalletId(body.walletId),requestId=String(body.requestId||"");
+  if(!walletId||!WIN_WIN_UUID.test(requestId))return json({error:"بيانات التثبيت غير صالحة."},400);
+  const key=DIRECT_REQUEST_PREFIX+requestId,record=await env.ADMINS.get(key,"json");
+  if(!record||record.status!=="active")return json({error:"الطلب غير موجود."},404);
+  if(record.pinnedUntil&&Date.parse(record.pinnedUntil)>Date.now())return json({ok:true,duplicate:true,request:{...record,pinned:true},wallet:winWinWalletView(walletId,await winWinWallet(env,walletId))});
+  const wallet=await winWinWallet(env,walletId);
+  if(Number(wallet.points||0)<5)return json({error:"تحتاج إلى خمس نقاط مجانية لتثبيت الطلب."},409);
+  const now=Date.now(),nextWallet={...wallet,points:Number(wallet.points)-5,updatedAt:new Date(now).toISOString()},nextRecord={...record,pinnedUntil:new Date(now+86400000).toISOString(),pointsUsed:5,updatedAt:new Date(now).toISOString()};
+  await env.ADMINS.put(DIRECT_REQUEST_PREFIX+requestId,JSON.stringify(nextRecord),{expirationTtl:30*86400});
+  await env.ADMINS.put(DIRECT_WALLET_PREFIX+walletId,JSON.stringify(nextWallet));
+  return json({ok:true,request:{...nextRecord,pinned:true},wallet:winWinWalletView(walletId,nextWallet)},201);
+ }
+ if(req.method==="GET"&&path==="/api/gold-partner/config"){
+  return json({adminWhatsapp:winWinPhone(env.ADMIN_WHATSAPP)||null});
+ }
+ if(req.method==="POST"&&path==="/api/gold-partner/requests"){
+  const body=await readJson(req,8192);
+  const traderName=winWinText(body.traderName,100),storeName=winWinText(body.storeName,120),district=winWinText(body.district,90),whatsapp=winWinPhone(body.whatsapp);
+  if(!traderName||!storeName||!WIN_WIN_DISTRICTS.has(district)||!whatsapp||body.consent!==true||
+     [body.traderName,body.storeName,body.district].some(value=>WIN_WIN_UNSAFE.test(String(value||"")))){
+   return json({error:"أكمل بيانات التاجر والمحل والعزلة ورقم واتساب وموافقة التواصل الإداري."},400);
+  }
+  if(!await winWinRateLimit(env,req,"gold-partner-rate:",3,86400))return json({error:"وصلت إلى حد طلبات الشراكة اليومي."},429);
+  const id=crypto.randomUUID(),createdAt=new Date().toISOString();
+  const record={id,traderName,storeName,district,whatsapp,createdAt,status:"pending",consent:true};
+  await env.ADMINS.put(GOLD_PARTNER_PREFIX+id,JSON.stringify(record),{expirationTtl:180*86400});
+  const copyMessage=["طلب الباقة الذهبية للتجار وشركاء النجاح","اسم التاجر: "+traderName,"اسم المحل: "+storeName,"العزلة: "+district,"واتساب التاجر: +"+whatsapp,"رقم الطلب: "+id].join("\n");
+  return json({ok:true,id,status:"received",copyMessage},201);
+ }
+ return null;
+}
+
 async function route(req,env){
  const u=new URL(req.url),requestedPath=u.pathname;
  if(requestedPath.startsWith("/api")&&!API_NAMESPACE_RE.test(requestedPath))return json({error:"Not found."},404);
@@ -455,6 +658,7 @@ async function route(req,env){
  const publicType=publicRouteTypes[requestedPath]||"";
  const path=publicType?"/public/community-submissions":requestedPath;
  if(req.method==="OPTIONS")return new Response(null,{status:204});
+ const winWinResponse=await handleWinWinApi(req,env,u,requestedPath);if(winWinResponse)return winWinResponse;
  if(req.method==="GET"&&path==="/api/status")return json({ok:true,status:"connected",service:"hubaish-cms",checkedAt:new Date().toISOString()},200,{"Cache-Control":"no-store"});
  if(req.method==="GET"&&path==="/api/updates"){
   if(!env.ADMINS)return json({items:[],latestUpdateId:"",updatedAt:null},200,{"Cache-Control":"no-store"});
