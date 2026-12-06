@@ -1449,22 +1449,33 @@ try {
       tab: getComputedStyle(dailyTab).backgroundColor
     };
     root.dataset.theme = originalTheme || 'dark';
-    const columns = node => node ? getComputedStyle(node).gridTemplateColumns.split(' ').filter(Boolean).length : 0;
+    const columns = node => {
+      if (!node) return 0;
+      const template = getComputedStyle(node).gridTemplateColumns.trim();
+      if (!template || template === 'none') return 0;
+      const countToken = token => {
+        const repeated = token.match(/^repeat\\(\\s*(\\d+)\\s*,/);
+        return repeated ? Number(repeated[1]) : 1;
+      };
+      let depth = 0;
+      let token = '';
+      let count = 0;
+      for (const character of template) {
+        if (/\\s/.test(character) && depth === 0) {
+          if (token) { count += countToken(token); token = ''; }
+          continue;
+        }
+        token += character;
+        if (character === '(') depth += 1;
+        else if (character === ')') depth = Math.max(0, depth - 1);
+      }
+      if (token) count += countToken(token);
+      return count;
+    };
     return {
       dark, light,
       serviceColumns: columns(services),
       adminColumns: columns(admin),
-      serviceInlineGrid: services?.style.getPropertyValue('grid-template-columns') || '',
-      adminInlineGrid: admin?.style.getPropertyValue('grid-template-columns') || '',
-      serviceGridDisplay: services ? getComputedStyle(services).display : 'missing',
-      adminGridDisplay: admin ? getComputedStyle(admin).display : 'missing',
-      serviceTemplate: services ? getComputedStyle(services).gridTemplateColumns : 'missing',
-      adminTemplate: admin ? getComputedStyle(admin).gridTemplateColumns : 'missing',
-      serviceAutoFlow: services ? getComputedStyle(services).gridAutoFlow : 'missing',
-      adminAutoFlow: admin ? getComputedStyle(admin).gridAutoFlow : 'missing',
-      serviceButtonCount: services?.querySelectorAll(':scope > .ux-tab-button').length || 0,
-      adminButtonCount: admin?.querySelectorAll(':scope > .ux-tab-button').length || 0,
-      mobileMediaMatches: matchMedia('(max-width: 700px)').matches,
       viewport: innerWidth
     };
   });
