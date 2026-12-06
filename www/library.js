@@ -305,7 +305,6 @@
       const copy = el('div', 'official-book-copy');
       copy.append(el('h4', '', item.title), el('small', '', item.type));
       card.append(copy);
-      card.append(button('اطلب نسخة ورقية', 'btn-secondary', () => requestPaperCopy(item)));
       card.append(button('+ أضف للسلة', 'btn-primary', () => {
         addBook({
           id: 'official-' + item.id,
@@ -316,6 +315,7 @@
           location: 'مكتبة دليل حبيش الرسمية'
         });
       }));
+      card.append(button('اطلب نسخة ورقية', 'btn-secondary', () => requestPaperCopy(item)));
       grid.append(card);
     });
     root.append(grid);
