@@ -440,8 +440,12 @@ async function runTheme(browser, theme) {
   await page.locator('.nav-btn[data-tab="heritage"]').click();
   await page.locator('[data-heritage-pane="library"]').click();
   await page.waitForFunction(() => {
-    const text = document.getElementById('libraryResultCount')?.textContent || '';
-    return !text.includes('يجري تحميل السجلات');
+    const data = window.HubaishKnowledge?.getData?.();
+    if (!data || !Object.keys(data).length) return false;
+    const keys = ['landmarkRecords', 'additionalMosques', 'schools', 'works', 'people', 'honorRoll', 'families', 'archives', 'researchNotes'];
+    const total = keys.reduce((sum, key) => sum + (Array.isArray(data[key]) ? data[key].length : 0), 0);
+    const rendered = document.querySelectorAll('#libraryRecords .library-record-card').length;
+    return rendered === Math.min(total, 6);
   }, null, { timeout: 10000 });
   assert.equal(await page.locator('#libraryPrivacyToggle').getAttribute('aria-pressed'), 'false');
   assert.equal(await page.locator('#libraryPrivacyCover').evaluate(node => node.hidden), true);
