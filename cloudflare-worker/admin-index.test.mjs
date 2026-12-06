@@ -1525,3 +1525,47 @@ test("gold partner requests remain private and use ADMIN_WHATSAPP only when conf
   const configured = await worker.fetch(makeRequest("/api/gold-partner/config"), env);
   assert.equal((await configured.json()).adminWhatsapp, "19995550124");
 });
+
+
+test("gold partner intake is readable and reviewable only by a super administrator", async () => {
+  const editor = { ...rootUser(), username: "editor", role: "editor", sessionVersion: "editor-v1" };
+  const kv = new MemoryKV({ "user:root": rootUser(), "user:editor": editor });
+  const env = makeEnv(kv);
+  const rootToken = await makeToken("root", "super_admin", "root-v1");
+  const editorToken = await makeToken("editor", "editor", "editor-v1");
+
+  const submitted = await worker.fetch(makeRequest("/api/gold-partner/requests", "POST", {
+    traderName: "تاجر مراجعة",
+    storeName: "متجر مراجعة",
+    district: "شباع",
+    whatsapp: "+19995550123",
+    consent: true
+  }), env);
+  assert.equal(submitted.status, 201);
+  const submittedBody = await submitted.json();
+
+  const publicAttempt = await worker.fetch(makeRequest("/admin/gold-partner/requests"), env);
+  assert.equal(publicAttempt.status, 401);
+
+  const editorAttempt = await worker.fetch(makeRequest("/admin/gold-partner/requests", "GET", undefined, editorToken), env);
+  assert.equal(editorAttempt.status, 403);
+
+  const adminList = await worker.fetch(makeRequest("/admin/gold-partner/requests", "GET", undefined, rootToken), env);
+  const adminBody = await adminList.json();
+  assert.equal(adminList.status, 200);
+  assert.equal(adminBody.requests.length, 1);
+  assert.equal(adminBody.requests[0].whatsapp, "19995550123");
+
+  const editorUpdate = await worker.fetch(makeRequest("/admin/gold-partner/requests", "PATCH", {
+    id: submittedBody.id,
+    status: "accepted"
+  }, editorToken), env);
+  assert.equal(editorUpdate.status, 403);
+
+  const adminUpdate = await worker.fetch(makeRequest("/admin/gold-partner/requests", "PATCH", {
+    id: submittedBody.id,
+    status: "reviewing"
+  }, rootToken), env);
+  assert.equal(adminUpdate.status, 200);
+  assert.equal((await kv.get("gold-partner:" + submittedBody.id, "json")).status, "reviewing");
+});
