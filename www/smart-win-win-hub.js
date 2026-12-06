@@ -535,16 +535,9 @@
     const link = new URL('./', document.baseURI);
     link.searchParams.set('ref', code);
     const message = 'شارك دليل حبيش الذكي مع أهلك وأصحابك في حبيش.\nكود السفير: ' + code + '\nرابط التطبيق: ' + link.href;
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: 'دليل حبيش الذكي', text: message, url: link.href });
-        return;
-      } catch (error) {
-        if (error.name === 'AbortError') return;
-      }
-    }
-    if (await copyText(message)) toast('انسخ الرابط وأرسله عبر واتساب.');
-    else toast(message);
+    const whatsappUrl = 'https://wa.me/?text=' + encodeURIComponent(message);
+    const shareWindow = window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
+    if (!shareWindow) await copyText(message);
   }
 
   async function loadGoldConfig() {
