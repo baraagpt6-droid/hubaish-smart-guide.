@@ -787,6 +787,11 @@ test("smart direct-request and ambassador portal ships mirrored assets and no pa
   assert.match(styles, /prefers-reduced-motion/);
   assert.match(worker, /ADMIN_WHATSAPP/);
   assert.match(workerTests, /daily ambassador reward/);
+  assert.match(workerTests, /gold partner intake is readable and reviewable only by a super administrator/);
+  assert.match(script, //api/direct-requests/report/);
+  assert.match(script, /consentToPublishContact/);
+  assert.match(script, /pinWithPoints/);
+  assert.match(script, /prefers-reduced-motion/i.test(styles) ? /prefers-reduced-motion/ : /never-matches/);
   assert.doesNotMatch(script, /10\s*points?\s*=\s*1|point top.?up|recharge points/i);
   assert.doesNotMatch(html, /967770000000/);
   assert.doesNotMatch(script, /967770000000/);
