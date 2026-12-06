@@ -1454,14 +1454,16 @@ try {
       const template = getComputedStyle(node).gridTemplateColumns.trim();
       if (!template || template === 'none') return 0;
       const countToken = token => {
-        const repeated = token.match(/^repeat\\(\\s*(\\d+)\\s*,/);
-        return repeated ? Number(repeated[1]) : 1;
+        if (!token.startsWith('repeat(')) return 1;
+        const comma = token.indexOf(',', 7);
+        const repeated = Number(token.slice(7, comma).trim());
+        return Number.isInteger(repeated) && repeated > 0 ? repeated : 1;
       };
       let depth = 0;
       let token = '';
       let count = 0;
       for (const character of template) {
-        if (/\\s/.test(character) && depth === 0) {
+        if (character.trim() === '' && depth === 0) {
           if (token) { count += countToken(token); token = ''; }
           continue;
         }
