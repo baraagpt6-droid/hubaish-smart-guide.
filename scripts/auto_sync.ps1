@@ -115,8 +115,11 @@ try {
             $before = Get-GitText -GitArguments @('rev-parse', '--short', 'HEAD')
             Write-Log ("Working tree clean. Pulling origin/{0} with --ff-only." -f $ExpectedBranch)
 
+            $previousErrorPreference = $ErrorActionPreference
+            $ErrorActionPreference = 'Continue'
             $pullOutput = & $GitPath -C $RepoRoot -c 'credential.helper=' -c 'credential.helper=!C:/Program\ Files/GitHub\ CLI/gh.exe auth git-credential' pull --ff-only origin $ExpectedBranch 2>&1
             $pullExit = $LASTEXITCODE
+            $ErrorActionPreference = $previousErrorPreference
 
             foreach ($line in $pullOutput) {
                 Write-Log ([string]$line)
