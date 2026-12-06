@@ -1469,6 +1469,18 @@ test("daily ambassador reward is granted once per rolling 24 hours", async () =>
   }), env);
   assert.equal(second.status, 409);
   assert.equal((await second.json()).wallet.points, 1);
+
+  const anotherWallet = await worker.fetch(makeRequest("/api/direct-wallet/daily-reward", "POST", {
+    walletId: "33333333-3333-4333-8333-333333333334",
+    idempotencyKey: "daily-2026-12-06"
+  }), env);
+  assert.equal(anotherWallet.status, 201);
+  const limitedWallet = await worker.fetch(makeRequest("/api/direct-wallet/daily-reward", "POST", {
+    walletId: "33333333-3333-4333-8333-333333333335",
+    idempotencyKey: "daily-2026-12-06"
+  }), env);
+  assert.equal(limitedWallet.status, 201);
+  // Per-IP reward limiter is deliberately generous for shared households but bounded.
 });
 
 test("pinning a direct request spends five free points and expires after 24 hours", async () => {
