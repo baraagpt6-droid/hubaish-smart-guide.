@@ -349,7 +349,12 @@
       trigger.type = 'button';
       trigger.id = 'uxOpenMarketForm';
       (marketView.querySelector('.section-header') || marketView.firstElementChild)?.after(trigger);
-      openDrawer(marketContent, 'إضافة محل أو إعلان بيع وشراء', [trigger, $('#marketAddButton')]);
+      const marketDrawer = openDrawer(marketContent, 'إضافة محل أو إعلان بيع وشراء', [trigger, $('#marketAddButton')]);
+      if (marketDrawer) {
+        window.addEventListener('hubaish:marketplace-updated', () => {
+          if (marketDrawer.dialog.open) marketDrawer.dialog.close();
+        });
+      }
     }
   }
 

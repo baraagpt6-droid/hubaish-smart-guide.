@@ -839,6 +839,7 @@ test("interactive UX polish groups services, daily tools, reader pages and ambas
   assert.ok(ux.includes("move('#dailyRatesAdmin', 'publish')") || ux.includes("move('#dailyRatesAdmin'"), 'daily rate publishing must be placed in the publish tab');
   assert.ok(ux.includes("dailyRatesAdmin.hidden = !superAdminGate"), 'daily rates editor must remain super-admin gated');
   assert.ok(ux.includes("openDrawer(marketContent, 'إضافة محل أو إعلان بيع وشراء'"), 'the market drawer must own marketFormContent so market.js keeps the original listing form inside the dialog');
+  assert.ok(ux.includes("window.addEventListener('hubaish:marketplace-updated'"), 'successful market submissions must close the drawer and return focus to the market');
   assert.match(ux, /showModal\(\)/);
   assert.ok(ux.includes('dataset.uxTabCount'), 'admin tabs must render live counter badges');
   assert.ok(ux.includes("nodes: ['communityBulletinsList']"), 'publish badge must count live announcements');
