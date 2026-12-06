@@ -773,6 +773,7 @@ test("smart direct-request and ambassador portal ships mirrored assets and no pa
   const styles = read("www/smart-win-win-hub.css");
   const worker = read("cloudflare-worker/worker.js");
   const workerTests = read("cloudflare-worker/admin-index.test.mjs");
+  const runtimeAudit = read("scripts/audit-runtime.mjs");
   assert.match(html, /id="smartWinWinHub"/);
   assert.match(html, /data-wwh-tab="requests"/);
   assert.match(html, /data-wwh-tab="submit"/);
