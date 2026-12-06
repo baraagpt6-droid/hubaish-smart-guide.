@@ -596,7 +596,7 @@ Version 1.0.408 / Android versionCode 426 for package com.hubaish.guide is compl
 ## 2026-12-07 — Google account confirmation, Play Console access and local signing-key inventory
 
 ### Account identity supplied by owner
-- Google account email supplied by the owner for this workflow: Baraagpt6@gmail.com.
+- Google account email supplied by the owner for this workflow: Baraa***@gmail.com.
 - Google Play developer account name supplied by the owner: SN Technology AI.
 - These identifiers were recorded as owner-supplied, not independently verified in Play Console, because the Console sign-in flow did not reach the authenticated developer dashboard.
 
@@ -619,3 +619,44 @@ Version 1.0.408 / Android versionCode 426 for package com.hubaish.guide is compl
 - The separate AppData/Android SDK and Gradle cache scan was started but stopped after it stalled before returning findings. Consequently, the inventory is not a certified exhaustive scan of every Windows profile/system folder. Do not claim an upload key was located or backed up until the true upload JKS is identified.
 - Vault remains at `C:\\Projects\\_Keys_Vault\\GooglePlay\\` with restrictive NTFS ACL inheritance from the protected parent. No secret/password was written to the repository or documentation.
 
+
+
+## 2026-12-07 — Verified Play eligibility, local account record, and transparency policy
+
+### Account identity observations
+- The visible Microsoft Edge Google Play Console account chooser showed the signed-in Google account. The account email is masked in this public project memory as Baraa***@gmail.com.
+- The live Console developer-account chooser showed developer account SNTECHNOLOGYAI. The account ID visible in the Console URL and account home was 5265530741505620075.
+- The live app dashboard showed the app title دليل حبيش الذكي, package com.hubaish.guide, and Play Console app ID 4972862869830225328.
+- The connected GitHub profile returned nickname baraagpt6-droid. The owner typed baraag6-droid in the request; that spelling does not match the verified GitHub profile. Use baraagpt6-droid as the verified username.
+- The GitHub connector profile email matched the Google account email. Do not copy the full address into any public project file.
+
+### Local account metadata vault
+- Created C:\Projects\_Keys_Vault\GooglePlay\account_info.txt on BARAA, outside the Git working tree. The file contains 12 lines (721 bytes) with the account email, developer account name and ID, verified GitHub username, repository namespace, app package, and Play app ID.
+- The file ACL was checked after creation. Access is inherited and limited to BARAA\baraa, NT AUTHORITY\SYSTEM, and BUILTIN\Administrators, each with FullControl.
+- The folder/file ACL is access control, not encryption. The file contains no passwords, access tokens, one-time device codes, or private keys.
+- The verified Play upload JKS is still not located. The previously copied Debug\debug.keystore remains only an Android debug key and must not be treated as the Play upload key.
+
+### 14-day Closed testing eligibility — read-only Console observation
+- Observation date/time on BARAA: 2026-12-07 05:08:58, UTC+08:00 (Windows time-zone ID: Singapore Standard Time).
+- The visible Console was explicitly switched from the separate Dalilna app (ye.dalilna.app) to Hubaish Smart Guide (com.hubaish.guide) before reading the eligibility card. No Dalilna data was used for this report.
+- In the Hubaish app dashboard's Apply for production eligibility card, the following prerequisites were visibly marked complete: publish a closed-testing release; have at least 12 testers opted in.
+- The remaining prerequisite was visibly stated as running the closed test with at least 12 testers for at least 14 days. The exact displayed status was: “12 testers have currently been opted in for 9 days continuously”.
+- Therefore the Console showed 9 of 14 continuous days completed and 5 days remaining at observation time, provided the same 12-testers eligibility is maintained without interruption. The projected threshold date is approximately 2026-12-12; this is an estimate from the displayed whole-day counter, not a guaranteed unlock timestamp. Recheck the Console on or after that date.
+- The captured eligibility card confirmed 12 currently opted-in testers. It did not expose a separate daily-active tester metric; do not relabel the opted-in figure as daily-active users or infer an additional active count.
+- No other outstanding prerequisite was visible in the captured eligibility section. Conditions outside that captured card remain unverified.
+- The Console dashboard continued to show Production as Inactive. This observation was read-only.
+
+### Google Play no-write guarantee
+- Protected app identity remains 1.0.412 / versionCode 430. It remains frozen.
+- No APK/AAB was uploaded, no release or draft was created or promoted, and no track, tester, opt-in, schedule, Production, or Console setting was changed during this inspection.
+- Continue strict no-write mode until the 14 consecutive days are confirmed complete and the owner separately gives explicit approval for any later store operation.
+
+### GitHub CLI status on BARAA
+- GitHub CLI 2.106.1 is installed at C:\Program Files\GitHub CLI\gh.exe.
+- The direct gh auth status command still reported “You are not logged into any GitHub hosts” even after the visible GitHub Device Activation page showed “Congratulations, you're all set!”. The first local device-flow process failed while exchanging the token because of a network timeout.
+- A second gh auth login --web process was started, but local authentication was not verified. Do not claim gh is authenticated until a later direct gh auth status succeeds. Never store a device code or resulting token in project memory.
+- GitHub connector profile access is separate from GitHub CLI authentication. The connector profile confirmed username baraagpt6-droid; this does not prove that local gh is authenticated.
+
+### Public email masking audit
+- Local git grep on tracked HEAD files found the exact account email only in PROJECT_MEMORY.md. That single occurrence was replaced with Baraa***@gmail.com in the public file.
+- www/privacy-policy.html contains a different contact address, baraag6@gmail.com; it is not the same account address and was not changed as part of this account-email redaction.
