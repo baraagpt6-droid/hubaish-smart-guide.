@@ -422,7 +422,7 @@ async function runTheme(browser, theme) {
   await page.locator('dialog.ux-drawer[open] .ux-drawer-close').click();
   await page.locator('dialog.ux-drawer[open]').waitFor({ state: 'hidden', timeout: 5000 });
   await page.locator('#view-services .ux-services-tabs [data-ux-tab="community"]').click();
-  assert.equal(await page.locator('#view-services [data-ux-panel="community"] #communityLostFormCard').count(), 1);
+  assert.equal(await page.locator('dialog.ux-drawer #communityLostFormCard').count(), 1);
   await page.locator('#uxOpenLostForm').click();
   await page.locator('dialog.ux-drawer[open]').waitFor({ state: 'visible', timeout: 5000 });
   await page.locator('dialog.ux-drawer[open] .ux-drawer-close').click();
