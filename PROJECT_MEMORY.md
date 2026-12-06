@@ -703,3 +703,20 @@ Version 1.0.408 / Android versionCode 426 for package com.hubaish.guide is compl
 
 ### Account vault location
 - The restricted local account vault remains outside the repository at `C:\Projects\_Keys_Vault\GooglePlay\`. Account metadata is stored in `account_info.txt`; signing credentials and passwords must never be placed in source control.
+
+
+## 2026-12-07 — Hubaish local workstation auto-sync
+
+- Added scripts/auto_sync.ps1 as a pull-only helper for C:\Projects\hubaish-smart-guide.
+- Safety gates: exact repository root, exact origin URL, branch main, valid local Git/GitHub CLI executables and GitHub CLI authentication, a clean git status --porcelain=v1 --untracked-files=all result, and git pull --ff-only origin main. It never pushes, stashes, resets, cleans, or removes files.
+- Intended Windows Task Scheduler task: HubaishSmartGuide_AutoSync, at startup/logon and every 15 minutes. Intended manual Desktop shortcut: تحديث مجلد دليل حبيش الآن.
+- Log location: %LOCALAPPDATA%\HubaishSmartGuide\auto-sync.log.
+- At setup time, the only untracked item reported by Git was package-lock.json. The script must therefore skip pulls until the owner separately reviews/resolves that file. It must not modify or stage it.
+- This workstation helper is limited to this repository. The protected app version remains 1.0.412 / versionCode 430; no Play Console or release-publishing operation is authorized by this helper.
+
+## 2026-12-07 — Auto-sync installation result
+
+- Verified the manual Desktop shortcut at C:\Users\baraa\OneDrive\Desktop\تحديث مجلد دليل حبيش الآن.lnk. It targets Windows PowerShell, runs scripts/auto_sync.ps1 -Interactive, and was launched successfully on BARAA.
+- PowerShell parser validation passed. Runtime guard test passed: tracked/untracked changes were detected, pull was skipped, files were preserved, and the helper returned exit code 0 for this expected skip.
+- Task Scheduler registration for HubaishSmartGuide_AutoSync was attempted using logon, startup and 15-minute triggers. Windows returned Access is denied. The signed-in identity is BARAA\baraa and IsAdministrator=false. No task was installed.
+- Creating the Task Scheduler task requires an elevated administrator session and approval of the Windows UAC prompt. Do not bypass UAC or store credentials.

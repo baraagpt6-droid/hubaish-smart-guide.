@@ -528,3 +528,19 @@ The earlier restriction on releases after 428 was superseded by the owner's expl
 - Release guard remains `release-version.txt = 1.0.412` / `versionCode = 430`. The only `.publish-*` files remain the two pre-existing markers `.publish-418` and `.publish-420`; PR #31 introduced none.
 - No Google Play Production release, tester/cohort change, Closed Testing schedule change, or privacy-policy change was performed. Do not infer a Play Store release from the successful website and Worker deployments.
 - Live endpoint smoke run `47695159615` verified the exact GitHub Pages URL at HTTP 200 with `1.0.412 / Build 430`, Cloudflare `/health` at HTTP 200 (`healthy`), and `/api/rates` at HTTP 200 with the correct Pages-origin CORS header, both market objects, and positive USD/SAR buy/sell quotes. Important: `/api/rates` reported `fallback=true`, `status=fallback`; the KV key `external:yemen-market-rates:v1` was absent at verification. Worker Cron is configured as `0 */6 * * *`. Treat the returned prices as guarded fallback values, not a freshly validated live source snapshot, until a scheduled refresh persists the source payload and the API returns `fallback=false`.
+
+
+## Local workstation auto-sync
+
+- scripts/auto_sync.ps1 is the only approved scheduled pull helper for this checkout.
+- It is restricted to C:\Projects\hubaish-smart-guide, branch main, and the exact baraagpt6-droid/hubaish-smart-guide. origin remote.
+- It pulls from origin main using git pull --ff-only only when git status --porcelain=v1 --untracked-files=all is empty. Any tracked, untracked, staged, or unstaged local change stops the pull; never delete, stash, reset, clean, commit, or push local changes as part of auto-sync.
+- The Windows task HubaishSmartGuide_AutoSync is intended to run at startup/logon and every 15 minutes. The visible Desktop shortcut تحديث مجلد دليل حبيش الآن runs the same script interactively.
+- Logs are stored outside the repository at %LOCALAPPDATA%\HubaishSmartGuide\auto-sync.log.
+- This helper is local-workstation convenience only. It must not access any other repository/app and must never run Google Play or release/publish operations. Preserve 1.0.412 / versionCode 430 without exception.
+
+## Windows auto-sync setup status
+
+- The manual Desktop shortcut is installed at C:\Users\baraa\OneDrive\Desktop\تحديث مجلد دليل حبيش الآن.lnk. It opens PowerShell visibly and runs scripts/auto_sync.ps1 with the interactive result.
+- Task Scheduler registration was attempted for HubaishSmartGuide_AutoSync, but Windows returned Access is denied. The current identity BARAA\baraa is not a member of local Administrators. The scheduled task is NOT installed; do not describe it as active.
+- Task Scheduler creation requires the owner to open an elevated PowerShell session and approve the Windows UAC prompt. Do not bypass elevation or store credentials.
