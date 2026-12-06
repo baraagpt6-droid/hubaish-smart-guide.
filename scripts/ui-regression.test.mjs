@@ -833,7 +833,7 @@ test("interactive UX polish groups services, daily tools, reader pages and ambas
   assert.match(html, /ux-polish\.css/);
   assert.match(html, /og:title" content="دليل حبيش الذكي/);
   assert.match(html, /og:description" content="تعرّف على عزل مديرية حبيش الـ22/);
-  for (const label of ["طلبات الزبائن والمغتربين", "الوظائف والحرفيون", "المرافق والخدمات", "المفقودات والمبادرات"]) {
+  for (const label of ["المرافق والخدمات", "الحرفيون والطلبات", "الوظائف والمهارات", "المفقودات والمبادرات"]) {
     assert.ok(ux.includes(label), "services tab must include " + label);
   }
   for (const label of ["الصلاة", "القبلة", "الطقس", "الصرف"]) assert.ok(ux.includes("label: '" + label + "'"));
@@ -860,11 +860,11 @@ test("interactive UX polish groups services, daily tools, reader pages and ambas
   assert.match(html, /id="libraryPrivacyCover" class="library-privacy-cover" role="status" hidden/);
   assert.ok(ambassador.includes("https://baraagpt6-droid.github.io/hubaish-smart-guide./index.html?ref="));
   assert.ok(ambassador.includes("window.HubaishUXOpenServices?.('requests')"));
-  assert.ok(ux.includes("window.HubaishUXOpenServices = id => uxServicesTabs?.select(id || 'requests')"));
+  assert.ok(ux.includes("window.HubaishUXOpenServices = id => uxServicesTabs?.select(id || 'facilities')"));
   assert.ok(runtimeAudit.includes("window.HubaishUXOpenServices('jobs')") && runtimeAudit.includes("window.HubaishUXOpenServices('community')"), 'runtime audit must activate the matching sub-tab for each services panel');
   assert.match(ambassador, /buildAmbassadorInvite/);
   assert.match(html, /id="wwhCopyInvite"/);
-  assert.match(html, /data-currency-preset="10000"/);
+  assert.match(html, /data-currency-preset="5000"/);
   assert.match(html, /id="commodityRatesDetails"/);
   assert.ok(worker.includes('path==="/admin/direct-requests"'));
   assert.match(workerTests, /direct request administration is protected and audits pin, unpin and delete actions/);

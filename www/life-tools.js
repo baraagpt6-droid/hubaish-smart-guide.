@@ -3,6 +3,8 @@
   const $ = (id) => document.getElementById(id);
   const DATA_WORKER = 'https://hubaish-cms.baraagpt6.workers.dev';
   const CACHE_RATES = 'hubaish.exchange.cache.v1';
+  const CACHE_MARKET_RATES = 'hubaish.yemen-market-rates.v1';
+  const CACHE_SEARCH_FAVORITES = 'hubaish.search-favorites.v1';
   const CACHE_COMPASS = 'hubaish.qibla.manual-heading.v1';
   const HUBAISH = { latitude: 14.1167, longitude: 44.0833 };
   const KAABA = { latitude: 21.4225, longitude: 39.8262 };
@@ -11,6 +13,8 @@
   let compassMode = 'manual';
   let orientationActive = false;
   let rates = null;
+  let localMarketRates = null;
+  let activeMarket = 'sanaa';
   let chart = null;
   let searchIndex = null;
   let searchRecords = [];
@@ -69,6 +73,106 @@
   function safeText(value, max = 700) {
     return String(value || '').replace(/[\u0000-\u001F\u007F]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
   }
+  function readExternalFavorites() {
+    try {
+      const value = JSON.parse(localStorage.getItem(CACHE_SEARCH_FAVORITES) || '[]');
+      return Array.isArray(value) ? value.filter(item => item && typeof item.key === 'string').slice(0, 100) : [];
+    } catch { return []; }
+  }
+  function isExternalFavorite(key) {
+    return readExternalFavorites().some(item => item.key === key);
+  }
+  function toggleExternalFavorite(item) {
+    if (!item || !item.key) return false;
+    const saved = readExternalFavorites();
+    const exists = saved.some(entry => entry.key === item.key);
+    const next = exists ? saved.filter(entry => entry.key !== item.key) : [{ ...item, savedAt: new Date().toISOString() }, ...saved].slice(0, 100);
+    localStorage.setItem(CACHE_SEARCH_FAVORITES, JSON.stringify(next));
+    const counter = $('favCount');
+    const appState = window.HubaishGetAppState?.() || {};
+    if (counter) counter.textContent = String((Array.isArray(appState.favs) ? appState.favs.length : 0) + next.length);
+    return !exists;
+  }
+  function renderExternalFavorites(target) {
+    if (!target) return 0;
+    target.querySelectorAll('.external-favorite-card').forEach(node => node.remove());
+    const entries = readExternalFavorites();
+    entries.forEach(item => {
+      const card = document.createElement('article');
+      card.className = 'item-card external-favorite-card';
+      const title = document.createElement('h3');
+      title.className = 'item-title';
+      title.textContent = item.title;
+      const detail = document.createElement('p');
+      detail.className = 'item-body';
+      detail.textContent = [item.category, item.location].filter(Boolean).join(' · ');
+      const actions = document.createElement('div');
+      actions.className = 'card-actions';
+      const open = document.createElement('button');
+      open.type = 'button';
+      open.className = 'btn-sm';
+      open.textContent = 'فتح النتيجة';
+      open.addEventListener('click', () => {
+        document.querySelector('.nav-btn[data-tab="' + item.tab + '"]')?.click();
+        if (item.targetId) {
+          const node = Array.from(document.querySelectorAll('[data-market-id],[data-service-id],[data-knowledge-id],[data-explore-id]'))
+            .find(entry => [entry.dataset.marketId, entry.dataset.serviceId, entry.dataset.knowledgeId, entry.dataset.exploreId].some(value => value && value === item.targetId));
+          node?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      });
+      if (item.phone) {
+        const call = document.createElement('a');
+        call.className = 'btn-sm';
+        call.href = 'tel:' + item.phone;
+        call.textContent = 'اتصال مباشر';
+        actions.append(call);
+      }
+      if (item.whatsapp) {
+        const digits = item.whatsapp.replace(/\D/g, '');
+        if (digits.length >= 7) {
+          const whatsapp = document.createElement('a');
+          whatsapp.className = 'btn-sm';
+          whatsapp.href = 'https://wa.me/' + digits;
+          whatsapp.target = '_blank';
+          whatsapp.rel = 'noopener noreferrer';
+          whatsapp.textContent = 'واتساب';
+          actions.append(whatsapp);
+        }
+      }
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'btn-sm';
+      remove.textContent = 'إزالة من المفضلة';
+      remove.addEventListener('click', () => {
+        const next = readExternalFavorites().filter(entry => entry.key !== item.key);
+        localStorage.setItem(CACHE_SEARCH_FAVORITES, JSON.stringify(next));
+        const counter = $('favCount');
+        const appState = window.HubaishGetAppState?.() || {};
+        if (counter) counter.textContent = String((Array.isArray(appState.favs) ? appState.favs.length : 0) + next.length);
+        renderExternalFavorites(target);
+      });
+      actions.append(open, remove);
+      card.append(title, detail, actions);
+      target.append(card);
+    });
+    return entries.length;
+  }
+  function normalizePublicPhone(value) {
+    const clean = String(value || '').replace(/^tel:/i, '').replace(/[^+0-9]/g, '');
+    const digits = clean.replace(/\D/g, '');
+    return digits.length >= 7 && digits.length <= 18 ? clean : '';
+  }
+  function extractPublicPhone(card) {
+    const node = card.querySelector('a[href^="tel:"],a[href*="wa.me/"],a[href*="api.whatsapp.com/send"]');
+    if (!node) return '';
+    const href = node.getAttribute('href') || '';
+    if (/^tel:/i.test(href)) return normalizePublicPhone(href);
+    try {
+      const url = new URL(href, location.href);
+      const pathNumber = url.hostname === 'wa.me' ? url.pathname.replace(/^\//, '') : url.searchParams.get('phone');
+      return normalizePublicPhone(pathNumber);
+    } catch { return ''; }
+  }
   function addSearchRecord(target, row) {
     const title = safeText(row.title || row.name, 180);
     if (!title) return;
@@ -78,25 +182,23 @@
     const key = normalizeArabic([title, body, location, category].join(' '));
     if (!key || target.some(item => item.key === key)) return;
     target.push({
-      title,
-      body,
-      location,
-      category,
-      key,
+      title, body, location, category, key,
       tab: row.tab || 'heritage',
       targetId: row.targetId || '',
+      phone: normalizePublicPhone(row.phone),
+      whatsapp: normalizePublicPhone(row.whatsapp || row.phone),
       recordType: row.recordType || category || 'directory'
     });
   }
   function extractCards(target, selector, tab, categoryLabel, headingSelector) {
     document.querySelectorAll(selector).forEach(card => {
       const heading = card.querySelector(headingSelector || 'h1,h2,h3,h4,strong');
+      const phone = extractPublicPhone(card);
       addSearchRecord(target, {
         title: heading?.textContent || card.textContent.slice(0, 90),
         body: card.textContent,
         location: card.querySelector('[data-location],.market-card-meta,.market-card-location,.job-card-meta,.service-card-location')?.textContent || '',
-        categoryLabel,
-        tab,
+        categoryLabel, tab, phone, whatsapp: phone,
         targetId: card.dataset.marketId || card.dataset.serviceId || card.dataset.knowledgeId || ''
       });
     });
@@ -355,6 +457,36 @@
         }
       });
       actions.append(open);
+      if (item.phone) {
+        const call = document.createElement('a');
+        call.className = 'btn-sm';
+        call.href = 'tel:' + item.phone;
+        call.textContent = 'اتصال مباشر';
+        actions.append(call);
+      }
+      if (item.whatsapp) {
+        const digits = item.whatsapp.replace(/\D/g, '');
+        if (digits.length >= 7) {
+          const whatsapp = document.createElement('a');
+          whatsapp.className = 'btn-sm';
+          whatsapp.href = 'https://wa.me/' + digits + '?text=' + encodeURIComponent('مرحباً، تواصلت معك عبر دليل حبيش بخصوص ' + item.title);
+          whatsapp.target = '_blank';
+          whatsapp.rel = 'noopener noreferrer';
+          whatsapp.textContent = 'واتساب';
+          actions.append(whatsapp);
+        }
+      }
+      const favorite = document.createElement('button');
+      favorite.type = 'button';
+      favorite.className = 'btn-sm';
+      favorite.setAttribute('aria-pressed', String(isExternalFavorite(item.key)));
+      favorite.textContent = isExternalFavorite(item.key) ? 'إزالة من المفضلة' : 'حفظ في المفضلة';
+      favorite.addEventListener('click', () => {
+        const saved = toggleExternalFavorite(item);
+        favorite.textContent = saved ? 'إزالة من المفضلة' : 'حفظ في المفضلة';
+        favorite.setAttribute('aria-pressed', String(saved));
+      });
+      actions.append(favorite);
 
       card.append(title, detail);
       if (item.body && item.body !== detail.textContent) card.append(body);
@@ -484,12 +616,61 @@
     } catch {}
     return null;
   }
-  function factorToYER(code) {
-    if (!rates?.yer) return null;
-    if (code === 'YER') return 1;
-    if (code === 'SAR') return 1 / Number(rates.yer.sar);
-    if (code === 'USD') return 1 / Number(rates.yer.usd);
-    return null;
+  function validateLocalMarketSnapshot(payload) {
+    if (!payload || !payload.markets) return false;
+    return ['sanaa', 'aden'].every(market => ['USD', 'SAR'].every(currency => {
+      const row = payload.markets?.[market]?.rates?.[currency];
+      return row && Number.isFinite(Number(row.buy)) && Number.isFinite(Number(row.sell)) && Number(row.buy) > 0 && Number(row.sell) > Number(row.buy);
+    }));
+  }
+  function loadCachedLocalMarketRates() {
+    try {
+      const value = JSON.parse(localStorage.getItem(CACHE_MARKET_RATES) || 'null');
+      return validateLocalMarketSnapshot(value) ? value : null;
+    } catch { return null; }
+  }
+  async function getLocalMarketRates() {
+    try {
+      const response = await fetch(DATA_WORKER + '/api/rates', { cache: 'no-store' });
+      if (!response.ok) throw new Error('HTTP ' + response.status);
+      const payload = await response.json();
+      if (!validateLocalMarketSnapshot(payload)) throw new Error('Invalid local market rates');
+      localMarketRates = payload;
+      localStorage.setItem(CACHE_MARKET_RATES, JSON.stringify(payload));
+    } catch {
+      localMarketRates = loadCachedLocalMarketRates() || null;
+    }
+    renderLocalMarketRates();
+    return localMarketRates;
+  }
+  function selectedMarketRates() {
+    return localMarketRates?.markets?.[activeMarket]?.rates || null;
+  }
+  function formatMarketRate(value) {
+    return Number(value).toLocaleString('en-US', { maximumFractionDigits: 2 });
+  }
+  function renderLocalMarketRates() {
+    const market = localMarketRates?.markets?.[activeMarket];
+    const rows = market?.rates;
+    if (rows) {
+      $('marketUsdBuy') && ($('marketUsdBuy').textContent = formatMarketRate(rows.USD.buy));
+      $('marketUsdSell') && ($('marketUsdSell').textContent = formatMarketRate(rows.USD.sell));
+      $('marketSarBuy') && ($('marketSarBuy').textContent = formatMarketRate(rows.SAR.buy));
+      $('marketSarSell') && ($('marketSarSell').textContent = formatMarketRate(rows.SAR.sell));
+    }
+    document.querySelectorAll('[data-exchange-market]').forEach(button => {
+      const active = button.dataset.exchangeMarket === activeMarket;
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-pressed', String(active));
+    });
+    const status = localMarketRates?.fallback ? 'نسخة احتياطية' : 'سعر محفوظ';
+    const stamp = localMarketRates?.updatedAt ? new Date(localMarketRates.updatedAt).toLocaleString('ar-YE', { dateStyle: 'short', timeStyle: 'short' }) : 'وقت التحديث غير متاح';
+    $('exchangeUpdateLabel') && ($('exchangeUpdateLabel').textContent = status + ' · ' + (market?.name || 'السوق المحلي'));
+    $('currencySourceNote') && ($('currencySourceNote').textContent = 'أسعار السوق المحلية المحدّثة يومياً — استرشادية · ' + (localMarketRates?.source || 'الريال اليمني اليوم') + ' · ' + stamp);
+    convertCurrency();
+  }
+  async function refreshLocalMarketRates() {
+    return getLocalMarketRates();
   }
   function convertCurrency() {
     const amount = Number($('currencyAmount')?.value);
@@ -497,12 +678,17 @@
     const to = $('currencyTo')?.value || 'SAR';
     const output = $('currencyResult');
     if (!output) return;
-    const fromFactor = factorToYER(from), toFactor = factorToYER(to);
-    if (!Number.isFinite(amount) || amount < 0 || !fromFactor || !toFactor) {
+    const marketRates = selectedMarketRates();
+    if (!Number.isFinite(amount) || amount < 0 || !marketRates || !['YER', 'SAR', 'USD'].includes(from) || !['YER', 'SAR', 'USD'].includes(to)) {
       output.textContent = '—';
       return;
     }
-    const value = amount * fromFactor / toFactor;
+    let value = amount;
+    if (from !== to) {
+      if (from === 'YER') value = amount / Number(marketRates[to].sell);
+      else if (to === 'YER') value = amount * Number(marketRates[from].buy);
+      else value = amount * Number(marketRates[from].buy) / Number(marketRates[to].sell);
+    }
     output.textContent = value.toLocaleString('ar-YE', { maximumFractionDigits: 4 }) + ' ' + to;
   }
   function drawFallbackChart(history) {
@@ -550,14 +736,7 @@
     } else drawFallbackChart(history);
   }
   function renderRates() {
-    if (!rates) {
-      if ($('currencySourceNote')) $('currencySourceNote').textContent = 'لا توجد نسخة صرف مخزنة بعد. ستظهر الأسعار بعد أول تحديث مجدول للمصدر.';
-      return;
-    }
-    const date = rates.date || 'غير محدد';
-    $('exchangeUpdateLabel') && ($('exchangeUpdateLabel').textContent = 'تحديث البيانات: ' + date);
-    $('currencySourceNote') && ($('currencySourceNote').textContent = 'المصدر: ' + (rates.source || 'Fawazahmed0 Currency API') + ' · سعر مرجعي عالمي وليس سعر السوق المحلي في حبيش.');
-    convertCurrency();
+    if (!rates) return;
     renderChart();
   }
   async function refreshRates() {
@@ -575,19 +754,35 @@
     } else {
       rates = loadCachedRates();
       renderRates();
-      if (!rates && $('currencySourceNote')) $('currencySourceNote').textContent = 'لم تصل نسخة صرف حديثة بعد. لا تستخدم الحاسبة دون سعر محفوظ وتاريخ تحديث واضح.';
     }
   }
   function initRates() {
     rates = loadCachedRates();
+    localMarketRates = loadCachedLocalMarketRates();
     renderRates();
+    renderLocalMarketRates();
     refreshRates();
+    refreshLocalMarketRates();
     ['currencyAmount','currencyFrom','currencyTo'].forEach(id => $(id)?.addEventListener('input', convertCurrency));
+    document.querySelectorAll('[data-exchange-market]').forEach(button => button.addEventListener('click', () => {
+      if (!['sanaa', 'aden'].includes(button.dataset.exchangeMarket)) return;
+      activeMarket = button.dataset.exchangeMarket;
+      renderLocalMarketRates();
+    }));
+    document.querySelectorAll('[data-currency-preset]').forEach(button => button.addEventListener('click', () => {
+      const amount = $('currencyAmount');
+      if (!amount) return;
+      amount.value = String(Number(button.dataset.currencyPreset) || '');
+      convertCurrency();
+    }));
     $('currencySwapButton')?.addEventListener('click', () => {
       const from = $('currencyFrom'), to = $('currencyTo');
       const value = from.value; from.value = to.value; to.value = value; convertCurrency();
     });
-    $('exchangeRefreshButton')?.addEventListener('click', refreshRates);
+    $('exchangeRefreshButton')?.addEventListener('click', () => {
+      refreshRates();
+      refreshLocalMarketRates();
+    });
   }
   function showBusinessCard(item) {
     if (!item || !item.id) return;
@@ -684,17 +879,51 @@
     }catch{if(status)status.textContent='تعذر تحميل أسعار السلع. لا تُعرض بيانات غير موثقة.';}
   }
   const weatherDescriptions={0:'سماء صافية',1:'غالباً صافٍ',2:'غائم جزئياً',3:'غائم',45:'ضباب',48:'ضباب متجمد',51:'رذاذ خفيف',53:'رذاذ متوسط',55:'رذاذ كثيف',61:'مطر خفيف',63:'مطر متوسط',65:'مطر غزير',71:'ثلوج خفيفة',73:'ثلوج متوسطة',75:'ثلوج كثيفة',80:'زخات مطر خفيفة',81:'زخات مطر',82:'زخات غزيرة',95:'عاصفة رعدية',96:'عاصفة رعدية وبَرَد',99:'عاصفة رعدية وبَرَد كثيف'};
-  async function initWeather(){
-    try{
-      const response=await fetch(DATA_WORKER + '/api/weather',{cache:'no-store'});if(!response.ok)throw new Error('HTTP '+response.status);
-      const payload=await response.json();if(payload.sourceStatus==='pending_initial_sync'||!payload.current||!payload.daily){$('weatherDescription')&&($('weatherDescription').textContent='يجري انتظار أول تحديث مجدول لمصدر الطقس.');$('weatherUpdatedAt')&&($('weatherUpdatedAt').textContent='لا توجد نسخة مخزنة بعد');return;}
-      $('weatherTemperature')&&($('weatherTemperature').textContent=Math.round(Number(payload.current.temperature_2m))+'°');
-      $('weatherDescription')&&($('weatherDescription').textContent=weatherDescriptions[Number(payload.current.weather_code)]||'حالة جوية متغيرة');
-      $('weatherUpdatedAt')&&($('weatherUpdatedAt').textContent='آخر تحديث '+new Date(payload.updatedAt).toLocaleTimeString('ar-YE',{hour:'2-digit',minute:'2-digit'})+(payload.sourceStatus==='stale_cache'?' • نسخة قديمة':''));
-      $('weatherHighLow')&&($('weatherHighLow').textContent='العظمى '+Math.round(payload.daily.temperature_2m_max?.[0]??0)+'° · الصغرى '+Math.round(payload.daily.temperature_2m_min?.[0]??0)+'°');
-      $('weatherRainChance')&&($('weatherRainChance').textContent='احتمال المطر '+(payload.daily.precipitation_probability_max?.[0]??'—')+'%');
-      $('weatherHumidity')&&($('weatherHumidity').textContent='الرطوبة '+(payload.current.relative_humidity_2m??'—')+'%');
-    }catch{$('weatherDescription')&&($('weatherDescription').textContent='خدمة الطقس مؤجلة حتى اعتماد مصدر موثق.');$('weatherUpdatedAt')&&($('weatherUpdatedAt').textContent='لا توجد نسخة محفوظة');}
+  const CACHE_WEATHER = 'hubaish.weather.open-meteo.v1';
+  function renderWeatherSnapshot(payload, cached = false) {
+    if (!payload?.current || !payload?.daily) return false;
+    const time = value => {
+      if (!value) return '—';
+      const raw = String(value);
+      const marker = raw.indexOf('T');
+      const wallClock = marker >= 0 ? raw.slice(marker + 1, marker + 6) : '';
+      const zoneMarker = raw.slice(-6, -5);
+      const hasExplicitTimezone = raw.endsWith('Z') || zoneMarker === '+' || zoneMarker === '-';
+      // Open-Meteo timestamps without an offset already represent Yemen local time.
+      // Keep their wall-clock value so devices in other timezones do not shift sunrise.
+      if (wallClock.length === 5 && wallClock[2] === ':' && !hasExplicitTimezone) return wallClock;
+      const parsed = new Date(raw);
+      return Number.isFinite(parsed.getTime()) ? parsed.toLocaleTimeString('ar-YE', { timeZone: 'Asia/Aden', hour: '2-digit', minute: '2-digit' }) : raw.slice(11, 16);
+    };
+    $('weatherTemperature') && ($('weatherTemperature').textContent = Math.round(Number(payload.current.temperature_2m)) + '°');
+    $('weatherDescription') && ($('weatherDescription').textContent = weatherDescriptions[Number(payload.current.weather_code)] || 'حالة جوية متغيرة');
+    const updated = payload.updatedAt ? new Date(payload.updatedAt).toLocaleTimeString('ar-YE', { timeZone: 'Asia/Aden', hour: '2-digit', minute: '2-digit' }) : 'غير معروف';
+    $('weatherUpdatedAt') && ($('weatherUpdatedAt').textContent = 'آخر تحديث ' + updated + (cached || payload.sourceStatus === 'stale_cache' ? ' · نسخة محفوظة' : ''));
+    $('weatherHighLow') && ($('weatherHighLow').textContent = 'العظمى ' + Math.round(Number(payload.daily.temperature_2m_max?.[0] ?? 0)) + '° · الصغرى ' + Math.round(Number(payload.daily.temperature_2m_min?.[0] ?? 0)) + '°');
+    $('weatherRainChance') && ($('weatherRainChance').textContent = 'احتمال المطر ' + (payload.daily.precipitation_probability_max?.[0] ?? '—') + '%');
+    $('weatherHumidity') && ($('weatherHumidity').textContent = 'الرطوبة ' + (payload.current.relative_humidity_2m ?? '—') + '%');
+    $('weatherSunrise') && ($('weatherSunrise').textContent = 'الشروق ' + time(payload.daily.sunrise?.[0]));
+    $('weatherSunset') && ($('weatherSunset').textContent = 'الغروب ' + time(payload.daily.sunset?.[0]));
+    return true;
+  }
+  async function initWeather() {
+    let cached = null;
+    try {
+      cached = JSON.parse(localStorage.getItem(CACHE_WEATHER) || 'null');
+      if (cached) renderWeatherSnapshot(cached, true);
+    } catch {}
+    try {
+      const response = await fetch(DATA_WORKER + '/api/weather', { cache: 'no-store' });
+      if (!response.ok) throw new Error('HTTP ' + response.status);
+      const payload = await response.json();
+      if (!renderWeatherSnapshot(payload)) throw new Error('Weather snapshot is incomplete');
+      localStorage.setItem(CACHE_WEATHER, JSON.stringify(payload));
+    } catch {
+      if (!cached || !renderWeatherSnapshot(cached, true)) {
+        $('weatherDescription') && ($('weatherDescription').textContent = 'لا توجد قراءة طقس محفوظة بعد');
+        $('weatherUpdatedAt') && ($('weatherUpdatedAt').textContent = 'بانتظار أول تحديث مجدول');
+      }
+    }
   }
   async function initPrayerReference(){
     const list=$('prayerReferenceList');if(!list)return;
@@ -716,6 +945,9 @@
     initCompass();
     initRates();
     initSearch();
+    initWeather();
+    initPrayerReference();
+    initCommodityHistory();
     $('openServiceContribution')?.addEventListener('click', () => {
       document.querySelector('.nav-btn[data-tab="services"]')?.click();
       window.setTimeout(() => {
@@ -737,5 +969,5 @@
   } else {
     init();
   }
-  window.HubaishLifeTools = { normalizeArabic, search, refreshSearch: buildSearchIndex, refreshRates, showBusinessCard, reportRecord, qiblaBearing: QIBLA };
+  window.HubaishLifeTools = { normalizeArabic, search, refreshSearch: buildSearchIndex, refreshRates, refreshLocalMarketRates, showBusinessCard, reportRecord, toggleExternalFavorite, renderExternalFavorites, qiblaBearing: QIBLA };
 })();
