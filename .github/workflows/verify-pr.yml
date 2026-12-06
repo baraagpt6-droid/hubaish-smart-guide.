@@ -69,6 +69,8 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Run mobile, tablet, offline and live Worker runtime audit
         run: node scripts/audit-runtime.mjs
+      - name: Run smart win-win portal Playwright scenarios in dark and light themes
+        run: node scripts/smart-win-win-hub.playwright.mjs
       - name: Upload private review screenshot of the Hubaish district atlas
         if: always()
         uses: actions/upload-artifact@v4
