@@ -382,7 +382,8 @@
 
   function setupMotion() {
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return;
-    const elements = document.querySelectorAll('.item-card, .life-tool-card, .library-record-card, .cloud-editor, .wwh-request-card, .book-cover-card');
+    const elements = [...document.querySelectorAll('.item-card, .life-tool-card, .library-record-card, .cloud-editor, .wwh-request-card, .book-cover-card')]
+      .filter(node => !node.closest('.ux-drawer') && !node.matches('.knowledge-submission-panel') && !node.querySelector('#marketListingForm'));
     const observer = new IntersectionObserver(entries => entries.forEach(entry => {
       if (!entry.isIntersecting) return;
       entry.target.classList.add('ux-entered');
