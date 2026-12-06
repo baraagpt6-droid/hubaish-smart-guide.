@@ -842,6 +842,8 @@ test("interactive UX polish groups services, daily tools, reader pages and ambas
   assert.ok(ux.includes("openDrawer(marketContent, 'إضافة محل أو إعلان بيع وشراء'"), 'the market drawer must own marketFormContent so market.js keeps the original listing form inside the dialog');
   assert.ok(ux.includes("window.addEventListener('hubaish:marketplace-updated'"), 'successful market submissions must close the drawer and return focus to the market');
   assert.match(ux, /showModal\(\)/);
+  assert.ok(ux.includes("document.readyState === 'complete'"), 'UX setup must wait for DOMContentLoaded after the deferred base-app DOM migration');
+  assert.ok(ux.includes("Base app.js re-parents the legacy panels"), 'the migration ordering regression must stay documented');
   assert.ok(ux.includes('dataset.uxTabCount'), 'admin tabs must render live counter badges');
   assert.ok(ux.includes("nodes: ['communityBulletinsList']"), 'publish badge must count live announcements');
   assert.doesNotMatch(ux, /goldPartnerRequestList',?\s*\]\s*,\s*value:/, 'the aggregate tab count must not disclose private gold-partner totals');

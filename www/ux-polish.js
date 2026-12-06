@@ -417,6 +417,9 @@
     setupAdminAdvancedFields();
     setupMotion();
   }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initialize, { once: true });
-  else initialize();
+  // Base app.js re-parents the legacy panels during DOMContentLoaded.
+  // Wait for that pass before building the new service tabs, otherwise app.js
+  // can move a panel back out of its newly-created tab after this initializer.
+  if (document.readyState === 'complete') initialize();
+  else document.addEventListener('DOMContentLoaded', initialize, { once: true });
 })();
