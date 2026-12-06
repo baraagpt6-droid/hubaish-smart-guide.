@@ -848,7 +848,7 @@ try {
   await page.locator('#view-home.active').waitFor({state:'visible',timeout:5000});
   await page.locator('.nav-btn[data-tab="services"]').click();
   await page.locator('#view-services.active').waitFor({state:'visible',timeout:5000});
-  await page.locator('#view-services #hubaishJobsPanel').waitFor({state:'visible',timeout:5000});
+  await page.locator('#view-services .ux-services-tabs [data-ux-tab="jobs"]').click();
   await page.locator('#reliefwebItems .book-store-card').first().waitFor({state:'visible',timeout:5000});
   await expect(page.locator('#reliefwebItems')).toContainText('تقرير إنساني تجريبي');
   await expect(page.locator('#jobListings .job-card')).toHaveCount(1);
