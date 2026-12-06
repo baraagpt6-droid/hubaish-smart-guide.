@@ -60,6 +60,14 @@ test("light and dark themes use the approved contrast-safe tokens for cards and 
   assert.match(styles, /background:var\(--surface-modal\)!important/);
 });
 
+test("UX theme aliases follow the app surface and readable text tokens", () => {
+  const ux = read("www/ux-polish.css");
+  assert.match(ux, /--ux-ink:var\(--text-primary,var\(--text,#202a37\)\)/);
+  assert.match(ux, /--ux-surface:var\(--surface,#fff\)/);
+  assert.match(ux, /\.ux-system-row\{[^}]*background:var\(--ux-surface\)/);
+  assert.match(ux, /\.ux-commodity-details\{[^}]*background:color-mix\(in srgb,var\(--ux-surface\)/);
+});
+
 test("Arabic headings and evidence cards preserve connected shaping without tracking", () => {
   assert.match(styles, /html\[dir=rtl\][\s\S]*letter-spacing\s*:\s*0(?:px)?\s*!important/i);
   assert.match(styles, /font-feature-settings\s*:\s*["']liga["']\s+1\s*,\s*["']calt["']\s+1/i);
