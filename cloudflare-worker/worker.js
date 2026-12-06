@@ -610,6 +610,7 @@ async function handleWinWinApi(req,env,url,path){
    const current=await winWinWallet(env,walletId);
    return json({ok:true,duplicate:true,wallet:winWinWalletView(walletId,current)});
   }
+  if(!await winWinRateLimit(env,req,"direct-daily-reward-rate:",10,86400))return json({error:"وصلت إلى حد مكافآت الدخول اليومية من هذا الاتصال."},429);
   const wallet=await winWinWallet(env,walletId),last=wallet.lastDailyRewardAt?Date.parse(wallet.lastDailyRewardAt):NaN;
   if(Number.isFinite(last)&&Date.now()-last<86400000)return json({error:"مكافأة اليوم مُنحت بالفعل. عد بعد مرور 24 ساعة.",wallet:winWinWalletView(walletId,wallet)},409);
   const now=new Date().toISOString();
