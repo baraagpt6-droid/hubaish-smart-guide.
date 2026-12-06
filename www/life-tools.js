@@ -862,7 +862,7 @@
     const status=$('commodityPriceStatus'),canvas=$('commodityHistoryChart');
     if(!canvas)return;
     try{
-      const response=await fetch('/api/daily-rates',{cache:'no-store'});
+      const response=await fetch(DATA_WORKER + '/api/daily-rates',{cache:'no-store'});
       if(!response.ok)throw new Error('HTTP '+response.status);
       const payload=await response.json(),items=Array.isArray(payload.rates)?payload.rates.filter(row=>['fuel','gas','grain','commodity'].includes(row.type)):[];
       if(!items.length){
