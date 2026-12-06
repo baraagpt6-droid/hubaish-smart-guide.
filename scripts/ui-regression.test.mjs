@@ -827,6 +827,7 @@ test("interactive UX polish groups services, daily tools, reader pages and ambas
   const library = read("www/library.js");
   const ambassador = read("www/smart-win-win-hub.js");
   const worker = read("cloudflare-worker/worker.js");
+  const runtimeAudit = read("scripts/audit-runtime.mjs");
   const workerTests = read("cloudflare-worker/admin-index.test.mjs");
   assert.match(html, /ux-polish\.js/);
   assert.match(html, /ux-polish\.css/);
