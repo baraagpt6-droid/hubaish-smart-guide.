@@ -1449,6 +1449,48 @@ test("direct requests reject unsafe markup, links, unknown districts and invalid
   assert.equal(invalidPhone.status, 400);
 });
 
+test("direct-request reports appear in the protected community report review queue", async () => {
+  const kv = new MemoryKV({ "user:root": rootUser() });
+  const env = makeEnv(kv);
+  const rootToken = await makeToken("root", "super_admin", "root-v1");
+  const walletId = "11111111-1111-4111-8111-111111111111";
+  const requestId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+
+  const created = await worker.fetch(makeRequest("/api/direct-requests", "POST", {
+    clientRequestId: requestId,
+    walletId,
+    title: "مطلوب فني صيانة منظومة طاقة شمسية",
+    category: "craft",
+    district: "ربع ظلمة",
+    ownerName: "صاحب الطلب",
+    whatsapp: "+19995550123",
+    consentToPublishContact: true
+  }), env);
+  assert.equal(created.status, 201);
+
+  const submitted = await worker.fetch(makeRequest("/api/direct-requests/report", "POST", {
+    requestId,
+    reason: "رقم التواصل لا يخص صاحب الطلب"
+  }), env);
+  assert.equal(submitted.status, 201);
+
+  const queue = await worker.fetch(makeRequest("/admin/community-reports", "GET", undefined, rootToken), env);
+  const queueBody = await queue.json();
+  assert.equal(queue.status, 200);
+  assert.equal(queueBody.reports.length, 1);
+  assert.equal(queueBody.reports[0].targetType, "direct_request");
+  assert.equal(queueBody.reports[0].targetId, requestId);
+
+  const reviewed = await worker.fetch(makeRequest("/admin/community-reports", "PATCH", {
+    id: queueBody.reports[0].id,
+    action: "review"
+  }, rootToken), env);
+  assert.equal(reviewed.status, 200);
+
+  const afterReview = await worker.fetch(makeRequest("/admin/community-reports", "GET", undefined, rootToken), env);
+  assert.equal((await afterReview.json()).reports.length, 0);
+});
+
 test("daily ambassador reward is granted once per rolling 24 hours", async () => {
   const kv = new MemoryKV();
   const env = makeEnv(kv);
