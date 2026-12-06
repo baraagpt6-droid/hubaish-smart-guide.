@@ -822,6 +822,7 @@ test("smart direct-request and ambassador portal ships mirrored assets and no pa
 
 test("interactive UX polish groups services, daily tools, reader pages and ambassador invite", () => {
   const html = read("www/index.html");
+  const runtimeAudit = read("scripts/audit-runtime.mjs");
   const ux = read("www/ux-polish.js");
   const uxCss = read("www/ux-polish.css");
   const library = read("www/library.js");
@@ -861,7 +862,7 @@ test("interactive UX polish groups services, daily tools, reader pages and ambas
   assert.ok(ambassador.includes("https://baraagpt6-droid.github.io/hubaish-smart-guide./index.html?ref="));
   assert.ok(ambassador.includes("window.HubaishUXOpenServices?.('requests')"));
   assert.ok(ux.includes("window.HubaishUXOpenServices = id => uxServicesTabs?.select(id || 'requests')"));
-  assert.ok(runtimeAudit.includes('[data-ux-tab="jobs"]') && runtimeAudit.includes('[data-ux-tab="community"]'), 'runtime audit must activate the matching sub-tab for each services panel');
+  assert.ok(runtimeAudit.includes("window.HubaishUXOpenServices('jobs')") && runtimeAudit.includes("window.HubaishUXOpenServices('community')"), 'runtime audit must activate the matching sub-tab for each services panel');
   assert.match(ambassador, /buildAmbassadorInvite/);
   assert.match(html, /id="wwhCopyInvite"/);
   assert.match(html, /data-currency-preset="10000"/);
