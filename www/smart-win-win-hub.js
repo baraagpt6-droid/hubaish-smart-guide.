@@ -621,8 +621,7 @@
       const open = make('button', 'wwh-secondary-button', 'عرض الطلبات');
       open.type = 'button';
       open.addEventListener('click', () => {
-        setTab('requests');
-        root.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        window.HubaishWinWinHub?.open('requests');
       });
       row.append(open);
       section.append(row);
@@ -686,7 +685,7 @@
   document.querySelectorAll('[data-wwh-open]').forEach(button => button.addEventListener('click', () => {
     document.getElementById('wwhHomeShortcut')?.click();
     setTab(button.dataset.wwhOpen || 'requests');
-    document.getElementById('aiModal')?.classList.remove('open');
+    document.querySelector('#aiModal [data-close="aiModal"]')?.click();
   }));
   $('#wwhDistrictFilter').addEventListener('change', renderRequests);
   $('#wwhRefreshRequests').addEventListener('click', () => loadRequests(true));
