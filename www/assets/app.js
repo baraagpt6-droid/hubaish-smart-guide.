@@ -1896,13 +1896,16 @@ function initMoreSmartTabs() {
     photo:{AR:'إضافة صورة',EN:'Add a photo',TR:'Fotoğraf ekle',FR:'Ajouter une photo'},
     initiative:{AR:'إضافة مبادرة',EN:'Add an initiative',TR:'Girişim ekle',FR:'Ajouter une initiative'}
   };
-  view.querySelectorAll('[data-contribution-open]').forEach(button=>button.addEventListener('click',()=>{
+  document.addEventListener('click',event=>{
+    const button=event.target instanceof Element?event.target.closest('[data-contribution-open]'):null;
+    if(!button)return;
     const key=button.dataset.contributionOpen;
+    if(!Object.prototype.hasOwnProperty.call(titles,key))return;
     document.querySelectorAll('[data-community-form]').forEach(form=>form.classList.toggle('hidden',form.dataset.communityForm!==key));
     const heading=document.getElementById('contributionModalTitle');
     if(heading)heading.textContent=titles[key]?.[state.lang]||titles[key]?.AR||'شارك بمعرفتك';
     openModal('contributionModal');
-  }));
+  });
   document.getElementById('contributionModalClose')?.addEventListener('click',()=>closeModal('contributionModal'));
   document.getElementById('contributionModal')?.addEventListener('click',event=>{if(event.target.id==='contributionModal')closeModal('contributionModal')});
   const galleryAdd=document.createElement('section');galleryAdd.className='more-gallery-add';

@@ -1779,9 +1779,11 @@ try {
   }
 
 
-  // Exercise four fast modal submissions plus the preserved legacy forms. Requests are mocked.
-  await page.locator('#view-more .more-tab-button[data-more-tab="contribute"]').click();
-  await page.locator('#view-more [data-more-panel="contribute"].active').waitFor({ state: 'visible', timeout: 5000 });
+  // Exercise four fast modal submissions from the community service tab. Requests are mocked.
+  await page.locator('.nav-btn[data-tab="services"]').click();
+  await page.locator('#view-services.active').waitFor({ state: 'visible', timeout: 5000 });
+  await page.locator('#view-services .ux-services-tabs [data-ux-tab="community"]').click();
+  await page.locator('#view-services [data-ux-panel="community"] #communityContributePanel').waitFor({ state: 'visible', timeout: 5000 });
   const modalForms = [
     { selector: '#landmarkContributionForm', type: 'landmark' },
     { selector: '#figureContributionForm', type: 'figure' },
@@ -1790,7 +1792,7 @@ try {
   ];
   const qaPhotoPath = resolve(root, 'www/icons/icon-192.png');
   for (const test of modalForms) {
-    await page.locator('#view-more [data-more-panel="contribute"] [data-contribution-open="' + test.type + '"]').click();
+    await page.locator('#view-services [data-ux-panel="community"] [data-contribution-open="' + test.type + '"]').click();
     const form = page.locator(test.selector);
     await form.waitFor({ state: 'visible', timeout: 5000 });
     await form.locator('[name="name"]').fill('اختبار آلي');
