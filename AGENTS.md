@@ -2,6 +2,35 @@
 
 Read this file before changing the repository. Keep its durable release rules aligned with PROJECT_MEMORY.md. Update both files when project identity, the security model, or release policy changes.
 
+## Owner-enforced operating rules — 2026-12-07 (highest priority)
+
+This directive is the current owner-approved operating contract. It supersedes conflicting historical release examples, old one-shot marker instructions, and any older permission to publish a Play release.
+
+### Google Play hard freeze — no-write mode
+
+- App/package: Hubaish Smart Guide / com.hubaish.guide.
+- Protected identity: 1.0.412 / versionCode 430. Keep this exact version frozen throughout the current 14-consecutive-day Closed testing period.
+- Absolutely do not upload an APK or AAB, create a release or draft, promote a release, change any Google Play Console setting, edit a track, modify testers or opt-in settings, or change the testing schedule during the freeze.
+- The Google Play role is limited to reading the 14-day eligibility counter and viewing the current tester/cohort status. Never perform a Play write, including through an API, workflow, script, manual dispatch, or browser action.
+- Do not add, recreate, edit, or consume any .publish-*, .promote-*, or other Play mutation marker. Existing historical markers (including .publish-418 and .publish-420) are not authorization and must not be executed.
+- Do not dispatch a Google Play workflow or select a mode that can authenticate for publishing, create a release, upload an artifact, or promote a draft. A [pages-only] web/docs commit is permitted only when its workflow guard keeps Android release and Play publication jobs skipped.
+- Do not change release-version.txt, Android version metadata, signing configuration, Play tracks, tester membership, opt-in configuration, Production, or the 14-day cohort state.
+- Only after the Console confirms the full 14 consecutive days have completed successfully may the owner and assistant review the accumulated updates together. A later batch release still requires fresh, explicit owner approval. Never infer approval from a timer, workflow, or prior release.
+- If Console access is unavailable, record the counter, tester counts, and completion date as unverified. Do not estimate them from the AAB upload date, release history, or unrelated testing cohorts.
+
+### Dual-device development and synchronization
+
+- Canonical repository: baraagpt6-droid/hubaish-smart-guide. (repository name includes the final period); canonical branch: main.
+- Local project path on the authorized laptop BARAA: C:\Projects\hubaish-smart-guide.
+- Cloud-first mode: when working from the phone or while BARAA is offline, develop web, Worker/server, and documentation changes through GitHub. Use a commit or PR title containing [pages-only] for this web/docs-only stream. Keep Android release and Google Play publication paths untouched.
+- Laptop mode: use only the owner-authorized BARAA computer through Bridge Control Delegate. At the start of each local session, verify the device and run git pull --ff-only origin main from the canonical repository before editing.
+- After local changes, run the appropriate tests, review the diff, commit, and push to the canonical GitHub branch so mobile and laptop remain synchronized. Do not push unreviewed generated files, signing material, or changes to Play workflows/markers.
+- Desktop sync helper: مزامنة دليل حبيش.bat. It performs only a fast-forward pull of origin/main; it does not push or perform any Play action.
+- Required local workspace: C:\Projects\hubaish-smart-guide. Install Node dependencies with npm install. The repository requires Node.js 22 or later.
+- Local signing vault: C:\Projects\_Keys_Vault\GooglePlay\, outside the repository. Windows ACLs are restricted to the current BARAA\baraa user, SYSTEM, and local Administrators. The folder ACL is access control, not encryption; never leave passwords, tokens, or private keys in source control, logs, or plaintext documentation.
+- Keep signing extensions and common Android signing property files ignored in .gitignore: *.jks, *.keystore, *.p12, *.pfx, key.properties, and keystore.properties. Keep the vault outside the Git working tree.
+- Use the GitHub CLI device login only through the official gh auth login --web flow. The owner must complete the browser approval personally; never read, store, or share the resulting token.
+
 ## Repository identity
 - Exact repository: baraagpt6-droid/hubaish-smart-guide. The final period is part of the GitHub repository name.
 - Active branch: main.
