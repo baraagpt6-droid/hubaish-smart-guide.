@@ -342,14 +342,14 @@
     const serviceCard = $('#serviceContributionForm')?.closest('.service-form-card');
     if (serviceCard) openDrawer(serviceCard, 'إضافة مدرسة أو صيدلية أو محل أو خدمة', [$('#openServiceContribution')]);
     const marketForm = $('#marketListingForm');
-    const marketCard = marketForm?.closest('.knowledge-submission-panel');
+    const marketContent = $('#marketFormContent');
     const marketView = $('#view-market');
-    if (marketCard && marketView) {
+    if (marketForm && marketContent && marketView) {
       const trigger = create('button', 'btn-primary ux-form-launch', 'أضف محلاً أو إعلاناً للسوق');
       trigger.type = 'button';
       trigger.id = 'uxOpenMarketForm';
       (marketView.querySelector('.section-header') || marketView.firstElementChild)?.after(trigger);
-      openDrawer(marketCard, 'إضافة محل أو إعلان بيع وشراء', [trigger, $('#marketAddButton')]);
+      openDrawer(marketContent, 'إضافة محل أو إعلان بيع وشراء', [trigger, $('#marketAddButton')]);
     }
   }
 
