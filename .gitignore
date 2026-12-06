@@ -10,3 +10,15 @@ ci-validation.jks
 # Generated Play listing PNGs and screenshots (created in CI from tracked source assets)
 play-store/feature-graphic.png
 fastlane/metadata/android/*/images/
+
+# Private Android signing material and local signing properties
+*.jks
+*.keystore
+*.p12
+*.pfx
+key.properties
+keystore.properties
+
+# Local signing vaults must never enter the repository
+/_Keys_Vault/
+/Keys_Vault/
