@@ -1,4 +1,4 @@
-:root{--ux-accent:var(--accent,#b88b43);--ux-ink:var(--text,#202a37);--ux-surface:var(--card,#fff);--ux-line:var(--border,rgba(100,116,139,.22));--ux-muted:var(--muted,#758091)}
+:root{--ux-accent:var(--accent,#b88b43);--ux-ink:var(--text-primary,var(--text,#202a37));--ux-surface:var(--surface,#fff);--ux-line:var(--border,rgba(100,116,139,.22));--ux-muted:var(--muted,#758091)}
 .ux-services-hub,.ux-daily-tools,.ux-admin-hub{display:grid;gap:14px;min-width:0;margin-block:12px 22px}
 .ux-services-tabs,.ux-daily-tabs,.ux-admin-tabs{display:flex;gap:8px;overflow-x:auto;overscroll-behavior-inline:contain;scroll-snap-type:x proximity;padding:4px 2px 8px;scrollbar-width:thin}
 .ux-tab-button{flex:0 0 auto;min-height:42px;padding:9px 15px;border:1px solid var(--ux-line);border-radius:999px;background:var(--ux-surface);color:var(--ux-ink);font:inherit;font-size:.88rem;font-weight:700;white-space:nowrap;scroll-snap-align:start;transition:background .22s ease,color .22s ease,border-color .22s ease,transform .22s ease}
