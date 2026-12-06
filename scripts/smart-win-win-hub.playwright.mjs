@@ -257,9 +257,16 @@ async function installMocks(page, state) {
 async function openServices(page) {
   await page.goto(baseUrl + '/?e2e=1', { waitUntil: 'domcontentloaded', timeout: 30000 });
   await page.locator('#view-home.active').waitFor({ state: 'visible', timeout: 15000 });
-  await page.locator('#wwhHomeShortcut').click();
+  await page.waitForFunction(() => window.HubaishWinWinHub?.search('فني').length >= 1, null, { timeout: 15000 });
+  await page.locator('#globalSearchInput').fill('فني');
+  await page.locator('#globalSearchResults .wwh-search-results').waitFor({ state: 'visible', timeout: 5000 });
+  assert.match(await page.locator('#globalSearchResults .wwh-search-results').innerText(), /فني صيانة/);
+  await page.locator('#globalSearchResults .wwh-search-results button').click();
   await page.locator('#smartWinWinHub').waitFor({ state: 'visible', timeout: 10000 });
   await page.locator('#wwhRequestList .wwh-request-card').first().waitFor({ state: 'visible', timeout: 15000 });
+  await page.locator('.nav-btn[data-tab="home"]').click();
+  await page.locator('#wwhHomeShortcut').click();
+  await page.locator('#smartWinWinHub').waitFor({ state: 'visible', timeout: 10000 });
 }
 
 async function runTheme(browser, theme) {
@@ -321,6 +328,7 @@ async function runTheme(browser, theme) {
   assert.match(await page.locator('#globalSearchResults .wwh-search-results').innerText(), /فني صيانة/);
 
   await page.locator('[data-wwh-tab="ambassadors"]').click();
+  await page.waitForFunction(() => document.getElementById('wwhPoints')?.textContent === '4' && document.getElementById('wwhDailyReward')?.disabled === false);
   assert.equal(await page.locator('#wwhPoints').innerText(), '4');
   await page.locator('#wwhDailyReward').click();
   await page.waitForFunction(() => document.getElementById('wwhPoints')?.textContent === '5');
