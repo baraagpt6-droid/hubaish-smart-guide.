@@ -1829,11 +1829,10 @@ try {
     await page.locator('#contributionModalClose').click();
     await page.locator('#contributionModal').waitFor({ state: 'hidden', timeout: 5000 });
   }
-  await page.locator('.nav-btn[data-tab="more"]').click();
-  await page.locator('#view-more.active').waitFor({ state: 'visible', timeout: 5000 });
-  await page.locator('#view-more .more-tab-button[data-more-tab="gallery"]').click();
-  await page.locator('#view-more [data-more-panel="gallery"].active').waitFor({ state: 'visible', timeout: 5000 });
-  await page.locator('#view-more [data-more-panel="gallery"] [data-contribution-open="photo"]').click();
+  await page.locator('.nav-btn[data-tab="services"]').click();
+  await page.locator('#view-services.active').waitFor({ state: 'visible', timeout: 5000 });
+  await page.locator('#view-services .ux-services-tabs [data-ux-tab="community"]').click();
+  await page.locator('#view-services [data-ux-panel="community"] [data-contribution-open="photo"]').click();
   const visitorVideoForm = page.locator('#photoContributionForm');
   await visitorVideoForm.waitFor({ state: 'visible', timeout: 5000 });
   await visitorVideoForm.locator('[name="mediaType"]').selectOption('photo');
