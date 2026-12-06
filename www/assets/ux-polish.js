@@ -32,6 +32,7 @@
       tab.addEventListener('click', () => select(item.id));
     });
     function select(id) {
+      if (!panels.has(id)) return;
       items.forEach(item => {
         const tab = nav.querySelector('[data-ux-tab="' + item.id + '"]');
         const panel = panels.get(item.id);
@@ -40,9 +41,16 @@
         tab.setAttribute('aria-selected', String(active));
         tab.tabIndex = active ? 0 : -1;
         panel.hidden = !active;
+        panel.setAttribute('aria-hidden', String(!active));
         if (active) requestAnimationFrame(() => panel.classList.add('ux-tab-enter'));
       });
+      nav.dataset.activeTab = id;
     }
+    nav.addEventListener('click', event => {
+      const tab = event.target.closest('[data-ux-tab]');
+      if (!tab || !nav.contains(tab)) return;
+      select(tab.dataset.uxTab);
+    });
     nav.addEventListener('keydown', event => {
       if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
       const tabs = [...nav.querySelectorAll('[role="tab"]')];
