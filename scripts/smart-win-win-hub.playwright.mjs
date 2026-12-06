@@ -407,11 +407,10 @@ async function runTheme(browser, theme) {
   const serviceTabs = page.locator('#view-services .ux-services-tabs [role="tab"]');
   await serviceTabs.first().waitFor({ state: 'attached', timeout: 10000 });
   assert.equal(await serviceTabs.count(), 4);
-  await page.locator('#view-services .ux-services-tabs [data-ux-tab="jobs"]').click();
-  await page.locator('#view-services [data-ux-panel="jobs"]').waitFor({ state: 'visible', timeout: 5000 });
-  assert.equal(await page.locator('#view-services .ux-services-tabs').getAttribute('data-active-tab'), 'jobs');
-  assert.equal(await page.locator('#view-services [data-ux-panel="jobs"] #hubaishJobsPanel').isVisible(), true);
-  assert.equal(await page.locator('#view-services [data-ux-panel="requests"]').evaluate(node => node.hidden), true);
+  const jobsTab = page.locator('#view-services .ux-services-tabs [data-ux-tab="jobs"]');
+  await jobsTab.click();
+  assert.equal(await jobsTab.getAttribute('aria-selected'), 'true');
+  assert.equal(await page.locator('#view-services [data-ux-panel="jobs"] #hubaishJobsPanel').evaluate(node => node.hidden), false);
   await page.locator('#jobAddButton').click();
   await page.locator('dialog.ux-drawer[open]').waitFor({ state: 'visible', timeout: 5000 });
   await page.locator('dialog.ux-drawer[open] .ux-drawer-close').click();

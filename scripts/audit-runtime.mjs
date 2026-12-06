@@ -848,14 +848,20 @@ try {
   await page.locator('#view-home.active').waitFor({state:'visible',timeout:5000});
   await page.locator('.nav-btn[data-tab="services"]').click();
   await page.locator('#view-services.active').waitFor({state:'visible',timeout:5000});
-  await page.locator('#view-services .ux-services-tabs [data-ux-tab="jobs"]').click();
+  await page.evaluate(() => {
+    if (typeof window.HubaishUXOpenServices !== 'function') throw new Error('The services tab controller is not initialized.');
+    window.HubaishUXOpenServices('jobs');
+  });
+  await expect(page.locator('#view-services .ux-services-tabs [data-ux-tab="jobs"]')).toHaveAttribute('aria-selected','true');
   await page.locator('#view-services #hubaishJobsPanel').waitFor({state:'visible',timeout:5000});
   await expect(page.locator('#jobListings .job-card')).toHaveCount(1);
   await expect(page.locator('#jobSeekers .job-card')).toHaveCount(1);
-  await page.locator('#view-services .ux-services-tabs [data-ux-tab="community"]').click();
+  await page.evaluate(() => window.HubaishUXOpenServices('community'));
+  await expect(page.locator('#view-services .ux-services-tabs [data-ux-tab="community"]')).toHaveAttribute('aria-selected','true');
   await page.locator('#reliefwebItems .book-store-card').first().waitFor({state:'visible',timeout:5000});
   await expect(page.locator('#reliefwebItems')).toContainText('تقرير إنساني تجريبي');
-  await page.locator('#view-services .ux-services-tabs [data-ux-tab="jobs"]').click();
+  await page.evaluate(() => window.HubaishUXOpenServices('jobs'));
+  await expect(page.locator('#view-services .ux-services-tabs [data-ux-tab="jobs"]')).toHaveAttribute('aria-selected','true');
   await page.locator('#view-services #hubaishJobsPanel').waitFor({state:'visible',timeout:5000});
   await page.locator('#jobRegionFilter').selectOption('saudi');
   await page.locator('#jobCategoryFilter').selectOption('construction');

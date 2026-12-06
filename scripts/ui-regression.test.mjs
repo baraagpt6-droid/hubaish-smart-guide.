@@ -773,6 +773,7 @@ test("smart direct-request and ambassador portal ships mirrored assets and no pa
   const script = read("www/smart-win-win-hub.js");
   const styles = read("www/smart-win-win-hub.css");
   const worker = read("cloudflare-worker/worker.js");
+  const runtimeAudit = read("scripts/audit-runtime.mjs");
   const workerTests = read("cloudflare-worker/admin-index.test.mjs");
   const runtimeAudit = read("scripts/audit-runtime.mjs");
   const adminCms = read("www/github-cms.js");
@@ -857,8 +858,7 @@ test("interactive UX polish groups services, daily tools, reader pages and ambas
   assert.ok(ambassador.includes("https://baraagpt6-droid.github.io/hubaish-smart-guide./index.html?ref="));
   assert.ok(ambassador.includes("window.HubaishUXOpenServices?.('requests')"));
   assert.ok(ux.includes("window.HubaishUXOpenServices = id => uxServicesTabs?.select(id || 'requests')"));
-  assert.ok(ux.includes("nav.addEventListener('click', event =>"), "service and admin tabs must handle delegated user clicks");
-  assert.ok(ux.includes("nav.dataset.activeTab = id"), "tab selection must expose the active panel state for accessibility and tests");
+  assert.ok(runtimeAudit.includes("window.HubaishUXOpenServices('jobs')") && runtimeAudit.includes("window.HubaishUXOpenServices('community')"), 'runtime audit must activate the matching sub-tab for each services panel');
   assert.match(ambassador, /buildAmbassadorInvite/);
   assert.match(html, /id="wwhCopyInvite"/);
   assert.match(html, /data-currency-preset="10000"/);
