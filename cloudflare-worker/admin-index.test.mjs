@@ -1374,3 +1374,154 @@ test("daily commodity updates preserve a dated source history for Chart.js", asy
  assert.equal(data.rates[0].history.length,2);
  assert.equal(data.rates[0].history[1].value,110);
 });
+
+
+test("direct customer requests publish with consent, are idempotent and remain district-scoped", async () => {
+  const kv = new MemoryKV();
+  const env = makeEnv(kv);
+  const walletId = "11111111-1111-4111-8111-111111111111";
+  const clientRequestId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+  const payload = {
+    clientRequestId,
+    walletId,
+    title: "مطلوب فني صيانة منظومة طاقة شمسية",
+    category: "craft",
+    district: "ربع ظلمة",
+    ownerName: "صاحب طلب تجريبي",
+    whatsapp: "+19995550123",
+    consentToPublishContact: true
+  };
+
+  const created = await worker.fetch(makeRequest("/api/direct-requests", "POST", payload), env);
+  const createdBody = await created.json();
+  assert.equal(created.status, 201);
+  assert.equal(createdBody.request.status, "active");
+  assert.equal(createdBody.request.district, "ربع ظلمة");
+  assert.equal(createdBody.request.whatsapp, "19995550123");
+
+  const repeated = await worker.fetch(makeRequest("/api/direct-requests", "POST", payload), env);
+  const repeatedBody = await repeated.json();
+  assert.equal(repeated.status, 200);
+  assert.equal(repeatedBody.duplicate, true);
+  assert.equal(repeatedBody.request.id, createdBody.request.id);
+
+  const feed = await worker.fetch(makeRequest("/api/direct-requests"), env);
+  const feedBody = await feed.json();
+  assert.equal(feed.status, 200);
+  assert.equal(feedBody.requests.length, 1);
+  assert.equal(feedBody.requests[0].id, createdBody.request.id);
+});
+
+test("direct requests reject unsafe markup, links, unknown districts and invalid WhatsApp values", async () => {
+  const env = makeEnv(new MemoryKV());
+  const base = {
+    clientRequestId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+    walletId: "22222222-2222-4222-8222-222222222222",
+    title: "طلب توصيل",
+    category: "delivery",
+    district: "ربع ظلمة",
+    ownerName: "صاحب الطلب",
+    whatsapp: "+19995550123",
+    consentToPublishContact: true
+  };
+
+  const xss = await worker.fetch(makeRequest("/api/direct-requests", "POST", {
+    ...base, title: "<script>alert(1)</script>"
+  }), env);
+  assert.equal(xss.status, 400);
+
+  const unsafeLink = await worker.fetch(makeRequest("/api/direct-requests", "POST", {
+    ...base, clientRequestId: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+    title: "طلب توصيل https://bit.ly/unsafe"
+  }), env);
+  assert.equal(unsafeLink.status, 400);
+
+  const unknownDistrict = await worker.fetch(makeRequest("/api/direct-requests", "POST", {
+    ...base, clientRequestId: "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+    district: "من خارج القائمة"
+  }), env);
+  assert.equal(unknownDistrict.status, 400);
+
+  const invalidPhone = await worker.fetch(makeRequest("/api/direct-requests", "POST", {
+    ...base, clientRequestId: "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
+    whatsapp: "call-me"
+  }), env);
+  assert.equal(invalidPhone.status, 400);
+});
+
+test("daily ambassador reward is granted once per rolling 24 hours", async () => {
+  const kv = new MemoryKV();
+  const env = makeEnv(kv);
+  const walletId = "33333333-3333-4333-8333-333333333333";
+
+  const first = await worker.fetch(makeRequest("/api/direct-wallet/daily-reward", "POST", {
+    walletId,
+    idempotencyKey: "daily-2026-12-06"
+  }), env);
+  const firstBody = await first.json();
+  assert.equal(first.status, 201);
+  assert.equal(firstBody.wallet.points, 1);
+  assert.equal(firstBody.wallet.earnedPoints, 1);
+
+  const second = await worker.fetch(makeRequest("/api/direct-wallet/daily-reward", "POST", {
+    walletId,
+    idempotencyKey: "daily-2026-12-06-retry"
+  }), env);
+  assert.equal(second.status, 409);
+  assert.equal((await second.json()).wallet.points, 1);
+});
+
+test("pinning a direct request spends five free points and expires after 24 hours", async () => {
+  const kv = new MemoryKV();
+  const env = makeEnv(kv);
+  const walletId = "44444444-4444-4444-8444-444444444444";
+  await kv.put("direct-wallet:" + walletId, JSON.stringify({
+    walletId, points: 5, earnedPoints: 8, lastDailyRewardAt: null
+  }));
+
+  const created = await worker.fetch(makeRequest("/api/direct-requests", "POST", {
+    clientRequestId: "ffffffff-ffff-4fff-8fff-ffffffffffff",
+    walletId,
+    title: "طلب نقل داخل حبيش",
+    category: "delivery",
+    district: "جبل خضراء",
+    ownerName: "صاحب الطلب",
+    whatsapp: "+19995550123",
+    consentToPublishContact: true,
+    pinWithPoints: true
+  }), env);
+  const body = await created.json();
+  assert.equal(created.status, 201);
+  assert.equal(body.request.pinned, true);
+  assert.ok(Date.parse(body.request.pinnedUntil) - Date.now() <= 24 * 60 * 60 * 1000 + 1000);
+  assert.equal((await kv.get("direct-wallet:" + walletId, "json")).points, 0);
+  assert.equal((await kv.get("direct-wallet:" + walletId, "json")).earnedPoints, 8);
+});
+
+test("gold partner requests remain private and use ADMIN_WHATSAPP only when configured", async () => {
+  const kv = new MemoryKV();
+  const env = makeEnv(kv);
+  const config = await worker.fetch(makeRequest("/api/gold-partner/config"), env);
+  const configBody = await config.json();
+  assert.equal(config.status, 200);
+  assert.equal(configBody.adminWhatsapp, null);
+
+  const submitted = await worker.fetch(makeRequest("/api/gold-partner/requests", "POST", {
+    traderName: "تاجر تجريبي",
+    storeName: "متجر تجريبي",
+    district: "شباع",
+    whatsapp: "+19995550123",
+    consent: true
+  }), env);
+  const submittedBody = await submitted.json();
+  assert.equal(submitted.status, 201);
+  assert.match(submittedBody.copyMessage, /متجر تجريبي/);
+  assert.ok(await kv.get("gold-partner:" + submittedBody.id, "json"));
+
+  const publicFeed = await worker.fetch(makeRequest("/api/direct-requests"), env);
+  assert.doesNotMatch(JSON.stringify(await publicFeed.json()), /تاجر تجريبي|19995550123/);
+
+  env.ADMIN_WHATSAPP = "+19995550124";
+  const configured = await worker.fetch(makeRequest("/api/gold-partner/config"), env);
+  assert.equal((await configured.json()).adminWhatsapp, "19995550124");
+});
