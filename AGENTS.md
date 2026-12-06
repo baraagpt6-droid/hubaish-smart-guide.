@@ -18,6 +18,15 @@ This directive is the current owner-approved operating contract. It supersedes c
 - Only after the Console confirms the full 14 consecutive days have completed successfully may the owner and assistant review the accumulated updates together. A later batch release still requires fresh, explicit owner approval. Never infer approval from a timer, workflow, or prior release.
 - If Console access is unavailable, record the counter, tester counts, and completion date as unverified. Do not estimate them from the AAB upload date, release history, or unrelated testing cohorts.
 
+### Project isolation — Hubaish Smart Guide only (non-negotiable)
+
+- When work starts from `C:\Projects\hubaish-smart-guide` or the conversation is dedicated to Hubaish Smart Guide, the only permitted application is package `com.hubaish.guide`, and the only permitted repository is `baraagpt6-droid/hubaish-smart-guide.` on branch `main` unless the owner explicitly requests a separate branch within this same repository.
+- Do not open, inspect, enumerate, fetch, switch to, or modify any other app, package, repository, developer account, project folder, or workspace on GitHub, Google Play Console, or BARAA. This prohibition includes Dalilna, Souq Hubaish, and every other project.
+- Do not navigate Play Console to another app or developer account. Do not run GitHub commands against another repository. Do not inspect or open another project's laptop folder while this project context is active.
+- Work on another app or project only in a separate conversation and a separate dedicated local folder/workspace, and only after the owner explicitly requests that project.
+- Keep the canonical repository at `C:\Projects\hubaish-smart-guide`. Do not rename or move it. New project files, generated outputs, shortcuts, tests, and scripts must target this project only.
+- If a task cannot be completed without crossing this boundary, stop and explain the blocker instead of accessing the other project.
+
 ### Dual-device development and synchronization
 
 - Canonical repository: baraagpt6-droid/hubaish-smart-guide. (repository name includes the final period); canonical branch: main.
@@ -46,6 +55,19 @@ This directive is the current owner-approved operating contract. It supersedes c
 - Repository ID: 1469488424.
 - Architecture: Arabic-first offline-capable PWA with a Capacitor 8.6.2 Android shell. Web sources are under www/; Android is generated and synchronized by CI.
 - Main app files: www/app.js, www/catalog.js, www/features.js, www/github-cms.js.
+
+## Repository layout and generated Android workspace
+
+- `www/` — the complete web/PWA client: HTML entry page, JavaScript modules, CSS, icons, assets, offline Service Worker, manifests, and JSON data. Main entry points include `www/index.html`, `www/app.js`, `www/catalog.js`, and `www/features.js`.
+- `cloudflare-worker/` — server-side Cloudflare Worker implementation, Wrangler configuration, API tests, and the Worker-specific README.
+- `.github/workflows/` — GitHub Actions automation for validation, Pages, Worker deployment, Android CI, and guarded Google Play workflows. Do not edit or dispatch Play workflows during the hard freeze.
+- `scripts/` — build verification, data export, Android generation/patch helpers, runtime audits, tests, and deployment support scripts.
+- `android/` — generated local Capacitor Android project. It is intentionally excluded by `.gitignore`; the canonical tracked source is the Capacitor configuration plus `scripts/` and `www/`. Generate it with `npm run android:add`, then apply the project-native patches with `python scripts/patch-android-config.py`. Never force-add this generated folder to Git.
+- `docs/` — project and service setup guides.
+- `fastlane/` — Android listing metadata and the Fastlane upload configuration; signing secrets and keystores must remain outside Git.
+- `play-store/` — source artwork and listing assets, not Play Console state.
+- Root files such as `package.json`, `capacitor.config.json`, `.gitignore`, `README.md`, `AGENTS.md`, `PROJECT_MEMORY.md`, and `release-version.txt` define dependencies, app identity, repository policy, and version source.
+- For the currently protected local Android shell, `applicationId` must remain `com.hubaish.guide`, `versionName` must remain `1.0.412`, and `versionCode` must remain `430`. Do not build or publish it to Google Play while the freeze is active.
 
 ## Google Cloud authentication — fixed WIF/OIDC configuration
 Use GitHub OIDC with Workload Identity Federation only. Do not use a service-account JSON key.
