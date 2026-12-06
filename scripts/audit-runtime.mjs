@@ -1258,6 +1258,7 @@ try {
   const servicesPane=page.locator('#view-services.active');
   await servicesPane.waitFor({state:'visible',timeout:5000});
   await expect(servicesPane.locator('#hubaishServicesPanel')).toHaveCount(1);
+  await page.locator('#view-services .ux-services-tabs [data-ux-tab="facilities"]').click();
   await page.locator('#hubaishServicesMap svg .is-hubaish').waitFor({state:'visible',timeout:15000});
   if(await page.locator('#hubaishServicesMap svg .service-map-region').count()!==6)throw new Error('OCHA Hubaish map must display YE1108 plus its five directly touching Admin-2 neighbours.');
   const neighbourNames=(await page.locator('#hubaishServicesMap .service-map-neighbour-chip').allTextContents()).join(' ');
