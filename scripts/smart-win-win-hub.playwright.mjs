@@ -461,7 +461,22 @@ async function runTheme(browser, theme) {
   await page.waitForFunction(() => String(document.getElementById('wwhRequestTitle')?.value || '').includes('طلب نسخة ورقية:'), null, { timeout: 5000 });
   assert.equal(await page.locator('#wwhRequestCategory').inputValue(), 'book');
   assert.ok(await page.locator('#libraryCoverGrid').locator('button').filter({ hasText: 'اطلب نسخة ورقية' }).count() > 0);
-  await page.locator('#librarySectionTabs button').filter({ hasText: 'الأبواب السبعة' }).click();
+  await page.locator('.nav-btn[data-tab="heritage"]').click();
+  await page.locator('[data-heritage-pane="library"]').click();
+  const allSectionsTab = page.locator('#librarySectionTabs button').filter({ hasText: 'الأبواب السبعة' });
+  const allSectionsTabVisible = await allSectionsTab.isVisible();
+  assert.equal(allSectionsTabVisible, true, 'digital library section tabs must be visible before pagination checks');
+  if (allSectionsTabVisible && await allSectionsTab.getAttribute('aria-pressed') !== 'true') {
+    await allSectionsTab.click();
+  }
+  await page.waitForFunction(() => {
+    const data = window.HubaishKnowledge?.getData?.();
+    if (!data || !Object.keys(data).length) return false;
+    const keys = ['landmarkRecords', 'additionalMosques', 'schools', 'works', 'people', 'honorRoll', 'families', 'archives', 'researchNotes'];
+    const total = keys.reduce((sum, key) => sum + (Array.isArray(data[key]) ? data[key].length : 0), 0);
+    const rendered = document.querySelectorAll('#libraryRecords .library-record-card').length;
+    return rendered === Math.min(total, 6);
+  }, null, { timeout: 10000 });
   const recordTotal = await page.evaluate(() => {
     const data = window.HubaishKnowledge?.getData?.() || {};
     return ['landmarkRecords', 'additionalMosques', 'schools', 'works', 'people', 'honorRoll', 'families', 'archives', 'researchNotes']
