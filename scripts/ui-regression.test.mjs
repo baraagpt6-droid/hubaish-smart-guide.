@@ -764,3 +764,32 @@ test("free source integrations use the six-hour Worker cache and never call prov
 function workerConfigIncludesCron(config) {
   return config.includes("[triggers]") && config.includes('crons = ["0 */6 * * *"]');
 }
+
+
+test("smart direct-request and ambassador portal ships mirrored assets and no paid point flows", () => {
+  const html = read("www/index.html");
+  const script = read("www/smart-win-win-hub.js");
+  const styles = read("www/smart-win-win-hub.css");
+  const worker = read("cloudflare-worker/worker.js");
+  const workerTests = read("cloudflare-worker/admin-index.test.mjs");
+  assert.match(html, /id="smartWinWinHub"/);
+  assert.match(html, /data-wwh-tab="requests"/);
+  assert.match(html, /data-wwh-tab="submit"/);
+  assert.match(html, /data-wwh-tab="ambassadors"/);
+  assert.match(html, /id="wwhHomeShortcut"/);
+  assert.match(html, /smart-win-win-hub\.js/);
+  assert.match(html, /smart-win-win-hub\.css/);
+  assert.match(script, /\/api\/direct-requests/);
+  assert.match(script, /\/api\/direct-wallet\/daily-reward/);
+  assert.match(script, /\/api\/gold-partner\/config/);
+  assert.match(script, /window\.Fuse/);
+  assert.match(script, /localStorage/);
+  assert.match(styles, /prefers-reduced-motion/);
+  assert.match(worker, /ADMIN_WHATSAPP/);
+  assert.match(workerTests, /daily ambassador reward/);
+  assert.doesNotMatch(script, /10\s*points?\s*=\s*1|point top.?up|recharge points/i);
+  assert.doesNotMatch(html, /967770000000/);
+  assert.doesNotMatch(script, /967770000000/);
+  assert.equal(read("www/smart-win-win-hub.js"), read("www/assets/smart-win-win-hub.js"));
+  assert.equal(read("www/smart-win-win-hub.css"), read("www/assets/smart-win-win-hub.css"));
+});
