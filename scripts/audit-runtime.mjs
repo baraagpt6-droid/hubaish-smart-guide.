@@ -849,10 +849,14 @@ try {
   await page.locator('.nav-btn[data-tab="services"]').click();
   await page.locator('#view-services.active').waitFor({state:'visible',timeout:5000});
   await page.locator('#view-services .ux-services-tabs [data-ux-tab="jobs"]').click();
-  await page.locator('#reliefwebItems .book-store-card').first().waitFor({state:'visible',timeout:5000});
-  await expect(page.locator('#reliefwebItems')).toContainText('تقرير إنساني تجريبي');
+  await page.locator('#view-services #hubaishJobsPanel').waitFor({state:'visible',timeout:5000});
   await expect(page.locator('#jobListings .job-card')).toHaveCount(1);
   await expect(page.locator('#jobSeekers .job-card')).toHaveCount(1);
+  await page.locator('#view-services .ux-services-tabs [data-ux-tab="community"]').click();
+  await page.locator('#reliefwebItems .book-store-card').first().waitFor({state:'visible',timeout:5000});
+  await expect(page.locator('#reliefwebItems')).toContainText('تقرير إنساني تجريبي');
+  await page.locator('#view-services .ux-services-tabs [data-ux-tab="jobs"]').click();
+  await page.locator('#view-services #hubaishJobsPanel').waitFor({state:'visible',timeout:5000});
   await page.locator('#jobRegionFilter').selectOption('saudi');
   await page.locator('#jobCategoryFilter').selectOption('construction');
   await page.locator('#jobSearchInput').fill('بناء');
