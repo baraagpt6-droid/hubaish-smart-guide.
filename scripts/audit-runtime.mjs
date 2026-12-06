@@ -1380,12 +1380,15 @@ try {
   // Exact district matching must outrank neighbouring landmarks and archive records.
   await page.locator('.nav-btn[data-tab="home"]').click();
   await page.locator('#view-home.active').waitFor({ state: 'visible', timeout: 5000 });
+  await page.locator('#view-home .ux-daily-tools [data-ux-tab="qibla"]').click();
   await page.locator('#qiblaManualButton').click();
   await expect(page.locator('#qiblaManualControls')).toBeVisible();
   await expect(page.locator('#qiblaBearingValue')).toContainText('°');
   await page.locator('#qiblaManualHeading').fill('123');
   await expect(page.locator('#qiblaManualValue')).toContainText('123');
+  await page.locator('#view-home .ux-daily-tools [data-ux-tab="exchange"]').click();
   await expect(page.locator('#currencyAmount')).toBeVisible();
+  await page.locator('#view-home .ux-daily-tools [data-ux-tab="weather"]').click();
   await expect(page.locator('#weatherTemperature')).toBeVisible();
   await page.locator('#globalSearchInput').fill('عزلة شباع');
   await page.locator('#globalSearchResults .unified-search-result').first().waitFor({ state: 'visible', timeout: 5000 });
