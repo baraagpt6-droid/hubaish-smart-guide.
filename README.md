@@ -123,3 +123,16 @@ npm run preview
 The expanded evidence catalogue is stored in `www/data/heritage-knowledge.json` and rendered by `www/knowledge.js`. It separates 16 core landmark records from additional mosque names, learning centres, reading circles, attributed works, biographies, family records, archive references, agricultural traditions, and the weekly market. Each record preserves its source and a verification status. The 22-name reference list is marked as awaiting district-administration confirmation.
 
 Author, CV/family, archive, and marketplace forms submit to the Cloudflare Worker moderation queue. Requests stay private in KV until a super-admin approves them. Public responses omit private contact details unless a marketplace submitter explicitly permits their display. Archive images use a branded image watermark and an in-app second watermark; do not add raw-image links to public UI. This deters unattributed reuse but is not DRM.
+
+
+## بوابة الفرص والطلبات المباشرة
+
+يعرض تبويب الخدمات بوابة الطلبات المباشرة وسفراء حبيش. تتكون من طلبات الزبائن، وإضافة طلب أو مهنة، وقسم السفراء والشراكات التجارية. تحفظ نسخة محلية من الطلبات لتصفح آخر بيانات تم تحميلها دون اتصال، وتنتظر الطلبات المرسلة بلا إنترنت حتى عودة الاتصال.
+
+- يسمح Worker بعرض الطلبات العامة فقط بعد موافقة صاحب الطلب على إظهار اسمه ورقم واتساب. فتح واتساب والتواصل لا يخصم نقاطاً ولا يتطلب دفعاً.
+- يحصل كل حساب محلي على نقطة مجانية واحدة كل 24 ساعة. استخدام خمس نقاط مجانية يثبت الطلب 24 ساعة. لا يوجد بيع أو شحن نقاط.
+- قائمة العزل في البوابة تطابق ترتيب الأسماء الـ22 في `www/data/district-profile.json`. يرفض Worker أي اسم خارج القائمة.
+- تبقى طلبات الباقة الذهبية في مساحة KV خاصة ولا تدخل في موجز الطلبات العامة. تقتصر قراءة طلبات الشراكة ومراجعتها على `super_admin`.
+- عند عدم ضبط متغير Worker الاختياري `ADMIN_WHATSAPP`، يستخدم التاجر نموذج الطلب الخاص. لا يضع المشروع رقماً افتراضياً أو رقم اتصال تجريبياً في الواجهة.
+
+تُحمّل ملفات البوابة من `www/smart-win-win-hub.js` و`www/smart-win-win-hub.css`، وتُزامن النسخ الموجودة في `www/assets/` مع المصدر. يدرجها Service Worker في App Shell. ويعيد Playwright سيناريوهات الطلبات والبحث والمكافآت والشراكة في الوضعين النهاري والليلي مع محاكاة جميع عمليات Worker الكتابية.
