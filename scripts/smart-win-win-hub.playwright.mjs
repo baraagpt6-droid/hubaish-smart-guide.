@@ -327,9 +327,16 @@ async function runTheme(browser, theme) {
   assert.equal(await page.locator('#wwhRequestList .wwh-request-card').count(), 1);
   assert.match(await page.locator('#wwhRequestList').innerText(), /كتاب/);
 
+  await page.locator('.nav-btn[data-tab="home"]').click();
+  await page.locator('#globalSearchInput').waitFor({ state: 'visible' });
   await page.locator('#globalSearchInput').fill('فني');
-  await page.locator('#globalSearchResults .wwh-search-results').waitFor({ state: 'visible', timeout: 5000 });
-  assert.match(await page.locator('#globalSearchResults .wwh-search-results').innerText(), /فني صيانة/);
+  const themedHomeResults = page.locator('#globalSearchResults .wwh-search-results');
+  await themedHomeResults.waitFor({ state: 'visible', timeout: 5000 });
+  assert.match(await themedHomeResults.innerText(), /فني صيانة/);
+  assert.equal(await themedHomeResults.getAttribute('data-query'), 'فني');
+  await page.locator('#globalSearchResults .wwh-search-row').first().click();
+  await page.locator('#smartWinWinHub').waitFor({ state: 'visible', timeout: 10000 });
+  await page.locator('#wwhRequestList .wwh-request-card').first().waitFor({ state: 'visible', timeout: 15000 });
 
   await page.locator('[data-wwh-tab="ambassadors"]').click();
   await page.waitForFunction(() => document.getElementById('wwhPoints')?.textContent === '4' && document.getElementById('wwhDailyReward')?.disabled === false);
