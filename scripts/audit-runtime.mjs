@@ -386,6 +386,94 @@ try {
     if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: workerFixtureHeaders });
     return route.fulfill({ status: 200, headers: workerFixtureHeaders, body: JSON.stringify({ ok: true, count: 1 }) });
   });
+
+  // The smart win-win portal is isolated from production Worker writes in this local runtime audit.
+  const directApiHeaders = {
+    'access-control-allow-origin': baseUrl,
+    'access-control-allow-methods': 'GET,POST,OPTIONS',
+    'access-control-allow-headers': 'accept,content-type',
+    'content-type': 'application/json',
+    'cache-control': 'no-store'
+  };
+  await page.route(workerUrl + '/api/direct-**', async route => {
+    const request = route.request();
+    const method = request.method();
+    const url = new URL(request.url());
+    if (method === 'OPTIONS') {
+      return route.fulfill({ status: 204, headers: directApiHeaders });
+    }
+    if (url.pathname === '/api/direct-requests' && method === 'GET') {
+      return route.fulfill({
+        status: 200,
+        headers: directApiHeaders,
+        body: JSON.stringify({ schemaVersion: 1, requests: [], updatedAt: new Date().toISOString() })
+      });
+    }
+    if (url.pathname === '/api/direct-wallet' && method === 'GET') {
+      const walletId = url.searchParams.get('walletId') || '';
+      return route.fulfill({
+        status: 200,
+        headers: directApiHeaders,
+        body: JSON.stringify({
+          wallet: {
+            walletId, points: 0, earnedPoints: 0, lastDailyRewardAt: null,
+            dailyRewardAvailable: true, nextRewardAt: null,
+            referralCode: 'HB-QATEST', level: 'مساهم جديد',
+            levelProgress: 0, pointsToNextLevel: 5
+          }
+        })
+      });
+    }
+    if (url.pathname === '/api/direct-wallet/daily-reward' && method === 'POST') {
+      let payload = {};
+      try { payload = request.postDataJSON(); } catch {}
+      return route.fulfill({
+        status: 201,
+        headers: directApiHeaders,
+        body: JSON.stringify({
+          ok: true, duplicate: false,
+          wallet: {
+            walletId: payload.walletId || '', points: 1, earnedPoints: 1,
+            dailyRewardAvailable: false, lastDailyRewardAt: new Date().toISOString(),
+            referralCode: 'HB-QATEST', level: 'مساهم جديد',
+            levelProgress: 20, pointsToNextLevel: 4
+          }
+        })
+      });
+    }
+    if (url.pathname === '/api/direct-requests/report' && method === 'POST') {
+      return route.fulfill({ status: 201, headers: directApiHeaders, body: JSON.stringify({ ok: true, id: 'qa-report', status: 'received' }) });
+    }
+    if (url.pathname === '/api/direct-requests' && method === 'POST') {
+      let payload = {};
+      try { payload = request.postDataJSON(); } catch {}
+      return route.fulfill({
+        status: 201,
+        headers: directApiHeaders,
+        body: JSON.stringify({
+          ok: true, duplicate: false,
+          request: {
+            id: payload.clientRequestId || 'qa-request', title: payload.title || 'طلب اختبار',
+            category: payload.category || 'general', district: payload.district || 'ربع ظلمة',
+            ownerName: payload.ownerName || 'اختبار', whatsapp: '60123456789',
+            status: 'active', pinned: false, pinnedUntil: null,
+            createdAt: new Date().toISOString()
+          }
+        })
+      });
+    }
+    return route.fulfill({ status: 200, headers: directApiHeaders, body: JSON.stringify({ ok: true }) });
+  });
+  await page.route(workerUrl + '/api/gold-partner/**', async route => {
+    const request = route.request();
+    if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: directApiHeaders });
+    if (request.method() === 'POST') return route.fulfill({
+      status: 201, headers: directApiHeaders,
+      body: JSON.stringify({ ok: true, id: 'qa-gold-request', status: 'received', copyMessage: 'طلب شراكة اختبار' })
+    });
+    return route.fulfill({ status: 200, headers: directApiHeaders, body: JSON.stringify({ adminWhatsapp: null }) });
+  });
+
   await page.route('https://example.com/hubaish-runtime-video.mp4', route => route.fulfill({
     status: 200, contentType: 'video/mp4', headers: { 'accept-ranges': 'bytes' }, body: Buffer.alloc(0)
   }));
