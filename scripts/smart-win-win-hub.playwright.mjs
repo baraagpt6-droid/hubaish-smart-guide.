@@ -461,6 +461,7 @@ async function runTheme(browser, theme) {
   await page.waitForFunction(() => String(document.getElementById('wwhRequestTitle')?.value || '').includes('طلب نسخة ورقية:'), null, { timeout: 5000 });
   assert.equal(await page.locator('#wwhRequestCategory').inputValue(), 'book');
   assert.ok(await page.locator('#libraryCoverGrid').locator('button').filter({ hasText: 'اطلب نسخة ورقية' }).count() > 0);
+  await page.locator('#librarySectionTabs button').filter({ hasText: 'الأبواب السبعة' }).click();
   const recordTotal = await page.evaluate(() => {
     const data = window.HubaishKnowledge?.getData?.() || {};
     return ['landmarkRecords', 'additionalMosques', 'schools', 'works', 'people', 'honorRoll', 'families', 'archives', 'researchNotes']
