@@ -675,14 +675,14 @@ test("digital library is a first-class heritage pane with seven reader sections 
   ]) assert.ok(library.includes(image), "library must use the supplied artwork " + image);
   assert.ok(library.includes("mode: txt(item.bookMode || 'request'"));
   assert.ok(library.includes("'طلب نسخة'"));
-  assert.ok(library.includes("window.addEventListener('hubaish:heritage-pane-change'"));
-  assert.ok(library.includes("window.addEventListener('hubaish:tab-change'"), "privacy curtain must close when the reader parent tab changes");
-  assert.ok(library.includes("visibilitychange") && library.includes("window.addEventListener('blur'"));
+  assert.ok(library.includes("let covered = false"), "the reader must be visible by default");
+  assert.ok(library.includes("privacy(false);"), "reader privacy must start disabled");
+  assert.ok(!library.includes("visibilitychange") && !library.includes("window.addEventListener('blur'"), "privacy curtain must not activate when the browser loses focus");
   assert.ok(libraryCss.includes("aspect-ratio:3/4"));
   assert.ok(libraryCss.includes(".library-author-card-official"));
   assert.ok(!library.includes("innerHTML"), "reader must render source text with safe DOM nodes");
   assert.ok(sw.includes("'library.js'") && sw.includes("'library.css'") && sw.includes("'reliefweb.js'"));
-  assert.ok(sw.includes("hubaish-guide-v1.0.412-430-smart-win-win-hub"));
+  assert.ok(sw.includes("hubaish-guide-v1.0.412-430-smart-ux-admin-hub"));
 });
 
 test("home shortcut opens the fourth library sub-tab and daily spotlight uses verified CC BY imagery", () => {
@@ -773,8 +773,9 @@ test("smart direct-request and ambassador portal ships mirrored assets and no pa
   const script = read("www/smart-win-win-hub.js");
   const styles = read("www/smart-win-win-hub.css");
   const worker = read("cloudflare-worker/worker.js");
-  const workerTests = read("cloudflare-worker/admin-index.test.mjs");
   const runtimeAudit = read("scripts/audit-runtime.mjs");
+
+  const workerTests = read("cloudflare-worker/admin-index.test.mjs");
   const adminCms = read("www/github-cms.js");
   assert.match(html, /id="smartWinWinHub"/);
   assert.match(html, /data-wwh-tab="requests"/);
@@ -817,4 +818,56 @@ test("smart direct-request and ambassador portal ships mirrored assets and no pa
   assert.match(styles, /wwh-toast-celebrate/);
   assert.equal(read("www/smart-win-win-hub.js"), read("www/assets/smart-win-win-hub.js"));
   assert.equal(read("www/smart-win-win-hub.css"), read("www/assets/smart-win-win-hub.css"));
+});
+
+test("interactive UX polish groups services, daily tools, reader pages and ambassador invite", () => {
+  const html = read("www/index.html");
+  const runtimeAudit = read("scripts/audit-runtime.mjs");
+  const ux = read("www/ux-polish.js");
+  const uxCss = read("www/ux-polish.css");
+  const library = read("www/library.js");
+  const ambassador = read("www/smart-win-win-hub.js");
+  const worker = read("cloudflare-worker/worker.js");
+  const workerTests = read("cloudflare-worker/admin-index.test.mjs");
+  assert.match(html, /ux-polish\.js/);
+  assert.match(html, /ux-polish\.css/);
+  assert.match(html, /og:title" content="دليل حبيش الذكي/);
+  assert.match(html, /og:description" content="تعرّف على عزل مديرية حبيش الـ22/);
+  for (const label of ["طلبات الزبائن والمغتربين", "الوظائف والحرفيون", "المرافق والخدمات", "المفقودات والمبادرات"]) {
+    assert.ok(ux.includes(label), "services tab must include " + label);
+  }
+  for (const label of ["الصلاة", "القبلة", "الطقس", "الصرف"]) assert.ok(ux.includes("label: '" + label + "'"));
+  for (const label of ["الطلبات والبلاغات", "نشر إعلان سريع", "إدارة الموسوعة", "حالة النظام"]) assert.ok(ux.includes("label: '" + label + "'"));
+  assert.ok(ux.includes("move('#dailyRatesAdmin', 'publish')") || ux.includes("move('#dailyRatesAdmin'"), 'daily rate publishing must be placed in the publish tab');
+  assert.ok(ux.includes("dailyRatesAdmin.hidden = !superAdminGate"), 'daily rates editor must remain super-admin gated');
+  assert.ok(ux.includes("openDrawer(marketContent, 'إضافة محل أو إعلان بيع وشراء'"), 'the market drawer must own marketFormContent so market.js keeps the original listing form inside the dialog');
+  assert.ok(ux.includes("window.addEventListener('hubaish:marketplace-updated'"), 'successful market submissions must close the drawer and return focus to the market');
+  assert.match(ux, /showModal\(\)/);
+  assert.ok(ux.includes("document.readyState === 'complete'"), 'UX setup must wait for DOMContentLoaded after the deferred base-app DOM migration');
+  assert.ok(ux.includes("Base app.js re-parents the legacy panels"), 'the migration ordering regression must stay documented');
+  assert.ok(ux.includes('dataset.uxTabCount'), 'admin tabs must render live counter badges');
+  assert.ok(ux.includes("nodes: ['communityBulletinsList']"), 'publish badge must count live announcements');
+  assert.doesNotMatch(ux, /goldPartnerRequestList',?\s*\]\s*,\s*value:/, 'the aggregate tab count must not disclose private gold-partner totals');
+  assert.match(uxCss, /ux-drawer/);
+  assert.match(uxCss, /ux-button-pulse/);
+  assert.match(uxCss, /\.ux-quick-pills/);
+  assert.match(library, /const READER_PAGE_SIZE = 6/);
+  assert.match(library, /renderPagination\(all\.length, pageCount\)/);
+  assert.match(library, /readerShowAll/);
+  assert.match(library, /let covered = false/);
+  assert.match(library, /requestPaperCopy/);
+  assert.match(html, /id="libraryPagination"/);
+  assert.match(html, /id="libraryPrivacyCover" class="library-privacy-cover" role="status" hidden/);
+  assert.ok(ambassador.includes("https://baraagpt6-droid.github.io/hubaish-smart-guide./index.html?ref="));
+  assert.ok(ambassador.includes("window.HubaishUXOpenServices?.('requests')"));
+  assert.ok(ux.includes("window.HubaishUXOpenServices = id => uxServicesTabs?.select(id || 'requests')"));
+  assert.ok(runtimeAudit.includes("window.HubaishUXOpenServices('jobs')") && runtimeAudit.includes("window.HubaishUXOpenServices('community')"), 'runtime audit must activate the matching sub-tab for each services panel');
+  assert.match(ambassador, /buildAmbassadorInvite/);
+  assert.match(html, /id="wwhCopyInvite"/);
+  assert.match(html, /data-currency-preset="10000"/);
+  assert.match(html, /id="commodityRatesDetails"/);
+  assert.ok(worker.includes('path==="/admin/direct-requests"'));
+  assert.match(workerTests, /direct request administration is protected and audits pin, unpin and delete actions/);
+  assert.equal(read("www/ux-polish.js"), read("www/assets/ux-polish.js"));
+  assert.equal(read("www/ux-polish.css"), read("www/assets/ux-polish.css"));
 });

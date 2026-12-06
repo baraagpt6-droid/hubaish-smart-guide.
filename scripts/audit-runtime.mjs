@@ -795,6 +795,13 @@ try {
   await expect(page.locator('#marketDirectory .market-card')).toHaveCount(1);
   await expect(page.locator('#marketDirectory .market-card').first()).toContainText('بقالة تجريبية');
   await page.locator('#marketAddButton').click();
+  await page.locator('dialog.ux-drawer[open]').waitFor({ state: 'visible', timeout: 5000 });
+  if (!(await page.locator('#marketFormContent').evaluate(node => !!node.closest('.ux-drawer-shell')))) {
+    throw new Error('The native market form container must remain inside its drawer shell.');
+  }
+  if (!(await page.locator('#marketListingForm').evaluate(node => !!node.closest('dialog.ux-drawer[open]')))) {
+    throw new Error('The market listing form must remain inside the open drawer after market.js moves it into marketFormContent.');
+  }
   await page.locator('#marketListingForm [name="title"]').waitFor({state:'visible',timeout:5000});
   await expect(page.locator('#marketListingForm [name="location"]')).toHaveAttribute('required','');
   await page.locator('#marketListingForm [name="name"]').fill('اختبار أسرة منتجة');
@@ -808,6 +815,8 @@ try {
   await page.locator('#marketListingForm button[type="submit"]').click();
   await expect(page.locator('#marketListingForm [aria-live="polite"]')).toContainText('تم نشر الإعلان بعد فحص الحماية');
   await expect.poll(() => mockedMarketplaceSubmissions.length).toBe(1);
+  await expect(page.locator('dialog.ux-drawer[open]')).toHaveCount(0);
+  await expect.poll(() => page.locator('#marketFormContent').evaluate(node => node.hidden)).toBe(true);
   if (
     mockedMarketplaceSubmissions[0].path !== '/api/marketplace' ||
     mockedMarketplaceSubmissions[0].payload.type !== 'marketplace' ||
@@ -839,11 +848,21 @@ try {
   await page.locator('#view-home.active').waitFor({state:'visible',timeout:5000});
   await page.locator('.nav-btn[data-tab="services"]').click();
   await page.locator('#view-services.active').waitFor({state:'visible',timeout:5000});
+  await page.evaluate(() => {
+    if (typeof window.HubaishUXOpenServices !== 'function') throw new Error('The services tab controller is not initialized.');
+    window.HubaishUXOpenServices('jobs');
+  });
+  await expect(page.locator('#view-services .ux-services-tabs [data-ux-tab="jobs"]')).toHaveAttribute('aria-selected','true');
   await page.locator('#view-services #hubaishJobsPanel').waitFor({state:'visible',timeout:5000});
-  await page.locator('#reliefwebItems .book-store-card').first().waitFor({state:'visible',timeout:5000});
-  await expect(page.locator('#reliefwebItems')).toContainText('تقرير إنساني تجريبي');
   await expect(page.locator('#jobListings .job-card')).toHaveCount(1);
   await expect(page.locator('#jobSeekers .job-card')).toHaveCount(1);
+  await page.evaluate(() => window.HubaishUXOpenServices('community'));
+  await expect(page.locator('#view-services .ux-services-tabs [data-ux-tab="community"]')).toHaveAttribute('aria-selected','true');
+  await page.locator('#reliefwebItems .book-store-card').first().waitFor({state:'visible',timeout:5000});
+  await expect(page.locator('#reliefwebItems')).toContainText('تقرير إنساني تجريبي');
+  await page.evaluate(() => window.HubaishUXOpenServices('jobs'));
+  await expect(page.locator('#view-services .ux-services-tabs [data-ux-tab="jobs"]')).toHaveAttribute('aria-selected','true');
+  await page.locator('#view-services #hubaishJobsPanel').waitFor({state:'visible',timeout:5000});
   await page.locator('#jobRegionFilter').selectOption('saudi');
   await page.locator('#jobCategoryFilter').selectOption('construction');
   await page.locator('#jobSearchInput').fill('بناء');
@@ -935,8 +954,10 @@ try {
   });
   await expect(page.locator('#jobListingForm [data-job-form-status]')).toHaveAttribute('data-state','success');
   if(mockedJobSubmissions[0].path!=='/api/jobs'||mockedJobSubmissions[0].payload.publicContact!==false||mockedJobSubmissions[0].payload.publishConsent!==true)throw new Error('Job submission route, consent or private-contact default is incorrect.');
-  await page.locator('#jobListingForm').evaluate(form => { form.closest('details').open = false; });
-  await page.locator('#jobSeekerForm').evaluate(form=>{form.closest('details').open=true});
+  await page.locator('dialog.ux-drawer[open] .ux-drawer-close').click();
+  await expect(page.locator('dialog.ux-drawer[open]')).toHaveCount(0);
+  await page.locator('#uxOpenSeekerForm').click();
+  await page.locator('dialog.ux-drawer[open] #jobSeekerForm [name="name"]').waitFor({state:'visible',timeout:5000});
   await page.locator('#jobSeekerForm [name="name"]').fill('باحث اختبار Playwright');
   await page.locator('#jobSeekerForm [name="title"]').fill('فني كهرباء');
   await page.locator('#jobSeekerForm [name="jobRegion"]').selectOption('hubaish_ibb');
@@ -968,6 +989,8 @@ try {
   await expect.poll(()=>mockedJobSubmissions.length).toBe(2);
   await expect(page.locator('#jobSeekerForm [data-job-form-status]')).toHaveAttribute('data-state','success');
   if(mockedJobSubmissions[1].path!=='/api/job-seekers'||mockedJobSubmissions[1].payload.publicContact!==false||mockedJobSubmissions[1].payload.publishConsent!==true)throw new Error('Candidate submission route, consent or private-contact default is incorrect.');
+  await page.locator('dialog.ux-drawer[open] .ux-drawer-close').click();
+  await expect(page.locator('dialog.ux-drawer[open]')).toHaveCount(0);
   await page.locator('.nav-btn[data-tab="home"]').click();
   await page.locator('#view-home.active').waitFor({state:'visible',timeout:5000});
   await page.locator('#view-home [data-hero-tab="uzal"]').click();
@@ -1148,7 +1171,15 @@ try {
   await expect(page.locator('#libraryPrivacyCover')).toBeHidden();
   await page.locator('#librarySectionTabs [data-library-section="all"]').click();
   await page.locator('#libraryRecords .library-record-card').first().waitFor({state:'visible',timeout:5000});
-  if (await page.locator('#libraryRecords .library-record-card').count() < 10) throw new Error('The local knowledge reader did not render the existing source-backed records.');
+  const firstPageCards = await page.locator('#libraryRecords .library-record-card').count();
+  if (firstPageCards < 1 || firstPageCards > 6) throw new Error('The reader must show between one and six records per page, received: ' + firstPageCards);
+  await page.locator('#libraryPagination').waitFor({state:'visible',timeout:5000});
+  const firstPageTitle = await page.locator('#libraryRecords .library-record-card').first().innerText();
+  await page.locator('#libraryPagination button').filter({hasText:'التالي'}).click();
+  await page.locator('#libraryRecords .library-record-card').first().waitFor({state:'visible',timeout:5000});
+  const nextPageCards = await page.locator('#libraryRecords .library-record-card').count();
+  const nextPageTitle = await page.locator('#libraryRecords .library-record-card').first().innerText();
+  if (nextPageCards < 1 || nextPageCards > 6 || nextPageTitle === firstPageTitle) throw new Error('The library next-page action did not switch to a new six-record slice.');
   await page.locator('#librarySearchInput').fill('وحاظة');
   if (await page.locator('#libraryRecords .library-record-card').count() === 0) throw new Error('Internal Arabic library search returned no matching Wuhaza entry.');
   await page.locator('#librarySearchInput').fill('');
@@ -1227,6 +1258,7 @@ try {
   const servicesPane=page.locator('#view-services.active');
   await servicesPane.waitFor({state:'visible',timeout:5000});
   await expect(servicesPane.locator('#hubaishServicesPanel')).toHaveCount(1);
+  await page.locator('#view-services .ux-services-tabs [data-ux-tab="facilities"]').click();
   await page.locator('#hubaishServicesMap svg .is-hubaish').waitFor({state:'visible',timeout:15000});
   if(await page.locator('#hubaishServicesMap svg .service-map-region').count()!==6)throw new Error('OCHA Hubaish map must display YE1108 plus its five directly touching Admin-2 neighbours.');
   const neighbourNames=(await page.locator('#hubaishServicesMap .service-map-neighbour-chip').allTextContents()).join(' ');
@@ -1243,27 +1275,31 @@ try {
     await expect(marker).toHaveCount(1);
     await expect(marker.locator('title')).toContainText(coordinates);
   }
-  await expect(servicesPane.locator('#serviceCategory option')).toHaveCount(10);
-  await expect(servicesPane.locator('#serviceEvidence option')).toHaveCount(5);
-  await servicesPane.locator('#serviceName').fill('اختبار خدمة آلية');
-  await servicesPane.locator('#serviceCategory').selectOption('health');
-  await servicesPane.locator('#serviceLocation').fill('ربع ظلمة');
-  await servicesPane.locator('#serviceDescription').fill('مساهمة اصطناعية لا تمثل خدمة حقيقية. للاختبار فقط.');
-  await servicesPane.locator('#serviceEvidence').selectOption('dated_project');
-  await servicesPane.locator('#serviceSource').fill('اختبار Playwright');
-  await servicesPane.locator('#serviceUrl').fill('https://example.com/service');
-  await servicesPane.locator('#serviceContact').fill('700000000');
+  await page.locator('#openServiceContribution').click();
+  const serviceDrawer=page.locator('dialog.ux-drawer[open]');
+  await expect(serviceDrawer).toBeVisible();
+  const serviceForm=serviceDrawer.locator('#serviceContributionForm');
+  await expect(serviceForm.locator('#serviceCategory option')).toHaveCount(10);
+  await expect(serviceForm.locator('#serviceEvidence option')).toHaveCount(5);
+  await serviceForm.locator('#serviceName').fill('اختبار خدمة آلية');
+  await serviceForm.locator('#serviceCategory').selectOption('health');
+  await serviceForm.locator('#serviceLocation').fill('ربع ظلمة');
+  await serviceForm.locator('#serviceDescription').fill('مساهمة اصطناعية لا تمثل خدمة حقيقية. للاختبار فقط.');
+  await serviceForm.locator('#serviceEvidence').selectOption('dated_project');
+  await serviceForm.locator('#serviceSource').fill('اختبار Playwright');
+  await serviceForm.locator('#serviceUrl').fill('https://example.com/service');
+  await serviceForm.locator('#serviceContact').fill('700000000');
   await expect(page.locator('#aiFabWrap')).toHaveClass(/is-form-focused/);
   const fabHidden=await page.locator('#aiFabWrap').evaluate(node=>getComputedStyle(node).visibility==='hidden');
   if(!fabHidden)throw new Error('Floating assistant must temporarily hide while a form field has focus.');
-  const consentLayout=await servicesPane.locator('#serviceContributionForm').evaluate(form=>{
+  const consentLayout=await serviceForm.evaluate(form=>{
     const labels=[...form.querySelectorAll(':scope > .service-field,:scope > .service-consent')].map(field=>({name:field.querySelector('input,textarea,select')?.id||field.textContent.trim().slice(0,20),rect:field.getBoundingClientRect()}));
     const overlaps=[];
     for(let i=1;i<labels.length;i++)if(labels[i-1].rect.bottom>labels[i].rect.top+1)overlaps.push([labels[i-1].name,labels[i].name]);
     return {overlaps,labels:labels.map(item=>({name:item.name,top:item.rect.top,bottom:item.rect.bottom}))};
   });
   if(consentLayout.overlaps.length)throw new Error('Service form fields overlap adjacent consent labels: '+JSON.stringify(consentLayout));
-  const consentHit=await servicesPane.locator('#serviceContributionForm').evaluate(form=>{
+  const consentHit=await serviceForm.evaluate(form=>{
     const rect=node=>{const r=node.getBoundingClientRect();return {left:r.left,top:r.top,right:r.right,bottom:r.bottom,width:r.width,height:r.height}};
     const contact=form.querySelector('#serviceContact'),contactLabel=form.querySelector('label[for="serviceContact"]'),consent=form.querySelector('#servicePublishConsent'),consentLabel=form.querySelector('#servicePublishConsentLabel');
     consent?.scrollIntoView({block:'center',inline:'nearest'});
@@ -1271,15 +1307,14 @@ try {
     return {contact:rect(contact),contactLabel:rect(contactLabel),consent:target,consentLabel:rect(consentLabel),point,hit:hit?{tag:hit.tagName,id:hit.id,className:String(hit.className||''),rect:rect(hit)}:null};
   });
   if(consentHit.hit?.id!=='servicePublishConsent')throw new Error('Consent checkbox hit target is blocked or misplaced: '+JSON.stringify(consentHit));
-  const consentControl=servicesPane.locator('#servicePublishConsent');
+  const consentControl=serviceForm.locator('#servicePublishConsent');
   await page.mouse.click(consentHit.point.x, consentHit.point.y);
   await expect(consentControl).toBeChecked();
-  const consentSurface=await servicesPane.locator('#servicePublishConsent').evaluate(node=>{
+  const consentSurface=await serviceForm.locator('#servicePublishConsent').evaluate(node=>{
     const rect=node.getBoundingClientRect(),x=rect.left+rect.width/2,y=rect.top+rect.height/2,hit=document.elementFromPoint(x,y);
     return {hitId:hit?.id||'',hitTag:hit?.tagName||'',checkboxId:node.id};
   });
   if(consentSurface.hitId!=='servicePublishConsent')throw new Error('The consent checkbox touch surface is covered: '+JSON.stringify(consentSurface));
-  const serviceForm = servicesPane.locator('#serviceContributionForm');
   await serviceForm.evaluate(form => {
     form.dataset.qaSubmitObserved = 'false';
     form.addEventListener('submit', () => { form.dataset.qaSubmitObserved = 'true'; }, { capture: true, once: true });
@@ -1318,12 +1353,14 @@ try {
       recentPageErrors: pageErrors.slice(-5)
     }));
   }
-  await expect(servicesPane.locator('#serviceContributionStatus')).toContainText('تم استلام المساهمة', {timeout:10000});
+  await expect(serviceForm.locator('#serviceContributionStatus')).toContainText('تم استلام المساهمة', {timeout:10000});
   const servicePayload=mockedSubmissions.find(item=>item.type==='service'&&item.title==='اختبار خدمة آلية');
   if(!servicePayload||servicePayload.serviceCategory!=='health'||servicePayload.evidenceTier!=='dated_project'||servicePayload.publicContact!==false||servicePayload.contact!=='700000000') {
     throw new Error('Service contribution must send the evidence category, tier, private contact and explicit consent.');
   }
   if(await servicesPane.locator('.service-card').filter({hasText:'اختبار خدمة آلية'}).count()!==0)throw new Error('Pending service submissions must not appear in the public services list.');
+  await serviceDrawer.locator('.ux-drawer-close').click();
+  await expect(serviceDrawer).toHaveCount(0);
   if(await servicesPane.locator('.service-card').count()<1)throw new Error('Source-backed local services must remain visible while pending submissions stay private.');
   await page.locator('.nav-btn[data-tab="more"]').click();
   await page.locator('#view-more.active').waitFor({state:'visible',timeout:5000});
@@ -1343,12 +1380,15 @@ try {
   // Exact district matching must outrank neighbouring landmarks and archive records.
   await page.locator('.nav-btn[data-tab="home"]').click();
   await page.locator('#view-home.active').waitFor({ state: 'visible', timeout: 5000 });
+  await page.locator('#view-home .ux-daily-tools [data-ux-tab="qibla"]').click();
   await page.locator('#qiblaManualButton').click();
   await expect(page.locator('#qiblaManualControls')).toBeVisible();
   await expect(page.locator('#qiblaBearingValue')).toContainText('°');
   await page.locator('#qiblaManualHeading').fill('123');
   await expect(page.locator('#qiblaManualValue')).toContainText('123');
+  await page.locator('#view-home .ux-daily-tools [data-ux-tab="exchange"]').click();
   await expect(page.locator('#currencyAmount')).toBeVisible();
+  await page.locator('#view-home .ux-daily-tools [data-ux-tab="weather"]').click();
   await expect(page.locator('#weatherTemperature')).toBeVisible();
   await page.locator('#globalSearchInput').fill('عزلة شباع');
   await page.locator('#globalSearchResults .unified-search-result').first().waitFor({ state: 'visible', timeout: 5000 });

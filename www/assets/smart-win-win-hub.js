@@ -545,14 +545,26 @@
     }
   }
 
-  async function shareAmbassadorCode() {
+  function buildAmbassadorInvite() {
     const code = wallet.referralCode || 'HB-' + walletId.replace(/-/g, '').slice(-6).toUpperCase();
-    const link = new URL('./', document.baseURI);
-    link.searchParams.set('ref', code);
-    const message = 'شارك دليل حبيش الذكي مع أهلك وأصحابك في حبيش.\nكود السفير: ' + code + '\nرابط التطبيق: ' + link.href;
-    const whatsappUrl = 'https://wa.me/?text=' + encodeURIComponent(message);
+    const link = 'https://baraagpt6-droid.github.io/hubaish-smart-guide./index.html?ref=' + encodeURIComponent(code);
+    const message = [
+      'دليل حبيش الذكي',
+      'الموسوعة الشاملة والخدمات المباشرة لمديرية حبيش.',
+      '• عزل مديرية حبيش الـ22.',
+      '• المكتبة الرقمية وسجلات المعرفة المحلية.',
+      '• مواقيت الصلاة ومرجع الطقس وأدوات حبيش اليومية.',
+      '• طلبات الأهالي والمغتربين والوظائف والحرفيين.',
+      'كود السفير: ' + code,
+      'رابط التطبيق: ' + link
+    ].join('\n');
+    return { code, link, message };
+  }
+  async function shareAmbassadorCode() {
+    const invite = buildAmbassadorInvite();
+    const whatsappUrl = 'https://wa.me/?text=' + encodeURIComponent(invite.message);
     const shareWindow = window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
-    if (!shareWindow) await copyText(message);
+    if (!shareWindow) await copyText(invite.message);
   }
 
   async function loadGoldConfig() {
@@ -708,6 +720,7 @@
   $('#wwhRequestForm').addEventListener('submit', submitRequest);
   $('#wwhDailyReward').addEventListener('click', claimDailyReward);
   $('#wwhShareApp').addEventListener('click', shareAmbassadorCode);
+  $('#wwhCopyInvite')?.addEventListener('click', () => copyText(buildAmbassadorInvite().message));
   $('#wwhCopyCode').addEventListener('click', () => copyText(wallet.referralCode));
   $('#wwhOpenExistingMarket').addEventListener('click', routeToExistingMarketForm);
   $('#wwhGoldAction').addEventListener('click', () => {
@@ -765,6 +778,7 @@
     refresh: loadRequests,
     open: tab => {
       document.querySelector('.nav-btn[data-tab="services"]')?.click();
+      window.HubaishUXOpenServices?.('requests');
       setTab(tab || 'requests');
       root.scrollIntoView({ behavior: 'smooth', block: 'start' });
     },

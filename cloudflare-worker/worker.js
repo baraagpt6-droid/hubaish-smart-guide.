@@ -1183,6 +1183,31 @@ async function route(req,env){
  }
  if(path.startsWith("/admin/")&&actor.role!=="super_admin")return json({error:"يتطلب هذا الإجراء صلاحية المشرف العام."},403);
 
+ if(req.method==="GET"&&path==="/admin/direct-requests"){
+  const requests=await winWinListRequests(env);
+  return json({requests,updatedAt:new Date().toISOString()});
+ }
+ if(req.method==="PATCH"&&path==="/admin/direct-requests"){
+  const body=await readJson(req,4096),id=String(body.id||""),action=String(body.action||"");
+  if(!WIN_WIN_UUID.test(id)||!["pin","unpin"].includes(action))return json({error:"حدد طلباً وإجراء تثبيت صحيحاً."},400);
+  const key=DIRECT_REQUEST_PREFIX+id,record=await env.ADMINS.get(key,"json");
+  if(!record||record.status!=="active")return json({error:"الطلب غير موجود أو لم يعد نشطاً."},404);
+  const now=new Date().toISOString();
+  const updated={...record,pinnedUntil:action==="pin"?new Date(Date.now()+24*60*60*1000).toISOString():null,updatedAt:now};
+  await env.ADMINS.put(key,JSON.stringify(updated),{expirationTtl:30*86400});
+  await log(env,{actor:actor.username,action:action==="pin"?"admin_pin_direct_request":"admin_unpin_direct_request",target:id});
+  return json({ok:true,id,pinned:action==="pin",pinnedUntil:updated.pinnedUntil,updatedAt:now});
+ }
+ if(req.method==="DELETE"&&path==="/admin/direct-requests"){
+  const body=await readJson(req,4096),id=String(body.id||"");
+  if(!WIN_WIN_UUID.test(id))return json({error:"معرّف الطلب غير صالح."},400);
+  const key=DIRECT_REQUEST_PREFIX+id,record=await env.ADMINS.get(key,"json");
+  if(!record)return json({error:"الطلب غير موجود."},404);
+  await env.ADMINS.delete(key);
+  await log(env,{actor:actor.username,action:"admin_delete_direct_request",target:id});
+  return json({ok:true,id,status:"deleted"});
+ }
+
  if(req.method==="GET"&&path==="/admin/community-published"){
   const result=await indexedRecords(env,SUBMISSIONS_INDEX_KEY,submissionPrefixes,["community-published:"],value=>value.status==="approved"&&value.autoPublished===true);
   return json({submissions:result.records.map(value=>({id:value.id,type:value.type,name:value.name,title:value.title,body:value.body,location:value.location,marketCategory:value.marketCategory||"",lostFoundKind:value.lostFoundKind||"",lostFoundStatus:value.lostFoundStatus||"",createdAt:value.reviewedAt||value.submittedAt,autoPublished:true,verified:value.verified===true,verifiedAt:value.verifiedAt||"",verifiedBy:value.verifiedBy||""})),listDegraded:result.listDegraded});

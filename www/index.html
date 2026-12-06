@@ -18,6 +18,11 @@
   <link rel="icon" href="./icons/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
   <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./ux-polish.css">
+  <meta property="og:title" content="دليل حبيش الذكي — الموسوعة الشاملة والخدمات المباشرة لمديرية حبيش">
+  <meta property="og:description" content="تعرّف على عزل مديرية حبيش الـ22، والمكتبة الرقمية، وأدوات الأهالي اليومية، وطلبات الخدمات والوظائف والحرفيين.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://baraagpt6-droid.github.io/hubaish-smart-guide./index.html">
   <link rel="stylesheet" href="./district-atlas.css">
   <link rel="stylesheet" href="./services.css">
   <link rel="stylesheet" href="./smart-win-win-hub.css">
@@ -51,6 +56,7 @@
   <script src="./life-tools.js" defer></script>
   <script src="./reliefweb.js" defer></script>
   <script src="./smart-win-win-hub.js" defer></script>
+  <script src="./ux-polish.js" defer></script>
 </head>
 <body>
   <div id="appSplash" class="app-splash" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle" aria-describedby="welcomeCopy">
@@ -164,11 +170,15 @@
         <article class="life-tool-card exchange-card" aria-labelledby="exchangeTitle">
           <div class="life-tool-heading"><div><span class="life-tool-eyebrow">تحويل مرجعي</span><h2 id="exchangeTitle">حاسبة الصرف</h2></div><span id="exchangeUpdateLabel" class="life-tool-live">آخر سعر محفوظ</span></div>
           <div class="exchange-input-row"><label for="currencyAmount">المبلغ<input id="currencyAmount" type="number" min="0" step="any" value="1000" inputmode="decimal"></label><label for="currencyFrom">من<select id="currencyFrom"><option value="YER">ريال يمني</option><option value="SAR">ريال سعودي</option><option value="USD">دولار أمريكي</option></select></label><label for="currencyTo">إلى<select id="currencyTo"><option value="SAR">ريال سعودي</option><option value="YER">ريال يمني</option><option value="USD">دولار أمريكي</option></select></label></div>
+          <div class="ux-currency-presets" role="group" aria-label="مبالغ جاهزة للتحويل"><button type="button" data-currency-preset="100">100</button><button type="button" data-currency-preset="500">500</button><button type="button" data-currency-preset="1000">1,000</button><button type="button" data-currency-preset="10000">10,000</button></div>
           <div class="exchange-result"><span>الناتج التقريبي</span><strong id="currencyResult" aria-live="polite">—</strong><button type="button" id="currencySwapButton" aria-label="عكس عملتي التحويل">⇄</button></div>
           <p id="currencySourceNote" class="life-tool-footnote">بيانات الصرف المرجعية مؤجلة حتى اعتماد المصدر. لا تعرض الحاسبة سعر سوق محلياً.</p>
           <div class="exchange-chart-wrap"><div class="life-tool-heading"><h3>تغير مرجع الصرف</h3><span id="currencyChartRange">آخر 30 يوماً</span></div><canvas id="currencyHistoryChart" aria-label="رسم تغير أسعار الصرف"></canvas><div id="currencyChartFallback" class="currency-chart-fallback" hidden></div></div>
-          <div class="exchange-chart-wrap commodity-chart-wrap"><div class="life-tool-heading"><h3>حركة أسعار السلع المحلية</h3><span>سجل المشرف</span></div><canvas id="commodityHistoryChart" aria-label="رسم أسعار السلع المحلية المسجلة"></canvas><div id="commodityChartFallback" class="currency-chart-fallback" hidden></div></div>
-          <div class="commodity-note"><strong>أسعار السلع المحلية</strong><span id="commodityPriceStatus">لا توجد أسعار سلع موثقة بمصدر وتاريخ نشر في السجل الحالي.</span></div>
+          <details class="ux-commodity-details" id="commodityRatesDetails">
+            <summary><span>أسعار السلع المحلية</span><small>تظهر عند نشر أسعار موثقة من المشرف</small></summary>
+            <div class="exchange-chart-wrap commodity-chart-wrap"><div class="life-tool-heading"><h3>حركة أسعار السلع المحلية</h3><span>سجل المشرف</span></div><canvas id="commodityHistoryChart" aria-label="رسم أسعار السلع المحلية المسجلة"></canvas><div id="commodityChartFallback" class="currency-chart-fallback" hidden></div></div>
+            <div class="commodity-note"><strong>حالة السجل</strong><span id="commodityPriceStatus">لا توجد أسعار سلع موثقة بمصدر وتاريخ نشر في السجل الحالي.</span></div>
+          </details>
           <button type="button" class="life-tool-secondary" id="exchangeRefreshButton">تحديث الأسعار المرجعية</button>
         </article>
       </section>
@@ -338,7 +348,7 @@
           <div id="libraryAuthorCard" aria-label="بطاقة المؤلف الرسمية"></div>
         </section>
         <section id="libraryReader" class="library-section" aria-labelledby="libraryReaderTitle">
-          <header class="library-section-head"><div><span class="library-eyebrow">PRIVATE READING VIEW</span><h3 id="libraryReaderTitle">القارئ التفاعلي · أبواب المعرفة السبعة</h3><p class="library-intro">أبواب بحثية مترابطة مع السجلات والمراجع المنشورة. لا يعرض هذا الإصدار مخطوطة كاملة للكتاب ما لم يكن نصها متاحاً بحق نشر واضح.</p></div><button id="libraryPrivacyToggle" class="btn-sm" type="button" aria-pressed="true">ستار الخصوصية</button></header>
+          <header class="library-section-head"><div><span class="library-eyebrow">PRIVATE READING VIEW</span><h3 id="libraryReaderTitle">القارئ التفاعلي · أبواب المعرفة السبعة</h3><p class="library-intro">أبواب بحثية مترابطة مع السجلات والمراجع المنشورة. لا يعرض هذا الإصدار مخطوطة كاملة للكتاب ما لم يكن نصها متاحاً بحق نشر واضح.</p></div><button id="libraryPrivacyToggle" class="btn-sm" type="button" aria-pressed="false">تشغيل ستار الخصوصية</button></header>
           <div class="library-reader-controls">
             <input id="librarySearchInput" type="search" maxlength="100" placeholder="ابحث داخل أبواب المكتبة…" aria-label="بحث داخلي في المكتبة">
             <label>حجم الخط <span class="library-font-size-controls"><button id="libraryFontDecrease" type="button" aria-label="تصغير الخط">A-</button><input id="libraryFontScale" type="range" min=".9" max="1.25" step=".05" value="1"><button id="libraryFontIncrease" type="button" aria-label="تكبير الخط">A+</button></span></label>
@@ -347,8 +357,9 @@
           <nav id="librarySectionTabs" class="library-section-tabs" aria-label="أبواب القارئ"></nav>
           <div class="library-reader-progress" aria-label="مؤشر تقدم القراءة"><span id="libraryProgressLabel">كل أبواب المعرفة</span><progress id="libraryProgress" max="7" value="0"></progress></div>
           <p id="libraryResultCount" class="library-result-count" aria-live="polite">يجري تحميل السجلات…</p>
-          <div class="library-reader-stage"><div class="library-reader-content"><div id="libraryRecords" class="library-records"></div></div><div id="libraryPrivacyCover" class="library-privacy-cover" role="status"><div class="library-privacy-card"><span class="library-eyebrow">PRIVACY CURTAIN</span><strong>القارئ مخفي عن العرض</strong><p>اضغط لإظهار السجلات. يُعاد ستار الخصوصية عند إخفاء التطبيق أو انتقاله إلى نافذة أخرى.</p><button id="libraryPrivacyReveal" class="btn-primary" type="button">إظهار محتوى القارئ</button></div></div></div>
-          <p class="small muted">ستار الخصوصية يخفي محتوى القارئ عند مغادرة هذا القسم أو إخفاء التطبيق. لا يمنع لقطات الشاشة في بقية التطبيق، ولا يمثل تشفيراً أو حماية DRM للملفات.</p>
+          <nav id="libraryPagination" class="library-pagination" aria-label="التنقل بين سجلات المكتبة"></nav>
+          <div class="library-reader-stage"><div class="library-reader-content"><div id="libraryRecords" class="library-records"></div></div><div id="libraryPrivacyCover" class="library-privacy-cover" role="status" hidden><div class="library-privacy-card"><span class="library-eyebrow">PRIVACY CURTAIN</span><strong>القارئ مخفي عن العرض</strong><p>اضغط لإظهار السجلات. يمكنك تفعيل الستار يدوياً من شريط القارئ.</p><button id="libraryPrivacyReveal" class="btn-primary" type="button">إظهار محتوى القارئ</button></div></div></div>
+          <p class="small muted">ستار الخصوصية اختياري لإخفاء محتوى القارئ على الشاشة. لا يمثل تشفيراً أو حماية DRM للملفات.</p>
           <section class="library-impressions" aria-labelledby="libraryImpressionsTitle">
             <header><h4 id="libraryImpressionsTitle">سجل انطباعات القراء</h4><p>تُحفظ الانطباعات على هذا الجهاز فقط، ولا تُرسل إلى الخادم.</p></header>
             <form id="libraryImpressionForm" novalidate>
@@ -502,7 +513,8 @@
             </div>
             <p>شارك رابط التطبيق مع كودك الشخصي. مشاركة الرابط مجانية، ولا تُحتسب مكافآت إحالة غير متحققة.</p>
             <div class="wwh-ambassador-actions">
-              <button id="wwhShareApp" type="button" class="wwh-primary-button">مشاركة التطبيق عبر واتساب</button>
+              <button id="wwhShareApp" type="button" class="wwh-primary-button">مشاركة عبر واتساب</button>
+              <button id="wwhCopyInvite" type="button" class="wwh-secondary-button">نسخ الدعوة</button>
               <button id="wwhDailyReward" type="button" class="wwh-secondary-button">مكافأة الدخول اليومي (+1 نقطة)</button>
             </div>
             <p id="wwhDailyStatus" class="wwh-form-status" role="status" aria-live="polite">يمكن جمع نقطة مجانية مرة كل 24 ساعة.</p>

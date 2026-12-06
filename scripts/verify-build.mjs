@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = resolve(fileURLToPath(new URL('../', import.meta.url)));
 const required = [
-  'www/index.html','www/library.js','www/library.css','www/reliefweb.js','www/lifecycle.js','www/styles.css','www/flagship.css','www/life-hub.css','www/market.css','www/market.js','www/jobs.js','www/app.js','www/upgrade-400.js','www/catalog.js','www/features.js','www/district-atlas.js','www/district-atlas.css','www/services.js','www/services.css','www/smart-win-win-hub.js','www/smart-win-win-hub.css','www/data/services.json','www/data/hubaish-boundaries.geojson','www/data/district-profile.json',
+  'www/index.html','www/library.js','www/library.css','www/ux-polish.js','www/ux-polish.css','www/assets/ux-polish.js','www/assets/ux-polish.css','www/reliefweb.js','www/lifecycle.js','www/styles.css','www/flagship.css','www/life-hub.css','www/market.css','www/market.js','www/jobs.js','www/app.js','www/upgrade-400.js','www/catalog.js','www/features.js','www/district-atlas.js','www/district-atlas.css','www/services.js','www/services.css','www/smart-win-win-hub.js','www/smart-win-win-hub.css','www/data/services.json','www/data/hubaish-boundaries.geojson','www/data/district-profile.json',
   'www/github-cms.js','www/gallery.js','www/library.js','www/library.css','www/reliefweb.js','www/knowledge.js','www/notifications.js','www/splash.js','www/data/live-content.json','www/data/heritage-knowledge.json','www/data/geography-review.json','www/sw.js',
   'www/manifest.json','www/manifest.webmanifest','www/icons/icon.svg',
   'www/icons/icon-192.png','www/icons/icon-512.png','www/icons/apple-touch-icon.png',
@@ -14,7 +14,7 @@ const required = [
   'cloudflare-worker/worker.js','cloudflare-worker/admin-index.test.mjs','cloudflare-worker/wrangler.toml',
   'capacitor.config.json','package.json','scripts/generate-icons.py',
   'scripts/apply-android-icons.py','scripts/patch-android-config.py','scripts/android_gradle_repositories.py','scripts/test-android-gradle-repositories.py',
-  'scripts/serve.mjs','scripts/smart-win-win-hub.playwright.mjs','scripts/verify-android-web-assets.py','scripts/configure-cloudflare-kv.mjs','scripts/resolve-cloudflare-worker-url.mjs','.github/workflows/deploy-cloudflare-worker.yml','.github/workflows/build-and-deploy.yml',
+  'scripts/serve.mjs','scripts/ui-regression.test.mjs','scripts/smart-win-win-hub.playwright.mjs','scripts/verify-android-web-assets.py','scripts/configure-cloudflare-kv.mjs','scripts/resolve-cloudflare-worker-url.mjs','.github/workflows/deploy-cloudflare-worker.yml','.github/workflows/build-and-deploy.yml',
   '.github/workflows/worker-production-health.yml','.github/workflows/deploy-cloudflare-worker.yml','scripts/configure-cloudflare-kv.mjs','README.md','cloudflare-worker/README.md',
   'assets/icon-only.png','assets/icon-foreground.png','assets/icon-background.png',
   'assets/splash.png','assets/splash-dark.png',
@@ -26,6 +26,7 @@ const required = [
   'scripts/monitor-play-status.py','scripts/audit-runtime.mjs','docs/google-play-setup.md'
 ];
 for (const file of required) await access(resolve(root,file));
+for (const file of ['www/ux-polish.js','www/ux-polish.css','www/assets/ux-polish.js','www/assets/ux-polish.css']) await access(resolve(root,file));
 const read = file => readFile(resolve(root,file),'utf8');
 const marketJs = await read('www/market.js');
 const prepareAndroid = await read('scripts/prepare-android-release.py');
@@ -123,7 +124,7 @@ if(districtProfile.records.some(x=>x.phone||x.whatsapp||x.openNow||x.hours||x.bu
 if(!districtProfile.unknowns?.some(x=>x.includes('محلات'))||!districtProfile.geography?.boundaryNote)throw new Error('Factbook must disclose missing commercial data and geographic boundary limits.');
 if(!districtAtlasJs.includes("fetch(DATA_URL")||!districtAtlasJs.includes("renderError")||!districtAtlasJs.includes("setActiveTab")||!districtAtlasJs.includes("noopener noreferrer"))throw new Error('District atlas must use local fetch, error handling, navigation tabs and safe external links.');
 if(!html.includes('id="districtAtlas"')||!html.includes('id="districtAtlasPanel"')||!html.includes('id="districtAtlasSearch"')||!html.includes('id="openDistrictAtlasHome"'))throw new Error('District atlas interface or Home shortcut is incomplete.');
-if(!sw.includes("'flagship.css'")||!sw.includes("'jobs.js'")||!sw.includes("hubaish-guide-v1.0.412-430-smart-win-win-hub")||!sw.includes("'assets/images/library/book-memory-of-clouds.webp'")||!sw.includes("'assets/images/library/book-atlas-22.webp'")||!sw.includes("'assets/images/library/book-coffee-terraces.webp'")||!sw.includes("'assets/images/library/author-sadeq-alnahi.webp'")||!sw.includes("'library.css'")||!sw.includes("'library.js'")||!sw.includes("'reliefweb.js'")||!sw.includes("'life-hub.css'")||!sw.includes("'market.css'")||!sw.includes("'market.js'")||!sw.includes("'district-atlas.js'")||!sw.includes("'district-atlas.css'")||!sw.includes("'data/district-profile.json'")||!sw.includes("'services.js'")||!sw.includes("'services.css'")||!sw.includes("'data/services.json'")||!sw.includes("'data/hubaish-boundaries.geojson'")||!sw.includes("'smart-win-win-hub.js'")||!sw.includes("'smart-win-win-hub.css'")||!sw.includes("'assets/smart-win-win-hub.js'")||!sw.includes("'assets/smart-win-win-hub.css'"))throw new Error('Five-tab, marketplace, district atlas, services and smart win-win portal resources must be cached offline under the current cache identity.');
+if(!sw.includes("'flagship.css'")||!sw.includes("'jobs.js'")||!sw.includes("hubaish-guide-v1.0.412-430-smart-ux-admin-hub")||!sw.includes("'assets/images/library/book-memory-of-clouds.webp'")||!sw.includes("'assets/images/library/book-atlas-22.webp'")||!sw.includes("'assets/images/library/book-coffee-terraces.webp'")||!sw.includes("'assets/images/library/author-sadeq-alnahi.webp'")||!sw.includes("'library.css'")||!sw.includes("'library.js'")||!sw.includes("'reliefweb.js'")||!sw.includes("'life-hub.css'")||!sw.includes("'market.css'")||!sw.includes("'market.js'")||!sw.includes("'district-atlas.js'")||!sw.includes("'district-atlas.css'")||!sw.includes("'data/district-profile.json'")||!sw.includes("'services.js'")||!sw.includes("'services.css'")||!sw.includes("'data/services.json'")||!sw.includes("'data/hubaish-boundaries.geojson'")||!sw.includes("'smart-win-win-hub.js'")||!sw.includes("'smart-win-win-hub.css'")||!sw.includes("'assets/smart-win-win-hub.js'")||!sw.includes("'assets/smart-win-win-hub.css'")||!sw.includes("'ux-polish.js'")||!sw.includes("'ux-polish.css'")||!sw.includes("'assets/ux-polish.js'")||!sw.includes("'assets/ux-polish.css'"))throw new Error('Five-tab, marketplace, district atlas, services and smart win-win portal resources must be cached offline under the current cache identity.');
 
 const forbiddenExternalLabels=["صهبان","وادي بناء","جبل هران","المحويت","سفيان","سحار","مخلاف الحبيشية","ذو حبيش","بنو حبيش"];
 for(const label of forbiddenExternalLabels)if(geographyPayload.includes(label))throw new Error('Out-of-scope geographic label found in public guide data: '+label);
@@ -143,10 +144,17 @@ const assets = {
 };
 const smartWinWinJs = await read('www/smart-win-win-hub.js');
 const smartWinWinCss = await read('www/smart-win-win-hub.css');
+const uxPolishJs = await read('www/ux-polish.js');
+const uxPolishCss = await read('www/ux-polish.css');
+const uxPolishAssetsJs = await read('www/assets/ux-polish.js');
+const uxPolishAssetsCss = await read('www/assets/ux-polish.css');
+if (uxPolishJs!==uxPolishAssetsJs || uxPolishCss!==uxPolishAssetsCss || !html.includes('./ux-polish.js') || !html.includes('./ux-polish.css')) {
+  throw new Error('Interactive UX assets must be linked from index.html and byte-identical in www/assets/.');
+}
 if (assets.app!==app || assets.catalog!==catalog || assets.features!==features || assets.styles!==css || assets.districtAtlas!==districtAtlasJs || assets.districtAtlasCss!==districtAtlasCss || assets.services!==servicesJs || assets.servicesCss!==servicesCss || assets.smartWinWin!==smartWinWinJs || assets.smartWinWinCss!==smartWinWinCss) {
   throw new Error('Android duplicate web assets do not match the current web sources.');
 }
-for (const file of ['www/lifecycle.js','www/app.js','www/market.js','www/catalog.js','www/features.js','www/district-atlas.js','www/services.js','www/smart-win-win-hub.js','www/jobs.js','scripts/smart-win-win-hub.playwright.mjs','www/github-cms.js','www/gallery.js','www/knowledge.js','www/notifications.js','www/library.js','www/reliefweb.js','www/sw.js','www/upgrade-400.js','cloudflare-worker/worker.js','cloudflare-worker/admin-index.test.mjs','scripts/audit-runtime.mjs','scripts/resolve-cloudflare-worker-url.mjs']) {
+for (const file of ['www/lifecycle.js','www/app.js','www/market.js','www/catalog.js','www/features.js','www/district-atlas.js','www/services.js','www/smart-win-win-hub.js','www/ux-polish.js','www/jobs.js','scripts/smart-win-win-hub.playwright.mjs','www/github-cms.js','www/gallery.js','www/knowledge.js','www/notifications.js','www/library.js','www/reliefweb.js','www/sw.js','www/upgrade-400.js','cloudflare-worker/worker.js','cloudflare-worker/admin-index.test.mjs','scripts/audit-runtime.mjs','scripts/resolve-cloudflare-worker-url.mjs']) {
   const result=spawnSync(process.execPath,['--check',resolve(root,file)],{encoding:'utf8'});
   if(result.status!==0)throw new Error('JavaScript syntax error in '+file+': '+(result.stderr||result.stdout));
 }
@@ -162,9 +170,9 @@ const smartHubWorker = worker.includes('const WIN_WIN_DISTRICTS = new Set([') &&
   worker.includes('env.ADMIN_WHATSAPP') && worker.includes('/admin/gold-partner/requests');
 const smartHubMirror = smartWinWinJs === assets.smartWinWin && smartWinWinCss === assets.smartWinWinCss;
 const districtList = JSON.parse(await read('www/data/district-profile.json')).subDistricts;
-if (!smartHubHtml || !smartHubJs || !smartHubWorker || !smartHubMirror ||
+if (!smartHubHtml || !smartHubJs || !smartHubWorker || !smartHubMirror || !worker.includes('path==="/admin/direct-requests"') ||
     !Array.isArray(districtList) || districtList.length !== 22 ||
-    !sw.includes("hubaish-guide-v1.0.412-430-smart-win-win-hub") ||
+    !sw.includes("hubaish-guide-v1.0.412-430-smart-ux-admin-hub") ||
     !sw.includes("'assets/smart-win-win-hub.js'") ||
     !sw.includes("'assets/smart-win-win-hub.css'") ||
     smartWinWinJs.includes("967770000000") || html.includes("967770000000") ||
@@ -899,7 +907,7 @@ if(!app.includes("const defs=[['gallery','moreGallery'],['assistant','moreAssist
    !app.includes("const valid=['gallery','assistant','explore','contribute','admin','settings'];")||
    !app.includes("refreshAdminConnection"))throw new Error('Five-tab content ownership or More subnavigation is incomplete.');
 if(!html.includes('id="hubaishDigitalLibrary"')||!html.includes('id="libraryReader"')||!html.includes('id="libraryPrivacyCover"')||!html.includes('id="librarySearchInput"')||!html.includes('id="libraryFontScale"')||!html.includes('id="libraryLineSpacing"')||!html.includes('id="libraryDistrictGrid"')||!html.includes('id="bookStoreGrid"')||!html.includes('id="bookBasketWhatsapp"')||!html.includes('id="reliefwebItems"'))throw new Error('Digital library reader, privacy curtain, book basket or ReliefWeb panel is incomplete.');
-if(!libraryJs.includes("landmarkRecords")||!libraryJs.includes("additionalMosques")||!libraryJs.includes("researchNotes")||!libraryJs.includes("bookMode")||!libraryJs.includes("marketplace-loaded")||!libraryJs.includes("visibilitychange")||!libraryCss.includes(".library-reader-stage{position:relative"))throw new Error('Library seven-section catalogue, book listing shelf, privacy lifecycle or contained curtain behavior is incomplete.');
+if(!libraryJs.includes("landmarkRecords")||!libraryJs.includes("additionalMosques")||!libraryJs.includes("researchNotes")||!libraryJs.includes("bookMode")||!libraryJs.includes("marketplace-loaded")||!libraryJs.includes("let covered = false")||!libraryJs.includes("privacy(false);")||libraryJs.includes("window.addEventListener('blur'")||!libraryCss.includes(".library-reader-stage{position:relative"))throw new Error('Library seven-section catalogue, book listing shelf, default-visible reader or manual contained privacy curtain behavior is incomplete.');
 if(!reliefwebJs.includes("'/api/reliefweb'")&&!reliefwebJs.includes("+'/api/reliefweb'"))throw new Error('ReliefWeb cached-feed client route is missing.');
 if(!worker.includes('async scheduled(event,env,ctx)')||!worker.includes('EXTERNAL_RELIEFWEB_KEY')||!worker.includes('EXTERNAL_WEATHER_KEY')||!worker.includes('EXTERNAL_PRAYER_KEY')||!worker.includes('EXTERNAL_RATES_KEY')||!wrangler.includes('0 */6 * * *'))throw new Error('Six-hour scheduled source snapshot ingestion is incomplete.');
 if(!marketJs.includes("LABELS")||!marketJs.includes("bookMode")||!worker.includes('bookCurrency')||!marketJs.includes("hubaish:marketplace-loaded"))throw new Error('Book listing metadata and store refresh events are incomplete.');

@@ -1640,3 +1640,60 @@ test("daily ambassador rewards are rate-limited per network across distinct wall
   assert.deepEqual(responses.slice(0, 10), Array(10).fill(201));
   assert.equal(responses[10], 429);
 });
+
+test("direct request administration is protected and audits pin, unpin and delete actions", async () => {
+  const editor = { ...rootUser(), username: "editor", role: "editor", sessionVersion: "editor-v1" };
+  const requestId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+  const walletId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+  const record = {
+    id: requestId, walletId, title: "طلب نقل تجريبي", category: "delivery", district: "شباع",
+    ownerName: "صاحب الطلب", whatsapp: "19995550123", status: "active",
+    pinnedUntil: null, expiresAt: new Date(Date.now() + 86400000).toISOString(),
+    createdAt: new Date().toISOString()
+  };
+  const kv = new MemoryKV({
+    "user:root": rootUser(),
+    "user:editor": editor,
+    ["direct-request:" + requestId]: record,
+    ["direct-wallet:" + walletId]: { walletId, points: 5, earnedPoints: 8 }
+  });
+  const env = makeEnv(kv);
+  const rootToken = await makeToken("root", "super_admin", "root-v1");
+  const editorToken = await makeToken("editor", "editor", "editor-v1");
+
+  const anonymous = await worker.fetch(makeRequest("/admin/direct-requests"), env);
+  assert.equal(anonymous.status, 401);
+  const editorAttempt = await worker.fetch(makeRequest("/admin/direct-requests", "GET", undefined, editorToken), env);
+  assert.equal(editorAttempt.status, 403);
+
+  const listed = await worker.fetch(makeRequest("/admin/direct-requests", "GET", undefined, rootToken), env);
+  const listedBody = await listed.json();
+  assert.equal(listed.status, 200);
+  assert.equal(listedBody.requests.length, 1);
+  assert.equal(listedBody.requests[0].whatsapp, "19995550123");
+
+  const pinned = await worker.fetch(makeRequest("/admin/direct-requests", "PATCH", {
+    id: requestId, action: "pin"
+  }, rootToken), env);
+  assert.equal(pinned.status, 200);
+  assert.equal((await kv.get("direct-request:" + requestId, "json")).pinnedUntil !== null, true);
+  assert.equal((await kv.get("direct-wallet:" + walletId, "json")).points, 5, "admin pinning must not charge user points");
+
+  const unpinned = await worker.fetch(makeRequest("/admin/direct-requests", "PATCH", {
+    id: requestId, action: "unpin"
+  }, rootToken), env);
+  assert.equal(unpinned.status, 200);
+  assert.equal((await kv.get("direct-request:" + requestId, "json")).pinnedUntil, null);
+  assert.equal((await kv.get("direct-wallet:" + walletId, "json")).points, 5, "admin unpinning must not change user points");
+
+  const deleted = await worker.fetch(makeRequest("/admin/direct-requests", "DELETE", {
+    id: requestId
+  }, rootToken), env);
+  assert.equal(deleted.status, 200);
+  assert.equal(await kv.get("direct-request:" + requestId), null);
+
+  const audit = await kv.get("audit:latest", "json");
+  assert.ok(audit.some(entry => entry.action === "admin_pin_direct_request"));
+  assert.ok(audit.some(entry => entry.action === "admin_unpin_direct_request"));
+  assert.ok(audit.some(entry => entry.action === "admin_delete_direct_request"));
+});

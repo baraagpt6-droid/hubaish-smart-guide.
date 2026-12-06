@@ -385,6 +385,7 @@
     }
     if(workerUser.role==='super_admin'){
       await loadCommunitySubmissions();
+      await loadDirectRequests();
       await loadVisitorMedia();
       await loadCommunityReports();
       await loadAutoPublished();
@@ -408,7 +409,7 @@
   }
   async function restoreWorkerSession(){
     if(!workerToken){adminStatus();return}
-    try{const verified=await readWorkerJson(await workerRequest('/auth/me'),'انتهت صلاحية الجلسة.');workerUser=verified.user;if(workerUser.role==='super_admin'){await loadWorkerAdminData();await loadCommunitySubmissions();await loadVisitorMedia();await loadCommunityReports();await loadAutoPublished();await loadGoldPartnerRequests()}adminStatus()}catch{signOut()}
+    try{const verified=await readWorkerJson(await workerRequest('/auth/me'),'انتهت صلاحية الجلسة.');workerUser=verified.user;if(workerUser.role==='super_admin'){await loadWorkerAdminData();await loadCommunitySubmissions();await loadDirectRequests();await loadVisitorMedia();await loadCommunityReports();await loadAutoPublished();await loadGoldPartnerRequests()}adminStatus()}catch{signOut()}
   }
   function signOut(){
     workerToken='';workerUser=null;['hubaish_worker_session','hubaish_worker_user'].forEach(key=>{localStorage.removeItem(key);sessionStorage.removeItem(key)});
@@ -468,6 +469,50 @@
       if(!(result.submissions||[]).length){const empty=document.createElement('p');empty.className='empty-state';empty.textContent='لا توجد طلبات معلقة.';root.append(empty)}
       if(statusNode)statusNode.textContent=(result.listDegraded?'فهرس KV غير جاهز مؤقتاً · ':'')+'طلبات معلقة: '+(result.submissions||[]).length;
     }catch(error){if(statusNode)statusNode.textContent=error.message}
+  }
+  async function loadDirectRequests(){
+    if(!isAdmin()||workerUser?.role!=='super_admin')return;
+    const root=$('directRequestReviewList'),status=$('directRequestsStatus');
+    if(!root)return;
+    if(status)status.textContent='جارٍ تحميل طلبات الزبائن والمغتربين...';
+    try{
+      const payload=await readWorkerJson(await workerRequest('/admin/direct-requests'),'تعذر تحميل الطلبات المباشرة.');
+      root.replaceChildren();
+      for(const request of payload.requests||[]){
+        const row=document.createElement('article');row.className='cloud-admin-row';
+        const body=document.createElement('div'),heading=document.createElement('strong'),meta=document.createElement('p'),contact=document.createElement('p'),actions=document.createElement('div');
+        heading.textContent=request.title||'طلب مباشر';
+        meta.className='small muted';
+        const pinned=!!request.pinned&&Date.parse(request.pinnedUntil||'')>Date.now();
+        meta.textContent=(request.district||'')+' · '+(request.ownerName||'')+' · '+(pinned?'مثبّت حتى '+request.pinnedUntil:'غير مثبّت');
+        contact.className='small';
+        const digits=String(request.whatsapp||'').replace(/\D/g,'').slice(0,15);
+        if(/^\d{8,15}$/.test(digits)){
+          const link=document.createElement('a');link.href='https://wa.me/'+digits;link.target='_blank';link.rel='noopener noreferrer';link.textContent='تواصل واتساب مع صاحب الطلب';contact.append(link);
+        }else contact.textContent='لا توجد وسيلة تواصل صالحة';
+        actions.className='cloud-row-actions';
+        const pin=document.createElement('button');pin.type='button';pin.className='btn-secondary';pin.textContent=pinned?'إلغاء التثبيت':'تثبيت 24 ساعة';
+        pin.addEventListener('click',async()=>{
+          pin.disabled=true;
+          try{
+            await readWorkerJson(await workerRequest('/admin/direct-requests',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:request.id,action:pinned?'unpin':'pin'})}),'تعذر تحديث تثبيت الطلب.');
+            await loadDirectRequests();
+          }catch(error){pin.disabled=false;toast(error.message)}
+        });
+        const remove=document.createElement('button');remove.type='button';remove.className='btn-sm mini-danger';remove.textContent='حذف الطلب';
+        remove.addEventListener('click',async()=>{
+          if(!window.confirm('حذف هذا الطلب نهائياً؟'))return;
+          remove.disabled=true;
+          try{
+            await readWorkerJson(await workerRequest('/admin/direct-requests',{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:request.id})}),'تعذر حذف الطلب.');
+            await loadDirectRequests();
+          }catch(error){remove.disabled=false;toast(error.message)}
+        });
+        actions.append(pin,remove);body.append(heading,meta,contact);row.append(body,actions);root.append(row);
+      }
+      if(!(payload.requests||[]).length)root.append(Object.assign(document.createElement('p'),{className:'empty-state',textContent:'لا توجد طلبات مباشرة منشورة حالياً.'}));
+      if(status)status.textContent='طلبات مباشرة: '+(payload.requests||[]).length;
+    }catch(error){if(status)status.textContent=error.message}
   }
   async function loadCommunityReports(){
     if(!isAdmin()||workerUser?.role!=='super_admin')return;
@@ -1258,6 +1303,7 @@ async function readQuickImageDataUrl(file){
   }
   function bind(){
     $('communityBulletinForm')?.addEventListener('submit',submitCommunityBulletin);
+    $('directRequestsRefresh')?.addEventListener('click',loadDirectRequests);
     $('dailyRatesAdminForm')?.addEventListener('submit',submitDailyRate);
     $('communitySubmissionRefresh')?.addEventListener('click',loadCommunitySubmissions);
     $('communityReportsRefresh')?.addEventListener('click',loadCommunityReports);
@@ -1314,7 +1360,7 @@ async function readQuickImageDataUrl(file){
     });
     $('cloudRefreshBtn')?.addEventListener('click',async()=>{
       if(workerToken){
-        try{documentData=await publicFetch();saveCache();applyCached();renderAdminList();if(workerUser?.role==='super_admin'){await loadWorkerAdminData();await loadCommunitySubmissions();await loadVisitorMedia()}status('تم تحديث لوحة المشرف.',false)}catch(error){status(error.message,true)}
+        try{documentData=await publicFetch();saveCache();applyCached();renderAdminList();if(workerUser?.role==='super_admin'){await loadWorkerAdminData();await loadCommunitySubmissions();await loadDirectRequests();await loadVisitorMedia();await loadCommunityReports();await loadAutoPublished();await loadGoldPartnerRequests()}status('تم تحديث لوحة المشرف.',false)}catch(error){status(error.message,true)}
       }else await sync(false);
     });
     $('cloudTranslateBtn')?.addEventListener('click',async()=>{
@@ -1354,6 +1400,7 @@ async function readQuickImageDataUrl(file){
     document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){sync(true);if(document.getElementById('view-more')?.dataset.activeMoreTab==='admin')refreshAdminConnection()}});
     renderAdminList();adminStatus();restoreWorkerSession();
   }
+  window.HubaishAdminRequests={refresh:loadDirectRequests};
   window.HubaishCloud={
     start,isAdmin,applyCached,sync,signOut,refreshAdminConnection,
     submitCommunitySubmission,submitVisitorMedia,getPublishedCommunitySubmissions,

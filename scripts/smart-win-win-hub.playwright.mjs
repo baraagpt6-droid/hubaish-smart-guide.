@@ -149,6 +149,29 @@ async function installMocks(page, state) {
       return;
     }
 
+    if (path === '/auth/login' && method === 'POST') {
+      const credentials = request.postDataJSON();
+      if (credentials.username !== 'playwright-editor' || credentials.password !== 'playwright-editor-password') {
+        await jsonResponse(route, { error: 'بيانات تسجيل الدخول التجريبية غير صحيحة.' }, 401);
+        return;
+      }
+      await jsonResponse(route, {
+        token: 'playwright-editor-session-token',
+        user: { username: 'playwright-editor', displayName: 'مشرف اختبار', role: 'editor' }
+      });
+      return;
+    }
+    if (path === '/auth/me' && method === 'GET') {
+      if (request.headers()['authorization'] !== 'Bearer playwright-editor-session-token') {
+        await jsonResponse(route, { error: 'جلسة المشرف التجريبية غير صالحة.' }, 401);
+        return;
+      }
+      await jsonResponse(route, {
+        user: { username: 'playwright-editor', displayName: 'مشرف اختبار', role: 'editor' }
+      });
+      return;
+    }
+
     if (path === '/api/direct-wallet' && method === 'GET') {
       state.wallet.walletId = url.searchParams.get('walletId') || '';
       await jsonResponse(route, { wallet: walletView(state.wallet) });
@@ -348,6 +371,8 @@ async function runTheme(browser, theme) {
 
   await page.locator('#wwhCopyCode').click();
   await page.waitForFunction(() => window.__wwhCopiedText === 'HB-ABC123');
+  await page.locator('#wwhCopyInvite').click();
+  await page.waitForFunction(() => String(window.__wwhCopiedText || '').includes('https://baraagpt6-droid.github.io/hubaish-smart-guide./index.html?ref=HB-ABC123'));
   let sharePopup = null;
   page.once('popup', popup => { sharePopup = popup; });
   await page.locator('#wwhShareApp').click();
@@ -401,6 +426,129 @@ async function runTheme(browser, theme) {
   assert.equal(await page.locator('#wwhCopyGoldMessage').isEnabled(), true);
   await page.locator('#wwhCopyGoldMessage').click();
   await page.waitForFunction(() => String(window.__wwhCopiedText || '').includes('متجر اختبار حبيش'));
+
+  const serviceTabs = page.locator('#view-services .ux-services-tabs [role="tab"]');
+  await serviceTabs.first().waitFor({ state: 'attached', timeout: 10000 });
+  assert.equal(await serviceTabs.count(), 4);
+  const jobsTab = page.locator('#view-services .ux-services-tabs [data-ux-tab="jobs"]');
+  await jobsTab.click();
+  assert.equal(await jobsTab.getAttribute('aria-selected'), 'true');
+  assert.equal(await page.locator('#view-services [data-ux-panel="jobs"] #hubaishJobsPanel').evaluate(node => node.hidden), false);
+  await page.locator('#jobAddButton').click();
+  await page.locator('dialog.ux-drawer[open]').waitFor({ state: 'visible', timeout: 5000 });
+  await page.locator('dialog.ux-drawer[open] .ux-drawer-close').click();
+  await page.locator('dialog.ux-drawer[open]').waitFor({ state: 'hidden', timeout: 5000 });
+  await page.locator('#view-services .ux-services-tabs [data-ux-tab="facilities"]').click();
+  assert.equal(await page.locator('#view-services [data-ux-panel="facilities"] #hubaishServicesPanel').count(), 1);
+  await page.locator('#openServiceContribution').click();
+  await page.locator('dialog.ux-drawer[open]').waitFor({ state: 'visible', timeout: 5000 });
+  await page.locator('dialog.ux-drawer[open] .ux-drawer-close').click();
+  await page.locator('dialog.ux-drawer[open]').waitFor({ state: 'hidden', timeout: 5000 });
+  await page.locator('#view-services .ux-services-tabs [data-ux-tab="community"]').click();
+  assert.equal(await page.locator('dialog.ux-drawer #communityLostFormCard').count(), 1);
+  await page.locator('#uxOpenLostForm').click();
+  await page.locator('dialog.ux-drawer[open]').waitFor({ state: 'visible', timeout: 5000 });
+  await page.locator('dialog.ux-drawer[open] .ux-drawer-close').click();
+  await page.locator('dialog.ux-drawer[open]').waitFor({ state: 'hidden', timeout: 5000 });
+  await page.locator('#view-services .ux-services-tabs [data-ux-tab="requests"]').click();
+  assert.equal(await page.locator('#view-services [data-ux-panel="requests"] #smartWinWinHub').count(), 1);
+
+  await page.locator('.nav-btn[data-tab="home"]').click();
+  const dailyTabs = page.locator('#view-home .ux-daily-tabs [role="tab"]');
+  assert.equal(await dailyTabs.count(), 4);
+  await page.locator('#view-home .ux-daily-tabs [data-ux-tab="exchange"]').click();
+  await page.locator('[data-currency-preset="500"]').click();
+  assert.equal(await page.locator('#currencyAmount').inputValue(), '500');
+
+  await page.locator('.nav-btn[data-tab="heritage"]').click();
+  await page.locator('[data-heritage-pane="library"]').click();
+  await page.waitForFunction(() => {
+    const data = window.HubaishKnowledge?.getData?.();
+    if (!data || !Object.keys(data).length) return false;
+    const keys = ['landmarkRecords', 'additionalMosques', 'schools', 'works', 'people', 'honorRoll', 'families', 'archives', 'researchNotes'];
+    const total = keys.reduce((sum, key) => sum + (Array.isArray(data[key]) ? data[key].length : 0), 0);
+    const rendered = document.querySelectorAll('#libraryRecords .library-record-card').length;
+    return rendered === Math.min(total, 6);
+  }, null, { timeout: 10000 });
+  assert.equal(await page.locator('#libraryPrivacyToggle').getAttribute('aria-pressed'), 'false');
+  assert.equal(await page.locator('#libraryPrivacyCover').evaluate(node => node.hidden), true);
+  await page.locator('#libraryPrivacyToggle').click();
+  assert.equal(await page.locator('#libraryPrivacyToggle').getAttribute('aria-pressed'), 'true');
+  assert.equal(await page.locator('#libraryPrivacyCover').evaluate(node => node.hidden), false);
+  await page.locator('#libraryPrivacyReveal').click();
+  assert.equal(await page.locator('#libraryPrivacyToggle').getAttribute('aria-pressed'), 'false');
+  const readerCards = await page.locator('#libraryRecords .library-record-card').count();
+  assert.ok(readerCards <= 6, 'reader pagination must render no more than six records by default');
+  const paperCopyButton = page.locator('#libraryCoverGrid button').filter({ hasText: 'اطلب نسخة ورقية' }).first();
+  await paperCopyButton.click();
+  await page.waitForFunction(() => String(document.getElementById('wwhRequestTitle')?.value || '').includes('طلب نسخة ورقية:'), null, { timeout: 5000 });
+  assert.equal(await page.locator('#wwhRequestCategory').inputValue(), 'book');
+  assert.ok(await page.locator('#libraryCoverGrid').locator('button').filter({ hasText: 'اطلب نسخة ورقية' }).count() > 0);
+  await page.locator('.nav-btn[data-tab="heritage"]').click();
+  await page.locator('[data-heritage-pane="library"]').click();
+  const allSectionsTab = page.locator('#librarySectionTabs button').filter({ hasText: 'الأبواب السبعة' });
+  const allSectionsTabVisible = await allSectionsTab.isVisible();
+  assert.equal(allSectionsTabVisible, true, 'digital library section tabs must be visible before pagination checks');
+  if (allSectionsTabVisible && await allSectionsTab.getAttribute('aria-pressed') !== 'true') {
+    await allSectionsTab.click();
+  }
+  await page.waitForFunction(() => {
+    const data = window.HubaishKnowledge?.getData?.();
+    if (!data || !Object.keys(data).length) return false;
+    const keys = ['landmarkRecords', 'additionalMosques', 'schools', 'works', 'people', 'honorRoll', 'families', 'archives', 'researchNotes'];
+    const total = keys.reduce((sum, key) => sum + (Array.isArray(data[key]) ? data[key].length : 0), 0);
+    const rendered = document.querySelectorAll('#libraryRecords .library-record-card').length;
+    return rendered === Math.min(total, 6);
+  }, null, { timeout: 10000 });
+  const recordTotal = await page.evaluate(() => {
+    const data = window.HubaishKnowledge?.getData?.() || {};
+    return ['landmarkRecords', 'additionalMosques', 'schools', 'works', 'people', 'honorRoll', 'families', 'archives', 'researchNotes']
+      .reduce((sum, key) => sum + (Array.isArray(data[key]) ? data[key].length : 0), 0);
+  });
+  if (recordTotal > 6) {
+    await page.locator('#libraryPagination').waitFor({ state: 'visible', timeout: 5000 });
+    await page.locator('#libraryPagination button').filter({ hasText: 'التالي' }).click();
+    assert.ok(await page.locator('#libraryRecords .library-record-card').count() <= 6);
+    await page.locator('#libraryPagination button').filter({ hasText: 'عرض الكل' }).click();
+    assert.ok(await page.locator('#libraryRecords .library-record-card').count() > 6);
+    await page.locator('#libraryPagination button').filter({ hasText: 'عرض 6 سجلات' }).click();
+    assert.ok(await page.locator('#libraryRecords .library-record-card').count() <= 6);
+  }
+  await page.locator('.nav-btn[data-tab="more"]').click();
+  const adminPortalTab = page.locator('#view-more .more-tab-button[data-more-tab="admin"]');
+  await adminPortalTab.waitFor({ state: 'visible', timeout: 5000 });
+  await adminPortalTab.click();
+  await page.locator('#view-more [data-more-panel="admin"].active').waitFor({ state: 'visible', timeout: 5000 });
+  await page.locator('#cloudAdminCard').waitFor({ state: 'visible', timeout: 5000 });
+
+  const cloudAdminPanel = page.locator('#cloudAdminPanel');
+  const adminLoginForm = page.locator('#workerLoginForm');
+  await adminLoginForm.waitFor({ state: 'visible', timeout: 5000 });
+  await page.waitForFunction(() => {
+    const panel = document.getElementById('cloudAdminPanel');
+    return panel?.dataset.uxTabsReady === 'true' && !!panel.querySelector('.ux-admin-tabs');
+  }, null, { timeout: 5000 });
+  await page.locator('#workerUsername').fill('playwright-editor');
+  await page.locator('#workerPassword').fill('playwright-editor-password');
+  await adminLoginForm.locator('button[type="submit"]').click();
+
+  await cloudAdminPanel.waitFor({ state: 'visible', timeout: 10000 });
+  assert.equal(await cloudAdminPanel.isVisible(), true, 'successful simulated admin login must reveal the admin panel');
+  assert.equal(await cloudAdminPanel.getAttribute('data-ux-tabs-ready'), 'true', 'UX admin tabs must be initialized before the authenticated panel is used');
+  const adminTabs = page.locator('#cloudAdminPanel .ux-admin-tabs [role="tab"]');
+  assert.equal(await adminTabs.count(), 4);
+  assert.ok(await page.locator('#cloudAdminPanel .ux-admin-tabs [data-ux-tab-count]').count() >= 4, 'admin tab counters must be visible');
+
+  const publishTab = page.locator('#cloudAdminPanel .ux-admin-tabs [data-ux-tab="publish"]');
+  await publishTab.waitFor({ state: 'visible', timeout: 5000 });
+  assert.equal(await publishTab.getAttribute('aria-selected'), 'false');
+  await publishTab.click();
+  assert.equal(await page.locator('#cloudAdminPanel [data-ux-panel="publish"] #communityBulletinAdmin').count(), 1);
+  assert.equal(await page.locator('#cloudAdminPanel [data-ux-panel="publish"] #dailyRatesAdmin').count(), 1);
+  assert.equal(await page.locator('#dailyRatesAdmin').evaluate(node => node.hidden), true, 'non-super-admin session must not expose daily rates editor');
+  await page.locator('#cloudAdminPanel .ux-admin-tabs [data-ux-tab="system"]').click();
+  assert.equal(await page.locator('#cloudAdminPanel [data-ux-panel="system"]').evaluate(node => node.hidden), false);
+  assert.ok(await page.locator('#cloudAdminPanel .ux-admin-tabs [data-ux-tab-count]').count() >= 4);
 
   if (pageErrors.length || consoleErrors.some(value => !/favicon|net::ERR_ABORTED/.test(value))) {
     throw new Error('Browser errors in ' + theme + ' theme: ' + JSON.stringify({ pageErrors, consoleErrors }));

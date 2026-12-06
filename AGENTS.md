@@ -421,3 +421,16 @@ The earlier restriction on releases after 428 was superseded by the owner's expl
 - Current Pages URL: https://baraagpt6-droid.github.io/hubaish-smart-guide./
 - PR validation on head b5f06f5f30a2bf7e66352b0228abba78eab38082 passed: 40 Worker tests, 53 UI regression tests, the full Playwright suite in dark/light themes, APK compilation, Android 15 and Android 14 emulator launches with logcat inspection, runtime/offline checks, and release-identity guard.
 - Protected Play identity remains 1.0.412 / versionCode 430. Existing .publish-418 and .publish-420 remain unchanged; no new .publish marker, Google Play release, Production edit, or tester/cohort change was made.
+
+
+## Smart UX polish and Admin Hub — 2026-12-06
+
+- Keep the application identity unchanged at `1.0.412 / versionCode 430`. Do not create or modify any `.publish-*` marker, Google Play draft, Production track, tester list, or Closed Testing schedule.
+- Merge this UI/Worker-only stream with `[pages-only]` in the merge commit title. The Pages workflow skips the Android APK/AAB job under that guard. Cloudflare Worker deployment remains the repository's separate Worker-only workflow.
+- Treat `www/` as the canonical web source. Mirror the new UX files exactly to `www/assets/ux-polish.js` and `www/assets/ux-polish.css`; keep the existing smart win-win script mirror exact as well.
+- The tracked repository intentionally excludes generated `android/` output. Android verification must generate the Capacitor project, run `npx cap sync android`, then run `scripts/verify-android-web-assets.py`; do not commit generated native output.
+- Cache all new UX assets in `www/sw.js` under the current protected release identity. Respect `prefers-reduced-motion` and both theme modes.
+- The Worker route `/admin/direct-requests` is super-admin-only. Pin/unpin and delete actions must write audit records. Administrative pinning does not debit user points or change free communication.
+- Gold-partner request details and trader contact data remain super-admin-only. Do not expose the data or its aggregate count in non-super-admin tabs.
+- When placing existing forms in drawers, move the original DOM node so existing validation, submit handlers, consent controls, and Worker bindings remain intact.
+- Keep CI coverage for Worker RBAC/audit and free-point behavior, UI regression tests, and Playwright scenarios in both dark and light themes. Do not merge while required checks are failing.
