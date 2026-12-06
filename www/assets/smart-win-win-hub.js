@@ -631,14 +631,15 @@
     if (!matches.length) return;
     section.append(make('h3', 'wwh-search-title', 'طلبات مباشرة مطابقة'));
     matches.forEach(item => {
-      const row = make('article', 'wwh-search-row');
-      row.append(make('strong', '', item.title), make('small', '', item.district + ' · ' + (CATEGORY_LABELS[item.category] || 'خدمات عامة')));
-      const open = make('button', 'wwh-secondary-button', 'عرض الطلبات');
-      open.type = 'button';
-      open.addEventListener('click', () => {
-        window.HubaishWinWinHub?.open('requests');
-      });
-      row.append(open);
+      const row = make('button', 'wwh-search-row');
+      row.type = 'button';
+      row.setAttribute('aria-label', 'فتح طلب ' + item.title);
+      row.append(
+        make('strong', '', item.title),
+        make('small', '', item.district + ' · ' + (CATEGORY_LABELS[item.category] || 'خدمات عامة')),
+        make('span', 'wwh-search-action', 'عرض الطلبات')
+      );
+      row.addEventListener('click', () => window.HubaishWinWinHub?.open('requests'));
       section.append(row);
     });
     host.querySelectorAll('.wwh-search-results[data-wwh-search="' + mode + '"]').forEach(item => item.remove());

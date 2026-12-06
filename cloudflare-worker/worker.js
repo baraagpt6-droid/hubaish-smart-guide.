@@ -590,7 +590,8 @@ async function handleWinWinApi(req,env,url,path){
   if(!record||record.status!=="active")return json({error:"الطلب غير موجود."},404);
   if(!await winWinRateLimit(env,req,"direct-request-report-rate:",3,86400))return json({error:"بلغت حد الإبلاغ اليومي."},429);
   const id=crypto.randomUUID();
-  await env.ADMINS.put("direct-request-report:"+id,JSON.stringify({id,targetId,reason,createdAt:new Date().toISOString(),status:"open"}),{expirationTtl:180*86400});
+  await env.ADMINS.put(COMMUNITY_REPORT_PREFIX+id,JSON.stringify({id,targetType:"direct_request",targetId,reason,createdAt:new Date().toISOString(),status:"open"}),{expirationTtl:180*86400});
+  await mutateRecordIndex(env,COMMUNITY_REPORTS_INDEX_KEY,[COMMUNITY_REPORT_PREFIX],id,"add");
   return json({ok:true,id,status:"received"},201);
  }
  if(req.method==="GET"&&path==="/api/direct-wallet"){
