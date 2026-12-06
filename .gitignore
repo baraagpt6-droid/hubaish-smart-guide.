@@ -22,3 +22,12 @@ keystore.properties
 # Local signing vaults must never enter the repository
 /_Keys_Vault/
 /Keys_Vault/
+
+# Locally generated OCHA boundary and image assets (recreated by CI/build scripts)
+www/data/hubaish-boundaries.geojson
+www/icons/*.png
+/assets/icon-only.png
+/assets/icon-background.png
+/assets/icon-foreground.png
+/assets/splash.png
+/assets/splash-dark.png
