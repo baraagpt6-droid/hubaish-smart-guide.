@@ -559,3 +559,26 @@ Version 1.0.408 / Android versionCode 426 for package com.hubaish.guide is compl
 - UX: theme contrast follows light/dark mode; services and admin navigation use responsive four-section layouts; global search and favorites remain available; Playwright covers responsive/offline/runtime and contribution flows.
 - Release protection: `1.0.412 / versionCode 430` remains unchanged. No new `.publish-*` marker was added; `.publish-418` and `.publish-420` pre-date PR #31. No Play Store Production deployment, tester/cohort changes, Closed Test changes, or privacy-policy edits were made.
 - The Pages and Cloudflare deployments do not imply an Android store release. The merge commit's `[pages-only]` marker skipped `build-android` and `publish-release`.
+
+## 2026-12-07 — Dual-device workspace, signing vault and Play freeze status
+
+### Owner-enforced Play freeze
+- The owner has imposed a no-write freeze for Google Play throughout the current 14-consecutive-day Closed testing period.
+- Protected app identity remains com.hubaish.guide, versionName 1.0.412, versionCode 430. Do not upload APK/AAB files, create/promote releases or drafts, change Console settings, modify tester or opt-in state, change tracks, or modify Production.
+- Google Play access is read-only for the elapsed-day counter and tester/cohort visibility. Historical .publish-* markers do not authorize an action. Do not invoke Play mutation workflows or add markers.
+- Once the Console confirms 14 consecutive qualifying days, review all accumulated work with the owner. A subsequent release requires a separate explicit owner approval.
+- Counter report as of 2026-12-07 (Asia/Kuala_Lumpur): NOT VERIFIED. The Play Console tab reached the Google sign-in page and this session did not have an authenticated Google account. Therefore elapsed days, remaining days, eligible tester count, active tester count, outstanding conditions, and estimated eligibility date were not read and must remain unknown. Do not calculate them from release dates. No Play action was taken in this setup session.
+
+### BARAA local environment
+- Authorized computer: BARAA, Windows 10.0.26300, x64, 12th Gen Intel Core i7-12650H, 16 logical CPUs, 16 GB RAM.
+- Created and allowed C:\Projects through the supported BCD folder-allowlist command.
+- Installed Git for Windows 2.56.1.windows.2 and GitHub CLI 2.106.1 using WinGet. Node.js and npm were already installed; Node runtime reported by the project shell: v24.12.0.
+- Cloned the exact repository baraagpt6-droid/hubaish-smart-guide. (note final dot in GitHub slug) from main to C:\Projects\hubaish-smart-guide. Local clone was on branch main, starting HEAD b3485545e21c08756980fa67d0d304fc45828f3f.
+- npm install completed successfully: 153 packages added and 154 packages audited. It generated an untracked local package-lock.json; do not commit it without reviewing whether the project should begin tracking a lockfile.
+- npm audit reported one high-severity transitive vulnerability in tar (affected range <=8.0.1, fix available). No automatic dependency upgrade was applied; inspect the dependency path and proposed fix before changing versions.
+- Initial npm run build stopped because the generated www/data/hubaish-boundaries.geojson was absent. This asset is created by the repository's official scripts/export-hubaish-boundary.py using the OCHA Yemen/HDX source, after installing shapely==2.0.7 under Python 3.12. Do not invent or hand-edit boundary geometry. Python 3.12 setup was initiated to reproduce the documented CI generation step; verify installation and run the official exporter before retrying the build.
+- GitHub CLI device authentication was started with gh auth login --web; it remains pending until the owner signs in and approves the official GitHub device flow. GitHub connector access is separate and currently has repository admin/push permission.
+- Created C:\Projects\_Keys_Vault\GooglePlay\ outside the Git working tree. NTFS permissions allow only the current BARAA user, SYSTEM, and Administrators. This is an ACL-restricted local folder, not an encrypted vault. No keystore or secret was copied into it during setup.
+- Created the desktop sync batch file at C:\Users\baraa\OneDrive\Desktop\مزامنة دليل حبيش.bat. It checks that the current branch is main and runs git pull --ff-only origin main; it does not push or contact Google Play.
+- Added the project setup rules and freeze policy to AGENTS.md; keep this file aligned with the matching owner directive at the top of AGENTS.md.
+
