@@ -795,6 +795,14 @@ test("smart direct-request and ambassador portal ships mirrored assets and no pa
   assert.doesNotMatch(script, /10\s*points?\s*=\s*1|point top.?up|recharge points/i);
   assert.doesNotMatch(html, /967770000000/);
   assert.doesNotMatch(script, /967770000000/);
+  const districts = JSON.parse(read("www/data/district-profile.json")).subDistricts;
+  const districtBlock = worker.match(/const WIN_WIN_DISTRICTS = new Set\(\[([\s\S]*?)\]\);/);
+  assert.ok(districtBlock, "the Worker must define its district allowlist explicitly");
+  const workerDistricts = [...districtBlock[1].matchAll(/"([^"]+)"/g)].map(match => match[1]);
+  assert.deepEqual(workerDistricts, districts, "the Worker allowlist must exactly match the 22 reference districts and their canonical order");
+  assert.match(script, /setInterval\(\(\) =>/);
+  assert.match(script, /visibilitychange/);
+  assert.match(styles, /wwh-toast-celebrate/);
   assert.equal(read("www/smart-win-win-hub.js"), read("www/assets/smart-win-win-hub.js"));
   assert.equal(read("www/smart-win-win-hub.css"), read("www/assets/smart-win-win-hub.css"));
 });
