@@ -104,7 +104,7 @@
 .wwh-gold-form{padding-top:12px;border-top:1px solid var(--border)}
 .wwh-search-results{display:grid;gap:8px;margin:12px 0;padding:12px;border:1px solid var(--strong);border-radius:15px;background:var(--surface)}
 .wwh-search-title{margin:0;font-size:12px}
-.wwh-search-row{display:grid;gap:5px;padding:9px;border-radius:11px;background:var(--elevated)}
+.wwh-search-row{display:grid;width:100%;gap:5px;padding:11px;border:1px solid var(--border);border-radius:12px;background:var(--elevated);color:var(--text);font:inherit;text-align:start;cursor:pointer;transition:border-color .18s ease,transform .18s ease,background .18s ease}.wwh-search-row:hover{border-color:var(--accent);transform:translateY(-1px)}.wwh-search-row:focus-visible{outline:3px solid color-mix(in srgb,var(--accent) 45%,transparent);outline-offset:2px}.wwh-search-action{color:var(--accent);font-size:10px;font-weight:850}
 .wwh-search-row strong{font-size:11px}
 .wwh-search-row small{color:var(--sub);font-size:9px}
 .toast.wwh-toast-celebrate{box-shadow:0 8px 28px rgba(212,175,55,.28);animation:wwhToastPop .42s cubic-bezier(.2,.8,.2,1)}.toast.wwh-toast-celebrate:after{content:' ✦';color:var(--gold)}
