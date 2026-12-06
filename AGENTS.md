@@ -31,6 +31,13 @@ This directive is the current owner-approved operating contract. It supersedes c
 - Keep signing extensions and common Android signing property files ignored in .gitignore: *.jks, *.keystore, *.p12, *.pfx, key.properties, and keystore.properties. Keep the vault outside the Git working tree.
 - Use the GitHub CLI device login only through the official gh auth login --web flow. The owner must complete the browser approval personally; never read, store, or share the resulting token.
 
+## Transparent operation and visible browser policy — 2026-12-07
+
+- Never perform commands, file edits, saves, uploads, or pushes silently. Before each consequential action, explain in plain Arabic what will run, which exact file or resource it targets, and whether it changes state. During execution, report meaningful output and errors. Afterward, state the verified result.
+- When using a browser, prefer the owner's connected Microsoft Edge window in visible/headed mode. Verify the active page with an actual desktop screenshot. Do not describe the BCD automation browser as visible when it is running in a separate background session.
+- If a visible browser connection is unavailable, disclose that limitation and show an actual screenshot of the laptop screen or the exact page text being read, step by step. Do not claim that an action succeeded unless the resulting page state or screenshot confirms it.
+- For every file save or edit, report the exact filename, absolute path, and concise change summary. Before any git push, report the branch and staged-file/diff summary. After a successful push, report the resulting commit and changed paths. Never claim sync, upload, or push success without a successful tool result and a state check.
+- Never write or expose passwords, access tokens, one-time device codes, or private keys in repository files, logs, or user-facing output. Store approved account metadata only in the local restricted vault outside Git.
 ## Repository identity
 - Exact repository: baraagpt6-droid/hubaish-smart-guide. The final period is part of the GitHub repository name.
 - Active branch: main.
