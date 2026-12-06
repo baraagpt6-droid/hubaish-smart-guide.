@@ -386,6 +386,9 @@
     if(workerUser.role==='super_admin'){
       await loadCommunitySubmissions();
       await loadVisitorMedia();
+      await loadCommunityReports();
+      await loadAutoPublished();
+      await loadGoldPartnerRequests();
     }
     adminStatus();status('تم تسجيل الدخول والتحقق من الصلاحيات.',false);toast('مرحباً '+(workerUser.displayName||workerUser.username));
   }
@@ -405,7 +408,7 @@
   }
   async function restoreWorkerSession(){
     if(!workerToken){adminStatus();return}
-    try{const verified=await readWorkerJson(await workerRequest('/auth/me'),'انتهت صلاحية الجلسة.');workerUser=verified.user;if(workerUser.role==='super_admin'){await loadWorkerAdminData();await loadCommunitySubmissions();await loadVisitorMedia();await loadCommunityReports();await loadAutoPublished()}adminStatus()}catch{signOut()}
+    try{const verified=await readWorkerJson(await workerRequest('/auth/me'),'انتهت صلاحية الجلسة.');workerUser=verified.user;if(workerUser.role==='super_admin'){await loadWorkerAdminData();await loadCommunitySubmissions();await loadVisitorMedia();await loadCommunityReports();await loadAutoPublished();await loadGoldPartnerRequests()}adminStatus()}catch{signOut()}
   }
   function signOut(){
     workerToken='';workerUser=null;['hubaish_worker_session','hubaish_worker_user'].forEach(key=>{localStorage.removeItem(key);sessionStorage.removeItem(key)});
@@ -476,7 +479,7 @@
       for(const report of payload.reports||[]){
         const row=document.createElement('article');row.className='cloud-admin-row';
         const body=document.createElement('div'),title=document.createElement('strong'),meta=document.createElement('p'),reason=document.createElement('p'),actions=document.createElement('div');
-        title.textContent='بلاغ على '+({marketplace:'إعلان سوق',lost_found:'مفقودات',service:'خدمة',job:'وظيفة',candidate:'بطاقة مهنية'}[report.targetType]||report.targetType);
+        title.textContent='بلاغ على '+({marketplace:'إعلان سوق',lost_found:'مفقودات',service:'خدمة',job:'وظيفة',candidate:'بطاقة مهنية',direct_request:'طلب مباشر'}[report.targetType]||report.targetType);
         meta.className='small muted';meta.textContent=(report.createdAt||'')+' · '+report.targetId;
         reason.className='small';reason.textContent=report.reason||'بدون سبب';body.append(title,meta,reason);actions.className='cloud-row-actions';
         const close=document.createElement('button');close.type='button';close.className='btn-primary';close.textContent='إغلاق البلاغ';
@@ -485,6 +488,47 @@
       }
       if(!(payload.reports||[]).length)root.append(Object.assign(document.createElement('p'),{className:'empty-state',textContent:'لا توجد بلاغات مفتوحة.'}));
       if(status)status.textContent='بلاغات مفتوحة: '+(payload.reports||[]).length+(payload.listDegraded?' · الفهرس جزئي':'');
+    }catch(error){if(status)status.textContent=error.message}
+  }
+  async function loadGoldPartnerRequests(){
+    if(!isAdmin()||workerUser?.role!=='super_admin')return;
+    const root=$('goldPartnerRequestList'),status=$('goldPartnerRequestStatus');
+    if(!root)return;
+    if(status)status.textContent='جارٍ تحميل طلبات الباقة الذهبية...';
+    try{
+      const payload=await readWorkerJson(await workerRequest('/admin/gold-partner/requests'),'تعذر تحميل طلبات الشراكة.');
+      root.replaceChildren();
+      for(const request of payload.requests||[]){
+        const row=document.createElement('article');row.className='cloud-admin-row';
+        const body=document.createElement('div'),heading=document.createElement('strong'),meta=document.createElement('p'),contact=document.createElement('p'),actions=document.createElement('div');
+        heading.textContent=(request.storeName||'متجر دون اسم')+' · '+(request.traderName||'تاجر');
+        meta.className='small muted';
+        const statusLabels={pending:'بانتظار المراجعة',reviewing:'قيد المراجعة',accepted:'مقبول',rejected:'مرفوض'};
+        meta.textContent=(request.district||'')+' · '+(request.createdAt||'')+' · '+(statusLabels[request.status]||'حالة غير معروفة');
+        contact.className='small';
+        const digits=String(request.whatsapp||'').replace(/\D/g,'').slice(0,15);
+        if(/^\d{8,15}$/.test(digits)){
+          const link=document.createElement('a');link.href='https://wa.me/'+digits;link.target='_blank';link.rel='noopener noreferrer';link.textContent='واتساب التاجر: +'+digits;contact.append(link);
+        }else contact.textContent='رقم التواصل غير صالح';
+        actions.className='cloud-row-actions';
+        const statusSelect=document.createElement('select');statusSelect.className='input-field';statusSelect.setAttribute('aria-label','حالة طلب الشراكة');
+        for(const [value,label] of [['reviewing','قيد المراجعة'],['accepted','مقبول'],['rejected','مرفوض']]){
+          const option=document.createElement('option');option.value=value;option.textContent=label;statusSelect.append(option);
+        }
+        statusSelect.value=['reviewing','accepted','rejected'].includes(request.status)?request.status:'reviewing';
+        const update=document.createElement('button');update.type='button';update.className='btn-primary';update.textContent='حفظ الحالة';
+        update.addEventListener('click',async()=>{
+          update.disabled=true;
+          try{
+            await readWorkerJson(await workerRequest('/admin/gold-partner/requests',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:request.id,status:statusSelect.value})}),'تعذر تحديث حالة طلب الشراكة.');
+            toast('تم تحديث حالة طلب الشراكة.');
+            await loadGoldPartnerRequests();
+          }catch(error){update.disabled=false;toast(error.message)}
+        });
+        actions.append(statusSelect,update);body.append(heading,meta,contact);row.append(body,actions);root.append(row);
+      }
+      if(!(payload.requests||[]).length)root.append(Object.assign(document.createElement('p'),{className:'empty-state',textContent:'لا توجد طلبات باقة ذهبية.'}));
+      if(status)status.textContent='طلبات الشراكة: '+(payload.requests||[]).length+(payload.listDegraded?' · القائمة جزئية':'');
     }catch(error){if(status)status.textContent=error.message}
   }
   async function loadAutoPublished(){
@@ -1217,6 +1261,7 @@ async function readQuickImageDataUrl(file){
     $('dailyRatesAdminForm')?.addEventListener('submit',submitDailyRate);
     $('communitySubmissionRefresh')?.addEventListener('click',loadCommunitySubmissions);
     $('communityReportsRefresh')?.addEventListener('click',loadCommunityReports);
+    $('goldPartnerRequestRefresh')?.addEventListener('click',loadGoldPartnerRequests);
     $('communityAutoPublishedRefresh')?.addEventListener('click',loadAutoPublished);
     $('cloudPhotoReviewRefresh')?.addEventListener('click',loadVisitorMedia);
     $('cloudBackToContentList')?.addEventListener('click',()=>{switchAdminTab('list');$('cloudContentList')?.scrollIntoView({behavior:'smooth',block:'start'})});

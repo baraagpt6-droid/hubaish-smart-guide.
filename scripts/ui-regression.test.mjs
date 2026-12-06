@@ -312,6 +312,8 @@ test("community routes are tested in PR isolation and rechecked against producti
   assert.doesNotMatch(html, /connect-src[^"]*https:\/\/api\.open-meteo\.com/);
   const audit = read("scripts/audit-runtime.mjs");
   const workerTests = read("cloudflare-worker/admin-index.test.mjs");
+  const runtimeAudit = read("scripts/audit-runtime.mjs");
+  const adminCms = read("www/github-cms.js");
   const deployment = read(".github/workflows/deploy-cloudflare-worker.yml");
   assert.doesNotMatch(audit, /api\.open-meteo\.com/);
 
@@ -680,7 +682,7 @@ test("digital library is a first-class heritage pane with seven reader sections 
   assert.ok(libraryCss.includes(".library-author-card-official"));
   assert.ok(!library.includes("innerHTML"), "reader must render source text with safe DOM nodes");
   assert.ok(sw.includes("'library.js'") && sw.includes("'library.css'") && sw.includes("'reliefweb.js'"));
-  assert.ok(sw.includes("hubaish-guide-v1.0.412-430-digital-library-pr27-ui"));
+  assert.ok(sw.includes("hubaish-guide-v1.0.412-430-smart-win-win-hub"));
 });
 
 test("home shortcut opens the fourth library sub-tab and daily spotlight uses verified CC BY imagery", () => {
@@ -764,3 +766,55 @@ test("free source integrations use the six-hour Worker cache and never call prov
 function workerConfigIncludesCron(config) {
   return config.includes("[triggers]") && config.includes('crons = ["0 */6 * * *"]');
 }
+
+
+test("smart direct-request and ambassador portal ships mirrored assets and no paid point flows", () => {
+  const html = read("www/index.html");
+  const script = read("www/smart-win-win-hub.js");
+  const styles = read("www/smart-win-win-hub.css");
+  const worker = read("cloudflare-worker/worker.js");
+  const workerTests = read("cloudflare-worker/admin-index.test.mjs");
+  const runtimeAudit = read("scripts/audit-runtime.mjs");
+  const adminCms = read("www/github-cms.js");
+  assert.match(html, /id="smartWinWinHub"/);
+  assert.match(html, /data-wwh-tab="requests"/);
+  assert.match(html, /data-wwh-tab="submit"/);
+  assert.match(html, /data-wwh-tab="ambassadors"/);
+  assert.match(html, /id="wwhHomeShortcut"/);
+  assert.match(html, /smart-win-win-hub\.js/);
+  assert.match(html, /smart-win-win-hub\.css/);
+  assert.match(script, /\/api\/direct-requests/);
+  assert.match(script, /\/api\/direct-wallet\/daily-reward/);
+  assert.match(script, /\/api\/gold-partner\/config/);
+  assert.match(script, /window\.Fuse/);
+  assert.match(script, /localStorage/);
+  assert.match(styles, /prefers-reduced-motion/);
+  assert.match(worker, /ADMIN_WHATSAPP/);
+  assert.match(workerTests, /daily ambassador reward/);
+  assert.match(workerTests, /gold partner intake is readable and reviewable only by a super administrator/);
+  assert.match(html, /id="goldPartnerRequestReview"/);
+  assert.match(html, /id="goldPartnerRequestList"/);
+  assert.match(adminCms, /async function loadGoldPartnerRequests/);
+  assert.match(adminCms, /\/admin\/gold-partner\/requests/);
+  assert.match(adminCms, /workerUser\?\.role!=='super_admin'/);
+  assert.match(workerTests, /direct-request reports appear in the protected community report review queue/);
+  assert.ok(script.includes('/api/direct-requests/report'));
+  assert.ok(runtimeAudit.includes("workerUrl + '/api/direct-**'"));
+  assert.ok(runtimeAudit.includes("workerUrl + '/api/gold-partner/**'"));
+  assert.match(script, /consentToPublishContact/);
+  assert.match(script, /pinWithPoints/);
+  assert.ok(styles.includes('prefers-reduced-motion'));
+  assert.doesNotMatch(script, /10\s*points?\s*=\s*1|point top.?up|recharge points/i);
+  assert.doesNotMatch(html, /967770000000/);
+  assert.doesNotMatch(script, /967770000000/);
+  const districts = JSON.parse(read("www/data/district-profile.json")).subDistricts;
+  const districtBlock = worker.match(/const WIN_WIN_DISTRICTS = new Set\(\[([\s\S]*?)\]\);/);
+  assert.ok(districtBlock, "the Worker must define its district allowlist explicitly");
+  const workerDistricts = [...districtBlock[1].matchAll(/"([^"]+)"/g)].map(match => match[1]);
+  assert.deepEqual(workerDistricts, districts, "the Worker allowlist must exactly match the 22 reference districts and their canonical order");
+  assert.match(script, /setInterval\(\(\) =>/);
+  assert.match(script, /visibilitychange/);
+  assert.match(styles, /wwh-toast-celebrate/);
+  assert.equal(read("www/smart-win-win-hub.js"), read("www/assets/smart-win-win-hub.js"));
+  assert.equal(read("www/smart-win-win-hub.css"), read("www/assets/smart-win-win-hub.css"));
+});

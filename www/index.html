@@ -20,6 +20,7 @@
   <link rel="stylesheet" href="./styles.css">
   <link rel="stylesheet" href="./district-atlas.css">
   <link rel="stylesheet" href="./services.css">
+  <link rel="stylesheet" href="./smart-win-win-hub.css">
   <link rel="stylesheet" href="./community.css">
   <link rel="stylesheet" href="./flagship.css">
   <link rel="stylesheet" href="./life-hub.css">
@@ -49,6 +50,7 @@
   <script src="https://cdn.jsdelivr.net/npm/glightbox@3.3.1/dist/js/glightbox.min.js" defer></script>
   <script src="./life-tools.js" defer></script>
   <script src="./reliefweb.js" defer></script>
+  <script src="./smart-win-win-hub.js" defer></script>
 </head>
 <body>
   <div id="appSplash" class="app-splash" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle" aria-describedby="welcomeCopy">
@@ -132,6 +134,7 @@
           <button class="hero-shortcut" type="button" data-hero-tab="history"><span class="hero-shortcut-icon">▤</span><strong>التاريخ والمحطات</strong><small>الذاكرة المحلية</small></button>
           <button class="hero-shortcut" type="button" data-open-assistant="true"><span class="hero-shortcut-icon">✦</span><strong>مساعد حبيش الذكي</strong><small>اسأل عن حبيش</small></button>
           <button class="hero-shortcut" type="button" id="openDistrictAtlasHome"><span class="hero-shortcut-icon">▦</span><strong>ملف مديرية حبيش</strong><small>الإحصاءات والمراجع</small></button>
+          <button class="hero-shortcut" type="button" id="wwhHomeShortcut"><span class="hero-shortcut-icon">✧</span><strong>طلبات وفرص حبيش</strong><small>طلبات مباشرة وسفراء المجتمع</small></button>
         </div>
 
       </div>
@@ -409,6 +412,126 @@
       <header class="life-hub-heading">
         <div><h2>الخدمات والوظائف</h2><p>دليل الخدمات، فرص العمل، التعليم والبلاغات المجتمعية</p></div>
       </header>
+
+      <section id="smartWinWinHub" class="wwh-hub item-card" aria-labelledby="wwhTitle" dir="rtl">
+        <header class="wwh-hero">
+          <div class="wwh-hero-top">
+            <span class="wwh-eyebrow"><span class="wwh-live-dot" aria-hidden="true"></span> مساحة حبيش للفرص المجتمعية</span>
+            <span class="wwh-free-tag">التواصل مجاني</span>
+          </div>
+          <h3 id="wwhTitle">بوابة الفرص والطلبات المباشرة</h3>
+          <p>اطلب خدمة، اعرض مهنتك، وساهم في ربط أهالي حبيش مباشرة. لا توجد رسوم على التواصل أو فتح أرقام أصحاب الطلبات.</p>
+          <div class="wwh-wallet" aria-label="رصيد نقاطك التفاعلية">
+            <div class="wwh-wallet-copy">
+              <span>رصيد نقاطك التفاعلية</span>
+              <strong><b id="wwhPoints">—</b> نقطة</strong>
+              <small id="wwhLevel">مساهم جديد</small>
+            </div>
+            <div class="wwh-wallet-medal" aria-hidden="true">
+              <svg viewBox="0 0 52 52"><path d="M16 5h20l-4 13H20L16 5Z" fill="currentColor" opacity=".55"/><path d="M20 16 13 27l8 2 5 13 5-13 8-2-7-11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><circle cx="26" cy="25" r="7" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>
+            </div>
+            <div class="wwh-progress-wrap">
+              <div class="wwh-progress-meta"><span>تقدم مستوى السفير</span><b id="wwhProgressText">0%</b></div>
+              <div class="wwh-progress"><span id="wwhProgressBar"></span></div>
+              <small id="wwhNextLevel">اجمع النقاط المجانية للانتقال إلى المستوى التالي</small>
+            </div>
+          </div>
+        </header>
+
+        <nav id="wwhTabs" class="wwh-tabs" role="tablist" aria-label="أقسام بوابة الفرص">
+          <span id="wwhTabIndicator" class="wwh-tab-indicator" aria-hidden="true"></span>
+          <button class="wwh-tab is-active" type="button" role="tab" aria-selected="true" aria-controls="wwhPanelRequests" data-wwh-tab="requests">طلبات الزبائن</button>
+          <button class="wwh-tab" type="button" role="tab" aria-selected="false" aria-controls="wwhPanelSubmit" data-wwh-tab="submit">أضف طلب / مهنة</button>
+          <button class="wwh-tab" type="button" role="tab" aria-selected="false" aria-controls="wwhPanelAmbassadors" data-wwh-tab="ambassadors">اكسب وشارك</button>
+        </nav>
+
+        <section id="wwhPanelRequests" class="wwh-panel" role="tabpanel" aria-labelledby="wwhTabs">
+          <div class="wwh-panel-heading">
+            <div><span class="wwh-section-kicker">فرص قريبة منك</span><h4>طلبات أهالي حبيش</h4></div>
+            <button id="wwhRefreshRequests" class="wwh-icon-button" type="button" aria-label="تحديث الطلبات">↻</button>
+          </div>
+          <label class="wwh-filter-label" for="wwhDistrictFilter">العزلة</label>
+          <select id="wwhDistrictFilter" class="wwh-control"><option value="">كل عزل حبيش</option></select>
+          <div id="wwhCategoryFilters" class="wwh-chip-row" role="group" aria-label="نوع الطلب">
+            <button type="button" class="wwh-filter-chip is-active" data-wwh-category="all" aria-pressed="true">الكل</button>
+            <button type="button" class="wwh-filter-chip" data-wwh-category="craft" aria-pressed="false">صيانة وحرف</button>
+            <button type="button" class="wwh-filter-chip" data-wwh-category="delivery" aria-pressed="false">توصيل وطلبات مغتربين</button>
+            <button type="button" class="wwh-filter-chip" data-wwh-category="book" aria-pressed="false">كتب ومكتبة</button>
+            <button type="button" class="wwh-filter-chip" data-wwh-category="general" aria-pressed="false">خدمات عامة</button>
+          </div>
+          <p id="wwhRequestsStatus" class="wwh-status" role="status" aria-live="polite">يجري تحميل الطلبات...</p>
+          <div id="wwhRequestList" class="wwh-request-list" aria-live="polite">
+            <article class="wwh-skeleton"><i></i><i></i><i></i></article>
+            <article class="wwh-skeleton"><i></i><i></i><i></i></article>
+          </div>
+          <p class="wwh-privacy-note">رقم واتساب يظهر لأن صاحب الطلب وافق على نشره. التواصل معه مجاني مباشرة، ولا تُخصم نقاط عند فتح الرقم أو مراسلته.</p>
+        </section>
+
+        <section id="wwhPanelSubmit" class="wwh-panel" role="tabpanel" hidden>
+          <div class="wwh-panel-heading">
+            <div><span class="wwh-section-kicker">أعلن احتياجك</span><h4>اطلب خدمة أو توصيل مجاناً</h4></div>
+            <span class="wwh-free-tag">بدون رسوم</span>
+          </div>
+          <form id="wwhRequestForm" class="wwh-form" novalidate>
+            <label class="wwh-field"><span>عنوان الطلب</span><input class="wwh-control" id="wwhRequestTitle" name="title" maxlength="120" required placeholder="مثال: مطلوب فني صيانة منظومة طاقة شمسية"></label>
+            <label class="wwh-field"><span>نوع الطلب</span><select class="wwh-control" id="wwhRequestCategory" name="category" required>
+              <option value="craft">صيانة وحرف</option><option value="delivery">توصيل وطلبات مغتربين</option><option value="book">طلب أو توصيل كتاب من المكتبة</option><option value="general">خدمات عامة</option>
+            </select></label>
+            <label class="wwh-field"><span>العزلة / القرية</span><select class="wwh-control" id="wwhRequestDistrict" name="district" required><option value="">اختر عزلة من القائمة</option></select></label>
+            <div class="wwh-form-grid">
+              <label class="wwh-field"><span>اسم صاحب الطلب</span><input class="wwh-control" id="wwhOwnerName" name="ownerName" maxlength="80" autocomplete="name" required></label>
+              <label class="wwh-field"><span>رقم واتساب مع مفتاح الدولة</span><input class="wwh-control" id="wwhWhatsapp" name="whatsapp" type="tel" dir="ltr" inputmode="tel" maxlength="24" autocomplete="tel" placeholder="+967 أو +60" required></label>
+            </div>
+            <label class="wwh-consent"><input id="wwhPublishConsent" type="checkbox" required><span>أوافق على نشر اسمي ورقم واتساب مع الطلب ليتمكن مقدم الخدمة من التواصل معي مجاناً.</span></label>
+            <label class="wwh-pin-option"><input id="wwhPinRequest" type="checkbox" disabled><span><b>استخدم 5 نقاط مجانية لتثبيت طلبي في الصدارة 24 ساعة ⭐</b><small id="wwhPinHint">تحتاج إلى 5 نقاط متاحة. لا تُباع النقاط ولا تُشترى.</small></span></label>
+            <button id="wwhSubmitRequest" class="wwh-primary-button" type="submit">نشر طلبي مجاناً</button>
+            <p id="wwhRequestFormStatus" class="wwh-form-status" role="status" aria-live="polite"></p>
+          </form>
+          <div class="wwh-existing-registration">
+            <div><strong>سجّل مهنتك أو محلك مجاناً</strong><p>استخدم نموذج السوق الموجود لتسجيل نشاطك دون إنشاء نموذج مكرر.</p></div>
+            <button id="wwhOpenExistingMarket" type="button" class="wwh-secondary-button">فتح نموذج تسجيل النشاط</button>
+          </div>
+        </section>
+
+        <section id="wwhPanelAmbassadors" class="wwh-panel" role="tabpanel" hidden>
+          <article class="wwh-ambassador-card">
+            <div class="wwh-panel-heading"><div><span class="wwh-section-kicker">ساهم في نشر خدمات مجتمعك</span><h4>سفراء حبيش</h4></div><span class="wwh-star-mark">✦</span></div>
+            <div class="wwh-code-card">
+              <div><span>كود السفير الشخصي</span><strong id="wwhReferralCode">HB-———</strong></div>
+              <button id="wwhCopyCode" type="button" class="wwh-copy-button">نسخ الكود</button>
+            </div>
+            <p>شارك رابط التطبيق مع كودك الشخصي. مشاركة الرابط مجانية، ولا تُحتسب مكافآت إحالة غير متحققة.</p>
+            <div class="wwh-ambassador-actions">
+              <button id="wwhShareApp" type="button" class="wwh-primary-button">مشاركة التطبيق عبر واتساب</button>
+              <button id="wwhDailyReward" type="button" class="wwh-secondary-button">مكافأة الدخول اليومي (+1 نقطة)</button>
+            </div>
+            <p id="wwhDailyStatus" class="wwh-form-status" role="status" aria-live="polite">يمكن جمع نقطة مجانية مرة كل 24 ساعة.</p>
+          </article>
+          <article class="wwh-gold-card">
+            <div class="wwh-gold-heading"><span class="wwh-gold-icon" aria-hidden="true">✧</span><div><span class="wwh-section-kicker">للتجار وأصحاب الأنشطة</span><h4>الباقة الذهبية للتجار وشركاء النجاح ⭐</h4></div></div>
+            <p>اطلب ترقية نشاطك إلى متجر مميز وموثق بعد مراجعة الطلب.</p>
+            <ul class="wwh-benefits">
+              <li>تثبيت المتجر في أعلى السوق</li>
+              <li>ظهور النشاط في شريط الرئيسية</li>
+              <li>بطاقة QR خاصة بالمحل</li>
+            </ul>
+            <p class="wwh-no-price">تُحدد تفاصيل الشراكة بعد التواصل مع الإدارة. لا يوجد سعر منشور داخل التطبيق.</p>
+            <button id="wwhGoldAction" type="button" class="wwh-gold-button">اطلب الباقة الذهبية</button>
+            <form id="wwhGoldForm" class="wwh-form wwh-gold-form" hidden novalidate>
+              <label class="wwh-field"><span>اسم التاجر</span><input class="wwh-control" id="wwhTraderName" maxlength="100" required></label>
+              <label class="wwh-field"><span>اسم المحل</span><input class="wwh-control" id="wwhStoreName" maxlength="120" required></label>
+              <label class="wwh-field"><span>العزلة</span><select class="wwh-control" id="wwhGoldDistrict" required><option value="">اختر العزلة</option></select></label>
+              <label class="wwh-field"><span>رقم واتساب التاجر مع مفتاح الدولة</span><input class="wwh-control" id="wwhTraderWhatsapp" type="tel" dir="ltr" inputmode="tel" maxlength="24" placeholder="+967 أو +60" required></label>
+              <label class="wwh-consent"><input id="wwhGoldConsent" type="checkbox" required><span>أوافق على إرسال بياناتي إلى إدارة البوابة لغرض التواصل بشأن الشراكة.</span></label>
+              <button type="submit" class="wwh-primary-button">إرسال طلب الشراكة</button>
+              <button id="wwhCopyGoldMessage" type="button" class="wwh-secondary-button" disabled>نسخ رسالة الطلب</button>
+              <p id="wwhGoldStatus" class="wwh-form-status" role="status" aria-live="polite"></p>
+            </form>
+            <p id="wwhGoldRouteStatus" class="wwh-form-status" role="status" aria-live="polite">يجري التحقق من قناة التواصل الرسمية...</p>
+          </article>
+        </section>
+      </section>
+
       <section class="library-section" id="reliefwebUpdates" aria-labelledby="reliefwebTitle">
         <header class="library-section-head"><div><span class="library-eyebrow">RELIEFWEB • YEMEN</span><h3 id="reliefwebTitle">المستجدات الإنسانية في اليمن</h3><p class="library-intro">ملخصات عامة من ReliefWeb. تُعرض آخر نسخة مخزنة مع وقت التحديث والمصدر.</p></div><button class="btn-sm" id="reliefwebRefresh" type="button">تحديث القائمة</button></header>
         <p id="reliefwebStatus" class="library-result-count" role="status" aria-live="polite">يجري تحميل المستجدات…</p><div id="reliefwebItems" class="book-store-grid" aria-live="polite"><p class="library-empty">يجري تحميل المحتوى…</p></div>
@@ -815,6 +938,12 @@
               <button class="btn-primary" type="submit">إضافة مشرف</button>
             </form>
             <div id="cloudAdminUsersList" class="cloud-list"></div>
+            <section id="goldPartnerRequestReview" class="cloud-editor" aria-labelledby="goldPartnerRequestTitle">
+              <h4 class="item-title" id="goldPartnerRequestTitle">طلبات الباقة الذهبية للتجار وشركاء النجاح</h4>
+              <p class="small muted">تظهر بيانات التجار وأرقام واتساب هنا للمشرف العام فقط. حدّث حالة كل طلب بعد مراجعته.</p>
+              <div class="card-actions"><button class="btn-secondary" id="goldPartnerRequestRefresh" type="button">تحديث طلبات الشراكة</button><span id="goldPartnerRequestStatus" class="small muted" role="status" aria-live="polite"></span></div>
+              <div id="goldPartnerRequestList" class="cloud-list" aria-live="polite"></div>
+            </section>
             <section id="dailyRatesAdmin" class="cloud-editor" aria-labelledby="dailyRatesAdminTitle">
               <h4 class="item-title" id="dailyRatesAdminTitle">تحديث سعر الصرف والسلع</h4>
               <p class="small muted">كل قيمة تحتاج مصدراً. إدخال اسم ونوع مطابقين يحدّث البند السابق ولا يمس بقية البنود.</p>
@@ -959,6 +1088,7 @@
     <button class="quick-chip" data-ai-question="ما الحصون الموثقة؟">الحصون الموثقة</button>
     <button class="quick-chip" data-ai-question="ماذا نعرف عن تاريخ حبيش؟">تاريخ حبيش</button>
     <button class="quick-chip" data-ai-question="عرّفني على عزل حبيش">عزل حبيش</button>
+    <button class="quick-chip" type="button" data-wwh-open="requests">الطلبات المباشرة في حبيش</button>
   </div><div id="aiChatLog" class="chat-log"><div class="item-card">مرحباً بك. أبحث في بيانات حبيش المحلية والمحتوى المنشور في الموسوعة، وأوضح مصدر كل معلومة وحدود توثيقها.</div></div><form id="aiForm" class="chat-form"><input id="aiInput" class="search-input" type="text" maxlength="500" placeholder="اسأل عن عزلة أو معلم أو مدرسة أو شخصية أو سوق..."><button class="mic-btn" id="aiMicBtn" type="button" aria-label="إملاء صوتي"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3m-4 0h8"/></svg></button><button class="btn-primary" type="submit">إرسال</button></form></section></div>
   <div class="modal-backdrop" id="favModal" aria-hidden="true"><section class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="favTitle"><div class="modal-head"><strong id="favTitle">المحفوظات والمفضلة</strong><button class="btn-sm" data-close="favModal" aria-label="إغلاق"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div class="search-box"><input id="favSearch" class="search-input" placeholder="تصفية المحفوظات"><select id="favTypeFilter" class="fav-select"><option value="all">الكل</option><option value="place">المعالم</option><option value="history">التاريخ</option></select><button class="btn-sm" id="favExportBtn">تصدير</button></div><div id="favListContainer"></div></section></div>
   <div class="modal-backdrop" id="detailModal" aria-hidden="true"><section class="modal-sheet detail-sheet" role="dialog" aria-modal="true" aria-labelledby="detailTitle"><div class="modal-head"><strong id="detailTitle">تفاصيل العنصر</strong><button class="btn-sm" data-close="detailModal" aria-label="إغلاق"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div id="detailContent"></div></section></div>

@@ -120,3 +120,22 @@ The frontend uses Worker sessions only. GitHub credentials remain in Cloudflare 
 - `GET /admin/audit` — read the latest audit events.
 
 A Cloudflare KV binding named `ADMINS` and the secrets `GITHUB_TOKEN`, `SESSION_SECRET` and (only during first setup) `BOOTSTRAP_KEY` are required. This design uses Workers and KV; usage remains subject to Cloudflare's plan limits and current service terms.
+
+
+## 8. Direct requests, free points and gold partner intake
+
+The public direct-request feed uses these routes:
+
+- `GET /api/direct-requests` — list only active, non-expired public requests. Optional `district` and `category` filters are validated against the Worker allowlists.
+- `POST /api/direct-requests` — publish a request after validating the client idempotency UUID, title, category, district, name, international WhatsApp number and explicit public-contact consent. Unsafe markup and URLs are rejected. Request submissions have a per-IP daily limit.
+- `POST /api/direct-requests/report` — submit a community report to a private KV prefix.
+- `GET /api/direct-wallet?walletId=<uuid>` — read a locally generated wallet's free-point balance and ambassador status.
+- `POST /api/direct-wallet/daily-reward` — claim one free point after the rolling 24-hour interval. The Worker applies both a wallet interval check and a per-IP daily limit.
+- `POST /api/direct-wallet/pin` — spend five free points to pin an existing request for 24 hours. Publishing a new request can also request this operation in the same transaction.
+- `GET /api/gold-partner/config` — return the configured administrative WhatsApp destination, or `null` when it is not configured.
+- `POST /api/gold-partner/requests` — store a trader's private partnership request in KV and return a copyable request message. These records are never returned by the public request feed.
+- `GET /admin/gold-partner/requests` and `PATCH /admin/gold-partner/requests` — list and review private partner leads. Both operations require a `super_admin` session.
+
+The Worker environment variable `ADMIN_WHATSAPP` is optional. When unset, the public configuration returns `null` and the app uses its in-app private partnership form. When set, use a valid international WhatsApp number in the Cloudflare Worker environment; do not commit the number to this repository and do not add a placeholder to `wrangler.toml`.
+
+The point wallet is anonymous and device-scoped, using a UUID stored by the client. It is a lightweight community-engagement feature, not a cash balance or identity-verified account. KV-based rate limits are per-IP best effort and may be eventually consistent. Do not advertise point redemption for cash, payments, contact unlocking or paid point top-ups.

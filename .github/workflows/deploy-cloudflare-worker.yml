@@ -194,6 +194,9 @@ jobs:
               ['/api/lost-found', body => Array.isArray(body.submissions), 'lost-found'],
               ['/api/jobs', body => Array.isArray(body.submissions), 'jobs'],
               ['/api/job-seekers', body => Array.isArray(body.submissions), 'job seekers'],
+              ['/api/direct-requests', body => body.schemaVersion === 1 && Array.isArray(body.requests) && typeof body.updatedAt === 'string', 'direct requests'],
+              ['/api/direct-wallet?walletId=00000000-0000-4000-8000-000000000000', body => body.wallet?.walletId === '00000000-0000-4000-8000-000000000000' && Number.isFinite(body.wallet?.points) && typeof body.wallet?.dailyRewardAvailable === 'boolean', 'read-only ambassador wallet'],
+              ['/api/gold-partner/config', body => body.adminWhatsapp === null || /^\d{8,15}$/.test(String(body.adminWhatsapp)), 'optional gold partner WhatsApp configuration'],
               ['/api/daily-rates', body => Array.isArray(body.rates) && body.schemaVersion === 1, 'daily rates'],
               ['/api/bulletins', body => Array.isArray(body.items) && body.schemaVersion === 1, 'bulletins']
             ];
@@ -263,10 +266,16 @@ jobs:
               { path: '/api/services', method: 'GET', expectedStatus: 200 },
               { path: '/api/marketplace', method: 'GET', expectedStatus: 200 },
               { path: '/api/lost-found', method: 'GET', expectedStatus: 200 },
+              { path: '/api/direct-requests', method: 'GET', expectedStatus: 200 },
+              { path: '/api/direct-wallet?walletId=00000000-0000-4000-8000-000000000000', method: 'GET', expectedStatus: 200 },
+              { path: '/api/gold-partner/config', method: 'GET', expectedStatus: 200 },
+              { path: '/api/direct-requests', method: 'POST', body: '{}', contentType: 'application/json', expectedStatus: 400 },
+              { path: '/api/gold-partner/requests', method: 'POST', body: '{}', contentType: 'application/json', expectedStatus: 400 },
               { path: '/api/daily-rates', method: 'GET', expectedStatus: 200 },
               { path: '/api/bulletins', method: 'GET', expectedStatus: 200 },
               { path: '/api/interactions?targetType=service&targetId=wb-ehcp-hobeish-district-center-hc-2022', method: 'GET', expectedStatus: 200 },
               { path: '/admin/quick-add', method: 'POST', body: '{}', contentType: 'application/json', expectedStatus: 401 },
+              { path: '/admin/gold-partner/requests', method: 'GET', expectedStatus: 401 },
               { path: '/admin/daily-rates', method: 'POST', body: '{}', contentType: 'application/json', expectedStatus: 401 },
               { path: '/admin/bulletins', method: 'POST', body: '{}', contentType: 'application/json', expectedStatus: 401 }
             ];
