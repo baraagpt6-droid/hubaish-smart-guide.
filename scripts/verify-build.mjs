@@ -509,6 +509,10 @@ if (boundarySetupIndex < 0 || boundaryExportIndex < 0 || boundaryBuildIndex < 0 
     boundaryExportIndex > boundaryBuildIndex || !androidBuildWorkflow.includes('shapely==2.0.7')) {
   throw new Error('The Android build job must generate the official OCHA boundary asset before npm run build.');
 }
+const deployPathsIgnore = deployWorkflow.split('paths-ignore:')[1]?.split('workflow_dispatch:')[0] ?? '';
+if (!deployPathsIgnore.includes("'scripts/test-android-emulator.sh'")) {
+  throw new Error('Android emulator CI-only script changes must not trigger APK, GitHub Release or Pages deployment workflows.');
+}
 const emulatorWorkflowChecks = {
   kvmFallbackStep: androidVerifyWorkflow.includes('Enable KVM or allow Android Emulator TCG fallback'),
   tcgOptIn: androidVerifyWorkflow.includes('ANDROID_I_WANT_MY_TCG=yes'),
