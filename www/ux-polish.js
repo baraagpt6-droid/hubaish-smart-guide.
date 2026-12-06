@@ -9,14 +9,15 @@
     return node;
   };
 
-  function applyResponsiveTabGrid(nav) {
-    if (!nav || !['ux-services-tabs', 'ux-admin-tabs'].some(name => nav.classList.contains(name))) return;
+  function applyResponsiveTabGrid(nav, className) {
+    if (!nav || (className !== 'ux-services-tabs' && className !== 'ux-admin-tabs')) return;
     const updateColumns = () => {
       const columns = window.innerWidth <= 700 ? 2 : 4;
       nav.style.setProperty('display', 'grid', 'important');
       nav.style.setProperty('grid-template-columns', 'repeat(' + columns + ', minmax(0, 1fr))', 'important');
       nav.style.setProperty('overflow', 'visible', 'important');
       nav.style.setProperty('scroll-snap-type', 'none', 'important');
+      nav.dataset.responsiveGridColumns = String(columns);
     };
     updateColumns();
     window.addEventListener('resize', updateColumns, { passive: true });
@@ -24,7 +25,6 @@
 
   function buildTabs(host, items, className) {
     const nav = create('div', className, '');
-    applyResponsiveTabGrid(nav);
     nav.setAttribute('role', 'tablist');
     const panels = new Map();
     items.forEach((item, index) => {
@@ -85,6 +85,7 @@
       tabs[next].click();
     });
     host.prepend(nav);
+    applyResponsiveTabGrid(nav, className);
     return { nav, panels, select };
   }
 

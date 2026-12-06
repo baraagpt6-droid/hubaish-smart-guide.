@@ -1454,6 +1454,11 @@ try {
       dark, light,
       serviceColumns: columns(services),
       adminColumns: columns(admin),
+      serviceInlineGrid: services?.style.getPropertyValue('grid-template-columns') || '',
+      adminInlineGrid: admin?.style.getPropertyValue('grid-template-columns') || '',
+      serviceGridDisplay: services ? getComputedStyle(services).display : 'missing',
+      adminGridDisplay: admin ? getComputedStyle(admin).display : 'missing',
+      mobileMediaMatches: matchMedia('(max-width: 700px)').matches,
       viewport: innerWidth
     };
   });
