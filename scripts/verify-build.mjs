@@ -14,7 +14,7 @@ const required = [
   'cloudflare-worker/worker.js','cloudflare-worker/admin-index.test.mjs','cloudflare-worker/wrangler.toml',
   'capacitor.config.json','package.json','scripts/generate-icons.py',
   'scripts/apply-android-icons.py','scripts/patch-android-config.py','scripts/android_gradle_repositories.py','scripts/test-android-gradle-repositories.py',
-  'scripts/serve.mjs','scripts/verify-android-web-assets.py','scripts/configure-cloudflare-kv.mjs','scripts/resolve-cloudflare-worker-url.mjs','.github/workflows/deploy-cloudflare-worker.yml','.github/workflows/build-and-deploy.yml',
+  'scripts/serve.mjs','scripts/smart-win-win-hub.playwright.mjs','scripts/verify-android-web-assets.py','scripts/configure-cloudflare-kv.mjs','scripts/resolve-cloudflare-worker-url.mjs','.github/workflows/deploy-cloudflare-worker.yml','.github/workflows/build-and-deploy.yml',
   '.github/workflows/worker-production-health.yml','.github/workflows/deploy-cloudflare-worker.yml','scripts/configure-cloudflare-kv.mjs','README.md','cloudflare-worker/README.md',
   'assets/icon-only.png','assets/icon-foreground.png','assets/icon-background.png',
   'assets/splash.png','assets/splash-dark.png',
@@ -146,7 +146,7 @@ const smartWinWinCss = await read('www/smart-win-win-hub.css');
 if (assets.app!==app || assets.catalog!==catalog || assets.features!==features || assets.styles!==css || assets.districtAtlas!==districtAtlasJs || assets.districtAtlasCss!==districtAtlasCss || assets.services!==servicesJs || assets.servicesCss!==servicesCss || assets.smartWinWin!==smartWinWinJs || assets.smartWinWinCss!==smartWinWinCss) {
   throw new Error('Android duplicate web assets do not match the current web sources.');
 }
-for (const file of ['www/lifecycle.js','www/app.js','www/market.js','www/catalog.js','www/features.js','www/district-atlas.js','www/services.js','www/smart-win-win-hub.js','www/jobs.js','www/github-cms.js','www/gallery.js','www/knowledge.js','www/notifications.js','www/library.js','www/reliefweb.js','www/sw.js','www/upgrade-400.js','cloudflare-worker/worker.js','cloudflare-worker/admin-index.test.mjs','scripts/audit-runtime.mjs','scripts/resolve-cloudflare-worker-url.mjs']) {
+for (const file of ['www/lifecycle.js','www/app.js','www/market.js','www/catalog.js','www/features.js','www/district-atlas.js','www/services.js','www/smart-win-win-hub.js','www/jobs.js','scripts/smart-win-win-hub.playwright.mjs','www/github-cms.js','www/gallery.js','www/knowledge.js','www/notifications.js','www/library.js','www/reliefweb.js','www/sw.js','www/upgrade-400.js','cloudflare-worker/worker.js','cloudflare-worker/admin-index.test.mjs','scripts/audit-runtime.mjs','scripts/resolve-cloudflare-worker-url.mjs']) {
   const result=spawnSync(process.execPath,['--check',resolve(root,file)],{encoding:'utf8'});
   if(result.status!==0)throw new Error('JavaScript syntax error in '+file+': '+(result.stderr||result.stdout));
 }
