@@ -181,8 +181,14 @@
     move('#communityReportReview', 'requests');
     move('#communityAutoPublishedReview', 'requests');
     move('#cloudPhotoReviewPanel', 'requests');
-    move('#cloudSuperAdminPanel', 'requests');
+    const superAdminGate = move('#cloudSuperAdminPanel', 'requests');
     move('#communityBulletinAdmin', 'publish');
+    const dailyRatesAdmin = move('#dailyRatesAdmin', 'publish');
+    if (dailyRatesAdmin) {
+      const syncRatesAccess = () => { dailyRatesAdmin.hidden = !superAdminGate || superAdminGate.classList.contains('hidden'); };
+      syncRatesAccess();
+      if (superAdminGate) new MutationObserver(syncRatesAccess).observe(superAdminGate, { attributes: true, attributeFilter: ['class'] });
+    }
     const overview = admin.querySelector('.cloud-dashboard-overview');
     if (overview) panels.get('encyclopedia').append(overview);
     move('#cloudQuickAddStudio', 'encyclopedia');

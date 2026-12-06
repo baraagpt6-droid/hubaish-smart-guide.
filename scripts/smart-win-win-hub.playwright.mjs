@@ -474,6 +474,10 @@ async function runTheme(browser, theme) {
   assert.equal(await adminTabs.count(), 4);
   assert.ok(await page.locator('#cloudAdminPanel .ux-admin-tabs [data-ux-tab-count]').count() >= 4, 'admin tab counters must be visible');
   await page.locator('#cloudAdminPanel').evaluate(node => node.classList.remove('hidden'));
+  await page.locator('#cloudAdminPanel .ux-admin-tabs [data-ux-tab="publish"]').click();
+  assert.equal(await page.locator('#cloudAdminPanel [data-ux-panel="publish"] #communityBulletinAdmin').count(), 1);
+  assert.equal(await page.locator('#cloudAdminPanel [data-ux-panel="publish"] #dailyRatesAdmin').count(), 1);
+  assert.equal(await page.locator('#dailyRatesAdmin').evaluate(node => node.hidden), true, 'non-super-admin session must not expose daily rates editor');
   await page.locator('#cloudAdminPanel .ux-admin-tabs [data-ux-tab="system"]').click();
   assert.equal(await page.locator('#cloudAdminPanel [data-ux-panel="system"]').evaluate(node => node.hidden), false);
   assert.ok(await page.locator('#cloudAdminPanel .ux-admin-tabs [data-ux-tab-count]').count() >= 4);
