@@ -816,7 +816,7 @@ try {
   await expect(page.locator('#marketListingForm [aria-live="polite"]')).toContainText('تم نشر الإعلان بعد فحص الحماية');
   await expect.poll(() => mockedMarketplaceSubmissions.length).toBe(1);
   await expect(page.locator('dialog.ux-drawer[open]')).toHaveCount(0);
-  await expect(page.locator('#marketFormContent')).toBeHidden();
+  await expect.poll(() => page.locator('#marketFormContent').evaluate(node => node.hidden)).toBe(true);
   if (
     mockedMarketplaceSubmissions[0].path !== '/api/marketplace' ||
     mockedMarketplaceSubmissions[0].payload.type !== 'marketplace' ||
