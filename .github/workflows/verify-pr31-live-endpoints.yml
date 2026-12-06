@@ -1,0 +1,95 @@
+name: Verify Hubaish Pages and Worker Live Endpoints
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/verify-pr31-live-endpoints.yml'
+  workflow_run:
+    workflows:
+      - Build Android APK and deploy GitHub Pages
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify-live-endpoints:
+    if: ${{ (github.event_name == 'push' && contains(github.event.head_commit.message, '[pages-only]')) || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify exact GitHub Pages and Cloudflare Worker URLs
+        shell: bash
+        run: |
+          node --input-type=module <<'NODE'
+          const pagesUrl = 'https://baraagpt6-droid.github.io/hubaish-smart-guide./index.html';
+          const pagesOrigin = 'https://baraagpt6-droid.github.io';
+          const workerBase = 'https://hubaish-cms.baraagpt6.workers.dev';
+
+          async function request(url, headers = {}) {
+            let lastError;
+            for (let attempt = 1; attempt <= 6; attempt += 1) {
+              try {
+                const response = await fetch(url, {
+                  headers,
+                  cache: 'no-store',
+                  signal: AbortSignal.timeout(15000)
+                });
+                const body = await response.text();
+                if (!response.ok) {
+                  throw new Error('HTTP ' + response.status + ' from ' + url + ': ' + body.slice(0, 300));
+                }
+                return { response, body, attempt };
+              } catch (error) {
+                lastError = error;
+                if (attempt < 6) await new Promise(resolve => setTimeout(resolve, attempt * 3000));
+              }
+            }
+            throw lastError || new Error('Request failed: ' + url);
+          }
+
+          const page = await request(pagesUrl, { Accept: 'text/html' });
+          if (!page.body.includes('application-version-code" content="430"') ||
+              !page.body.includes('data-version-name="1.0.412"') ||
+              !page.body.includes('id="appVersion"')) {
+            throw new Error('Pages returned HTTP 200 but did not serve the expected Hubaish 1.0.412 / Build 430 application shell.');
+          }
+          console.log('PASS GitHub Pages HTTP ' + page.response.status + ' — ' + pagesUrl + ' (attempt ' + page.attempt + ')');
+
+          const originHeaders = { Accept: 'application/json', Origin: pagesOrigin };
+          const healthResult = await request(workerBase + '/health', originHeaders);
+          const health = JSON.parse(healthResult.body);
+          if (health.ok !== true) throw new Error('Worker /health is not healthy: ' + JSON.stringify(health.checks));
+          for (const key of ['kv', 'githubContentsRead', 'sessionSecret']) {
+            if (health.checks?.[key]?.ok !== true) {
+              throw new Error('Worker /health check failed for ' + key + ': ' + JSON.stringify(health.checks?.[key]));
+            }
+          }
+          if (healthResult.response.headers.get('access-control-allow-origin') !== pagesOrigin) {
+            throw new Error('Worker /health CORS does not allow the exact GitHub Pages origin.');
+          }
+          console.log('PASS Cloudflare /health HTTP ' + healthResult.response.status + ' — status=' + String(health.status || 'healthy'));
+
+          const ratesResult = await request(workerBase + '/api/rates', originHeaders);
+          const rates = JSON.parse(ratesResult.body);
+          if (ratesResult.response.headers.get('access-control-allow-origin') !== pagesOrigin) {
+            throw new Error('Worker /api/rates CORS does not allow the exact GitHub Pages origin.');
+          }
+          if (rates.schemaVersion !== 1 || !rates.markets?.sanaa || !rates.markets?.aden) {
+            throw new Error('Worker /api/rates did not return both Sanaa/Ibb and Aden market snapshots.');
+          }
+          for (const market of ['sanaa', 'aden']) {
+            for (const currency of ['USD', 'SAR']) {
+              const quote = rates.markets[market].rates?.[currency];
+              if (!Number.isFinite(Number(quote?.buy)) || Number(quote.buy) <= 0 ||
+                  !Number.isFinite(Number(quote?.sell)) || Number(quote.sell) <= 0) {
+                throw new Error('Missing buy/sell ' + currency + ' quote for ' + market + ': ' + JSON.stringify(quote));
+              }
+            }
+          }
+          console.log('PASS Cloudflare /api/rates HTTP ' + ratesResult.response.status +
+            ' — status=' + rates.status + ', fallback=' + String(rates.fallback) +
+            ', markets=Sanaa/Ibb+Aden, currencies=USD+SAR, buy/sell present');
+          NODE

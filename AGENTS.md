@@ -457,3 +457,16 @@ The earlier restriction on releases after 428 was superseded by the owner's expl
 - Live `/api/rates` returned a valid JSON response for Sanaa/Ibb and Aden, but the response reported `fallback=true` and `status=fallback`, with source snapshot timestamp `2026-12-06T19:30:22+03:00`. The endpoint is reachable; the current payload is the configured fallback snapshot and must not be described as a freshly validated live market feed.
 - Release identity remains `release-version.txt = 1.0.412` / `versionCode = 430`. PR #31 did not change the version file or add a `.publish-*` marker; existing root markers `.publish-418` and `.publish-420` were not changed. No Google Play release, Production track, tester cohort, Closed Testing schedule, or privacy-policy change was made. The Android build and Play release-publish jobs were skipped.
 - Documentation-only follow-up. Per this file's trigger rules, changing `AGENTS.md` and `PROJECT_MEMORY.md` must not trigger Pages or Worker deployment.
+
+## PR #31 — merged and deployed 2026-12-06
+
+- PR #31 merged into `main`: https://github.com/baraagpt6-droid/hubaish-smart-guide./pull/31.
+- Tested PR head: `0ac13efbb2e60d41826be761d80e1ae58c8bbc1a`. Merge commit: `7a530e1b84e9d71d6977016736fed8fa0904de5f`.
+- Exact merge commit title: `feat: live Sanaa & Aden FX rates, Hubaish weather, search and theme contrast [pages-only]`.
+- Final PR verification passed in GitHub Actions run `47694372823`: Verify Build, Playwright 360px–1024px, and both Cloudflare preview builds succeeded.
+- GitHub Pages deployment run `47694722548` completed successfully; `build-website` and `deploy-website` succeeded. `build-android` and `publish-release` were skipped by the `[pages-only]` guard.
+- Cloudflare production verification run `47694722517` completed successfully. It deployed `hubaish-cms`, resolved the active `workers.dev` hostname, and verified production `/health`, `/setup/status`, and CORS for `/api/daily-rates` and the application routes. Health reported KV, GitHub CMS read, and session-secret checks healthy.
+- Features merged include Sanaa/Ibb and Aden local buy/sell market rates, Hubaish weather and sunrise/sunset, unified light/dark theme contrast, the four-section service and admin tabs, search/favorites, and responsive/offline/runtime fixes.
+- Release guard remains `release-version.txt = 1.0.412` / `versionCode = 430`. The only `.publish-*` files remain the two pre-existing markers `.publish-418` and `.publish-420`; PR #31 introduced none.
+- No Google Play Production release, tester/cohort change, Closed Testing schedule change, or privacy-policy change was performed. Do not infer a Play Store release from the successful website and Worker deployments.
+- A live-endpoint smoke workflow verifies the exact GitHub Pages URL and the Cloudflare `/health` and `/api/rates` endpoints on the documentation commit and after future Pages deployments.

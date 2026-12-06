@@ -545,3 +545,17 @@ Version 1.0.408 / Android versionCode 426 for package com.hubaish.guide is compl
 - A live read of `/api/rates` returned a valid JSON document containing both market objects. Sanaa/Ibb returned USD buy/sell 530/533 and SAR buy/sell 139.5/140.2; Aden returned USD 1568/1579 and SAR 410/413. Important: the response explicitly returned `fallback=true`, `status=fallback`, source “الريال اليمني اليوم”, and snapshot timestamp `2026-12-06T19:30:22+03:00`. This confirms the route responds, but not that the upstream market source refreshed successfully. Do not label this payload “live rates” until `fallback=false` and a fresh source timestamp are observed.
 - Release guard remained intact: `release-version.txt = 1.0.412`, Android `versionCode = 430`; the PR changed no version file and no `.publish-*` file. Existing root markers `.publish-418` and `.publish-420` remained untouched. No Google Play release/upload, Production track mutation, tester/cohort update, Closed Testing timer reset, or privacy-policy change occurred. The Pages workflow skipped both Android build and Play publish jobs because the merge commit carries `[pages-only]`.
 - Final scope: web and Worker functionality merged; GitHub Pages deployment and Cloudflare Worker deployment succeeded. The market-rate API is available but currently serves the guarded fallback snapshot. A future refresh/deployment observation is required before claiming the upstream Yemen market-rate integration is delivering a fresh live snapshot.
+
+## PR #31 — unified theme, local FX, weather, and search (merged 2026-12-06)
+
+- PR #31: https://github.com/baraagpt6-droid/hubaish-smart-guide./pull/31.
+- Tested head: `0ac13efbb2e60d41826be761d80e1ae58c8bbc1a`.
+- Merge commit: `7a530e1b84e9d71d6977016736fed8fa0904de5f`.
+- Exact merge title: `feat: live Sanaa & Aden FX rates, Hubaish weather, search and theme contrast [pages-only]`.
+- Verification run `47694372823` succeeded: Verify Build, Playwright responsive/offline/Worker runtime audit, and Smart Win-Win portal scenarios in dark and light themes.
+- Deployment: GitHub Pages run `47694722548` succeeded; Cloudflare production verification run `47694722517` succeeded and deployed `hubaish-cms`.
+- Local FX API: `GET /api/rates` returns the Sanaa/Ibb and Aden markets with separate buy/sell USD and SAR values. Commodity history uses `DATA_WORKER + '/api/daily-rates'`, not a relative GitHub Pages API path.
+- Weather API: `GET /api/weather` uses the Hubaish Open-Meteo snapshot, with Yemen sunrise/sunset wall-clock times preserved on devices in different time zones.
+- UX: theme contrast follows light/dark mode; services and admin navigation use responsive four-section layouts; global search and favorites remain available; Playwright covers responsive/offline/runtime and contribution flows.
+- Release protection: `1.0.412 / versionCode 430` remains unchanged. No new `.publish-*` marker was added; `.publish-418` and `.publish-420` pre-date PR #31. No Play Store Production deployment, tester/cohort changes, Closed Test changes, or privacy-policy edits were made.
+- The Pages and Cloudflare deployments do not imply an Android store release. The merge commit's `[pages-only]` marker skipped `build-android` and `publish-release`.
