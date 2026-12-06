@@ -60,3 +60,8 @@ button.btn-primary:active,button.wwh-primary-button:active{animation:ux-button-p
 @media(max-width:560px){.ux-admin-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}.ux-admin-advanced-grid{grid-template-columns:1fr}.ux-system-row{align-items:flex-start;flex-direction:column}.ux-drawer{width:calc(100vw - 12px);max-height:94dvh;border-radius:20px}.ux-drawer-shell{padding:14px;max-height:calc(94dvh - 2px)}.ux-commodity-details>summary{align-items:flex-start;flex-direction:column}}
 @media(prefers-reduced-motion:reduce){.ux-tab-panel,.ux-tab-enter,.ux-drawer[open],.ux-entered,button:active{animation:none!important}.ux-tab-button,button{transition:none!important}}
 #marketFormContent[hidden]{display:none!important}
+
+/* Respect the native hidden attribute even when form cards opt in to drawer display. */
+.ux-drawer [hidden],
+.ux-drawer .knowledge-submission-panel[hidden],
+.ux-drawer .service-form-card[hidden]{display:none!important}
