@@ -998,3 +998,274 @@ html{background:var(--hubaish-emerald)}
 :root{
   --card-bg:var(--surface);
   --surface-elevated:var(--elevated);
+  --text-primary:var(--text);
+  --text-secondary:var(--sub);
+}
+html[data-theme=light]{
+  --card-bg:#fff;
+  --surface-elevated:#f8faf9;
+  --text-primary:#14251f;
+  --text-secondary:#385545;
+}
+html[dir=rtl] :is(h1,h2,h3,h4,h5,h6,.item-title,.section-title,.hero-title,.story-card,.hero-shortcut,.fact-card,.spotlight-card,.knowledge-accordion>summary,.content-details>summary,.reference-full-details>summary,.ha-header h3,.ha-intro-panel h3,.ha-record-title,.ha-source-card h4,.service-card-title){
+  letter-spacing:0!important;
+  font-feature-settings:"liga" 1,"calt" 1;
+}
+html[data-theme=light] :is(.stat-tile,.story-card,.hero-shortcut,.knowledge-header,.knowledge-section,.knowledge-submission-panel,.knowledge-card,.knowledge-charter,.content-details,.knowledge-read-more,.reference-full-details,.geo-profile-details,.knowledge-accordion,.community-links-accordion,.person-card,.reference-card,.fact-card,.spotlight-card,.service-card){
+  background:var(--card-bg)!important;
+  color:var(--text-primary)!important;
+  border-color:var(--border)!important;
+  box-shadow:0 6px 18px rgba(20,40,31,.055);
+}
+html[data-theme=light] :is(.knowledge-submission-panel,.knowledge-card,.knowledge-charter,.content-details,.knowledge-read-more,.reference-full-details,.geo-profile-details,.knowledge-accordion,.community-links-accordion){
+  background:var(--surface-elevated)!important;
+}
+html[data-theme=light] :is(.content-details[open],.knowledge-accordion[open],.reference-full-details[open],.geo-profile-details[open]){
+  background:#fff!important;
+  color:var(--text-primary)!important;
+}
+html[data-theme=light] :is(.story-card,.hero-shortcut,.person-card,.reference-card,.knowledge-card,.knowledge-charter,.knowledge-header,.knowledge-section,.knowledge-submission-panel,.content-details,.knowledge-read-more,.reference-full-details,.geo-profile-details,.knowledge-accordion,.community-links-accordion,.fact-card,.spotlight-card) :is(p,small,.item-body,.muted,.sub,.knowledge-card-meta,.knowledge-date){
+  color:var(--text-secondary)!important;
+}
+html[data-theme=light] .story-card small{color:var(--text-secondary)!important}
+html[data-theme=light] .story-card:before{opacity:.07}
+html[data-theme=light] .knowledge-submission-panel{background:linear-gradient(145deg,#fff,#f8faf9)!important}
+html[data-theme=light] .hero-shortcut{background:#fff!important}
+html[data-theme=light] .hero-shortcut :is(strong,span,small){color:var(--text-primary)!important}
+html[data-theme=light] .stat-tile{background:#fff!important;color:var(--text-secondary)!important}
+html[data-theme=light] .stat-tile .stat-num{color:#75540a!important}
+html[data-theme=light] .terrain-strip{background:#fff!important;color:var(--text-primary)!important;border-color:var(--border)!important}
+html[data-theme=light] .terrain-strip small{color:var(--text-secondary)!important}
+html[data-theme=light] .data-source-note{color:var(--text-secondary)!important}
+html[data-theme=light] .quick-chip{background:#fff!important;color:var(--text-primary)!important}
+html[data-theme=light] .updates-item{background:#fff!important;color:var(--text-primary)!important}
+html[data-theme=light] .ai-fab-wrap{color:#fff}
+.ai-fab-wrap{
+  position:fixed!important;
+  left:16px!important;
+  right:auto!important;
+  inset-inline-start:auto!important;
+  inset-inline-end:auto!important;
+  bottom:calc(100px + env(safe-area-inset-bottom,0px))!important;
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:flex-start!important;
+  justify-content:flex-end!important;
+  gap:12px!important;
+  z-index:42!important;
+}
+.ai-fab-wrap .ai-fab-launcher{min-width:116px!important;min-height:46px!important}
+.ai-fab-wrap .ai-fab-minimize,.ai-fab-wrap .ai-fab-restore{flex:none}
+.ai-fab-wrap .navigation-return{
+  position:static!important;
+  inset:auto!important;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  min-height:40px;
+  margin:0;
+  padding:7px 12px;
+  border:1px solid var(--strong);
+  border-radius:999px;
+  background:var(--surface);
+  color:var(--text);
+  box-shadow:0 6px 18px rgba(0,0,0,.18);
+}
+.navigation-return[hidden]{display:none!important}
+input[type=url],input[type=tel],input[name*=phone i],input[name*=contact i],input[id*=Url],input[id*=Phone],input[id*=Contact]{
+  direction:ltr!important;
+  text-align:left!important;
+  unicode-bidi:plaintext;
+}
+.hubaish-image-fallback{
+  display:grid;
+  place-items:center;
+  min-width:72px;
+  min-height:92px;
+  width:100%;
+  height:100%;
+  padding:12px;
+  border:1px solid var(--border);
+  border-radius:inherit;
+  background:var(--surface);
+  color:var(--gold);
+}
+.hubaish-image-fallback svg{width:min(100%,100px);height:auto;opacity:.86}
+img[data-fallback-applied=true]{display:none!important}
+@media(prefers-reduced-motion:reduce){
+  .hubaish-image-fallback,.ai-fab-wrap{transition:none!important}
+}
+
+
+/* Zero tracking for every text node inside Arabic card structures. */
+html[dir=rtl] :is(.item-card,.community-card,.character-card,.figure-card,.historical-figure-card,.person-profile-card,.heritage-card,.accordion,.person-card,.reference-card,.story-card,.fact-card,.spotlight-card,.stat-tile,.hero-shortcut,.knowledge-header,.knowledge-section,.knowledge-submission-panel,.knowledge-card,.knowledge-charter,.content-details,.knowledge-read-more,.reference-full-details,.geo-profile-details,.knowledge-accordion,.community-links-accordion,.ha-record-card,.ha-source-card,.service-card) *{
+  letter-spacing:0!important;
+}
+
+/* Complete light-mode surfaces for all editorial/person cards and open disclosures */
+html[data-theme=light] :is(.item-card,.community-card,.character-card,.figure-card,.historical-figure-card,.person-profile-card,.heritage-card,.accordion,details[open],.person-card,.reference-card,.story-card,.fact-card,.spotlight-card,.stat-tile,.hero-shortcut,.knowledge-header,.knowledge-section,.knowledge-submission-panel,.knowledge-card,.knowledge-charter,.content-details,.knowledge-read-more,.reference-full-details,.geo-profile-details,.knowledge-accordion,.community-links-accordion){
+  background:#fff!important;
+  color:var(--text-primary)!important;
+  border-color:rgba(34,84,61,.16)!important;
+  box-shadow:0 6px 18px rgba(20,40,31,.055);
+}
+html[data-theme=light] :is(.item-card,.community-card,.character-card,.figure-card,.historical-figure-card,.person-profile-card,.heritage-card,.knowledge-header,.knowledge-section,.knowledge-submission-panel,.knowledge-card,.knowledge-charter,.content-details,.knowledge-read-more,.reference-full-details,.geo-profile-details,.knowledge-accordion,.community-links-accordion,.fact-card,.spotlight-card,.stat-tile,.hero-shortcut) :is(p,small,.item-body,.muted,.sub,.description,.meta,.knowledge-card-meta,.knowledge-date){
+  color:var(--text-secondary)!important;
+}
+html[data-theme=light] :is(.content-details[open],.knowledge-accordion[open],.reference-full-details[open],.geo-profile-details[open],details[open]){
+  background:#fff!important;
+  color:var(--text-primary)!important;
+}
+html[data-theme=light] :is(.character-card,.figure-card,.historical-figure-card,.person-profile-card,.heritage-card) :is(h2,h3,h4,strong){
+  color:var(--text-primary)!important;
+}
+html[dir=rtl] :is(h1,h2,h3,h4,h5,h6,.item-title,.section-title,.hero-title,.story-card,.hero-shortcut,.fact-card,.spotlight-card,.knowledge-accordion>summary,.content-details>summary,.reference-full-details>summary,.service-card-title){
+  letter-spacing:0!important;
+  font-feature-settings:"liga" 1,"calt" 1;
+}
+
+/* Keep fixed assistant buttons from blocking fields and consent controls. */
+.ai-fab-wrap{pointer-events:none!important}
+.ai-fab-wrap>button{pointer-events:auto}
+.ai-fab-wrap.is-scroll-muted>button{pointer-events:none!important}
+.ai-fab-wrap.is-form-focused{opacity:0!important;visibility:hidden!important;pointer-events:none!important;transform:translateY(10px);transition:opacity .12s ease,transform .12s ease,visibility .12s}
+.ai-fab-wrap.is-form-focused>button{pointer-events:none!important}
+
+
+/* Unified tokens for Arabic mobile forms, dialogs and focus states. */
+:root{--input-bg:var(--elevated);--input-border:var(--border);--placeholder:var(--muted)}
+html[data-theme=light]{--card-bg:#FFFFFF;--surface-elevated:#F8FAF9;--input-bg:#F8FAF9;--input-border:#CBD5D0;--placeholder:#64748B}
+html[data-theme=dark]{--card-bg:#0E241C;--surface-elevated:#132E24;--input-bg:#132E24;--input-border:#23493B;--placeholder:#7C968B}
+html[dir=rtl] :is(button,input,textarea,select,label,[role=button],.btn-primary,.btn-secondary,.btn-sm,.nav-btn,.quick-chip,.filter-pill,.service-input,.item-card,.service-card,.modal-sheet){
+  letter-spacing:0!important;
+  font-feature-settings:"liga" 1,"calt" 1;
+}
+:is(input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]):not([type=reset]),textarea,select){
+  box-sizing:border-box;
+  background:var(--input-bg)!important;
+  color:var(--text)!important;
+  border:1.5px solid var(--input-border)!important;
+}
+:is(input,textarea,select)::placeholder{color:var(--placeholder)!important;opacity:1}
+:is(input,textarea,select):focus-visible{
+  border-color:var(--green)!important;
+  outline:2px solid color-mix(in srgb,var(--green) 32%,transparent);
+  outline-offset:1px;
+}
+.modal-sheet,.image-lightbox-sheet,.detail-sheet{
+  background:var(--surface-modal)!important;
+  color:var(--text-primary)!important;
+}
+.modal-sheet :is(label,h1,h2,h3,h4,strong){color:var(--text-primary)}
+html[data-theme=light] .btn-primary,
+html[data-theme=dark] .btn-primary{
+  background:#0F5132!important;
+  color:#FFFFFF!important;
+  border-color:#0F5132!important;
+}
+
+
+/* Keep main-tab Arabic headings connected in Samsung Android WebView. */
+html[dir=rtl] #view-more .section-title {
+  letter-spacing: 0px !important;
+  font-feature-settings: "liga" 1, "calt" 1;
+}
+
+/* Arabic UI uses zero tracking at the root of every RTL text subtree. */
+html[dir=rtl] body,
+html[dir=rtl] body * {
+  letter-spacing: 0px !important;
+  font-feature-settings: "liga" 1, "calt" 1;
+}
+
+/* Unified contrast and mobile service/admin tab treatment. */
+.life-tools-grid{
+  padding:12px;
+  border:1px solid rgba(184,146,58,.24);
+  border-radius:22px;
+  background:#13261d;
+}
+.life-tool-card{
+  background:#183024!important;
+  border:1px solid rgba(184,146,58,.28)!important;
+  color:#f4f1ea;
+}
+.life-tool-card :is(h2,h3,strong,label,p,span){color:inherit}
+.life-tool-card .life-tool-eyebrow,
+.life-tool-card .life-tool-live{color:#f0d58b}
+html[data-theme="dark"] .life-tools-grid{background:#13261d;border-color:rgba(184,146,58,.3)}
+html[data-theme="dark"] .life-tool-card{background:#183024!important;border-color:rgba(184,146,58,.3)!important;color:#f4f1ea}
+html[data-theme="dark"] .more-tab-button:not(.active),
+html[data-theme="dark"] .admin-subtab-button:not(.active),
+html[data-theme="dark"] .services-tab-button:not(.active){
+  background:#183024!important;
+  border:1px solid rgba(184,146,58,.35)!important;
+  color:#f4f1ea!important;
+}
+html[data-theme="dark"] .more-tab-button.active,
+html[data-theme="dark"] .admin-subtab-button.active,
+html[data-theme="dark"] .services-tab-button.active{
+  background:#b8923a!important;
+  border-color:#b8923a!important;
+  color:#fff!important;
+}
+html[data-theme="light"] .life-tools-grid{background:#f6f5f0;border:1px solid #dcd8cc}
+html[data-theme="light"] .life-tool-card,
+html[data-theme="light"] .weather-card{
+  background:#fff!important;
+  border:1px solid #dcd8cc!important;
+  color:#132a1e!important;
+  box-shadow:0 8px 22px rgba(19,42,30,.06);
+}
+html[data-theme="light"] .life-tool-card :is(h2,h3,strong,label,p,span){color:#132a1e}
+html[data-theme="light"] .life-tool-card .life-tool-eyebrow{color:#72591f}
+html[data-theme="light"] .life-tool-card .life-tool-live{background:#ebe7dc;color:#132a1e}
+html[data-theme="light"] .more-tab-button:not(.active),
+html[data-theme="light"] .admin-subtab-button:not(.active),
+html[data-theme="light"] .services-tab-button:not(.active){
+  background:#ebe7dc!important;
+  border:1px solid #dcd8cc!important;
+  color:#132a1e!important;
+}
+html[data-theme="light"] .more-tab-button.active,
+html[data-theme="light"] .admin-subtab-button.active,
+html[data-theme="light"] .services-tab-button.active{
+  background:#b8923a!important;
+  border-color:#b8923a!important;
+  color:#fff!important;
+}
+.services-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0;padding:8px;border:1px solid var(--border);border-radius:16px;background:var(--surface)}
+.services-tab-button{display:flex;align-items:center;justify-content:center;gap:7px;min-width:0;min-height:48px;padding:9px 10px;border:1px solid rgba(184,146,58,.28);border-radius:12px;background:transparent;color:var(--text);font-size:11px;font-weight:850;line-height:1.45;white-space:normal}
+.services-tab-button>span:first-child{font-size:17px;line-height:1}
+.services-subtab-panel{display:none;min-width:0}
+.services-subtab-panel.active{display:block}
+.services-subtab-panel>*{max-width:100%}
+.market-rate-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}
+.market-rate-card{min-width:0;padding:10px;border:1px solid rgba(184,146,58,.25);border-radius:12px;background:rgba(184,146,58,.06)}
+.market-rate-card>strong{display:block;margin-bottom:8px;font-size:11px;color:var(--text)}
+.market-rate-card>div{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:10px}
+.market-rate-card>div+div{margin-top:5px}
+.market-rate-card b{font-variant-numeric:tabular-nums;color:var(--gold)}
+.exchange-market-switch{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:9px 0}
+.exchange-market-switch button{min-height:38px;padding:8px;border:1px solid rgba(184,146,58,.32);border-radius:10px;background:transparent;color:var(--text);font-size:11px;font-weight:850}
+.exchange-market-switch button.active{background:#b8923a;color:#fff;border-color:#b8923a}
+.search-result-actions{display:flex;flex-wrap:wrap;gap:6px}
+.search-result-actions .btn-sm{min-height:34px}
+.external-favorite-card{margin:8px 0}
+html[data-theme="light"] .market-rate-card{background:#f6f5f0;border-color:#dcd8cc}
+html[data-theme="light"] .market-rate-card>strong,
+html[data-theme="light"] .market-rate-card>div{color:#132a1e}
+html[data-theme="light"] .exchange-market-switch button:not(.active){background:#ebe7dc;color:#132a1e;border-color:#dcd8cc}
+html[data-theme="dark"] .exchange-market-switch button:not(.active){background:#183024;color:#f4f1ea}
+@media(max-width:700px){
+  .services-tabs{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+  .services-tab-button{min-height:54px;padding:8px 6px;font-size:10px;line-height:1.35}
+  .admin-subtabs-nav{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:7px!important;overflow:visible!important}
+  .admin-subtab-button{min-width:0!important;white-space:normal!important;overflow-wrap:anywhere}
+}
+@media(max-width:380px){
+  .services-tab-button{font-size:9px;gap:5px;padding-inline:4px}
+  .market-rate-card{padding:8px}
+}
+body{padding-bottom:calc(88px + env(safe-area-inset-bottom,0px))!important}
+main.container,.container{padding-bottom:calc(88px + env(safe-area-inset-bottom,0px))!important}
