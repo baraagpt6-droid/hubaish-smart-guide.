@@ -1315,7 +1315,6 @@ try {
     return {hitId:hit?.id||'',hitTag:hit?.tagName||'',checkboxId:node.id};
   });
   if(consentSurface.hitId!=='servicePublishConsent')throw new Error('The consent checkbox touch surface is covered: '+JSON.stringify(consentSurface));
-  const serviceForm = serviceForm;
   await serviceForm.evaluate(form => {
     form.dataset.qaSubmitObserved = 'false';
     form.addEventListener('submit', () => { form.dataset.qaSubmitObserved = 'true'; }, { capture: true, once: true });
