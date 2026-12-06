@@ -1267,5 +1267,5 @@ html[data-theme="dark"] .exchange-market-switch button:not(.active){background:#
   .services-tab-button{font-size:9px;gap:5px;padding-inline:4px}
   .market-rate-card{padding:8px}
 }
-body{padding-bottom:calc(88px + env(safe-area-inset-bottom,0px))!important}
-main.container,.container{padding-bottom:calc(88px + env(safe-area-inset-bottom,0px))!important}
+body{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))!important}
+main.container,.container{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))!important}
