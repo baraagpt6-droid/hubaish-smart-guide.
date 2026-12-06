@@ -312,6 +312,7 @@ test("community routes are tested in PR isolation and rechecked against producti
   assert.doesNotMatch(html, /connect-src[^"]*https:\/\/api\.open-meteo\.com/);
   const audit = read("scripts/audit-runtime.mjs");
   const workerTests = read("cloudflare-worker/admin-index.test.mjs");
+  const runtimeAudit = read("scripts/audit-runtime.mjs");
   const deployment = read(".github/workflows/deploy-cloudflare-worker.yml");
   assert.doesNotMatch(audit, /api\.open-meteo\.com/);
 
@@ -789,6 +790,8 @@ test("smart direct-request and ambassador portal ships mirrored assets and no pa
   assert.match(workerTests, /daily ambassador reward/);
   assert.match(workerTests, /gold partner intake is readable and reviewable only by a super administrator/);
   assert.ok(script.includes('/api/direct-requests/report'));
+  assert.ok(runtimeAudit.includes("workerUrl + '/api/direct-**'"));
+  assert.ok(runtimeAudit.includes("workerUrl + '/api/gold-partner/**'"));
   assert.match(script, /consentToPublishContact/);
   assert.match(script, /pinWithPoints/);
   assert.ok(styles.includes('prefers-reduced-motion'));
