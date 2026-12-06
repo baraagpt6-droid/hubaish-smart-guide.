@@ -9,8 +9,22 @@
     return node;
   };
 
+  function applyResponsiveTabGrid(nav) {
+    if (!nav || !['ux-services-tabs', 'ux-admin-tabs'].some(name => nav.classList.contains(name))) return;
+    const updateColumns = () => {
+      const columns = window.innerWidth <= 700 ? 2 : 4;
+      nav.style.setProperty('display', 'grid', 'important');
+      nav.style.setProperty('grid-template-columns', 'repeat(' + columns + ', minmax(0, 1fr))', 'important');
+      nav.style.setProperty('overflow', 'visible', 'important');
+      nav.style.setProperty('scroll-snap-type', 'none', 'important');
+    };
+    updateColumns();
+    window.addEventListener('resize', updateColumns, { passive: true });
+  }
+
   function buildTabs(host, items, className) {
     const nav = create('div', className, '');
+    applyResponsiveTabGrid(nav);
     nav.setAttribute('role', 'tablist');
     const panels = new Map();
     items.forEach((item, index) => {
