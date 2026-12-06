@@ -650,7 +650,7 @@
     const globalSearch = document.getElementById('globalSearchInput');
     const globalResults = document.getElementById('globalSearchResults');
     globalSearch?.addEventListener('input', () => {
-      appendRequestSearchResults(globalResults, globalSearch.value, 'global');
+      window.setTimeout(() => appendRequestSearchResults(globalResults, globalSearch.value, 'global'), 30);
     });
     const aiForm = document.getElementById('aiForm');
     const aiInput = document.getElementById('aiInput');
