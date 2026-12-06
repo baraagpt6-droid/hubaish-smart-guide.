@@ -149,6 +149,29 @@ async function installMocks(page, state) {
       return;
     }
 
+    if (path === '/auth/login' && method === 'POST') {
+      const credentials = request.postDataJSON();
+      if (credentials.username !== 'playwright-editor' || credentials.password !== 'playwright-editor-password') {
+        await jsonResponse(route, { error: 'بيانات تسجيل الدخول التجريبية غير صحيحة.' }, 401);
+        return;
+      }
+      await jsonResponse(route, {
+        token: 'playwright-editor-session-token',
+        user: { username: 'playwright-editor', displayName: 'مشرف اختبار', role: 'editor' }
+      });
+      return;
+    }
+    if (path === '/auth/me' && method === 'GET') {
+      if (request.headers()['authorization'] !== 'Bearer playwright-editor-session-token') {
+        await jsonResponse(route, { error: 'جلسة المشرف التجريبية غير صالحة.' }, 401);
+        return;
+      }
+      await jsonResponse(route, {
+        user: { username: 'playwright-editor', displayName: 'مشرف اختبار', role: 'editor' }
+      });
+      return;
+    }
+
     if (path === '/api/direct-wallet' && method === 'GET') {
       state.wallet.walletId = url.searchParams.get('walletId') || '';
       await jsonResponse(route, { wallet: walletView(state.wallet) });
@@ -492,11 +515,34 @@ async function runTheme(browser, theme) {
     assert.ok(await page.locator('#libraryRecords .library-record-card').count() <= 6);
   }
   await page.locator('.nav-btn[data-tab="more"]').click();
+  const adminPortalTab = page.locator('#view-more .more-tab-button[data-more-tab="admin"]');
+  await adminPortalTab.waitFor({ state: 'visible', timeout: 5000 });
+  await adminPortalTab.click();
+  await page.locator('#view-more [data-more-panel="admin"].active').waitFor({ state: 'visible', timeout: 5000 });
+  await page.locator('#cloudAdminCard').waitFor({ state: 'visible', timeout: 5000 });
+
+  const cloudAdminPanel = page.locator('#cloudAdminPanel');
+  const adminLoginForm = page.locator('#workerLoginForm');
+  await adminLoginForm.waitFor({ state: 'visible', timeout: 5000 });
+  await page.waitForFunction(() => {
+    const panel = document.getElementById('cloudAdminPanel');
+    return panel?.dataset.uxTabsReady === 'true' && !!panel.querySelector('.ux-admin-tabs');
+  }, null, { timeout: 5000 });
+  await page.locator('#workerUsername').fill('playwright-editor');
+  await page.locator('#workerPassword').fill('playwright-editor-password');
+  await adminLoginForm.locator('button[type="submit"]').click();
+
+  await cloudAdminPanel.waitFor({ state: 'visible', timeout: 10000 });
+  assert.equal(await cloudAdminPanel.isVisible(), true, 'successful simulated admin login must reveal the admin panel');
+  assert.equal(await cloudAdminPanel.getAttribute('data-ux-tabs-ready'), 'true', 'UX admin tabs must be initialized before the authenticated panel is used');
   const adminTabs = page.locator('#cloudAdminPanel .ux-admin-tabs [role="tab"]');
   assert.equal(await adminTabs.count(), 4);
   assert.ok(await page.locator('#cloudAdminPanel .ux-admin-tabs [data-ux-tab-count]').count() >= 4, 'admin tab counters must be visible');
-  await page.locator('#cloudAdminPanel').evaluate(node => node.classList.remove('hidden'));
-  await page.locator('#cloudAdminPanel .ux-admin-tabs [data-ux-tab="publish"]').click();
+
+  const publishTab = page.locator('#cloudAdminPanel .ux-admin-tabs [data-ux-tab="publish"]');
+  await publishTab.waitFor({ state: 'visible', timeout: 5000 });
+  assert.equal(await publishTab.getAttribute('aria-selected'), 'false');
+  await publishTab.click();
   assert.equal(await page.locator('#cloudAdminPanel [data-ux-panel="publish"] #communityBulletinAdmin').count(), 1);
   assert.equal(await page.locator('#cloudAdminPanel [data-ux-panel="publish"] #dailyRatesAdmin').count(), 1);
   assert.equal(await page.locator('#dailyRatesAdmin').evaluate(node => node.hidden), true, 'non-super-admin session must not expose daily rates editor');
