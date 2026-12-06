@@ -535,16 +535,9 @@
     const link = new URL('./', document.baseURI);
     link.searchParams.set('ref', code);
     const message = 'شارك دليل حبيش الذكي مع أهلك وأصحابك في حبيش.\nكود السفير: ' + code + '\nرابط التطبيق: ' + link.href;
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: 'دليل حبيش الذكي', text: message, url: link.href });
-        return;
-      } catch (error) {
-        if (error.name === 'AbortError') return;
-      }
-    }
-    if (await copyText(message)) toast('انسخ الرابط وأرسله عبر واتساب.');
-    else toast(message);
+    const whatsappUrl = 'https://wa.me/?text=' + encodeURIComponent(message);
+    const shareWindow = window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
+    if (!shareWindow) await copyText(message);
   }
 
   async function loadGoldConfig() {
@@ -628,8 +621,7 @@
       const open = make('button', 'wwh-secondary-button', 'عرض الطلبات');
       open.type = 'button';
       open.addEventListener('click', () => {
-        setTab('requests');
-        root.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        window.HubaishWinWinHub?.open('requests');
       });
       row.append(open);
       section.append(row);
@@ -693,7 +685,7 @@
   document.querySelectorAll('[data-wwh-open]').forEach(button => button.addEventListener('click', () => {
     document.getElementById('wwhHomeShortcut')?.click();
     setTab(button.dataset.wwhOpen || 'requests');
-    document.getElementById('aiModal')?.classList.remove('open');
+    document.querySelector('#aiModal [data-close="aiModal"]')?.click();
   }));
   $('#wwhDistrictFilter').addEventListener('change', renderRequests);
   $('#wwhRefreshRequests').addEventListener('click', () => loadRequests(true));
