@@ -974,6 +974,31 @@ async function route(req,env){
   await log(env,{actor:username,action:"login"});return json({token,expiresIn:ttl,user:{username,displayName:user.displayName,role:user.role}})
  }
  const actor=await auth(req,env);if(!actor)return json({error:"انتهت الجلسة أو بيانات الدخول غير صالحة."},401);
+
+ if(req.method==="GET"&&path==="/admin/gold-partner/requests"){
+  if(actor.role!=="super_admin")return json({error:"يتطلب عرض طلبات الشراكة صلاحية المشرف العام."},403);
+  const result=await env.ADMINS.list({prefix:GOLD_PARTNER_PREFIX,limit:100});
+  if(!result||!Array.isArray(result.keys))return json({error:"قائمة طلبات الشراكة غير متاحة."},503);
+  const requests=[];
+  for(const key of result.keys){
+   const record=await env.ADMINS.get(String(key.name||""),"json");
+   if(record)requests.push(record);
+  }
+  requests.sort((a,b)=>Date.parse(b.createdAt)-Date.parse(a.createdAt));
+  return json({requests,listDegraded:result.list_complete!==true&&!!result.cursor});
+ }
+ if(req.method==="PATCH"&&path==="/admin/gold-partner/requests"){
+  if(actor.role!=="super_admin")return json({error:"يتطلب تحديث حالة طلب الشراكة صلاحية المشرف العام."},403);
+  const body=await readJson(req,4096),id=String(body.id||""),status=String(body.status||"");
+  if(!WIN_WIN_UUID.test(id)||!["reviewing","accepted","rejected"].includes(status))return json({error:"حدد طلباً وحالة مراجعة صحيحة."},400);
+  const key=GOLD_PARTNER_PREFIX+id,record=await env.ADMINS.get(key,"json");
+  if(!record)return json({error:"طلب الشراكة غير موجود."},404);
+  const updated={...record,status,reviewedAt:new Date().toISOString(),reviewedBy:actor.username};
+  await env.ADMINS.put(key,JSON.stringify(updated),{expirationTtl:180*86400});
+  await log(env,{actor:actor.username,action:"review_gold_partner_request",target:id,status});
+  return json({ok:true,id,status,updatedAt:updated.reviewedAt});
+ }
+
  if(path.startsWith("/review/")&&actor.role!=="super_admin")return json({error:"يتطلب هذا الإجراء صلاحية المشرف العام."},403);
  if(req.method==="POST"&&path==="/admin/daily-rates"){
   if(actor.role!=="super_admin")return json({error:"يتطلب تحديث أسعار الصرف والسلع صلاحية المشرف العام."},403);
