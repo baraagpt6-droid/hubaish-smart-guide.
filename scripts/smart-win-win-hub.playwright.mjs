@@ -258,6 +258,8 @@ async function openServices(page) {
   await page.goto(baseUrl + '/?e2e=1', { waitUntil: 'domcontentloaded', timeout: 30000 });
   await page.locator('#view-home.active').waitFor({ state: 'visible', timeout: 15000 });
   await page.waitForFunction(() => window.HubaishWinWinHub?.search('فني').length >= 1, null, { timeout: 15000 });
+  await page.locator('.nav-btn[data-tab="home"]').click();
+  await page.locator('#globalSearchInput').waitFor({ state: 'visible' });
   await page.locator('#globalSearchInput').fill('فني');
   await page.locator('#globalSearchResults .wwh-search-results').waitFor({ state: 'visible', timeout: 5000 });
   assert.match(await page.locator('#globalSearchResults .wwh-search-results').innerText(), /فني صيانة/);
