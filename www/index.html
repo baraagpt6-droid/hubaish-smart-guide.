@@ -169,8 +169,10 @@
         </article>
         <article class="life-tool-card exchange-card" aria-labelledby="exchangeTitle">
           <div class="life-tool-heading"><div><span class="life-tool-eyebrow">تحويل مرجعي</span><h2 id="exchangeTitle">حاسبة الصرف</h2></div><span id="exchangeUpdateLabel" class="life-tool-live">آخر سعر محفوظ</span></div>
+          <div class="exchange-market-switch" role="group" aria-label="اختر سوق الصرف"><button type="button" class="active" data-exchange-market="sanaa" aria-pressed="true">صنعاء / إب</button><button type="button" data-exchange-market="aden" aria-pressed="false">عدن</button></div>
+          <div class="market-rate-grid" aria-live="polite"><article class="market-rate-card"><strong>الدولار الأمريكي USD</strong><div><span>شراء</span><b id="marketUsdBuy">—</b></div><div><span>بيع</span><b id="marketUsdSell">—</b></div></article><article class="market-rate-card"><strong>الريال السعودي SAR</strong><div><span>شراء</span><b id="marketSarBuy">—</b></div><div><span>بيع</span><b id="marketSarSell">—</b></div></article></div>
           <div class="exchange-input-row"><label for="currencyAmount">المبلغ<input id="currencyAmount" type="number" min="0" step="any" value="1000" inputmode="decimal"></label><label for="currencyFrom">من<select id="currencyFrom"><option value="YER">ريال يمني</option><option value="SAR">ريال سعودي</option><option value="USD">دولار أمريكي</option></select></label><label for="currencyTo">إلى<select id="currencyTo"><option value="SAR">ريال سعودي</option><option value="YER">ريال يمني</option><option value="USD">دولار أمريكي</option></select></label></div>
-          <div class="ux-currency-presets" role="group" aria-label="مبالغ جاهزة للتحويل"><button type="button" data-currency-preset="100">100</button><button type="button" data-currency-preset="500">500</button><button type="button" data-currency-preset="1000">1,000</button><button type="button" data-currency-preset="10000">10,000</button></div>
+          <div class="ux-currency-presets" role="group" aria-label="مبالغ جاهزة للتحويل"><button type="button" data-currency-preset="100">100</button><button type="button" data-currency-preset="500">500</button><button type="button" data-currency-preset="1000">1,000</button><button type="button" data-currency-preset="5000">5,000</button></div>
           <div class="exchange-result"><span>الناتج التقريبي</span><strong id="currencyResult" aria-live="polite">—</strong><button type="button" id="currencySwapButton" aria-label="عكس عملتي التحويل">⇄</button></div>
           <p id="currencySourceNote" class="life-tool-footnote">بيانات الصرف المرجعية مؤجلة حتى اعتماد المصدر. لا تعرض الحاسبة سعر سوق محلياً.</p>
           <div class="exchange-chart-wrap"><div class="life-tool-heading"><h3>تغير مرجع الصرف</h3><span id="currencyChartRange">آخر 30 يوماً</span></div><canvas id="currencyHistoryChart" aria-label="رسم تغير أسعار الصرف"></canvas><div id="currencyChartFallback" class="currency-chart-fallback" hidden></div></div>
@@ -182,7 +184,7 @@
           <button type="button" class="life-tool-secondary" id="exchangeRefreshButton">تحديث الأسعار المرجعية</button>
         </article>
       </section>
-      <article class="life-tool-card weather-card" aria-labelledby="hubaishWeatherTitle"><div class="life-tool-heading"><div><span class="life-tool-eyebrow">الطقس في حبيش</span><h2 id="hubaishWeatherTitle">حالة الطقس</h2></div><span id="weatherUpdatedAt" class="life-tool-live">المصدر مؤجل</span></div><div class="weather-summary"><strong id="weatherTemperature">—</strong><div><span id="weatherDescription">خدمة الطقس مؤجلة حتى اعتماد المصدر</span><small id="weatherLocation">مديرية حبيش، محافظة إب</small></div></div><div class="weather-metrics"><span id="weatherHighLow">العظمى والصغرى —</span><span id="weatherRainChance">احتمال المطر —</span><span id="weatherHumidity">الرطوبة —</span></div><p class="life-tool-footnote">خدمة الطقس مؤجلة حتى مراجعة المصدر وشروط استخدامه. لا تُعرض توقعات غير موثقة.</p></article>
+      <article class="life-tool-card weather-card" aria-labelledby="hubaishWeatherTitle"><div class="life-tool-heading"><div><span class="life-tool-eyebrow">الطقس في حبيش</span><h2 id="hubaishWeatherTitle">حالة الطقس</h2></div><span id="weatherUpdatedAt" class="life-tool-live">بيانات Open-Meteo</span></div><div class="weather-summary"><strong id="weatherTemperature">—</strong><div><span id="weatherDescription">يجري تحميل الطقس المحفوظ</span><small id="weatherLocation">مديرية حبيش، محافظة إب · ارتفاع تقريبي 2,200م</small></div></div><div class="weather-metrics"><span id="weatherHighLow">العظمى والصغرى —</span><span id="weatherRainChance">احتمال المطر —</span><span id="weatherHumidity">الرطوبة —</span><span id="weatherSunrise">الشروق —</span><span id="weatherSunset">الغروب —</span></div><p class="life-tool-footnote">المصدر Open-Meteo · طقس استرشادي لوسط مديرية حبيش · الارتفاع تقريبي</p></article>
       <section class="unified-search-help" id="unifiedSearchHelp" hidden>
         <span>بحث الدليل الشامل</span><small>ابحث في التاريخ والمعالم والعزل والمدارس والخدمات والسوق والوظائف والمفقودات.</small>
       </section>
@@ -423,7 +425,6 @@
       <header class="life-hub-heading">
         <div><h2>الخدمات والوظائف</h2><p>دليل الخدمات، فرص العمل، التعليم والبلاغات المجتمعية</p></div>
       </header>
-
       <section id="smartWinWinHub" class="wwh-hub item-card" aria-labelledby="wwhTitle" dir="rtl">
         <header class="wwh-hero">
           <div class="wwh-hero-top">

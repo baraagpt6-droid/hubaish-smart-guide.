@@ -22,6 +22,9 @@ concurrency:
 
 jobs:
   verify:
+    # [pages-only] PRs keep the independent static and Playwright checks,
+    # while skipping Android generation, Gradle compilation and emulators.
+    if: ${{ !contains(github.event.pull_request.title, '[pages-only]') }}
     name: Static build and release-guard verification
     runs-on: ubuntu-24.04
     timeout-minutes: 45

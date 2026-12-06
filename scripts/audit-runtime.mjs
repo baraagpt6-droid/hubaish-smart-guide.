@@ -94,7 +94,9 @@ async function checkWorker(path) {
 let browser;
 try {
   await waitForServer();
-  browser = await chromium.launch({ headless: true, args: ['--no-sandbox'] });
+  const launchOptions = { headless: true, args: ['--no-sandbox'] };
+  if (process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE) launchOptions.executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE;
+  browser = await chromium.launch(launchOptions);
   const context = await browser.newContext({
     viewport: { width: 390, height: 844 },
     deviceScaleFactor: 2,
@@ -269,7 +271,8 @@ try {
   };
   const workerReadFixtures = {
     '/api/open-jobs': { status: 'ok', items: [], updatedAt: null },
-    '/api/weather': { schemaVersion: 1, sourceStatus: 'live_cached', source: 'Open-Meteo', updatedAt: new Date().toISOString(), current: { temperature_2m: 24, relative_humidity_2m: 55, weather_code: 2 }, daily: { time: ['2026-12-06'], temperature_2m_max: [28], temperature_2m_min: [18], precipitation_probability_max: [20] } },
+    '/api/weather': { schemaVersion: 1, sourceStatus: 'live_cached', source: 'Open-Meteo', updatedAt: new Date().toISOString(), current: { temperature_2m: 22, relative_humidity_2m: 61, weather_code: 2 }, daily: { time: ['2026-12-07'], temperature_2m_max: [29], temperature_2m_min: [16], precipitation_probability_max: [35], sunrise: ['2026-12-07T06:15'], sunset: ['2026-12-07T17:50'] } },
+    '/api/rates': { schemaVersion: 1, fallback: false, status: 'live', source: 'Playwright local market fixture', updatedAt: new Date().toISOString(), markets: { sanaa: { name: 'صنعاء / إب', rates: { USD: { buy: 530, sell: 533 }, SAR: { buy: 139.5, sell: 140.2 } } }, aden: { name: 'عدن', rates: { USD: { buy: 1568, sell: 1579 }, SAR: { buy: 410, sell: 413 } } } } },
     '/api/prayer-times': { schemaVersion: 1, sourceStatus: 'live_cached', source: 'Aladhan', updatedAt: new Date().toISOString(), date: '06-12-2026', calculationMethodName: 'Muslim World League', timings: { Fajr: '04:55', Dhuhr: '11:55', Asr: '15:10', Maghrib: '17:38', Isha: '18:48' } },
     '/api/exchange-rates': { schemaVersion: 1, sourceStatus: 'live_cached', source: 'Fawazahmed0 Currency API', updatedAt: new Date().toISOString(), date: '2026-12-06', rates: { yer: { usd: 0.004, sar: 0.015 } }, history: [{ date: '2026-12-06', yerPerUsd: 0.004, yerPerSar: 0.015 }] },
     '/api/reliefweb': { schemaVersion: 1, sourceStatus: 'live_cached', source: 'ReliefWeb API', updatedAt: new Date().toISOString(), items: [{ id: 'runtime-reliefweb-yemen', title: 'تقرير إنساني تجريبي عن اليمن', date: '2026-12-05T10:00:00Z', source: 'OCHA', url: 'https://reliefweb.int/report/yemen/example' }] },
@@ -1388,8 +1391,105 @@ try {
   await expect(page.locator('#qiblaManualValue')).toContainText('123');
   await page.locator('#view-home .ux-daily-tools [data-ux-tab="exchange"]').click();
   await expect(page.locator('#currencyAmount')).toBeVisible();
+  await expect(page.locator('#marketUsdBuy')).toHaveText('530');
+  await expect(page.locator('#marketUsdSell')).toHaveText('533');
+  await expect(page.locator('#marketSarBuy')).toHaveText('139.5');
+  await expect(page.locator('#marketSarSell')).toHaveText('140.2');
+  await page.locator('#currencyAmount').fill('1000');
+  const readLocalizedAmount = async () => page.locator('#currencyResult').evaluate(node => {
+    const digits = '٠١٢٣٤٥٦٧٨٩';
+    const normalized = node.textContent.replace(/[٠-٩]/g, digit => String(digits.indexOf(digit))).replace(/[٬,]/g, '').replace(/٫/g, '.');
+    const numeric = normalized.replace(/[^0-9.]/g, '');
+    return numeric ? Number(numeric) : NaN;
+  });
+  const sanaaSarResult = await readLocalizedAmount();
+  if (!Number.isFinite(sanaaSarResult) || Math.abs(sanaaSarResult - (1000 / 140.2)) > 0.00011) {
+    throw new Error('Sanaa/Ibb YER→SAR conversion must use the market sell rate 140.2; received ' + sanaaSarResult);
+  }
+  await page.locator('#currencyFrom').selectOption('USD');
+  await page.locator('#currencyTo').selectOption('YER');
+  await page.locator('#currencyAmount').fill('2');
+  const sanaaUsdResult = await readLocalizedAmount();
+  if (Math.abs(sanaaUsdResult - 1060) > 0.0001) throw new Error('Sanaa/Ibb USD→YER conversion must use the buy rate 530; received ' + sanaaUsdResult);
+  await page.locator('[data-exchange-market="aden"]').click();
+  await expect(page.locator('#marketUsdBuy')).toHaveText('1,568');
+  await expect(page.locator('#marketUsdSell')).toHaveText('1,579');
+  await expect(page.locator('#marketSarBuy')).toHaveText('410');
+  await expect(page.locator('#marketSarSell')).toHaveText('413');
+  const adenUsdResult = await readLocalizedAmount();
+  if (Math.abs(adenUsdResult - 3136) > 0.0001) throw new Error('Aden USD→YER conversion must use the buy rate 1,568; received ' + adenUsdResult);
+  await page.locator('#currencyFrom').selectOption('YER');
+  await page.locator('#currencyTo').selectOption('SAR');
+  await page.locator('#currencyAmount').fill('1000');
+  const adenSarResult = await readLocalizedAmount();
+  if (Math.abs(adenSarResult - (1000 / 413)) > 0.00011) throw new Error('Aden YER→SAR conversion must use the market sell rate 413; received ' + adenSarResult);
   await page.locator('#view-home .ux-daily-tools [data-ux-tab="weather"]').click();
-  await expect(page.locator('#weatherTemperature')).toBeVisible();
+  await expect(page.locator('#weatherTemperature')).toHaveText('22°');
+  await expect(page.locator('#weatherHighLow')).toContainText('29°');
+  await expect(page.locator('#weatherHighLow')).toContainText('16°');
+  await expect(page.locator('#weatherRainChance')).toContainText('35%');
+  await expect(page.locator('#weatherHumidity')).toContainText('61%');
+  await expect(page.locator('#weatherSunrise')).toContainText('06:15');
+  await expect(page.locator('#weatherSunset')).toContainText('17:50');
+  const responsiveTheme = await page.evaluate(() => {
+    const root = document.documentElement;
+    const originalTheme = root.dataset.theme;
+    const daily = document.querySelector('#view-home .ux-daily-tools');
+    const dailyTab = daily?.querySelector('.ux-tab-button:not(.is-active)');
+    const services = document.querySelector('#view-services .ux-services-tabs');
+    const admin = document.querySelector('#cloudAdminPanel .ux-admin-tabs');
+    root.dataset.theme = 'dark';
+    const dark = {
+      surface: getComputedStyle(daily).backgroundColor,
+      tab: getComputedStyle(dailyTab).backgroundColor
+    };
+    root.dataset.theme = 'light';
+    const light = {
+      surface: getComputedStyle(daily).backgroundColor,
+      tab: getComputedStyle(dailyTab).backgroundColor
+    };
+    root.dataset.theme = originalTheme || 'dark';
+    const columns = node => {
+      if (!node) return 0;
+      const template = getComputedStyle(node).gridTemplateColumns.trim();
+      if (!template || template === 'none') return 0;
+      const countToken = token => {
+        if (!token.startsWith('repeat(')) return 1;
+        const comma = token.indexOf(',', 7);
+        const repeated = Number(token.slice(7, comma).trim());
+        return Number.isInteger(repeated) && repeated > 0 ? repeated : 1;
+      };
+      let depth = 0;
+      let token = '';
+      let count = 0;
+      for (const character of template) {
+        if (character.trim() === '' && depth === 0) {
+          if (token) { count += countToken(token); token = ''; }
+          continue;
+        }
+        token += character;
+        if (character === '(') depth += 1;
+        else if (character === ')') depth = Math.max(0, depth - 1);
+      }
+      if (token) count += countToken(token);
+      return count;
+    };
+    return {
+      dark, light,
+      serviceColumns: columns(services),
+      adminColumns: columns(admin),
+      viewport: innerWidth
+    };
+  });
+  if (responsiveTheme.dark.surface !== 'rgb(19, 38, 29)' || responsiveTheme.dark.tab !== 'rgb(24, 48, 36)') {
+    throw new Error('Dark theme contrast tokens were not applied to daily cards and inactive tabs: ' + JSON.stringify(responsiveTheme));
+  }
+  if (responsiveTheme.light.surface !== 'rgb(246, 245, 240)' || responsiveTheme.light.tab !== 'rgb(235, 231, 220)') {
+    throw new Error('Light theme contrast tokens were not applied to daily cards and inactive tabs: ' + JSON.stringify(responsiveTheme));
+  }
+  if (responsiveTheme.viewport <= 700 && (responsiveTheme.serviceColumns !== 2 || responsiveTheme.adminColumns !== 2)) {
+    throw new Error('Mobile service and admin navigation must render as a 2×2 grid: ' + JSON.stringify(responsiveTheme));
+  }
   await page.locator('#globalSearchInput').fill('عزلة شباع');
   await page.locator('#globalSearchResults .unified-search-result').first().waitFor({ state: 'visible', timeout: 5000 });
   const firstDistrictResult = page.locator('#globalSearchResults .unified-search-result').first();
@@ -1679,9 +1779,11 @@ try {
   }
 
 
-  // Exercise four fast modal submissions plus the preserved legacy forms. Requests are mocked.
-  await page.locator('#view-more .more-tab-button[data-more-tab="contribute"]').click();
-  await page.locator('#view-more [data-more-panel="contribute"].active').waitFor({ state: 'visible', timeout: 5000 });
+  // Exercise four fast modal submissions from the community service tab. Requests are mocked.
+  await page.locator('.nav-btn[data-tab="services"]').click();
+  await page.locator('#view-services.active').waitFor({ state: 'visible', timeout: 5000 });
+  await page.locator('#view-services .ux-services-tabs [data-ux-tab="community"]').click();
+  await page.locator('#view-services [data-ux-panel="community"] #communityContributePanel').waitFor({ state: 'visible', timeout: 5000 });
   const modalForms = [
     { selector: '#landmarkContributionForm', type: 'landmark' },
     { selector: '#figureContributionForm', type: 'figure' },
@@ -1690,7 +1792,7 @@ try {
   ];
   const qaPhotoPath = resolve(root, 'www/icons/icon-192.png');
   for (const test of modalForms) {
-    await page.locator('#view-more [data-more-panel="contribute"] [data-contribution-open="' + test.type + '"]').click();
+    await page.locator('#view-services [data-ux-panel="community"] [data-contribution-open="' + test.type + '"]').click();
     const form = page.locator(test.selector);
     await form.waitFor({ state: 'visible', timeout: 5000 });
     await form.locator('[name="name"]').fill('اختبار آلي');
@@ -1727,7 +1829,10 @@ try {
     await page.locator('#contributionModalClose').click();
     await page.locator('#contributionModal').waitFor({ state: 'hidden', timeout: 5000 });
   }
-  await page.locator('#view-more [data-more-panel="contribute"] [data-contribution-open="photo"]').click();
+  await page.locator('.nav-btn[data-tab="services"]').click();
+  await page.locator('#view-services.active').waitFor({ state: 'visible', timeout: 5000 });
+  await page.locator('#view-services .ux-services-tabs [data-ux-tab="community"]').click();
+  await page.locator('#view-services [data-ux-panel="community"] [data-contribution-open="photo"]').click();
   const visitorVideoForm = page.locator('#photoContributionForm');
   await visitorVideoForm.waitFor({ state: 'visible', timeout: 5000 });
   await visitorVideoForm.locator('[name="mediaType"]').selectOption('photo');
@@ -1751,6 +1856,11 @@ try {
   }, { timeout: 10000 });
   await page.locator('#contributionModalClose').click();
   await page.locator('#contributionModal').waitFor({ state: 'hidden', timeout: 5000 });
+  await page.locator('.nav-btn[data-tab="more"]').click();
+  await page.locator('#view-more.active').waitFor({ state: 'visible', timeout: 5000 });
+  await page.locator('#view-more .more-tab-button[data-more-tab="contribute"]').click();
+  await page.locator('#view-more [data-more-panel="contribute"].active').waitFor({ state: 'visible', timeout: 5000 });
+  await page.locator('.more-legacy-forms').waitFor({ state: 'visible', timeout: 5000 });
   if (!(await page.locator('.more-legacy-forms').evaluate(node => node.open))) await page.locator('.more-legacy-forms > summary').click();
   const legacyForms = [
     { selector: '#authorSubmissionForm', type: 'author' },
@@ -2116,6 +2226,9 @@ try {
 }
 
 // The health endpoint uses a short-lived KV key and removes it in a finally block.
+if (process.env.HUBAISH_SKIP_LIVE_WORKER_CHECKS === '1') {
+  console.log('SKIP: Live production Worker probes disabled for isolated local QA.');
+} else {
 const workerChecks = await Promise.all([
   checkWorker('/health'),
   checkWorker('/api/status'),
@@ -2126,4 +2239,5 @@ console.log('NOTE: Community, marketplace, lost-found, rates and bulletin routes
 if (!workerChecks.every(check => check.ok)) {
   throw new Error('Cloudflare Worker health, connectivity or live-content checks failed after bounded DNS/network retries: ' +
     JSON.stringify(workerChecks));
+}
 }

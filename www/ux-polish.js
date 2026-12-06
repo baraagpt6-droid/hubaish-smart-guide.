@@ -9,14 +9,39 @@
     return node;
   };
 
+  function applyResponsiveTabGrid(nav, className) {
+    if (!nav || (className !== 'ux-services-tabs' && className !== 'ux-admin-tabs')) return;
+    const updateColumns = () => {
+      const columns = window.innerWidth <= 700 ? 2 : 4;
+      nav.style.setProperty('display', 'grid', 'important');
+      nav.style.setProperty('grid-template-columns', 'repeat(' + columns + ', minmax(0, 1fr))', 'important');
+      nav.style.setProperty('overflow', 'visible', 'important');
+      nav.style.setProperty('scroll-snap-type', 'none', 'important');
+      nav.style.setProperty('grid-auto-flow', 'row', 'important');
+      nav.style.setProperty('grid-auto-columns', 'auto', 'important');
+      nav.style.setProperty('grid-auto-rows', 'auto', 'important');
+      nav.dataset.responsiveGridColumns = String(columns);
+    };
+    updateColumns();
+    window.addEventListener('resize', updateColumns, { passive: true });
+  }
+
   function buildTabs(host, items, className) {
     const nav = create('div', className, '');
     nav.setAttribute('role', 'tablist');
     const panels = new Map();
     items.forEach((item, index) => {
-      const tab = create('button', 'ux-tab-button', item.label);
+      const tab = create('button', 'ux-tab-button');
       tab.type = 'button';
       tab.dataset.uxTab = item.id;
+      if (item.icon) {
+        const icon = create('span', 'ux-tab-icon', item.icon);
+        icon.setAttribute('aria-hidden', 'true');
+        const label = create('span', 'ux-tab-label', item.label);
+        tab.append(icon, label);
+      } else {
+        tab.textContent = item.label;
+      }
       tab.setAttribute('role', 'tab');
       tab.setAttribute('aria-selected', String(index === 0));
       tab.tabIndex = index === 0 ? 0 : -1;
@@ -63,6 +88,7 @@
       tabs[next].click();
     });
     host.prepend(nav);
+    applyResponsiveTabGrid(nav, className);
     return { nav, panels, select };
   }
 
@@ -72,15 +98,15 @@
     const view = $('#view-services');
     if (!view || view.dataset.uxOrganized === 'true') return;
     view.dataset.uxOrganized = 'true';
-    const header = view.querySelector('.section-header');
+    const header = view.querySelector('.life-hub-heading, .section-header');
     const stage = create('div', 'ux-services-hub');
     if (header?.nextSibling) view.insertBefore(stage, header.nextSibling);
     else view.append(stage);
     const tabs = buildTabs(stage, [
-      { id: 'requests', label: 'طلبات الزبائن والمغتربين' },
-      { id: 'jobs', label: 'الوظائف والحرفيون' },
-      { id: 'facilities', label: 'المرافق والخدمات' },
-      { id: 'community', label: 'المفقودات والمبادرات' }
+      { id: 'facilities', label: 'المرافق والخدمات', icon: '⌂' },
+      { id: 'requests', label: 'الحرفيون والطلبات', icon: '⚒' },
+      { id: 'jobs', label: 'الوظائف والمهارات', icon: '▤' },
+      { id: 'community', label: 'المفقودات والمبادرات', icon: '♡' }
     ], 'ux-services-tabs');
     const move = (selector, tab) => {
       const node = $(selector);
@@ -92,6 +118,10 @@
     move('#hubaishServicesPanel', 'facilities');
     move('[data-services-action="students"]', 'facilities');
     move('#servicesContent', 'facilities');
+    move('.community-bulletins', 'community');
+    move('.community-activity', 'community');
+    move('#communityContributePanel', 'community');
+    move('.community-initiatives', 'community');
     move('#communityLostFormCard', 'community');
     move('#reliefwebUpdates', 'community');
     const lost = $('#communityLostFormCard');
@@ -103,8 +133,8 @@
       openDrawer(lost, 'بلاغ المفقودات والمعثورات', [trigger]);
     }
     uxServicesTabs = tabs;
-    window.HubaishUXOpenServices = id => uxServicesTabs?.select(id || 'requests');
-    tabs.select('requests');
+    window.HubaishUXOpenServices = id => uxServicesTabs?.select(id || 'facilities');
+    tabs.select('facilities');
   }
 
   function buildDailyTools() {
@@ -157,10 +187,10 @@
     if (header?.nextSibling) admin.insertBefore(stage, header.nextSibling);
     else admin.prepend(stage);
     const tabs = buildTabs(stage, [
-      { id: 'requests', label: 'الطلبات والبلاغات' },
-      { id: 'publish', label: 'نشر إعلان سريع' },
-      { id: 'encyclopedia', label: 'إدارة الموسوعة' },
-      { id: 'system', label: 'حالة النظام' }
+      { id: 'requests', label: 'الطلبات والبلاغات', icon: '≡' },
+      { id: 'publish', label: 'نشر إعلان سريع', icon: '＋' },
+      { id: 'encyclopedia', label: 'إدارة الموسوعة', icon: '▦' },
+      { id: 'system', label: 'حالة النظام', icon: '⚙' }
     ], 'ux-admin-tabs');
     const panels = tabs.panels;
     const move = (selector, tab) => {

@@ -619,13 +619,14 @@ function renderFavorites() {
   const target = document.getElementById('favListContainer');
   target.replaceChildren();
   const items = state.favs.map(findDirectoryItem).filter(Boolean);
-  if (!items.length) return appendEmpty(target, 'لا توجد عناصر محفوظة بعد.');
   items.forEach(item => {
     const card = createContentCard(item);
     card.dataset.kind = state.history.some(entry => entry.id === item.id) ? 'history' : 'place';
     card.append(createAction('فتح البطاقة', 'navigateId', item.id, 'btn-primary'));
     target.append(card);
   });
+  const externalCount = window.HubaishLifeTools?.renderExternalFavorites?.(target) || 0;
+  if (!items.length && !externalCount) appendEmpty(target, 'لا توجد عناصر محفوظة بعد.');
 }
 
 function toggleFavorite(id) {
@@ -1787,7 +1788,6 @@ function init() {
   initFiveTabArchitecture();
   initMoreSmartTabs();
   window.HubaishMarket?.init?.();
-  initAdminSubtabs();
   initCmsTranslationDisclosure();
   bindEvents();
   renderAll();
@@ -1896,13 +1896,16 @@ function initMoreSmartTabs() {
     photo:{AR:'إضافة صورة',EN:'Add a photo',TR:'Fotoğraf ekle',FR:'Ajouter une photo'},
     initiative:{AR:'إضافة مبادرة',EN:'Add an initiative',TR:'Girişim ekle',FR:'Ajouter une initiative'}
   };
-  view.querySelectorAll('[data-contribution-open]').forEach(button=>button.addEventListener('click',()=>{
+  document.addEventListener('click',event=>{
+    const button=event.target instanceof Element?event.target.closest('[data-contribution-open]'):null;
+    if(!button)return;
     const key=button.dataset.contributionOpen;
+    if(!Object.prototype.hasOwnProperty.call(titles,key))return;
     document.querySelectorAll('[data-community-form]').forEach(form=>form.classList.toggle('hidden',form.dataset.communityForm!==key));
     const heading=document.getElementById('contributionModalTitle');
     if(heading)heading.textContent=titles[key]?.[state.lang]||titles[key]?.AR||'شارك بمعرفتك';
     openModal('contributionModal');
-  }));
+  });
   document.getElementById('contributionModalClose')?.addEventListener('click',()=>closeModal('contributionModal'));
   document.getElementById('contributionModal')?.addEventListener('click',event=>{if(event.target.id==='contributionModal')closeModal('contributionModal')});
   const galleryAdd=document.createElement('section');galleryAdd.className='more-gallery-add';
@@ -1933,10 +1936,10 @@ function refreshMoreTabLabels() {
   };
   document.querySelectorAll('[data-more-tab]').forEach(button=>{const key=button.dataset.i18n,label=labels[state.lang]?.[key]||t[key];if(label)button.textContent=label});
   const adminLabels={
-    AR:{edit:'إضافة / تعديل',quick:'استوديو الوسائط',review:'وسائط الزوار',requests:'الطلبات والبلاغات',list:'المحتوى المنشور',users:'المشرفون'},
-    EN:{edit:'Add / Edit',quick:'Media Studio',review:'Visitor Media',requests:'Requests & Reports',list:'Published Content',users:'Administrators'},
-    TR:{edit:'Ekle / Düzenle',quick:'Medya Stüdyosu',review:'Ziyaretçi Medyası',requests:'İstekler ve Bildirimler',list:'Yayımlanan İçerik',users:'Yöneticiler'},
-    FR:{edit:'Ajouter / Modifier',quick:'Studio média',review:'Médias visiteurs',requests:'Demandes et signalements',list:'Contenu publié',users:'Administrateurs'}
+    AR:{content:'المحتوى',media:'الوسائط',community:'المجتمع',admins:'المشرفون'},
+    EN:{content:'Content',media:'Media',community:'Community',admins:'Administrators'},
+    TR:{content:'İçerik',media:'Medya',community:'Topluluk',admins:'Yöneticiler'},
+    FR:{content:'Contenu',media:'Médias',community:'Communauté',admins:'Administrateurs'}
   };
   document.querySelectorAll('[data-admin-tab]').forEach(button=>{
     const label=button.querySelector('[data-admin-label]');
@@ -1955,11 +1958,14 @@ function initAdminSubtabs() {
   const editor = document.getElementById('cloudContentEditor');
   const manager = panel.querySelector('.cloud-manager-section');
   const note = superPanel.nextElementSibling?.tagName === 'P' ? superPanel.nextElementSibling : null;
-  const auditList = document.getElementById('cloudAuditList');
-  const auditTitle = auditList?.previousElementSibling;
-  const backup = superPanel.querySelector('.cloud-backup-tools');
   const quickStudio = document.getElementById('cloudQuickAddStudio');
-  const communityRequests = document.getElementById('communitySubmissionReview');
+  const photoReview = document.getElementById('cloudPhotoReviewPanel');
+  const communityNodes = [
+    document.getElementById('communitySubmissionReview'),
+    document.getElementById('communityReportReview'),
+    document.getElementById('communityAutoPublishedReview'),
+    document.getElementById('communityBulletinAdmin')
+  ].filter(Boolean);
   const host = document.createElement('div');
   host.className = 'cloud-admin-tabs';
   const nav = document.createElement('div');
@@ -1968,12 +1974,10 @@ function initAdminSubtabs() {
   const panes = document.createElement('div');
   panes.className = 'admin-subtabs-panels';
   const definitions = [
-    ['edit','adminTabEdit','＋',false],
-    ['quick','adminTabQuick','▣',false],
-    ['review','adminTabReview','◫',true],
-    ['requests','adminTabRequests','≡',false],
-    ['list','adminTabList','▦',false],
-    ['users','adminTabUsers','♙',true]
+    ['content','adminTabEdit','✎',false],
+    ['media','adminTabQuick','▣',false],
+    ['community','adminTabRequests','◫',false],
+    ['admins','adminTabUsers','♙',true]
   ];
   definitions.forEach((def,index) => {
     const button = document.createElement('button');
@@ -1999,18 +2003,20 @@ function initAdminSubtabs() {
   host.append(nav,panes);
   panel.append(host);
   const target = key => panes.querySelector('[data-admin-panel="'+key+'"]');
-  if (editor) target('edit').append(editor);
-  if (quickStudio) target('quick').append(quickStudio);
-  const photoReview = document.getElementById('cloudPhotoReviewPanel');
-  if (photoReview) target('review').append(photoReview);
-  if (communityRequests) target('requests').append(communityRequests);
-  if (overview) target('list').append(overview);
-  if (note) target('list').append(note);
-  if (manager) target('list').append(manager);
-  target('users').append(superPanel);
+  if (editor) target('content').append(editor);
+  if (overview) target('content').append(overview);
+  if (manager) target('content').append(manager);
+  if (note) target('content').append(note);
+  if (quickStudio) target('media').append(quickStudio);
+  if (photoReview) {
+    photoReview.dataset.adminRoleRequired = 'true';
+    target('media').append(photoReview);
+  }
+  communityNodes.forEach(node => target('community').append(node));
+  target('admins').append(superPanel);
   panel.dataset.smartTabsReady = 'true';
   window.HubaishSyncAdminTabs = syncAdminSubtabsVisibility;
-  switchAdminTab('edit');
+  switchAdminTab('content');
   syncAdminSubtabsVisibility();
 }
 function switchAdminTab(key) {
@@ -2030,8 +2036,8 @@ function syncAdminSubtabsVisibility() {
   const panel = document.getElementById('cloudAdminPanel');
   if (!panel) return;
   panel.querySelectorAll('[data-admin-role-required]').forEach(node => node.classList.toggle('hidden',!isSuper));
-  const active = panel.dataset.activeAdminTab || 'edit';
-  if (!isSuper && active==='users') switchAdminTab('edit');
+  const active = panel.dataset.activeAdminTab || 'content';
+  if (!isSuper && active==='admins') switchAdminTab('content');
 }
 function initCmsTranslationDisclosure() {
   const form = document.getElementById('cloudContentForm');

@@ -1177,3 +1177,95 @@ html[dir=rtl] body * {
   letter-spacing: 0px !important;
   font-feature-settings: "liga" 1, "calt" 1;
 }
+
+/* Unified contrast and mobile service/admin tab treatment. */
+.life-tools-grid{
+  padding:12px;
+  border:1px solid rgba(184,146,58,.24);
+  border-radius:22px;
+  background:#13261d;
+}
+.life-tool-card{
+  background:#183024!important;
+  border:1px solid rgba(184,146,58,.28)!important;
+  color:#f4f1ea;
+}
+.life-tool-card :is(h2,h3,strong,label,p,span){color:inherit}
+.life-tool-card .life-tool-eyebrow,
+.life-tool-card .life-tool-live{color:#f0d58b}
+html[data-theme="dark"] .life-tools-grid{background:#13261d;border-color:rgba(184,146,58,.3)}
+html[data-theme="dark"] .life-tool-card{background:#183024!important;border-color:rgba(184,146,58,.3)!important;color:#f4f1ea}
+html[data-theme="dark"] .more-tab-button:not(.active),
+html[data-theme="dark"] .admin-subtab-button:not(.active),
+html[data-theme="dark"] .services-tab-button:not(.active){
+  background:#183024!important;
+  border:1px solid rgba(184,146,58,.35)!important;
+  color:#f4f1ea!important;
+}
+html[data-theme="dark"] .more-tab-button.active,
+html[data-theme="dark"] .admin-subtab-button.active,
+html[data-theme="dark"] .services-tab-button.active{
+  background:#b8923a!important;
+  border-color:#b8923a!important;
+  color:#fff!important;
+}
+html[data-theme="light"] .life-tools-grid{background:#f6f5f0;border:1px solid #dcd8cc}
+html[data-theme="light"] .life-tool-card,
+html[data-theme="light"] .weather-card{
+  background:#fff!important;
+  border:1px solid #dcd8cc!important;
+  color:#132a1e!important;
+  box-shadow:0 8px 22px rgba(19,42,30,.06);
+}
+html[data-theme="light"] .life-tool-card :is(h2,h3,strong,label,p,span){color:#132a1e}
+html[data-theme="light"] .life-tool-card .life-tool-eyebrow{color:#72591f}
+html[data-theme="light"] .life-tool-card .life-tool-live{background:#ebe7dc;color:#132a1e}
+html[data-theme="light"] .more-tab-button:not(.active),
+html[data-theme="light"] .admin-subtab-button:not(.active),
+html[data-theme="light"] .services-tab-button:not(.active){
+  background:#ebe7dc!important;
+  border:1px solid #dcd8cc!important;
+  color:#132a1e!important;
+}
+html[data-theme="light"] .more-tab-button.active,
+html[data-theme="light"] .admin-subtab-button.active,
+html[data-theme="light"] .services-tab-button.active{
+  background:#b8923a!important;
+  border-color:#b8923a!important;
+  color:#fff!important;
+}
+.services-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0;padding:8px;border:1px solid var(--border);border-radius:16px;background:var(--surface)}
+.services-tab-button{display:flex;align-items:center;justify-content:center;gap:7px;min-width:0;min-height:48px;padding:9px 10px;border:1px solid rgba(184,146,58,.28);border-radius:12px;background:transparent;color:var(--text);font-size:11px;font-weight:850;line-height:1.45;white-space:normal}
+.services-tab-button>span:first-child{font-size:17px;line-height:1}
+.services-subtab-panel{display:none;min-width:0}
+.services-subtab-panel.active{display:block}
+.services-subtab-panel>*{max-width:100%}
+.market-rate-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}
+.market-rate-card{min-width:0;padding:10px;border:1px solid rgba(184,146,58,.25);border-radius:12px;background:rgba(184,146,58,.06)}
+.market-rate-card>strong{display:block;margin-bottom:8px;font-size:11px;color:var(--text)}
+.market-rate-card>div{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:10px}
+.market-rate-card>div+div{margin-top:5px}
+.market-rate-card b{font-variant-numeric:tabular-nums;color:var(--gold)}
+.exchange-market-switch{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:9px 0}
+.exchange-market-switch button{min-height:38px;padding:8px;border:1px solid rgba(184,146,58,.32);border-radius:10px;background:transparent;color:var(--text);font-size:11px;font-weight:850}
+.exchange-market-switch button.active{background:#b8923a;color:#fff;border-color:#b8923a}
+.search-result-actions{display:flex;flex-wrap:wrap;gap:6px}
+.search-result-actions .btn-sm{min-height:34px}
+.external-favorite-card{margin:8px 0}
+html[data-theme="light"] .market-rate-card{background:#f6f5f0;border-color:#dcd8cc}
+html[data-theme="light"] .market-rate-card>strong,
+html[data-theme="light"] .market-rate-card>div{color:#132a1e}
+html[data-theme="light"] .exchange-market-switch button:not(.active){background:#ebe7dc;color:#132a1e;border-color:#dcd8cc}
+html[data-theme="dark"] .exchange-market-switch button:not(.active){background:#183024;color:#f4f1ea}
+@media(max-width:700px){
+  .services-tabs{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+  .services-tab-button{min-height:54px;padding:8px 6px;font-size:10px;line-height:1.35}
+  .admin-subtabs-nav{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:7px!important;overflow:visible!important}
+  .admin-subtab-button{min-width:0!important;white-space:normal!important;overflow-wrap:anywhere}
+}
+@media(max-width:380px){
+  .services-tab-button{font-size:9px;gap:5px;padding-inline:4px}
+  .market-rate-card{padding:8px}
+}
+body{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))!important}
+main.container,.container{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))!important}

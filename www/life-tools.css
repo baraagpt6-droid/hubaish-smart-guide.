@@ -70,3 +70,22 @@ html[data-theme="light"] .life-tool-card{background:linear-gradient(145deg,#fff,
 html[data-theme="light"] .life-tool-heading h2,html[data-theme="light"] .life-tool-heading h3,html[data-theme="light"] .qibla-manual label,html[data-theme="light"] .unified-search-result{color:#153f2d}
 html[data-theme="light"] .exchange-input-row input,html[data-theme="light"] .exchange-input-row select{background:#fff;color:#183d2d}
 html[data-theme="light"] .unified-search-result{background:#fff}
+
+/* Last-loaded daily-tools overrides keep both themes consistent. */
+html[data-theme="dark"] .life-tools-grid{background:#13261d!important;border:1px solid rgba(184,146,58,.3)!important}
+html[data-theme="dark"] .life-tool-card,
+html[data-theme="dark"] .weather-card{background:#183024!important;border:1px solid rgba(184,146,58,.32)!important;color:#f4f1ea!important}
+html[data-theme="dark"] .life-tool-card :is(h2,h3,p,span,label,strong){color:inherit}
+html[data-theme="dark"] .exchange-input-row input,
+html[data-theme="dark"] .exchange-input-row select{background:#13261d;color:#f4f1ea;border-color:rgba(184,146,58,.4)}
+html[data-theme="light"] .life-tools-grid{background:#f6f5f0!important;border:1px solid #dcd8cc!important}
+html[data-theme="light"] .life-tool-card,
+html[data-theme="light"] .weather-card{background:#fff!important;border:1px solid #dcd8cc!important;color:#132a1e!important}
+html[data-theme="light"] .life-tool-card :is(h2,h3,p,span,label,strong){color:#132a1e}
+html[data-theme="light"] .life-tool-card .life-tool-eyebrow{color:#72591f}
+html[data-theme="light"] .life-tool-card .life-tool-live{background:#ebe7dc;color:#132a1e}
+html[data-theme="light"] .market-rate-card{background:#f6f5f0;border-color:#dcd8cc}
+html[data-theme="light"] .market-rate-card>strong,
+html[data-theme="light"] .market-rate-card>div{color:#132a1e}
+html[data-theme="light"] .exchange-input-row input,
+html[data-theme="light"] .exchange-input-row select{background:#fff;color:#132a1e;border-color:#dcd8cc}

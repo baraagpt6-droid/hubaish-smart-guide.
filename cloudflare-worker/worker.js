@@ -8,6 +8,8 @@ const OWNER="baraagpt6-droid",REPO="hubaish-smart-guide.",BRANCH="main",FILE="ww
 const ROLES=new Set(["super_admin","editor"]),ITER=100000,UP="user:",AUDIT="audit:latest",LIVE_KEY="live-content:published",UPDATES_KEY="updates:latest";
 const ADMIN_INDEX_KEY="admins:index",ADMIN_INDEX_STATE_KEY="admins:index:state",ADMIN_INDEX_RETRY_MS=5*60*1000,ADMIN_INDEX_MAX_PAGES=25;
 const EXTERNAL_WEATHER_KEY="external:weather:v1",EXTERNAL_PRAYER_KEY="external:prayer-times:v1",EXTERNAL_RATES_KEY="external:exchange-rates:v1",EXTERNAL_RELIEFWEB_KEY="external:reliefweb:v1";
+const LOCAL_MARKET_RATES_KEY="external:yemen-market-rates:v1",LOCAL_MARKET_RATES_SOURCE="https://ye-rial.com/api/v1/current/";
+const LOCAL_MARKET_FALLBACK={schemaVersion:1,source:"الريال اليمني اليوم",sourceUrl:"https://ye-rial.com/currencies/",fallback:true,sourceUpdatedAt:"2026-12-06T19:30:22+03:00",updatedAt:"2026-12-06T19:30:22+03:00",markets:{sanaa:{name:"صنعاء / إب",edition:"الطبعة القديمة",referenceCode:"YER-S",rates:{USD:{buy:530,sell:533,updatedAt:"2026-12-05T23:30:17+03:00"},SAR:{buy:139.5,sell:140.2,updatedAt:"2026-12-05T23:30:17+03:00"}}},aden:{name:"عدن",edition:"الطبعة الجديدة",referenceCode:"YER-A",rates:{USD:{buy:1568,sell:1579,updatedAt:"2026-12-05T23:30:17+03:00"},SAR:{buy:410,sell:413,updatedAt:"2026-12-05T23:30:17+03:00"}}}}};
 const API_NAMESPACE_RE=/^\/api(?:\/|$)/;
 const DAILY_RATES_KEY="community:daily-rates:v1",BULLETINS_KEY="community:bulletins:v1";
 const COMMUNITY_REPORT_PREFIX="community-report:",COMMUNITY_REPORTS_INDEX_KEY="community:reports:index";
@@ -378,9 +380,9 @@ async function putExternalSnapshot(env,key,payload){
 async function refreshWeather(env){
  const url=new URL("https://api.open-meteo.com/v1/forecast");
  url.search=new URLSearchParams({
-  latitude:"14.1167",longitude:"44.0833",
+  latitude:"14.1167",longitude:"44.1333",
   current:"temperature_2m,relative_humidity_2m,weather_code",
-  daily:"temperature_2m_max,temperature_2m_min,precipitation_probability_max",
+  daily:"temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset",
   forecast_days:"1",timezone:"Asia/Aden"
  }).toString();
  const data=await externalFetchJson(url.href,{headers:{Accept:"application/json"}});
@@ -413,6 +415,38 @@ async function refreshExchangeRates(env){
  history=history.filter(item=>item?.date!==date).concat(point).sort((a,b)=>String(a.date).localeCompare(String(b.date))).slice(-30);
  await putExternalSnapshot(env,EXTERNAL_RATES_KEY,{schemaVersion:1,base:"USD",rates,history,date,source:"Fawazahmed0 Currency API",sourceUrl:"https://github.com/fawazahmed0/exchange-api"});
 }
+function validLocalMarketRate(market,currency,value){
+ if(!value||!Number.isFinite(Number(value.buy))||!Number.isFinite(Number(value.sell)))return false;
+ const buy=Number(value.buy),sell=Number(value.sell);
+ const ranges={sanaa:{USD:[200,1500],SAR:[50,400]},aden:{USD:[700,5000],SAR:[150,1200]}};
+ const bounds=ranges[market]?.[currency];
+ return !!bounds&&buy>=bounds[0]&&sell<=bounds[1]&&sell>buy&&((sell-buy)/buy)<=0.08;
+}
+function validateLocalMarketPayload(market,payload){
+ const entry=payload?.data?.[market],items=entry?.items;
+ if(payload?.status!=="success"||!items)return null;
+ const rates={USD:{buy:Number(items.usd?.buy),sell:Number(items.usd?.sell),updatedAt:items.usd?.updated_at_iso||payload.last_price_change_iso||null},SAR:{buy:Number(items.sar?.buy),sell:Number(items.sar?.sell),updatedAt:items.sar?.updated_at_iso||payload.last_price_change_iso||null}};
+ if(!validLocalMarketRate(market,"USD",rates.USD)||!validLocalMarketRate(market,"SAR",rates.SAR))return null;
+ return {name:market==="sanaa"?"صنعاء / إب":"عدن",edition:String(entry.edition||"").slice(0,80),referenceCode:market==="sanaa"?"YER-S":"YER-A",rates};
+}
+async function refreshYemenMarketRates(env){
+ const markets={};
+ for(const market of ["sanaa","aden"]){
+  const url=new URL(LOCAL_MARKET_RATES_SOURCE);
+  url.search=new URLSearchParams({market,type:"currency",instrument:"usd,sar"}).toString();
+  const payload=await externalFetchJson(url.href,{headers:{Accept:"application/json"}});
+  const normalized=validateLocalMarketPayload(market,payload);
+  if(!normalized)throw new Error("Yemen market source failed validation.");
+  markets[market]=normalized;
+ }
+ const now=new Date().toISOString(),snapshot={schemaVersion:1,source:"الريال اليمني اليوم",sourceUrl:"https://ye-rial.com/currencies/",sourceApiUrl:LOCAL_MARKET_RATES_SOURCE,sourceUpdatedAt:now,updatedAt:now,fallback:false,markets};
+ await env.ADMINS.put(LOCAL_MARKET_RATES_KEY,JSON.stringify(snapshot),{expirationTtl:60*60*24*30});
+ return snapshot;
+}
+async function getLocalMarketRates(env){
+ const stored=await readExternalSnapshot(env,LOCAL_MARKET_RATES_KEY);
+ return stored&&stored.markets?.sanaa?.rates?.USD&&stored.markets?.aden?.rates?.SAR?stored:LOCAL_MARKET_FALLBACK;
+}
 async function refreshReliefWeb(env){
  const approvedAppname=String(env.RELIEFWEB_APPNAME||"").trim();
  if(!/^[A-Za-z0-9][A-Za-z0-9_-]{2,79}$/.test(approvedAppname))throw new Error("ReliefWeb approved appname is not configured.");
@@ -434,7 +468,7 @@ async function refreshExternalSources(env){
   ["Open-Meteo",()=>refreshWeather(env)],
   ["Aladhan",()=>refreshPrayerTimes(env)],
   ["Fawazahmed0",()=>refreshExchangeRates(env)],
-  ["ReliefWeb",()=>refreshReliefWeb(env)]
+  ["Yemen local market rates",()=>refreshYemenMarketRates(env)],["ReliefWeb",()=>refreshReliefWeb(env)]
  ];
  const results=await Promise.allSettled(jobs.map(([,run])=>run()));
  return results.map((result,index)=>({source:jobs[index][0],ok:result.status==="fulfilled",error:result.status==="rejected"?"refresh_failed":null}));
@@ -668,7 +702,11 @@ async function route(req,env){
   const items=Array.isArray(feed.items)?feed.items.slice(0,30):[];
   return json({items,latestUpdateId:String(feed.latestUpdateId||items[0]?.id||""),updatedAt:feed.updatedAt||null},200,{"Cache-Control":"no-store","X-Hubaish-Update-Feed":"1"});
  }
- if(req.method==="GET"&&path==="/api/exchange-rates"){
+  if(req.method==="GET"&&path==="/api/rates"){
+   const stored=await getLocalMarketRates(env);
+   return json({schemaVersion:1,markets:stored.markets,updatedAt:stored.updatedAt||null,sourceUpdatedAt:stored.sourceUpdatedAt||null,source:stored.source||"الريال اليمني اليوم",sourceUrl:stored.sourceUrl||"https://ye-rial.com/currencies/",sourceApiUrl:stored.sourceApiUrl||LOCAL_MARKET_RATES_SOURCE,fallback:stored.fallback===true,status:stored.fallback===true?"fallback":"live"},200,{"Cache-Control":"public, max-age=60, s-maxage=60","X-Hubaish-Market-Rates":"1"});
+  }
+  if(req.method==="GET"&&path==="/api/exchange-rates"){
   const stored=await readExternalSnapshot(env,EXTERNAL_RATES_KEY);
   return json({schemaVersion:1,rates:stored?.rates||null,history:Array.isArray(stored?.history)?stored.history:[],date:stored?.date||null,updatedAt:stored?.updatedAt||null,source:stored?.source||"Fawazahmed0 Currency API",sourceStatus:externalSnapshotStatus(stored)},200);
  }
@@ -1002,7 +1040,27 @@ async function route(req,env){
  }
 
  if(path.startsWith("/review/")&&actor.role!=="super_admin")return json({error:"يتطلب هذا الإجراء صلاحية المشرف العام."},403);
- if(req.method==="POST"&&path==="/admin/daily-rates"){
+  if(req.method==="POST"&&path==="/api/admin/rates"){
+   if(actor.role!=="super_admin")return json({error:"يتطلب تحديث أسعار السوق صلاحية المشرف العام."},403);
+   const b=await readJson(req,8192),market=String(b.market||""),source=String(b.source||"").trim().slice(0,120),sourceUrl=String(b.sourceUrl||"").trim();
+   if(!["sanaa","aden"].includes(market))return json({error:"حدد سوق صنعاء أو عدن."},400);
+   if(!source||!sourceUrl)return json({error:"اسم المصدر ورابطه مطلوبان."},400);
+   let parsed;try{parsed=new URL(sourceUrl)}catch{return json({error:"رابط المصدر غير صالح."},400)}
+   if(parsed.protocol!=="https:"||parsed.username||parsed.password)return json({error:"رابط المصدر يجب أن يستخدم HTTPS."},400);
+   const input=b.rates||{},normalized={};
+   for(const currency of ["USD","SAR"]){
+    const row=input[currency]||input[currency.toLowerCase()],value={buy:Number(row?.buy),sell:Number(row?.sell)};
+    if(!validLocalMarketRate(market,currency,value))return json({error:"قيم الشراء والبيع خارج الحدود أو ترتيبها غير صحيح: "+currency},400);
+    normalized[currency]={...value,updatedAt:new Date().toISOString()};
+   }
+   const previous=await getLocalMarketRates(env),markets=Object.fromEntries(Object.entries(previous.markets).map(([key,value])=>[key,{...value,fallback:previous.fallback===true}]));
+   markets[market]={...markets[market],name:market==="sanaa"?"صنعاء / إب":"عدن",rates:normalized,fallback:false};
+   const now=new Date().toISOString(),hasFallback=markets.sanaa.fallback===true||markets.aden.fallback===true,stored={schemaVersion:1,source,sourceUrl,sourceApiUrl:previous.sourceApiUrl||LOCAL_MARKET_RATES_SOURCE,sourceUpdatedAt:now,updatedAt:now,fallback:hasFallback,updatedBy:actor.username,markets};
+   await env.ADMINS.put(LOCAL_MARKET_RATES_KEY,JSON.stringify(stored),{expirationTtl:60*60*24*30});
+   await log(env,{actor:actor.username,action:"update_yemen_market_rates",market});
+   return json({ok:true,market,updatedAt:now,source,markets:stored.markets},200);
+  }
+  if(req.method==="POST"&&path==="/admin/daily-rates"){
   if(actor.role!=="super_admin")return json({error:"يتطلب تحديث أسعار الصرف والسلع صلاحية المشرف العام."},403);
   const b=await readJson(req,24000),rows=Array.isArray(b.rates)?b.rates:[];
   if(!rows.length||rows.length>30)return json({error:"أرسل من 1 إلى 30 بنداً معتمداً."},400);
