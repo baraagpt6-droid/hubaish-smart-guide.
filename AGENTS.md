@@ -411,3 +411,13 @@ The earlier restriction on releases after 428 was superseded by the owner's expl
 - Gold partner routes are /api/gold-partner/config and /api/gold-partner/requests; administrative review uses /admin/gold-partner/requests. Requests stay in the private gold-partner: KV prefix and are readable/updateable only by super_admin. ADMIN_WHATSAPP is optional; null or missing configuration must show the in-app form. Never add a placeholder number or unapproved package price.
 - Keep Worker tests for consent, XSS/link rejection, all 22 locality allow-list values, duplicate request IDs, report moderation, daily reward throttling, point debit and expiry, private gold intake, and super-admin-only review. Keep Playwright scenarios running in dark and light modes.
 - Do not create or modify any .publish-* marker. Preserve release-version.txt = 1.0.412, versionCode 430, existing .publish-418 and .publish-420, the Closed Test cohort, and Production. Merge this feature using [pages-only] so the Android APK and release jobs remain skipped. Cloudflare Worker deployment is a separate Worker-only workflow triggered by cloudflare-worker/**.
+
+
+## Final outcome — Smart Win-Win hub merged and deployed (2026-12-06)
+
+- PR #29 merged into main with the commit subject [pages-only]. Merge commit: 54ff850a2812ccd8c1a6150c6b04d244c9e9eccd.
+- GitHub Pages workflow 47655104075 completed successfully. The website build and deployment jobs succeeded. The Android build and release-publish jobs were explicitly skipped by the pages-only guard.
+- Cloudflare Production verification workflow 47655103996 completed successfully. The hubaish-cms Worker was deployed with the existing ADMINS KV binding. Live checks passed for /api/direct-requests, /api/direct-wallet, /api/gold-partner/config, malformed direct/gold submissions (400), unauthenticated gold-partner administration (401), and CORS for the three exact app origins without wildcard access.
+- Current Pages URL: https://baraagpt6-droid.github.io/hubaish-smart-guide./
+- PR validation on head b5f06f5f30a2bf7e66352b0228abba78eab38082 passed: 40 Worker tests, 53 UI regression tests, the full Playwright suite in dark/light themes, APK compilation, Android 15 and Android 14 emulator launches with logcat inspection, runtime/offline checks, and release-identity guard.
+- Protected Play identity remains 1.0.412 / versionCode 430. Existing .publish-418 and .publish-420 remain unchanged; no new .publish marker, Google Play release, Production edit, or tester/cohort change was made.
