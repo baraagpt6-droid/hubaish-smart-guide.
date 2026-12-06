@@ -1458,6 +1458,12 @@ try {
       adminInlineGrid: admin?.style.getPropertyValue('grid-template-columns') || '',
       serviceGridDisplay: services ? getComputedStyle(services).display : 'missing',
       adminGridDisplay: admin ? getComputedStyle(admin).display : 'missing',
+      serviceTemplate: services ? getComputedStyle(services).gridTemplateColumns : 'missing',
+      adminTemplate: admin ? getComputedStyle(admin).gridTemplateColumns : 'missing',
+      serviceAutoFlow: services ? getComputedStyle(services).gridAutoFlow : 'missing',
+      adminAutoFlow: admin ? getComputedStyle(admin).gridAutoFlow : 'missing',
+      serviceButtonCount: services?.querySelectorAll(':scope > .ux-tab-button').length || 0,
+      adminButtonCount: admin?.querySelectorAll(':scope > .ux-tab-button').length || 0,
       mobileMediaMatches: matchMedia('(max-width: 700px)').matches,
       viewport: innerWidth
     };

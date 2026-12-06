@@ -17,6 +17,9 @@
       nav.style.setProperty('grid-template-columns', 'repeat(' + columns + ', minmax(0, 1fr))', 'important');
       nav.style.setProperty('overflow', 'visible', 'important');
       nav.style.setProperty('scroll-snap-type', 'none', 'important');
+      nav.style.setProperty('grid-auto-flow', 'row', 'important');
+      nav.style.setProperty('grid-auto-columns', 'auto', 'important');
+      nav.style.setProperty('grid-auto-rows', 'auto', 'important');
       nav.dataset.responsiveGridColumns = String(columns);
     };
     updateColumns();
