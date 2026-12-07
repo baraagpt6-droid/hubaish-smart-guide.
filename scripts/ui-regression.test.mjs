@@ -858,6 +858,9 @@ test("interactive UX polish groups services, daily tools, reader pages and ambas
   assert.ok(ux.includes('ux-admin-quick-actions') && ux.includes('dataset.adminQuick'), 'the admin portal must render actionable quick actions');
   assert.ok(ux.includes("event.key === '/'") && ux.includes("document.addEventListener('keydown', keyboardHandler)"), 'the admin portal must support a keyboard shortcut for content search');
   assert.ok(ux.includes("const shortcuts = { '1': 'requests', '2': 'publish', '3': 'encyclopedia', '4': 'system' }"), 'Alt+1 through Alt+4 must navigate the admin panels');
+  assert.ok(ux.includes("quickAction('search', 'البحث في المحتوى', 'Alt+3 · /'"), 'the content search action must advertise both Alt+3 and slash shortcuts');
+  assert.ok(ux.includes("if (ariaShortcut) button.setAttribute('aria-keyshortcuts', ariaShortcut)"), 'quick actions must expose a valid primary keyboard shortcut to assistive technology');
+  assert.match(uxCss, /white-space:\s*nowrap;flex:\s*0\s+0\s+auto/, 'live count badges must not wrap multi-digit counts inside compact admin tabs');
   assert.ok(ux.includes("['cloudPhotoReviewList', 'cloudPhotoReviewTitle', true]"), 'pending media must have its own live count');
   assert.ok(ux.includes("admin.querySelector('.cloud-admin-tabs')?.remove()"), 'empty legacy admin subtabs must not remain after the new hub reorganizes the sections');
   assert.ok(adminCms.includes("row.dataset.status=String(request.status||'pending')"), 'gold partner counts must count pending requests only');

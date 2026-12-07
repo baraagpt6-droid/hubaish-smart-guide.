@@ -267,11 +267,11 @@
       create('span', 'small muted', 'اختصارات لوحة المفاتيح: Alt + 1 إلى 4 · / للبحث')
     );
     const quickGrid = create('div', 'ux-admin-quick-grid');
-    const quickAction = (id, label, shortcut, icon, handler) => {
+    const quickAction = (id, label, shortcut, icon, handler, ariaShortcut = shortcut) => {
       const button = create('button', 'ux-admin-quick-action');
       button.type = 'button';
       button.dataset.adminQuick = id;
-      if (shortcut) button.setAttribute('aria-keyshortcuts', shortcut);
+      if (ariaShortcut) button.setAttribute('aria-keyshortcuts', ariaShortcut);
       button.title = shortcut ? label + ' · ' + shortcut : label;
       const glyph = create('span', 'ux-admin-quick-icon', icon);
       glyph.setAttribute('aria-hidden', 'true');
@@ -292,10 +292,10 @@
     quickAction('review', 'مراجعة الطلبات', 'Alt+1', '≡', () => goToAdmin('requests', $('#communitySubmissionReview')));
     quickAction('reports', 'إدارة البلاغات', '', '⚑', () => goToAdmin('requests', $('#communityReportReview')));
     const ratesShortcut = quickAction('rates', 'تحديث أسعار الصرف', 'Alt+2', '↗', () => goToAdmin('publish', dailyRatesAdmin));
-    quickAction('search', 'البحث في المحتوى', '/', '⌕', () => {
+    quickAction('search', 'البحث في المحتوى', 'Alt+3 · /', '⌕', () => {
       goToAdmin('encyclopedia', $('#cloudAdminStats'));
       requestAnimationFrame(() => $('#cloudContentSearch')?.focus({ preventScroll: true }));
-    });
+    }, 'Alt+3');
     quickAction('refresh', 'تحديث القوائم', '', '⟳', () => $('#cloudRefreshBtn')?.click());
     quickAction('system', 'حالة الاتصال', 'Alt+4', '◉', () => goToAdmin('system', $('#uxWorkerStatus')));
     quickActions.append(quickHeading, quickGrid);
