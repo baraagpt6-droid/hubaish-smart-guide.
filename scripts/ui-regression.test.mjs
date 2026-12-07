@@ -987,8 +987,9 @@ test("marketplace and book actions share the existing open-form handlers", () =>
   const bookHandler = market.slice(bookStart, bookEnd);
   assert.ok(bookHandler.includes("category.value = 'book'"));
   assert.ok(bookHandler.includes("openSubmissionForm()"));
-  assert.ok(market.includes("marketAddBookButton')?.addEventListener('click', openBookSubmissionForm)"));
-  assert.ok(market.includes("marketAddButton')?.addEventListener('click', openSubmissionForm)"));
+  assert.ok(market.includes("openBookSubmissionForm();"));
+  assert.ok(market.includes("openSubmissionForm();"));
+  assert.ok(market.includes("bindMarketActionDelegation();"));
 });
 
 test("favorite controls prevent both default and parent-card click propagation", () => {
