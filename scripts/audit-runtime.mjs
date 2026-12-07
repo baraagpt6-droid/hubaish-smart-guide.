@@ -94,7 +94,7 @@ async function checkWorker(path) {
 let browser;
 try {
   await waitForServer();
-  const launchOptions = { headless: true, args: ['--no-sandbox'] };
+  const launchOptions = { headless: true, channel: 'chrome', args: ['--no-sandbox'] };
   if (process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE) launchOptions.executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE;
   browser = await chromium.launch(launchOptions);
   const context = await browser.newContext({
@@ -774,19 +774,26 @@ try {
     Math.abs(item.displayRatio - 4 / 3) > 0.04 ||
     item.objectFit !== 'cover'
   )) throw new Error('Official shelf covers must load and render inside portrait 3:4 frames: ' + JSON.stringify(shelfRatios));
-  await page.locator('#officialBookShelf .official-book-card button').first().click();
+  await page.locator('#officialBookShelf .official-book-card button').filter({ hasText: 'أضف للسلة' }).first().click();
   await expect(page.locator('#bookBasketCount')).toHaveText(/[1١]/);
   await expect(page.locator('#bookStoreGrid .book-store-card')).toHaveCount(1);
   await page.locator('#bookStoreGrid .book-store-card button').click();
   await expect(page.locator('#bookBasketCount')).toHaveText(/[2٢]/);
   await expect(page.locator('#bookBasketWhatsapp')).toBeEnabled();
-  await page.evaluate(() => {
-    window.__hubaishOpenedUrls = [];
-    window.open = url => { window.__hubaishOpenedUrls.push(String(url)); return null; };
-  });
   await page.locator('#bookBasketWhatsapp').click();
-  const handoff=await page.evaluate(()=>window.__hubaishOpenedUrls.find(url=>url.startsWith('https://wa.me/?text='))||'');
-  if(!handoff||!decodeURIComponent(handoff).includes('كتاب مدرجات البن للاختبار'))throw new Error('Book basket must open a WhatsApp handoff containing the selected book title.');
+  const bookContactSheet=page.locator('#hubaishDualWhatsAppSheet');
+  await expect(bookContactSheet).toBeVisible();
+  const bookContactLinks=bookContactSheet.locator('.hubaish-contact-open');
+  await expect(bookContactLinks).toHaveCount(2);
+  const bookHandoffs=await bookContactLinks.evaluateAll(nodes=>nodes.map(node=>node.href));
+  if(!bookHandoffs[0]?.startsWith('https://wa.me/905365648731?text=') ||
+     !bookHandoffs[1]?.startsWith('https://wa.me/60183762776?text=') ||
+     !decodeURIComponent(bookHandoffs[0]).includes('كتاب مدرجات البن للاختبار') ||
+     !decodeURIComponent(bookHandoffs[1]).includes('كتاب مدرجات البن للاختبار')) {
+    throw new Error('Book basket must prepare the same selected-book message for both ordered WhatsApp administration channels.');
+  }
+  await bookContactSheet.locator('.hubaish-community-close').click();
+  await expect(bookContactSheet).toBeHidden();
 
   await page.locator('#marketSearchInput').fill('عسل حبيش');
   await expect(page.locator('#marketDirectory .market-card')).toHaveCount(1);
@@ -1934,7 +1941,7 @@ try {
   const layouts = [];
   for (const theme of ['dark','light']) {
     await page.evaluate(value => { document.documentElement.dataset.theme = value; }, theme);
-    for (const width of [360, 375, 390, 414, 600, 768, 820, 1024]) {
+    for (const width of [360, 375, 390, 414, 600, 768, 820, 1024, 1440]) {
       await page.setViewportSize({ width, height: width < 500 ? 800 : 900 });
       for (const tab of ['home', 'heritage', 'market', 'services', 'more']) {
         await page.locator('.nav-btn[data-tab="' + tab + '"]').click();

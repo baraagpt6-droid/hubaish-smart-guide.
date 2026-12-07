@@ -162,7 +162,7 @@ if (!html.includes('./assets/community-services.js') || !html.includes('./assets
     !communityServicesJs.includes('window.HubaishAdminContact') ||
     !communityServicesJs.includes('expatOrderForm') ||
     !communityServicesCss.includes('prefers-reduced-motion') ||
-    !communityServicesCss.includes('env(safe-area-inset-bottom')) ) {
+    !communityServicesCss.includes('env(safe-area-inset-bottom'))) {
   throw new Error('Community support UI must be linked, syntax-checked and cached in the offline shell.');
 }
 if (assets.app!==app || assets.smartFavorites!==smartFavoritesJs || assets.districtVillages!==districtVillagesJs || assets.catalog!==catalog || assets.features!==features || assets.styles!==css || assets.districtAtlas!==districtAtlasJs || assets.districtAtlasCss!==districtAtlasCss || assets.services!==servicesJs || assets.servicesCss!==servicesCss || assets.smartWinWin!==smartWinWinJs || assets.smartWinWinCss!==smartWinWinCss) {
@@ -967,7 +967,7 @@ if(!html.includes('aria-label="إحصاءات دليل حبيش"')||
   throw new Error('1.0.410 home layout, school-first filter, eight-place compass, instant tabs, deep navigation/return or floating-assistant safe area is incomplete.');
 }
 const prVerificationWorkflow = await read('.github/workflows/verify-pr.yml');
-if(!prVerificationWorkflow.includes('name: Verify Build')||!prVerificationWorkflow.includes('name: Playwright 360px–1024px')||!prVerificationWorkflow.includes('node scripts/audit-runtime.mjs'))throw new Error('Pull requests must run credential-free Verify Build and Playwright 360px–1024px checks.');
+if(!prVerificationWorkflow.includes('name: Verify Build')||!prVerificationWorkflow.includes('name: Playwright Google Chrome 360px–1440px')||!prVerificationWorkflow.includes('node scripts/audit-runtime.mjs'))throw new Error('Pull requests must run credential-free Verify Build and Playwright 360px–1024px checks.');
 const androidVerificationWorkflow = await read('.github/workflows/verify-pr-build.yml');
 if(!androidVerificationWorkflow.includes('python3 scripts/verify-android-web-assets.py'))throw new Error('Generated Android web assets must be compared with canonical www sources after Capacitor sync.');
 const gradleMirrorCommand = 'python3 scripts/android_gradle_repositories.py android';
