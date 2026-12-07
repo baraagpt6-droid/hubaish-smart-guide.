@@ -923,6 +923,9 @@ test("the expat request form and the 22 reference districts are present without 
   assert.ok(communityServices.includes("district.id='expatDistrict'"));
   assert.ok(communityServices.includes("village.id='expatVillage'"));
   assert.ok(communityServices.includes("name='recipientPhone'"));
+  assert.ok(communityServices.includes("['communityLostForm','بلاغ مفقود أو معثور عليه']"));
+  assert.ok(communityServices.includes("['initiativeContributionForm','إرسال مبادرة مجتمعية']"));
+
   assert.ok(communityServices.includes("open('طلب للمغتربين — اطلب لعائلتك في حُبَيْش',message)"));
   const goldRoute = read("www/smart-win-win-hub.js");
   assert.ok(goldRoute.includes("HubaishAdminContact?.open('استفسار الباقة الذهبية والسفراء', message)"));

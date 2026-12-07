@@ -347,6 +347,8 @@
     form.append(button);
   }
   const FORM_CONTEXTS = [
+    ['communityLostForm','بلاغ مفقود أو معثور عليه'],
+    ['initiativeContributionForm','إرسال مبادرة مجتمعية'],
     ['marketListingForm','سوق حبيش — إعلان أو طلب تعديل'],
     ['serviceContributionForm','طلب إضافة أو تعديل خدمة'],
     ['jobListingForm','استفسار أو إعلان فرصة عمل'],
