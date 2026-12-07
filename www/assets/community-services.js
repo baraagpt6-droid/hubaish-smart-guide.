@@ -350,6 +350,8 @@
   const FORM_CONTEXTS = [
     ['communityLostForm','بلاغ مفقود أو معثور عليه'],
     ['initiativeContributionForm','إرسال مبادرة مجتمعية'],
+    ['libraryImpressionForm','انطباع أو ملاحظة على إصدارات المكتبة'],
+    ['communityBulletinForm','إرسال إعلان أو تنويه للمجتمع'],
     ['marketListingForm','سوق حبيش — إعلان أو طلب تعديل'],
     ['serviceContributionForm','طلب إضافة أو تعديل خدمة'],
     ['jobListingForm','استفسار أو إعلان فرصة عمل'],

@@ -925,6 +925,9 @@ test("the expat request form and the 22 reference districts are present without 
   assert.ok(communityServices.includes("name='recipientPhone'"));
   assert.ok(communityServices.includes("['communityLostForm','بلاغ مفقود أو معثور عليه']"));
   assert.ok(communityServices.includes("['initiativeContributionForm','إرسال مبادرة مجتمعية']"));
+  assert.ok(communityServices.includes("['libraryImpressionForm','انطباع أو ملاحظة على إصدارات المكتبة']"));
+  assert.ok(communityServices.includes("['communityBulletinForm','إرسال إعلان أو تنويه للمجتمع']"));
+
 
   assert.ok(communityServices.includes("open('طلب للمغتربين — اطلب لعائلتك في حُبَيْش',message)"));
   const goldRoute = read("www/smart-win-win-hub.js");
@@ -1009,6 +1012,16 @@ test("favorite controls prevent both default and parent-card click propagation",
   assert.ok(handler.includes("}, true)"));
 });
 
+test("application state loads synchronously from local storage with a guarded fallback", () => {
+  const loadStart = app.indexOf("function loadState()");
+  const loadEnd = app.indexOf("function saveState()", loadStart);
+  const loader = app.slice(loadStart, loadEnd);
+  assert.ok(loader.includes("readLocalJSON(STORAGE_KEY, null)"));
+  assert.ok(loader.includes("normalizeState(cached)"));
+  assert.ok(loader.includes("normalizeState({})"));
+  assert.ok(app.includes("function readLocalJSON(key, fallback)"));
+  assert.ok(app.includes("JSON.parse(raw)"));
+});
 test("offline-first data helpers use guarded JSON parsing and five-second fetch timeouts", () => {
   assert.ok(app.includes("function readLocalJSON(key, fallback)"));
   assert.ok(app.includes("JSON.parse(raw)"));

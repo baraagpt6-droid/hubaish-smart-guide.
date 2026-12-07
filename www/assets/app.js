@@ -204,12 +204,10 @@ window.HubaishOffline = Object.freeze({
 });
 
 function loadState() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? normalizeState(JSON.parse(raw)) : normalizeState({});
-  } catch {
-    return normalizeState({});
-  }
+  const cached = readLocalJSON(STORAGE_KEY, null);
+  return cached && typeof cached === 'object' && !Array.isArray(cached)
+    ? normalizeState(cached)
+    : normalizeState({});
 }
 
 function saveState() {
