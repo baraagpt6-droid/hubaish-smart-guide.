@@ -7,6 +7,8 @@
   let activeVillageFilter='';
   const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=String(text);return n};
   const safe=value=>String(value??'').trim();
+  const STATUS_LABELS=Object.freeze({school_record:'مدرسة تاريخية',community_reference_needs_verification:'سجل مجتمعي بحاجة إلى توثيق',documented_reference:'مرجع تاريخي',location_needs_field_check:'الموقع بحاجة إلى تحقق ميداني',listed_needs_field_check:'اسم مدرج بانتظار المسح الميداني',field_survey_required:'بحاجة إلى مسح ميداني',secondary_source:'إحالة إلى مصدر ثانوي',date_not_established:'تاريخ التأسيس غير مثبت',documented_school_founder_conflict_curriculum_pending:'المؤسس محل اختلاف في النقل؛ المقررات المحلية تحتاج مقابلة نصية'});
+  const statusLabel=value=>{const label=safe(value);return STATUS_LABELS[label]||(label.includes('_')?'سجل بحاجة إلى مراجعة':label);};
   const norm=value=>window.normalizeArabicText?window.normalizeArabicText(value):safe(value).toLocaleLowerCase().replace(/[إأآٱا]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/[\u064B-\u065F\u0670\u06D6-\u06EDـ]/g,'').replace(/[^\p{L}\p{N}\s]/gu,' ').replace(/\s+/g,' ').trim();
   function card(title,body,meta,status){
     const node=el('article','knowledge-card');const head=el('h4','knowledge-card-title',title);node.append(head);
@@ -40,7 +42,7 @@
     const landmarkRows=[...data.landmarkRecords,...submittedLandmarks];
     fill($('knowledgeLandmarksList'),landmarkRows,x=>card(x.title,x.summary,(x.location||'')+' · '+(x.source||''),x.status==='approved_community'?'مساهمة راجعها المشرف':x.status==='documented_reference'?'مرجع تاريخي':x.status==='location_needs_field_check'?'اختلاف في تعيين الموقع':x.status==='image_attached_literal_transcription_pending'?'صورة مرفقة · التفريغ قيد المراجعة':'بحاجة إلى مسح أو تحقق ميداني'),'لا توجد بطاقات معالم.');
     fill($('knowledgeAdditionalMosquesList'),data.additionalMosques,x=>card(x.title,x.summary,x.location+' · '+x.source,'أسماء مساجد وقباب تنتظر المسح الميداني'),'لا توجد سجلات إضافية.');
-    fill($('knowledgeSchoolsList'),data.schools,(x)=>card(x.title,[x.summary||'',(x.subjects||[]).join('، '),(x.claimsPending||[]).length?'رواية مقررات محلية: '+x.claimsPending.join('، '):'',x.activity_ar||''].filter(Boolean).join('؛ '),[x.location,x.period,x.cuzla?'العزلة: '+x.cuzla:'',x.source].filter(Boolean).join(' · '),x.status==='documented_school_founder_conflict_curriculum_pending'?'المؤسس محل اختلاف في النقل؛ المقررات المحلية منسوبة وتحتاج مقابلة نصية':'إحالة تاريخية'),'لا توجد بيانات مدارس إضافية.');
+    fill($('knowledgeSchoolsList'),data.schools,(x)=>card(x.title,[x.summary||'',(x.subjects||[]).join('، '),(x.claimsPending||[]).length?'رواية مقررات محلية: '+x.claimsPending.join('، '):'',x.activity_ar||''].filter(Boolean).join('؛ '),[x.location,x.period,x.cuzla?'العزلة: '+x.cuzla:'',x.source].filter(Boolean).join(' · '),statusLabel(x.status||'school_record')),'لا توجد بيانات مدارس إضافية.');
     const workRows=[...data.works,...published.filter(x=>x.type==='work').map(x=>({title:x.title,description:x.body,author:x.name,source:x.source,period:x.location,status:'owner_submitted'}))];
     fill($('knowledgeWorksList'),workRows,x=>card(x.title,x.description,[x.author,x.period,x.source].filter(Boolean).join(' · '),x.status==='title_variant_needs_collation'?'عنوان العمل يحتاج مقابلة النسخة الأصلية':x.status==='owner_submitted'?'مادة مكتبية أضيفت من بوابة المشرف':'عمل تاريخي منسوب'), 'لا توجد أعمال مفهرسة.');
     const peopleRows=[...data.people,...published.filter(x=>x.type==='figure').map(x=>({name:x.title,bio:x.body,role:x.name,location:x.location,source:x.source,status:'self_supplied_profile_and_published_initiative'}))];
@@ -225,7 +227,7 @@
       const visible=villageNeedle?byCategory.filter(x=>window.HubaishDistrictVillages?.matchesRecordLocation?.(x,activeVillageFilter,'village')??norm([x.location,x.cuzla,x.subdistrict].filter(Boolean).join(' ')).includes(villageNeedle)):byCategory;
       fill(root,visible,x=>{
         const meta=[x.kind,x.location,x.cuzla?'العزلة: '+x.cuzla:'',x.era_year_ar||x.period,x.source||x.source_text].filter(Boolean).join(' · ');
-        const n=card(x.title,x.summary||x.activity_ar,meta,x.evidence||x.status||'إحالة تاريخية');
+        const n=card(x.title,x.summary||x.activity_ar,meta,statusLabel(x.evidence||x.status||'إحالة تاريخية'));
         n.dataset.knowledgeCategory=heritageCategory(x);
         if(x.id)n.dataset.knowledgeId=String(x.id);
         const actions=el('div','card-actions');

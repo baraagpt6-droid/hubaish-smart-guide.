@@ -549,3 +549,12 @@ The earlier restriction on releases after 428 was superseded by the owner's expl
 - Logs are stored outside the repository at %LOCALAPPDATA%\HubaishSmartGuide\auto-sync.log.
 - Validation completed: the PowerShell parser passed; the VBS runner, Startup shortcut, and scheduled task were each executed. On battery power (Win32_Battery BatteryStatus=1), the task reached Status Ready with Last Result 0. The log confirms git pull --ff-only origin main, Already up to date, and Sync check finished. The final git status --porcelain is empty. A PowerShell 5.1 stderr-capture issue was fixed and pushed in commit be547e1df832e6752e9c2656506642551521585a.
 - The helper is restricted to this Hubaish repository and must never run Google Play or release/publish operations. Preserve 1.0.412 / versionCode 430.
+
+## Pages-only publication guard — 2026-12-08
+
+- A commit whose head message contains `[pages-only]` may deploy the static GitHub Pages website only. The `build-android` and `publish-release` jobs in `build-and-deploy.yml` remain skipped by their existing guard.
+- The separate `deploy-cloudflare-worker.yml` job now also skips push events whose head commit contains `[pages-only]`. Its explicit `workflow_dispatch` path remains available for separately approved Worker operations; do not dispatch it as part of a Pages-only change.
+- Keep `cloudflare-worker/worker.js` source aligned with the canonical 22-name community reference list, but do not deploy that Worker as part of a Pages-only push.
+- The 22 sub-districts and their village names are community reference data pending district-administration confirmation. Never infer geographic adjacency or assign a heritage record to a sub-district without a source.
+- For the 2026-12-08 community update, cache identity is `hubaish-guide-v1.0.412-430-pages-community-offline-v2`. Verify it stays aligned with `scripts/verify-build.mjs` and the regression tests.
+- Visible Chrome verification is mandatory before claiming a visual pass. If the connected Chrome profile is unavailable, report the visual-preview limitation and do not substitute a different browser or an unrelated desktop screenshot.

@@ -695,7 +695,7 @@ test("digital library is a first-class heritage pane with seven reader sections 
   assert.ok(libraryCss.includes(".library-author-card-official"));
   assert.ok(!library.includes("innerHTML"), "reader must render source text with safe DOM nodes");
   assert.ok(sw.includes("'library.js'") && sw.includes("'library.css'") && sw.includes("'reliefweb.js'"));
-  assert.ok(sw.includes("hubaish-guide-v1.0.412-430-pages-community-offline-v1"));
+  assert.ok(sw.includes("hubaish-guide-v1.0.412-430-pages-community-offline-v2"));
 });
 
 test("home shortcut opens the fourth library sub-tab and daily spotlight uses verified CC BY imagery", () => {
@@ -936,16 +936,19 @@ test("the expat request form and the 22 reference districts are present without 
 
   assert.ok(communityServices.includes("function searchByVillageChip(village, district)"));
   assert.ok(communityServices.includes("classList.toggle('matched', matched)"));
-  assert.ok(communityServices.includes("روابط الانتقال السريع تساعد على فتح سجل عزلة أخرى"));
+  assert.ok(communityServices.includes("العُزل المجاورة (روابط مرجعية)"));
 });
 
-test("heritage conservation notes attach to existing historic records and keep the original record count", () => {
-  assert.equal(heritageKnowledge.landmarkRecords.length, 15);
+test("heritage conservation notes attach to existing and newly added historic records", () => {
+  assert.equal(heritageKnowledge.landmarkRecords.length, 20);
+  const unverifiedFort = heritageKnowledge.landmarkRecords.find(item => item.id === "jabal-hubaish-sawd-fort");
+  assert.equal(unverifiedFort?.cuzla, "غير محددة — بحاجة إلى تحقق ميداني");
+  assert.match(unverifiedFort?.location || "", /بحاجة إلى تحقق ميداني/);
   assert.ok(heritageKnowledge.landmarkRecords.every(item => item.conservation_rule));
   assert.ok(heritageKnowledge.schools.every(item => item.conservation_rule));
   assert.ok(heritageKnowledge.additionalMosques.every(item => item.conservation_rule));
   assert.ok(heritageKnowledge.honorRoll.some(item => item.name === "أ. أمين النهمي" && item.status === "contribution_confirmation_required"));
-  assert.ok(communityServices.includes("ميثاق الصون والحفاظ التراثي"));
+  assert.ok(communityServices.includes("ميثاق الصون التراثي"));
   assert.ok(communityServices.includes("https://www.google.com/maps/search/?api=1&query="));
 });
 
@@ -961,8 +964,9 @@ test("legal terms, field services and currency share expose the requested user-f
   assert.ok(communityServices.includes("dhulmah-health-2026"));
   assert.ok(communityServices.includes("رقم اتصال غير منشور"));
   assert.ok(communityServices.includes("offline.id='hubaishOfflineReady'"));
-  assert.ok(communityServices.includes("button.id='currencyTransferShare'"));
-  assert.ok(communityServices.includes("وقت إعداد الملخص: "));
+  assert.ok(communityServices.includes("share.id='currencyTransferShare'"));
+  assert.ok(communityServices.includes("copy.id='currencyTransferCopy'"));
+  assert.ok(communityServices.includes("وقت إنشاء الملخص: "));
   const lifeTools = read("www/life-tools.js");
   assert.ok(lifeTools.includes("HubaishAdminContact?.open('بلاغات المجتمع'"));
   assert.ok(lifeTools.includes("String(type || '') + '\\nالمعرّف: '"));
@@ -1052,13 +1056,13 @@ test("community support motion respects reduced-motion, 35ms stagger and safe ar
 
   assert.ok(communityServices.includes("window.hubayshOfficial22Uzlahs = DISTRICTS"));
   assert.ok(communityServices.includes("const cachedVillages = directoryIndex[row.name] || []"));
-  assert.ok(communityServices.includes("...(source.villages || []), ...(KNOWN_VILLAGES[row.name] || []), ...cachedVillages"));
+  assert.ok(communityServices.includes("...(KNOWN_VILLAGES[row.name] || []), ...(source.villages || []), ...cachedVillages"));
 
   assert.ok(communityServices.includes("if(node.dataset.snapshot===signature)return"));
   assert.ok(communityServices.includes("#districtAtlasPanel .ha-record-card[data-record-id]"));
   assert.ok(communityServices.includes("Math.min(index,9)*35+'ms'"));
 
-  assert.ok(sw.includes("hubaish-guide-v1.0.412-430-pages-community-offline-v1"));
+  assert.ok(sw.includes("hubaish-guide-v1.0.412-430-pages-community-offline-v2"));
   assert.ok(sw.includes("'assets/community-services.js'"));
   assert.ok(sw.includes("'assets/community-services.css'"));
   assert.ok(html.includes('./assets/community-services.js'));

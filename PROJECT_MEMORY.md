@@ -734,3 +734,13 @@ Version 1.0.408 / Android versionCode 426 for package com.hubaish.guide is compl
 ## PowerShell 5.1 auto-sync compatibility fix
 
 - The helper was corrected to capture Git stderr without treating normal fetch progress as a terminating error. The fix was committed and pushed as be547e1df832e6752e9c2656506642551521585a ([pages-only]); the subsequent direct and scheduled clean-tree tests completed successfully.
+
+## Community and heritage web update — 2026-12-08
+
+- The Pages-only community update adds the full community reference village lists for the 22 Hubaish sub-district names across the district chips, search index, catalogue, live-content snapshot, and district profile. These are provisional community references, not a certified administrative boundary or locality instrument; adjacency chips are navigation suggestions only.
+- Arabic search normalizes ض and ظ to the same match form. Preserve the legacy district-name aliases for existing records.
+- Heritage additions are tagged as community references requiring verification. Do not add unverified dates, building descriptions, coordinates, or sub-district assignments. New landmark records include the preventive conservation charter and a map-search link that uses the recorded place text only.
+- `www/sw.js` cache identity: `hubaish-guide-v1.0.412-430-pages-community-offline-v2`.
+- The worker deploy workflow now skips push commits carrying `[pages-only]`; manual dispatch is still independent and must not be used as part of a Pages-only update.
+- Protected app identity remains `1.0.412 / versionCode 430`. No Play Console operation, APK/AAB build, release marker, tester change, or Production mutation is authorized.
+- Automated checks for this change: 99 Node tests and `npm run build` (Worker unit tests, Android 15/SystemBars checks, and UI regressions) passed. A visible Chrome 390px screenshot was not confirmed because the connected Chrome profile was unavailable; do not record this as a visual pass until a real Chrome screenshot is captured.

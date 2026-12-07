@@ -1,0 +1,211 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
+import vm from 'node:vm';
+import { fileURLToPath } from 'node:url';
+
+const root = resolve(fileURLToPath(new URL('../', import.meta.url)));
+const read = path => readFile(resolve(root, path), 'utf8');
+
+const expectedVillages = {
+  'الناحية': ['الحمراء','الشريف','المحدادة','الحيفان','عسوف','الظاهر','سوادة','بني مر','شعب عربي','السنايا','نعت','الجيوب','العقندعة','الكداف','الأزخان','المقراني','الجربة','النقطة','الحجفة','الكربة'],
+  'بني شبيب': ['المعشار','النظاري','العارضة','المائمة','الصائغ','الربع','حبران','زاجر','السحلة','نجد السريع','العدن العالي','مؤتان','مخيرعان'],
+  'قحزة': ['قحزة'],
+  'العارضة': ['العارضة العليا','العارضة السفلى','ذي وسطى','الميدان','نجد بعست','المنزل','عوض الروسة','ذي راشد','الحلة','معاده'],
+  'المشيرق': ['الميتاء','الشرف','الخرفة','النجر','الخمس','الزبيدي','الفاقلة'],
+  'الصدر': ['جياء','كرش','نوعان','الصدر','محضار','جرايش','الفرأوى','حسام الدين'],
+  'ربع ظلمة': ['ظلمة (مركز المديرية)','ظلمة العليا','القشاني','الصوفي','المدورة'],
+  'كومان': ['الزواحي','نجمان','حماحم'],
+  'شباع': ['العلاية','شعب النجار','النسائي','قضاء','مفارق','مروحة','المحلة','المحجر'],
+  'الوطئة': ['العامر','الحقامي','المحجر'],
+  'الدارحي': ['الدارحي'],
+  'جبل عميقة': ['معدن','حضار','راجح','المقداحة السفلى','غلادس السفلى','العريفة','منزل عشي','الحاج','ذي ظاور','العضادي'],
+  'الجعافرة': ['المثاني','العيدان','الشاقة','العلوة','العظيم'],
+  'التفادي': ['ذي شوح','الجنات','التفادي','الجيرة'],
+  'بني معين': ['السلف','ذي دومان','المنزل','الجيرة','المعاجمة','بركة','الريسة','بيت البتول','الحصات','الصفاء'],
+  'صائر': ['مكر','المحضوبة','السحولة','القيولين','ساقين','العريض','الزبدي'],
+  'بني الضاحتين': ['السحلة','علاي','تلبة','المكافسة','عائص','الجمل','المشراح','الجلادس','الصافية','هجار','بيت النمنم','الحقيق','الضبر','عكب','الشتورة','الفرانع'],
+  'جبل خضراء': ['النسر','المحرمه','رأس حبيش','وشير','بين الأكاء','الشعب','ذي جبره','الضباري','الشوافي','الثوماني','المملحة','المشرافة','هجامه'],
+  'السلق': ['ماين','عاش','الجباة','جبل الودنين','المصينعة','السحلة','خير موقع','عزان','عميقة'],
+  'الفراعى': ['المحاق','الصفاء','السعنة','ذي عقيل'],
+  'وادي المعقاب': ['الحجفة','رأس العزلة','الأطراف','العدن','عكثب','العنيقي','المرباخة','المعقاب','ذي عرام','الجحار','الرونه'],
+  'تقيل العقاب': ['مروة','الجراجر','عدن','مسلّل','الشعب','وثبة','الحوفة','الأعساب']
+};
+
+async function loadCommunity() {
+  const listeners = new Map();
+  const storage = new Map();
+  const document = {
+    readyState: 'loading',
+    addEventListener(type, callback) {
+      const list = listeners.get(type) || [];
+      list.push(callback);
+      listeners.set(type, list);
+    },
+    querySelectorAll() { return []; },
+    getElementById() { return null; },
+    body: { append() {} },
+    createElement() {
+      return {
+        dataset: {}, style: {}, classList: { add(){}, remove(){}, toggle(){} },
+        setAttribute(){}, append(){}, appendChild(){}, replaceChildren(){},
+        addEventListener(){}, remove(){}, select(){}, focus(){}, close(){},
+        showModal(){}, querySelector(){ return null; }, querySelectorAll(){ return []; }
+      };
+    }
+  };
+  const window = {
+    HubaishKnowledge: { getData: () => ({ subDistricts: [] }), getLiveData: () => ({}) },
+    HubaishDistrictVillages: { buildIndex: () => ({}) },
+    dispatchEvent() {},
+    setTimeout,
+    clearTimeout,
+    matchMedia: () => ({ matches: true })
+  };
+  const localStorage = {
+    getItem(key) { return storage.get(key) ?? null; },
+    setItem(key, value) { storage.set(key, String(value)); }
+  };
+  const context = vm.createContext({
+    window, document, localStorage, navigator: { onLine: true },
+    CustomEvent: class { constructor(type, options={}) { this.type=type; this.detail=options.detail; } },
+    Event: class { constructor(type) { this.type=type; } },
+    URL, console, setTimeout, clearTimeout
+  });
+  const source = await read('www/assets/community-services.js');
+  vm.runInContext(source, context, { filename: 'community-services.js' });
+  return { window, document, listeners, storage, context };
+}
+
+test('community services script initializes without an undefined conservation rule', async () => {
+  const app = await loadCommunity();
+  assert.match(app.window.HubaishCommunityServices.conservationRule, /النورة/);
+  assert.match(app.window.HubaishCommunityServices.conservationRule, /القضاض/);
+  assert.match(app.window.HubaishCommunityServices.conservationRule, /الإسمنت الحديث/);
+});
+
+test('all 22 community reference districts expose the complete supplied village lists', async () => {
+  const app = await loadCommunity();
+  const rows = app.window.HubaishCommunityServices.districts;
+  assert.equal(rows.length, 22);
+  for (const [district, villages] of Object.entries(expectedVillages)) {
+    assert.deepEqual(Array.from(app.window.HubaishCommunityServices.villagesFor(district)), villages, district);
+  }
+  assert.deepEqual(Object.fromEntries(rows.map(row => [row.name, row.count])),
+    Object.fromEntries(Object.entries(expectedVillages).map(([name, villages]) => [name, villages.length])));
+});
+
+test('Arabic search normalization matches ض and ظ variants', async () => {
+  const source = await read('www/app.js');
+  const match = source.match(/function normalizeArabic\(value\)\s*\{[\s\S]*?\n\}/);
+  assert.ok(match, 'normalizeArabic must be defined');
+  const context = vm.createContext({});
+  vm.runInContext(match[0], context);
+  assert.equal(context.normalizeArabic('ضلمه'), context.normalizeArabic('ظلمة'));
+  assert.equal(context.normalizeArabic('عزلة ربع ضلمة'), context.normalizeArabic('عزلة ربع ظلمة'));
+});
+
+test('village search normalizer also equates ض and ظ', async () => {
+  const source = await read('www/assets/community-services.js');
+  assert.match(source, /\.replace\(\/\[ضظ\]\/g,\s*['"]ظ['"]\)/);
+  const villageSource = await read('www/district-villages.js');
+  assert.match(villageSource, /\.replace\(\/\[ضظ\]\/g,\s*['"]ظ['"]\)/);
+});
+
+test('dual WhatsApp sheet uses isolated LTR number spans and avoids duplicate line labels', async () => {
+  const source = await read('www/assets/community-services.js');
+  assert.match(source, /number\.dir\s*=\s*['"]ltr['"]/);
+  assert.match(source, /number\.style\.unicodeBidi\s*=\s*['"]isolate['"]/);
+  assert.match(source, /number\.style\.whiteSpace\s*=\s*['"]nowrap['"]/);
+  assert.doesNotMatch(source, /make\('span',\s*'hubaish-contact-order'/);
+  assert.match(source, /الإدارة والمتابعة — الخط الأول/);
+  assert.match(source, /الدعم الفني وخدمة المجتمع — الخط الثاني/);
+  assert.match(source, /\+90 536 564 87 31/);
+  assert.match(source, /\+60 18-376 2776/);
+});
+
+test('currency transfer exposes independent WhatsApp and copy actions', async () => {
+  const source = await read('www/assets/community-services.js');
+  assert.match(source, /مشاركة ملخص الحوالة عبر واتساب/);
+  assert.match(source, /نسخ الملخص/);
+  assert.match(source, /activeMarket|data-exchange-market/);
+  assert.match(source, /currencySourceNote/);
+});
+
+test('the expatriate and emergency cards are placed above the jobs portal in services', async () => {
+  const source = await read('www/assets/community-services.js');
+  assert.match(source, /function insertServicesCards/);
+  assert.match(source, /hubaishJobsPanel/);
+  assert.match(source, /191/);
+  assert.match(source, /199/);
+  assert.match(source, /إرسال رقم مناوبة جديد عبر واتساب الإدارة/);
+  assert.match(source, /مراكز صحية وصيدليات مناوبة/);
+});
+
+test('legal entry points show the exact disclaimer title and offline-ready badge', async () => {
+  const source = await read('www/assets/community-services.js');
+  assert.match(source, /إخلاء المسؤولية وشروط الاستخدام والخصوصية/);
+  assert.match(source, /الجاهزية الكاملة بدون إنترنت \(Offline Ready\)/);
+  assert.match(source, /function openLegal/);
+});
+
+test('basket WhatsApp summary reads clean data-title values instead of action text', async () => {
+  const community = await read('www/assets/community-services.js');
+  const library = await read('www/library.js');
+  assert.match(library, /dataset\.title\s*=/);
+  assert.match(community, /querySelectorAll\(['"]\[data-title\]['"]\)/);
+  assert.doesNotMatch(community, /basket\?\.innerText/);
+});
+
+test('heritage knowledge includes requested records without duplicate IDs or titles', async () => {
+  const data = JSON.parse(await read('www/data/heritage-knowledge.json'));
+  const items = [...data.landmarkRecords, ...data.schools, ...data.additionalMosques];
+  const ids = items.map(row => row.id).filter(Boolean);
+  assert.equal(new Set(ids).size, ids.length);
+  const titles = items.map(row => row.title.trim());
+  assert.equal(new Set(titles).size, titles.length);
+  for (const title of ['حصن النعمان','حصن جبل حبيش السَّوْد','حصن شباع','حصون المعقاب','حصن شعب النجار','مسجد علي بن أفلح','قبة الشهاب','مسجد الكعبة']) {
+    assert.ok(titles.includes(title), 'missing heritage entry: ' + title);
+  }
+  for (const record of data.landmarkRecords) {
+    assert.ok(record.conservation_rule, 'missing conservation rule: ' + record.id);
+  }
+  assert.ok(data.people.some(row => row.name === 'أ. أمين النهمي'));
+});
+
+test('knowledge status tokens render Arabic labels and legal modal has no default browser styling', async () => {
+  const knowledge = await read('www/knowledge.js');
+  const css = await read('www/assets/community-services.css');
+  assert.match(knowledge, /school_record\s*:\s*['"]مدرسة تاريخية['"]/);
+  assert.match(css, /\.hubaish-contact-sheet[^}]*appearance\s*:\s*none/);
+  assert.match(css, /\.hubaish-community-card[^}]*max-width\s*:\s*100%/);
+});
+
+test('market favorites stop card propagation and responsive shell prevents horizontal overflow', async () => {
+  const favorites = await read('www/smart-favorites.js');
+  const market = await read('www/market.js');
+  const styles = await read('www/styles.css');
+  assert.match(favorites, /event\.stopPropagation\(\)/);
+  assert.match(market, /market-admin-contact-button/);
+  assert.match(market, /market-share-button/);
+  assert.match(market, /market-qr-button/);
+  assert.match(styles, /overflow-x\s*:\s*clip/);
+});
+
+test('pages-only commits skip Cloudflare Worker production deployment while manual dispatch stays available', async () => {
+  const workflow = await read('.github/workflows/deploy-cloudflare-worker.yml');
+  assert.match(workflow, /github\.event_name\s*!==?\s*['\"]push['\"]\s*\|\|\s*!contains\(github\.event\.head_commit\.message,\s*['\"]\[pages-only\]['\"]\)/);
+  assert.match(workflow, /workflow_dispatch:/);
+});
+
+test('service worker cache revision and Android web asset mirrors are updated without store version changes', async () => {
+  const sw = await read('www/sw.js');
+  const verifier = await read('scripts/verify-build.mjs');
+  const app = await read('www/app.js');
+  const appAssets = await read('www/assets/app.js');
+  assert.match(sw, /pages-community-offline-v2/);
+  assert.match(verifier, /pages-community-offline-v2/);
+  assert.equal(appAssets, app);
+  assert.match(await read('release-version.txt'), /1\.0\.412/);
+});

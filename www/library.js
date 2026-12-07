@@ -479,7 +479,9 @@
     }
     cart.forEach(item => {
       const row = el('div', 'book-basket-row');
-      row.append(el('span', '', item.title));
+      const titleNode=el('span','',item.title);
+      titleNode.dataset.title=String(item.title||'').trim();
+      row.append(titleNode);
       const remove = button('إزالة', 'book-basket-remove', () => {
         cart = cart.filter(value => value.id !== item.id);
         saveCart();

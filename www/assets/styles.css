@@ -1474,3 +1474,8 @@ html[data-theme="light"] .village-chip {
 @media (prefers-reduced-motion: reduce) {
   .village-chip { transition: none; }
 }
+
+
+/* Prevent mobile layout overflow without changing theme tokens */
+html,body{max-width:100%;overflow-x:clip;}
+.view-section{min-width:0;max-width:100%;}

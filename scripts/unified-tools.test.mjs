@@ -118,7 +118,7 @@ test("global search results and favorites keep safe public call and WhatsApp act
 
 test("pages-only PRs skip only the Android build job and retain independent UI/Playwright verification", () => {
   assert.match(pagesWorkflow, /if: \$\{\{ !contains\(github\.event\.pull_request\.title, '\[pages-only\]'\) \}\}/);
-  assert.match(uiWorkflow, /name: Playwright 360px–1024px/);
+  assert.match(uiWorkflow, /name: Playwright Google Chrome 360px–1440px/);
   assert.match(uiWorkflow, /node scripts\/audit-runtime\.mjs/);
 });
 

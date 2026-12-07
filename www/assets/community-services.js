@@ -11,6 +11,7 @@
     { id: '905365648731', label: 'الإدارة والمتابعة — الخط الأول', display: '+90 536 564 87 31' },
     { id: '60183762776', label: 'الدعم الفني وخدمة المجتمع — الخط الثاني', display: '+60 18-376 2776' }
   ]);
+  const CONSERVATION_RULE = "ميثاق الصون التراثي: توثيق الحالة بالصور والقياسات أولاً، ثم تنفيذ صيانة وقائية بمواد متوافقة مع الأصل مثل النورة والقضاض المنفذ للرطوبة بعد تقييم مختص. تُمنع أعمال الهدم أو استبدال العناصر التاريخية بالإسمنت الحديث، ولا تُجرى معالجة قبل تشخيص سبب التلف ومراجعة مختص في صون المباني التراثية.";
   const DISTRICTS = Object.freeze([
     { name:'الناحية', count:20, aliases:[] },
     { name:'بني شبيب', count:13, aliases:[] },
@@ -22,23 +23,242 @@
     { name:'كومان', count:3, aliases:[] },
     { name:'شباع', count:8, aliases:[] },
     { name:'الوطئة', count:3, aliases:[] },
-    { name:'الدارحي', count:1, aliases:['الذارحي'] },
+    { name:'الدارحي', count:1, aliases:["الذارحي"] },
     { name:'جبل عميقة', count:10, aliases:[] },
     { name:'الجعافرة', count:5, aliases:[] },
     { name:'التفادي', count:4, aliases:[] },
     { name:'بني معين', count:10, aliases:[] },
     { name:'صائر', count:7, aliases:[] },
-    { name:'بني الضاحتين', count:16, aliases:['بني الضاحيتين'] },
+    { name:'بني الضاحتين', count:16, aliases:["بني الضاحيتين"] },
     { name:'جبل خضراء', count:13, aliases:[] },
     { name:'السلق', count:9, aliases:[] },
-    { name:'الفراعى', count:4, aliases:['الفراعي'] },
+    { name:'الفراعى', count:4, aliases:["الفراعي"] },
     { name:'وادي المعقاب', count:11, aliases:[] },
-    { name:'تقيل العقاب', count:8, aliases:['نقيل العقاب'] }
+    { name:'تقيل العقاب', count:8, aliases:["نقيل العقاب"] }
   ]);
-  const KNOWN_VILLAGES = Object.freeze({
-    'ربع ظلمة': ['ظلمة مركز المديرية', 'ظلمة العليا', 'القشاني', 'الصوفي', 'المدورة']
-  });
-  const CACHE = Object.freeze({
+    const KNOWN_VILLAGES = Object.freeze({
+  "الناحية": [
+    "الحمراء",
+    "الشريف",
+    "المحدادة",
+    "الحيفان",
+    "عسوف",
+    "الظاهر",
+    "سوادة",
+    "بني مر",
+    "شعب عربي",
+    "السنايا",
+    "نعت",
+    "الجيوب",
+    "العقندعة",
+    "الكداف",
+    "الأزخان",
+    "المقراني",
+    "الجربة",
+    "النقطة",
+    "الحجفة",
+    "الكربة"
+  ],
+  "بني شبيب": [
+    "المعشار",
+    "النظاري",
+    "العارضة",
+    "المائمة",
+    "الصائغ",
+    "الربع",
+    "حبران",
+    "زاجر",
+    "السحلة",
+    "نجد السريع",
+    "العدن العالي",
+    "مؤتان",
+    "مخيرعان"
+  ],
+  "قحزة": [
+    "قحزة"
+  ],
+  "العارضة": [
+    "العارضة العليا",
+    "العارضة السفلى",
+    "ذي وسطى",
+    "الميدان",
+    "نجد بعست",
+    "المنزل",
+    "عوض الروسة",
+    "ذي راشد",
+    "الحلة",
+    "معاده"
+  ],
+  "المشيرق": [
+    "الميتاء",
+    "الشرف",
+    "الخرفة",
+    "النجر",
+    "الخمس",
+    "الزبيدي",
+    "الفاقلة"
+  ],
+  "الصدر": [
+    "جياء",
+    "كرش",
+    "نوعان",
+    "الصدر",
+    "محضار",
+    "جرايش",
+    "الفرأوى",
+    "حسام الدين"
+  ],
+  "ربع ظلمة": [
+    "ظلمة (مركز المديرية)",
+    "ظلمة العليا",
+    "القشاني",
+    "الصوفي",
+    "المدورة"
+  ],
+  "كومان": [
+    "الزواحي",
+    "نجمان",
+    "حماحم"
+  ],
+  "شباع": [
+    "العلاية",
+    "شعب النجار",
+    "النسائي",
+    "قضاء",
+    "مفارق",
+    "مروحة",
+    "المحلة",
+    "المحجر"
+  ],
+  "الوطئة": [
+    "العامر",
+    "الحقامي",
+    "المحجر"
+  ],
+  "الدارحي": [
+    "الدارحي"
+  ],
+  "جبل عميقة": [
+    "معدن",
+    "حضار",
+    "راجح",
+    "المقداحة السفلى",
+    "غلادس السفلى",
+    "العريفة",
+    "منزل عشي",
+    "الحاج",
+    "ذي ظاور",
+    "العضادي"
+  ],
+  "الجعافرة": [
+    "المثاني",
+    "العيدان",
+    "الشاقة",
+    "العلوة",
+    "العظيم"
+  ],
+  "التفادي": [
+    "ذي شوح",
+    "الجنات",
+    "التفادي",
+    "الجيرة"
+  ],
+  "بني معين": [
+    "السلف",
+    "ذي دومان",
+    "المنزل",
+    "الجيرة",
+    "المعاجمة",
+    "بركة",
+    "الريسة",
+    "بيت البتول",
+    "الحصات",
+    "الصفاء"
+  ],
+  "صائر": [
+    "مكر",
+    "المحضوبة",
+    "السحولة",
+    "القيولين",
+    "ساقين",
+    "العريض",
+    "الزبدي"
+  ],
+  "بني الضاحتين": [
+    "السحلة",
+    "علاي",
+    "تلبة",
+    "المكافسة",
+    "عائص",
+    "الجمل",
+    "المشراح",
+    "الجلادس",
+    "الصافية",
+    "هجار",
+    "بيت النمنم",
+    "الحقيق",
+    "الضبر",
+    "عكب",
+    "الشتورة",
+    "الفرانع"
+  ],
+  "جبل خضراء": [
+    "النسر",
+    "المحرمه",
+    "رأس حبيش",
+    "وشير",
+    "بين الأكاء",
+    "الشعب",
+    "ذي جبره",
+    "الضباري",
+    "الشوافي",
+    "الثوماني",
+    "المملحة",
+    "المشرافة",
+    "هجامه"
+  ],
+  "السلق": [
+    "ماين",
+    "عاش",
+    "الجباة",
+    "جبل الودنين",
+    "المصينعة",
+    "السحلة",
+    "خير موقع",
+    "عزان",
+    "عميقة"
+  ],
+  "الفراعى": [
+    "المحاق",
+    "الصفاء",
+    "السعنة",
+    "ذي عقيل"
+  ],
+  "وادي المعقاب": [
+    "الحجفة",
+    "رأس العزلة",
+    "الأطراف",
+    "العدن",
+    "عكثب",
+    "العنيقي",
+    "المرباخة",
+    "المعقاب",
+    "ذي عرام",
+    "الجحار",
+    "الرونه"
+  ],
+  "تقيل العقاب": [
+    "مروة",
+    "الجراجر",
+    "عدن",
+    "مسلّل",
+    "الشعب",
+    "وثبة",
+    "الحوفة",
+    "الأعساب"
+  ]
+});
+    const CACHE = Object.freeze({
     directory: 'hubaish_community_directory_v1',
     services: 'hubaish_community_services_v1'
   });
@@ -56,6 +276,7 @@
       .replace(/[أإآٱ]/g, 'ا')
       .replace(/ة/g, 'ه')
       .replace(/ى/g, 'ي')
+      .replace(/[ضظ]/g, 'ظ')
       .replace(/[ؤئ]/g, 'ء')
       .replace(/[^\p{L}\p{N}\s]/gu, ' ')
       .replace(/\s+/g, ' ').trim().toLocaleLowerCase('ar');
@@ -141,7 +362,11 @@
     LINES.forEach((line, index) => {
       const card = make('article', 'hubaish-contact-option');
       const meta = make('div', 'hubaish-contact-option-meta');
-      meta.append(make('span', 'hubaish-contact-order', 'الخط ' + (index + 1)), make('strong', '', line.label), make('b', 'hubaish-contact-number', line.display));
+      const number = make('span', 'hubaish-contact-number', line.display);
+      number.dir = 'ltr';
+      number.style.unicodeBidi = 'isolate';
+      number.style.whiteSpace = 'nowrap';
+      meta.append(make('strong', '', line.label), number);
       const actions = make('div', 'hubaish-contact-option-actions');
       const open = make('a', 'hubaish-contact-open', 'فتح واتساب');
       open.target = '_blank';
@@ -155,7 +380,10 @@
       card.append(meta, actions);
       options.append(card);
     });
-    panel.append(head, preview, options);
+    const footerClose = make('button', 'hubaish-community-secondary hubaish-contact-footer-close', 'إغلاق');
+    footerClose.type = 'button';
+    footerClose.addEventListener('click', () => closeAnimated(sheet));
+    panel.append(head, preview, options, footerClose);
     sheet.append(panel);
     sheet.addEventListener('click', event => { if (event.target === sheet) closeAnimated(sheet); });
     sheet.addEventListener('cancel', event => { event.preventDefault(); closeAnimated(sheet); });
@@ -202,7 +430,7 @@
   }
   function updateDirectoryIndex() {
     const cached = readJSON(CACHE.directory, null);
-    if(cached?.version===1&&cached.villages&&typeof cached.villages==='object') {
+    if(cached?.version===2&&cached.villages&&typeof cached.villages==='object') {
       directoryIndex = cached.villages;
     }
     const profile = window.HubaishKnowledge?.getData?.() || {};
@@ -214,13 +442,13 @@
       const canonical = canonicalDistrict(row.name);
       const source = index[canonical] || index[row.name] || { villages: [] };
       const cachedVillages = directoryIndex[row.name] || [];
-      const merged = [...(source.villages || []), ...(KNOWN_VILLAGES[row.name] || []), ...cachedVillages];
+      const merged = [...(KNOWN_VILLAGES[row.name] || []), ...(source.villages || []), ...cachedVillages];
       mergedIndex[row.name] = [...new Map(merged.map(name => [normalize(name), String(name).trim()])).values()]
-        .filter(Boolean).sort((a,b) => a.localeCompare(b, 'ar'));
+        .filter(Boolean);
     });
     if(Object.keys(mergedIndex).some(name=>mergedIndex[name].length))directoryIndex=mergedIndex;
     writeJSON(CACHE.directory, {
-      version: 1,
+      version: 2,
       savedAt: new Date().toISOString(),
       districts: DISTRICTS,
       villages: directoryIndex
@@ -303,8 +531,10 @@
       const footer = make('div', 'hubaish-uzlah-footer');
       footer.append(make('span', 'hubaish-data-note', 'العدد مرجعي، والأسماء تحتاج مطابقة محلية.'));
       const quick = make('div', 'hubaish-district-quick-links');
-      DISTRICTS.filter(other => other.name !== row.name).slice(0,3).forEach(other => quick.append(buildDistrictChip(other.name)));
-      footer.append(make('span','hubaish-quick-links-label','اختصارات التنقل بين العُزل'),quick);
+      const currentIndex = DISTRICTS.findIndex(other => other.name === row.name);
+      const linked = [-2,-1,1,2].map(offset => DISTRICTS[(currentIndex + offset + DISTRICTS.length) % DISTRICTS.length]).filter(Boolean);
+      linked.forEach(other => quick.append(buildDistrictChip(other.name)));
+      footer.append(make('span','hubaish-quick-links-label','العُزل المجاورة (روابط مرجعية)'),quick);
       card.append(head, villages, footer);
       original.replaceWith(card);
     });
@@ -321,7 +551,7 @@
     }
     if (!panel.querySelector('.hubaish-adjacency-note') && panel.querySelector('.ha-subdistrict-section')) {
       panel.querySelector('.ha-subdistrict-section').append(
-        make('p','hubaish-adjacency-note','روابط الانتقال السريع تساعد على فتح سجل عزلة أخرى. لا تتوفر في ملفات المشروع حدود داخلية موثقة تسمح بتحديد العُزل المتجاورة جغرافياً.')
+        make('p','hubaish-adjacency-note','قائمة مرجعية مجتمعية قابلة للتحديث. شرائح التنقل روابط مقترحة ولا تمثل حدوداً جغرافية أو تبعية إدارية مثبتة.')
       );
     }
   }
@@ -389,7 +619,9 @@
     LINES.forEach((line,index) => {
       const row = make('article','hubaish-contact-line');
       const info = make('div','hubaish-contact-line-copy');
-      info.append(make('small','','الخط ' +(index+1)), make('strong','',line.label), make('b','',line.display));
+      const number = make('span', 'hubaish-contact-number', line.display);
+      number.dir = 'ltr';number.style.unicodeBidi = 'isolate';number.style.whiteSpace = 'nowrap';
+      info.append(make('strong','',line.label), number);
       const copy=make('button','hubaish-contact-copy','نسخ الرقم');
       copy.type='button';copy.addEventListener('click',()=>copyText(line.display));
       row.append(info,copy);rows.append(row);
@@ -405,7 +637,7 @@
     const card=make('section','hubaish-community-card hubaish-expat-card');
     card.id='expatHub';
     const head=make('header','hubaish-community-card-head');
-    head.append(make('span','hubaish-community-eyebrow','EXPAT HUBAYSH'),make('h3','','اطلب لعائلتك في حُبَيْش'));
+    head.append(make('span','hubaish-community-eyebrow','بوابة المغتربين'),make('h3','','بوابة المغتربين: اطلب لعائلتك في حُبَيْش'));
     head.append(make('p','','تنسيق طلبات العائلات في عُزل وقرى المديرية دون وساطة مالية.'));
     const kinds=make('div','hubaish-expat-categories');
     ['السلال الغذائية والمقاضي المنزلية','الهدايا والمناسبات','الأدوية والمستلزمات الصحية','طلب خاص للعائلة'].forEach(value=>kinds.append(make('span','hubaish-expat-category',value)));
@@ -487,14 +719,25 @@
     const card=make('section','hubaish-community-card hubaish-field-card');
     card.id='hubaishFieldServices';
     const head=make('header','hubaish-community-card-head');
-    head.append(make('span','hubaish-community-eyebrow','دليل ميداني'),make('h3','','الصحة والطوارئ وخطوط السير'));
-    head.append(make('p','','سجلات المرافق والطرق المحفوظة محلياً. لا تعني هذه القائمة وجود مناوبة حالية ما لم يُنشر جدول مؤرخ.'));
+    head.append(make('span','hubaish-community-eyebrow','دليل ميداني'),make('h3','','دليل الطوارئ والمراكز الصحية المناوبة والفرزات'));
+    head.append(make('p','','بيانات إرشادية للطوارئ والمرافق. لا تعني قائمة المنشآت أنها مناوبة الآن ما لم يظهر مصدر مؤرخ يؤكد المناوبة.'));
     const emergency=make('section','hubaish-emergency-panel');
-    emergency.append(make('h4','','المراكز والمرافق الصحية'),make('p','hubaish-data-note','ابدأ بمركز ظُلمة الصحي. لا توجد في البيانات الحالية أرقام اتصال منشورة يمكن اعتمادها للطوارئ أو المناوبة.'));
+    emergency.append(make('h4','','أرقام الطوارئ العامة'));
+    const emergencyNumbers=make('div','hubaish-emergency-numbers');
+    [['191','الإسعاف والدفاع المدني'],['199','الشرطة']].forEach(([number,label])=>{
+      const item=make('a','hubaish-emergency-number');item.href='tel:'+number;item.setAttribute('aria-label',label+' '+number);
+      const text=make('strong','',label);const value=make('b','',number);value.dir='ltr';value.style.unicodeBidi='isolate';value.style.whiteSpace='nowrap';
+      item.append(text,value);emergencyNumbers.append(item);
+    });
+    emergency.append(emergencyNumbers,make('h4','','مراكز صحية وصيدليات مناوبة'),make('p','hubaish-data-note','تُعرض هنا المنشآت التي لها سجل محفوظ. حالة المناوبة غير مؤكدة ما لم تُرفق جهة النشر بتاريخ ووقت سريان.' ));
     const list=make('div','hubaish-emergency-list');list.id='hubaishEmergencyList';
     emergency.append(list);
+    const dutyButton=make('button','hubaish-community-primary','إرسال رقم مناوبة جديد عبر واتساب الإدارة');
+    dutyButton.type='button';
+    dutyButton.addEventListener('click',()=>open('تحديث رقم مناوبة صحية أو صيدلية','اسم المركز الصحي أو الصيدلية:\nالعزلة والقرية:\nرقم الهاتف المناوب مع مفتاح الدولة:\nتاريخ ووقت بداية المناوبة ونهايتها:\nمصدر التأكيد أو اسم الجهة الناشرة:\nملاحظات إضافية:'));
+    emergency.append(dutyButton);
     const routes=make('section','hubaish-routes-panel');
-    routes.append(make('h4','','دليل خطوط السير والفرزات'));
+    routes.append(make('h4','','دليل الفرزات وخطوط السير'));
     const routeRows=[
       ['العُزل والقرى ⇄ ظُلمة','مركز المديرية ووجهة الخدمات الإدارية.'],
       ['ظُلمة ⇄ مدينة إب','الممر المرجعي للوصول إلى مدينة المحافظة.'],
@@ -510,13 +753,15 @@
   function renderEmergencyList(rows) {
     const root=$('#hubaishEmergencyList');if(!root)return;
     root.replaceChildren();
-    const health=(rows||[]).filter(item=>item.serviceCategory==='health')
+    const facilities=(rows||[]).filter(item=>['health','pharmacy'].includes(item.serviceCategory||item.category))
       .sort((a,b)=>(a.id==='dhulmah-health-2026'?-1:0)-(b.id==='dhulmah-health-2026'?-1:0));
-    if(!health.length){root.append(make('p','hubaish-village-empty','لا توجد سجلات صحية محفوظة بعد.'));return;}
-    health.forEach(item=>{
+    if(!facilities.length){root.append(make('p','hubaish-village-empty','لا توجد سجلات صحية أو صيدليات محفوظة بعد. أرسل مساهمة موثقة لإضافتها.'));return;}
+    facilities.forEach(item=>{
       const row=make('article','hubaish-health-row');
       const copy=make('div','');
-      copy.append(make('strong','',item.title||item.name||'مرفق صحي'),make('p','',item.location||'الموقع بحاجة إلى مطابقة'),make('small','',item.source||'مرجع محفوظ في دليل الخدمات.'));
+      const dutyVerified=Boolean(item.dutyStatus && item.dutySource && item.dutyUpdatedAt);
+      const dutyLabel=dutyVerified?String(item.dutyStatus):'المناوبة غير مؤكدة حالياً';
+      copy.append(make('strong','',item.title||item.name||'مرفق صحي'),make('p','',item.location||'الموقع بحاجة إلى مطابقة'),make('small','',item.source||'مرجع محفوظ في دليل الخدمات.'),make('small','hubaish-duty-state',dutyLabel));
       row.append(copy);
       const phone=String(item.phone||item.telephone||'').replace(/[^\d+]/g,'');
       if(/^\+?[1-9]\d{7,14}$/.test(phone)){
@@ -563,11 +808,20 @@
   function insertMoreCards() {
     const view=$('#view-more');
     const header=view?.querySelector('.section-header');
-    if(!view||!header||$('#hubaishOfficialContactCard'))return;
-    const contact=createContactCard();
-    const expat=createExpatCard();
-    const field=createFieldServicesCard();
-    header.after(contact,expat,field);
+    if(!view||!header)return;
+    if(!$('#hubaishOfficialContactCard'))header.after(createContactCard());
+  }
+  function insertServicesCards() {
+    const view=$('#view-services');
+    const header=view?.querySelector('.section-header,.life-hub-heading');
+    if(!view||!header)return;
+    const expat=$('#expatHub')||createExpatCard();
+    const field=$('#hubaishFieldServices')||createFieldServicesCard();
+    view.insertBefore(expat,header.nextElementSibling);
+    view.insertBefore(field,expat.nextElementSibling);
+    const jobs=$('#hubaishJobsPanel');
+    const hub=$('#smartWinWinHub');
+    if(jobs)view.insertBefore(jobs,hub||null);
   }
   function openLegal() {
     if(!legalDialog){
@@ -576,20 +830,21 @@
       legalDialog.setAttribute('aria-labelledby','hubaishLegalTitle');
       const panel=make('section','hubaish-legal-panel');
       const head=make('header','hubaish-community-card-head');
-      const heading=make('h3','','شروط الاستخدام والخصوصية');heading.id='hubaishLegalTitle';
+      const heading=make('h3','','إخلاء المسؤولية وشروط الاستخدام والخصوصية');heading.id='hubaishLegalTitle';
       head.append(make('span','hubaish-community-eyebrow','الوثيقة القانونية'),heading);
       const close=make('button','hubaish-community-close','إغلاق');close.type='button';close.addEventListener('click',()=>closeAnimated(legalDialog));
       panel.append(head);
+      const offline=make('span','hubaish-legal-offline-badge','الجاهزية الكاملة بدون إنترنت (Offline Ready)');
       const list=make('ol','hubaish-legal-list');
       [
         'المبادرة مستقلة ولا تمثل أي جهة حكومية أو سياسية أو عسكرية، ولا تتحدث باسم أي جهة.',
-        'المعلومات إرشادية وتعريفية، وقد تتغير حالة المواقع والخدمات والفرص. تحقّق من الجهة أو مقدم الخدمة قبل اتخاذ قرار.',
-        'التعامل على السلع والخدمات يتم مباشرة بين المستخدم ومقدم الخدمة. لا يتولى الدليل الوساطة المالية ولا يستلم الأموال أو يحولها.',
-        'يحفظ التطبيق بعض التفضيلات والبيانات على الجهاز للعمل دون اتصال. لا يتتبع التطبيق الموقع الحي للمستخدم، ولا يحتاج إلى تشغيل GPS لتصفح الدليل.',
-        'يحق لصاحب المعلومة طلب تعديلها أو حذفها فور مراجعة الطلب عبر قنوات واتساب الإدارة المزدوجة.'
+        'المعلومات إرشادية وتعريفية ومجتمعية، وقد تتغير حالة المواقع والخدمات والفرص. تحقّق من الجهة المختصة قبل اتخاذ قرار.',
+        'التعامل على السلع والخدمات يتم مباشرة بين المستخدم ومقدم الخدمة. لا يتولى الدليل الوساطة المالية ولا يستلم الأموال أو يحولها أو يضمن إتمام الاتفاق.',
+        'يحفظ التطبيق بعض التفضيلات والبيانات على الجهاز لدعم التصفح دون اتصال. لا يتتبع التطبيق الموقع الحي للمستخدم ولا يجمع سجل تحركات GPS.',
+        'يحق لصاحب المعلومة طلب تعديلها أو حذفها بعد مراجعة الطلب عبر قنوات واتساب الإدارة المزدوجة، وتُراجع المساهمة قبل اعتمادها أو إزالتها.'
       ].forEach(text=>list.append(make('li','',text)));
       const contact=make('button','hubaish-community-primary','طلب تعديل أو حذف معلومة');contact.type='button';contact.addEventListener('click',()=>{closeAnimated(legalDialog);open('طلب تعديل أو حذف معلومة','أرجو مراجعة طلب تعديل أو حذف معلومة من دليل حبيش.');});
-      panel.append(list,make('p','hubaish-data-note','توضح سياسة الخصوصية الكاملة تفاصيل التخزين والاتصال والخدمات الخارجية.'),contact,close);
+      panel.append(offline,list,make('p','hubaish-data-note','قد تتطلب الروابط والخدمات الخارجية اتصالاً بالإنترنت، أما ملفات الدليل المحلية المحفوظة فتظل متاحة دون اتصال.'),contact,close);
       legalDialog.append(panel);
       legalDialog.addEventListener('click',event=>{if(event.target===legalDialog)closeAnimated(legalDialog);});
       legalDialog.addEventListener('cancel',event=>{event.preventDefault();closeAnimated(legalDialog);});
@@ -598,36 +853,61 @@
     if(!legalDialog.open)legalDialog.showModal();
   }
   function addLegalEntryPoints() {
+    const title='إخلاء المسؤولية وشروط الاستخدام والخصوصية';
     const policy=$('#privacyPolicyTitle')?.closest('details');
     if(policy&&!policy.querySelector('[data-open-legal]')){
-      const button=make('button','hubaish-community-secondary','عرض شروط الاستخدام وإخلاء المسؤولية');
+      const button=make('button','hubaish-community-secondary',title);
       button.type='button';button.dataset.openLegal='true';button.addEventListener('click',openLegal);
       policy.append(button);
     }
     const footer=$('.site-footer');
     if(footer&&!footer.querySelector('[data-open-legal]')){
-      const button=make('button','hubaish-footer-legal','الشروط والخصوصية');
+      const button=make('button','hubaish-footer-legal',title);
       button.type='button';button.dataset.openLegal='true';button.addEventListener('click',openLegal);footer.append(button);
     }
   }
+    function buildCurrencySummary() {
+    const amount=$('#currencyAmount')?.value||'—';
+    const from=$('#currencyFrom');const to=$('#currencyTo');
+    const fromLabel=from?.selectedOptions?.[0]?.textContent?.trim()||from?.value||'—';
+    const toLabel=to?.selectedOptions?.[0]?.textContent?.trim()||to?.value||'—';
+    const converted=$('#currencyResult')?.textContent?.trim()||'—';
+    const selected=document.querySelector('[data-exchange-market].active,[data-exchange-market][aria-pressed="true"]');
+    const marketKey=selected?.dataset.exchangeMarket||'sanaa';
+    const marketName=marketKey==='aden'?'عدن':'صنعاء / إب';
+    const rate=(id)=>$('#'+id)?.textContent?.trim()||'غير متاح';
+    const source=$('#currencySourceNote')?.textContent?.trim()||'مصدر سعر الصرف غير متاح';
+    const update=$('#exchangeUpdateLabel')?.textContent?.trim()||'وقت تحديث السعر غير متاح';
+    const time=new Date().toLocaleString('ar-YE',{timeZone:'Asia/Aden',dateStyle:'short',timeStyle:'short'});
+    return [
+      'ملخص حوالة من حاسبة الصرف — دليل حبيش الذكي',
+      'السوق المختار: '+marketName,
+      'المبلغ: '+amount+' '+fromLabel,
+      'العملة المستلمة: '+toLabel,
+      'الناتج التقريبي: '+converted,
+      'أسعار الشراء المرجعية — الدولار: '+rate('marketUsdBuy')+'؛ السعودي: '+rate('marketSarBuy'),
+      'أسعار البيع المرجعية — الدولار: '+rate('marketUsdSell')+'؛ السعودي: '+rate('marketSarSell'),
+      'حالة التحديث: '+update,
+      'تفاصيل المصدر والتوقيت: '+source,
+      'وقت إنشاء الملخص: '+time,
+      'الأسعار استرشادية وتتغير حسب السوق والوقت.'
+    ].join('\n');
+  }
   function addCurrencyShare() {
     const root=$('.exchange-result');
-    if(!root||$('#currencyTransferShare'))return;
-    const button=make('button','hubaish-currency-share','نسخ / مشاركة ملخص الحوالة عبر واتساب');
-    button.id='currencyTransferShare';button.type='button';
-    button.addEventListener('click',()=>{
-      const amount=$('#currencyAmount')?.value||'—';
-      const from=$('#currencyFrom')?.value||'YER';
-      const to=$('#currencyTo')?.value||'SAR';
-      const converted=$('#currencyResult')?.textContent||'—';
-      const source=$('#currencySourceNote')?.textContent||'سعر الصرف المرجعي غير متاح';
-      const summary=['ملخص الحوالة من أداة تحويل العملات في دليل حبيش','المبلغ: '+amount+' '+from,'الناتج: '+converted,'سعر الصرف والمرجع: '+source,'وقت إعداد الملخص: '+new Date().toLocaleString('ar-YE')].join('\n');
-      window.open('https://wa.me/?text='+encodeURIComponent(summary),'_blank','noopener,noreferrer');
-      copyText(summary);
-    });
-    root.insertAdjacentElement('afterend',button);
+    if(!root||$('#currencyTransferShare')||$('#currencyTransferCopy'))return;
+    const actions=make('div','hubaish-currency-actions');
+    actions.id='currencyTransferActions';
+    const share=make('button','hubaish-community-primary','مشاركة ملخص الحوالة عبر واتساب');
+    share.id='currencyTransferShare';share.type='button';
+    share.addEventListener('click',()=>open('ملخص الحوالة — حاسبة الصرف',buildCurrencySummary()));
+    const copy=make('button','hubaish-community-secondary','نسخ الملخص');
+    copy.id='currencyTransferCopy';copy.type='button';
+    copy.addEventListener('click',()=>copyText(buildCurrencySummary()));
+    actions.append(share,copy);
+    root.insertAdjacentElement('afterend',actions);
   }
-  function decorateHeritageCards() {
+    function decorateHeritageCards() {
     const data=window.HubaishKnowledge?.getData?.();
     const profile=window.HubaishKnowledge?.getData?.()||{};
     if(!data)return;
@@ -639,7 +919,7 @@
       const rule=item.conservation_rule||CONSERVATION_RULE;
       if(!card.querySelector('.hubaish-conservation-rule')){
         const box=make('aside','hubaish-conservation-rule');
-        box.append(make('strong','','ميثاق الصون والحفاظ التراثي'),make('p','',rule));
+        box.append(make('strong','','ميثاق الصون التراثي'),make('p','',rule));
         card.append(box);
       }
       const location=item.location||item.place;
@@ -680,6 +960,7 @@
   function init() {
     const tasks = [
       insertMoreCards,
+      insertServicesCards,
       addLegalEntryPoints,
       addCurrencyShare,
       updateDirectoryIndex,
@@ -703,7 +984,9 @@
       event.preventDefault();
       event.stopImmediatePropagation();
       const basket=$('#bookBasketList')||$('#bookBasketItems')||$('.book-basket-list');
-      const details=basket?.innerText?.trim()||'أرغب في الاستفسار عن الكتب المحددة في سلة المكتبة.';
+      const titles=Array.from(basket?.querySelectorAll('[data-title]')||[])
+        .map(node=>String(node.dataset.title||'').trim()).filter(Boolean);
+      const details=titles.length?['العناصر المطلوبة:',...titles.map((title,index)=>(index+1)+'. '+title)].join('\n'):'أرغب في الاستفسار عن الكتب المحددة في سلة المكتبة.';
       open('طلب كتب من مكتبة دليل حبيش',details);
     },true);
   }

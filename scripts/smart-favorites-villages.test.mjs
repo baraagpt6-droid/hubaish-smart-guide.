@@ -81,7 +81,7 @@ test('smart favorites save, remove and persist locally across page sessions', as
   assert.equal(second.window.HubaishSmartFavorites.count(), 0);
 });
 
-test('village records map only to explicitly named Hubaish sub-districts', async () => {
+test('community reference villages seed the named Hubaish sub-districts while uncertain records stay guarded', async () => {
   const source = await read('www/district-villages.js');
   const context = vm.createContext({ window: {} });
   vm.runInContext(source, context, { filename: 'district-villages.js' });
@@ -100,9 +100,9 @@ test('village records map only to explicitly named Hubaish sub-districts', async
   };
 
   const index = tools.buildIndex(names, primaryData, null);
-  assert.deepEqual(Array.from(index['كومان'].villages), ['الزواحي']);
-  assert.deepEqual(Array.from(index['المشيرق'].villages), ['ألخ']);
-  assert.deepEqual(Array.from(index['الناحية'].villages), []);
+  assert.deepEqual(Array.from(index['كومان'].villages), ['الزواحي','نجمان','حماحم']);
+  assert.deepEqual(Array.from(index['المشيرق'].villages), ['الميتاء','الشرف','الخرفة','النجر','الخمس','الزبيدي','الفاقلة','ألخ']);
+  assert.deepEqual(Array.from(index['الناحية'].villages), ['الحمراء','الشريف','المحدادة','الحيفان','عسوف','الظاهر','سوادة','بني مر','شعب عربي','السنايا','نعت','الجيوب','العقندعة','الكداف','الأزخان','المقراني','الجربة','النقطة','الحجفة','الكربة']);
   assert.equal(index['كومان'].references, 2);
 
   const matched = tools.filterDistricts([
@@ -133,7 +133,7 @@ test('village records map only to explicitly named Hubaish sub-districts', async
   assert.equal(ambiguousDistrict['العارضة'].references, 0, 'an explicitly disputed assignment must not count toward a district');
 });
 
-test('project source records expose only explicitly attached village names', async () => {
+test('project source records preserve the 22 community village lists and reject ambiguous historical assignment', async () => {
   const [source, profileText, heritageText, liveText] = await Promise.all([
     read('www/district-villages.js'),
     read('www/data/district-profile.json'),
@@ -150,7 +150,7 @@ test('project source records expose only explicitly attached village names', asy
   assert.ok(index['كومان'].villages.includes('الزواحي'), JSON.stringify(index['كومان']));
   assert.ok(index['جبل عميقة'].villages.includes('حضار'), JSON.stringify(index['جبل عميقة']));
   assert.ok(index['نقيل العقاب'].villages.includes('مروحة'), JSON.stringify(index['نقيل العقاب']));
-  assert.equal(index['العارضة'].villages.length, 0, 'ambiguous fort placement must not become a village assignment');
+  assert.deepEqual(Array.from(index['العارضة'].villages), ['العارضة العليا','العارضة السفلى','ذي وسطى','الميدان','نجد بعست','المنزل','عوض الروسة','ذي راشد','الحلة','معاده'], 'the community reference remains intact without adding disputed fort placements');
 });
 
 test('the UI exposes district highlights, matched chips, combined filters and offline favorite files', async () => {
@@ -198,5 +198,5 @@ test('the UI exposes district highlights, matched chips, combined filters and of
   assert.doesNotMatch(serviceCss, /#serviceCategoryFilters\s*\{[^}]*overflow-x: auto/s);
   assert.match(sw, /smart-favorites\.js/);
   assert.match(sw, /district-villages\.js/);
-  assert.match(sw, /hubaish-guide-v1\.0\.412-430-pages-community-offline-v1/);
+  assert.match(sw, /hubaish-guide-v1\.0\.412-430-pages-community-offline-v2/);
 });

@@ -9,10 +9,248 @@
     .replace(/[أإآٱ]/g, 'ا')
     .replace(/ة/g, 'ه')
     .replace(/ى/g, 'ي')
+    .replace(/[ضظ]/g, 'ظ')
     .replace(/[ؤئ]/g, 'ء')
     .replace(/[^\p{L}\p{N}\s]/gu, ' ')
     .replace(/\s+/g, ' ')
     .trim();
+
+  const KNOWN_VILLAGES = Object.freeze({
+  "الناحية": [
+    "الحمراء",
+    "الشريف",
+    "المحدادة",
+    "الحيفان",
+    "عسوف",
+    "الظاهر",
+    "سوادة",
+    "بني مر",
+    "شعب عربي",
+    "السنايا",
+    "نعت",
+    "الجيوب",
+    "العقندعة",
+    "الكداف",
+    "الأزخان",
+    "المقراني",
+    "الجربة",
+    "النقطة",
+    "الحجفة",
+    "الكربة"
+  ],
+  "بني شبيب": [
+    "المعشار",
+    "النظاري",
+    "العارضة",
+    "المائمة",
+    "الصائغ",
+    "الربع",
+    "حبران",
+    "زاجر",
+    "السحلة",
+    "نجد السريع",
+    "العدن العالي",
+    "مؤتان",
+    "مخيرعان"
+  ],
+  "قحزة": [
+    "قحزة"
+  ],
+  "العارضة": [
+    "العارضة العليا",
+    "العارضة السفلى",
+    "ذي وسطى",
+    "الميدان",
+    "نجد بعست",
+    "المنزل",
+    "عوض الروسة",
+    "ذي راشد",
+    "الحلة",
+    "معاده"
+  ],
+  "المشيرق": [
+    "الميتاء",
+    "الشرف",
+    "الخرفة",
+    "النجر",
+    "الخمس",
+    "الزبيدي",
+    "الفاقلة"
+  ],
+  "الصدر": [
+    "جياء",
+    "كرش",
+    "نوعان",
+    "الصدر",
+    "محضار",
+    "جرايش",
+    "الفرأوى",
+    "حسام الدين"
+  ],
+  "ربع ظلمة": [
+    "ظلمة (مركز المديرية)",
+    "ظلمة العليا",
+    "القشاني",
+    "الصوفي",
+    "المدورة"
+  ],
+  "كومان": [
+    "الزواحي",
+    "نجمان",
+    "حماحم"
+  ],
+  "شباع": [
+    "العلاية",
+    "شعب النجار",
+    "النسائي",
+    "قضاء",
+    "مفارق",
+    "مروحة",
+    "المحلة",
+    "المحجر"
+  ],
+  "الوطئة": [
+    "العامر",
+    "الحقامي",
+    "المحجر"
+  ],
+  "الدارحي": [
+    "الدارحي"
+  ],
+  "جبل عميقة": [
+    "معدن",
+    "حضار",
+    "راجح",
+    "المقداحة السفلى",
+    "غلادس السفلى",
+    "العريفة",
+    "منزل عشي",
+    "الحاج",
+    "ذي ظاور",
+    "العضادي"
+  ],
+  "الجعافرة": [
+    "المثاني",
+    "العيدان",
+    "الشاقة",
+    "العلوة",
+    "العظيم"
+  ],
+  "التفادي": [
+    "ذي شوح",
+    "الجنات",
+    "التفادي",
+    "الجيرة"
+  ],
+  "بني معين": [
+    "السلف",
+    "ذي دومان",
+    "المنزل",
+    "الجيرة",
+    "المعاجمة",
+    "بركة",
+    "الريسة",
+    "بيت البتول",
+    "الحصات",
+    "الصفاء"
+  ],
+  "صائر": [
+    "مكر",
+    "المحضوبة",
+    "السحولة",
+    "القيولين",
+    "ساقين",
+    "العريض",
+    "الزبدي"
+  ],
+  "بني الضاحتين": [
+    "السحلة",
+    "علاي",
+    "تلبة",
+    "المكافسة",
+    "عائص",
+    "الجمل",
+    "المشراح",
+    "الجلادس",
+    "الصافية",
+    "هجار",
+    "بيت النمنم",
+    "الحقيق",
+    "الضبر",
+    "عكب",
+    "الشتورة",
+    "الفرانع"
+  ],
+  "جبل خضراء": [
+    "النسر",
+    "المحرمه",
+    "رأس حبيش",
+    "وشير",
+    "بين الأكاء",
+    "الشعب",
+    "ذي جبره",
+    "الضباري",
+    "الشوافي",
+    "الثوماني",
+    "المملحة",
+    "المشرافة",
+    "هجامه"
+  ],
+  "السلق": [
+    "ماين",
+    "عاش",
+    "الجباة",
+    "جبل الودنين",
+    "المصينعة",
+    "السحلة",
+    "خير موقع",
+    "عزان",
+    "عميقة"
+  ],
+  "الفراعى": [
+    "المحاق",
+    "الصفاء",
+    "السعنة",
+    "ذي عقيل"
+  ],
+  "وادي المعقاب": [
+    "الحجفة",
+    "رأس العزلة",
+    "الأطراف",
+    "العدن",
+    "عكثب",
+    "العنيقي",
+    "المرباخة",
+    "المعقاب",
+    "ذي عرام",
+    "الجحار",
+    "الرونه"
+  ],
+  "تقيل العقاب": [
+    "مروة",
+    "الجراجر",
+    "عدن",
+    "مسلّل",
+    "الشعب",
+    "وثبة",
+    "الحوفة",
+    "الأعساب"
+  ]
+});
+  const DISTRICT_ALIASES = Object.freeze({
+  "بني الضاحتين": [
+    "بني الضاحيتين"
+  ],
+  "الدارحي": [
+    "الذارحي"
+  ],
+  "تقيل العقاب": [
+    "نقيل العقاب"
+  ],
+  "الفراعى": [
+    "الفراعي"
+  ]
+});
 
   function districtFromRecord(record, names) {
     const fields = [
@@ -23,19 +261,13 @@
       record.location, record.location_ar, record.location_en
     ].filter(Boolean).join(' '));
 
-    const fromField = names.find(name => {
-      const value = normalize(name);
-      return fields.some(field => field === value ||
-        field === normalize('عزلة ' + name) ||
-        field === normalize('ناحية ' + name));
-    }) || '';
+    const nameVariants = name => [name, ...(DISTRICT_ALIASES[name] || [])];
+    const fromField = names.find(name => fields.some(field => nameVariants(name).some(alias =>
+      field === normalize(alias) || field === normalize('عزلة ' + alias) || field === normalize('ناحية ' + alias)))) || '';
 
-    const fromLocation = names.find(name =>
-      phraseMatches(location, 'عزلة ' + name) ||
-      phraseMatches(location, 'ناحية ' + name) ||
-      phraseMatches(location, 'sub-district ' + name) ||
-      phraseMatches(location, 'subdistrict ' + name)
-    ) || '';
+    const fromLocation = names.find(name => nameVariants(name).some(alias =>
+      phraseMatches(location, 'عزلة ' + alias) || phraseMatches(location, 'ناحية ' + alias) ||
+      phraseMatches(location, 'sub-district ' + alias) || phraseMatches(location, 'subdistrict ' + alias))) || '';
 
     if (fromField && fromLocation && fromField !== fromLocation) return '';
     return fromField || fromLocation;
@@ -72,12 +304,17 @@
   function buildIndex(names, primaryData, liveData) {
     const output = Object.create(null);
     names.forEach(name => {
-      output[name] = { villages: [], references: 0 };
+      const row = { villages: [...(KNOWN_VILLAGES[name] || [])], references: 0 };
+      output[name] = row;
+      (DISTRICT_ALIASES[name] || []).forEach(alias => { output[alias] = row; });
     });
     const rows = [];
     collectRows(primaryData, rows);
     collectRows(liveData, rows);
     const seen = new Set();
+    names.forEach(name => (KNOWN_VILLAGES[name] || []).forEach(village => {
+      seen.add(normalize(name) + '|' + normalize(village));
+    }));
 
     rows.forEach(record => {
       const district = districtFromRecord(record, names);
@@ -94,9 +331,8 @@
       output[district].references += 1;
     });
 
-    Object.values(output).forEach(item => {
-      item.villages.sort((a, b) => a.localeCompare(b, 'ar'));
-    });
+    // Keep the community reference sequence supplied for this edition.
+
     return output;
   }
 
@@ -156,6 +392,7 @@
 
   window.HubaishDistrictVillages = Object.freeze({
     normalize,
+    knownVillages: name => [...(KNOWN_VILLAGES[name] || [])],
     buildIndex,
     filterDistricts,
     matchesVillage,
