@@ -739,7 +739,7 @@ if (!playMonitorScript.includes('EXPECTED_PACKAGE = "com.hubaish.guide"') ||
 }
 if (!runtimeAudit.includes('context.setOffline(true)') ||
     !runtimeAudit.includes('navigator.serviceWorker.ready') ||
-    !runtimeAudit.includes('[360, 375, 390, 414, 600, 768, 820, 1024]') ||
+    !runtimeAudit.includes('[360, 375, 390, 414, 600, 768, 820, 1024, 1440]') ||
     !runtimeAudit.includes('if (overflow > 0)') ||
     !runtimeAudit.includes('requestFailures.length') ||
     !runtimeAudit.includes('consoleErrors.length') ||
