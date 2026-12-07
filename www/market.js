@@ -444,32 +444,23 @@
     if (document.documentElement.dataset.marketActionDelegation === 'ready') return;
     document.documentElement.dataset.marketActionDelegation = 'ready';
     document.addEventListener('click', event => {
+      const drawerTrigger = document.getElementById('uxOpenMarketForm');
       const bookButton = event.target?.closest?.('#marketAddBookButton');
       if (bookButton) {
         event.preventDefault();
         event.stopImmediatePropagation();
         openBookSubmissionForm();
+        if (drawerTrigger) drawerTrigger.click();
         return;
       }
-      const listingButton = event.target?.closest?.('#marketAddButton,[data-market-submit]');
+      const listingButton = event.target?.closest?.('#marketAddButton,#uxOpenMarketForm,[data-market-submit]');
       if (!listingButton) return;
-      if (listingButton.id === 'marketAddButton') {
-        if (document.getElementById('uxOpenMarketForm')) return;
-        event.preventDefault();
-        event.stopImmediatePropagation();
-        openSubmissionForm();
-        return;
-      }
-      const drawerTrigger = document.getElementById('uxOpenMarketForm');
-      if (drawerTrigger) {
+      openSubmissionForm();
+      if (listingButton.dataset.marketSubmit === 'true' && drawerTrigger) {
         event.preventDefault();
         event.stopImmediatePropagation();
         drawerTrigger.click();
-        return;
       }
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      openSubmissionForm();
     }, true);
   }
 

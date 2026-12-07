@@ -981,7 +981,10 @@ test("marketplace and book actions share the existing open-form handlers", () =>
   assert.ok(market.includes("document.addEventListener('click', event => {"));
   assert.ok(market.includes("event.stopImmediatePropagation()"));
   assert.ok(market.includes("event.target?.closest?.('#marketAddBookButton')"));
-  assert.ok(market.includes("event.target?.closest?.('#marketAddButton,[data-market-submit]')"));
+  assert.ok(market.includes("event.target?.closest?.('#marketAddButton,#uxOpenMarketForm,[data-market-submit]')"));
+  assert.ok(market.includes("openSubmissionForm();"));
+  assert.ok(market.includes("if (drawerTrigger) drawerTrigger.click();"));
+  assert.ok(market.includes("listingButton.dataset.marketSubmit === 'true' && drawerTrigger"));
   assert.ok(market.includes("if (listingButton.id === 'marketAddButton')"));
   assert.ok(market.includes("if (document.getElementById('uxOpenMarketForm')) return;"));
   assert.ok(market.includes("const drawerTrigger = document.getElementById('uxOpenMarketForm')"));
