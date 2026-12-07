@@ -147,7 +147,7 @@
     }
 
     const actions = element('div', 'market-card-actions');
-    const adminContact = element('button', 'market-admin-contact-button', 'التواصل مع إدارة الدليل');
+    const adminContact = element('button', 'market-report-button market-admin-contact-button', 'التواصل مع إدارة الدليل');
     adminContact.type = 'button';
     adminContact.addEventListener('click', () => {
       const details = [
