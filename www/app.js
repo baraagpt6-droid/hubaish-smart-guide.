@@ -556,11 +556,34 @@ function renderUnverifiedHistoricalRecords() {
   });
 }
 
+function populateUzalDistrictFilter(names) {
+  const select = document.getElementById('uzalDistrictFilter');
+  if (!select || select.dataset.ready === 'true') return;
+  const fragment = document.createDocumentFragment();
+  names.forEach(name => {
+    const option = document.createElement('option');
+    option.value = name;
+    option.textContent = name;
+    fragment.append(option);
+  });
+  select.append(fragment);
+  select.dataset.ready = 'true';
+}
+
+function getUzalRenderOptions() {
+  return {
+    district: document.getElementById('uzalDistrictFilter')?.value || 'all',
+    type: document.getElementById('uzalTypeFilter')?.value || 'all',
+    favoriteOnly: document.querySelector('#uzalQuickFilters [data-uzal-quick].active')?.dataset.uzalQuick === 'favorites'
+  };
+}
+
 function renderUzal(query = '') {
   const target = document.getElementById('uzalList');
   const needle = normalizeSearchQuery(query);
   const directoryNames = window.HubaishFeatures?.getUzal?.() || UZAL_22;
-  if (window.HubaishCatalog?.renderDistricts) return window.HubaishCatalog.renderDistricts(target, directoryNames, needle, state.lang);
+  populateUzalDistrictFilter(directoryNames);
+  if (window.HubaishCatalog?.renderDistricts) return window.HubaishCatalog.renderDistricts(target, directoryNames, needle, state.lang, getUzalRenderOptions());
   const labels = {
     AR:{district:'عزلة',number:'عزلة',explore:'استكشف',question:'في مديرية حبيش'},
     EN:{district:'Sub-district',number:'Sub-district',explore:'Explore',question:'in Hubaish District'},
@@ -609,23 +632,47 @@ function renderAll() {
 }
 
 function updateFavCount() {
-  document.getElementById('favCount').textContent = String(state.favs.length);
+  const smartCount = window.HubaishSmartFavorites?.count?.() || 0;
+  document.getElementById('favCount').textContent = String(state.favs.length + smartCount);
   const trigger = document.getElementById('favOpenBtn');
   if (trigger) { trigger.classList.remove('fav-count-pulse'); void trigger.offsetWidth; trigger.classList.add('fav-count-pulse'); }
 }
 
 function renderFavorites() {
   const target = document.getElementById('favListContainer');
+  if (!target) return;
   target.replaceChildren();
-  const items = state.favs.map(findDirectoryItem).filter(Boolean);
+  const search = normalizeSearchQuery(document.getElementById('favSearch')?.value || '');
+  const typeFilter = document.getElementById('favTypeFilter')?.value || 'all';
+  const items = state.favs.map(findDirectoryItem).filter(Boolean).filter(item => {
+    const kind = state.history.some(entry => entry.id === item.id) ? 'history' : 'place';
+    const matchesType = typeFilter === 'all' || typeFilter === kind;
+    const matchesSearch = !search || normalizeSearchQuery([item.title, item.body, item.loc, item.period].join(' ')).includes(search);
+    return matchesType && matchesSearch;
+  });
   items.forEach(item => {
     const card = createContentCard(item);
     card.dataset.kind = state.history.some(entry => entry.id === item.id) ? 'history' : 'place';
     card.append(createAction('فتح البطاقة', 'navigateId', item.id, 'btn-primary'));
     target.append(card);
   });
+  const smartItems = (window.HubaishSmartFavorites?.list?.() || []).filter(item => {
+    const matchesType = typeFilter === 'all' || typeFilter === item.kind;
+    const matchesSearch = !search || normalizeSearchQuery(item.title).includes(search);
+    return matchesType && matchesSearch;
+  });
+  smartItems.forEach(item => {
+    const card = element('article', 'item-card smart-favorite-card');
+    card.append(
+      element('h3', 'item-title', item.title),
+      element('p', 'item-body', 'محفوظ محلياً على هذا الجهاز · متاح دون اتصال'),
+      window.HubaishSmartFavorites.createButton(item.id, item.title, item.kind)
+    );
+    card.dataset.kind = item.kind;
+    target.append(card);
+  });
   const externalCount = window.HubaishLifeTools?.renderExternalFavorites?.(target) || 0;
-  if (!items.length && !externalCount) appendEmpty(target, 'لا توجد عناصر محفوظة بعد.');
+  if (!items.length && !smartItems.length && !externalCount) appendEmpty(target, 'لا توجد عناصر محفوظة في هذا التصنيف.');
 }
 
 function toggleFavorite(id) {
@@ -1495,6 +1542,34 @@ function bindEvents() {
   document.getElementById('histSearchInput').addEventListener('input', event => renderHistory(currentEra, event.target.value));
   document.getElementById('placeSearchInput').addEventListener('input', event => renderPlaces(currentPlaceCategory, event.target.value));
   document.getElementById('uzalSearchInput').addEventListener('input', event => renderUzal(event.target.value));
+  document.getElementById('uzalDistrictFilter')?.addEventListener('change', () => renderUzal(document.getElementById('uzalSearchInput').value));
+  document.getElementById('uzalTypeFilter')?.addEventListener('change', () => renderUzal(document.getElementById('uzalSearchInput').value));
+  document.querySelectorAll('#uzalQuickFilters [data-uzal-quick]').forEach(button => button.addEventListener('click', () => {
+    document.querySelectorAll('#uzalQuickFilters [data-uzal-quick]').forEach(item => {
+      const active = item === button;
+      item.classList.toggle('active', active);
+      item.setAttribute('aria-pressed', String(active));
+    });
+    renderUzal(document.getElementById('uzalSearchInput').value);
+  }));
+  document.getElementById('favSearch')?.addEventListener('input', renderFavorites);
+  document.getElementById('favTypeFilter')?.addEventListener('change', renderFavorites);
+  document.addEventListener('hubaish:smart-favorites-change', () => {
+    updateFavCount();
+    if (document.getElementById('favModal')?.classList.contains('open')) renderFavorites();
+    renderUzal(document.getElementById('uzalSearchInput')?.value || '');
+  });
+  document.addEventListener('hubaish:knowledge-ready', () => renderUzal(document.getElementById('uzalSearchInput')?.value || ''));
+  document.addEventListener('hubaish:village-selected', event => {
+    const village = cleanText(event.detail?.village, 90);
+    if (!village) return;
+    window.HubaishKnowledge?.setLocationFilter?.(village);
+    window.HubaishServicesSetLocationFilter?.(village);
+    switchTab('heritage');
+    switchHeritagePane('places');
+    document.getElementById('heritagePlacesContent')?.scrollIntoView({behavior:'smooth',block:'start'});
+    showToast('تمت تصفية المعالم والخدمات المرتبطة بقرية ' + village + '.');
+  });
   document.querySelectorAll('#histFilters [data-era]').forEach(button => button.addEventListener('click', () => {
     currentEra = button.dataset.era;
     document.querySelectorAll('#histFilters [data-era]').forEach(item => item.classList.toggle('active', item === button));
@@ -1797,6 +1872,8 @@ function init() {
   window.HubaishCloud?.start?.();
   window.setInterval(updatePrayerUI, 1000);
   bindServiceWorkerUpdates();
+  window.HubaishRuntime.initialized = true;
+  window.dispatchEvent(new CustomEvent('hubaish:app-ready'));
 }
 
 

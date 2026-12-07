@@ -282,6 +282,7 @@
         el('small', 'library-cover-attribution', item.credit)
       );
       card.append(copy);
+      if (window.HubaishSmartFavorites?.createButton) card.append(window.HubaishSmartFavorites.createButton('library:' + item.id, item.title, 'library'));
       addCoverActions(card, item);
       root.append(card);
     });
@@ -305,6 +306,7 @@
       const copy = el('div', 'official-book-copy');
       copy.append(el('h4', '', item.title), el('small', '', item.type));
       card.append(copy);
+      if (window.HubaishSmartFavorites?.createButton) card.append(window.HubaishSmartFavorites.createButton('library:' + item.id, item.title, 'library'));
       card.append(button('+ أضف للسلة', 'btn-primary', () => {
         addBook({
           id: 'official-' + item.id,

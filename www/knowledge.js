@@ -4,6 +4,7 @@
   const CACHE_KEY='hubaish_knowledge_v1';
   const $=id=>document.getElementById(id);
   let data=null, published=[],liveData=null,reviewData=null;
+  let activeVillageFilter='';
   const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=String(text);return n};
   const safe=value=>String(value??'').trim();
   const norm=value=>window.normalizeArabicText?window.normalizeArabicText(value):safe(value).toLocaleLowerCase().replace(/[إأآٱا]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/[\u064B-\u065F\u0670\u06D6-\u06EDـ]/g,'').replace(/[^\p{L}\p{N}\s]/gu,' ').replace(/\s+/g,' ').trim();
@@ -26,6 +27,10 @@
     rows.forEach(row=>{
       const node=mapper(row);
       if(row?.id && node?.dataset) node.dataset.knowledgeId=String(row.id);
+      const favoriteTitle=safe(row?.title||row?.name);
+      if(row?.id&&favoriteTitle&&window.HubaishSmartFavorites?.createButton){
+        node.append(window.HubaishSmartFavorites.createButton('heritage:'+row.id,favoriteTitle,'heritage'));
+      }
       root.append(node);
     });
   }
@@ -215,7 +220,9 @@
     filters.replaceChildren();
     let active='all';
     const draw=()=>{
-      const visible=active==='all'?rows:rows.filter(x=>heritageCategory(x)===active);
+      const byCategory=active==='all'?rows:rows.filter(x=>heritageCategory(x)===active);
+      const villageNeedle=norm(activeVillageFilter);
+      const visible=villageNeedle?byCategory.filter(x=>window.HubaishDistrictVillages?.matchesRecordLocation?.(x,activeVillageFilter,'village')??norm([x.location,x.cuzla,x.subdistrict].filter(Boolean).join(' ')).includes(villageNeedle)):byCategory;
       fill(root,visible,x=>{
         const meta=[x.kind,x.location,x.cuzla?'العزلة: '+x.cuzla:'',x.era_year_ar||x.period,x.source||x.source_text].filter(Boolean).join(' · ');
         const n=card(x.title,x.summary||x.activity_ar,meta,x.evidence||x.status||'إحالة تاريخية');
@@ -228,6 +235,13 @@
         actions.append(open,ask);n.append(actions);return n;
       },'لا توجد بطاقات في هذا التصنيف.');
       filters.querySelectorAll('[data-heritage-filter]').forEach(b=>b.classList.toggle('active',b.dataset.heritageFilter===active));
+      filters.querySelector('[data-clear-village-filter]')?.remove();
+      if(activeVillageFilter){
+        const clear=el('button','filter-pill active','قرية '+activeVillageFilter+' ×');
+        clear.type='button';clear.dataset.clearVillageFilter='true';
+        clear.addEventListener('click',()=>{activeVillageFilter='';draw();});
+        filters.append(clear);
+      }
     };
     types.forEach(type=>{
       const b=el('button','filter-pill'+(type==='all'?' active':''),labels[type]);
@@ -237,6 +251,9 @@
     window.HubaishKnowledgeSetPublicPlaceFilter=type=>{
       if(!types.includes(type))return;
       active=type;draw();
+    };
+    window.HubaishKnowledgeSetLocationFilter=village=>{
+      activeVillageFilter=safe(village,90);draw();
     };
     draw();
   }
@@ -380,7 +397,7 @@
     try{published=JSON.parse(localStorage.getItem(CACHE_KEY)||'[]')}catch{published=[]}
     render();await refreshPublished();window.dispatchEvent(new CustomEvent('hubaish:knowledge-ready'));
   }
-  window.HubaishKnowledge={search,answer,load,getData:()=>data,getLiveData:()=>liveData,getRecord,allRecords,getReviewRecords:()=>reviewData?.records||[],setPublicPlaceFilter:type=>window.HubaishKnowledgeSetPublicPlaceFilter?.(type)};
+  window.HubaishKnowledge={search,answer,load,getData:()=>data,getLiveData:()=>liveData,getRecord,allRecords,getReviewRecords:()=>reviewData?.records||[],setPublicPlaceFilter:type=>window.HubaishKnowledgeSetPublicPlaceFilter?.(type),setLocationFilter:village=>window.HubaishKnowledgeSetLocationFilter?.(village)};
   document.addEventListener('DOMContentLoaded',()=>{
     load();
     bindForm('authorSubmissionForm','author');

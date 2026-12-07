@@ -29,6 +29,8 @@
   const list = root.querySelector('#hubaishServicesList');
   const status = root.querySelector('#hubaishServicesStatus');
   const search = root.querySelector('#hubaishServicesSearch');
+  const districtFilter = root.querySelector('#serviceDistrictFilter');
+  const villageReset = root.querySelector('#serviceVillageReset');
   const form = root.querySelector('#serviceContributionForm');
   const formStatus = root.querySelector('#serviceContributionStatus');
   const mapHost = root.querySelector('#hubaishServicesMap');
@@ -36,6 +38,8 @@
   let seed = { categories: [], evidenceTiers: [], services: [] };
   let approved = [];
   let activeCategory = 'all';
+  let selectedDistrict = 'all';
+  let selectedVillageFilter = '';
   let query = '';
   let loading = false;
 
@@ -47,6 +51,21 @@
     if (value !== undefined) node.textContent = String(value);
     return node;
   };
+  const normalize = value => safeText(value, 500).toLocaleLowerCase('ar')
+    .normalize('NFKD').replace(/[\u064b-\u065f\u0670\u06d6-\u06ed]/g, '')
+    .replace(/\u0640/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي')
+    .replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim();
+  function populateDistrictFilter() {
+    if (!districtFilter || districtFilter.dataset.ready === 'true') return;
+    const names = (window.HubaishCatalog?.districts || []).map(item => Array.isArray(item) ? item[0] : item).filter(Boolean);
+    names.forEach(name => {
+      const option = document.createElement('option');
+      option.value = name;
+      option.textContent = name;
+      districtFilter.append(option);
+    });
+    districtFilter.dataset.ready = 'true';
+  }
   const validHttps = value => {
     try {
       const url = new URL(String(value || ''));
@@ -150,6 +169,9 @@
     const location = create('p', 'service-card-location', item.location || 'الموقع التفصيلي غير محدد');
     const description = create('p', 'service-card-body', item.body || '');
     card.append(head, title, location, description);
+    if (window.HubaishSmartFavorites?.createButton) {
+      card.append(window.HubaishSmartFavorites.createButton('service:' + safeText(item.id, 100), item.title || item.name || 'خدمة حبيش', 'service'));
+    }
     if (item.source || validHttps(item.sourceUrl)) {
       const sourceRow = create('p', 'service-card-source');
       sourceRow.append(document.createTextNode('المصدر: '));
@@ -217,23 +239,45 @@
 
   function renderServices() {
     if (!list) return;
-    const term = safeText(query, 100).toLocaleLowerCase('ar');
+    const term = normalize(query);
     const rows = deduplicateServices([...(Array.isArray(seed.services) ? seed.services : []), ...approved].filter(item => item.type === 'service'))
       .filter(item => activeCategory === 'all' || item.serviceCategory === activeCategory)
-      .filter(item => !term || [item.name, item.title, item.body, item.location, item.source, CATEGORIES[item.serviceCategory], EVIDENCE[item.evidenceTier]]
-        .join(' ').toLocaleLowerCase('ar').includes(term));
+      .filter(item => selectedDistrict === 'all' || (window.HubaishDistrictVillages?.matchesRecordLocation?.(item, selectedDistrict, 'district') ?? normalize([item.location, item.subdistrict, item.district, item.cuzla].join(' ')).includes(normalize(selectedDistrict))))
+      .filter(item => !selectedVillageFilter || (window.HubaishDistrictVillages?.matchesRecordLocation?.(item, selectedVillageFilter, 'village') ?? normalize([item.location, item.subdistrict, item.district, item.cuzla].join(' ')).includes(normalize(selectedVillageFilter))))
+      .filter(item => !term || normalize([item.name, item.title, item.body, item.location, item.source, CATEGORIES[item.serviceCategory], EVIDENCE[item.evidenceTier]].join(' ')).includes(term));
     list.replaceChildren();
     if (!rows.length) {
       const empty = create('div', 'service-empty');
       empty.append(
-        create('strong', '', 'لا توجد خدمات معتمدة في هذا التصنيف بعد'),
-        create('p', '', query ? 'جرّب كلمة بحث أخرى.' : 'يمكنك إرسال خدمة أو تصحيح بيانات. ستبقى المساهمة خاصة حتى يراجعها المشرف ويعتمدها.')
+        create('strong', '', selectedVillageFilter ? 'لا توجد خدمة معتمدة مرتبطة بموقع قرية ' + selectedVillageFilter + ' بعد' : 'لا توجد خدمات معتمدة في هذا التصنيف بعد'),
+        create('p', '', selectedVillageFilter ? 'تظهر هنا الخدمات التي يرتبط موقعها صراحة بهذه القرية فقط. يمكنك إرسال خدمة أو تصحيح بيانات لتُراجع قبل النشر.' : query ? 'جرّب كلمة بحث أخرى.' : 'يمكنك إرسال خدمة أو تصحيح بيانات. ستبقى المساهمة خاصة حتى يراجعها المشرف ويعتمدها.')
       );
       list.append(empty);
       return;
     }
     rows.forEach(item => list.append(createServiceCard(item)));
   }
+
+  function setVillageFilter(value) {
+    selectedVillageFilter = safeText(value, 90);
+    if (search) { search.value = selectedVillageFilter; query = ''; }
+    if (villageReset) villageReset.hidden = !selectedVillageFilter;
+    renderServices();
+  }
+
+  function resetDirectoryFilters() {
+    selectedVillageFilter = '';
+    selectedDistrict = 'all';
+    query = '';
+    if (search) search.value = '';
+    if (districtFilter) districtFilter.value = 'all';
+    if (villageReset) villageReset.hidden = true;
+    renderServices();
+  }
+
+  populateDistrictFilter();
+  window.HubaishServicesSetLocationFilter = setVillageFilter;
+  window.HubaishServicesResetFilters = resetDirectoryFilters;
 
   function collectCoordinates(value, output) {
     if (!Array.isArray(value)) return;
@@ -447,8 +491,14 @@
   });
   search?.addEventListener('input', () => {
     query = safeText(search.value, 100);
+    if (villageReset) villageReset.hidden = !selectedVillageFilter;
     renderServices();
   });
+  districtFilter?.addEventListener('change', () => {
+    selectedDistrict = safeText(districtFilter.value, 90) || 'all';
+    renderServices();
+  });
+  villageReset?.addEventListener('click', resetDirectoryFilters);
 
   form?.addEventListener('input', event => {
     const fieldId = event.target?.id;

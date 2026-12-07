@@ -36,6 +36,8 @@
   <script src="./lifecycle.js" defer></script>
   <script src="./splash.js" defer></script>
   <script src="./app.js" defer></script>
+  <script src="./smart-favorites.js" defer></script>
+  <script src="./district-villages.js" defer></script>
   <script src="./catalog.js" defer></script>
   <script src="./features.js" defer></script>
   <script src="./github-cms.js" defer></script>
@@ -591,7 +593,16 @@
 
     <section id="view-uzal" class="view-section">
       <div class="section-header"><h2 class="section-title" data-i18n="navUzal">عزل مديرية حبيش (22 عزلة)</h2><p class="section-sub" id="uzalProfileIntro">تضم المديرية 22 عزلة وتعرض ملفاتها موضوعات جغرافية وزراعية للاستكشاف.</p></div>
-      <label class="search-box"><span>⌕</span><input id="uzalSearchInput" class="search-input" type="search" placeholder="ابحث باسم العزلة..."><button class="mic-btn" id="uzalMicBtn" type="button" aria-label="بحث صوتي"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3m-4 0h8"/></svg></button></label>
+      <label class="search-box"><span>⌕</span><input id="uzalSearchInput" class="search-input" type="search" placeholder="ابحث باسم العزلة أو القرية..."><button class="mic-btn" id="uzalMicBtn" type="button" aria-label="بحث صوتي"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3m-4 0h8"/></svg></button></label>
+      <div class="uzal-filter-bar" id="uzalFilterBar">
+        <label class="uzal-filter-field"><span>اختيار العزلة</span><select id="uzalDistrictFilter" class="uzal-filter-select"><option value="all">كل العزل</option></select></label>
+        <label class="uzal-filter-field"><span>نوع النتائج</span><select id="uzalTypeFilter" class="uzal-filter-select"><option value="all">كل السجلات</option><option value="villages">العزل ذات القرى المسجلة</option><option value="heritage">العزل ذات المراجع</option></select></label>
+        <div id="uzalQuickFilters" class="uzal-quick-filters" role="group" aria-label="تصفية سريعة للعزل">
+          <button type="button" class="quick-chip active" data-uzal-quick="all" aria-pressed="true">كل العزل</button>
+          <button type="button" class="quick-chip" data-uzal-quick="favorites" aria-pressed="false">المفضلة</button>
+        </div>
+      </div>
+      <div id="uzalHighlightContainer" aria-live="polite"></div>
       <div id="uzalList" class="uzal-grid"></div>
     </section>
 
@@ -776,6 +787,11 @@
           <h4 id="hubaishServicesDirectoryTitle" class="services-card-title">دليل الخدمات المعتمدة</h4>
           <label class="small" for="hubaishServicesSearch">ابحث عن خدمة أو موقع</label>
           <input id="hubaishServicesSearch" class="service-search" type="search" maxlength="100" autocomplete="off" placeholder="اسم الخدمة، التصنيف أو الموقع">
+          <div class="services-location-filter">
+            <label class="small" for="serviceDistrictFilter">تصفية حسب العزلة</label>
+            <select id="serviceDistrictFilter" class="service-search"><option value="all">كل العزل</option></select>
+            <button id="serviceVillageReset" class="btn-sm" type="button" hidden>إلغاء تصفية القرية</button>
+          </div>
           <div id="serviceCategoryFilters" class="service-filter-row" role="group" aria-label="تصنيف الخدمات"></div>
           <div id="hubaishServicesList" class="hubaish-services-list" aria-live="polite"><div class="service-empty">يجري تحميل الخدمات المعتمدة...</div></div>
         </section>
@@ -1103,7 +1119,7 @@
     <button class="quick-chip" data-ai-question="عرّفني على عزل حبيش">عزل حبيش</button>
     <button class="quick-chip" type="button" data-wwh-open="requests">الطلبات المباشرة في حبيش</button>
   </div><div id="aiChatLog" class="chat-log"><div class="item-card">مرحباً بك. أبحث في بيانات حبيش المحلية والمحتوى المنشور في الموسوعة، وأوضح مصدر كل معلومة وحدود توثيقها.</div></div><form id="aiForm" class="chat-form"><input id="aiInput" class="search-input" type="text" maxlength="500" placeholder="اسأل عن عزلة أو معلم أو مدرسة أو شخصية أو سوق..."><button class="mic-btn" id="aiMicBtn" type="button" aria-label="إملاء صوتي"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3m-4 0h8"/></svg></button><button class="btn-primary" type="submit">إرسال</button></form></section></div>
-  <div class="modal-backdrop" id="favModal" aria-hidden="true"><section class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="favTitle"><div class="modal-head"><strong id="favTitle">المحفوظات والمفضلة</strong><button class="btn-sm" data-close="favModal" aria-label="إغلاق"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div class="search-box"><input id="favSearch" class="search-input" placeholder="تصفية المحفوظات"><select id="favTypeFilter" class="fav-select"><option value="all">الكل</option><option value="place">المعالم</option><option value="history">التاريخ</option></select><button class="btn-sm" id="favExportBtn">تصدير</button></div><div id="favListContainer"></div></section></div>
+  <div class="modal-backdrop" id="favModal" aria-hidden="true"><section class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="favTitle"><div class="modal-head"><strong id="favTitle">المحفوظات والمفضلة</strong><button class="btn-sm" data-close="favModal" aria-label="إغلاق"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div class="search-box"><input id="favSearch" class="search-input" placeholder="تصفية المحفوظات"><select id="favTypeFilter" class="fav-select"><option value="all">الكل</option><option value="place">المعالم</option><option value="history">التاريخ</option><option value="district">العزل</option><option value="service">الخدمات</option><option value="heritage">مواد التراث</option><option value="library">المكتبة</option></select><button class="btn-sm" id="favExportBtn">تصدير</button></div><div id="favListContainer"></div></section></div>
   <div class="modal-backdrop" id="detailModal" aria-hidden="true"><section class="modal-sheet detail-sheet" role="dialog" aria-modal="true" aria-labelledby="detailTitle"><div class="modal-head"><strong id="detailTitle">تفاصيل العنصر</strong><button class="btn-sm" data-close="detailModal" aria-label="إغلاق"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div id="detailContent"></div></section></div>
   <footer class="site-footer"><span>دليل مديرية حبيش</span><span id="appVersion" data-build="430" data-version-name="1.0.412">v1.0.412 • Build 430</span></footer>
 <div class="modal-backdrop" id="contributionModal" aria-hidden="true">

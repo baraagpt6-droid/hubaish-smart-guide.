@@ -233,3 +233,48 @@ html[data-theme=light] .service-contribution-form>.service-consent>.service-cons
 #hubaishServicesPanel.item-card:active {
   transform: none !important;
 }
+/* Combined text, district and category filters stay inside the mobile panel. */
+.services-location-filter {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 8px;
+  min-width: 0;
+  margin: 9px 0;
+}
+.services-location-filter label {
+  grid-column: 1 / -1;
+}
+.services-location-filter .service-search {
+  min-width: 0;
+  width: 100%;
+}
+.services-location-filter button {
+  min-height: 40px;
+  white-space: nowrap;
+}
+#serviceCategoryFilters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow: visible;
+  padding: 2px 1px 8px;
+}
+#serviceCategoryFilters > button {
+  flex: 0 1 auto;
+  white-space: nowrap;
+}
+.service-card > .fav-btn {
+  margin-top: 8px;
+}
+@media (max-width: 420px) {
+  .services-location-filter {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .services-location-filter button {
+    width: 100%;
+  }
+}

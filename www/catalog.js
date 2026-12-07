@@ -135,27 +135,89 @@
     const cached=cacheRead()[item.id];if(cached&&cached.signature===itemKey(item)&&cached.langs&&cached.langs[lang])Object.assign(copy,cached.langs[lang]);
     return copy;
   }
-  function renderDistricts(target,names,query,lang){
-    const q=window.HubaishSearch?.query?.(query)||norm(query);target.replaceChildren();
-    const items=names.map((name,i)=>{
+  function renderDistricts(target,names,query,lang,options={}){
+    const q=window.HubaishSearch?.query?.(query)||norm(query);
+    const primary=window.HubaishKnowledge?.getData?.()||null;
+    const live=window.HubaishKnowledge?.getLiveData?.()||null;
+    const villageIndex=window.HubaishDistrictVillages?.buildIndex?.(names,primary,live)||{};
+    const highlightRoot=document.getElementById('uzalHighlightContainer');
+    if(highlightRoot)highlightRoot.replaceChildren();
+    target.replaceChildren();
+    const baseItems=names.map((name,i)=>{
       const profile=window.HubaishCloud?.getDistrictProfile?.(name,lang)||null;
       const d=D.find(x=>x[0]===name)||[name,name,name,name,'الريف','Rural landscape','Kırsal görünüm','Paysage rural'];
-      return {name,i,d,profile};
-    }).filter(x=>!q||norm([x.name,x.profile?.name||'',...(x.d||[])].join(' ')).includes(q));
-    if(!items.length){const p=document.createElement('p');p.className='empty-state';p.textContent=lang==='EN'?'No matching sub-district.':lang==='TR'?'Eşleşen bucak yok.':lang==='FR'?'Aucun sous-district correspondant.':'لا توجد عزلة مطابقة.';target.append(p);return;}
+      const record=villageIndex[name]||{villages:[],references:0};
+      const isFavorite=window.HubaishSmartFavorites?.isSaved?.('district:'+name)||false;
+      return {name,i,d,profile,villages:record.villages||[],references:record.references||0,isFavorite};
+    });
+    const items=window.HubaishDistrictVillages?.filterDistricts
+      ?window.HubaishDistrictVillages.filterDistricts(baseItems,{query:q,district:options.district,type:options.type,favoriteOnly:options.favoriteOnly})
+      :baseItems.filter(x=>(!q||norm([x.name,...x.villages].join(' ')).includes(q))&&(!options.district||options.district==='all'||x.name===options.district));
+    const labels={
+      district:lang==='EN'?'Sub-district':lang==='TR'?'Bucak':lang==='FR'?'Sous-district':'عزلة',
+      villageCount:lang==='EN'?'villages recorded in this guide':lang==='TR'?'rehberde kayıtlı köy':lang==='FR'?'villages répertoriés dans le guide':'قرى مسجلة في الدليل',
+      villageCountOne:lang==='EN'?'village recorded in this guide':lang==='TR'?'rehberde kayıtlı köy':lang==='FR'?'village répertorié dans le guide':'قرية مسجلة في الدليل',
+      noVillages:lang==='EN'?'No village is linked to a clear local record in this edition.':lang==='TR'?'Bu sürümde açık bir kaynakla ilişkilendirilmiş köy kaydı yok.':lang==='FR'?'Aucun village n’est relié à une source explicite dans cette édition.':'لا توجد قرى مرتبطة بسجل صريح في هذه النسخة.',
+      note:lang==='EN'?'The count reflects village names explicitly linked to records in this guide. It is not an official census or a complete administrative list.':lang==='TR'?'Sayı, rehberdeki kayıtlara açıkça bağlanan köy adlarını gösterir. Resmî nüfus veya eksiksiz idarî liste değildir.':lang==='FR'?'Le nombre reflète les noms de villages explicitement liés aux notices du guide. Ce n’est ni un recensement officiel ni une liste administrative complète.':'العدد يحصي أسماء القرى المرتبطة صراحة بسجلات الدليل. لا يمثل تعداداً رسمياً أو حصراً إدارياً كاملاً.',
+      villages:lang==='EN'?'Villages linked to this sub-district':lang==='TR'?'Bu bucağa bağlı köy kayıtları':lang==='FR'?'Villages associés à ce sous-district':'قرى مرتبطة بالعزلة',
+      ask:lang==='EN'?'Ask the guide':lang==='TR'?'Rehbere sor':lang==='FR'?'Interroger le guide':'اسأل الدليل',
+      none:lang==='EN'?'No matching sub-district.':lang==='TR'?'Eşleşen bucak yok.':lang==='FR'?'Aucun sous-district correspondant.':'لا توجد عزلة مطابقة.'
+    };
+    const addVillageChips=(host,item)=>{
+      const wrap=document.createElement('div');wrap.className='village-chips';
+      item.villages.forEach(village=>{
+        const chip=document.createElement('button');chip.type='button';chip.className='village-chip';
+        const villageQuery=norm(village);
+        if(q&&(villageQuery.includes(q)||q.includes(villageQuery)))chip.classList.add('matched');
+        chip.dataset.villageFilter=village;chip.dataset.districtName=item.name;
+        chip.textContent=village;
+        chip.setAttribute('aria-label',(lang==='EN'?'Filter by village ':lang==='TR'?'Köye göre filtrele ':lang==='FR'?'Filtrer par village ':'تصفية حسب قرية ')+village);
+        chip.addEventListener('click',event=>{
+          event.preventDefault();
+          document.dispatchEvent(new CustomEvent('hubaish:village-selected',{detail:{village,district:item.name}}));
+        });
+        wrap.append(chip);
+      });
+      if(item.villages.length)host.append(wrap);
+    };
+    const createHighlight=item=>{
+      const box=document.createElement('section');box.className='uzlah-highlight-card';
+      box.setAttribute('aria-label',labels.district+' '+item.name);
+      const top=document.createElement('div');top.className='uzlah-highlight-head';
+      const title=document.createElement('h3');title.textContent=labels.district+' '+(item.profile?.name||item.name);
+      const count=document.createElement('strong');count.className='uzlah-village-count';count.textContent=item.villages.length+' '+(item.villages.length===1?labels.villageCountOne:labels.villageCount);
+      top.append(title,count);
+      const note=document.createElement('p');note.className='uzlah-note';note.textContent=item.profile?.description||labels.note;
+      box.append(top,note);
+      if(item.villages.length){
+        const subheading=document.createElement('strong');subheading.className='village-chips-title';subheading.textContent=labels.villages;
+        box.append(subheading);addVillageChips(box,item);
+      }else{
+        const empty=document.createElement('p');empty.className='uzlah-no-villages';empty.textContent=labels.noVillages;box.append(empty);
+      }
+      const caveat=document.createElement('small');caveat.className='uzlah-note-caveat';caveat.textContent=labels.note;box.append(caveat);
+      if(window.HubaishSmartFavorites?.createButton)box.append(window.HubaishSmartFavorites.createButton('district:'+item.name,labels.district+' '+item.name,'district'));
+      return box;
+    };
+    const selected=items.length===1&&(q||(options.district&&options.district!=='all'))?items[0]:null;
+    if(selected&&highlightRoot)highlightRoot.append(createHighlight(selected));
+    if(!items.length){const p=document.createElement('p');p.className='empty-state';p.textContent=labels.none;target.append(p);return;}
     items.forEach(x=>{
       const d=x.d;
       const visibleName=x.profile?.name||d[LANGS.indexOf(lang)];
       const card=document.createElement('article');card.className='item-card uzal-card';card.dataset.exploreId=x.name;card.dataset.exploreKind='uzal';
       const meta=document.createElement('div');meta.className='item-meta';
       const count=document.createElement('span');count.className='tag tag-gold';count.textContent=(x.i+1)+' / 22';
-      const tag=document.createElement('span');tag.className='tag';tag.textContent=d[indexTheme(lang)];meta.append(count,tag);
+      const villageCount=document.createElement('span');villageCount.className='tag';villageCount.textContent=x.villages.length+' '+(lang==='AR'?(x.villages.length===1?'قرية':'قرى'):lang==='EN'?(x.villages.length===1?'village':'villages'):lang==='TR'?'köy':(x.villages.length===1?'village':'villages'));
+      const tag=document.createElement('span');tag.className='tag';tag.textContent=d[indexTheme(lang)];meta.append(count,villageCount,tag);
       const h=document.createElement('h3');h.className='item-title';h.textContent=(lang==='AR'?'عزلة ':lang==='EN'?'Sub-district ':lang==='TR'?'Bucak ':'Sous-district ')+visibleName;
       const origin=document.createElement('small');origin.className='uzal-original';origin.textContent=lang==='AR'?'':x.name;origin.hidden=lang==='AR';
       const defaultBody=lang==='AR'?'ملف لاستكشاف المشهد الجبلي والريفي، والمدرجات والحقول ومسارات المياه والمواضع المرتبطة بالعزلة.':lang==='EN'?'Explore this sub-district’s highland and rural setting, terraces, fields, water routes and associated place names.':lang==='TR'?'Bu bucağın dağlık çevresini, teraslarını, tarlalarını, su yollarını ve yer adlarını keşfedin.':'Découvrez les reliefs, terrasses, champs, voies d’eau et noms de lieux de ce sous-district.';
       const body=document.createElement('p');body.className='item-body uzal-note';body.textContent=x.profile?.description||defaultBody;
       const btn=document.createElement('button');btn.className='btn-sm';btn.type='button';btn.dataset.ask=(lang==='AR'?'عرفني على عزلة ':lang==='EN'?'Tell me about sub-district ':lang==='TR'?'Bana şu bucağı anlat: ':'Présentez-moi le sous-district ')+visibleName;btn.textContent=txt('ask',lang);
       card.append(meta,h,origin,body,btn);
+      if(x.villages.length)addVillageChips(card,x);
+      if(window.HubaishSmartFavorites?.createButton)card.append(window.HubaishSmartFavorites.createButton('district:'+x.name,labels.district+' '+x.name,'district'));
       const updates=window.HubaishCloud?.getDistrictUpdates?.(x.name,lang)||[];
       updates.forEach(update=>{
         const entry=document.createElement('div');entry.className='cloud-district-update';
