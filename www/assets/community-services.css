@@ -1,0 +1,86 @@
+:root{--hubaish-community-gold:var(--gold,#c39a4b);--hubaish-community-line:var(--border,#d7e0da);--hubaish-community-surface:var(--surface,#fff);--hubaish-community-text:var(--text,#17271f);--hubaish-community-muted:var(--muted,#647568)}
+.hubaish-community-card,.hubaish-uzlah-card{display:grid;gap:14px;min-width:0;max-width:100%;margin:14px 0;padding:16px;border:1px solid var(--hubaish-community-line);border-radius:18px;background:var(--hubaish-community-surface);color:var(--hubaish-community-text);box-shadow:0 12px 32px rgba(12,32,22,.06)}
+.hubaish-community-card-head{display:grid;gap:5px;min-width:0}
+.hubaish-community-card-head h3,.hubaish-community-card h4{margin:0;font-size:1.04rem;font-weight:900}
+.hubaish-community-card-head p,.hubaish-community-card p{margin:0;color:var(--hubaish-community-muted);line-height:1.8}
+.hubaish-community-eyebrow{color:var(--hubaish-community-gold);font-size:.72rem;font-weight:900;letter-spacing:.02em}
+.hubaish-contact-lines{display:grid;gap:9px}
+.hubaish-contact-line,.hubaish-contact-option{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0;padding:12px;border:1px solid var(--hubaish-community-line);border-radius:13px;background:color-mix(in srgb,var(--hubaish-community-surface) 91%,var(--hubaish-community-gold) 9%)}
+.hubaish-contact-line-copy,.hubaish-contact-option-meta{display:grid;gap:4px;min-width:0}
+.hubaish-contact-line-copy small,.hubaish-contact-order{color:var(--hubaish-community-gold);font-size:.7rem;font-weight:900}
+.hubaish-contact-line-copy strong,.hubaish-contact-option strong{line-height:1.5}
+.hubaish-contact-line-copy b,.hubaish-contact-number{direction:ltr;text-align:start;font-variant-numeric:tabular-nums}
+.hubaish-community-primary,.hubaish-community-secondary,.hubaish-contact-copy,.hubaish-contact-open,.hubaish-admin-form-contact,.hubaish-currency-share,.hubaish-footer-legal{display:inline-flex;align-items:center;justify-content:center;min-height:42px;max-width:100%;padding:9px 13px;border:1px solid var(--hubaish-community-line);border-radius:12px;background:var(--hubaish-community-surface);color:var(--hubaish-community-text);font:inherit;font-size:.84rem;font-weight:850;text-align:center;text-decoration:none;cursor:pointer;transition:transform .18s ease,box-shadow .2s ease,border-color .2s ease}
+.hubaish-community-primary{border-color:var(--hubaish-community-gold);background:var(--hubaish-community-gold);color:#fff}
+.hubaish-community-secondary,.hubaish-contact-copy,.hubaish-footer-legal{background:transparent}
+.hubaish-contact-open{background:var(--hubaish-community-gold);border-color:var(--hubaish-community-gold);color:#fff}
+.hubaish-community-primary:active,.hubaish-community-secondary:active,.hubaish-contact-open:active,.hubaish-contact-copy:active,.hubaish-admin-form-contact:active,.hubaish-currency-share:active{transform:scale(.97)}
+.hubaish-contact-sheet,.hubaish-legal-dialog{width:min(100% - 24px,560px);max-width:560px;max-height:min(88dvh,760px);margin:auto;padding:0;overflow:auto;border:1px solid var(--hubaish-community-line);border-radius:22px;background:var(--hubaish-community-surface);color:var(--hubaish-community-text);box-shadow:0 22px 70px rgba(0,0,0,.32);animation:hubaish-sheet-in .36s cubic-bezier(.22,1,.36,1) both}
+.hubaish-contact-sheet::backdrop,.hubaish-legal-dialog::backdrop{background:rgba(3,12,8,.58);backdrop-filter:blur(4px)}
+.hubaish-contact-sheet-panel,.hubaish-legal-panel{display:grid;gap:14px;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px))}
+.hubaish-contact-sheet-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.hubaish-contact-sheet-head>div{display:grid;gap:5px}
+.hubaish-contact-sheet-head h3,.hubaish-legal-panel h3{margin:0;font-size:1.1rem}
+.hubaish-community-close{min-height:38px;padding:6px 12px;border:1px solid var(--hubaish-community-line);border-radius:10px;background:transparent;color:inherit;font:inherit}
+.hubaish-contact-preview{max-height:112px;overflow:auto;margin:0;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--hubaish-community-surface) 84%,var(--hubaish-community-gold) 16%);white-space:pre-wrap;overflow-wrap:anywhere;font-size:.8rem;line-height:1.7}
+.hubaish-contact-options{display:grid;gap:10px}
+.hubaish-contact-option{align-items:flex-start}
+.hubaish-contact-option-actions{display:grid;gap:7px;flex:0 0 auto}
+.hubaish-expat-categories{display:flex;flex-wrap:wrap;gap:7px}
+.hubaish-expat-category{max-width:100%;padding:7px 10px;border:1px solid var(--hubaish-community-line);border-radius:999px;font-size:.77rem;font-weight:750}
+.hubaish-expat-form{display:grid;gap:12px;min-width:0}
+.hubaish-expat-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.hubaish-extra-field{display:grid;gap:6px;min-width:0;font-size:.82rem;font-weight:800}
+.hubaish-extra-field input,.hubaish-extra-field select,.hubaish-extra-field textarea{width:100%;min-width:0;max-width:100%;min-height:42px;padding:9px 10px;border:1px solid var(--hubaish-community-line);border-radius:11px;background:var(--hubaish-community-surface);color:var(--hubaish-community-text);font:inherit;font-size:.88rem}
+.hubaish-expat-details,.hubaish-village-manual{grid-column:1/-1}
+.hubaish-expat-status{min-height:1.4em;color:var(--hubaish-community-muted);font-size:.8rem}
+.hubaish-field-card{gap:16px}
+.hubaish-emergency-panel,.hubaish-routes-panel{display:grid;gap:10px;min-width:0}
+.hubaish-emergency-list{display:grid;gap:9px}
+.hubaish-health-row,.hubaish-route-row{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;min-width:0;padding:11px;border:1px solid var(--hubaish-community-line);border-radius:12px}
+.hubaish-health-row>div{display:grid;gap:5px;min-width:0}
+.hubaish-health-row p,.hubaish-route-row p{margin:0;color:var(--hubaish-community-muted);font-size:.82rem;line-height:1.7}
+.hubaish-health-row small{color:var(--hubaish-community-muted);font-size:.7rem;line-height:1.6}
+.hubaish-phone-unverified,.hubaish-data-note,.hubaish-village-empty{color:var(--hubaish-community-muted);font-size:.76rem;line-height:1.7}
+.hubaish-call-link,.hubaish-map-link{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:7px 11px;border:1px solid var(--hubaish-community-line);border-radius:10px;color:var(--hubaish-community-text);font-size:.78rem;font-weight:850;text-decoration:none}
+.hubaish-route-row{display:grid;gap:4px}
+.hubaish-offline-ready{display:grid;gap:5px;padding:12px;border:1px solid var(--hubaish-community-line);border-radius:13px;background:color-mix(in srgb,var(--hubaish-community-surface) 90%,var(--hubaish-community-gold) 10%)}
+.hubaish-offline-ready.is-ready{border-color:var(--hubaish-community-gold)}
+.hubaish-offline-ready small,.hubaish-offline-ready span{color:var(--hubaish-community-muted);font-size:.78rem}
+.hubaish-legal-list{display:grid;gap:12px;margin:0;padding-inline-start:1.4rem;line-height:1.85}
+.hubaish-admin-form-contact{margin-top:10px;border-color:var(--hubaish-community-gold);color:var(--hubaish-community-gold)}
+.hubaish-currency-share{width:100%;margin:8px 0;border-color:var(--hubaish-community-gold);color:var(--hubaish-community-gold)}
+.hubaish-uzlah-card{gap:10px;padding:12px;margin:0}
+.hubaish-uzlah-head{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 9px;align-items:center}
+.hubaish-uzlah-head strong{min-width:0;overflow-wrap:anywhere}
+.hubaish-uzlah-head small{grid-column:2;color:var(--hubaish-community-muted);font-size:.72rem}
+.hubaish-uzlah-number{grid-row:span 2;display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--hubaish-community-gold);color:#fff;font-weight:900}
+.hubaish-village-chips,.hubaish-district-quick-links{display:flex;flex-wrap:wrap;gap:6px;min-width:0}
+.hubaish-village-chip,.hubaish-district-chip{min-height:34px;max-width:100%;padding:6px 10px;border:1px solid var(--hubaish-community-line);border-radius:999px;background:var(--hubaish-community-surface);color:var(--hubaish-community-text);font:inherit;font-size:.76rem;font-weight:800;overflow-wrap:anywhere}
+.hubaish-village-chip.matched{border-color:var(--hubaish-community-gold);background:color-mix(in srgb,var(--hubaish-community-gold) 18%,var(--hubaish-community-surface));color:var(--hubaish-community-gold);box-shadow:0 0 0 2px color-mix(in srgb,var(--hubaish-community-gold) 15%,transparent)}
+.hubaish-adjacency-note{margin-top:10px;color:var(--hubaish-community-muted);font-size:.75rem;line-height:1.7}
+.hubaish-conservation-rule{display:grid;gap:5px;margin-top:10px;padding:11px;border-inline-start:3px solid var(--hubaish-community-gold);border-radius:10px;background:color-mix(in srgb,var(--hubaish-community-surface) 86%,var(--hubaish-community-gold) 14%)}
+.hubaish-conservation-rule strong{font-size:.8rem;color:var(--hubaish-community-gold)}
+.hubaish-conservation-rule p{margin:0;font-size:.8rem;line-height:1.8}
+.hubaish-map-link{margin-top:8px;border-color:var(--hubaish-community-gold)}
+.hubaish-community-toast{position:fixed;z-index:9999;inset-inline:16px;bottom:calc(18px + env(safe-area-inset-bottom,0px));max-width:520px;margin:auto;padding:12px 15px;border:1px solid var(--hubaish-community-line);border-radius:12px;background:var(--hubaish-community-surface);color:var(--hubaish-community-text);box-shadow:0 14px 38px rgba(0,0,0,.2);opacity:0;transform:translateY(12px);pointer-events:none;transition:opacity .2s ease,transform .2s ease}
+.hubaish-community-toast.is-visible{opacity:1;transform:translateY(0)}
+.hubaish-contact-line:hover,.hubaish-contact-option:hover,.hubaish-uzlah-card:hover{border-color:var(--hubaish-community-gold)}
+@keyframes hubaish-sheet-in{from{opacity:0;transform:translateY(18px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes hubaish-card-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.hubaish-community-card,.hubaish-health-row,.hubaish-route-row,.hubaish-uzlah-card{animation:hubaish-card-in .35s cubic-bezier(.22,1,.36,1) both}
+.hubaish-community-card:nth-child(2n){animation-delay:35ms}
+.hubaish-village-chip:active,.hubaish-district-chip:active{transform:scale(.97)}
+@media(max-width:520px){.hubaish-expat-grid{grid-template-columns:minmax(0,1fr)}.hubaish-contact-line,.hubaish-contact-option{align-items:stretch;flex-direction:column}.hubaish-contact-option-actions{grid-template-columns:1fr 1fr}.hubaish-uzlah-head{grid-template-columns:auto minmax(0,1fr)}}
+@media(min-width:760px){.hubaish-expat-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.hubaish-community-card{padding:20px}.hubaish-contact-options{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){.hubaish-community-card,.hubaish-health-row,.hubaish-route-row,.hubaish-uzlah-card,.hubaish-contact-sheet,.hubaish-legal-dialog,.hubaish-community-toast{animation:none!important;transition:none!important}.hubaish-community-primary:active,.hubaish-community-secondary:active,.hubaish-contact-open:active,.hubaish-contact-copy:active,.hubaish-admin-form-contact:active,.hubaish-currency-share:active,.hubaish-village-chip:active,.hubaish-district-chip:active{transform:none!important}}
+
+.hubaish-contact-sheet.is-closing,.hubaish-legal-dialog.is-closing{animation:hubaish-sheet-out .18s ease-in both}
+@keyframes hubaish-sheet-out{from{opacity:1;transform:translateY(0) scale(1)}to{opacity:0;transform:translateY(12px) scale(.985)}}
+[data-smart-fav-id][aria-pressed="true"]{animation:hubaish-favorite-pop .32s cubic-bezier(.22,1,.36,1) both}
+@keyframes hubaish-favorite-pop{0%{transform:scale(.94)}65%{transform:scale(1.07)}100%{transform:scale(1)}}
+.hubaish-community-card:hover,.hubaish-uzlah-card:hover{box-shadow:0 0 0 2px color-mix(in srgb,var(--hubaish-community-gold) 15%,transparent),0 12px 32px rgba(12,32,22,.08)}
+@media(prefers-reduced-motion:reduce){[data-smart-fav-id][aria-pressed="true"]{animation:none!important}}
+
+.hubaish-stagger-in{animation:hubaish-card-in .35s cubic-bezier(.22,1,.36,1) var(--hubaish-stagger,0ms) both}
+@media(prefers-reduced-motion:reduce){.hubaish-stagger-in{animation:none!important}}

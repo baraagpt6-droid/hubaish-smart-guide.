@@ -147,6 +147,20 @@
     }
 
     const actions = element('div', 'market-card-actions');
+    const adminContact = element('button', 'market-report-button market-admin-contact-button', 'التواصل مع إدارة الدليل');
+    adminContact.type = 'button';
+    adminContact.addEventListener('click', () => {
+      const details = [
+        'استفسار أو ملاحظة بخصوص إعلان في سوق حبيش',
+        'معرّف الإعلان: ' + String(item.id || 'غير متاح'),
+        'العنوان: ' + String(item.title || item.name || 'غير متاح'),
+        'التصنيف: ' + String(LABELS[item.marketCategory] || 'إعلان محلي'),
+        'الموقع: ' + String(item.location || 'غير محدد'),
+        item.contactPublic === true && item.contactPublicValue ? 'رقم المعلن المنشور: ' + String(item.contactPublicValue) : ''
+      ].filter(Boolean).join('\n');
+      window.HubaishAdminContact?.open('إدارة إعلانات سوق حبيش', details);
+    });
+    actions.append(adminContact);
     if (item.marketCategory === 'book') {
       const mode = item.bookMode === 'exchange' ? 'للتبادل' : 'للبيع';
       meta.append(element('span', '', mode));
@@ -215,7 +229,7 @@
       );
       const add = element('button', 'btn-primary', 'أعلن عن منتج أو خدمة');
       add.type = 'button';
-      add.addEventListener('click', openSubmissionForm);
+      add.dataset.marketSubmit = 'true';
       empty.append(add);
       root.append(empty);
       return;
@@ -426,6 +440,30 @@
     }
   }
 
+  function bindMarketActionDelegation() {
+    if (document.documentElement.dataset.marketActionDelegation === 'ready') return;
+    document.documentElement.dataset.marketActionDelegation = 'ready';
+    document.addEventListener('click', event => {
+      const drawerTrigger = document.getElementById('uxOpenMarketForm');
+      const bookButton = event.target?.closest?.('#marketAddBookButton');
+      if (bookButton) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        openBookSubmissionForm();
+        if (drawerTrigger) drawerTrigger.click();
+        return;
+      }
+      const listingButton = event.target?.closest?.('#marketAddButton,#uxOpenMarketForm,[data-market-submit]');
+      if (!listingButton) return;
+      openSubmissionForm();
+      if (listingButton.dataset.marketSubmit === 'true' && drawerTrigger) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        drawerTrigger.click();
+      }
+    }, true);
+  }
+
   function init() {
     if (initialized || !$('marketDirectory')) return;
     initialized = true;
@@ -439,11 +477,10 @@
     });
     $('marketQuickBookSale')?.addEventListener('click', () => setBookFilter('book_sale'));
     $('marketQuickBookExchange')?.addEventListener('click', () => setBookFilter('book_exchange'));
-    $('marketAddBookButton')?.addEventListener('click', openBookSubmissionForm);
+    bindMarketActionDelegation();
     const { form } = moveSubmissionForm();
     bindSubmissionForm(form);
     $('marketRefreshButton')?.addEventListener('click', () => load());
-    $('marketAddButton')?.addEventListener('click', openSubmissionForm);
     document.addEventListener('hubaish:marketplace-updated', () => load({ silent: true }));
     renderFilters();
     load();

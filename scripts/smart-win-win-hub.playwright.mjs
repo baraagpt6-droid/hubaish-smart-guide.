@@ -560,7 +560,7 @@ async function runTheme(browser, theme) {
 let browser;
 try {
   await waitForServer();
-  browser = await chromium.launch({ headless: true, args: ['--no-sandbox'] });
+  browser = await chromium.launch({ headless: true, channel: 'chrome', args: ['--no-sandbox'] });
   await runTheme(browser, 'dark');
   await runTheme(browser, 'light');
   console.log('PASS: smart win-win portal Playwright coverage passed in dark and light themes; all Worker calls were mocked locally.');

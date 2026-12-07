@@ -72,3 +72,19 @@ test('web viewport and both safe areas are prepared for edge-to-edge', async () 
   assert.match(sourceCss, /\.topbar[^}]*--hubaish-safe-area-top/s);
   assert.match(sourceCss, /\.bottom-nav[^}]*--hubaish-safe-area-bottom/s);
 });
+
+
+test('community overlays preserve safe-area padding and reduced-motion behavior on Android 15', async () => {
+  const communityCss = await read('www/assets/community-services.css');
+  const capacitor = JSON.parse(await read('capacitor.config.json'));
+  assert.match(communityCss, /env\(safe-area-inset-bottom,0px\)/);
+  assert.match(communityCss, /prefers-reduced-motion:reduce/);
+  assert.match(communityCss, /cubic-bezier\(\.22,1,\.36,1\)/);
+  assert.deepEqual(capacitor.plugins.SystemBars, {
+    insetsHandling: 'css',
+    initialViewportFitValueHint: 'cover',
+    style: 'DARK',
+    hidden: false
+  });
+  assert.equal(capacitor.plugins.StatusBar, undefined);
+});

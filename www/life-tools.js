@@ -607,12 +607,12 @@
   }
   async function getRates() {
     try {
-      const response = await fetch(DATA_WORKER + '/api/exchange-rates', { cache: 'no-store' });
-      if (response.ok) {
-        const json = await response.json();
-        const parsed = parseRatePayload(json.rates || json);
-        if (parsed) return { ...parsed, history: Array.isArray(json.history) ? json.history : [] , source: json.source || 'Fawazahmed0 Currency API' };
-      }
+      const url=DATA_WORKER + '/api/exchange-rates';
+      const json=window.HubaishOffline?.fetchJSON
+        ? await window.HubaishOffline.fetchJSON(url,{cache:'no-store'},5000)
+        : await fetch(url,{cache:'no-store'}).then(async response=>{if(!response.ok)throw new Error('HTTP '+response.status);return response.json();});
+      const parsed = parseRatePayload(json.rates || json);
+      if (parsed) return { ...parsed, history: Array.isArray(json.history) ? json.history : [] , source: json.source || 'Fawazahmed0 Currency API' };
     } catch {}
     return null;
   }
@@ -631,9 +631,9 @@
   }
   async function getLocalMarketRates() {
     try {
-      const response = await fetch(DATA_WORKER + '/api/rates', { cache: 'no-store' });
-      if (!response.ok) throw new Error('HTTP ' + response.status);
-      const payload = await response.json();
+      const payload = window.HubaishOffline?.fetchJSON
+        ? await window.HubaishOffline.fetchJSON(DATA_WORKER + '/api/rates',{cache:'no-store'},5000)
+        : await fetch(DATA_WORKER + '/api/rates',{cache:'no-store'}).then(async response=>{if(!response.ok)throw new Error('HTTP '+response.status);return response.json();});
       if (!validateLocalMarketSnapshot(payload)) throw new Error('Invalid local market rates');
       localMarketRates = payload;
       localStorage.setItem(CACHE_MARKET_RATES, JSON.stringify(payload));
@@ -834,6 +834,7 @@
   async function reportRecord(type,id) {
     const reason = window.prompt('سبب الإبلاغ عن هذا الإعلان أو البلاغ؟','معلومات غير صحيحة أو إساءة استخدام');
     if (!reason) return;
+    window.HubaishAdminContact?.open('بلاغات المجتمع', 'نوع السجل: ' + String(type || '') + '\nالمعرّف: ' + String(id || '') + '\nسبب البلاغ: ' + safeText(reason,240));
     try {
       const response = await fetch('/api/community-reports',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({targetType:type,targetId:String(id),reason:safeText(reason,240)})});
       const payload = await response.json().catch(()=>({}));
