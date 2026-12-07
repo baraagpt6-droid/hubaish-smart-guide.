@@ -91,3 +91,23 @@ html[data-theme="dark"] .ux-daily-tools .life-tool-card{background:#183024!impor
  .ux-tab-button{min-height:50px;padding:8px 6px;font-size:11px}
 }
 @media(max-width:380px){.ux-tab-button{gap:5px;padding-inline:4px;font-size:10px}.ux-tab-icon{font-size:14px}}
+
+.ux-admin-quick-actions{display:grid;gap:10px;padding:14px;border:1px solid var(--ux-line);border-radius:18px;background:var(--ux-surface)}
+.ux-admin-quick-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.ux-admin-quick-heading>strong{font-size:.95rem;color:var(--ux-ink)}
+.ux-admin-quick-heading>.small{font-size:.72rem;color:var(--ux-muted)}
+.ux-admin-quick-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.ux-admin-quick-action{display:flex;align-items:center;gap:10px;min-width:0;min-height:58px;padding:9px 12px;border:1px solid var(--ux-line);border-radius:14px;background:color-mix(in srgb,var(--ux-surface) 92%,var(--ux-accent) 8%);color:var(--ux-ink);font:inherit;text-align:start;cursor:pointer;transition:transform .2s ease,border-color .2s ease,background .2s ease}
+.ux-admin-quick-action:hover,.ux-admin-quick-action:focus-visible{border-color:var(--ux-accent);outline:2px solid color-mix(in srgb,var(--ux-accent) 35%,transparent);outline-offset:2px;transform:translateY(-1px)}
+.ux-admin-quick-action[hidden]{display:none!important}
+.ux-admin-quick-icon{display:grid;place-items:center;flex:0 0 34px;width:34px;height:34px;border-radius:11px;background:color-mix(in srgb,var(--ux-accent) 18%,transparent);color:var(--ux-accent);font-size:1.15rem;font-weight:900}
+.ux-admin-quick-copy{display:grid;gap:3px;min-width:0}
+.ux-admin-quick-copy>strong{font-size:.8rem;line-height:1.4;overflow-wrap:anywhere}
+.ux-admin-shortcut{width:max-content;padding:1px 5px;border:1px solid var(--ux-line);border-radius:5px;background:var(--ux-surface);color:var(--ux-muted);font:600 .66rem/1.5 ui-monospace,Consolas,monospace}
+html[data-theme="dark"] .ux-admin-quick-actions{background:#13261d;border-color:rgba(184,146,58,.32)}
+html[data-theme="dark"] .ux-admin-quick-action{background:#183024;border-color:rgba(184,146,58,.28);color:#f4f1ea}
+html[data-theme="dark"] .ux-admin-quick-action:hover,html[data-theme="dark"] .ux-admin-quick-action:focus-visible{border-color:#b8923a}
+html[data-theme="dark"] .ux-admin-shortcut{background:#102219;color:#e9dfc7;border-color:rgba(184,146,58,.38)}
+@media(max-width:700px){.ux-admin-quick-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.ux-admin-quick-action{padding:9px;min-height:56px}}
+@media(max-width:380px){.ux-admin-quick-grid{grid-template-columns:1fr}.ux-admin-quick-action{min-height:50px}}
+@media(prefers-reduced-motion:reduce){.ux-admin-quick-action{transition:none!important}}

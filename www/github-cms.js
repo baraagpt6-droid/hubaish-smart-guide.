@@ -439,8 +439,6 @@
     try{
       const result=await readWorkerJson(await workerRequest('/review/community-submissions'),'تعذر تحميل طلبات المجتمع.');
       root.replaceChildren();
-      const requestCount=(result.submissions||[]).length,requestTab=$('cloudAdminPanel')?.querySelector('[data-admin-tab="requests"]');
-      if(requestTab){let badge=requestTab.querySelector('[data-admin-count]');if(!badge){badge=document.createElement('span');badge.className='admin-subtab-count';badge.dataset.adminCount='true';requestTab.append(badge)}badge.textContent=String(requestCount);badge.hidden=requestCount===0}
       for(const item of result.submissions||[]){
         const row=document.createElement('article');row.className='cloud-admin-row';
         const body=document.createElement('div'),heading=document.createElement('strong'),meta=document.createElement('p'),details=document.createElement('p'),source=document.createElement('p'),actions=document.createElement('div');
@@ -544,7 +542,7 @@
       const payload=await readWorkerJson(await workerRequest('/admin/gold-partner/requests'),'تعذر تحميل طلبات الشراكة.');
       root.replaceChildren();
       for(const request of payload.requests||[]){
-        const row=document.createElement('article');row.className='cloud-admin-row';
+        const row=document.createElement('article');row.className='cloud-admin-row';row.dataset.status=String(request.status||'pending');
         const body=document.createElement('div'),heading=document.createElement('strong'),meta=document.createElement('p'),contact=document.createElement('p'),actions=document.createElement('div');
         heading.textContent=(request.storeName||'متجر دون اسم')+' · '+(request.traderName||'تاجر');
         meta.className='small muted';
@@ -610,8 +608,6 @@
     try{
       const result=await readWorkerJson(await workerRequest('/review/photo-submissions'),'تعذر تحميل وسائط الزوار.');
       const items=Array.isArray(result.submissions)?result.submissions:[];
-      const tab=$('cloudAdminPanel')?.querySelector('[data-admin-tab="review"]');
-      if(tab){let badge=tab.querySelector('[data-admin-count]');if(!badge){badge=document.createElement('span');badge.className='admin-subtab-count';badge.dataset.adminCount='true';tab.append(badge)}badge.textContent=String(items.length);badge.hidden=items.length===0}
       root.querySelectorAll('[data-preview-blob]').forEach(node=>{node.pause?.();URL.revokeObjectURL(node.dataset.previewBlob)});
       const previewSources=await Promise.all(items.map(async item=>{
         const path=String(item.previewUrl||'');

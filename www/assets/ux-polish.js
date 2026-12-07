@@ -233,6 +233,9 @@
     move('#cloudContentEditor', 'encyclopedia');
     const manager = admin.querySelector('.cloud-manager-section');
     if (manager) panels.get('encyclopedia').append(manager);
+    // The new four-panel admin hub owns every editor and review queue. Remove
+    // the now-empty legacy subtab shell so administrators see one navigation system.
+    admin.querySelector('.cloud-admin-tabs')?.remove();
     const system = create('section', 'ux-system-status');
     system.innerHTML = '<div class="ux-system-row"><div><strong>اتصال Cloudflare Worker</strong><p id="uxWorkerStatus" role="status">لم يُجرَ الفحص بعد.</p></div><button type="button" class="btn-secondary" id="uxWorkerCheck">فحص الاتصال</button></div><div class="ux-system-row"><div><strong>قناة واتساب الإدارية</strong><p id="uxAdminWhatsappStatus" role="status">يجري التحقق من إعداد ADMIN_WHATSAPP.</p></div><span class="ux-system-state">إعداد اختياري</span></div><p class="small muted">لا يُعرض رقم الإدارة في لوحة الحالة. تُقرأ حالة التهيئة من إعداد Worker العام.</p>';
     panels.get('system').append(system);
@@ -255,14 +258,101 @@
       if (node) new MutationObserver(updateSystem).observe(node, { childList: true, subtree: true, characterData: true });
     });
     refresh.addEventListener('click', () => window.HubaishAdminRequests?.refresh?.());
+
+    const quickActions = create('section', 'ux-admin-quick-actions');
+    quickActions.setAttribute('aria-label', 'الاختصارات السريعة للمشرف');
+    const quickHeading = create('div', 'ux-admin-quick-heading');
+    quickHeading.append(
+      create('strong', '', 'مهام المشرف السريعة'),
+      create('span', 'small muted', 'اختصارات لوحة المفاتيح: Alt + 1 إلى 4 · / للبحث')
+    );
+    const quickGrid = create('div', 'ux-admin-quick-grid');
+    const quickAction = (id, label, shortcut, icon, handler) => {
+      const button = create('button', 'ux-admin-quick-action');
+      button.type = 'button';
+      button.dataset.adminQuick = id;
+      if (shortcut) button.setAttribute('aria-keyshortcuts', shortcut);
+      button.title = shortcut ? label + ' · ' + shortcut : label;
+      const glyph = create('span', 'ux-admin-quick-icon', icon);
+      glyph.setAttribute('aria-hidden', 'true');
+      const copy = create('span', 'ux-admin-quick-copy');
+      copy.append(create('strong', '', label));
+      if (shortcut) copy.append(create('kbd', 'ux-admin-shortcut', shortcut));
+      button.append(glyph, copy);
+      button.addEventListener('click', handler);
+      quickGrid.append(button);
+      return button;
+    };
+    const goToAdmin = (tab, target) => {
+      tabs.select(tab);
+      requestAnimationFrame(() => {
+        target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    };
+    quickAction('review', 'مراجعة الطلبات', 'Alt+1', '≡', () => goToAdmin('requests', $('#communitySubmissionReview')));
+    quickAction('reports', 'إدارة البلاغات', '', '⚑', () => goToAdmin('requests', $('#communityReportReview')));
+    const ratesShortcut = quickAction('rates', 'تحديث أسعار الصرف', 'Alt+2', '↗', () => goToAdmin('publish', dailyRatesAdmin));
+    quickAction('search', 'البحث في المحتوى', '/', '⌕', () => {
+      goToAdmin('encyclopedia', $('#cloudAdminStats'));
+      requestAnimationFrame(() => $('#cloudContentSearch')?.focus({ preventScroll: true }));
+    });
+    quickAction('refresh', 'تحديث القوائم', '', '⟳', () => $('#cloudRefreshBtn')?.click());
+    quickAction('system', 'حالة الاتصال', 'Alt+4', '◉', () => goToAdmin('system', $('#uxWorkerStatus')));
+    quickActions.append(quickHeading, quickGrid);
+    tabs.nav.before(quickActions);
+
+    const syncRatesShortcut = () => {
+      ratesShortcut.hidden = !superAdminGate || superAdminGate.classList.contains('hidden');
+    };
+    syncRatesShortcut();
+    if (superAdminGate) new MutationObserver(syncRatesShortcut).observe(superAdminGate, { attributes: true, attributeFilter: ['class'] });
+
+    const keyboardHandler = event => {
+      const activeMoreTab = $('#view-more')?.dataset.activeMoreTab;
+      if (activeMoreTab !== 'admin' && !admin.contains(document.activeElement)) return;
+      const target = event.target;
+      const typing = target instanceof HTMLElement &&
+        (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
+      if (!event.ctrlKey && !event.metaKey && !event.shiftKey && event.altKey) {
+        const shortcuts = { '1': 'requests', '2': 'publish', '3': 'encyclopedia', '4': 'system' };
+        const tab = shortcuts[event.key];
+        if (tab) {
+          event.preventDefault();
+          const anchors = {
+            requests: $('#communitySubmissionReview'),
+            publish: dailyRatesAdmin?.hidden ? $('#communityBulletinAdmin') : dailyRatesAdmin,
+            encyclopedia: $('#cloudAdminStats'),
+            system: $('#uxWorkerStatus')
+          };
+          goToAdmin(tab, anchors[tab]);
+          return;
+        }
+      }
+      if (!typing && !event.altKey && !event.ctrlKey && !event.metaKey && event.key === '/') {
+        event.preventDefault();
+        goToAdmin('encyclopedia', $('#cloudAdminStats'));
+        requestAnimationFrame(() => $('#cloudContentSearch')?.focus({ preventScroll: true }));
+      }
+    };
+    document.addEventListener('keydown', keyboardHandler);
+
+    const countRows = (listId, pendingOnly = false) => {
+      const listNode = $('#' + listId);
+      if (!listNode) return 0;
+      return [...listNode.children].filter(node =>
+        node.matches('article, .cloud-admin-row') &&
+        (!pendingOnly || !node.dataset.status || node.dataset.status === 'pending')
+      ).length;
+    };
     const counters = [
-      ['communitySubmissionList', 'communitySubmissionReviewTitle'],
-      ['directRequestReviewList', 'directRequestsReviewTitle'],
-      ['communityReportList', 'communityReportReviewTitle'],
-      ['communityAutoPublishedList', 'communityAutoPublishedReviewTitle'],
-      ['goldPartnerRequestList', 'goldPartnerRequestTitle']
+      ['communitySubmissionList', 'communitySubmissionReviewTitle', true],
+      ['directRequestReviewList', 'directRequestsReviewTitle', true],
+      ['communityReportList', 'communityReportReviewTitle', true],
+      ['communityAutoPublishedList', 'communityAutoPublishedReviewTitle', false],
+      ['cloudPhotoReviewList', 'cloudPhotoReviewTitle', true],
+      ['goldPartnerRequestList', 'goldPartnerRequestTitle', true]
     ];
-    counters.forEach(([listId, titleId]) => {
+    counters.forEach(([listId, titleId, pendingOnly]) => {
       const listNode = $('#' + listId);
       const titleNode = $('#' + titleId);
       if (!listNode || !titleNode) return;
@@ -273,19 +363,20 @@
         titleNode.append(badge);
       }
       const update = () => {
-        const count = [...listNode.children].filter(node => node.matches('article, .cloud-admin-row')).length;
+        const count = countRows(listId, pendingOnly);
         badge.textContent = String(count);
-        badge.setAttribute('aria-label', count + ' سجلات');
+        badge.setAttribute('aria-label', pendingOnly ? count + ' طلبات معلقة' : count + ' عناصر منشورة');
+        badge.dataset.count = String(count);
       };
-      new MutationObserver(update).observe(listNode, { childList: true });
+      new MutationObserver(update).observe(listNode, { childList: true, subtree: true });
       update();
     });
     const tabCounters = [
       {
         id: 'requests',
-        nodes: ['communitySubmissionList', 'directRequestReviewList', 'communityReportList', 'communityAutoPublishedList'],
-        value: () => ['communitySubmissionList', 'directRequestReviewList', 'communityReportList', 'communityAutoPublishedList']
-          .reduce((sum, id) => sum + [...($('#' + id)?.children || [])].filter(node => node.matches('article, .cloud-admin-row')).length, 0)
+        nodes: ['communitySubmissionList', 'directRequestReviewList', 'communityReportList', 'cloudPhotoReviewList'],
+        value: () => ['communitySubmissionList', 'directRequestReviewList', 'communityReportList', 'cloudPhotoReviewList']
+          .reduce((sum, id) => sum + countRows(id, true), 0)
       },
       {
         id: 'publish',

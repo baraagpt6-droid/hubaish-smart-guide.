@@ -831,6 +831,7 @@ test("smart direct-request and ambassador portal ships mirrored assets and no pa
 test("interactive UX polish groups services, daily tools, reader pages and ambassador invite", () => {
   const html = read("www/index.html");
   const runtimeAudit = read("scripts/audit-runtime.mjs");
+  const adminCms = read("www/github-cms.js");
   const ux = read("www/ux-polish.js");
   const uxCss = read("www/ux-polish.css");
   const library = read("www/library.js");
@@ -854,6 +855,13 @@ test("interactive UX polish groups services, daily tools, reader pages and ambas
   assert.ok(ux.includes("document.readyState === 'complete'"), 'UX setup must wait for DOMContentLoaded after the deferred base-app DOM migration');
   assert.ok(ux.includes("Base app.js re-parents the legacy panels"), 'the migration ordering regression must stay documented');
   assert.ok(ux.includes('dataset.uxTabCount'), 'admin tabs must render live counter badges');
+  assert.ok(ux.includes('ux-admin-quick-actions') && ux.includes('dataset.adminQuick'), 'the admin portal must render actionable quick actions');
+  assert.ok(ux.includes("event.key === '/'") && ux.includes("document.addEventListener('keydown', keyboardHandler)"), 'the admin portal must support a keyboard shortcut for content search');
+  assert.ok(ux.includes("const shortcuts = { '1': 'requests', '2': 'publish', '3': 'encyclopedia', '4': 'system' }"), 'Alt+1 through Alt+4 must navigate the admin panels');
+  assert.ok(ux.includes("['cloudPhotoReviewList', 'cloudPhotoReviewTitle', true]"), 'pending media must have its own live count');
+  assert.ok(ux.includes("admin.querySelector('.cloud-admin-tabs')?.remove()"), 'empty legacy admin subtabs must not remain after the new hub reorganizes the sections');
+  assert.ok(adminCms.includes("row.dataset.status=String(request.status||'pending')"), 'gold partner counts must count pending requests only');
+  assert.doesNotMatch(adminCms, /data-admin-tab=\\?["'](?:requests|review)\\?["']/, 'CMS refreshers must not target removed legacy admin subtabs');
   assert.ok(ux.includes("nodes: ['communityBulletinsList']"), 'publish badge must count live announcements');
   assert.doesNotMatch(ux, /goldPartnerRequestList',?\s*\]\s*,\s*value:/, 'the aggregate tab count must not disclose private gold-partner totals');
   assert.match(uxCss, /ux-drawer/);
