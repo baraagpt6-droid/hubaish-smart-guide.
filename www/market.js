@@ -229,7 +229,7 @@
       );
       const add = element('button', 'btn-primary', 'أعلن عن منتج أو خدمة');
       add.type = 'button';
-      add.addEventListener('click', openSubmissionForm);
+      add.dataset.marketSubmit = 'true';
       empty.append(add);
       root.append(empty);
       return;
@@ -440,6 +440,25 @@
     }
   }
 
+  function bindMarketActionDelegation() {
+    if (document.documentElement.dataset.marketActionDelegation === 'ready') return;
+    document.documentElement.dataset.marketActionDelegation = 'ready';
+    document.addEventListener('click', event => {
+      const bookButton = event.target?.closest?.('#marketAddBookButton');
+      if (bookButton) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        openBookSubmissionForm();
+        return;
+      }
+      const listingButton = event.target?.closest?.('#marketAddButton,[data-market-submit]');
+      if (!listingButton) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      openSubmissionForm();
+    }, true);
+  }
+
   function init() {
     if (initialized || !$('marketDirectory')) return;
     initialized = true;
@@ -453,11 +472,10 @@
     });
     $('marketQuickBookSale')?.addEventListener('click', () => setBookFilter('book_sale'));
     $('marketQuickBookExchange')?.addEventListener('click', () => setBookFilter('book_exchange'));
-    $('marketAddBookButton')?.addEventListener('click', openBookSubmissionForm);
+    bindMarketActionDelegation();
     const { form } = moveSubmissionForm();
     bindSubmissionForm(form);
     $('marketRefreshButton')?.addEventListener('click', () => load());
-    $('marketAddButton')?.addEventListener('click', openSubmissionForm);
     document.addEventListener('hubaish:marketplace-updated', () => load({ silent: true }));
     renderFilters();
     load();

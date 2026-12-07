@@ -976,7 +976,12 @@ test("marketplace and book actions share the existing open-form handlers", () =>
   const emptyEnd = market.indexOf("const grid = element('div', 'market-card-grid')", emptyStart);
   const emptyState = market.slice(emptyStart, emptyEnd);
   assert.ok(emptyStart >= 0 && emptyEnd > emptyStart);
-  assert.ok(emptyState.includes("add.addEventListener('click', openSubmissionForm)"));
+  assert.ok(emptyState.includes("add.dataset.marketSubmit = 'true'"));
+  assert.ok(market.includes("function bindMarketActionDelegation()"));
+  assert.ok(market.includes("document.addEventListener('click', event => {"));
+  assert.ok(market.includes("event.stopImmediatePropagation()"));
+  assert.ok(market.includes("event.target?.closest?.('#marketAddBookButton')"));
+  assert.ok(market.includes("event.target?.closest?.('#marketAddButton,[data-market-submit]')"));
   const bookStart = market.indexOf("function openBookSubmissionForm()");
   const bookEnd = market.indexOf("function setBookFilter", bookStart);
   const bookHandler = market.slice(bookStart, bookEnd);
