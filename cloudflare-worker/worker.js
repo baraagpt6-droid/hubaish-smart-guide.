@@ -9,7 +9,7 @@ const ROLES=new Set(["super_admin","editor"]),ITER=100000,UP="user:",AUDIT="audi
 const ADMIN_INDEX_KEY="admins:index",ADMIN_INDEX_STATE_KEY="admins:index:state",ADMIN_INDEX_RETRY_MS=5*60*1000,ADMIN_INDEX_MAX_PAGES=25;
 const EXTERNAL_WEATHER_KEY="external:weather:v1",EXTERNAL_PRAYER_KEY="external:prayer-times:v1",EXTERNAL_RATES_KEY="external:exchange-rates:v1",EXTERNAL_RELIEFWEB_KEY="external:reliefweb:v1";
 const LOCAL_MARKET_RATES_KEY="external:yemen-market-rates:v1",LOCAL_MARKET_RATES_SOURCE="https://ye-rial.com/api/v1/current/";
-const LOCAL_MARKET_FALLBACK={schemaVersion:1,source:"الريال اليمني اليوم",sourceUrl:"https://ye-rial.com/currencies/",fallback:true,sourceUpdatedAt:"2026-12-06T19:30:22+03:00",updatedAt:"2026-12-06T19:30:22+03:00",markets:{sanaa:{name:"صنعاء / إب",edition:"الطبعة القديمة",referenceCode:"YER-S",rates:{USD:{buy:530,sell:533,updatedAt:"2026-12-05T23:30:17+03:00"},SAR:{buy:139.5,sell:140.2,updatedAt:"2026-12-05T23:30:17+03:00"}}},aden:{name:"عدن",edition:"الطبعة الجديدة",referenceCode:"YER-A",rates:{USD:{buy:1568,sell:1579,updatedAt:"2026-12-05T23:30:17+03:00"},SAR:{buy:410,sell:413,updatedAt:"2026-12-05T23:30:17+03:00"}}}}};
+const LOCAL_MARKET_FALLBACK={schemaVersion:1,source:"الريال اليمني اليوم",sourceUrl:"https://ye-rial.com/currencies/",fallback:true,sourceUpdatedAt:"2026-12-05T20:30:17.000Z",updatedAt:"2026-12-06T19:30:22+03:00",markets:{sanaa:{name:"صنعاء / إب",edition:"الطبعة القديمة",referenceCode:"YER-S",rates:{USD:{buy:530,sell:533,updatedAt:"2026-12-05T23:30:17+03:00"},SAR:{buy:139.5,sell:140.2,updatedAt:"2026-12-05T23:30:17+03:00"}}},aden:{name:"عدن",edition:"الطبعة الجديدة",referenceCode:"YER-A",rates:{USD:{buy:1568,sell:1579,updatedAt:"2026-12-05T23:30:17+03:00"},SAR:{buy:410,sell:413,updatedAt:"2026-12-05T23:30:17+03:00"}}}}};
 const API_NAMESPACE_RE=/^\/api(?:\/|$)/;
 const DAILY_RATES_KEY="community:daily-rates:v1",BULLETINS_KEY="community:bulletins:v1";
 const COMMUNITY_REPORT_PREFIX="community-report:",COMMUNITY_REPORTS_INDEX_KEY="community:reports:index";
@@ -429,6 +429,16 @@ function validateLocalMarketPayload(market,payload){
  if(!validLocalMarketRate(market,"USD",rates.USD)||!validLocalMarketRate(market,"SAR",rates.SAR))return null;
  return {name:market==="sanaa"?"صنعاء / إب":"عدن",edition:String(entry.edition||"").slice(0,80),referenceCode:market==="sanaa"?"YER-S":"YER-A",rates};
 }
+function sourceUpdatedAtFromMarkets(markets){
+ const timestamps=[];
+ for(const market of Object.values(markets||{})){
+  for(const currency of ["USD","SAR"]){
+   const stamp=Date.parse(market?.rates?.[currency]?.updatedAt||"");
+   if(Number.isFinite(stamp))timestamps.push(stamp);
+  }
+ }
+ return timestamps.length?new Date(Math.min(...timestamps)).toISOString():null;
+}
 async function refreshYemenMarketRates(env){
  const markets={};
  for(const market of ["sanaa","aden"]){
@@ -439,13 +449,14 @@ async function refreshYemenMarketRates(env){
   if(!normalized)throw new Error("Yemen market source failed validation.");
   markets[market]=normalized;
  }
- const now=new Date().toISOString(),snapshot={schemaVersion:1,source:"الريال اليمني اليوم",sourceUrl:"https://ye-rial.com/currencies/",sourceApiUrl:LOCAL_MARKET_RATES_SOURCE,sourceUpdatedAt:now,updatedAt:now,fallback:false,markets};
+ const now=new Date().toISOString(),snapshot={schemaVersion:1,source:"الريال اليمني اليوم",sourceUrl:"https://ye-rial.com/currencies/",sourceApiUrl:LOCAL_MARKET_RATES_SOURCE,sourceUpdatedAt:sourceUpdatedAtFromMarkets(markets),updatedAt:now,fallback:false,markets};
  await env.ADMINS.put(LOCAL_MARKET_RATES_KEY,JSON.stringify(snapshot),{expirationTtl:60*60*24*30});
  return snapshot;
 }
 async function getLocalMarketRates(env){
  const stored=await readExternalSnapshot(env,LOCAL_MARKET_RATES_KEY);
- return stored&&stored.markets?.sanaa?.rates?.USD&&stored.markets?.aden?.rates?.SAR?stored:LOCAL_MARKET_FALLBACK;
+ if(!stored||!stored.markets?.sanaa?.rates?.USD||!stored.markets?.aden?.rates?.SAR)return LOCAL_MARKET_FALLBACK;
+ return {...stored,sourceUpdatedAt:sourceUpdatedAtFromMarkets(stored.markets)||stored.sourceUpdatedAt||null};
 }
 async function refreshReliefWeb(env){
  const approvedAppname=String(env.RELIEFWEB_APPNAME||"").trim();
@@ -703,8 +714,8 @@ async function route(req,env){
   return json({items,latestUpdateId:String(feed.latestUpdateId||items[0]?.id||""),updatedAt:feed.updatedAt||null},200,{"Cache-Control":"no-store","X-Hubaish-Update-Feed":"1"});
  }
   if(req.method==="GET"&&path==="/api/rates"){
-   const stored=await getLocalMarketRates(env);
-   return json({schemaVersion:1,markets:stored.markets,updatedAt:stored.updatedAt||null,sourceUpdatedAt:stored.sourceUpdatedAt||null,source:stored.source||"الريال اليمني اليوم",sourceUrl:stored.sourceUrl||"https://ye-rial.com/currencies/",sourceApiUrl:stored.sourceApiUrl||LOCAL_MARKET_RATES_SOURCE,fallback:stored.fallback===true,status:stored.fallback===true?"fallback":"live"},200,{"Cache-Control":"public, max-age=60, s-maxage=60","X-Hubaish-Market-Rates":"1"});
+   const stored=await getLocalMarketRates(env),sourceUpdatedAt=stored.sourceUpdatedAt||sourceUpdatedAtFromMarkets(stored.markets),ageMs=sourceUpdatedAt?Date.now()-Date.parse(sourceUpdatedAt):NaN,stale=!Number.isFinite(ageMs)||ageMs>24*60*60*1000;
+   return json({schemaVersion:1,markets:stored.markets,updatedAt:stored.updatedAt||null,sourceUpdatedAt:sourceUpdatedAt||null,sourceAgeHours:Number.isFinite(ageMs)?Math.max(0,Math.floor(ageMs/3600000)):null,stale,source:stored.source||"الريال اليمني اليوم",sourceUrl:stored.sourceUrl||"https://ye-rial.com/currencies/",sourceApiUrl:stored.sourceApiUrl||LOCAL_MARKET_RATES_SOURCE,fallback:stored.fallback===true,status:stored.fallback===true?"fallback":stale?"stale":"live"},200,{"Cache-Control":"public, max-age=60, s-maxage=60","X-Hubaish-Market-Rates":"1"});
   }
   if(req.method==="GET"&&path==="/api/exchange-rates"){
   const stored=await readExternalSnapshot(env,EXTERNAL_RATES_KEY);
@@ -1055,7 +1066,7 @@ async function route(req,env){
    }
    const previous=await getLocalMarketRates(env),markets=Object.fromEntries(Object.entries(previous.markets).map(([key,value])=>[key,{...value,fallback:previous.fallback===true}]));
    markets[market]={...markets[market],name:market==="sanaa"?"صنعاء / إب":"عدن",rates:normalized,fallback:false};
-   const now=new Date().toISOString(),hasFallback=markets.sanaa.fallback===true||markets.aden.fallback===true,stored={schemaVersion:1,source,sourceUrl,sourceApiUrl:previous.sourceApiUrl||LOCAL_MARKET_RATES_SOURCE,sourceUpdatedAt:now,updatedAt:now,fallback:hasFallback,updatedBy:actor.username,markets};
+   const now=new Date().toISOString(),hasFallback=markets.sanaa.fallback===true||markets.aden.fallback===true,stored={schemaVersion:1,source,sourceUrl,sourceApiUrl:previous.sourceApiUrl||LOCAL_MARKET_RATES_SOURCE,sourceUpdatedAt:sourceUpdatedAtFromMarkets(markets)||now,updatedAt:now,fallback:hasFallback,updatedBy:actor.username,markets};
    await env.ADMINS.put(LOCAL_MARKET_RATES_KEY,JSON.stringify(stored),{expirationTtl:60*60*24*30});
    await log(env,{actor:actor.username,action:"update_yemen_market_rates",market});
    return json({ok:true,market,updatedAt:now,source,markets:stored.markets},200);

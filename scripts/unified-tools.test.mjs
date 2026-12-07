@@ -40,6 +40,16 @@ test("local exchange conversion uses the correct market bid and ask sides", () =
   assert.match(life, /localStorage\.setItem\(CACHE_MARKET_RATES/);
 });
 
+test("local exchange distinguishes provider quote timestamps from server fetch time", () => {
+  assert.match(worker, /function sourceUpdatedAtFromMarkets\(markets\)/);
+  assert.match(worker, /sourceAgeHours:Number\.isFinite\(ageMs\)/);
+  assert.match(worker, /stale\?"stale":"live"/);
+  assert.match(life, /const sourceTimes = \['USD', 'SAR'\]/);
+  assert.match(life, /آخر تحديث لدى المصدر/);
+  assert.match(life, /آخر مزامنة للخادم/);
+  assert.match(life, /sourceAgeHours > 24/);
+});
+
 test("both local markets have range-checked fallback references and scheduled live refresh", () => {
   assert.match(worker, /sanaa:\{name:"صنعاء \/ إب"/);
   assert.match(worker, /aden:\{name:"عدن"/);
@@ -49,7 +59,7 @@ test("both local markets have range-checked fallback references and scheduled li
   assert.match(worker, /SAR:\{buy:410,sell:413/);
   assert.match(worker, /sell>buy&&\(\(sell-buy\)\/buy\)<=0\.08/);
   assert.match(worker, /\["Yemen local market rates",\(\)=>refreshYemenMarketRates\(env\)\]/);
-  assert.match(wrangler, /"0 \*\/6 \* \* \*",\s*"0 3 \* \* \*"/);
+  assert.match(wrangler, /crons\s*=\s*\["0 \*\/6 \* \* \*"\]/);
   assert.match(worker, /path==="\/api\/admin\/rates"/);
   assert.match(worker, /actor\.role!=="super_admin"/);
 });
@@ -83,7 +93,7 @@ test("services and admin navigation each use one four-tab owner", () => {
   assert.doesNotMatch(app, /initServicesSubtabs\(\);/);
   assert.match(uxStyles, /\.ux-services-tabs\{[^}]*grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);
   assert.match(uxStyles, /\.ux-admin-tabs\{[^}]*grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);
-  assert.match(uxStyles, /@media\(max-width:700px\)\{[\s\S]*?\.ux-services-tabs\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)\}[\s\S]*?\.ux-admin-tabs\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)!important\}/);
+  assert.match(uxStyles, /@media\(max-width:700px\)\{[\s\S]*?\.ux-services-tabs\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)!important\}[\s\S]*?\.ux-admin-tabs\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)!important\}/);
 });
 
 test("day and night themes define explicit readable cards, controls and tab states", () => {

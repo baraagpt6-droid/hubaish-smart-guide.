@@ -27,6 +27,9 @@ test("public local market rates endpoint serves labelled Sanaa and Aden fallback
   assert.equal(response.status, 200);
   assert.equal(body.fallback, true);
   assert.equal(body.status, "fallback");
+  assert.equal(body.sourceUpdatedAt, "2026-12-05T20:30:17.000Z");
+  assert.equal(body.stale, true);
+  assert.ok(body.sourceAgeHours >= 24);
   assert.equal(body.markets.sanaa.name, "صنعاء / إب");
   assert.equal(body.markets.aden.name, "عدن");
   assert.deepEqual(
@@ -39,16 +42,18 @@ test("public local market rates endpoint serves labelled Sanaa and Aden fallback
   );
 });
 
-test("public endpoint prefers the last validated KV snapshot over fallback values", async () => {
+test("public endpoint prefers the last validated KV snapshot and preserves actual source quote timestamps", async () => {
+  const sourceTimestamp = new Date(Date.now() - 60 * 60 * 1000).toISOString();
   const snapshot = {
     schemaVersion: 1,
     source: "Test source",
     sourceUrl: "https://example.test/rates",
-    updatedAt: "2026-12-07T00:00:00.000Z",
+    sourceUpdatedAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
     fallback: false,
     markets: {
-      sanaa: { name: "صنعاء / إب", rates: { USD: { buy: 531, sell: 534 }, SAR: { buy: 140, sell: 141 } } },
-      aden: { name: "عدن", rates: { USD: { buy: 1569, sell: 1580 }, SAR: { buy: 411, sell: 414 } } }
+      sanaa: { name: "صنعاء / إب", rates: { USD: { buy: 531, sell: 534, updatedAt: sourceTimestamp }, SAR: { buy: 140, sell: 141, updatedAt: sourceTimestamp } } },
+      aden: { name: "عدن", rates: { USD: { buy: 1569, sell: 1580, updatedAt: sourceTimestamp }, SAR: { buy: 411, sell: 414, updatedAt: sourceTimestamp } } }
     }
   };
   const kv = new MemoryKV({ [KEY]: snapshot });
@@ -57,9 +62,34 @@ test("public endpoint prefers the last validated KV snapshot over fallback value
   assert.equal(response.status, 200);
   assert.equal(body.fallback, false);
   assert.equal(body.status, "live");
+  assert.equal(body.stale, false);
+  assert.equal(body.sourceUpdatedAt, sourceTimestamp);
+  assert.equal(body.sourceAgeHours, 1);
   assert.equal(body.source, "Test source");
   assert.equal(body.markets.sanaa.rates.USD.buy, 531);
   assert.equal(body.markets.aden.rates.SAR.sell, 414);
+});
+
+test("public endpoint reports stale source quotes even when the Worker snapshot was fetched recently", async () => {
+  const oldQuote = "2026-12-05T20:30:17.000Z";
+  const snapshot = {
+    schemaVersion: 1,
+    source: "Test source",
+    updatedAt: new Date().toISOString(),
+    sourceUpdatedAt: new Date().toISOString(),
+    fallback: false,
+    markets: {
+      sanaa: { name: "صنعاء / إب", rates: { USD: { buy: 531, sell: 534, updatedAt: oldQuote }, SAR: { buy: 140, sell: 141, updatedAt: oldQuote } } },
+      aden: { name: "عدن", rates: { USD: { buy: 1569, sell: 1580, updatedAt: oldQuote }, SAR: { buy: 411, sell: 414, updatedAt: oldQuote } } }
+    }
+  };
+  const kv = new MemoryKV({ [KEY]: snapshot });
+  const body = await (await worker.fetch(makeRequest("/api/rates"), { ADMINS: kv })).json();
+  assert.equal(body.updatedAt, snapshot.updatedAt);
+  assert.equal(body.sourceUpdatedAt, oldQuote);
+  assert.equal(body.status, "stale");
+  assert.equal(body.stale, true);
+  assert.ok(body.sourceAgeHours >= 24);
 });
 
 test("local market rate administration rejects unauthenticated writes", async () => {

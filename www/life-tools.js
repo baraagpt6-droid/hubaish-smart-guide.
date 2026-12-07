@@ -663,10 +663,16 @@
       button.classList.toggle('active', active);
       button.setAttribute('aria-pressed', String(active));
     });
-    const status = localMarketRates?.fallback ? 'نسخة احتياطية' : 'سعر محفوظ';
-    const stamp = localMarketRates?.updatedAt ? new Date(localMarketRates.updatedAt).toLocaleString('ar-YE', { dateStyle: 'short', timeStyle: 'short' }) : 'وقت التحديث غير متاح';
+    const sourceTimes = ['USD', 'SAR'].map(currency => Date.parse(rows?.[currency]?.updatedAt || '')).filter(Number.isFinite);
+    const sourceTimestamp = sourceTimes.length ? Math.min(...sourceTimes) : Date.parse(localMarketRates?.sourceUpdatedAt || '');
+    const syncTimestamp = Date.parse(localMarketRates?.updatedAt || '');
+    const sourceAgeHours = Number.isFinite(sourceTimestamp) ? Math.max(0, (Date.now() - sourceTimestamp) / 3600000) : NaN;
+    const sourceStale = localMarketRates?.stale === true || !Number.isFinite(sourceAgeHours) || sourceAgeHours > 24;
+    const status = localMarketRates?.fallback ? 'نسخة احتياطية' : sourceStale ? 'مصدر الأسعار متأخر' : 'سعر محفوظ';
+    const sourceStamp = Number.isFinite(sourceTimestamp) ? new Date(sourceTimestamp).toLocaleString('ar-YE', { dateStyle: 'short', timeStyle: 'short' }) : 'تاريخ المصدر غير متاح';
+    const syncStamp = Number.isFinite(syncTimestamp) ? new Date(syncTimestamp).toLocaleString('ar-YE', { dateStyle: 'short', timeStyle: 'short' }) : 'وقت المزامنة غير متاح';
     $('exchangeUpdateLabel') && ($('exchangeUpdateLabel').textContent = status + ' · ' + (market?.name || 'السوق المحلي'));
-    $('currencySourceNote') && ($('currencySourceNote').textContent = 'أسعار السوق المحلية المحدّثة يومياً — استرشادية · ' + (localMarketRates?.source || 'الريال اليمني اليوم') + ' · ' + stamp);
+    $('currencySourceNote') && ($('currencySourceNote').textContent = 'أسعار السوق المحلية — استرشادية · ' + (localMarketRates?.source || 'الريال اليمني اليوم') + ' · آخر تحديث لدى المصدر: ' + sourceStamp + ' · آخر مزامنة للخادم: ' + syncStamp);
     convertCurrency();
   }
   async function refreshLocalMarketRates() {
