@@ -533,7 +533,7 @@ test("runtime audit fixtures cover the open jobs and exchange rates reads", () =
   assert.ok(jobs.includes("fetchJson('/api/open-jobs')"), "Jobs module must request the open jobs feed");
   assert.ok(audit.includes("'/api/open-jobs': { status: 'ok', items: [], updatedAt: null }"),
     "Playwright must mock the open jobs Worker read instead of sending it to an external endpoint");
-  assert.ok(tools.includes("fetch(DATA_WORKER + '/api/exchange-rates'"), "Life tools must request the cached Worker exchange rates endpoint");
+  assert.ok(tools.includes("DATA_WORKER + '/api/exchange-rates'") && tools.includes("fetchJSON(url,{cache:'no-store'},5000)"), "Life tools must request the cached Worker exchange rates endpoint with a five-second refresh timeout");
   assert.ok(audit.includes("window.__hubaishExchangeRateFixtureRequests = 0") &&
     audit.includes("requestUrl.pathname === '/api/exchange-rates'") &&
     audit.includes("new Response(JSON.stringify(exchangeRateFixture)"),
@@ -928,7 +928,7 @@ test("the expat request form and the 22 reference districts are present without 
 
   assert.ok(communityServices.includes("open('طلب للمغتربين — اطلب لعائلتك في حُبَيْش',message)"));
   const goldRoute = read("www/smart-win-win-hub.js");
-  assert.ok(goldRoute.includes("HubaishAdminContact?.open('استفسار الباقة الذهبية والسفراء', message)"));
+  assert.ok(goldRoute.includes("HubaishAdminContact") && goldRoute.includes("استفسار الباقة الذهبية والسفراء") && goldRoute.includes("openWhatsapp(adminWhatsapp, message)"), "Gold-partner administration requests must use the dual contact route while retaining a guarded fallback");
 
   assert.ok(communityServices.includes("function searchByVillageChip(village, district)"));
   assert.ok(communityServices.includes("classList.toggle('matched', matched)"));
