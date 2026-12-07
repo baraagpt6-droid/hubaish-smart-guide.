@@ -162,7 +162,7 @@ if (!html.includes('./assets/community-services.js') || !html.includes('./assets
     !communityServicesJs.includes('window.HubaishAdminContact') ||
     !communityServicesJs.includes('expatOrderForm') ||
     !communityServicesCss.includes('prefers-reduced-motion') ||
-    !communityServicesCss.includes('env(safe-area-inset-bottom'))) {
+    !communityServicesCss.includes('env(safe-area-inset-bottom)')) {
   throw new Error('Community support UI must be linked, syntax-checked and cached in the offline shell.');
 }
 if (assets.app!==app || assets.smartFavorites!==smartFavoritesJs || assets.districtVillages!==districtVillagesJs || assets.catalog!==catalog || assets.features!==features || assets.styles!==css || assets.districtAtlas!==districtAtlasJs || assets.districtAtlasCss!==districtAtlasCss || assets.services!==servicesJs || assets.servicesCss!==servicesCss || assets.smartWinWin!==smartWinWinJs || assets.smartWinWinCss!==smartWinWinCss) {

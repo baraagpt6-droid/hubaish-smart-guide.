@@ -673,26 +673,36 @@
     updateOfflineStatus();
   }
   function init() {
-    insertMoreCards();
-    addLegalEntryPoints();
-    addCurrencyShare();
-    updateDirectoryIndex();
-    loadEmergencyData();
-    enhanceCards();
+    const tasks = [
+      insertMoreCards,
+      addLegalEntryPoints,
+      addCurrencyShare,
+      updateDirectoryIndex,
+      loadEmergencyData,
+      enhanceCards
+    ];
+    tasks.forEach(task=>{
+      try { task(); }
+      catch(error){ console.error('Hubaish community setup failed:', error); }
+    });
     const observer=new MutationObserver(()=>enhanceCards());
     observer.observe(document.body,{childList:true,subtree:true});
     document.addEventListener('hubaish:knowledge-ready',()=>{updateDirectoryIndex();enhanceCards();});
     window.addEventListener('online',()=>{loadEmergencyData();});
     window.addEventListener('offline',updateOfflineStatus);
+  }
+  function bindBookBasketContact() {
     document.addEventListener('click',event=>{
-      const button=event.target.closest('#bookBasketWhatsapp');
+      const button=event.target?.closest?.('#bookBasketWhatsapp');
       if(!button)return;
-      event.preventDefault();event.stopImmediatePropagation();
+      event.preventDefault();
+      event.stopImmediatePropagation();
       const basket=$('#bookBasketList')||$('#bookBasketItems')||$('.book-basket-list');
       const details=basket?.innerText?.trim()||'أرغب في الاستفسار عن الكتب المحددة في سلة المكتبة.';
       open('طلب كتب من مكتبة دليل حبيش',details);
     },true);
   }
+  bindBookBasketContact();
   window.HubaishAdminContact=Object.freeze({open,copy:copyText,lines:LINES});
   window.searchByVillageChip=searchByVillageChip;
   window.hubayshOfficial22Uzlahs = DISTRICTS;

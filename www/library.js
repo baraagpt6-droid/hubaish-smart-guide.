@@ -307,16 +307,9 @@
       copy.append(el('h4', '', item.title), el('small', '', item.type));
       card.append(copy);
       if (window.HubaishSmartFavorites?.createButton) card.append(window.HubaishSmartFavorites.createButton('library:' + item.id, item.title, 'library'));
-      card.append(button('+ أضف للسلة', 'btn-primary', () => {
-        addBook({
-          id: 'official-' + item.id,
-          title: item.title,
-          bookMode: 'request',
-          bookPrice: 0,
-          bookCurrency: 'YER',
-          location: 'مكتبة دليل حبيش الرسمية'
-        });
-      }));
+      const addToBasket = button('+ أضف للسلة', 'btn-primary');
+      addToBasket.dataset.officialBookAdd = item.id;
+      card.append(addToBasket);
       card.append(button('اطلب نسخة ورقية', 'btn-secondary', () => requestPaperCopy(item)));
       grid.append(card);
     });
@@ -634,6 +627,22 @@
       config.spacing = Number(event.target.value) || 1.85;
       apply();
     });
+    document.addEventListener('click', event => {
+      const trigger = event.target?.closest?.('[data-official-book-add]');
+      if (!trigger) return;
+      event.preventDefault();
+      event.stopPropagation();
+      const item = COVERS.find(row => row.id === trigger.dataset.officialBookAdd);
+      if (!item) return;
+      addBook({
+        id: 'official-' + item.id,
+        title: item.title,
+        bookMode: 'request',
+        bookPrice: 0,
+        bookCurrency: 'YER',
+        location: 'مكتبة دليل حبيش الرسمية'
+      });
+    }, true);
     $('bookBasketWhatsapp')?.addEventListener('click', sendBasket);
     $('bookBasketClear')?.addEventListener('click', () => {
       cart = [];

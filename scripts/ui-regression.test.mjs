@@ -1003,6 +1003,9 @@ test("community support motion respects reduced-motion, 35ms stagger and safe ar
   assert.match(communityServicesCss, /hubaish-sheet-out/);
   assert.match(communityServicesCss, /hubaish-favorite-pop/);
   assert.ok(communityServices.includes("function closeAnimated(dialog)"));
+  assert.ok(communityServices.includes("function bindBookBasketContact()"));
+  assert.ok(communityServices.includes("bindBookBasketContact();"));
+
   assert.ok(communityServices.includes("window.hubayshOfficial22Uzlahs = DISTRICTS"));
   assert.ok(communityServices.includes("if(node.dataset.snapshot===signature)return"));
   assert.ok(communityServices.includes("#districtAtlasPanel .ha-record-card[data-record-id]"));
