@@ -330,21 +330,26 @@ if(!css.includes('env(safe-area-inset-top')||!css.includes('calc(env(safe-area-i
    !css.includes('env(safe-area-inset-bottom')||!css.includes('.ai-fab-launcher')||!css.includes('bottom:calc(84px + env(safe-area-inset-bottom,0px))')) {
   throw new Error('Safe-area CSS or floating assistant removal is missing.');
 }
-if(capacitor.appName!=='دليل حبيش'||capacitor.plugins?.StatusBar?.style!=='LIGHT'||
+const systemBarsConfig=capacitor.plugins?.SystemBars||{};
+if(capacitor.appName!=='دليل حبيش'||
+   systemBarsConfig.style!=='DARK'||
+   systemBarsConfig.insetsHandling!=='css'||
+   systemBarsConfig.initialViewportFitValueHint!=='cover'||
+   systemBarsConfig.hidden!==false||
    'overlaysWebView' in (capacitor.plugins?.StatusBar||{})||
-   capacitor.plugins?.StatusBar?.backgroundColor!=='#081C15'||
    manifest.short_name!=='دليل حبيش'||manifest.name!=='دليل حبيش'||
    manifestJson.short_name!=='دليل حبيش'||manifestJson.name!=='دليل حبيش'||
    !pkg.dependencies?.['@capacitor/status-bar']||
    !html.includes('<title>دليل حبيش | Hubaish Guide</title>')||
    app.includes('Hubaish Smart Guide')||
    features.includes('Hubaish Smart Guide')) {
-  throw new Error('Unified app branding or native StatusBar configuration is inconsistent.');
+  throw new Error('Unified app branding or native SystemBars edge-to-edge configuration is inconsistent.');
 }
-if(!app.includes("statusBar.setStyle?.({ style: dark ? 'LIGHT' : 'DARK' })")||
-   app.includes('setOverlaysWebView')||!app.includes('setBackgroundColor?.({ color })')||
-   !app.includes('setReaderScale')||!app.includes('languagePickerButton')) {
-  throw new Error('Runtime status-bar style, reader settings or custom language picker wiring is missing.');
+if(!app.includes("systemBars.setStyle({ style: dark ? 'DARK' : 'LIGHT' })")||
+   !app.includes('const systemBars = window.Capacitor?.Plugins?.SystemBars;')||
+   app.includes('setOverlaysWebView')||!app.includes('setReaderScale')||
+   !app.includes('languagePickerButton')) {
+  throw new Error('Runtime SystemBars style, reader settings or custom language picker wiring is missing.');
 }
 if(!css.includes('padding-top:max(9px,env(safe-area-inset-top')||
    !css.includes('padding-bottom:max(6px,env(safe-area-inset-bottom')) {
@@ -374,7 +379,7 @@ const androidNativeGuardChecks = {
   launcherIconFallback: androidPatch.includes('R.mipmap.ic_launcher'),
   privateComponents: androidPatch.includes('"{" + ANDROID_NS + "}exported": "false"'),
   protectedJobService: androidPatch.includes('android.permission.BIND_JOB_SERVICE'),
-  explicitAndroidxCoreDependency: androidPatch.includes('androidx.core:core:1.16.0'),
+  explicitAndroidxCoreDependency: androidPatch.includes('implementation "androidx.core:core:$androidxCoreVersion"'),
   noWorkManagerNeeded: androidPatch.includes('platform JobScheduler, so WorkManager is intentionally not required'),
   asyncForegroundNotificationFailSafe: androidPatch.includes('Foreground notification delivery error')
 };
@@ -474,10 +479,12 @@ if(!workflow.includes('actions/checkout@v7')||!workflow.includes('actions/setup-
   throw new Error('The signed APK/AAB and Node 24 Pages release workflow is incomplete.');
 }
 if(androidPatch.includes('android:windowOptOutEdgeToEdgeEnforcement')||
-   !androidPatch.includes('WindowCompat.setDecorFitsSystemWindows(getWindow(), false)')||
-   !androidPatch.includes('Color.parseColor("#081C15")')||
-   !androidPatch.includes('"android:statusBarColor": "#081C15"')||
+   !androidPatch.includes('WindowCompat.enableEdgeToEdge(getWindow());')||
+   !androidPatch.includes('WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView())')||
+   !androidPatch.includes('"android:windowLightStatusBar": "false"')||
+   !androidPatch.includes('legacy_system_bar_items = ("android:statusBarColor", "android:navigationBarColor")')||
    !androidPatch.includes('"android:windowSplashScreenBackground": "#081C15"')||
+   !androidPatch.includes('"android:windowBackground": "#081C15"')||
    !androidPatch.includes('WindowInsetsControllerCompat')||
    !androidPatch.includes('دليل حبيش')) {
   throw new Error('Android 15/16 edge-to-edge safe-area and app-name patch is incomplete.');
@@ -538,13 +545,13 @@ const playWorkflow = await read('.github/workflows/google-play-closed-testing.ym
 const androidVerifyWorkflow = await read('.github/workflows/verify-pr-build.yml');
 const androidEmulatorTestScript = await read('scripts/test-android-emulator.sh');
 const deployWorkflow = await read('.github/workflows/build-and-deploy.yml');
-const androidBuildWorkflow = deployWorkflow.split('\n  build-android:\n')[1]?.split('\n  publish-release:\n')[0] ?? '';
-const boundarySetupIndex = androidBuildWorkflow.indexOf("python-version: '3.12'");
-const boundaryExportIndex = androidBuildWorkflow.indexOf('python3 scripts/export-hubaish-boundary.py --output www/data');
-const boundaryBuildIndex = androidBuildWorkflow.indexOf('run: npm run build');
+const websiteBuildWorkflow = deployWorkflow.split(/\r?\n  build-website:\r?\n/)[1]?.split(/\r?\n  deploy-website:\r?\n/)[0] ?? '';
+const boundarySetupIndex = websiteBuildWorkflow.indexOf("python-version: '3.12'");
+const boundaryExportIndex = websiteBuildWorkflow.indexOf('python3 scripts/export-hubaish-boundary.py --output www/data');
+const boundaryBuildIndex = websiteBuildWorkflow.indexOf('run: npm run build');
 if (boundarySetupIndex < 0 || boundaryExportIndex < 0 || boundaryBuildIndex < 0 ||
-    boundaryExportIndex > boundaryBuildIndex || !androidBuildWorkflow.includes('shapely==2.0.7')) {
-  throw new Error('The Android build job must generate the official OCHA boundary asset before npm run build.');
+    boundaryExportIndex > boundaryBuildIndex || !websiteBuildWorkflow.includes('shapely==2.0.7')) {
+  throw new Error('The GitHub Pages build job must generate the official OCHA boundary asset before npm run build.');
 }
 const deployPathsIgnore = deployWorkflow.split('paths-ignore:')[1]?.split('workflow_dispatch:')[0] ?? '';
 if (!deployPathsIgnore.includes("'scripts/test-android-emulator.sh'")) {
