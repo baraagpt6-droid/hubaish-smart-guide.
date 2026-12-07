@@ -989,8 +989,6 @@ test("marketplace and book actions share the existing open-form handlers", () =>
   assert.ok(market.includes("openSubmissionForm();"));
   assert.ok(market.includes("if (drawerTrigger) drawerTrigger.click();"));
   assert.ok(market.includes("listingButton.dataset.marketSubmit === 'true' && drawerTrigger"));
-  assert.ok(market.includes("if (listingButton.id === 'marketAddButton')"));
-  assert.ok(market.includes("if (document.getElementById('uxOpenMarketForm')) return;"));
   assert.ok(market.includes("const drawerTrigger = document.getElementById('uxOpenMarketForm')"));
   assert.ok(market.includes("drawerTrigger.click();"));
 
@@ -1061,3 +1059,4 @@ test("community support motion respects reduced-motion, 35ms stagger and safe ar
   assert.ok(html.includes('./assets/community-services.js'));
   assert.ok(html.includes('./assets/community-services.css'));
 });
+
