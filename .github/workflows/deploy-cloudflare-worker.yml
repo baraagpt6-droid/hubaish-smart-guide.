@@ -19,6 +19,7 @@ concurrency:
 jobs:
   deploy-and-verify:
     name: Deploy when credentials exist; always verify production
+    if: ${{ github.event_name != 'push' || !contains(github.event.head_commit.message, '[pages-only]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
@@ -325,3 +326,5 @@ jobs:
             process.exitCode = 1;
           });
           NODE
+
+[exit=0]
