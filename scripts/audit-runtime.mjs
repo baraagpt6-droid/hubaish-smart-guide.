@@ -800,6 +800,13 @@ try {
   await expect(page.locator('#marketDirectory .market-card').first()).toContainText('ربع ظلمة');
   await page.locator('#marketSearchInput').fill('صيدليه');
   await expect(page.locator('#marketDirectory .market-card')).toHaveCount(0);
+  const emptyStateAdd = page.locator('#marketDirectory .market-empty [data-market-submit]');
+  await expect(emptyStateAdd).toHaveCount(1);
+  await emptyStateAdd.click();
+  const emptyStateDrawer = page.locator('dialog.ux-drawer[open]');
+  await emptyStateDrawer.waitFor({ state: 'visible', timeout: 5000 });
+  await emptyStateDrawer.locator('.ux-drawer-close').click();
+  await emptyStateDrawer.waitFor({ state: 'hidden', timeout: 5000 });
   await page.locator('#marketSearchInput').fill('');
   await page.locator('#marketCategoryFilters [data-market-filter="shop"]').click();
   await expect(page.locator('#marketDirectory .market-card')).toHaveCount(1);
