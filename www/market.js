@@ -453,6 +453,20 @@
       }
       const listingButton = event.target?.closest?.('#marketAddButton,[data-market-submit]');
       if (!listingButton) return;
+      if (listingButton.id === 'marketAddButton') {
+        if (document.getElementById('uxOpenMarketForm')) return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        openSubmissionForm();
+        return;
+      }
+      const drawerTrigger = document.getElementById('uxOpenMarketForm');
+      if (drawerTrigger) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        drawerTrigger.click();
+        return;
+      }
       event.preventDefault();
       event.stopImmediatePropagation();
       openSubmissionForm();

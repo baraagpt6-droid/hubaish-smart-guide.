@@ -982,6 +982,11 @@ test("marketplace and book actions share the existing open-form handlers", () =>
   assert.ok(market.includes("event.stopImmediatePropagation()"));
   assert.ok(market.includes("event.target?.closest?.('#marketAddBookButton')"));
   assert.ok(market.includes("event.target?.closest?.('#marketAddButton,[data-market-submit]')"));
+  assert.ok(market.includes("if (listingButton.id === 'marketAddButton')"));
+  assert.ok(market.includes("if (document.getElementById('uxOpenMarketForm')) return;"));
+  assert.ok(market.includes("const drawerTrigger = document.getElementById('uxOpenMarketForm')"));
+  assert.ok(market.includes("drawerTrigger.click();"));
+
   const bookStart = market.indexOf("function openBookSubmissionForm()");
   const bookEnd = market.indexOf("function setBookFilter", bookStart);
   const bookHandler = market.slice(bookStart, bookEnd);
