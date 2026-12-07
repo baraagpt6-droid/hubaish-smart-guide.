@@ -726,7 +726,8 @@
   $('#wwhGoldAction').addEventListener('click', () => {
     if (adminWhatsapp) {
       const message = 'السلام عليكم، أرغب في معرفة تفاصيل الباقة الذهبية للتجار وشركاء النجاح في دليل حبيش الذكي.';
-      openWhatsapp(adminWhatsapp, message);
+      if (window.HubaishAdminContact?.open) window.HubaishAdminContact.open('استفسار الباقة الذهبية والسفراء', message);
+      else openWhatsapp(adminWhatsapp, message);
     } else {
       $('#wwhGoldForm').hidden = false;
       $('#wwhGoldForm').scrollIntoView({ behavior: 'smooth', block: 'nearest' });

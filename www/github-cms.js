@@ -21,7 +21,7 @@
     community_link:'communityLinks'
   };
   const $=id=>document.getElementById(id);
-  function fetchWithTimeout(url,options={},timeoutMs=15000){
+  function fetchWithTimeout(url,options={},timeoutMs=5000){
     const controller=new AbortController();
     const timeout=window.setTimeout(()=>controller.abort(),timeoutMs);
     return fetch(url,{...options,signal:controller.signal}).finally(()=>window.clearTimeout(timeout));

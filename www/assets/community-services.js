@@ -1,0 +1,709 @@
+'use strict';
+(() => {
+  const $ = (selector, root = document) => root.querySelector(selector);
+  const make = (tag, className, value) => {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (value !== undefined) node.textContent = String(value);
+    return node;
+  };
+  const LINES = Object.freeze([
+    { id: '905365648731', label: 'الإدارة والمتابعة — الخط الأول', display: '+90 536 564 87 31' },
+    { id: '60183762776', label: 'الدعم الفني وخدمة المجتمع — الخط الثاني', display: '+60 18-376 2776' }
+  ]);
+  const DISTRICTS = Object.freeze([
+    { name:'الناحية', count:20, aliases:[] },
+    { name:'بني شبيب', count:13, aliases:[] },
+    { name:'قحزة', count:1, aliases:[] },
+    { name:'العارضة', count:10, aliases:[] },
+    { name:'المشيرق', count:7, aliases:[] },
+    { name:'الصدر', count:8, aliases:[] },
+    { name:'ربع ظلمة', count:5, aliases:[] },
+    { name:'كومان', count:3, aliases:[] },
+    { name:'شباع', count:8, aliases:[] },
+    { name:'الوطئة', count:3, aliases:[] },
+    { name:'الدارحي', count:1, aliases:['الذارحي'] },
+    { name:'جبل عميقة', count:10, aliases:[] },
+    { name:'الجعافرة', count:5, aliases:[] },
+    { name:'التفادي', count:4, aliases:[] },
+    { name:'بني معين', count:10, aliases:[] },
+    { name:'صائر', count:7, aliases:[] },
+    { name:'بني الضاحتين', count:16, aliases:['بني الضاحيتين'] },
+    { name:'جبل خضراء', count:13, aliases:[] },
+    { name:'السلق', count:9, aliases:[] },
+    { name:'الفراعى', count:4, aliases:['الفراعي'] },
+    { name:'وادي المعقاب', count:11, aliases:[] },
+    { name:'تقيل العقاب', count:8, aliases:['نقيل العقاب'] }
+  ]);
+  const KNOWN_VILLAGES = Object.freeze({
+    'ربع ظلمة': ['ظلمة مركز المديرية', 'ظلمة العليا', 'القشاني', 'الصوفي', 'المدورة']
+  });
+  const CACHE = Object.freeze({
+    directory: 'hubaish_community_directory_v1',
+    services: 'hubaish_community_services_v1'
+  });
+  let sheet = null;
+  let legalDialog = null;
+  let serviceSnapshot = null;
+  let directoryIndex = Object.create(null);
+  let activeVillage = '';
+  let activeDistrict = '';
+
+  function normalize(value) {
+    return String(value || '').normalize('NFKD')
+      .replace(/[\u064b-\u065f\u0670\u06d6-\u06ed]/g, '')
+      .replace(/\u0640/g, '')
+      .replace(/[أإآٱ]/g, 'ا')
+      .replace(/ة/g, 'ه')
+      .replace(/ى/g, 'ي')
+      .replace(/[ؤئ]/g, 'ء')
+      .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+      .replace(/\s+/g, ' ').trim().toLocaleLowerCase('ar');
+  }
+  function readJSON(key, fallback) {
+    try {
+      if (window.HubaishOffline?.readJSON) return window.HubaishOffline.readJSON(key, fallback);
+      const raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
+    } catch { return fallback; }
+  }
+  function writeJSON(key, value) {
+    try {
+      if (window.HubaishOffline?.writeJSON) return window.HubaishOffline.writeJSON(key, value);
+      localStorage.setItem(key, JSON.stringify(value));
+      return true;
+    } catch { return false; }
+  }
+  function toast(message) {
+    if (typeof window.showToast === 'function') window.showToast(message);
+    else {
+      let node = $('#hubaishCommunityToast');
+      if (!node) {
+        node = make('div', 'hubaish-community-toast');
+        node.id = 'hubaishCommunityToast';
+        node.setAttribute('role', 'status');
+        document.body.append(node);
+      }
+      node.textContent = message;
+      node.classList.add('is-visible');
+      window.clearTimeout(node._hideTimer);
+      node._hideTimer = window.setTimeout(() => node.classList.remove('is-visible'), 2600);
+    }
+  }
+  async function copyText(value) {
+    const text = String(value || '');
+    try {
+      if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(text);
+      else {
+        const input = make('textarea', 'hubaish-copy-fallback');
+        input.value = text;
+        document.body.append(input);
+        input.select();
+        const copied = document.execCommand('copy');
+        input.remove();
+        if (!copied) throw new Error('copy failed');
+      }
+      toast('تم النسخ.');
+      return true;
+    } catch {
+      toast('تعذر النسخ التلقائي. حدّد النص وانسخه.');
+      return false;
+    }
+  }
+  function makeWhatsAppMessage(section, details) {
+    const body = String(details || '').trim();
+    return [
+      'السلام عليكم، لدي طلب بخصوص دليل حبيش الذكي.',
+      'القسم: ' + String(section || 'تواصل عام'),
+      body,
+      'أرجو مراجعة الطلب وتوجيهي إلى الإجراء المناسب.'
+    ].filter(Boolean).join('\n');
+  }
+  function ensureSheet() {
+    if (sheet) return sheet;
+    sheet = make('dialog', 'hubaish-contact-sheet');
+    sheet.id = 'hubaishDualWhatsAppSheet';
+    sheet.setAttribute('aria-labelledby', 'hubaishContactSheetTitle');
+    const panel = make('section', 'hubaish-contact-sheet-panel');
+    const head = make('header', 'hubaish-contact-sheet-head');
+    const titleWrap = make('div', '');
+    const title = make('h3', '', 'اختر قناة واتساب');
+    title.id = 'hubaishContactSheetTitle';
+    titleWrap.append(make('span', 'hubaish-community-eyebrow', 'قنوات التواصل الرسمية'), title);
+    const close = make('button', 'hubaish-community-close', 'إغلاق');
+    close.type = 'button';
+    close.setAttribute('aria-label', 'إغلاق نافذة اختيار واتساب');
+    close.addEventListener('click', () => closeAnimated(sheet));
+    head.append(titleWrap, close);
+    const preview = make('p', 'hubaish-contact-preview');
+    preview.id = 'hubaishContactMessagePreview';
+    const options = make('div', 'hubaish-contact-options');
+    LINES.forEach((line, index) => {
+      const card = make('article', 'hubaish-contact-option');
+      const meta = make('div', 'hubaish-contact-option-meta');
+      meta.append(make('span', 'hubaish-contact-order', 'الخط ' + (index + 1)), make('strong', '', line.label), make('b', 'hubaish-contact-number', line.display));
+      const actions = make('div', 'hubaish-contact-option-actions');
+      const open = make('a', 'hubaish-contact-open', 'فتح واتساب');
+      open.target = '_blank';
+      open.rel = 'noopener noreferrer';
+      open.referrerPolicy = 'no-referrer';
+      open.addEventListener('click', () => window.setTimeout(() => closeAnimated(sheet), 80));
+      const copy = make('button', 'hubaish-contact-copy', 'نسخ الرقم');
+      copy.type = 'button';
+      copy.addEventListener('click', () => copyText(line.display));
+      actions.append(open, copy);
+      card.append(meta, actions);
+      options.append(card);
+    });
+    panel.append(head, preview, options);
+    sheet.append(panel);
+    sheet.addEventListener('click', event => { if (event.target === sheet) closeAnimated(sheet); });
+    sheet.addEventListener('cancel', event => { event.preventDefault(); closeAnimated(sheet); });
+    document.body.append(sheet);
+    return sheet;
+  }
+  function closeAnimated(dialog) {
+    if(!dialog || !dialog.open || dialog.classList.contains('is-closing'))return;
+    if(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){dialog.close();return;}
+    dialog.classList.add('is-closing');
+    window.setTimeout(()=>{
+      dialog.classList.remove('is-closing');
+      if(dialog.open)dialog.close();
+    },180);
+  }
+  function open(section, details) {
+    const dialog = ensureSheet();
+    const message = makeWhatsAppMessage(section, details);
+    $('#hubaishContactMessagePreview', dialog).textContent = message;
+    dialog.querySelectorAll('.hubaish-contact-open').forEach((link, index) => {
+      link.href = 'https://wa.me/' + LINES[index].id + '?text=' + encodeURIComponent(message);
+    });
+    if (typeof dialog.showModal === 'function') {
+      if (!dialog.open) dialog.showModal();
+    } else {
+      dialog.setAttribute('open', '');
+      dialog.classList.add('is-open');
+    }
+    return message;
+  }
+  function getDistrictRow(value) {
+    const key = normalize(value);
+    return DISTRICTS.find(row => normalize(row.name) === key || row.aliases.some(alias => normalize(alias) === key)) || null;
+  }
+  function canonicalDistrict(value) {
+    const row = getDistrictRow(value);
+    if (!row) return String(value || '');
+    const profileNames = window.HubaishKnowledge?.getData?.()?.subDistricts || [];
+    const match = profileNames.find(name => {
+      const normalized = normalize(name);
+      return normalized === normalize(row.name) || row.aliases.some(alias => normalize(alias) === normalized);
+    });
+    return match || row.aliases[0] || row.name;
+  }
+  function updateDirectoryIndex() {
+    const cached = readJSON(CACHE.directory, null);
+    if(cached?.version===1&&cached.villages&&typeof cached.villages==='object') {
+      directoryIndex = cached.villages;
+    }
+    const profile = window.HubaishKnowledge?.getData?.() || {};
+    const live = window.HubaishKnowledge?.getLiveData?.() || {};
+    const names = profile.subDistricts?.length === 22 ? profile.subDistricts : DISTRICTS.map(row => canonicalDistrict(row.name));
+    const index = window.HubaishDistrictVillages?.buildIndex?.(names, profile, live) || {};
+    const mergedIndex = Object.create(null);
+    DISTRICTS.forEach(row => {
+      const canonical = canonicalDistrict(row.name);
+      const source = index[canonical] || index[row.name] || { villages: [] };
+      const merged = [...(source.villages || []), ...(KNOWN_VILLAGES[row.name] || [])];
+      mergedIndex[row.name] = [...new Map(merged.map(name => [normalize(name), String(name).trim()])).values()]
+        .filter(Boolean).sort((a,b) => a.localeCompare(b, 'ar'));
+    });
+    if(Object.keys(mergedIndex).some(name=>mergedIndex[name].length))directoryIndex=mergedIndex;
+    writeJSON(CACHE.directory, {
+      version: 1,
+      savedAt: new Date().toISOString(),
+      districts: DISTRICTS,
+      villages: directoryIndex
+    });
+  }
+  function villagesFor(district) {
+    if (!Object.keys(directoryIndex).length) updateDirectoryIndex();
+    const row = getDistrictRow(district);
+    return row ? directoryIndex[row.name] || [] : [];
+  }
+  function searchByVillageChip(village, district) {
+    activeVillage = String(village || '').trim();
+    activeDistrict = String(district || '').trim();
+    document.querySelectorAll('[data-hubaish-village-chip]').forEach(button => {
+      const matched = normalize(button.dataset.village || '') === normalize(activeVillage);
+      button.classList.toggle('matched', matched);
+      button.setAttribute('aria-pressed', String(matched));
+    });
+    const locationFilter = document.getElementById('serviceDistrictFilter');
+    if (locationFilter && activeDistrict) {
+      const canonical = canonicalDistrict(activeDistrict);
+      const option = Array.from(locationFilter.options).find(item =>
+        normalize(item.value) === normalize(canonical) || normalize(item.textContent) === normalize(activeDistrict));
+      if (option) {
+        locationFilter.value = option.value;
+        locationFilter.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+    }
+    window.HubaishKnowledge?.setLocationFilter?.(activeVillage);
+    window.dispatchEvent(new CustomEvent('hubaish:village-selected', {
+      detail: { village: activeVillage, district: activeDistrict }
+    }));
+    return activeVillage;
+  }
+  function buildDistrictChip(name) {
+    const button = make('button', 'hubaish-district-chip', name);
+    button.type = 'button';
+    button.dataset.district = name;
+    button.addEventListener('click', () => {
+      const select = $('#expatDistrict');
+      if (select) {
+        select.value = name;
+        select.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      $('#expatHub')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+    return button;
+  }
+  function renderAtlasChips() {
+    const panel = $('#districtAtlasPanel');
+    if (!panel) return;
+    panel.querySelectorAll('.ha-subdistrict-chip:not([data-hubaish-enhanced])').forEach(original => {
+      const children = Array.from(original.children);
+      const number = original.querySelector('b')?.textContent || '';
+      const name = children.find(child => child.tagName === 'SPAN')?.textContent?.trim() || '';
+      if (!name) return;
+      const row = getDistrictRow(name);
+      if (!row) return;
+      const displayName = row.name;
+      const card = make('article', 'hubaish-uzlah-card');
+      card.dataset.hubaishEnhanced = 'true';
+      const head = make('div', 'hubaish-uzlah-head');
+      head.append(make('span', 'hubaish-uzlah-number', number), make('strong', '', displayName), make('small', '', 'العدد المرجعي للقرى: ' + row.count));
+      const villages = make('div', 'hubaish-village-chips');
+      const names = villagesFor(displayName);
+      if (names.length) {
+        names.forEach(village => {
+          const chip = make('button', 'hubaish-village-chip', village);
+          chip.type = 'button';
+          chip.dataset.hubaishVillageChip = 'true';
+          chip.dataset.village = village;
+          chip.dataset.district = displayName;
+          chip.setAttribute('aria-pressed', 'false');
+          chip.addEventListener('click', () => searchByVillageChip(village, displayName));
+          villages.append(chip);
+        });
+      } else {
+        villages.append(make('span', 'hubaish-village-empty', 'أسماء القرى التفصيلية غير متاحة في السجل الحالي.'));
+      }
+      const footer = make('div', 'hubaish-uzlah-footer');
+      footer.append(make('span', 'hubaish-data-note', 'العدد مرجعي، والأسماء تحتاج مطابقة محلية.'));
+      const quick = make('div', 'hubaish-district-quick-links');
+      DISTRICTS.filter(other => other.name !== row.name).slice(0,3).forEach(other => quick.append(buildDistrictChip(other.name)));
+      footer.append(make('span','hubaish-quick-links-label','اختصارات التنقل بين العُزل'),quick);
+      card.append(head, villages, footer);
+      original.replaceWith(card);
+    });
+    const grid=panel.querySelector('.ha-subdistrict-chips');
+    if(grid){
+      const rank=new Map(DISTRICTS.map((row,index)=>[normalize(canonicalDistrict(row.name)),index]));
+      const cards=Array.from(grid.querySelectorAll('.hubaish-uzlah-card'));
+      cards.sort((a,b)=>{
+        const nameA=normalize(a.querySelector('.hubaish-uzlah-head strong')?.textContent);
+        const nameB=normalize(b.querySelector('.hubaish-uzlah-head strong')?.textContent);
+        return (rank.get(nameA)??999)-(rank.get(nameB)??999);
+      });
+      cards.forEach(card=>grid.append(card));
+    }
+    if (!panel.querySelector('.hubaish-adjacency-note') && panel.querySelector('.ha-subdistrict-section')) {
+      panel.querySelector('.ha-subdistrict-section').append(
+        make('p','hubaish-adjacency-note','روابط الانتقال السريع تساعد على فتح سجل عزلة أخرى. لا تتوفر في ملفات المشروع حدود داخلية موثقة تسمح بتحديد العُزل المتجاورة جغرافياً.')
+      );
+    }
+  }
+  function formDetails(form, section) {
+    const fields = Array.from(form.elements || []).filter(field =>
+      field.name && !['password','file','submit','button','reset'].includes(String(field.type || '').toLowerCase()) &&
+      (field.type !== 'checkbox' || field.checked) &&
+      (field.type !== 'radio' || field.checked) &&
+      String(field.value || '').trim()
+    );
+    const lines = fields.map(field => {
+      const label = field.closest('label');
+      const title = label ? String(label.firstChild?.textContent || field.name).trim() : field.name;
+      return title + ': ' + String(field.value).trim().slice(0, 800);
+    });
+    return lines.join('\n') || 'طلب تواصل من نموذج ' + section;
+  }
+  function addFormContactButton(form, section) {
+    if (!form || form.dataset.hubaishContactReady === 'true') return;
+    form.dataset.hubaishContactReady = 'true';
+    const button = make('button', 'hubaish-admin-form-contact', 'إرسال التفاصيل عبر واتساب الإدارة');
+    button.type = 'button';
+    button.addEventListener('click', () => open(section, formDetails(form, section)));
+    form.append(button);
+  }
+  const FORM_CONTEXTS = [
+    ['marketListingForm','سوق حبيش — إعلان أو طلب تعديل'],
+    ['serviceContributionForm','طلب إضافة أو تعديل خدمة'],
+    ['jobListingForm','استفسار أو إعلان فرصة عمل'],
+    ['jobSeekerForm','استفسار عن المهارات والباحثين عن عمل'],
+    ['wwhRequestForm','طلب خدمة من المجتمع'],
+    ['wwhGoldForm','استفسار الشراكات والسفراء'],
+    ['landmarkContributionForm','بلاغ أو إضافة معلم'],
+    ['figureContributionForm','إضافة أو تعديل سجل شخصية'],
+    ['photoContributionForm','ملاحظة على صورة أو مادة أرشيفية'],
+    ['authorSubmissionForm','إضافة كتاب أو مؤلف'],
+    ['familyCvForm','طلب أو تعديل سجل مجتمعي'],
+    ['archiveSubmissionForm','إرسال وثيقة أو مادة أرشيفية']
+  ];
+  function bindContextButtons() {
+    FORM_CONTEXTS.forEach(([id,section]) => addFormContactButton(document.getElementById(id), section));
+    const aiForm = $('#aiForm');
+    if (aiForm && !aiForm.dataset.hubaishContactReady) {
+      const button = make('button','hubaish-admin-form-contact','إرسال ملاحظة المساعد للإدارة');
+      button.type = 'button';
+      button.addEventListener('click', () => {
+        const question = $('#aiInput')?.value || '';
+        const lastMessages = Array.from($('#aiChatLog')?.querySelectorAll('.chat-msg') || []).slice(-2).map(x => x.textContent.trim());
+        open('ملاحظات المساعد الذكي', [question, ...lastMessages].filter(Boolean).join('\n'));
+      });
+      aiForm.append(button);
+      aiForm.dataset.hubaishContactReady = 'true';
+    }
+  }
+  function createContactCard() {
+    const card = make('section','hubaish-community-card hubaish-contact-card');
+    card.id = 'hubaishOfficialContactCard';
+    const head = make('header','hubaish-community-card-head');
+    head.append(make('span','hubaish-community-eyebrow','قنوات التواصل'),make('h3','','تواصل مع إدارة الدليل'));
+    const rows = make('div','hubaish-contact-lines');
+    LINES.forEach((line,index) => {
+      const row = make('article','hubaish-contact-line');
+      const info = make('div','hubaish-contact-line-copy');
+      info.append(make('small','','الخط ' +(index+1)), make('strong','',line.label), make('b','',line.display));
+      const copy=make('button','hubaish-contact-copy','نسخ الرقم');
+      copy.type='button';copy.addEventListener('click',()=>copyText(line.display));
+      row.append(info,copy);rows.append(row);
+    });
+    const action=make('button','hubaish-community-primary','اختيار قناة واتساب');
+    action.type='button';action.addEventListener('click',()=>open('تواصل معنا','طلب تواصل عام'));
+    const legal=make('button','hubaish-community-secondary','شروط الاستخدام والخصوصية');
+    legal.type='button';legal.addEventListener('click',openLegal);
+    card.append(head,rows,action,legal);
+    return card;
+  }
+  function createExpatCard() {
+    const card=make('section','hubaish-community-card hubaish-expat-card');
+    card.id='expatHub';
+    const head=make('header','hubaish-community-card-head');
+    head.append(make('span','hubaish-community-eyebrow','EXPAT HUBAYSH'),make('h3','','اطلب لعائلتك في حُبَيْش'));
+    head.append(make('p','','تنسيق طلبات العائلات في عُزل وقرى المديرية دون وساطة مالية.'));
+    const kinds=make('div','hubaish-expat-categories');
+    ['السلال الغذائية والمقاضي المنزلية','الهدايا والمناسبات','الأدوية والمستلزمات الصحية','طلب خاص للعائلة'].forEach(value=>kinds.append(make('span','hubaish-expat-category',value)));
+    const form=make('form','hubaish-expat-form');form.id='expatOrderForm';
+    const fields=make('div','hubaish-expat-grid');
+    const nameField=make('label','hubaish-extra-field','اسمك');
+    const name=make('input','');name.name='expatName';name.autocomplete='name';name.required=true;name.maxLength=100;nameField.append(name);
+    const typeField=make('label','hubaish-extra-field','نوع الطلب');
+    const type=make('select','');type.name='requestType';type.required=true;
+    [['','اختر نوع الطلب'],['food','سلة غذائية أو مقاضي'],['gift','هدية أو مناسبة'],['health','أدوية أو مستلزمات صحية'],['other','طلب خاص']].forEach(([value,label])=>{const option=make('option','',label);option.value=value;type.append(option);});
+    typeField.append(type);
+    const districtField=make('label','hubaish-extra-field','العزلة المستلمة');
+    const district=make('select','');district.id='expatDistrict';district.name='district';district.required=true;
+    const emptyDistrict=make('option','','اختر العزلة');emptyDistrict.value='';district.append(emptyDistrict);
+    DISTRICTS.forEach(row=>{const option=make('option','',row.name);option.value=row.name;district.append(option);});
+    districtField.append(district);
+    const villageField=make('label','hubaish-extra-field','القرية المستلمة');
+    const village=make('select','');village.id='expatVillage';village.name='village';village.required=true;
+    const initialVillage=make('option','','اختر العزلة أولاً');initialVillage.value='';village.append(initialVillage);
+    villageField.append(village);
+    const recipientField=make('label','hubaish-extra-field','اسم المستلم');
+    const recipient=make('input','');recipient.name='recipientName';recipient.required=true;recipient.maxLength=100;recipientField.append(recipient);
+    const phoneField=make('label','hubaish-extra-field','رقم المستلم مع مفتاح الدولة');
+    const phone=make('input','');phone.name='recipientPhone';phone.type='tel';phone.dir='ltr';phone.inputMode='tel';phone.required=true;phone.maxLength=24;phone.placeholder='+967…';phoneField.append(phone);
+    fields.append(nameField,typeField,districtField,villageField,recipientField,phoneField);
+    const detailsField=make('label','hubaish-extra-field hubaish-expat-details','تفاصيل الطلب');
+    const details=make('textarea','');details.name='details';details.required=true;details.rows=4;details.maxLength=1800;details.placeholder='الكمية، النوع، الموعد، وأي تعليمات تسليم';detailsField.append(details);
+    const manualField=make('label','hubaish-extra-field hubaish-village-manual','اسم القرية عند عدم ظهورها في القائمة');
+    const manual=make('input','');manual.id='expatVillageManual';manual.name='villageManual';manual.maxLength=100;manual.placeholder='اكتب اسم القرية كما يعرفه أهلها';manualField.append(manual);
+    const status=make('p','hubaish-expat-status');status.id='expatOrderStatus';status.setAttribute('role','status');status.setAttribute('aria-live','polite');
+    const submit=make('button','hubaish-community-primary','اطلب لعائلتك الآن');submit.type='submit';
+    form.append(fields,detailsField,manualField,status,submit);
+    district.addEventListener('change',()=>populateVillages(district.value,village,manual));
+    form.addEventListener('submit',event=>{
+      event.preventDefault();
+      if(!form.reportValidity())return;
+      const row=getDistrictRow(district.value);
+      const selectedVillage=village.value==='other'?manual.value.trim():village.value;
+      const villageName=manual.value.trim()||selectedVillage;
+      const normalizedPhone=phone.value.replace(/[^\d+]/g,'');
+      if(village.value==='other'&&!manual.value.trim()){
+        manual.setCustomValidity('اكتب اسم القرية أولاً.');manual.reportValidity();manual.setCustomValidity('');return;
+      }
+      if(!/^\+?[1-9]\d{7,14}$/.test(normalizedPhone)){
+        phone.setCustomValidity('أدخل رقماً دولياً صحيحاً مع مفتاح الدولة.');phone.reportValidity();phone.setCustomValidity('');return;
+      }
+      const message=[
+        'بوابة المغتربين — اطلب لعائلتك في حُبَيْش',
+        'اسم مقدم الطلب: '+name.value.trim(),
+        'نوع الطلب: '+type.options[type.selectedIndex].textContent,
+        'العزلة: '+(row?.name||district.value),
+        'العدد المرجعي للقرى في العزلة: '+(row?.count||'غير محدد'),
+        'القرية: '+villageName,
+        'اسم المستلم: '+recipient.value.trim(),
+        'رقم المستلم: '+normalizedPhone,
+        'تفاصيل الطلب: '+details.value.trim()
+      ].join('\n');
+      status.textContent='اختر قناة التواصل لإرسال تفاصيل الطلب.';
+      open('طلب للمغتربين — اطلب لعائلتك في حُبَيْش',message);
+    });
+    return card;
+  }
+  function populateVillages(district,village,manual) {
+    village.replaceChildren();
+    const names=villagesFor(district);
+    if(names.length){
+      const initial=make('option','','اختر القرية');initial.value='';village.append(initial);
+      names.forEach(name=>{const option=make('option','',name);option.value=name;village.append(option);});
+      const other=make('option','','قرية أخرى — اكتب الاسم');other.value='other';village.append(other);
+      manual.required=false;
+    }else{
+      const other=make('option','','لا توجد أسماء منشورة لهذه العزلة — اكتب القرية');other.value='other';village.append(other);
+      village.value='other';manual.required=true;
+    }
+    const row=getDistrictRow(district);
+    village.setAttribute('aria-label',row?'قائمة قرى '+row.name:'قائمة القرى');
+  }
+  function createFieldServicesCard() {
+    const card=make('section','hubaish-community-card hubaish-field-card');
+    card.id='hubaishFieldServices';
+    const head=make('header','hubaish-community-card-head');
+    head.append(make('span','hubaish-community-eyebrow','دليل ميداني'),make('h3','','الصحة والطوارئ وخطوط السير'));
+    head.append(make('p','','سجلات المرافق والطرق المحفوظة محلياً. لا تعني هذه القائمة وجود مناوبة حالية ما لم يُنشر جدول مؤرخ.'));
+    const emergency=make('section','hubaish-emergency-panel');
+    emergency.append(make('h4','','المراكز والمرافق الصحية'),make('p','hubaish-data-note','ابدأ بمركز ظُلمة الصحي. لا توجد في البيانات الحالية أرقام اتصال منشورة يمكن اعتمادها للطوارئ أو المناوبة.'));
+    const list=make('div','hubaish-emergency-list');list.id='hubaishEmergencyList';
+    emergency.append(list);
+    const routes=make('section','hubaish-routes-panel');
+    routes.append(make('h4','','دليل خطوط السير والفرزات'));
+    const routeRows=[
+      ['العُزل والقرى ⇄ ظُلمة','مركز المديرية ووجهة الخدمات الإدارية.'],
+      ['ظُلمة ⇄ مدينة إب','الممر المرجعي للوصول إلى مدينة المحافظة.'],
+      ['جبل خضراء ⇄ مروحة ⇄ نقيل العقاب','يرد هذا المسار ضمن سجل مشاريع الطرق في بيانات المديرية.']
+    ];
+    routeRows.forEach(([title,body])=>{const row=make('article','hubaish-route-row');row.append(make('strong','',title),make('p','',body));routes.append(row);});
+    routes.append(make('p','hubaish-data-note','لا تتوفر مواعيد فرزات أو تعرفة أو أرقام سائقين موثقة في ملفات المشروع. تحقق محلياً من موعد الرحلة وحالة الطريق قبل التحرك.'));
+    const offline=make('div','hubaish-offline-ready');offline.id='hubaishOfflineReady';
+    offline.setAttribute('role','status');offline.setAttribute('aria-live','polite');
+    card.append(emergency,routes,offline);
+    return card;
+  }
+  function renderEmergencyList(rows) {
+    const root=$('#hubaishEmergencyList');if(!root)return;
+    root.replaceChildren();
+    const health=(rows||[]).filter(item=>item.serviceCategory==='health')
+      .sort((a,b)=>(a.id==='dhulmah-health-2026'?-1:0)-(b.id==='dhulmah-health-2026'?-1:0));
+    if(!health.length){root.append(make('p','hubaish-village-empty','لا توجد سجلات صحية محفوظة بعد.'));return;}
+    health.forEach(item=>{
+      const row=make('article','hubaish-health-row');
+      const copy=make('div','');
+      copy.append(make('strong','',item.title||item.name||'مرفق صحي'),make('p','',item.location||'الموقع بحاجة إلى مطابقة'),make('small','',item.source||'مرجع محفوظ في دليل الخدمات.'));
+      row.append(copy);
+      const phone=String(item.phone||item.telephone||'').replace(/[^\d+]/g,'');
+      if(/^\+?[1-9]\d{7,14}$/.test(phone)){
+        const call=make('a','hubaish-call-link','اتصال مباشر');call.href='tel:'+phone;row.append(call);
+      }else{
+        row.append(make('span','hubaish-phone-unverified','رقم اتصال غير منشور'));
+      }
+      root.append(row);
+    });
+  }
+  async function loadEmergencyData() {
+    const cached=readJSON(CACHE.services,null);
+    if(cached?.schemaVersion===1&&Array.isArray(cached.services)){
+      serviceSnapshot=cached;renderEmergencyList(cached.services);
+    }
+    try{
+      const fresh=window.HubaishOffline?.fetchJSON
+        ? await window.HubaishOffline.fetchJSON('./data/services.json',{cache:'no-cache',headers:{Accept:'application/json'}},5000)
+        : await fetch('./data/services.json',{cache:'no-cache'}).then(async response=>{if(!response.ok)throw new Error('HTTP '+response.status);return response.json();});
+      if(fresh?.schemaVersion!==1||!Array.isArray(fresh.services))throw new Error('بيانات الخدمات غير مكتملة.');
+      serviceSnapshot=fresh;writeJSON(CACHE.services,fresh);renderEmergencyList(fresh.services);
+    }catch{
+      if(!serviceSnapshot)renderEmergencyList([]);
+    }
+    updateOfflineStatus();
+  }
+  function updateOfflineStatus() {
+    const node=$('#hubaishOfflineReady');if(!node)return;
+    const directory=readJSON(CACHE.directory,null);
+    const services=serviceSnapshot||readJSON(CACHE.services,null);
+    const districtsReady=Array.isArray(directory?.districts)&&directory.districts.length===22;
+    const servicesReady=Array.isArray(services?.services);
+    const network=navigator.onLine?'متصل':'دون اتصال';
+    const signature=[districtsReady,servicesReady,network].join('|');
+    if(node.dataset.snapshot===signature)return;
+    node.dataset.snapshot=signature;
+    node.replaceChildren(
+      make('strong','',districtsReady?'بيانات العُزل الـ22 محفوظة محلياً':'يجري تجهيز بيانات العُزل'),
+      make('span','',servicesReady?'دليل المرافق الصحية محفوظ محلياً':'بيانات المرافق الصحية ستُحفظ بعد أول اتصال ناجح'),
+      make('small','', 'حالة الشبكة: '+network)
+    );
+    node.classList.toggle('is-ready',districtsReady&&servicesReady);
+  }
+  function insertMoreCards() {
+    const view=$('#view-more');
+    const header=view?.querySelector('.section-header');
+    if(!view||!header||$('#hubaishOfficialContactCard'))return;
+    const contact=createContactCard();
+    const expat=createExpatCard();
+    const field=createFieldServicesCard();
+    header.after(contact,expat,field);
+  }
+  function openLegal() {
+    if(!legalDialog){
+      legalDialog=make('dialog','hubaish-legal-dialog');
+      legalDialog.id='legalModal';
+      legalDialog.setAttribute('aria-labelledby','hubaishLegalTitle');
+      const panel=make('section','hubaish-legal-panel');
+      const head=make('header','hubaish-community-card-head');
+      const heading=make('h3','','شروط الاستخدام والخصوصية');heading.id='hubaishLegalTitle';
+      head.append(make('span','hubaish-community-eyebrow','الوثيقة القانونية'),heading);
+      const close=make('button','hubaish-community-close','إغلاق');close.type='button';close.addEventListener('click',()=>closeAnimated(legalDialog));
+      panel.append(head);
+      const list=make('ol','hubaish-legal-list');
+      [
+        'المبادرة مستقلة ولا تمثل أي جهة حكومية أو سياسية أو عسكرية، ولا تتحدث باسم أي جهة.',
+        'المعلومات إرشادية وتعريفية، وقد تتغير حالة المواقع والخدمات والفرص. تحقّق من الجهة أو مقدم الخدمة قبل اتخاذ قرار.',
+        'التعامل على السلع والخدمات يتم مباشرة بين المستخدم ومقدم الخدمة. لا يتولى الدليل الوساطة المالية ولا يستلم الأموال أو يحولها.',
+        'يحفظ التطبيق بعض التفضيلات والبيانات على الجهاز للعمل دون اتصال. لا يتتبع التطبيق الموقع الحي للمستخدم، ولا يحتاج إلى تشغيل GPS لتصفح الدليل.',
+        'يحق لصاحب المعلومة طلب تعديلها أو حذفها فور مراجعة الطلب عبر قنوات واتساب الإدارة المزدوجة.'
+      ].forEach(text=>list.append(make('li','',text)));
+      const contact=make('button','hubaish-community-primary','طلب تعديل أو حذف معلومة');contact.type='button';contact.addEventListener('click',()=>{closeAnimated(legalDialog);open('طلب تعديل أو حذف معلومة','أرجو مراجعة طلب تعديل أو حذف معلومة من دليل حبيش.');});
+      panel.append(list,make('p','hubaish-data-note','توضح سياسة الخصوصية الكاملة تفاصيل التخزين والاتصال والخدمات الخارجية.'),contact,close);
+      legalDialog.append(panel);
+      legalDialog.addEventListener('click',event=>{if(event.target===legalDialog)closeAnimated(legalDialog);});
+      legalDialog.addEventListener('cancel',event=>{event.preventDefault();closeAnimated(legalDialog);});
+      document.body.append(legalDialog);
+    }
+    if(!legalDialog.open)legalDialog.showModal();
+  }
+  function addLegalEntryPoints() {
+    const policy=$('#privacyPolicyTitle')?.closest('details');
+    if(policy&&!policy.querySelector('[data-open-legal]')){
+      const button=make('button','hubaish-community-secondary','عرض شروط الاستخدام وإخلاء المسؤولية');
+      button.type='button';button.dataset.openLegal='true';button.addEventListener('click',openLegal);
+      policy.append(button);
+    }
+    const footer=$('.site-footer');
+    if(footer&&!footer.querySelector('[data-open-legal]')){
+      const button=make('button','hubaish-footer-legal','الشروط والخصوصية');
+      button.type='button';button.dataset.openLegal='true';button.addEventListener('click',openLegal);footer.append(button);
+    }
+  }
+  function addCurrencyShare() {
+    const root=$('.exchange-result');
+    if(!root||$('#currencyTransferShare'))return;
+    const button=make('button','hubaish-currency-share','نسخ / مشاركة ملخص الحوالة عبر واتساب');
+    button.id='currencyTransferShare';button.type='button';
+    button.addEventListener('click',()=>{
+      const amount=$('#currencyAmount')?.value||'—';
+      const from=$('#currencyFrom')?.value||'YER';
+      const to=$('#currencyTo')?.value||'SAR';
+      const converted=$('#currencyResult')?.textContent||'—';
+      const source=$('#currencySourceNote')?.textContent||'سعر الصرف المرجعي غير متاح';
+      const summary=['ملخص الحوالة من أداة تحويل العملات في دليل حبيش','المبلغ: '+amount+' '+from,'الناتج: '+converted,'سعر الصرف والمرجع: '+source,'وقت إعداد الملخص: '+new Date().toLocaleString('ar-YE')].join('\n');
+      window.open('https://wa.me/?text='+encodeURIComponent(summary),'_blank','noopener,noreferrer');
+      copyText(summary);
+    });
+    root.insertAdjacentElement('afterend',button);
+  }
+  function decorateHeritageCards() {
+    const data=window.HubaishKnowledge?.getData?.();
+    const profile=window.HubaishKnowledge?.getData?.()||{};
+    if(!data)return;
+    const byId=new Map();
+    ['landmarkRecords','schools','additionalMosques'].forEach(key=>(data[key]||[]).forEach(item=>{if(item.id)byId.set(String(item.id),item);}));
+    const atlasById=new Map((profile.records||[]).map(item=>[String(item.id),item]));
+    const decorate=(card,item)=>{
+      if(!item)return;
+      const rule=item.conservation_rule||CONSERVATION_RULE;
+      if(!card.querySelector('.hubaish-conservation-rule')){
+        const box=make('aside','hubaish-conservation-rule');
+        box.append(make('strong','','ميثاق الصون والحفاظ التراثي'),make('p','',rule));
+        card.append(box);
+      }
+      const location=item.location||item.place;
+      if(location&&!card.querySelector('.hubaish-map-link')){
+        const link=make('a','hubaish-map-link','الموقع على الخريطة');
+        link.href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent([item.title||item.name||'',location,'مديرية حبيش، محافظة إب، اليمن'].filter(Boolean).join(' '));
+        link.target='_blank';link.rel='noopener noreferrer';link.referrerPolicy='no-referrer';card.append(link);
+      }
+    };
+    ['#knowledgeLandmarksList','#knowledgeSchoolsList','#knowledgeAdditionalMosquesList','#knowledgePublicPlacesList'].forEach(selector=>{
+      document.querySelectorAll(selector+' .knowledge-card[data-knowledge-id]').forEach(card=>decorate(card,byId.get(card.dataset.knowledgeId)));
+    });
+    document.querySelectorAll('#districtAtlasPanel .ha-record-card[data-record-id]').forEach(card=>{
+      const item=atlasById.get(card.dataset.recordId);
+      if(item?.category==='heritage')decorate(card,item);
+    });
+  }
+  function staggerNewCards() {
+    const selector=[
+      '.market-card','.knowledge-card','.service-card','.ha-record-card',
+      '.wwh-request-card','.job-card','.official-book-card',
+      '.hubaish-community-card','.hubaish-uzlah-card'
+    ].join(',');
+    document.querySelectorAll(selector).forEach((node,index)=>{
+      if(node.dataset.hubaishStaggered==='true')return;
+      node.dataset.hubaishStaggered='true';
+      node.style.setProperty('--hubaish-stagger',Math.min(index,9)*35+'ms');
+      node.classList.add('hubaish-stagger-in');
+    });
+  }
+  function enhanceCards() {
+    staggerNewCards();
+    bindContextButtons();
+    renderAtlasChips();
+    decorateHeritageCards();
+    updateOfflineStatus();
+  }
+  function init() {
+    insertMoreCards();
+    addLegalEntryPoints();
+    addCurrencyShare();
+    updateDirectoryIndex();
+    loadEmergencyData();
+    enhanceCards();
+    const observer=new MutationObserver(()=>enhanceCards());
+    observer.observe(document.body,{childList:true,subtree:true});
+    document.addEventListener('hubaish:knowledge-ready',()=>{updateDirectoryIndex();enhanceCards();});
+    window.addEventListener('online',()=>{loadEmergencyData();});
+    window.addEventListener('offline',updateOfflineStatus);
+    document.addEventListener('click',event=>{
+      const button=event.target.closest('#bookBasketWhatsapp');
+      if(!button)return;
+      event.preventDefault();event.stopImmediatePropagation();
+      const basket=$('#bookBasketList')||$('#bookBasketItems')||$('.book-basket-list');
+      const details=basket?.innerText?.trim()||'أرغب في الاستفسار عن الكتب المحددة في سلة المكتبة.';
+      open('طلب كتب من مكتبة دليل حبيش',details);
+    },true);
+  }
+  window.HubaishAdminContact=Object.freeze({open,copy:copyText,lines:LINES});
+  window.searchByVillageChip=searchByVillageChip;
+  window.hubayshOfficial22Uzlahs = DISTRICTS;
+  window.HubaishCommunityServices=Object.freeze({
+    districts:DISTRICTS,
+    official22:DISTRICTS,
+    searchByVillageChip,
+    villagesFor,
+    openLegal,
+    conservationRule:CONSERVATION_RULE
+  });
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});
+  else init();
+})();

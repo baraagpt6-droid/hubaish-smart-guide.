@@ -169,6 +169,40 @@ function normalizeState(value) {
   };
 }
 
+function readLocalJSON(key, fallback) {
+  try {
+    const raw = window.localStorage.getItem(key);
+    return raw == null ? fallback : JSON.parse(raw);
+  } catch {
+    return fallback;
+  }
+}
+function writeLocalJSON(key, value) {
+  try {
+    window.localStorage.setItem(key, JSON.stringify(value));
+    return true;
+  } catch {
+    return false;
+  }
+}
+async function fetchJSONWithTimeout(url, options = {}, timeoutMs = 5000) {
+  const controller = new AbortController();
+  const timeout = window.setTimeout(() => controller.abort(), Math.max(1, timeoutMs));
+  try {
+    const response = await fetch(url, { ...options, signal: controller.signal });
+    if (!response.ok) throw new Error('HTTP ' + response.status);
+    return await response.json();
+  } finally {
+    window.clearTimeout(timeout);
+  }
+}
+window.HubaishOffline = Object.freeze({
+  readJSON: readLocalJSON,
+  writeJSON: writeLocalJSON,
+  fetchJSON: fetchJSONWithTimeout,
+  timeoutMs: 5000
+});
+
 function loadState() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);

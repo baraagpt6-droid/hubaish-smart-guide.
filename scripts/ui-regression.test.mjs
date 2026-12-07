@@ -19,6 +19,11 @@ const market = read("www/market.js");
 const sw = read("www/sw.js");
 const wrangler = read("cloudflare-worker/wrangler.toml");
 const reliefweb = read("www/reliefweb.js");
+const smartFavorites = read("www/smart-favorites.js");
+const communityServices = read("www/assets/community-services.js");
+const communityServicesCss = read("www/assets/community-services.css");
+const heritageKnowledge = JSON.parse(read("www/data/heritage-knowledge.json"));
+
 
 
 test("legacy tab maps are initialized before persisted state is normalized", () => {
@@ -690,7 +695,7 @@ test("digital library is a first-class heritage pane with seven reader sections 
   assert.ok(libraryCss.includes(".library-author-card-official"));
   assert.ok(!library.includes("innerHTML"), "reader must render source text with safe DOM nodes");
   assert.ok(sw.includes("'library.js'") && sw.includes("'library.css'") && sw.includes("'reliefweb.js'"));
-  assert.ok(sw.includes("hubaish-guide-v1.0.412-430-smart-favorites-village-filters"));
+  assert.ok(sw.includes("hubaish-guide-v1.0.412-430-pages-community-offline-v1"));
 });
 
 test("home shortcut opens the fourth library sub-tab and daily spotlight uses verified CC BY imagery", () => {
@@ -889,4 +894,123 @@ test("interactive UX polish groups services, daily tools, reader pages and ambas
   assert.match(workerTests, /direct request administration is protected and audits pin, unpin and delete actions/);
   assert.equal(read("www/ux-polish.js"), read("www/assets/ux-polish.js"));
   assert.equal(read("www/ux-polish.css"), read("www/assets/ux-polish.css"));
+});
+
+
+test("official dual WhatsApp channels keep the approved order and never mix personal names with numbers", () => {
+  const first = communityServices.indexOf("905365648731");
+  const second = communityServices.indexOf("60183762776");
+  assert.ok(first >= 0 && second > first, "the administration line must appear before the community support line");
+  assert.ok(communityServices.includes("الإدارة والمتابعة — الخط الأول"));
+  assert.ok(communityServices.includes("الدعم الفني وخدمة المجتمع — الخط الثاني"));
+  assert.ok(communityServices.includes("'https://wa.me/' + LINES[index].id + '?text='"));
+  assert.ok(communityServices.includes("function makeWhatsAppMessage(section, details)"));
+  assert.ok(communityServices.includes("function copyText(value)"));
+});
+
+test("the expat request form and the 22 reference districts are present without inventing village names", () => {
+  assert.equal((communityServices.split("{ name:'").length - 1), 22);
+  for (const [name, count] of [
+    ["الناحية",20],["بني شبيب",13],["قحزة",1],["العارضة",10],["المشيرق",7],
+    ["الصدر",8],["ربع ظلمة",5],["كومان",3],["شباع",8],["الوطئة",3],
+    ["الدارحي",1],["جبل عميقة",10],["الجعافرة",5],["التفادي",4],["بني معين",10],
+    ["صائر",7],["بني الضاحتين",16],["جبل خضراء",13],["السلق",9],["الفراعى",4],
+    ["وادي المعقاب",11],["تقيل العقاب",8]
+  ]) {
+    assert.ok(communityServices.includes("name:'" + name + "', count:" + count), "missing district or reference village count: " + name);
+  }
+  assert.ok(communityServices.includes("form.id='expatOrderForm'"));
+  assert.ok(communityServices.includes("district.id='expatDistrict'"));
+  assert.ok(communityServices.includes("village.id='expatVillage'"));
+  assert.ok(communityServices.includes("name='recipientPhone'"));
+  assert.ok(communityServices.includes("open('طلب للمغتربين — اطلب لعائلتك في حُبَيْش',message)"));
+  const goldRoute = read("www/smart-win-win-hub.js");
+  assert.ok(goldRoute.includes("HubaishAdminContact?.open('استفسار الباقة الذهبية والسفراء', message)"));
+
+  assert.ok(communityServices.includes("function searchByVillageChip(village, district)"));
+  assert.ok(communityServices.includes("classList.toggle('matched', matched)"));
+  assert.ok(communityServices.includes("روابط الانتقال السريع تساعد على فتح سجل عزلة أخرى"));
+});
+
+test("heritage conservation notes attach to existing historic records and keep the original record count", () => {
+  assert.equal(heritageKnowledge.landmarkRecords.length, 15);
+  assert.ok(heritageKnowledge.landmarkRecords.every(item => item.conservation_rule));
+  assert.ok(heritageKnowledge.schools.every(item => item.conservation_rule));
+  assert.ok(heritageKnowledge.additionalMosques.every(item => item.conservation_rule));
+  assert.ok(heritageKnowledge.honorRoll.some(item => item.name === "أ. أمين النهمي" && item.status === "contribution_confirmation_required"));
+  assert.ok(communityServices.includes("ميثاق الصون والحفاظ التراثي"));
+  assert.ok(communityServices.includes("https://www.google.com/maps/search/?api=1&query="));
+});
+
+test("legal terms, field services and currency share expose the requested user-facing paths", () => {
+  for (const clause of [
+    "المبادرة مستقلة ولا تمثل أي جهة حكومية أو سياسية أو عسكرية",
+    "المعلومات إرشادية وتعريفية",
+    "لا يتولى الدليل الوساطة المالية ولا يستلم الأموال أو يحولها",
+    "لا يتتبع التطبيق الموقع الحي للمستخدم",
+    "طلب تعديل أو حذف معلومة"
+  ]) assert.ok(communityServices.includes(clause), "missing legal clause: " + clause);
+  assert.ok(communityServices.includes("card.id='hubaishFieldServices'"));
+  assert.ok(communityServices.includes("dhulmah-health-2026"));
+  assert.ok(communityServices.includes("رقم اتصال غير منشور"));
+  assert.ok(communityServices.includes("offline.id='hubaishOfflineReady'"));
+  assert.ok(communityServices.includes("button.id='currencyTransferShare'"));
+  assert.ok(communityServices.includes("وقت إعداد الملخص: "));
+});
+
+test("marketplace and book actions share the existing open-form handlers", () => {
+  const emptyStart = market.indexOf("if (!results.length)");
+  const emptyEnd = market.indexOf("const grid = element('div', 'market-card-grid')", emptyStart);
+  const emptyState = market.slice(emptyStart, emptyEnd);
+  assert.ok(emptyStart >= 0 && emptyEnd > emptyStart);
+  assert.ok(emptyState.includes("add.addEventListener('click', openSubmissionForm)"));
+  const bookStart = market.indexOf("function openBookSubmissionForm()");
+  const bookEnd = market.indexOf("function setBookFilter", bookStart);
+  const bookHandler = market.slice(bookStart, bookEnd);
+  assert.ok(bookHandler.includes("category.value = 'book'"));
+  assert.ok(bookHandler.includes("openSubmissionForm()"));
+  assert.ok(market.includes("marketAddBookButton')?.addEventListener('click', openBookSubmissionForm)"));
+  assert.ok(market.includes("marketAddButton')?.addEventListener('click', openSubmissionForm)"));
+});
+
+test("favorite controls prevent both default and parent-card click propagation", () => {
+  const start = smartFavorites.indexOf("document.addEventListener('click'");
+  const end = smartFavorites.indexOf("document.addEventListener('hubaish:languagechange'", start);
+  const handler = smartFavorites.slice(start, end);
+  assert.ok(handler.includes("event.preventDefault()"));
+  assert.ok(handler.includes("event.stopPropagation()"));
+  assert.ok(handler.includes("}, true)"));
+});
+
+test("offline-first data helpers use guarded JSON parsing and five-second fetch timeouts", () => {
+  assert.ok(app.includes("function readLocalJSON(key, fallback)"));
+  assert.ok(app.includes("JSON.parse(raw)"));
+  assert.ok(app.includes("async function fetchJSONWithTimeout(url, options = {}, timeoutMs = 5000)"));
+  assert.ok(app.includes("window.HubaishOffline = Object.freeze"));
+  assert.ok(knowledgeSource.includes("if(data&&typeof data==='object')render()"));
+  assert.ok(knowledgeSource.includes("Promise.allSettled(sources.map(refreshOne))"));
+  assert.ok(knowledgeSource.includes("},5000)"));
+  assert.ok(app.includes("timeoutMs: 5000"));
+  assert.equal(read("www/assets/app.js"), app);
+});
+
+test("community support motion respects reduced-motion, 35ms stagger and safe areas", () => {
+  assert.match(communityServicesCss, /env\(safe-area-inset-bottom,0px\)/);
+  assert.match(communityServicesCss, /cubic-bezier\(\.22,1,\.36,1\)/);
+  assert.match(communityServicesCss, /animation-delay:35ms/);
+  assert.match(communityServicesCss, /scale\(\.97\)/);
+  assert.match(communityServicesCss, /prefers-reduced-motion:reduce/);
+  assert.match(communityServicesCss, /hubaish-sheet-out/);
+  assert.match(communityServicesCss, /hubaish-favorite-pop/);
+  assert.ok(communityServices.includes("function closeAnimated(dialog)"));
+  assert.ok(communityServices.includes("window.hubayshOfficial22Uzlahs = DISTRICTS"));
+  assert.ok(communityServices.includes("if(node.dataset.snapshot===signature)return"));
+  assert.ok(communityServices.includes("#districtAtlasPanel .ha-record-card[data-record-id]"));
+  assert.ok(communityServices.includes("Math.min(index,9)*35+'ms'"));
+
+  assert.ok(sw.includes("hubaish-guide-v1.0.412-430-pages-community-offline-v1"));
+  assert.ok(sw.includes("'assets/community-services.js'"));
+  assert.ok(sw.includes("'assets/community-services.css'"));
+  assert.ok(html.includes('./assets/community-services.js'));
+  assert.ok(html.includes('./assets/community-services.css'));
 });

@@ -388,14 +388,37 @@
     catch{ /* keep the last approved snapshot for offline use */ }
   }
   async function load(){
-    try{const response=await fetch(DATA_URL,{cache:'no-cache'});if(!response.ok)throw new Error('knowledge data unavailable');data=await response.json();localStorage.setItem(CACHE_KEY+':base',JSON.stringify(data))}
-    catch{try{data=JSON.parse(localStorage.getItem(CACHE_KEY+':base')||'null')}catch{data=null}}
-    try{const response=await fetch('./data/live-content.json',{cache:'no-cache'});if(!response.ok)throw new Error('live content unavailable');liveData=await response.json();localStorage.setItem(CACHE_KEY+':live',JSON.stringify(liveData))}
-    catch{try{liveData=JSON.parse(localStorage.getItem(CACHE_KEY+':live')||'null')}catch{liveData=null}}
-    try{const response=await fetch('./data/geography-review.json',{cache:'no-cache'});if(!response.ok)throw new Error('geography review unavailable');reviewData=await response.json();localStorage.setItem(CACHE_KEY+':review',JSON.stringify(reviewData))}
-    catch{try{reviewData=JSON.parse(localStorage.getItem(CACHE_KEY+':review')||'null')}catch{reviewData=null}}
-    try{published=JSON.parse(localStorage.getItem(CACHE_KEY)||'[]')}catch{published=[]}
-    render();await refreshPublished();window.dispatchEvent(new CustomEvent('hubaish:knowledge-ready'));
+    const readCached=(suffix,fallback)=>window.HubaishOffline?.readJSON
+      ? window.HubaishOffline.readJSON(CACHE_KEY+suffix,fallback)
+      : (()=>{try{return JSON.parse(localStorage.getItem(CACHE_KEY+suffix)||JSON.stringify(fallback))}catch{return fallback}})();
+    data=readCached(':base',data);
+    liveData=readCached(':live',liveData);
+    reviewData=readCached(':review',reviewData);
+    published=readCached('',[]);
+    if(!Array.isArray(published))published=[];
+    if(data&&typeof data==='object')render();
+    const sources=[
+      [DATA_URL,':base','base'],
+      ['./data/live-content.json',':live','live'],
+      ['./data/geography-review.json',':review','review']
+    ];
+    const refreshOne=async ([url,suffix,key])=>{
+      const fresh=window.HubaishOffline?.fetchJSON
+        ? await window.HubaishOffline.fetchJSON(url,{cache:'no-cache',headers:{Accept:'application/json'}},5000)
+        : await fetch(url,{cache:'no-cache'}).then(async response=>{if(!response.ok)throw new Error('HTTP '+response.status);return response.json()});
+      if(!fresh||typeof fresh!=='object'||Array.isArray(fresh))throw new Error('Invalid '+key+' data');
+      if(key==='base')data=fresh;
+      else if(key==='live')liveData=fresh;
+      else reviewData=fresh;
+      try{
+        if(window.HubaishOffline?.writeJSON)window.HubaishOffline.writeJSON(CACHE_KEY+suffix,fresh);
+        else localStorage.setItem(CACHE_KEY+suffix,JSON.stringify(fresh));
+      }catch{}
+    };
+    await Promise.allSettled(sources.map(refreshOne));
+    render();
+    window.dispatchEvent(new CustomEvent('hubaish:knowledge-ready'));
+    if(navigator.onLine)void refreshPublished();
   }
   window.HubaishKnowledge={search,answer,load,getData:()=>data,getLiveData:()=>liveData,getRecord,allRecords,getReviewRecords:()=>reviewData?.records||[],setPublicPlaceFilter:type=>window.HubaishKnowledgeSetPublicPlaceFilter?.(type),setLocationFilter:village=>window.HubaishKnowledgeSetLocationFilter?.(village)};
   document.addEventListener('DOMContentLoaded',()=>{
