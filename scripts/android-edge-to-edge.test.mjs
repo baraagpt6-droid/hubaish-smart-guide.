@@ -24,12 +24,20 @@ test('Android generation uses the current WindowCompat edge-to-edge API', async 
   assert.match(patch, /style\.remove\(item\)/);
 });
 
-test('AndroidX Core uses the version required by WindowCompat.enableEdgeToEdge', async () => {
-  const variables = await read('android/variables.gradle');
+test('AndroidX Core uses the version required by WindowCompat.enableEdgeToEdge', async (t) => {
   const patch = await read('scripts/patch-android-config.py');
+  assert.match(patch, /androidx\.core:core:\$androidxCoreVersion/);
+
+  let variables;
+  try {
+    variables = await read('android/variables.gradle');
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+    t.skip('Capacitor Android variables are generated only in the Android build job.');
+    return;
+  }
 
   assert.match(variables, /androidxCoreVersion\s*=\s*'1\.17\.0'/);
-  assert.match(patch, /androidx\.core:core:\$androidxCoreVersion/);
 });
 
 test('Capacitor config uses modern SystemBars inset handling', async () => {
