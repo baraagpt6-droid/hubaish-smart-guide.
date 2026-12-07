@@ -834,7 +834,7 @@
   async function reportRecord(type,id) {
     const reason = window.prompt('سبب الإبلاغ عن هذا الإعلان أو البلاغ؟','معلومات غير صحيحة أو إساءة استخدام');
     if (!reason) return;
-    window.HubaishAdminContact?.open('بلاغات المجتمع', 'نوع السجل: ' + String(type || '') + '\\nالمعرّف: ' + String(id || '') + '\\nسبب البلاغ: ' + safeText(reason,240));
+    window.HubaishAdminContact?.open('بلاغات المجتمع', 'نوع السجل: ' + String(type || '') + '\nالمعرّف: ' + String(id || '') + '\nسبب البلاغ: ' + safeText(reason,240));
     try {
       const response = await fetch('/api/community-reports',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({targetType:type,targetId:String(id),reason:safeText(reason,240)})});
       const payload = await response.json().catch(()=>({}));

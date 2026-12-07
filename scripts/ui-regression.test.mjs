@@ -963,6 +963,11 @@ test("legal terms, field services and currency share expose the requested user-f
   assert.ok(communityServices.includes("offline.id='hubaishOfflineReady'"));
   assert.ok(communityServices.includes("button.id='currencyTransferShare'"));
   assert.ok(communityServices.includes("وقت إعداد الملخص: "));
+  const lifeTools = read("www/life-tools.js");
+  assert.ok(lifeTools.includes("HubaishAdminContact?.open('بلاغات المجتمع'"));
+  assert.ok(lifeTools.includes("String(type || '') + '\\nالمعرّف: '"));
+  assert.ok(!lifeTools.includes("String(type || '') + '\\\\nالمعرّف: '"));
+
 });
 
 test("commercial listings preserve seller contact and add a separate dual-admin contact action", () => {
