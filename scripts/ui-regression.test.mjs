@@ -1010,6 +1010,9 @@ test("community support motion respects reduced-motion, 35ms stagger and safe ar
   assert.ok(communityServices.includes("bindBookBasketContact();"));
 
   assert.ok(communityServices.includes("window.hubayshOfficial22Uzlahs = DISTRICTS"));
+  assert.ok(communityServices.includes("const cachedVillages = directoryIndex[row.name] || []"));
+  assert.ok(communityServices.includes("...(source.villages || []), ...(KNOWN_VILLAGES[row.name] || []), ...cachedVillages"));
+
   assert.ok(communityServices.includes("if(node.dataset.snapshot===signature)return"));
   assert.ok(communityServices.includes("#districtAtlasPanel .ha-record-card[data-record-id]"));
   assert.ok(communityServices.includes("Math.min(index,9)*35+'ms'"));

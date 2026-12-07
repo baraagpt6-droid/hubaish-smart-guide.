@@ -213,7 +213,8 @@
     DISTRICTS.forEach(row => {
       const canonical = canonicalDistrict(row.name);
       const source = index[canonical] || index[row.name] || { villages: [] };
-      const merged = [...(source.villages || []), ...(KNOWN_VILLAGES[row.name] || [])];
+      const cachedVillages = directoryIndex[row.name] || [];
+      const merged = [...(source.villages || []), ...(KNOWN_VILLAGES[row.name] || []), ...cachedVillages];
       mergedIndex[row.name] = [...new Map(merged.map(name => [normalize(name), String(name).trim()])).values()]
         .filter(Boolean).sort((a,b) => a.localeCompare(b, 'ar'));
     });
