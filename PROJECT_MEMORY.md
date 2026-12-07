@@ -744,3 +744,12 @@ Version 1.0.408 / Android versionCode 426 for package com.hubaish.guide is compl
 - The worker deploy workflow now skips push commits carrying `[pages-only]`; manual dispatch is still independent and must not be used as part of a Pages-only update.
 - Protected app identity remains `1.0.412 / versionCode 430`. No Play Console operation, APK/AAB build, release marker, tester change, or Production mutation is authorized.
 - Automated checks for this change: 99 Node tests and `npm run build` (Worker unit tests, Android 15/SystemBars checks, and UI regressions) passed. A visible Chrome 390px screenshot was not confirmed because the connected Chrome profile was unavailable; do not record this as a visual pass until a real Chrome screenshot is captured.
+
+## Verified Pages publication — 2026-12-08
+
+- The web/community update was pushed on `main` as `03387ddf332488ccb9b27d996c5e871df5b0af68` with `[pages-only]`. GitHub Pages workflow run `47889095219` completed successfully: `build-website` and `deploy-website` passed; `build-android` and `publish-release` were skipped.
+- The published site returned HTTP 200 at `https://baraagpt6-droid.github.io/hubaish-smart-guide./`. The deployed `sw.js` returned HTTP 200 and contains cache identity `hubaish-guide-v1.0.412-430-pages-community-offline-v2`. Repository data confirms 22 sub-district entries in both `district-profile.json` and `live-content.json`.
+- The production Cloudflare Worker was not deployed. The first Pages-only push exposed a malformed Worker workflow file caused by a trailing `[exit=0]` line during the GitHub contents update; the failed run `47889092842` had no jobs, and no Worker deployment step ran. The stray line was removed on `main` in commit `dc462a35018bd585d26c2f818c7afee82c7cb9a0`. The Worker workflow now skips push commits carrying `[pages-only]`; manual dispatch remains separate and was not used.
+- Chrome opened the published app URL and received HTTP 200, but the page snapshot timed out on the large app tab. Do not record a completed visual QA pass until a responsive screenshot or DOM snapshot is obtained.
+- Final protected identity remains `1.0.412 / versionCode 430`. No Google Play write, APK/AAB release, tester/cohort change, or Production mutation occurred.
+- Final local validation: 99/99 Node tests passed; `npm run build` passed with 41 Worker tests, 6 Android 15/SystemBars checks, 65 UI regressions, and 4 district/village tests. `git diff --check` passed.
