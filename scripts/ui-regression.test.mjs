@@ -931,7 +931,8 @@ test("the expat request form and the 22 reference districts are present without 
 
   assert.ok(communityServices.includes("open('طلب للمغتربين — اطلب لعائلتك في حُبَيْش',message)"));
   const goldRoute = read("www/smart-win-win-hub.js");
-  assert.ok(goldRoute.includes("HubaishAdminContact") && goldRoute.includes("استفسار الباقة الذهبية والسفراء") && goldRoute.includes("openWhatsapp(adminWhatsapp, message)"), "Gold-partner administration requests must use the dual contact route while retaining a guarded fallback");
+  assert.ok(goldRoute.includes("HubaishAdminContact?.open") && goldRoute.includes("استفسار الباقة الذهبية والسفراء"), "Gold-partner administration requests must use the dual contact route");
+  assert.ok(!goldRoute.includes("openWhatsapp(adminWhatsapp, message)"), "Administrative fallback must never bypass the two official channels");
 
   assert.ok(communityServices.includes("function searchByVillageChip(village, district)"));
   assert.ok(communityServices.includes("classList.toggle('matched', matched)"));
