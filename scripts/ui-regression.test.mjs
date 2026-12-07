@@ -961,6 +961,17 @@ test("legal terms, field services and currency share expose the requested user-f
   assert.ok(communityServices.includes("وقت إعداد الملخص: "));
 });
 
+test("commercial listings preserve seller contact and add a separate dual-admin contact action", () => {
+  const start = market.indexOf("function renderCard(item)");
+  const end = market.indexOf("function render()", start);
+  const source = market.slice(start, end);
+  assert.ok(source.includes("market-contact-link"));
+  assert.ok(source.includes("link.href = 'tel:' + contact.replace"));
+  assert.ok(source.includes("market-admin-contact-button"));
+  assert.ok(source.includes("HubaishAdminContact?.open('") === false);
+  assert.ok(source.includes("HubaishAdminContact?.open('إدارة إعلانات سوق حبيش', details)"));
+  assert.ok(source.includes("رقم المعلن المنشور: "));
+});
 test("marketplace and book actions share the existing open-form handlers", () => {
   const emptyStart = market.indexOf("if (!results.length)");
   const emptyEnd = market.indexOf("const grid = element('div', 'market-card-grid')", emptyStart);

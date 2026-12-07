@@ -147,6 +147,20 @@
     }
 
     const actions = element('div', 'market-card-actions');
+    const adminContact = element('button', 'market-admin-contact-button', 'التواصل مع إدارة الدليل');
+    adminContact.type = 'button';
+    adminContact.addEventListener('click', () => {
+      const details = [
+        'استفسار أو ملاحظة بخصوص إعلان في سوق حبيش',
+        'معرّف الإعلان: ' + String(item.id || 'غير متاح'),
+        'العنوان: ' + String(item.title || item.name || 'غير متاح'),
+        'التصنيف: ' + String(LABELS[item.marketCategory] || 'إعلان محلي'),
+        'الموقع: ' + String(item.location || 'غير محدد'),
+        item.contactPublic === true && item.contactPublicValue ? 'رقم المعلن المنشور: ' + String(item.contactPublicValue) : ''
+      ].filter(Boolean).join('\\n');
+      window.HubaishAdminContact?.open('إدارة إعلانات سوق حبيش', details);
+    });
+    actions.append(adminContact);
     if (item.marketCategory === 'book') {
       const mode = item.bookMode === 'exchange' ? 'للتبادل' : 'للبيع';
       meta.append(element('span', '', mode));
