@@ -207,10 +207,9 @@ function syncNativeStatusBar() {
   const dark = document.documentElement.dataset.theme !== 'light';
   const color = dark ? '#071711' : '#f7f5ee';
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', color);
-  const statusBar = window.Capacitor?.Plugins?.StatusBar;
-  if (!statusBar) return;
-  Promise.resolve(statusBar.setBackgroundColor?.({ color })).catch(() => {});
-  Promise.resolve(statusBar.setStyle?.({ style: dark ? 'LIGHT' : 'DARK' })).catch(() => {});
+  const systemBars = window.Capacitor?.Plugins?.SystemBars;
+  if (!systemBars?.setStyle) return;
+  Promise.resolve(systemBars.setStyle({ style: dark ? 'DARK' : 'LIGHT' })).catch(() => {});
 }
 function applyTheme(theme) {
   state.theme = theme === 'light' ? 'light' : 'dark';

@@ -14,7 +14,7 @@ const required = [
   'cloudflare-worker/worker.js','cloudflare-worker/admin-index.test.mjs','cloudflare-worker/wrangler.toml',
   'capacitor.config.json','package.json','scripts/generate-icons.py',
   'scripts/apply-android-icons.py','scripts/patch-android-config.py','scripts/android_gradle_repositories.py','scripts/test-android-gradle-repositories.py',
-  'scripts/serve.mjs','scripts/ui-regression.test.mjs','scripts/smart-win-win-hub.playwright.mjs','scripts/verify-android-web-assets.py','scripts/configure-cloudflare-kv.mjs','scripts/resolve-cloudflare-worker-url.mjs','.github/workflows/deploy-cloudflare-worker.yml','.github/workflows/build-and-deploy.yml',
+  'scripts/serve.mjs','scripts/ui-regression.test.mjs','scripts/android-edge-to-edge.test.mjs','scripts/smart-win-win-hub.playwright.mjs','scripts/verify-android-web-assets.py','scripts/configure-cloudflare-kv.mjs','scripts/resolve-cloudflare-worker-url.mjs','.github/workflows/deploy-cloudflare-worker.yml','.github/workflows/build-and-deploy.yml',
   '.github/workflows/worker-production-health.yml','.github/workflows/deploy-cloudflare-worker.yml','scripts/configure-cloudflare-kv.mjs','README.md','cloudflare-worker/README.md',
   'assets/icon-only.png','assets/icon-foreground.png','assets/icon-background.png',
   'assets/splash.png','assets/splash-dark.png',
@@ -124,7 +124,7 @@ if(districtProfile.records.some(x=>x.phone||x.whatsapp||x.openNow||x.hours||x.bu
 if(!districtProfile.unknowns?.some(x=>x.includes('محلات'))||!districtProfile.geography?.boundaryNote)throw new Error('Factbook must disclose missing commercial data and geographic boundary limits.');
 if(!districtAtlasJs.includes("fetch(DATA_URL")||!districtAtlasJs.includes("renderError")||!districtAtlasJs.includes("setActiveTab")||!districtAtlasJs.includes("noopener noreferrer"))throw new Error('District atlas must use local fetch, error handling, navigation tabs and safe external links.');
 if(!html.includes('id="districtAtlas"')||!html.includes('id="districtAtlasPanel"')||!html.includes('id="districtAtlasSearch"')||!html.includes('id="openDistrictAtlasHome"'))throw new Error('District atlas interface or Home shortcut is incomplete.');
-if(!sw.includes("'flagship.css'")||!sw.includes("'jobs.js'")||!sw.includes("hubaish-guide-v1.0.412-430-smart-ux-admin-hub")||!sw.includes("'assets/images/library/book-memory-of-clouds.webp'")||!sw.includes("'assets/images/library/book-atlas-22.webp'")||!sw.includes("'assets/images/library/book-coffee-terraces.webp'")||!sw.includes("'assets/images/library/author-sadeq-alnahi.webp'")||!sw.includes("'library.css'")||!sw.includes("'library.js'")||!sw.includes("'reliefweb.js'")||!sw.includes("'life-hub.css'")||!sw.includes("'market.css'")||!sw.includes("'market.js'")||!sw.includes("'district-atlas.js'")||!sw.includes("'district-atlas.css'")||!sw.includes("'data/district-profile.json'")||!sw.includes("'services.js'")||!sw.includes("'services.css'")||!sw.includes("'data/services.json'")||!sw.includes("'data/hubaish-boundaries.geojson'")||!sw.includes("'smart-win-win-hub.js'")||!sw.includes("'smart-win-win-hub.css'")||!sw.includes("'assets/smart-win-win-hub.js'")||!sw.includes("'assets/smart-win-win-hub.css'")||!sw.includes("'ux-polish.js'")||!sw.includes("'ux-polish.css'")||!sw.includes("'assets/ux-polish.js'")||!sw.includes("'assets/ux-polish.css'"))throw new Error('Five-tab, marketplace, district atlas, services and smart win-win portal resources must be cached offline under the current cache identity.');
+if(!sw.includes("'flagship.css'")||!sw.includes("'jobs.js'")||!sw.includes("hubaish-guide-v1.0.412-430-smart-ux-admin-hub-edge-to-edge")||!sw.includes("'assets/images/library/book-memory-of-clouds.webp'")||!sw.includes("'assets/images/library/book-atlas-22.webp'")||!sw.includes("'assets/images/library/book-coffee-terraces.webp'")||!sw.includes("'assets/images/library/author-sadeq-alnahi.webp'")||!sw.includes("'library.css'")||!sw.includes("'library.js'")||!sw.includes("'reliefweb.js'")||!sw.includes("'life-hub.css'")||!sw.includes("'market.css'")||!sw.includes("'market.js'")||!sw.includes("'district-atlas.js'")||!sw.includes("'district-atlas.css'")||!sw.includes("'data/district-profile.json'")||!sw.includes("'services.js'")||!sw.includes("'services.css'")||!sw.includes("'data/services.json'")||!sw.includes("'data/hubaish-boundaries.geojson'")||!sw.includes("'smart-win-win-hub.js'")||!sw.includes("'smart-win-win-hub.css'")||!sw.includes("'assets/smart-win-win-hub.js'")||!sw.includes("'assets/smart-win-win-hub.css'")||!sw.includes("'ux-polish.js'")||!sw.includes("'ux-polish.css'")||!sw.includes("'assets/ux-polish.js'")||!sw.includes("'assets/ux-polish.css'"))throw new Error('Five-tab, marketplace, district atlas, services and smart win-win portal resources must be cached offline under the current cache identity.');
 
 const forbiddenExternalLabels=["صهبان","وادي بناء","جبل هران","المحويت","سفيان","سحار","مخلاف الحبيشية","ذو حبيش","بنو حبيش"];
 for(const label of forbiddenExternalLabels)if(geographyPayload.includes(label))throw new Error('Out-of-scope geographic label found in public guide data: '+label);
@@ -154,7 +154,7 @@ if (uxPolishJs!==uxPolishAssetsJs || uxPolishCss!==uxPolishAssetsCss || !html.in
 if (assets.app!==app || assets.catalog!==catalog || assets.features!==features || assets.styles!==css || assets.districtAtlas!==districtAtlasJs || assets.districtAtlasCss!==districtAtlasCss || assets.services!==servicesJs || assets.servicesCss!==servicesCss || assets.smartWinWin!==smartWinWinJs || assets.smartWinWinCss!==smartWinWinCss) {
   throw new Error('Android duplicate web assets do not match the current web sources.');
 }
-for (const file of ['www/lifecycle.js','www/app.js','www/market.js','www/catalog.js','www/features.js','www/district-atlas.js','www/services.js','www/smart-win-win-hub.js','www/ux-polish.js','www/jobs.js','scripts/smart-win-win-hub.playwright.mjs','www/github-cms.js','www/gallery.js','www/knowledge.js','www/notifications.js','www/library.js','www/reliefweb.js','www/sw.js','www/upgrade-400.js','cloudflare-worker/worker.js','cloudflare-worker/admin-index.test.mjs','scripts/audit-runtime.mjs','scripts/resolve-cloudflare-worker-url.mjs']) {
+for (const file of ['www/lifecycle.js','www/app.js','www/market.js','www/catalog.js','www/features.js','www/district-atlas.js','www/services.js','www/smart-win-win-hub.js','www/ux-polish.js','www/jobs.js','scripts/smart-win-win-hub.playwright.mjs','www/github-cms.js','www/gallery.js','www/knowledge.js','www/notifications.js','www/library.js','www/reliefweb.js','www/sw.js','www/upgrade-400.js','cloudflare-worker/worker.js','cloudflare-worker/admin-index.test.mjs','scripts/audit-runtime.mjs','scripts/resolve-cloudflare-worker-url.mjs','scripts/android-edge-to-edge.test.mjs']) {
   const result=spawnSync(process.execPath,['--check',resolve(root,file)],{encoding:'utf8'});
   if(result.status!==0)throw new Error('JavaScript syntax error in '+file+': '+(result.stderr||result.stdout));
 }
@@ -172,7 +172,7 @@ const smartHubMirror = smartWinWinJs === assets.smartWinWin && smartWinWinCss ==
 const districtList = JSON.parse(await read('www/data/district-profile.json')).subDistricts;
 if (!smartHubHtml || !smartHubJs || !smartHubWorker || !smartHubMirror || !worker.includes('path==="/admin/direct-requests"') ||
     !Array.isArray(districtList) || districtList.length !== 22 ||
-    !sw.includes("hubaish-guide-v1.0.412-430-smart-ux-admin-hub") ||
+    !sw.includes("hubaish-guide-v1.0.412-430-smart-ux-admin-hub-edge-to-edge") ||
     !sw.includes("'assets/smart-win-win-hub.js'") ||
     !sw.includes("'assets/smart-win-win-hub.css'") ||
     smartWinWinJs.includes("967770000000") || html.includes("967770000000") ||
@@ -183,6 +183,9 @@ if (!smartHubHtml || !smartHubJs || !smartHubWorker || !smartHubMirror || !worke
 const workerUnitTests=spawnSync(process.execPath,['--test',resolve(root,'cloudflare-worker/admin-index.test.mjs')],{encoding:'utf8'});
 if(workerUnitTests.status!==0)throw new Error('Cloudflare Worker administrator-index unit tests failed: '+(workerUnitTests.stdout||'')+(workerUnitTests.stderr||''));
 console.log(workerUnitTests.stdout.trim());
+const edgeToEdgeTests=spawnSync(process.execPath,['--test',resolve(root,'scripts/android-edge-to-edge.test.mjs')],{encoding:'utf8'});
+if(edgeToEdgeTests.status!==0)throw new Error('Android 15 edge-to-edge regression tests failed: '+(edgeToEdgeTests.stdout||'')+(edgeToEdgeTests.stderr||''));
+console.log(edgeToEdgeTests.stdout.trim());
 const uiRegressionTests=spawnSync(process.execPath,['--test',resolve(root,'scripts/ui-regression.test.mjs')],{encoding:'utf8'});
 if(uiRegressionTests.status!==0)throw new Error('UI and service regression tests failed: '+(uiRegressionTests.stdout||'')+(uiRegressionTests.stderr||''));
 console.log(uiRegressionTests.stdout.trim());

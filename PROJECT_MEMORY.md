@@ -516,7 +516,7 @@ Version 1.0.408 / Android versionCode 426 for package com.hubaish.guide is compl
 
 - Work branch: `feat/smart-ux-polish-and-admin-hub`.
 - Scope: reorganize the services portal into four sub-tabs; group prayer, qibla, weather and exchange tools; convert the 12 service shortcuts to horizontal pills; add form drawers and animated transitions; paginate library reader records by six; make the privacy curtain manual; add paper-copy request prefill; group the admin console into four tabs; improve the ambassador invite and Arabic social preview metadata.
-- Added `www/ux-polish.js` and `www/ux-polish.css` with byte-identical copies under `www/assets/`. Service Worker cache identity is `hubaish-guide-v1.0.412-430-smart-ux-admin-hub`.
+- Added `www/ux-polish.js` and `www/ux-polish.css` with byte-identical copies under `www/assets/`. Service Worker cache identity is `hubaish-guide-v1.0.412-430-smart-ux-admin-hub-edge-to-edge`.
 - Added a super-admin-only Worker API at `/admin/direct-requests` for listing, 24-hour pin/unpin and deletion. Every mutation is audited. The Worker test asserts that these admin actions leave user points unchanged.
 - Added Playwright coverage for service tabs, drawers, daily-tool tabs, currency presets, library paging, manual privacy, paper-copy requests, invite copy, and admin counters in dark/light themes.
 - Capacitor Android output is generated and ignored by Git. The verification workflow syncs the canonical `www/` sources and checks the generated Android bundle with `scripts/verify-android-web-assets.py`.

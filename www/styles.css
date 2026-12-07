@@ -1269,3 +1269,22 @@ html[data-theme="dark"] .exchange-market-switch button:not(.active){background:#
 }
 body{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))!important}
 main.container,.container{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))!important}
+
+/* Android 15+ edge-to-edge safe areas. Capacitor SystemBars supplies the
+   custom variables on older WebView versions; env() handles current WebView. */
+:root {
+  --hubaish-safe-area-top: max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px));
+  --hubaish-safe-area-bottom: max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px));
+}
+
+html body .topbar {
+  padding-top: calc(9px + var(--hubaish-safe-area-top, 0px)) !important;
+}
+
+html body .bottom-nav {
+  padding-bottom: calc(8px + var(--hubaish-safe-area-bottom, 0px)) !important;
+}
+
+html body {
+  padding-bottom: calc(96px + var(--hubaish-safe-area-bottom, 0px)) !important;
+}

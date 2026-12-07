@@ -31,24 +31,26 @@ for path in string_files:
     item.text = "دليل حبيش"
     tree.write(path, encoding="utf-8", xml_declaration=True)
 
-# Android 15 / API 35 edge-to-edge enforcement opt-out plus explicit system colors.
+# Use transparent system bars with icon contrast; edge-to-edge is managed by WindowCompat.
 style_files = list((ROOT / "res").glob("values*/styles.xml"))
 if not style_files:
     raise SystemExit("Android styles.xml files were not generated.")
 system_items = {
-    "android:statusBarColor": "#081C15",
-    "android:navigationBarColor": "#081C15",
     "android:windowLightStatusBar": "false",
     "android:windowLightNavigationBar": "false",
     "android:windowSplashScreenBackground": "#081C15",
     "android:windowBackground": "#081C15",
 }
+legacy_system_bar_items = ("android:statusBarColor", "android:navigationBarColor")
 for path in style_files:
     tree = ET.parse(path)
     resources = tree.getroot()
     for style in resources.findall("style"):
         if "NoActionBar" not in style.get("name", "") and style.get("name") != "AppTheme":
             continue
+        for item in list(style.findall("item")):
+            if item.get("name") in legacy_system_bar_items:
+                style.remove(item)
         for name, value in system_items.items():
             item = next((x for x in style.findall("item") if x.get("name") == name), None)
             if item is None:
@@ -56,13 +58,13 @@ for path in style_files:
             item.text = value
     tree.write(path, encoding="utf-8", xml_declaration=True)
 
-# Enable edge-to-edge and expose safe-area insets to the WebView.
+# Enable edge-to-edge before Capacitor creates the WebView content.
 main_activity = next(iter((ROOT / "java").rglob("MainActivity.java")), None)
 if main_activity is None:
     raise SystemExit("Capacitor MainActivity.java was not generated.")
 source = main_activity.read_text(encoding="utf-8")
+source = source.replace("import android.graphics.Color;\n", "")
 for import_line in (
-    "import android.graphics.Color;\n",
     "import android.util.Log;\n",
     "import android.webkit.WebView;\n",
     "import android.webkit.RenderProcessGoneDetail;\n",
@@ -78,26 +80,28 @@ for import_line in (
             source = source[:package_match.end()] + import_line + source[package_match.end():]
         else:
             source = import_line + source
-if "setDecorFitsSystemWindows" not in source:
-    class_match = re.search(r"(public\s+class\s+MainActivity\s+extends\s+BridgeActivity\s*\{)", source)
-    if not class_match:
-        raise SystemExit("Unable to locate MainActivity BridgeActivity declaration.")
-    method = """
+
+method = """
     @Override
     public void onCreate(Bundle savedInstanceState) {
+        WindowCompat.enableEdgeToEdge(getWindow());
         super.onCreate(savedInstanceState);
-        // Capacitor 8 targets API 36. Keep edge-to-edge enabled and let
-        // Android WebView expose system-bar safe areas to CSS env() variables.
-        WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
-        getWindow().setStatusBarColor(Color.parseColor("#081C15"));
-        getWindow().setNavigationBarColor(Color.parseColor("#081C15"));
         WindowInsetsControllerCompat insetsController =
-            new WindowInsetsControllerCompat(getWindow(), getWindow().getDecorView());
+            WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
         insetsController.setAppearanceLightStatusBars(false);
         insetsController.setAppearanceLightNavigationBars(false);
     }
 """
-    source = source[:class_match.end()] + method + source[class_match.end():]
+on_create_pattern = re.compile(
+    r"(?ms)^\s*@Override\s+public\s+void\s+onCreate\s*\(Bundle\s+savedInstanceState\)\s*\{.*?^\s*\}"
+)
+if on_create_pattern.search(source):
+    source = on_create_pattern.sub(method.strip(), source, count=1)
+else:
+    class_match = re.search(r"(public\s+class\s+MainActivity\s+extends\s+BridgeActivity\s*\{)", source)
+    if not class_match:
+        raise SystemExit("Unable to locate MainActivity BridgeActivity declaration.")
+    source = source[:class_match.end()] + "\n" + method + source[class_match.end():]
 main_activity.write_text(source, encoding="utf-8")
 
 # Generate a small native Android speech bridge without adding a Capacitor
@@ -435,8 +439,17 @@ app_gradle = Path("android/app/build.gradle")
 if not app_gradle.is_file():
     raise SystemExit("Generated android/app/build.gradle was not found.")
 gradle_source = app_gradle.read_text(encoding="utf-8")
-core_dependency = 'implementation "androidx.core:core:1.16.0"'
-if "androidx.core:core:" not in gradle_source:
+core_dependency = 'implementation "androidx.core:core:$androidxCoreVersion"'
+core_dependency_pattern = re.compile(
+    r"""(?m)^\s*implementation\s+["']androidx\.core:core:[^"']+["']\s*$"""
+)
+if core_dependency_pattern.search(gradle_source):
+    gradle_source = core_dependency_pattern.sub(
+        "    " + core_dependency,
+        gradle_source,
+        count=1,
+    )
+else:
     gradle_source, dependency_count = re.subn(
         r"(?m)^(\s*dependencies\s*\{)",
         lambda match: match.group(1) + "\n    " + core_dependency,
@@ -445,9 +458,7 @@ if "androidx.core:core:" not in gradle_source:
     )
     if dependency_count != 1:
         raise SystemExit("Could not locate generated Gradle dependencies block for AndroidX Core.")
-    app_gradle.write_text(gradle_source, encoding="utf-8")
-elif core_dependency not in gradle_source:
-    raise SystemExit("Unexpected AndroidX Core dependency version already exists in generated Gradle file.")
+app_gradle.write_text(gradle_source, encoding="utf-8")
 updates_job_path = main_activity.parent / "HubaishUpdatesJobService.java"
 updates_job_source = r"""__PACKAGE__
 
