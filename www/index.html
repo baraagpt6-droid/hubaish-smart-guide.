@@ -1058,7 +1058,8 @@
               <div class="cloud-fields-grid"><label>التفاصيل EN<textarea id="cloudDetailsEn" class="input-field" rows="3"></textarea></label><label>التفاصيل TR<textarea id="cloudDetailsTr" class="input-field" rows="3"></textarea></label><label>التفاصيل FR<textarea id="cloudDetailsFr" class="input-field" rows="3"></textarea></label></div>
               <div class="cloud-image-editor">
                 <h4 class="item-title" data-i18n="photoEditorTitle">وسائط المعلم في المعرض</h4>
-                <label>نوع الوسائط<select <input type="hidden" id="cloudGalleryOnly" value="false"><select id="cloudMediaType" class="input-field"><option value="image">صورة</option><option value="video">فيديو</option></select></label>
+                <input type="hidden" id="cloudGalleryOnly" value="false">
+                <label>نوع الوسائط<select id="cloudMediaType" class="input-field"><option value="image">صورة</option><option value="video">فيديو</option></select></label>
                 <label>رابط فيديو MP4 أو WebM<input id="cloudVideoUrl" class="input-field" type="url" dir="ltr" maxlength="1200" placeholder="https://example.com/video.mp4"></label>
                 <p class="small muted">في نموذج التعديل يُربط الفيديو برابط مباشر. استخدم استوديو الوسائط لرفع ملف فيديو وحفظه في مخزن الدليل.</p>
                 <label><span data-i18n="photoUploadLabel">رفع صورة من الجهاز مع ضغط تلقائي</span><input id="cloudImageFile" type="file" class="input-field" accept="image/jpeg,image/png,image/webp"></label>
