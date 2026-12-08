@@ -542,12 +542,17 @@
     if(grid){
       const rank=new Map(DISTRICTS.map((row,index)=>[normalize(canonicalDistrict(row.name)),index]));
       const cards=Array.from(grid.querySelectorAll('.hubaish-uzlah-card'));
-      cards.sort((a,b)=>{
+      const sortedCards=[...cards].sort((a,b)=>{
         const nameA=normalize(a.querySelector('.hubaish-uzlah-head strong')?.textContent);
         const nameB=normalize(b.querySelector('.hubaish-uzlah-head strong')?.textContent);
         return (rank.get(nameA)??999)-(rank.get(nameB)??999);
       });
-      cards.forEach(card=>grid.append(card));
+      const orderChanged=cards.some((card,index)=>card!==sortedCards[index]);
+      if(orderChanged){
+        const fragment=document.createDocumentFragment();
+        sortedCards.forEach(card=>fragment.append(card));
+        grid.append(fragment);
+      }
     }
     if (!panel.querySelector('.hubaish-adjacency-note') && panel.querySelector('.ha-subdistrict-section')) {
       panel.querySelector('.ha-subdistrict-section').append(
@@ -971,7 +976,15 @@
       try { task(); }
       catch(error){ console.error('Hubaish community setup failed:', error); }
     });
-    const observer=new MutationObserver(()=>enhanceCards());
+    let enhancementScheduled=false;
+    const observer=new MutationObserver(records=>{
+      if(!records.some(record=>record.addedNodes.length>0)||enhancementScheduled)return;
+      enhancementScheduled=true;
+      window.requestAnimationFrame(()=>{
+        enhancementScheduled=false;
+        enhanceCards();
+      });
+    });
     observer.observe(document.body,{childList:true,subtree:true});
     document.addEventListener('hubaish:knowledge-ready',()=>{updateDirectoryIndex();enhanceCards();});
     window.addEventListener('online',()=>{loadEmergencyData();});

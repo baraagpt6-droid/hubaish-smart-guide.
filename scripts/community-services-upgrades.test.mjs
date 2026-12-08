@@ -193,6 +193,18 @@ test('market favorites stop card propagation and responsive shell prevents horiz
   assert.match(styles, /overflow-x\s*:\s*clip/);
 });
 
+test('index keeps the life-tools stylesheet link well-formed', async () => {
+  const html = await read('www/index.html');
+  assert.match(html, /<link rel="stylesheet" href="\.\/life-tools\.css">/);
+});
+
+test('atlas village cards reorder only when needed so the body observer cannot loop', async () => {
+  const source = await read('www/assets/community-services.js');
+  assert.match(source, /const orderChanged=cards\.some\(\(card,index\)=>card!==sortedCards\[index\]\)/);
+  assert.match(source, /if\(orderChanged\)\{\s*const fragment=document\.createDocumentFragment\(\);[\s\S]*?grid\.append\(fragment\);\s*\}/);
+  assert.match(source, /let enhancementScheduled=false;\s*const observer=new MutationObserver\(records=>\{\s*if\(!records\.some\(record=>record\.addedNodes\.length>0\)\|\|enhancementScheduled\)return;\s*enhancementScheduled=true;\s*window\.requestAnimationFrame\(\(\)=>\{\s*enhancementScheduled=false;\s*enhanceCards\(\);\s*\}\);\s*\}\)/);
+});
+
 test('pages-only commits skip Cloudflare Worker production deployment while manual dispatch stays available', async () => {
   const workflow = await read('.github/workflows/deploy-cloudflare-worker.yml');
   assert.match(workflow, /github\.event_name\s*!==?\s*['\"]push['\"]\s*\|\|\s*!contains\(github\.event\.head_commit\.message,\s*['\"]\[pages-only\]['\"]\)/);
@@ -204,8 +216,8 @@ test('service worker cache revision and Android web asset mirrors are updated wi
   const verifier = await read('scripts/verify-build.mjs');
   const app = await read('www/app.js');
   const appAssets = await read('www/assets/app.js');
-  assert.match(sw, /pages-community-offline-v2/);
-  assert.match(verifier, /pages-community-offline-v2/);
+  assert.match(sw, /pages-community-offline-v3/);
+  assert.match(verifier, /pages-community-offline-v3/);
   assert.equal(appAssets, app);
   assert.match(await read('release-version.txt'), /1\.0\.412/);
 });

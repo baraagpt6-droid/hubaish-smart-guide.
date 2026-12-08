@@ -753,3 +753,13 @@ Version 1.0.408 / Android versionCode 426 for package com.hubaish.guide is compl
 - Chrome opened the published app URL and received HTTP 200, but the page snapshot timed out on the large app tab. Do not record a completed visual QA pass until a responsive screenshot or DOM snapshot is obtained.
 - Final protected identity remains `1.0.412 / versionCode 430`. No Google Play write, APK/AAB release, tester/cohort change, or Production mutation occurred.
 - Final local validation: 99/99 Node tests passed; `npm run build` passed with 41 Worker tests, 6 Android 15/SystemBars checks, 65 UI regressions, and 4 district/village tests. `git diff --check` passed.
+
+## Mobile freeze diagnosis and fix — 2026-12-08
+
+- The mobile blank-green/splash freeze was traced to www/assets/community-services.js: renderAtlasChips() unconditionally re-appended every district card during each enhancement pass. The body-wide MutationObserver observed those DOM moves and called enhanceCards() again, creating a feedback loop that blocked input and splash progression.
+- Fix: compute the sorted card order and move cards only when their current order differs; use a DocumentFragment for the one-time reorder; coalesce MutationObserver enhancement work with requestAnimationFrame and a scheduling guard.
+- Also repaired a missing closing > on the life-tools.css link in www/index.html.
+- Cache identity advanced to hubaish-guide-v1.0.412-430-pages-community-offline-v3 so installed phones replace the cached v2 script set on the next visit.
+- Chrome 390×844 verification of the fixed community script on the published Pages origin (with the corrected script injected for diagnosis) passed: HTTP 200, splash removed, five navigation tabs, home view present, expat and emergency cards present, jobs card present, body width 390px, no JavaScript errors, no failed HTTP requests, and no horizontal overflow.
+- Final source checks for this fix: 101/101 Node tests passed. npm run build reported its success summary, including 41 Worker tests, 6 Android 15/SystemBars checks, 65 UI regressions, and 4 village/index tests. Protected identity remains 1.0.412 / versionCode 430.
+- Pages-only publication of this freeze fix is required before users receive it. Do not deploy Cloudflare Worker or touch Google Play as part of this repair.
