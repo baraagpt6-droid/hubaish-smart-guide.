@@ -183,12 +183,15 @@ test("service forms use Arabic inline validation instead of browser-native valid
 test("OCHA Admin 2 map contains the exact Hobeish feature and no invented point markers", () => {
   const geo = JSON.parse(read("www/data/hubaish-boundaries.geojson"));
   assert.equal(geo.type, "FeatureCollection");
-  const hubeish = geo.features.filter(feature => feature.properties?.adm2_pcode === "YE1108");
+  const hubeish = geo.features.filter(feature => (feature.properties?.adm2_srcid || feature.properties?.adm2_pcode) === "YE1108");
   assert.equal(hubeish.length, 1);
   assert.ok(["Polygon", "MultiPolygon"].includes(hubeish[0].geometry?.type));
   assert.match(geo.metadata?.dataset_url || "", /data\.humdata\.org\/dataset\/cod-ab-yem/);
   assert.match(geo.metadata?.license || "", /CC BY/i);
-  assert.doesNotMatch(read("www/services.js"), /new mapboxgl\.Marker/i);
+  const services = read("www/services.js");
+  assert.match(services, /adm2_srcid\s*\|\|\s*feature\.properties\?\.adm2_pcode/);
+  assert.equal(services, read("www/assets/services.js"), "the offline services mirror must stay byte-identical");
+  assert.doesNotMatch(services, /new mapboxgl\.Marker/i);
 });
 
 test("seeded health facilities have source URLs, coordinates and a verified Hubaish Admin-2 assignment", () => {
@@ -201,7 +204,7 @@ test("seeded health facilities have source URLs, coordinates and a verified Huba
     ["geonames-7448590-wahdah-sihhiyah-suq-ar-rubu", [14.05878, 44.09884]],
     ["geonames-7448587-wahdah-sihhiyah-milkan", [14.02672, 44.04491]]
   ]);
-  const hobeish = geo.features.find(feature => feature.properties?.adm2_pcode === "YE1108");
+  const hobeish = geo.features.find(feature => (feature.properties?.adm2_srcid || feature.properties?.adm2_pcode) === "YE1108");
   assert.ok(hobeish);
   const mappedFacilities = seed.services.filter(item => Number.isFinite(item.latitude));
   assert.equal(mappedFacilities.length, 4);

@@ -7,11 +7,11 @@ from pathlib import Path
 
 SOURCE_URL = (
     "https://data.humdata.org/dataset/6b2656e2-b915-4671-bfed-468d5edcd80a/"
-    "resource/c79a3728-44cd-4d20-8ea4-ecfab88c1450/download/"
+    "resource/459e6961-fe89-47e4-ae26-2c3ef3a5c2cc/download/"
     "yem_admin_boundaries.geojson.zip"
 )
 DATASET_URL = "https://data.humdata.org/dataset/cod-ab-yem"
-RESOURCE_ID = "c79a3728-44cd-4d20-8ea4-ecfab88c1450"
+RESOURCE_ID = "459e6961-fe89-47e4-ae26-2c3ef3a5c2cc"
 TARGET_PCODE = "YE1108"
 LICENSE = "CC BY-IGO"
 
@@ -49,8 +49,12 @@ def main() -> int:
 
     if data.get("type") != "FeatureCollection" or not isinstance(data.get("features"), list):
         raise RuntimeError("OCHA resource is not a GeoJSON FeatureCollection.")
+    def admin2_source_code(properties: dict) -> str:
+        """Read the Yemen source ID while retaining compatibility with legacy OCHA files."""
+        return str(properties.get("adm2_srcid") or properties.get("adm2_pcode") or "").upper()
+
     targets = [f for f in data["features"]
-               if str((f.get("properties") or {}).get("adm2_pcode", "")).upper() == TARGET_PCODE]
+               if admin2_source_code(f.get("properties") or {}) == TARGET_PCODE]
     if len(targets) != 1:
         raise RuntimeError(f"Expected one Admin-2 feature with p-code {TARGET_PCODE}; found {len(targets)}.")
     target = targets[0]
@@ -72,7 +76,7 @@ def main() -> int:
         if feature is target:
             continue
         p = feature.get("properties") or {}
-        pcode = str(p.get("adm2_pcode", "")).upper()
+        pcode = admin2_source_code(p)
         geometry_payload = feature.get("geometry")
         if not pcode or not isinstance(geometry_payload, dict):
             continue
@@ -85,8 +89,8 @@ def main() -> int:
             adjacent_codes.add(pcode)
 
     selected.sort(key=lambda f: (
-        str((f.get("properties") or {}).get("adm2_pcode", "")).upper() != TARGET_PCODE,
-        str((f.get("properties") or {}).get("adm2_pcode", "")).upper(),
+        admin2_source_code(f.get("properties") or {}) != TARGET_PCODE,
+        admin2_source_code(f.get("properties") or {}),
     ))
     result = {
         "type": "FeatureCollection",

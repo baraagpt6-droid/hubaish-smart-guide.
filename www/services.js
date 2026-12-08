@@ -342,7 +342,7 @@
       const meta = geo.metadata || {};
       if (geo.type !== 'FeatureCollection' || meta.target_pcode !== 'YE1108' || meta.admin_level !== 2 ||
           !Array.isArray(geo.features)) throw new Error('بنية حدود OCHA غير متوقعة.');
-      const hobeish = geo.features.filter(feature => String(feature.properties?.adm2_pcode || '').toUpperCase() === 'YE1108');
+      const hobeish = geo.features.filter(feature => String(feature.properties?.adm2_srcid || feature.properties?.adm2_pcode || '').toUpperCase() === 'YE1108');
       if (hobeish.length !== 1) throw new Error('لم يتم التحقق من مضلع حبيش YE1108.');
       const allCoordinates = [];
       geo.features.forEach(feature => collectCoordinates(feature.geometry?.coordinates, allCoordinates));
@@ -376,7 +376,7 @@
       background.setAttribute('rx', '18'); background.setAttribute('class', 'service-map-bg');
       svg.append(background);
       geo.features.forEach(feature => {
-        const pcode = String(feature.properties?.adm2_pcode || '').toUpperCase();
+        const pcode = String(feature.properties?.adm2_srcid || feature.properties?.adm2_pcode || '').toUpperCase();
         const pathData = geometryPath(feature.geometry, project);
         if (!pathData) return;
         const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
@@ -421,9 +421,9 @@
       legend.append(create('span', 'service-map-legend-neighbour', 'حدود المديريات الملامسة'));
       if (mappedServices.length) legend.append(create('span', 'service-map-legend-facility', 'مرفق موثق من سجل مؤرخ'));
       const neighbourNames = create('div', 'service-map-neighbour-names');
-      geo.features.filter(feature => String(feature.properties?.adm2_pcode || '').toUpperCase() !== 'YE1108')
+      geo.features.filter(feature => String(feature.properties?.adm2_srcid || feature.properties?.adm2_pcode || '').toUpperCase() !== 'YE1108')
         .forEach(feature => {
-          const pcode = String(feature.properties?.adm2_pcode || '').toUpperCase();
+          const pcode = String(feature.properties?.adm2_srcid || feature.properties?.adm2_pcode || '').toUpperCase();
           const chip = create('span', 'service-map-neighbour-chip', featureName(feature));
           chip.title = pcode;
           neighbourNames.append(chip);

@@ -57,6 +57,7 @@ const servicesJs=await read('www/services.js');
 const servicesCss=await read('www/services.css');
 const servicesProfile=JSON.parse(await read('www/data/services.json'));
 const hubaishBoundaries=JSON.parse(await read('www/data/hubaish-boundaries.geojson'));
+const boundaryExporter=await read('scripts/export-hubaish-boundary.py');
 const playReleaseWorkflow=await read('.github/workflows/google-play-closed-testing.yml');
 const geographyPayload=JSON.stringify(data)+"\\n"+JSON.stringify(knowledge)+"\\n"+readme;
 if (html.includes('<select <input') || html.includes('<select <select')) throw new Error('HTML form markup must not nest an input or another select element inside a select.');
@@ -66,7 +67,8 @@ const serviceCategories=new Set(['health','education','food','shopping','mainten
 const evidenceTiers=new Set(['official_data','historical_ref','dated_project','public_map','unverified']);
 if(servicesProfile.categories.some(item=>!serviceCategories.has(item.id))||servicesProfile.evidenceTiers.some(item=>!evidenceTiers.has(item.id)))throw new Error('Hubaish services contains an unrecognized category or evidence tier.');
 if(hubaishBoundaries.type!=='FeatureCollection'||hubaishBoundaries.metadata?.source!=='OCHA Yemen / HDX COD-AB'||hubaishBoundaries.metadata?.admin_level!==2||hubaishBoundaries.metadata?.target_pcode!=='YE1108'||!String(hubaishBoundaries.metadata?.license||'').includes('CC BY')||!String(hubaishBoundaries.metadata?.dataset_url||'').startsWith('https://data.humdata.org/'))throw new Error('OCHA Hubaish Admin-2 GeoJSON provenance or metadata is invalid.');
-const hubaishBoundaryFeatures=hubaishBoundaries.features.filter(feature=>String(feature.properties?.adm2_pcode||'').toUpperCase()==='YE1108');
+if(!boundaryExporter.includes('459e6961-fe89-47e4-ae26-2c3ef3a5c2cc')||!boundaryExporter.includes('properties.get("adm2_srcid")')||!boundaryExporter.includes('properties.get("adm2_pcode")'))throw new Error('OCHA boundary exporter must use the current HDX GeoJSON resource and prefer the stable Yemen Admin-2 source code.');
+const hubaishBoundaryFeatures=hubaishBoundaries.features.filter(feature=>String(feature.properties?.adm2_srcid||feature.properties?.adm2_pcode||'').toUpperCase()==='YE1108');
 if(hubaishBoundaryFeatures.length!==1||!['Polygon','MultiPolygon'].includes(hubaishBoundaryFeatures[0].geometry?.type))throw new Error('GeoJSON must contain exactly one Hubaish YE1108 Admin-2 polygon.');
 if(hubaishBoundaries.features.some(feature=>!['Polygon','MultiPolygon'].includes(feature.geometry?.type)))throw new Error('Only original Admin-2 polygon geometries are permitted in the Hubaish boundary layer.');
 if(!Array.isArray(hubaishBoundaries.metadata?.adjacent_pcodes)||hubaishBoundaries.metadata.adjacent_pcodes.length<1)throw new Error('OCHA adjacency list is missing.');
