@@ -106,6 +106,16 @@ test('Arabic search normalization matches ض and ظ variants', async () => {
   assert.equal(context.normalizeArabic('عزلة ربع ضلمة'), context.normalizeArabic('عزلة ربع ظلمة'));
 });
 
+test('global search normalizer equates ض and ظ before indexing and query matching', async () => {
+  const source = await read('www/life-tools.js');
+  const match = source.match(/function normalizeArabic\(value\)\s*\{[\s\S]*?\n  \}/);
+  assert.ok(match, 'global search normalizeArabic must be defined');
+  const context = vm.createContext({});
+  vm.runInContext(match[0], context);
+  assert.equal(context.normalizeArabic('ضلمه'), context.normalizeArabic('ظلمة'));
+  assert.equal(context.normalizeArabic('عزلة ربع ضلمة'), context.normalizeArabic('عزلة ربع ظلمة'));
+});
+
 test('village search normalizer also equates ض and ظ', async () => {
   const source = await read('www/assets/community-services.js');
   assert.match(source, /\.replace\(\/\[ضظ\]\/g,\s*['"]ظ['"]\)/);
@@ -141,6 +151,41 @@ test('the expatriate and emergency cards are placed above the jobs portal in ser
   assert.match(source, /199/);
   assert.match(source, /إرسال رقم مناوبة جديد عبر واتساب الإدارة/);
   assert.match(source, /مراكز صحية وصيدليات مناوبة/);
+});
+
+test('an empty expatriate placeholder is replaced by the complete order form', async () => {
+  const community = await read('www/assets/community-services.js');
+  assert.match(community, /let expat=\$\('?#expatHub'\)??;/);
+  assert.match(community, /card\.append\(head,kinds,form\);\s*return card;/);
+  assert.match(community, /expat\?\.querySelector\(['"]#expatOrderForm['"]\)/);
+  assert.match(community, /replacement=createExpatCard\(\);\s*if\(expat\)expat\.replaceWith\(replacement\);\s*expat=replacement;/);
+  assert.match(community, /const stage=view\.querySelector\(['"]:scope > \.ux-services-hub['"]\)/);
+  assert.match(community, /view\.insertBefore\(expat,insertionPoint\);\s*view\.insertBefore\(field,expat\.nextSibling\);/);
+  assert.match(community, /function ensureServicesCardOrder\(\)[\s\S]*?expatBeforeField=\(expat\.compareDocumentPosition\(field\)&4\)!==0[\s\S]*?fieldBeforeStage=\(field\.compareDocumentPosition\(stage\)&4\)!==0[\s\S]*?if\(expatBeforeField&&fieldBeforeStage\)return[\s\S]*?view\.insertBefore\(expat,stage\);\s*view\.insertBefore\(field,stage\);/);
+  const ux = await read('www/ux-polish.js');
+  const uxAsset = await read('www/assets/ux-polish.js');
+  assert.equal(uxAsset, ux, 'root and offline UX copies must stay identical');
+  assert.match(ux, /const leadCards = \['#expatHub', '#hubaishFieldServices'\]/);
+  assert.match(ux, /const insertionPoint = lastLeadCard\?\.nextSibling \|\| header\?\.nextSibling/);
+});
+
+test('book quick-add opens the book listing form and exposes book fields', async () => {
+  const market = await read('www/market.js');
+  assert.match(market, /const bookButton = event\.target\?\.closest\?\.\('#marketAddBookButton'\)/);
+  assert.match(market, /if \(bookButton\)[\s\S]*?openBookSubmissionForm\(\)/);
+  assert.match(market, /category\.value = 'book'/);
+  assert.match(market, /bookFields\.hidden = category\?\.value !== 'book'/);
+});
+
+test('currency summary actions are attached after the result and use the same summary builder', async () => {
+  const community = await read('www/assets/community-services.js');
+  assert.match(community, /function buildCurrencySummary\(\)/);
+  assert.match(community, /marketName/);
+  assert.match(community, /currencySourceNote/);
+  assert.match(community, /exchangeUpdateLabel/);
+  assert.match(community, /share\.addEventListener\('click',\(\)=>open\([^;]*buildCurrencySummary\(\)\)\)/);
+  assert.match(community, /copy\.addEventListener\('click',\(\)=>copyText\(buildCurrencySummary\(\)\)\)/);
+  assert.match(community, /root\.insertAdjacentElement\('afterend',actions\)/);
 });
 
 test('legal entry points show the exact disclaimer title and offline-ready badge', async () => {
@@ -216,8 +261,8 @@ test('service worker cache revision and Android web asset mirrors are updated wi
   const verifier = await read('scripts/verify-build.mjs');
   const app = await read('www/app.js');
   const appAssets = await read('www/assets/app.js');
-  assert.match(sw, /pages-community-offline-v3/);
-  assert.match(verifier, /pages-community-offline-v3/);
+  assert.match(sw, /pages-community-offline-v4/);
+  assert.match(verifier, /pages-community-offline-v4/);
   assert.equal(appAssets, app);
   assert.match(await read('release-version.txt'), /1\.0\.412/);
 });

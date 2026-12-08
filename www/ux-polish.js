@@ -100,7 +100,12 @@
     view.dataset.uxOrganized = 'true';
     const header = view.querySelector('.life-hub-heading, .section-header');
     const stage = create('div', 'ux-services-hub');
-    if (header?.nextSibling) view.insertBefore(stage, header.nextSibling);
+    const leadCards = ['#expatHub', '#hubaishFieldServices']
+      .map(selector => $(selector))
+      .filter(node => node && node.parentElement === view);
+    const lastLeadCard = leadCards[leadCards.length - 1];
+    const insertionPoint = lastLeadCard?.nextSibling || header?.nextSibling || null;
+    if (insertionPoint) view.insertBefore(stage, insertionPoint);
     else view.append(stage);
     const tabs = buildTabs(stage, [
       { id: 'facilities', label: 'المرافق والخدمات', icon: '⌂' },

@@ -36,6 +36,7 @@
       .replace(/ة/g, 'ه')
       .replace(/ى/g, 'ي')
       .replace(/[ؤئ]/g, 'ء')
+      .replace(/[ضظ]/g, 'ظ')
       .replace(/[^0-9a-z\u0600-\u06FF\s]/g, ' ')
       .replace(/\s+/g, ' ')
       .trim()

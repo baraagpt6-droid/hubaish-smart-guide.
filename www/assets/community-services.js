@@ -703,6 +703,7 @@
       status.textContent='اختر قناة التواصل لإرسال تفاصيل الطلب.';
       open('طلب للمغتربين — اطلب لعائلتك في حُبَيْش',message);
     });
+    card.append(head,kinds,form);
     return card;
   }
   function populateVillages(district,village,manual) {
@@ -820,13 +821,39 @@
     const view=$('#view-services');
     const header=view?.querySelector('.section-header,.life-hub-heading');
     if(!view||!header)return;
-    const expat=$('#expatHub')||createExpatCard();
-    const field=$('#hubaishFieldServices')||createFieldServicesCard();
-    view.insertBefore(expat,header.nextElementSibling);
-    view.insertBefore(field,expat.nextElementSibling);
+
+    let expat=$('#expatHub');
+    const expatIsComplete=Boolean(
+      expat?.querySelector('#expatOrderForm') &&
+      expat.querySelector('h3')?.textContent.includes('بوابة المغتربين') &&
+      expat.querySelector('#expatOrderForm button[type="submit"]')
+    );
+    if(!expatIsComplete){
+      const replacement=createExpatCard();
+      if(expat)expat.replaceWith(replacement);
+      expat=replacement;
+    }
+
+    let field=$('#hubaishFieldServices');
+    const fieldIsComplete=Boolean(
+      field?.querySelector('a[href="tel:191"]') &&
+      field.querySelector('a[href="tel:199"]') &&
+      field.querySelector('#hubaishEmergencyList')
+    );
+    if(!fieldIsComplete){
+      const replacement=createFieldServicesCard();
+      if(field)field.replaceWith(replacement);
+      field=replacement;
+    }
+
+    const stage=view.querySelector(':scope > .ux-services-hub');
+    const insertionPoint=stage||header.nextElementSibling||null;
+    view.insertBefore(expat,insertionPoint);
+    view.insertBefore(field,expat.nextSibling);
+
     const jobs=$('#hubaishJobsPanel');
     const hub=$('#smartWinWinHub');
-    if(jobs)view.insertBefore(jobs,hub||null);
+    if(jobs&&hub&&jobs.parentElement===view)view.insertBefore(jobs,hub);
   }
   function openLegal() {
     if(!legalDialog){
@@ -955,7 +982,20 @@
       node.classList.add('hubaish-stagger-in');
     });
   }
+  function ensureServicesCardOrder() {
+    const view=$('#view-services');
+    const expat=$('#expatHub');
+    const field=$('#hubaishFieldServices');
+    const stage=view?.querySelector(':scope > .ux-services-hub');
+    if(!view||!expat||!field||!stage||expat===field)return;
+    const expatBeforeField=(expat.compareDocumentPosition(field)&4)!==0;
+    const fieldBeforeStage=(field.compareDocumentPosition(stage)&4)!==0;
+    if(expatBeforeField&&fieldBeforeStage)return;
+    view.insertBefore(expat,stage);
+    view.insertBefore(field,stage);
+  }
   function enhanceCards() {
+    ensureServicesCardOrder();
     staggerNewCards();
     bindContextButtons();
     renderAtlasChips();
