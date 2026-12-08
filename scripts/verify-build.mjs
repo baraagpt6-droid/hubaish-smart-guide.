@@ -58,6 +58,7 @@ const servicesCss=await read('www/services.css');
 const servicesProfile=JSON.parse(await read('www/data/services.json'));
 const hubaishBoundaries=JSON.parse(await read('www/data/hubaish-boundaries.geojson'));
 const boundaryExporter=await read('scripts/export-hubaish-boundary.py');
+if (!boundaryExporter.includes('459e6961-fe89-47e4-ae26-2c3ef3a5c2cc') || !boundaryExporter.includes('properties.get("adm2_srcid") or properties.get("adm2_pcode")') || boundaryExporter.includes('c79a3728-44cd-4d20-8ea4-ecfab88c1450')) throw new Error('The official OCHA Admin-2 export must use the active HDX GeoJSON resource and resolve both current and legacy source-code fields.');
 const playReleaseWorkflow=await read('.github/workflows/google-play-closed-testing.yml');
 const geographyPayload=JSON.stringify(data)+"\\n"+JSON.stringify(knowledge)+"\\n"+readme;
 if (html.includes('<select <input') || html.includes('<select <select')) throw new Error('HTML form markup must not nest an input or another select element inside a select.');
