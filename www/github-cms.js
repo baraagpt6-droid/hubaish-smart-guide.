@@ -416,20 +416,24 @@
     adminStatus();status('تم تسجيل الخروج ومسح جلسة المشرف من هذا الجهاز.',false);renderAdminList();
   }
   async function submitCommunitySubmission(payload){
-    const response=await fetchWithTimeout(DEFAULT_WORKER_URL+'/public/community-submissions',{
-      method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify(payload),cache:'no-store'
-    },20000);
+    const url=DEFAULT_WORKER_URL+'/public/community-submissions';
+    const request={method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify(payload),cache:'no-store'};
+    if(window.HubaishApi?.fetchJSON)return window.HubaishApi.fetchJSON(url,request,20000);
+    const response=await fetchWithTimeout(url,request,20000);
     return readWorkerJson(response,'تعذر إرسال الطلب إلى قائمة المراجعة.');
   }
   async function submitVisitorMedia(payload){
-    const response=await fetchWithTimeout(DEFAULT_WORKER_URL+'/public/photo-submissions',{
-      method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify(payload),cache:'no-store'
-    },45000);
+    const url=DEFAULT_WORKER_URL+'/public/photo-submissions';
+    const request={method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify(payload),cache:'no-store'};
+    if(window.HubaishApi?.fetchJSON)return window.HubaishApi.fetchJSON(url,request,45000);
+    const response=await fetchWithTimeout(url,request,45000);
     return readWorkerJson(response,'تعذر إرسال الوسائط إلى قائمة مراجعة المشرفين.');
   }
   async function getPublishedCommunitySubmissions(){
-    const response=await fetchWithTimeout(DEFAULT_WORKER_URL+'/public/community-submissions',{headers:{Accept:'application/json'},cache:'no-store'},12000);
-    const result=await readWorkerJson(response,'تعذر تحميل المساهمات المعتمدة.');
+    const url=DEFAULT_WORKER_URL+'/public/community-submissions';
+    const result=window.HubaishApi?.fetchJSON
+      ? await window.HubaishApi.fetchJSON(url,{headers:{Accept:'application/json'},cache:'no-store'},12000)
+      : await readWorkerJson(await fetchWithTimeout(url,{headers:{Accept:'application/json'},cache:'no-store'},12000),'تعذر تحميل المساهمات المعتمدة.');
     return Array.isArray(result.submissions)?result.submissions.map(item=>({...item,attachmentUrl:item.attachmentUrl?(DEFAULT_WORKER_URL+item.attachmentUrl):'',ownerName:item.ownerName||''})):[];
   }
   async function loadCommunitySubmissions(){
@@ -450,7 +454,7 @@
         if(item.attachment){
           const file=document.createElement('button');file.type='button';file.className='btn-sm';file.textContent='فتح المرفق · '+item.attachment.name;
           file.addEventListener('click',async()=>{
-            file.disabled=true;try{const response=await workerRequest('/review/community-submissions/attachment?id='+encodeURIComponent(item.id));if(!response.ok)throw new Error('تعذر جلب المرفق.');const blob=await response.blob(),url=URL.createObjectURL(blob);window.open(url,'_blank','noopener');setTimeout(()=>URL.revokeObjectURL(url),60000)}catch(error){toast(error.message)}finally{file.disabled=false}
+            file.disabled=true;try{const response=await workerRequest('/review/community-submissions/attachment?id='+encodeURIComponent(item.id));if(!response.ok)throw new Error('تعذر جلب المرفق.');const blob=await response.blob(),url=URL.createObjectURL(blob);window.open(url,'_blank','noopener,noreferrer');setTimeout(()=>URL.revokeObjectURL(url),60000)}catch(error){toast(error.message)}finally{file.disabled=false}
           });actions.append(file);
         }
         for(const [action,label] of [['approve','اعتماد ونشر'],['reject','رفض وحذف']]){
@@ -458,7 +462,7 @@
           button.addEventListener('click',async()=>{
             if(action==='reject'&&!window.confirm('رفض الطلب وحذف ملفه من قائمة المراجعة؟'))return;
             button.disabled=true;
-            try{await readWorkerJson(await workerRequest('/review/community-submissions',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:item.id,action})}),'تعذر تحديث الطلب.');toast(action==='approve'?'تم اعتماد الطلب ونشره.':'تم رفض الطلب.');await loadCommunitySubmissions()}
+            try{await readWorkerJson(await workerRequest('/review/community-submissions',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:item.id,action})}),'تعذر تحديث الطلب.');window.HubaishApi?.invalidate(DEFAULT_WORKER_URL+'/public/community-submissions');toast(action==='approve'?'تم اعتماد الطلب ونشره.':'تم رفض الطلب.');await loadCommunitySubmissions()}
             catch(error){button.disabled=false;toast(error.message)}
           });actions.append(button);
         }

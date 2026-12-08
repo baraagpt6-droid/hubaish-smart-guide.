@@ -130,15 +130,16 @@
     try { localStorage.setItem(CACHE_KEY, JSON.stringify(data)); } catch { /* Storage may be full or disabled. */ }
   };
   async function fetchJson(path, options = {}) {
+    const request = {
+      ...options,
+      cache: 'no-store',
+      headers: { Accept: 'application/json', ...(options.headers || {}) }
+    };
+    if (window.HubaishApi?.fetchJSON) return window.HubaishApi.fetchJSON(WORKER + path, request, 10000);
     const controller = new AbortController();
     const timer = window.setTimeout(() => controller.abort(), 10000);
     try {
-      const response = await fetch(WORKER + path, {
-        ...options,
-        signal: controller.signal,
-        cache: 'no-store',
-        headers: { Accept: 'application/json', ...(options.headers || {}) }
-      });
+      const response = await fetch(WORKER + path, { ...request, signal: controller.signal });
       const body = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(body.error || 'تعذر الاتصال بخدمة الوظائف.');
       return body;
@@ -404,6 +405,7 @@
     const category = value('jobCategory');
     const payload = {
       type,
+      website: value('website'),
       name: value('name'),
       title: value('title'),
       body: value('body'),

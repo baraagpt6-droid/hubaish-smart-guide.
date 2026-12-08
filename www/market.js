@@ -267,6 +267,7 @@
     const value = (name, max) => String(form.querySelector('[name="' + name + '"]')?.value || '').trim().slice(0, max);
     const payload = {
       type: 'marketplace',
+      website: value('website', 200),
       name: value('name', 120),
       title: value('title', 180),
       marketCategory: value('marketCategory', 40),
@@ -299,15 +300,26 @@
       const controller = new AbortController();
       timer = window.setTimeout(() => controller.abort(), 20000);
       setSubmissionStatus(form, 'يجري إرسال الإعلان إلى فحص الحماية…', 'loading');
-      const response = await fetch(WORKER + API_PATH, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify(payload),
-        cache: 'no-store',
-        signal: controller.signal
-      });
-      const result = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(result.error || 'تعذر إرسال الإعلان.');
+      const result = window.HubaishApi?.fetchJSON
+        ? await window.HubaishApi.fetchJSON(WORKER + API_PATH, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: JSON.stringify(payload),
+            cache: 'no-store',
+            signal: controller.signal
+          }, 20000)
+        : await (async () => {
+            const response = await fetch(WORKER + API_PATH, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+              body: JSON.stringify(payload),
+              cache: 'no-store',
+              signal: controller.signal
+            });
+            const body = await response.json().catch(() => ({}));
+            if (!response.ok) throw new Error(body.error || 'تعذر إرسال الإعلان.');
+            return body;
+          })();
       if (result.autoPublished !== true) throw new Error('لم يؤكد الخادم إتمام فحص الإعلان ونشره.');
       form.reset();
       setSubmissionStatus(form, 'تم نشر الإعلان بعد فحص الحماية الآلي. لا تظهر وسيلة التواصل إلا بموافقتك.', 'success');
@@ -398,17 +410,18 @@
       setStatus('يجري تحميل الإعلانات المعتمدة…');
     }
 
-    const controller = new AbortController();
-    const timer = window.setTimeout(() => controller.abort(), 10000);
+    let timer = 0;
     try {
-      const response = await fetch(WORKER + API_PATH, {
-        method: 'GET',
-        headers: { Accept: 'application/json' },
-        cache: 'no-store',
-        signal: controller.signal
-      });
-      const payload = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(payload.error || 'تعذر تحميل السوق.');
+      const payload = window.HubaishApi?.fetchJSON
+        ? await window.HubaishApi.fetchJSON(WORKER + API_PATH, { method: 'GET', headers: { Accept: 'application/json' }, cache: 'no-store' }, 10000)
+        : await (async () => {
+            const controller = new AbortController();
+            timer = window.setTimeout(() => controller.abort(), 10000);
+            const response = await fetch(WORKER + API_PATH, { method: 'GET', headers: { Accept: 'application/json' }, cache: 'no-store', signal: controller.signal });
+            const body = await response.json().catch(() => ({}));
+            if (!response.ok) throw new Error(body.error || 'تعذر تحميل السوق.');
+            return body;
+          })();
       const items = Array.isArray(payload.submissions) ? payload.submissions : [];
       records = items.filter(item =>
         item && item.type === 'marketplace' &&

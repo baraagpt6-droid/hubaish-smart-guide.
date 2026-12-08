@@ -13,9 +13,11 @@
     return node;
   }
   async function fetchJson(path,options={},timeout=10000){
+    const request={...options,headers:{Accept:'application/json',...(options.headers||{})},cache:'no-store'};
+    if(window.HubaishApi?.fetchJSON)return window.HubaishApi.fetchJSON(WORKER+path,request,timeout);
     const controller=new AbortController(),timer=window.setTimeout(()=>controller.abort(),timeout);
     try{
-      const response=await fetch(WORKER+path,{...options,signal:controller.signal,headers:{Accept:'application/json',...(options.headers||{})},cache:'no-store'});
+      const response=await fetch(WORKER+path,{...request,signal:controller.signal});
       const body=await response.json().catch(()=>({}));
       if(!response.ok)throw new Error(body.error||'تعذر تحميل البيانات.');
       return body;
@@ -288,7 +290,7 @@
     event.preventDefault();
     const form=event.currentTarget,data=new FormData(form),value=name=>String(data.get(name)||'').trim();
     if(!form.reportValidity())return;
-    const payload={type:'lost_found',name:value('name'),title:value('title'),body:value('body'),location:value('location'),contact:value('contact'),lostFoundKind:value('lostFoundKind'),lostFoundStatus:value('lostFoundStatus'),publicContact:false,publishConsent:data.get('publishConsent')==='on'};
+    const payload={type:'lost_found',website:value('website'),name:value('name'),title:value('title'),body:value('body'),location:value('location'),contact:value('contact'),lostFoundKind:value('lostFoundKind'),lostFoundStatus:value('lostFoundStatus'),publicContact:false,publishConsent:data.get('publishConsent')==='on'};
     if(!payload.name||!payload.title||!payload.body||!payload.location||!payload.publishConsent){setStatus('أكمل الحقول المطلوبة والموافقة.','error');return}
     const submit=form.querySelector('button[type=submit]');submit.disabled=true;setStatus('يجري إرسال البلاغ إلى مراجعة المشرف…');
     try{

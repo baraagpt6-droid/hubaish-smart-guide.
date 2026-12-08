@@ -142,7 +142,7 @@
     return copied;
   };
   const api = async (path, options = {}) => {
-    const response = await fetch(WORKER_URL + path, {
+    const request = {
       method: options.method || 'GET',
       cache: 'no-store',
       headers: {
@@ -150,7 +150,11 @@
         ...(options.body ? { 'Content-Type': 'application/json' } : {})
       },
       ...(options.body ? { body: JSON.stringify(options.body) } : {})
-    });
+    };
+    if (window.HubaishApi?.fetchJSON) {
+      return window.HubaishApi.fetchJSON(WORKER_URL + path, request, 15000);
+    }
+    const response = await fetch(WORKER_URL + path, request);
     const body = await response.json().catch(() => ({}));
     if (!response.ok) {
       const error = new Error(body.error || 'تعذر الاتصال بالخدمة.');
@@ -461,6 +465,7 @@
     }
     const payload = {
       clientRequestId: createId(),
+      website: form.querySelector('[name="website"]')?.value || '',
       walletId,
       title,
       category: $('#wwhRequestCategory').value,
@@ -601,7 +606,8 @@
           storeName: $('#wwhStoreName').value.trim(),
           district: $('#wwhGoldDistrict').value,
           whatsapp,
-          consent: $('#wwhGoldConsent').checked
+          consent: $('#wwhGoldConsent').checked,
+          website: form.querySelector('[name="website"]')?.value || ''
         }
       });
       goldCopyMessage = result.copyMessage || '';

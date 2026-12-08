@@ -3,6 +3,9 @@ main = "worker.js"
 workers_dev = true
 compatibility_date = "2024-11-01"
 
+[cache]
+enabled = true
+
 [vars]
 ALLOWED_ORIGIN = "https://baraagpt6-droid.github.io,https://localhost,capacitor://localhost"
 

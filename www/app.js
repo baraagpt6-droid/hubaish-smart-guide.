@@ -183,12 +183,14 @@ function writeLocalJSON(key, value) {
   }
 }
 async function fetchJSONWithTimeout(url, options = {}, timeoutMs = 5000) {
+  if (window.HubaishApi?.fetchJSON) return window.HubaishApi.fetchJSON(url, options, timeoutMs);
   const controller = new AbortController();
   const timeout = window.setTimeout(() => controller.abort(), Math.max(1, timeoutMs));
   try {
     const response = await fetch(url, { ...options, signal: controller.signal });
-    if (!response.ok) throw new Error('HTTP ' + response.status);
-    return await response.json();
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(payload?.error || ('HTTP ' + response.status));
+    return payload;
   } finally {
     window.clearTimeout(timeout);
   }

@@ -337,7 +337,7 @@
     const consent=form.querySelector('[name=publishConsent]')?.checked===true;
     if(!consent){throw new Error('يلزم تأكيد حقك في إرسال المادة والموافقة على مراجعتها قبل النشر.')}
     const value=name=>safe(form.querySelector('[name='+name+']')?.value);
-    const payload={type,name:value('name'),title:value('title'),landmarkName:value('landmarkName'),body:value('body'),source:value('source'),location:value('location'),contact:value('contact'),ownerName:value('ownerName'),marketCategory:value('marketCategory'),publicContact:form.querySelector('[name=publicContact]')?.checked===true,publishConsent:consent};
+    const payload={type,website:value('website'),name:value('name'),title:value('title'),landmarkName:value('landmarkName'),body:value('body'),source:value('source'),location:value('location'),contact:value('contact'),ownerName:value('ownerName'),marketCategory:value('marketCategory'),publicContact:form.querySelector('[name=publicContact]')?.checked===true,publishConsent:consent};
     if(!payload.title||!payload.body)throw new Error('أدخل العنوان والتفاصيل.');
     if(type==='photo'&&!payload.landmarkName)throw new Error('أدخل اسم المعلم.');
     if(type==='photo'){

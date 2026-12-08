@@ -176,9 +176,13 @@
     if(!navigator.onLine)return false;
     refreshing=(async()=>{
       try{
-        const response=await fetch(API,{headers:{Accept:'application/json'},cache:'no-store',signal:AbortSignal.timeout(10000)});
-        if(!response.ok)throw new Error('Updates feed HTTP '+response.status);
-        const data=await response.json();
+        const data=window.HubaishApi?.fetchJSON
+          ? await window.HubaishApi.fetchJSON(API,{headers:{Accept:'application/json'},cache:'no-store'},10000)
+          : await (async()=>{
+              const response=await fetch(API,{headers:{Accept:'application/json'},cache:'no-store',signal:AbortSignal.timeout(10000)});
+              if(!response.ok)throw new Error('Updates feed HTTP '+response.status);
+              return response.json();
+            })();
         const incoming=deduplicateUpdates(Array.isArray(data.items)?data.items.filter(x=>x&&typeof x.id==='string'):[]);
         const fresh=incoming.filter(item=>!known.has(String(item.id)));
         items=deduplicateUpdates(incoming).slice(0,30);

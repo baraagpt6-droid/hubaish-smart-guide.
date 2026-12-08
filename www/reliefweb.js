@@ -28,12 +28,17 @@
     if(root&&!root.childElementCount)root.append(el('p','library-empty','يجري تحميل مستجدات المصدر…'));
     if(status)status.textContent='يجري الاتصال بآخر نسخة مخزنة…';
     try{
-      const controller=new AbortController(),timer=window.setTimeout(()=>controller.abort(),12000);
-      let response;
-      try{response=await fetch(WORKER+'/api/reliefweb',{headers:{Accept:'application/json'},cache:'no-store',signal:controller.signal});}
-      finally{window.clearTimeout(timer);}
-      const payload=await response.json().catch(()=>({}));
-      if(!response.ok)throw new Error('HTTP '+response.status);
+      const payload=window.HubaishApi?.fetchJSON
+        ? await window.HubaishApi.fetchJSON(WORKER+'/api/reliefweb',{headers:{Accept:'application/json'},cache:'no-store'},12000)
+        : await (async()=>{
+            const controller=new AbortController(),timer=window.setTimeout(()=>controller.abort(),12000);
+            try{
+              const response=await fetch(WORKER+'/api/reliefweb',{headers:{Accept:'application/json'},cache:'no-store',signal:controller.signal});
+              const body=await response.json().catch(()=>({}));
+              if(!response.ok)throw new Error('HTTP '+response.status);
+              return body;
+            }finally{window.clearTimeout(timer);}
+          })();
       render(payload);
     }catch{
       if(status)status.textContent='تعذر الاتصال بمخزن المستجدات. أعد المحاولة لاحقاً.';

@@ -68,9 +68,13 @@
      attachment={name:base+'.webp',mimeType:'image/webp',dataUrl};
     }else throw Error('اختر صورة أو فيديو بصيغة مدعومة.');
     const landmark=title.value.trim(),location=place.value,owner=photographer.value.trim();
-    const payload={mediaType,name:owner,title:landmark,landmarkName:landmark,location,body:landmark+' — '+location,source:'إقرار صاحب الوسائط وبيانات النسبة وفق CC BY 4.0',license:'CC BY 4.0',attachment,videoUrl:'',publishConsent:true};
-    const response=await fetch(API+'/public/photo-submissions',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify(payload),cache:'no-store'});
-    const data=await response.json().catch(()=>({}));if(!response.ok)throw Error(data.error||t('galleryPhotoFailed'));
+    const payload={mediaType,website:form.querySelector('[name="website"]')?.value||'',name:owner,title:landmark,landmarkName:landmark,location,body:landmark+' — '+location,source:'إقرار صاحب الوسائط وبيانات النسبة وفق CC BY 4.0',license:'CC BY 4.0',attachment,videoUrl:'',publishConsent:true};
+    if(window.HubaishApi?.fetchJSON){
+     await window.HubaishApi.fetchJSON(API+'/public/photo-submissions',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify(payload),cache:'no-store'},20000);
+    }else{
+     const response=await fetch(API+'/public/photo-submissions',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify(payload),cache:'no-store'});
+     const data=await response.json().catch(()=>({}));if(!response.ok)throw Error(data.error||t('galleryPhotoFailed'));
+    }
     status.textContent=t('galleryPhotoSuccess');form.reset();placeType.value='other';
    }catch(error){status.textContent=error.message||t('galleryPhotoFailed');}
    finally{submit.disabled=false;}

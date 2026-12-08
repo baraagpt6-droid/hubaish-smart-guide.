@@ -609,9 +609,11 @@
   async function getRates() {
     try {
       const url=DATA_WORKER + '/api/exchange-rates';
-      const json=window.HubaishOffline?.fetchJSON
-        ? await window.HubaishOffline.fetchJSON(url,{cache:'no-store'},5000)
-        : await fetch(url,{cache:'no-store'}).then(async response=>{if(!response.ok)throw new Error('HTTP '+response.status);return response.json();});
+      const json=window.HubaishApi?.fetchJSON
+        ? await window.HubaishApi.fetchJSON(url,{cache:'no-store'},5000)
+        : window.HubaishOffline?.fetchJSON
+          ? await window.HubaishOffline.fetchJSON(url,{cache:'no-store'},5000)
+          : await fetch(url,{cache:'no-store'}).then(async response=>{if(!response.ok)throw new Error('HTTP '+response.status);return response.json();});
       const parsed = parseRatePayload(json.rates || json);
       if (parsed) return { ...parsed, history: Array.isArray(json.history) ? json.history : [] , source: json.source || 'Fawazahmed0 Currency API' };
     } catch {}
@@ -632,9 +634,11 @@
   }
   async function getLocalMarketRates() {
     try {
-      const payload = window.HubaishOffline?.fetchJSON
-        ? await window.HubaishOffline.fetchJSON(DATA_WORKER + '/api/rates',{cache:'no-store'},5000)
-        : await fetch(DATA_WORKER + '/api/rates',{cache:'no-store'}).then(async response=>{if(!response.ok)throw new Error('HTTP '+response.status);return response.json();});
+      const payload = window.HubaishApi?.fetchJSON
+        ? await window.HubaishApi.fetchJSON(DATA_WORKER + '/api/rates',{cache:'no-store'},5000)
+        : window.HubaishOffline?.fetchJSON
+          ? await window.HubaishOffline.fetchJSON(DATA_WORKER + '/api/rates',{cache:'no-store'},5000)
+          : await fetch(DATA_WORKER + '/api/rates',{cache:'no-store'}).then(async response=>{if(!response.ok)throw new Error('HTTP '+response.status);return response.json();});
       if (!validateLocalMarketSnapshot(payload)) throw new Error('Invalid local market rates');
       localMarketRates = payload;
       localStorage.setItem(CACHE_MARKET_RATES, JSON.stringify(payload));
@@ -837,9 +841,13 @@
     if (!reason) return;
     window.HubaishAdminContact?.open('بلاغات المجتمع', 'نوع السجل: ' + String(type || '') + '\nالمعرّف: ' + String(id || '') + '\nسبب البلاغ: ' + safeText(reason,240));
     try {
-      const response = await fetch('/api/community-reports',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({targetType:type,targetId:String(id),reason:safeText(reason,240)})});
-      const payload = await response.json().catch(()=>({}));
-      if (!response.ok) throw new Error(payload.error || 'تعذر إرسال البلاغ.');
+      const request={method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({targetType:type,targetId:String(id),reason:safeText(reason,240)})};
+      if(window.HubaishApi?.fetchJSON)await window.HubaishApi.fetchJSON('/api/community-reports',request,10000);
+      else{
+        const response=await fetch('/api/community-reports',request);
+        const payload=await response.json().catch(()=>({}));
+        if(!response.ok)throw new Error(payload.error||'تعذر إرسال البلاغ.');
+      }
       window.alert('تم استلام البلاغ. سيظهر للمشرف العام للمراجعة.');
     } catch (error) { window.alert(error.message || 'تعذر إرسال البلاغ الآن.'); }
   }
@@ -870,9 +878,10 @@
     const status=$('commodityPriceStatus'),canvas=$('commodityHistoryChart');
     if(!canvas)return;
     try{
-      const response=await fetch(DATA_WORKER + '/api/daily-rates',{cache:'no-store'});
-      if(!response.ok)throw new Error('HTTP '+response.status);
-      const payload=await response.json(),items=Array.isArray(payload.rates)?payload.rates.filter(row=>['fuel','gas','grain','commodity'].includes(row.type)):[];
+      const payload=window.HubaishApi?.fetchJSON
+        ? await window.HubaishApi.fetchJSON(DATA_WORKER + '/api/daily-rates',{cache:'no-store'},5000)
+        : await fetch(DATA_WORKER + '/api/daily-rates',{cache:'no-store'}).then(async response=>{if(!response.ok)throw new Error('HTTP '+response.status);return response.json();});
+      const items=Array.isArray(payload.rates)?payload.rates.filter(row=>['fuel','gas','grain','commodity'].includes(row.type)):[];
       if(!items.length){
         if(status)status.textContent='لا توجد أسعار سلع موثقة بعد. يضيف المشرف السعر مع الوحدة والمصدر وتاريخ التحديث.';
         if($('commodityChartFallback')){$('commodityChartFallback').hidden=false;$('commodityChartFallback').textContent='لا توجد سلسلة أسعار منشورة حتى الآن.';}
@@ -921,9 +930,12 @@
       if (cached) renderWeatherSnapshot(cached, true);
     } catch {}
     try {
-      const response = await fetch(DATA_WORKER + '/api/weather', { cache: 'no-store' });
-      if (!response.ok) throw new Error('HTTP ' + response.status);
-      const payload = await response.json();
+      const payload = window.HubaishApi?.fetchJSON
+        ? await window.HubaishApi.fetchJSON(DATA_WORKER + '/api/weather', { cache: 'no-store' }, 5000)
+        : await fetch(DATA_WORKER + '/api/weather', { cache: 'no-store' }).then(async response => {
+            if (!response.ok) throw new Error('HTTP ' + response.status);
+            return response.json();
+          });
       if (!renderWeatherSnapshot(payload)) throw new Error('Weather snapshot is incomplete');
       localStorage.setItem(CACHE_WEATHER, JSON.stringify(payload));
     } catch {
@@ -936,8 +948,10 @@
   async function initPrayerReference(){
     const list=$('prayerReferenceList');if(!list)return;
     try{
-      const response=await fetch(DATA_WORKER + '/api/prayer-times',{cache:'no-store'});if(!response.ok)throw new Error('HTTP '+response.status);
-      const payload=await response.json();if(!payload.timings){$('prayerReferenceStatus')&&($('prayerReferenceStatus').textContent='لا توجد نسخة مخزنة من مرجع المواقيت حتى الآن. تبقى المواقيت التقريبية في البطاقة الأساسية.');return;}
+      const payload=window.HubaishApi?.fetchJSON
+        ? await window.HubaishApi.fetchJSON(DATA_WORKER + '/api/prayer-times',{cache:'no-store'},5000)
+        : await fetch(DATA_WORKER + '/api/prayer-times',{cache:'no-store'}).then(async response=>{if(!response.ok)throw new Error('HTTP '+response.status);return response.json();});
+      if(!payload.timings){$('prayerReferenceStatus')&&($('prayerReferenceStatus').textContent='لا توجد نسخة مخزنة من مرجع المواقيت حتى الآن. تبقى المواقيت التقريبية في البطاقة الأساسية.');return;}
       list.replaceChildren();
       [['Fajr','الفجر'],['Dhuhr','الظهر'],['Asr','العصر'],['Maghrib','المغرب'],['Isha','العشاء']].forEach(([key,label])=>{
         const item=document.createElement('div');item.className='prayer-reference-item';

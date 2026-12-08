@@ -458,12 +458,19 @@
       renderFilters();
       renderServices();
       try {
-        const remote = await fetch(WORKER_URL + '/public/community-submissions', {
-          cache: 'no-store',
-          headers: { Accept: 'application/json' }
-        });
-        if (!remote.ok) throw new Error('HTTP ' + remote.status);
-        const payload = await remote.json();
+        const payload = window.HubaishApi?.fetchJSON
+          ? await window.HubaishApi.fetchJSON(WORKER_URL + '/public/community-submissions', {
+              cache: 'no-store',
+              headers: { Accept: 'application/json' }
+            }, 10000)
+          : await (async () => {
+              const remote = await fetch(WORKER_URL + '/public/community-submissions', {
+                cache: 'no-store',
+                headers: { Accept: 'application/json' }
+              });
+              if (!remote.ok) throw new Error('HTTP ' + remote.status);
+              return remote.json();
+            })();
         approved = deduplicateServices(payload.submissions).filter(item => item.type === 'service');
         renderServices();
         setStatus('السجلات المرجعية المؤرخة والخرائط العامة تظهر مع مصدرها، والإضافات المجتمعية بعد اعتماد المشرف · ' + (approved.length + (seed.services || []).length) + ' سجل', 'ready');
@@ -566,20 +573,28 @@
       return;
     }
     const payload = {
-      type: 'service', name, title: name, body: description, source, location,
+      type: 'service', website: form.querySelector('[name="website"]')?.value || '', name, title: name, body: description, source, location,
       serviceCategory: category, evidenceTier: tier, serviceUrl, contact,
       publicContact, publishConsent: true
     };
     if (submit) submit.disabled = true;
     setFormStatus('إرسال المساهمة إلى قائمة المراجعة...', 'loading');
     try {
-      const response = await fetch(WORKER_URL + '/public/community-submissions', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify(payload)
-      });
-      const result = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(result.error || 'HTTP ' + response.status);
+      if (window.HubaishApi?.fetchJSON) {
+        await window.HubaishApi.fetchJSON(WORKER_URL + '/public/community-submissions', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify(payload)
+        }, 15000);
+      } else {
+        const response = await fetch(WORKER_URL + '/public/community-submissions', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(result.error || 'HTTP ' + response.status);
+      }
       form.reset();
       clearAllFieldErrors();
       setFormStatus('تم استلام المساهمة. ستظهر للعامة بعد اعتماد المشرف.', 'success');

@@ -585,6 +585,7 @@ async function handleWinWinApi(req,env,url,path){
  }
  if(req.method==="POST"&&path==="/api/direct-requests"){
   const body=await readJson(req,16384);
+  if(String(body.website||"").trim())return json({error:"تعذر التحقق من الطلب."},400);
   const clientRequestId=String(body.clientRequestId||"").trim();
   const walletId=winWinWalletId(body.walletId);
   const title=winWinText(body.title,120);
@@ -680,6 +681,7 @@ async function handleWinWinApi(req,env,url,path){
  }
  if(req.method==="POST"&&path==="/api/gold-partner/requests"){
   const body=await readJson(req,8192);
+  if(String(body.website||"").trim())return json({error:"تعذر التحقق من الطلب."},400);
   const traderName=winWinText(body.traderName,100),storeName=winWinText(body.storeName,120),district=winWinText(body.district,90),whatsapp=winWinPhone(body.whatsapp);
   if(!traderName||!storeName||!WIN_WIN_DISTRICTS.has(district)||!whatsapp||body.consent!==true||
      [body.traderName,body.storeName,body.district].some(value=>WIN_WIN_UNSAFE.test(String(value||"")))){
@@ -835,6 +837,7 @@ async function route(req,env){
  if(req.method==="POST"&&path==="/public/photo-submissions"){
   if(!env.ADMINS)return json({error:"Visitor media store unavailable."},503);
   const b=await readJson(req,18*1024*1024),clean=(v,max)=>(typeof v==="string"?v:"").replace(/[\u0000-\u001F\u007F]/g," ").trim().slice(0,max);
+  if(String(b.website||"").trim())return json({error:"تعذر التحقق من الطلب."},400);
   const mediaType=String(b.mediaType||"photo"),name=clean(b.name,120),title=clean(b.title,180),landmarkName=clean(b.landmarkName,160),location=clean(b.location,120),description=clean(b.body,3000),source=clean(b.source,1000),license=clean(b.license,40)||"CC BY 4.0",directVideoUrl=clean(b.videoUrl,1200);
   if(!["photo","video"].includes(mediaType)||!name||!title||!landmarkName||!location||!description||b.publishConsent!==true)return json({error:"الاسم والعنوان والعزلة والوصف وتأكيد حق النشر مطلوبة."},400);
   let attachment=null;
@@ -912,6 +915,7 @@ async function route(req,env){
  if(req.method==="POST"&&path==="/public/community-submissions"){
   if(!env.ADMINS)return json({error:"Submission store unavailable."},503);
   const b=await readJson(req,path==="/public/community-submissions"?480000:path==="/content"?700000:16384);
+  if(String(b.website||"").trim())return json({error:"تعذر التحقق من الطلب."},400);
   const types=new Set(["author","family","archive","marketplace","landmark","figure","photo","initiative","service","lost_found","job","candidate"]);
   const clean=(v,max)=>(typeof v==="string"?v:"").replace(/[\u0000-\u001F\u007F]/g," ").replace(/<script\b[^>]*>[\s\S]*?<\/script\s*>/gi," ").replace(/<[^>]*>/g," ").replace(/\b(?:javascript|vbscript|data|file)\s*:/gi,"blocked:").replace(/\bon[a-z]+\s*=/gi,"blocked=").trim().slice(0,max);
   const suspiciousUrl=value=>{const urls=String(value||"").match(/(?:https?:\/\/|www\.)[^\s<>"']+/gi)||[];return urls.some(raw=>{try{const url=new URL(raw.startsWith("www.")?"https://"+raw:raw);return url.protocol!=="https:"||!!url.username||!!url.password||/(?:bit\.ly|tinyurl\.com|t\.co|goo\.gl|rb\.gy|cutt\.ly|is\.gd|tiny\.cc|ow\.ly|shorturl\.at)$/i.test(url.hostname)||/^(?:localhost|127\.|10\.|192\.168\.)/.test(url.hostname)}catch{return true}})};
@@ -1423,8 +1427,64 @@ async function route(req,env){
  if(path==="/admin/audit"&&actor.role==="super_admin"&&req.method==="GET")return json({events:(await env.ADMINS.get(AUDIT,"json")||[]).slice(0,100)});
  return json({error:"Not found."},404)
 }
+const PUBLIC_EDGE_CACHE_TTL = new Map([
+ ["/api/weather",900],
+ ["/api/prayer-times",1800],
+ ["/api/exchange-rates",900],
+ ["/api/rates",600],
+ ["/api/reliefweb",1800],
+ ["/api/open-jobs",300],
+ ["/api/daily-rates",180],
+ ["/api/bulletins",120],
+ ["/api/services",120],
+ ["/public/community-submissions",120],
+ ["/api/marketplace",120],
+ ["/api/lost-found",120],
+ ["/api/jobs",120],
+ ["/api/job-seekers",120],
+ ["/api/updates",30],
+ ["/api/live-content",900],
+ ["/api/direct-requests",30],
+ ["/api/gold-partner/config",1800]
+]);
+
+function publicEdgeCacheTtl(req){
+ if(req.method!=="GET"||req.headers.has("Authorization")||req.headers.has("Cookie"))return 0;
+ return PUBLIC_EDGE_CACHE_TTL.get(new URL(req.url).pathname)||0;
+}
+function decorateWorkerResponse(response,corsHeaders,cacheTtl=0,bypassCache=false){
+ const headers=new Headers(response.headers);
+ for(const [key,value] of Object.entries(corsHeaders))headers.set(key,value);
+ const vary=new Set(String(headers.get("Vary")||"").split(",").map(value=>value.trim()).filter(Boolean));
+ vary.add("Origin");
+ headers.set("Vary",[...vary].join(", "));
+ if(bypassCache){
+  headers.set("Cache-Control","no-store");
+  headers.delete("Cloudflare-CDN-Cache-Control");
+ }else if(response.status===200&&cacheTtl>0){
+  headers.set("Cache-Control","public, max-age=0");
+  headers.set("Cloudflare-CDN-Cache-Control","public, max-age="+cacheTtl+", stale-while-revalidate="+(cacheTtl*2));
+ }else if(!headers.has("Cache-Control")){
+  headers.set("Cache-Control","no-store");
+ }
+ return new Response(response.body,{status:response.status,statusText:response.statusText,headers});
+}
+
 export default {
- async fetch(req,env){const h=cors(req,env);const origin=req.headers.get("Origin")||"";if(origin&&!h["Access-Control-Allow-Origin"])return json({error:"Origin not allowed."},403);try{const r=await route(req,env),headers=new Headers(r.headers);for(const [k,v] of Object.entries(h))headers.set(k,v);return new Response(r.body,{status:r.status,headers})}catch(e){const status=Number(e?.status)||500;const message=status>=400&&status<500?String(e?.message||"Invalid request.").slice(0,160):"Worker internal error.";return json({error:message},status,h)}},
+ async fetch(req,env){
+  const headers=cors(req,env);
+  const origin=req.headers.get("Origin")||"";
+  if(origin&&!headers["Access-Control-Allow-Origin"])return json({error:"Origin not allowed."},403,{"Cache-Control":"no-store",...headers});
+  try{
+   const result=await route(req,env);
+   const bypassCache=req.method!=="GET"||req.headers.has("Authorization")||req.headers.has("Cookie");
+   return decorateWorkerResponse(result,headers,publicEdgeCacheTtl(req),bypassCache);
+  }catch(error){
+   const status=Number(error?.status)||500;
+   const message=status>=400&&status<500?String(error?.message||"Invalid request.").slice(0,160):"Worker internal error.";
+   return json({error:message},status,{"Cache-Control":"no-store",...headers});
+  }
+ },
  async scheduled(event,env,ctx){
   const work=refreshExternalSources(env);
   if(ctx&&typeof ctx.waitUntil==="function")ctx.waitUntil(work);
