@@ -322,7 +322,10 @@
     window.addEventListener('online',flushQueue);window.addEventListener('online',refreshAlerts);window.addEventListener('online',refreshVerified);
     window.addEventListener('hubaish:knowledge-ready',attachContributionButtons);
     window.HubaishSmartSystems={subscribePush,refreshAlerts,refreshVerified,openContribution,openAlert,queuedCount:()=>readQueue().length};
-    void flushQueue();window.setInterval(()=>{if(document.visibilityState==='visible'){refreshAlerts();refreshVerified()}},60000);
+    void flushQueue();
+    const requestedAlert=new URLSearchParams(window.location.hash.slice(1)).get('alerts');
+    if(requestedAlert)window.setTimeout(()=>void openAlert(requestedAlert),500);
+    window.setInterval(()=>{if(document.visibilityState==='visible'){refreshAlerts();refreshVerified()}},60000);
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bind,{once:true});else bind();
 })();

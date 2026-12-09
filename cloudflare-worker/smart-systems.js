@@ -374,7 +374,11 @@ export async function handleSmartSystemsRoute(request,env,url,resolveActor=async
     const response=await storeSmartListing(env,request.clone(),type);return response||null;
   }
   if(request.method==="GET"&&path==="/api/alerts"){
-    return json({items:await getAlerts(env),updatedAt:nowIso(),source:hasD1(env)?"d1-kv":"kv"},200,{"Cache-Control":"public, max-age=0, s-maxage=20, stale-while-revalidate=40"});
+    let source="kv";
+    if(hasD1(env)){
+      try{await d1All(env,"SELECT id FROM alerts LIMIT 1");source="d1-kv"}catch{}
+    }
+    return json({items:await getAlerts(env),updatedAt:nowIso(),source},200,{"Cache-Control":"public, max-age=0, s-maxage=20, stale-while-revalidate=40"});
   }
   if(request.method==="GET"&&path==="/api/verified"){
     return json({entities:await getVerified(env),updatedAt:nowIso()},200,{"Cache-Control":"public, max-age=0, s-maxage=30, stale-while-revalidate=60"});

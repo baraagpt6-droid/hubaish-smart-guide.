@@ -147,3 +147,8 @@ The Worker can use an optional D1 binding named `DB`. Until D1 is provisioned an
 
 
 The optional D1 module keeps best-effort KV shadow records after successful D1 writes. The existing ADMINS binding remains required for backward-compatible reads, moderation queues and recovery during a later database outage. See docs/cloudflare-d1-push-setup.md before binding DB or adding VAPID variables.
+
+
+## Production verification of the new systems
+
+The Cloudflare production workflow also checks the public alert feed, verified-entity registry and VAPID public-key configuration. It logs only the active alert source and whether VAPID is configured; it never logs public or private key material. It verifies that unauthenticated visitors receive HTTP 401 from all new moderation endpoints. The D1 binding is optional and must be added as `DB` after applying `schema.sql`.

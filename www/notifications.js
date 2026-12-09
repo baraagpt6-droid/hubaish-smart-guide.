@@ -224,7 +224,6 @@
       const data=event.data||{};
       if(data.type==='HUBAISH_NOTIFICATION_OPEN')openFromNotificationTarget(String(data.targetId||''));
       if(data.type==='HUBAISH_PUSH_ALERT_OPEN')void window.HubaishSmartSystems?.openAlert?.(String(data.alertId||''));
-      if(data.type==='HUBAISH_PUSH_ALERT_OPEN'){window.HubaishSmartSystems?.refreshAlerts?.();$('updatesBell')?.click();}
     });
     window.addEventListener('online',refresh);
     renderPermission();refresh();

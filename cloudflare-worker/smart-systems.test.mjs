@@ -61,6 +61,40 @@ test("D1 marketplace reads merge existing approved KV records by stable ID",asyn
   const rows=await getSmartListings({DB,ADMINS}, "marketplace",async()=>[{id:"legacy-1",title:"إعلان سابق",createdAt:"2026-12-01T00:00:00Z"}]);
   assert.equal(rows.length,1);assert.equal(rows[0].id,"legacy-1");
 });
+test("alert source reports KV when a configured D1 binding has no applied schema", async () => {
+  const DB = {
+    prepare() {
+      return { bind() { return {
+        async run() { return { success: true, meta: { changes: 1 } }; },
+        async all() { throw new Error("no such table: alerts"); }
+      }; } };
+    }
+  };
+  const response = await callRoute(
+    request("/api/alerts"), { DB }, new URL("https://worker.test/api/alerts")
+  );
+  const result = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(result.source, "kv");
+});
+
+test("alert source reports D1 only after the alert table is queryable", async () => {
+  const DB = {
+    prepare() {
+      return { bind() { return {
+        async run() { return { success: true, meta: { changes: 1 } }; },
+        async all() { return { results: [] }; }
+      }; } };
+    }
+  };
+  const response = await callRoute(
+    request("/api/alerts"), { DB }, new URL("https://worker.test/api/alerts")
+  );
+  const result = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(result.source, "d1-kv");
+});
+
 test("alerts endpoint remains available with an empty KV fallback",async()=>{
   const response=await callRoute(request("/api/alerts"),{},new URL("https://worker.test/api/alerts"));
   assert.equal(response.status,200);assert.deepEqual((await response.json()).items,[]);

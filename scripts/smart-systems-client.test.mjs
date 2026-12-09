@@ -26,7 +26,9 @@ test("browser push permission is not requested when the bell opens", async () =>
   assert.ok(bell);
   assert.doesNotMatch(bell[0],/requestPermission/);
   assert.match(notifications,/notificationsPermissionBtn[\s\S]{0,120}requestPermission/);
+  assert.equal((notifications.match(/HUBAISH_PUSH_ALERT_OPEN/g)||[]).length,1);
   assert.match(notifications,/HUBAISH_PUSH_ALERT_OPEN/);
+  assert.match(smart,/new URLSearchParams\(window\.location\.hash\.slice\(1\)\)/);
   assert.match(smart,/subscribePush/);
   assert.match(serviceWorker,/addEventListener\('push'/);
   assert.match(serviceWorker,/showNotification/);
