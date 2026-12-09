@@ -939,12 +939,17 @@ test("services page uses five sticky shortcuts with an isolated expatriate famil
   const tabPositions = expectedTabs.map(token => ux.indexOf(token));
   assert.ok(tabPositions.every(position => position >= 0), "all five service shortcuts must exist");
   assert.deepEqual(tabPositions, [...tabPositions].sort((a, b) => a - b), "service shortcuts must follow the requested order");
-  assert.ok(ux.includes("const insertionPoint = header?.nextSibling || view.firstChild || null"), "the shortcut bar must be inserted directly below the services heading");
+  assert.ok(ux.includes("view.insertBefore(stage, header.nextSibling)"), "the shortcut bar must be inserted directly below the services heading");
+  assert.ok(ux.includes("header = create('header', 'life-hub-heading ux-services-page-heading')"), "a missing page heading must be restored before the shortcuts");
+  assert.ok(ux.includes("create('h2', 'section-title', 'الخدمات والوظائف')"), "the fallback heading must contain the services page title");
+  assert.ok(ux.includes("view.prepend(header)"), "the fallback heading must be placed at the top of the services view");
+  assert.ok(ux.includes("stage.setAttribute('aria-labelledby', header.id)"), "the shortcut stage must be labelled by the page heading");
   assert.ok(ux.includes("tabs.nav.setAttribute('aria-label', 'اختصارات الخدمات والوظائف')"));
   assert.ok(ux.includes("move('#expatHub', 'expat')"), "the family request portal must live in its own tab");
   assert.ok(ux.includes("move('#hubaishFieldServices', 'facilities')"), "facilities and emergency services must stay in their own tab");
   assert.ok(ux.includes("window.HubaishUXOpenServices = id => uxServicesTabs?.select(id || 'facilities')"));
 
+  assert.match(uxCss, /#view-services>\.ux-services-page-heading[\s\S]*?display:block/);
   assert.match(uxCss, /\.ux-services-tabs\{[\s\S]*?position:sticky!important/);
   assert.match(uxCss, /\.ux-services-tabs\{[\s\S]*?overflow-x:auto!important/);
   assert.match(uxCss, /@media\(min-width:900px\)[\s\S]*?flex-wrap:wrap!important/);

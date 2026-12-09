@@ -98,11 +98,28 @@
     const view = $('#view-services');
     if (!view || view.dataset.uxOrganized === 'true') return;
     view.dataset.uxOrganized = 'true';
-    const header = view.querySelector('.life-hub-heading, .section-header');
+    let header = view.querySelector(':scope > .life-hub-heading, :scope > .section-header') ||
+      view.querySelector('.life-hub-heading, .section-header');
+    if (!header) {
+      header = create('header', 'life-hub-heading ux-services-page-heading');
+      const headingCopy = create('div');
+      headingCopy.append(
+        create('h2', 'section-title', 'الخدمات والوظائف'),
+        create('p', 'section-sub', 'دليل الخدمات، فرص العمل، التعليم والبلاغات المجتمعية'),
+        create('p', 'small muted', 'ابدأ من الاختصار المناسب، وتبدّل الأقسام دون تكديس النماذج فوق بعضها.')
+      );
+      header.append(headingCopy);
+      view.prepend(header);
+    } else {
+      header.classList.add('ux-services-page-heading');
+      if (!header.querySelector('h2')) {
+        header.prepend(create('h2', 'section-title', 'الخدمات والوظائف'));
+      }
+    }
+    if (!header.id) header.id = 'servicesPageHeading';
     const stage = create('div', 'ux-services-hub');
-    const insertionPoint = header?.nextSibling || view.firstChild || null;
-    if (insertionPoint) view.insertBefore(stage, insertionPoint);
-    else view.append(stage);
+    stage.setAttribute('aria-labelledby', header.id);
+    view.insertBefore(stage, header.nextSibling);
     const tabs = buildTabs(stage, [
       { id: 'expat', label: 'اطلب لعائلتك', icon: '♡' },
       { id: 'facilities', label: 'المرافق والخدمات', icon: '⌂' },

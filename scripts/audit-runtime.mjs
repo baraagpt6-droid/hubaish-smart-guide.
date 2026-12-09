@@ -865,6 +865,16 @@ try {
   await page.locator('#view-home.active').waitFor({state:'visible',timeout:5000});
   await page.locator('.nav-btn[data-tab="services"]').click();
   await page.locator('#view-services.active').waitFor({state:'visible',timeout:5000});
+  const servicesHeading = page.locator('#view-services > .ux-services-page-heading');
+  await expect(servicesHeading).toContainText('الخدمات والوظائف');
+  const headingOrder = await page.locator('#view-services .ux-services-hub').evaluate(stage => ({
+    hasHeading: Boolean(stage.previousElementSibling?.classList.contains('ux-services-page-heading') &&
+      stage.previousElementSibling.querySelector('h2')?.textContent.trim() === 'الخدمات والوظائف'),
+    immediatelyBefore: stage.previousElementSibling?.nextElementSibling === stage
+  }));
+  if (!headingOrder.hasHeading || !headingOrder.immediatelyBefore) {
+    throw new Error('The services page heading must appear immediately above the sticky shortcuts: ' + JSON.stringify(headingOrder));
+  }
   await page.evaluate(() => {
     if (typeof window.HubaishUXOpenServices !== 'function') throw new Error('The services tab controller is not initialized.');
     window.HubaishUXOpenServices('jobs');

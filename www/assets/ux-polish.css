@@ -164,3 +164,16 @@ html[data-theme="dark"] .ux-admin-shortcut{background:#102219;color:#e9dfc7;bord
   .ux-services-tabs{scroll-behavior:auto}
   .hubaish-expat-category{transition:none!important}
 }
+
+/* A persistent page heading always precedes the services shortcut bar. */
+#view-services>.ux-services-page-heading{
+  display:block;
+  margin:2px 0 8px;
+  padding:12px 14px;
+  border:1px solid var(--ux-line);
+  border-radius:16px;
+  background:var(--ux-surface);
+}
+#view-services>.ux-services-page-heading .section-title{margin:0;font-size:clamp(18px,4vw,22px)}
+#view-services>.ux-services-page-heading .section-sub{margin-top:4px;line-height:1.65}
+#view-services>.ux-services-page-heading .small{margin:5px 0 0}
