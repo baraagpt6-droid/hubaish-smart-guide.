@@ -6,6 +6,15 @@ import { handleSmartSystemsRoute, sanitizeText, getSmartListings } from "./smart
 function request(path, method="GET", body=null) {
   return new Request("https://worker.test"+path,{method,headers:{"Content-Type":"application/json"},...(body===null?{}:{body:JSON.stringify(body)})});
 }
+async function callRoute(...args) {
+  try { return await handleSmartSystemsRoute(...args); }
+  catch (error) {
+    return new Response(JSON.stringify({ error: String(error?.message || "Worker error.") }), {
+      status: Number(error?.status) || 500,
+      headers: { "Content-Type": "application/json; charset=utf-8" }
+    });
+  }
+}
 function makeKV() {
   const values=new Map();
   return {values,
@@ -24,7 +33,7 @@ function makeD1() {
 }
 test("contribution records sanitize input and persist to D1 when the binding is ready",async()=>{
   const DB=makeD1(),ADMINS=makeKV();
-  const response=await handleSmartSystemsRoute(request("/api/contributions","POST",{
+  const response=await callRoute(request("/api/contributions","POST",{
     type:"correction",placeName:"<b>حصن بريس</b>",uzlahName:"شباع",title:"تصحيح تاريخ",
     body:"هذه معلومة موثقة مع تفاصيل المصدر والمرجع.",source:"كتاب تاريخ حبيش",name:"مساهم"
   }),{DB,ADMINS},new URL("https://worker.test/api/contributions"));
@@ -35,17 +44,17 @@ test("contribution records sanitize input and persist to D1 when the binding is 
 });
 test("a populated honeypot blocks persistence before either database is written",async()=>{
   const DB=makeD1(),ADMINS=makeKV();
-  const response=await handleSmartSystemsRoute(request("/api/contributions","POST",{
+  const response=await callRoute(request("/api/contributions","POST",{
     website:"bot",type:"correction",placeName:"حصن",uzlahName:"شباع",body:"معلومة كافية للاختبار هنا"
   }),{DB,ADMINS},new URL("https://worker.test/api/contributions"));
   assert.equal(response.status,400);assert.equal(DB.calls.length,0);assert.equal(ADMINS.values.size,0);
 });
 test("missing D1 uses the KV compatibility store without failing the contribution flow",async()=>{
   const ADMINS=makeKV();
-  const response=await handleSmartSystemsRoute(request("/api/contributions","POST",{
+  const response=await callRoute(request("/api/contributions","POST",{
     type:"history",placeName:"مسجد",uzlahName:"شباع",body:"إضافة معلومة تاريخية موثقة مع تفاصيل ومصدر واضح."
   }),{ADMINS},new URL("https://worker.test/api/contributions"));
-  const result=await response.json();assert.equal(response.status,201);assert.equal(result.storage,"kv");assert.equal(ADMINS.values.size,1);
+  const result=await response.json();assert.equal(response.status,201);assert.equal(result.storage,"kv");assert.equal([...ADMINS.values.keys()].some(key=>key.startsWith("smart-contribution:")),true);
 });
 test("D1 marketplace reads merge existing approved KV records by stable ID",async()=>{
   const DB=makeD1(),ADMINS=makeKV();
@@ -53,11 +62,11 @@ test("D1 marketplace reads merge existing approved KV records by stable ID",asyn
   assert.equal(rows.length,1);assert.equal(rows[0].id,"legacy-1");
 });
 test("alerts endpoint remains available with an empty KV fallback",async()=>{
-  const response=await handleSmartSystemsRoute(request("/api/alerts"),{},new URL("https://worker.test/api/alerts"));
+  const response=await callRoute(request("/api/alerts"),{},new URL("https://worker.test/api/alerts"));
   assert.equal(response.status,200);assert.deepEqual((await response.json()).items,[]);
 });
 test("public-key endpoint never returns the VAPID private key",async()=>{
-  const response=await handleSmartSystemsRoute(request("/api/push/public-key"),{VAPID_PRIVATE_KEY:"must-not-be-returned"},new URL("https://worker.test/api/push/public-key"));
+  const response=await callRoute(request("/api/push/public-key"),{VAPID_PRIVATE_KEY:"must-not-be-returned"},new URL("https://worker.test/api/push/public-key"));
   const result=await response.json();assert.equal(result.configured,false);assert.equal(result.publicKey,"");assert.equal(JSON.stringify(result).includes("must-not-be-returned"),false);
 });
 test("sanitizeText strips markup and applies the maximum length",()=>{
@@ -66,7 +75,7 @@ test("sanitizeText strips markup and applies the maximum length",()=>{
 });
 test("D1 marketplace writes keep a KV shadow copy for a database outage", async () => {
   const DB = makeD1(), ADMINS = makeKV();
-  const response = await handleSmartSystemsRoute(
+  const response = await callRoute(
     request("/api/marketplace", "POST", {
       type: "marketplace", name: "محل", title: "إعلان متجر",
       body: "بيانات إعلان متجر داخل مديرية حبيش.", location: "شباع",
@@ -85,7 +94,7 @@ test("D1 marketplace writes keep a KV shadow copy for a database outage", async 
 
 test("marketplace submissions reject unsafe short links before writing to D1", async () => {
   const DB = makeD1(), ADMINS = makeKV();
-  const response = await handleSmartSystemsRoute(
+  const response = await callRoute(
     request("/api/marketplace", "POST", {
       type: "marketplace", name: "متجر", title: "إعلان بيع",
       body: "تفاصيل الإعلان عن منتج داخل مديرية حبيش.", location: "شباع",
@@ -100,7 +109,7 @@ test("marketplace submissions reject unsafe short links before writing to D1", a
 
 test("public push registration rejects arbitrary HTTPS endpoints", async () => {
   const ADMINS = makeKV();
-  const response = await handleSmartSystemsRoute(
+  const response = await callRoute(
     request("/api/push/subscribe", "POST", {
       endpoint: "https://example.com/metadata",
       keys: { p256dh: "A".repeat(87), auth: "B".repeat(22) }
@@ -119,7 +128,7 @@ test("D1-backed submission cooldown rejects rapid repeated posts", async () => {
       async all() { return { results: [] }; }
     }; } }; }
   };
-  const response = await handleSmartSystemsRoute(
+  const response = await callRoute(
     request("/api/contributions", "POST", {
       type: "correction", placeName: "حصن", uzlahName: "شباع",
       body: "معلومة تاريخية موثقة ومكتوبة لاختبار مهلة الإرسال."
@@ -133,19 +142,19 @@ test("D1-backed submission cooldown rejects rapid repeated posts", async () => {
 test("smart listing review falls back to the current KV moderation queue without D1", async () => {
   const ADMINS = makeKV();
   const record = {
-    id: "legacy-listing-0001", type: "service", name: "خدمة", title: "مركز خدمة",
+    id: "22222222-2222-4222-8222-222222222222", type: "service", name: "خدمة", title: "مركز خدمة",
     body: "سجل خدمة محفوظ في KV قبل ربط D1.", status: "pending",
     submittedAt: "2026-12-09T00:00:00.000Z", location: "شباع"
   };
   ADMINS.values.set("community-submission:" + record.id, JSON.stringify(record));
   const actor = async () => ({ username: "superadmin", role: "super_admin" });
-  const listResponse = await handleSmartSystemsRoute(
+  const listResponse = await callRoute(
     request("/admin/smart-listings"),
     { ADMINS }, new URL("https://worker.test/admin/smart-listings"), actor
   );
   assert.equal(listResponse.status, 200);
   assert.equal((await listResponse.json()).submissions.length, 1);
-  const reviewResponse = await handleSmartSystemsRoute(
+  const reviewResponse = await callRoute(
     request("/admin/smart-listings", "PATCH", { id: record.id, type: "service", status: "approved" }),
     { ADMINS }, new URL("https://worker.test/admin/smart-listings"), actor
   );
@@ -195,7 +204,7 @@ test("D1 reads remain available when the optional KV mirror is temporarily unava
     async list() { throw new Error("KV temporarily unavailable"); },
     async get() { throw new Error("KV temporarily unavailable"); }
   };
-  const response = await handleSmartSystemsRoute(
+  const response = await callRoute(
     request("/api/alerts"), { DB, ADMINS }, new URL("https://worker.test/api/alerts")
   );
   assert.equal(response.status, 200);

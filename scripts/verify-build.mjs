@@ -222,6 +222,7 @@ if (!smartHubHtml || !smartHubJs || !smartHubWorker || !smartHubMirror || !worke
 if(!worker.startsWith('import { handleSmartSystemsRoute } from "./smart-systems.js";')||
    !worker.includes('const smartSystemsResponse=await handleSmartSystemsRoute')||
    !worker.includes('["/api/alerts",20]')||!worker.includes('["/api/verified",30]')||
+   !worker.includes('value.publicContact===true')||!worker.includes('value.contactPublic===true')||
    !html.includes('id="smartAdminAlertForm"')||!html.includes('id="smartAdminVerifiedForm"')||
    !sw.includes("hubaish-guide-v1.0.412-430-pages-community-offline-v8")) {
   throw new Error('D1 smart routes, alert/verification admin controls, or Service Worker v8 integration is incomplete.');
