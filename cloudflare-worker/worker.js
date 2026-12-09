@@ -1457,6 +1457,8 @@ function decorateWorkerResponse(response,corsHeaders,cacheTtl=0,bypassCache=fals
  for(const [key,value] of Object.entries(corsHeaders))headers.set(key,value);
  const vary=new Set(String(headers.get("Vary")||"").split(",").map(value=>value.trim()).filter(Boolean));
  vary.add("Origin");
+ vary.add("Cookie");
+ vary.add("Authorization");
  headers.set("Vary",[...vary].join(", "));
  if(bypassCache){
   headers.set("Cache-Control","no-store");

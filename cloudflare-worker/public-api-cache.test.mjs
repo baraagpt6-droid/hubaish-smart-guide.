@@ -27,6 +27,16 @@ test("public API responses expose Workers Cache TTL and origin-separated CORS va
   assert.equal(reads, 2, "the Worker unit test runs the handler directly; Cloudflare Workers Cache serves hits before invoking it");
 });
 
+test("public cache variants isolate Cookie and Authorization request headers", async () => {
+  const response = await worker.fetch(makeRequest("/api/weather"), {
+    ADMINS: { async get() { return null; } }
+  });
+  const vary = response.headers.get("Vary") || "";
+  assert.match(vary, /Origin/i);
+  assert.match(vary, /Cookie/i, "cookie-bearing requests must not reuse an anonymous public cache entry");
+  assert.match(vary, /Authorization/i, "authorization-bearing requests must not reuse an anonymous public cache entry");
+});
+
 test("a thousand concurrent public cache misses return safe, cacheable responses", async () => {
   let reads = 0;
   const env = {

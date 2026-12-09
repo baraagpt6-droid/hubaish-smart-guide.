@@ -580,3 +580,11 @@ The earlier restriction on releases after 428 was superseded by the owner's expl
 
 - Final 2026-12-09 verification: Worker 51/51, Android SystemBars 6/6 static checks, UI 65/65, district/favorites 4/4, combined regression 81/81; the six shared API client tests include direct-request report cooldown. 132 unique tests passed. Every Worker response adds Vary: Origin; requests with Authorization/Cookie and all non-GET methods are forced no-store even if the route has an explicit public media TTL. Unlisted responses default to no-store.
 - Native Workers Cache, the new Worker honeypot checks, and Worker-side cache policy are source-only until a separate Worker deployment. Pages-only pushes must continue to skip Worker deploy, Android build, and Play release.
+
+
+## Native Workers Cache credential isolation — 2026-12-09
+
+- Cloudflare Workers Cache runs before the Worker `fetch` handler. Every response must preserve `Vary: Origin, Cookie, Authorization` so an anonymous public cache entry cannot match a request carrying Cookie or Authorization. This is required because cacheable responses intentionally use `Cache-Control: public`; Authorization alone is not an automatic bypass when the response explicitly allows public caching.
+- Requests carrying Cookie or Authorization must reach the Worker under their distinct Vary variant and receive `Cache-Control: no-store`; remove `Cloudflare-CDN-Cache-Control` from those responses. All non-GET methods remain no-store.
+- After each Worker deployment, verify live behavior: anonymous public GET first MISS then HIT; Cookie-bearing and Authorization-bearing requests BYPASS with no-store; disallowed CORS origins return 403; no-Origin responses still carry Vary. Unit tests do not substitute for this live cache test.
+- Keep the public TTL allowlist and the `Vary` dimensions aligned in `cloudflare-worker/worker.js` and `cloudflare-worker/public-api-cache.test.mjs`. Never weaken credential separation to improve cache hit rate.
