@@ -334,6 +334,7 @@
     return {name,mimeType,dataUrl};
   }
   async function submit(form,type){
+    await window.HubaishImageCompressor?.waitForForm?.(form);
     const consent=form.querySelector('[name=publishConsent]')?.checked===true;
     if(!consent){throw new Error('يلزم تأكيد حقك في إرسال المادة والموافقة على مراجعتها قبل النشر.')}
     const value=name=>safe(form.querySelector('[name='+name+']')?.value);

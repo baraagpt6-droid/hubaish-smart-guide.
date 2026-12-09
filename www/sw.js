@@ -1,11 +1,11 @@
 'use strict';
 
-const CACHE_NAME = 'hubaish-guide-v1.0.412-430-pages-community-offline-v7';
+const CACHE_NAME = 'hubaish-guide-v1.0.412-430-pages-community-offline-v8';
 const BASE_URL = new URL('./', self.registration.scope);
 const INDEX_URL = new URL('index.html', BASE_URL).href;
 const REMOTE_IMAGE_HOSTS = new Set(['upload.wikimedia.org', 'al-jandprovince.com', 'hekmahyemanya.com', 'hubaish-cms.baraagpt6.workers.dev']);
 const APP_SHELL = [
-  '', 'index.html', 'lifecycle.js', 'styles.css', 'flagship.css', 'life-hub.css', 'market.css', 'library.css', 'district-atlas.css', 'services.css', 'smart-win-win-hub.css', 'assets/smart-win-win-hub.js', 'assets/smart-win-win-hub.css', 'assets/community-services.js', 'assets/community-services.css', 'api-client.js', 'ux-polish.js', 'ux-polish.css', 'assets/ux-polish.js', 'assets/ux-polish.css', 'community.css', 'splash.js', 'app.js', 'smart-favorites.js', 'district-villages.js', 'catalog.js', 'features.js', 'assets/app.js', 'assets/catalog.js', 'assets/services.js', 'assets/styles.css', 'assets/services.css', 'assets/smart-favorites.js', 'assets/district-villages.js', 'gallery.js', 'upgrade-400.js', 'district-atlas.js', 'services.js', 'smart-win-win-hub.js', 'jobs.js', 'market.js', 'library.js', 'reliefweb.js', 'life-tools.js', 'life-tools.css', 'manifest.json',
+  '', 'index.html', 'lifecycle.js', 'styles.css', 'flagship.css', 'life-hub.css', 'market.css', 'library.css', 'district-atlas.css', 'services.css', 'smart-win-win-hub.css', 'assets/smart-win-win-hub.js', 'assets/smart-win-win-hub.css', 'assets/community-services.js', 'assets/community-services.css', 'assets/image-compressor.js', 'assets/smart-systems.js', 'assets/smart-systems.css', 'api-client.js', 'ux-polish.js', 'ux-polish.css', 'assets/ux-polish.js', 'assets/ux-polish.css', 'community.css', 'splash.js', 'app.js', 'smart-favorites.js', 'district-villages.js', 'catalog.js', 'features.js', 'assets/app.js', 'assets/catalog.js', 'assets/services.js', 'assets/styles.css', 'assets/services.css', 'assets/smart-favorites.js', 'assets/district-villages.js', 'gallery.js', 'upgrade-400.js', 'district-atlas.js', 'services.js', 'smart-win-win-hub.js', 'jobs.js', 'market.js', 'library.js', 'reliefweb.js', 'life-tools.js', 'life-tools.css', 'manifest.json',
   'manifest.webmanifest', 'github-cms.js', 'knowledge.js', 'notifications.js', 'community.js', 'data/live-content.json', 'data/heritage-knowledge.json', 'data/geography-review.json', 'data/district-profile.json', 'data/services.json', 'data/hubaish-boundaries.geojson', 'assets/images/library/book-memory-of-clouds.webp', 'assets/images/library/book-atlas-22.webp', 'assets/images/library/book-coffee-terraces.webp', 'assets/images/library/author-sadeq-alnahi.webp', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-32.png', 'icons/photo-fallback.svg'
 ].map(path => new URL(path, BASE_URL).href);
 
@@ -89,20 +89,42 @@ self.addEventListener('fetch', event => {
   );
 });
 
+self.addEventListener('push', event => {
+  let payload = {};
+  try { payload = event.data ? event.data.json() : {}; } catch {
+    try { payload = { body: event.data?.text() || '' }; } catch {}
+  }
+  const title = String(payload.title || 'تنبيه من دليل حبيش').slice(0, 120);
+  const body = String(payload.body || '').slice(0, 500);
+  const alertId = String(payload.alertId || '');
+  const targetId = String(payload.targetId || '');
+  event.waitUntil(self.registration.showNotification(title, {
+    body,
+    tag: alertId ? 'hubaish-alert-' + alertId : 'hubaish-smart-alert',
+    icon: new URL('icons/icon-192.png', BASE_URL).href,
+    badge: new URL('icons/icon-192.png', BASE_URL).href,
+    renotify: false,
+    data: { alertId, targetId, category: String(payload.category || 'community') }
+  }));
+});
+
 self.addEventListener('notificationclick', event => {
   const data = event.notification?.data || {};
   const targetId = String(data.targetId || '');
+  const alertId = String(data.alertId || '');
   event.notification?.close();
-  if (!targetId) return;
+  if (!targetId && !alertId) return;
   event.waitUntil((async () => {
     const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     for (const client of windows) {
       if ('focus' in client) {
         await client.focus();
-        client.postMessage({ type: 'HUBAISH_NOTIFICATION_OPEN', targetId });
+        client.postMessage(alertId
+          ? { type: 'HUBAISH_PUSH_ALERT_OPEN', alertId, category: String(data.category || 'community') }
+          : { type: 'HUBAISH_NOTIFICATION_OPEN', targetId });
         return;
       }
     }
-    await self.clients.openWindow('./#update=' + encodeURIComponent(targetId));
+    await self.clients.openWindow(alertId ? './#alerts=' + encodeURIComponent(alertId) : './#update=' + encodeURIComponent(targetId));
   })());
 });

@@ -598,3 +598,12 @@ The earlier restriction on releases after 428 was superseded by the owner's expl
 - All 14 required health/public routes returned HTTP 200 with the exact GitHub Pages CORS origin. `/health` returned `ok=true`, `status=healthy`, and `kvGetOk=true`. Honeypot test POSTs to direct-request and visitor-photo routes returned HTTP 400; the unit tests also assert no KV writes.
 - Cloudflare deployments status reports 100% production traffic on version `633a01b5-0c3b-4675-a70e-bd0e5d0a8985` (#346). Its script ETag `bedfbfa861050845d1978410cb146b82a790f21b5b2907ffa5ab1001e151d0a8` matches Wrangler hotfix version `f85fa01e-5842-450e-baa5-5a7993fdbe60` (#345); bindings and runtime cache options also match. Keep the latest active deployment under observation when future Worker versions are uploaded.
 - Build after the hotfix passed: Worker 52/52, Android SystemBars 6/6 static checks, UI 65/65, district/favorites 4/4, combined 81/81; 133 unique tests, no failures or skips. Preserve app identity `1.0.412 / versionCode 430`. No APK/AAB build or Play Console action was performed.
+
+## Optional Cloudflare D1 and Web Push layer — 2026-12-09
+
+- The Worker entry point imports cloudflare-worker/smart-systems.js; its optional D1 binding name is exactly DB. Keep the existing production ADMINS KV binding. Never remove KV as part of the D1 migration.
+- Apply cloudflare-worker/schema.sql before enabling the D1 binding. Until both the binding and schema are available, the contribution, listing, alert, verification and push-subscription routes retain KV compatibility. D1 read paths merge legacy approved KV records with D1 records. Successful D1 writes also keep best-effort KV shadow copies so an outage after provisioning does not hide new records.
+- Keep VAPID private material only in the Worker secret VAPID_PRIVATE_KEY. VAPID_PUBLIC_KEY and VAPID_SUBJECT are non-secret Worker variables. Never add the private key to Git, a public page, or client JavaScript.
+- Browser notification permission must only be requested after an explicit user action on the notification control. Do not add a first-launch permission prompt.
+- The web Service Worker cache identity is v8. A commit containing [pages-only] keeps the Android build and Play release jobs skipped. If Cloudflare Worker files are changed, the dedicated Worker deploy workflow must still run; it does not build Android or publish Google Play.
+- Use docs/cloudflare-d1-push-setup.md for Cloudflare Dashboard steps. Do not add a fake D1 database ID or placeholder VAPID values to tracked configuration.

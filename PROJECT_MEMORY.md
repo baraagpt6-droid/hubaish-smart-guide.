@@ -870,3 +870,15 @@ Version 1.0.408 / Android versionCode 426 for package com.hubaish.guide is compl
 - Full `npm run build` after the fix passed: Worker 52/52, Android SystemBars 6/6 static checks, UI 65/65, district/favorites 4/4, combined regression 81/81; 133 unique tests across gates, no failures or skips. Node emitted only informational MODULE_TYPELESS_PACKAGE_JSON notices.
 - Wrangler 4.69.0 continues to warn that top-level `[previews]` is an unrecognized field; production deploy, KV binding and runtime cache configuration succeeded. Preview config remains unapplied in this CLI run; no production impact was observed.
 - Protected Android/store identity remains `1.0.412 / versionCode 430`. No Play Console, APK/AAB, signing, testers/cohort, Production-track, or workflow edits/dispatches occurred. The local `git status` only contains known pre-existing untracked `.audit-*` files; do not stage or remove them.
+
+## Optional D1 and Web Push services — 9 December 2026
+
+- New Worker module: cloudflare-worker/smart-systems.js. It is imported by cloudflare-worker/worker.js and uses an optional env.DB D1 binding.
+- D1 schema: cloudflare-worker/schema.sql. Tables cover listings, jobs, contributions, alerts, verified entities, push subscriptions and submission limits, with indexes and verification metadata.
+- KV remains the compatibility store. Do not remove ADMINS; missing D1 bindings, missing tables and D1 errors fall back to KV. Public listing reads merge older approved KV records with D1 records. Successful D1 writes keep best-effort KV shadow records for read and moderation fallback during a later D1 outage.
+- VAPID configuration is optional until the owner adds VAPID_PRIVATE_KEY as a Worker secret plus VAPID_PUBLIC_KEY and VAPID_SUBJECT as variables. Device push stays disabled when keys are absent; in-app alerts still work.
+- New browser modules: www/assets/image-compressor.js, www/assets/smart-systems.js, and www/assets/smart-systems.css. Service Worker cache identity is hubaish-guide-v1.0.412-430-pages-community-offline-v8.
+- Market and service public responses must omit contact fields unless the contributor explicitly consented to public contact. Push endpoints are restricted to known push-service hosts.
+- Moderation endpoints are super-admin protected. Heritage contributions use /admin/contributions; D1 listings use /admin/smart-listings; alerts and verification use /admin/alerts and /admin/verified.
+- Web-only changes continue to use [pages-only]. The Android release remains frozen at 1.0.412 / 430; no Play Console mutation is permitted during the testing freeze.
+- Cloudflare provisioning steps and required variable names are documented in docs/cloudflare-d1-push-setup.md.

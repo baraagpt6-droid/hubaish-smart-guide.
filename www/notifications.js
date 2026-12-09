@@ -153,6 +153,7 @@
       if(permissionValue()==='granted'){
         const unread=items.filter(item=>!seen.has(String(item.id)));
         for(const item of unread.slice(0,3))await deliver(item);
+        try{await window.HubaishSmartSystems?.subscribePush?.()}catch(error){console.warn('Push subscription could not be saved:',error?.message||error)}
       }else if(permissionValue()==='blocked'){
         openNativeNotificationSettings();
       }
@@ -211,7 +212,7 @@
   }
   function refreshPermission(){renderPermission()}
   function bind(){
-    $('updatesBell')?.addEventListener('click',()=>{if($('updatesPanel')?.hidden){openPanel();if(permissionValue()!=='granted')requestPermission();}else closePanel();});
+    $('updatesBell')?.addEventListener('click',()=>{if($('updatesPanel')?.hidden){openPanel()}else closePanel();});
     $('updatesPanelClose')?.addEventListener('click',closePanel);
     $('notificationsPermissionBtn')?.addEventListener('click',requestPermission);
     $('notificationSettingsBtn')?.addEventListener('click',openNativeNotificationSettings);
@@ -222,6 +223,8 @@
     navigator.serviceWorker?.addEventListener('message',event=>{
       const data=event.data||{};
       if(data.type==='HUBAISH_NOTIFICATION_OPEN')openFromNotificationTarget(String(data.targetId||''));
+      if(data.type==='HUBAISH_PUSH_ALERT_OPEN')void window.HubaishSmartSystems?.openAlert?.(String(data.alertId||''));
+      if(data.type==='HUBAISH_PUSH_ALERT_OPEN'){window.HubaishSmartSystems?.refreshAlerts?.();$('updatesBell')?.click();}
     });
     window.addEventListener('online',refresh);
     renderPermission();refresh();

@@ -33,8 +33,10 @@
   <link rel="stylesheet" href="./library.css">
   <link rel="stylesheet" href="./life-tools.css">
   <link rel="stylesheet" href="./assets/community-services.css">
+  <link rel="stylesheet" href="./assets/smart-systems.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/glightbox@3.3.1/dist/css/glightbox.min.css">
   <script src="./api-client.js" defer></script>
+  <script src="./assets/image-compressor.js" defer></script>
   <script src="./lifecycle.js" defer></script>
   <script src="./splash.js" defer></script>
   <script src="./app.js" defer></script>
@@ -61,6 +63,7 @@
   <script src="./reliefweb.js" defer></script>
   <script src="./smart-win-win-hub.js" defer></script>
   <script src="./assets/community-services.js" defer></script>
+  <script src="./assets/smart-systems.js" defer></script>
   <script src="./ux-polish.js" defer></script>
 </head>
 <body>
@@ -1095,7 +1098,40 @@
               <section id="cloudPreviewPanel" class="cloud-preview-panel hidden" aria-live="polite"><h4 id="cloudPreviewTitle" class="item-title">معاينة المحتوى</h4><div id="cloudPreviewContent"></div></section>
             </form>
           </section>
-          <section class="cloud-manager-section"><h4 class="item-title">إدارة المحتوى المنشور</h4><div id="cloudContentList" class="cloud-list"><p class="empty-state">يجري تحميل القائمة...</p></div></section>
+          <section id="smartAdminSystems" class="smart-admin-systems hidden" aria-label="إدارة التنبيهات والتوثيق">
+            <h4 class="item-title">مركز التنبيهات الذكية</h4>
+            <form id="smartAdminAlertForm">
+              <label>تصنيف التنبيه<select name="category" required><option value="emergency">الطوارئ والأمطار</option><option value="health">الصيدليات والمراكز الصحية</option><option value="fx">أسعار الصرف</option><option value="community">المجتمع والخدمات</option></select></label>
+              <label>عنوان التنبيه<input name="title" maxlength="160" required></label>
+              <label>تفاصيل التنبيه<textarea name="body" rows="3" maxlength="1800" required></textarea></label>
+              <label>العزلة أو الموقع<input name="location" maxlength="120"></label>
+              <label>المصدر أو المرجع<input name="source" maxlength="300"></label>
+              <label>معرّف الصفحة المرتبطة (اختياري)<input name="targetId" maxlength="120"></label>
+              <label>وقت انتهاء التنبيه (اختياري)<input name="expiresAt" type="datetime-local"></label>
+              <button class="btn-primary" type="submit">نشر التنبيه وإرسال الإشعارات</button>
+              <p id="smartAdminAlertStatus" class="smart-admin-systems-status" role="status" aria-live="polite"></p>
+            </form>
+            <h4 class="item-title">شارات التوثيق</h4>
+            <form id="smartAdminVerifiedForm">
+              <label>معرّف السجل من السوق أو الخدمات<input name="entityId" maxlength="100" required></label>
+              <label>نوع السجل<select name="entityType" required><option value="marketplace">السوق</option><option value="service">الخدمات</option><option value="school">مدرسة</option><option value="health_center">مركز صحي</option><option value="transport">نقل</option></select></label>
+              <label>اسم الجهة<input name="name" maxlength="180" required></label>
+              <label>العزلة<input name="uzlahName" maxlength="120"></label>
+              <label>فئة التوثيق<select name="verifiedType" required><option value="store">متجر</option><option value="school">مدرسة</option><option value="health_center">مركز صحي</option><option value="transport">فرزة أو نقل</option><option value="service">خدمة</option><option value="heritage">جهة تراثية</option></select></label>
+              <label>ملاحظة التوثيق<input name="verifiedNote" maxlength="300"></label>
+              <label><input name="isVerified" type="checkbox" checked> تفعيل شارة التوثيق الذهبية</label>
+              <button class="btn-primary" type="submit">حفظ حالة التوثيق</button>
+              <p id="smartAdminVerifiedStatus" class="smart-admin-systems-status" role="status" aria-live="polite"></p>
+            </form>
+          </section>
+          <section class="cloud-editor" id="smartAdminReviewQueues" aria-label="مراجعة سجلات المجتمع">
+              <h4 class="item-title">مراجعة مساهمات المجتمع</h4>
+              <p class="small muted">راجع الإضافات التراثية وإعلانات السوق والخدمات والوظائف قبل اعتمادها.</p>
+              <div class="card-actions"><button class="btn-secondary" id="smartAdminContributionRefresh" type="button">تحديث مساهمات التراث</button><button class="btn-secondary" id="smartAdminListingRefresh" type="button">تحديث إعلانات السوق والخدمات والوظائف</button></div>
+              <div id="smartAdminContributionList" class="cloud-list" aria-live="polite"></div>
+              <div id="smartAdminListingList" class="cloud-list" aria-live="polite"></div>
+            </section>
+            <section class="cloud-manager-section"><h4 class="item-title">إدارة المحتوى المنشور</h4><div id="cloudContentList" class="cloud-list"><p class="empty-state">يجري تحميل القائمة...</p></div></section>
         </div>
         <p class="cloud-security-note">جلسات المشرفين تمر عبر Cloudflare Worker. لا يُحفظ GitHub Token في التطبيق ولا تظهر أدوات الإدارة للزوار.</p>
         <p class="build-version-label" data-build="430" data-version-name="1.0.412" aria-label="إصدار التطبيق">v1.0.412 • Build 430</p>

@@ -1334,12 +1334,12 @@ async function readQuickImageDataUrl(file){
       try{
         if(typeof createImageBitmap!=='function')throw new Error('هذا الجهاز لا يدعم ضغط الصور المحلي.');
         bitmap=await createImageBitmap(file);
-        const canvas=document.createElement('canvas');let scale=Math.min(1,1600/Math.max(bitmap.width,bitmap.height)),blob=null;
+        const canvas=document.createElement('canvas');let scale=Math.min(1,1280/Math.max(bitmap.width,bitmap.height)),blob=null;
         for(let pass=0;pass<9;pass++){
           canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
           const context=canvas.getContext('2d',{alpha:false});if(!context)throw new Error('Canvas unavailable');
           context.fillStyle='#fff';context.fillRect(0,0,canvas.width,canvas.height);context.drawImage(bitmap,0,0,canvas.width,canvas.height);
-          for(const quality of [.82,.72,.62,.52]){blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',quality));if(blob&&blob.size<=180*1024)break}
+          for(const quality of [.78,.72,.62,.52]){blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',quality));if(blob&&blob.size<=180*1024)break}
           if(blob&&blob.size<=180*1024)break;scale*=.82;
         }
         if(!blob||blob.size>180*1024)throw new Error('تعذر ضغط الصورة إلى أقل من 180 كيلوبايت.');

@@ -136,3 +136,8 @@ Author, CV/family, archive, and marketplace forms submit to the Cloudflare Worke
 - عند عدم ضبط متغير Worker الاختياري `ADMIN_WHATSAPP`، يستخدم التاجر نموذج الطلب الخاص. لا يضع المشروع رقماً افتراضياً أو رقم اتصال تجريبياً في الواجهة.
 
 تُحمّل ملفات البوابة من `www/smart-win-win-hub.js` و`www/smart-win-win-hub.css`، وتُزامن النسخ الموجودة في `www/assets/` مع المصدر. يدرجها Service Worker في App Shell. ويعيد Playwright سيناريوهات الطلبات والبحث والمكافآت والشراكة في الوضعين النهاري والليلي مع محاكاة جميع عمليات Worker الكتابية.
+
+
+## Cloudflare D1 and Push Notifications
+
+The optional D1 database and Web Push layer keeps the existing KV storage as a compatibility and recovery path. See [Cloudflare D1 and Web Push setup](docs/cloudflare-d1-push-setup.md) before binding `DB` or adding VAPID variables. The web cache is v8; the protected Android release remains `1.0.412 / versionCode 430`.

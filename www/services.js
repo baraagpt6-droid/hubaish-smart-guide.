@@ -459,12 +459,12 @@
       renderServices();
       try {
         const payload = window.HubaishApi?.fetchJSON
-          ? await window.HubaishApi.fetchJSON(WORKER_URL + '/public/community-submissions', {
+          ? await window.HubaishApi.fetchJSON(WORKER_URL + '/api/services', {
               cache: 'no-store',
               headers: { Accept: 'application/json' }
             }, 10000)
           : await (async () => {
-              const remote = await fetch(WORKER_URL + '/public/community-submissions', {
+              const remote = await fetch(WORKER_URL + '/api/services', {
                 cache: 'no-store',
                 headers: { Accept: 'application/json' }
               });
@@ -581,13 +581,13 @@
     setFormStatus('إرسال المساهمة إلى قائمة المراجعة...', 'loading');
     try {
       if (window.HubaishApi?.fetchJSON) {
-        await window.HubaishApi.fetchJSON(WORKER_URL + '/public/community-submissions', {
+        await window.HubaishApi.fetchJSON(WORKER_URL + '/api/services', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
           body: JSON.stringify(payload)
         }, 15000);
       } else {
-        const response = await fetch(WORKER_URL + '/public/community-submissions', {
+        const response = await fetch(WORKER_URL + '/api/services', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
           body: JSON.stringify(payload)

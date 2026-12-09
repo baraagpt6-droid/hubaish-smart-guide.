@@ -139,3 +139,11 @@ The public direct-request feed uses these routes:
 The Worker environment variable `ADMIN_WHATSAPP` is optional. When unset, the public configuration returns `null` and the app uses its in-app private partnership form. When set, use a valid international WhatsApp number in the Cloudflare Worker environment; do not commit the number to this repository and do not add a placeholder to `wrangler.toml`.
 
 The point wallet is anonymous and device-scoped, using a UUID stored by the client. It is a lightweight community-engagement feature, not a cash balance or identity-verified account. KV-based rate limits are per-IP best effort and may be eventually consistent. Do not advertise point redemption for cash, payments, contact unlocking or paid point top-ups.
+
+
+## D1, community contributions and Web Push (v8 web service layer)
+
+The Worker can use an optional D1 binding named `DB`. Until D1 is provisioned and the schema from `schema.sql` is applied, data writes continue through the existing KV compatibility path. See `docs/cloudflare-d1-push-setup.md` for provisioning, VAPID secret names, and the admin endpoints.
+
+
+The optional D1 module keeps best-effort KV shadow records after successful D1 writes. The existing ADMINS binding remains required for backward-compatible reads, moderation queues and recovery during a later database outage. See docs/cloudflare-d1-push-setup.md before binding DB or adding VAPID variables.

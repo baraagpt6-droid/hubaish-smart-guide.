@@ -25,3 +25,10 @@ ALLOWED_ORIGIN = "https://baraagpt6-droid.github.io,https://localhost,capacitor:
 [[previews.kv_namespaces]]
 binding = "ADMINS"
 id = "071da468fe86436994160a9b83eb9a92"
+
+# Optional D1 binding. Create the database and apply cloudflare-worker/schema.sql first.
+# Then replace the database_id with the real value from Cloudflare and uncomment this block.
+# [[d1_databases]]
+# binding = "DB"
+# database_name = "hubaish-smart-guide"
+# database_id = "PASTE_REAL_D1_DATABASE_ID_HERE"

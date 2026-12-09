@@ -1,3 +1,4 @@
+import { handleSmartSystemsRoute } from "./smart-systems.js";
 // 2026-11-28: revalidate the workers.dev hostname returned by Cloudflare account metadata.
 /**
  * Hubaish Smart Guide — Cloudflare Worker
@@ -704,6 +705,21 @@ async function route(req,env){
  const publicType=publicRouteTypes[requestedPath]||"";
  const path=publicType?"/public/community-submissions":requestedPath;
  if(req.method==="OPTIONS")return new Response(null,{status:204});
+ const smartSystemsResponse=await handleSmartSystemsRoute(req,env,u,()=>auth(req,env),async type=>{
+  if(!env.ADMINS)return [];
+  const indexed=await indexedRecords(env,SUBMISSIONS_INDEX_KEY,submissionPrefixes,["community-published:"],value=>value.status==="approved"&&value.type===type);
+  return indexed.records.map(value=>({
+   id:value.id,type:value.type,name:value.name,title:value.title,body:value.body,source:value.source,
+   createdAt:value.reviewedAt||value.submittedAt,autoPublished:value.autoPublished===true,verified:value.verified===true,
+   is_verified:value.is_verified===true,verified_type:value.verified_type||"",verified_note:value.verified_note||"",
+   contactPublic:["marketplace","service","job","candidate"].includes(value.type)&&value.contactPublic===true,
+   contactPublicValue:["marketplace","service","job","candidate"].includes(value.type)&&value.contactPublic===true?value.contact:"",
+   serviceCategory:value.serviceCategory||"",evidenceTier:value.evidenceTier||"",serviceUrl:value.type==="service"&&/^https:\/\//i.test(String(value.serviceUrl||""))?value.serviceUrl:"",
+   ownerName:value.ownerName||"",marketCategory:value.marketCategory||"",bookMode:value.bookMode||"",bookPrice:value.bookPrice||0,
+   bookCurrency:value.bookCurrency||"YER",jobRegion:value.jobRegion||"",jobCategory:value.jobCategory||"",location:value.location||""
+  }));
+ });
+ if(smartSystemsResponse)return smartSystemsResponse;
  const winWinResponse=await handleWinWinApi(req,env,u,requestedPath);if(winWinResponse)return winWinResponse;
  if(req.method==="GET"&&path==="/api/status")return json({ok:true,status:"connected",service:"hubaish-cms",checkedAt:new Date().toISOString()},200,{"Cache-Control":"no-store"});
  if(req.method==="GET"&&path==="/api/updates"){
@@ -1443,6 +1459,8 @@ const PUBLIC_EDGE_CACHE_TTL = new Map([
  ["/api/jobs",120],
  ["/api/job-seekers",120],
  ["/api/updates",30],
+ ["/api/alerts",20],
+ ["/api/verified",30],
  ["/api/live-content",900],
  ["/api/direct-requests",30],
  ["/api/gold-partner/config",1800]
