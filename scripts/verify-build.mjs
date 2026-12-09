@@ -61,7 +61,7 @@ if(!worker.includes('body.website')||!worker.includes('b.website')) {
 }
 if(!wrangler.includes('[cache]')||!wrangler.includes('enabled = true')||
    !worker.includes('Cloudflare-CDN-Cache-Control')||!worker.includes('headers.set("Cache-Control","no-store")')||!worker.includes('vary.add("Origin")')||
-   !cloudflareDeployWorkflow.includes("contains(github.event.head_commit.message, '[pages-only]')")) {
+   !workflow.includes("contains(github.event.head_commit.message, '[pages-only]')")) {
   throw new Error('Public Worker routes must use origin-separated Workers Cache and preserve the Pages-only deployment guard.');
 }
 const manifest=JSON.parse(await read('www/manifest.webmanifest'));
