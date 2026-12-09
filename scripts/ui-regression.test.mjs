@@ -5,6 +5,8 @@ import { resolve } from "node:path";
 
 const read = path => readFileSync(resolve(process.cwd(), path), "utf8");
 const styles = read("www/styles.css");
+const assetStyles = read("www/assets/styles.css");
+const splash = read("www/splash.js");
 const atlasStyles = read("www/district-atlas.css");
 const app = read("www/app.js");
 const notifications = read("www/notifications.js");
@@ -23,6 +25,25 @@ const smartFavorites = read("www/smart-favorites.js");
 const communityServices = read("www/assets/community-services.js");
 const communityServicesCss = read("www/assets/community-services.css");
 const heritageKnowledge = JSON.parse(read("www/data/heritage-knowledge.json"));
+
+test("brand emblem uses a gentle gold pulse and one-shot warm sheen", () => {
+  assert.match(styles, /\.brand-emblem\{[^}]*animation:hubaish-brand-gold-pulse 6s ease-in-out infinite/);
+  assert.match(styles, /\.brand-emblem\.is-intro-shining:after\{[^}]*animation:hubaish-brand-sheen 1\.25s ease-out 1 both/);
+  assert.match(styles, /\.brand-btn:hover \.brand-emblem:after,[\s\S]*?\.brand-btn:focus-visible \.brand-emblem:after\{[^}]*animation:hubaish-brand-sheen \.9s ease-out 1 both/);
+  assert.match(styles, /rgba\(245,220,150,\.34\)/);
+  assert.doesNotMatch(styles, /animation:emblemShine 6s ease-in-out infinite/);
+  assert.doesNotMatch(styles, /welcomeGoldShimmer 2\.4s linear \.55s infinite/);
+  assert.match(styles, /welcomeGoldShimmer 2\.6s ease-in-out \.55s 1 both/);
+  assert.match(splash, /logoEmblem\.classList\.add\('is-intro-shining'\)/);
+  assert.ok(splash.includes("event.animationName !== 'hubaish-brand-sheen'"));
+  assert.equal(assetStyles, styles, "www/assets/styles.css must mirror the main stylesheet byte-for-byte");
+});
+
+test("sticky header glass is more opaque in both themes", () => {
+  assert.match(styles, /html\[data-theme="dark"\] \.topbar\{[^}]*background:rgba\(7,23,17,\.97\)/);
+  assert.match(styles, /html\[data-theme="light"\] \.topbar\{[^}]*background:rgba\(249,251,249,\.97\)/);
+  assert.match(styles, /backdrop-filter:blur\(22px\) saturate\(1\.1\)/);
+});
 
 
 
@@ -698,7 +719,7 @@ test("digital library is a first-class heritage pane with seven reader sections 
   assert.ok(libraryCss.includes(".library-author-card-official"));
   assert.ok(!library.includes("innerHTML"), "reader must render source text with safe DOM nodes");
   assert.ok(sw.includes("'library.js'") && sw.includes("'library.css'") && sw.includes("'reliefweb.js'"));
-  assert.ok(sw.includes("hubaish-guide-v1.0.412-430-pages-community-offline-v6"));
+  assert.ok(sw.includes("hubaish-guide-v1.0.412-430-pages-community-offline-v7"));
 });
 
 test("home shortcut opens the fourth library sub-tab and daily spotlight uses verified CC BY imagery", () => {
@@ -1065,7 +1086,7 @@ test("community support motion respects reduced-motion, 35ms stagger and safe ar
   assert.ok(communityServices.includes("#districtAtlasPanel .ha-record-card[data-record-id]"));
   assert.ok(communityServices.includes("Math.min(index,9)*35+'ms'"));
 
-  assert.ok(sw.includes("hubaish-guide-v1.0.412-430-pages-community-offline-v6"));
+  assert.ok(sw.includes("hubaish-guide-v1.0.412-430-pages-community-offline-v7"));
   assert.ok(sw.includes("'assets/community-services.js'"));
   assert.ok(sw.includes("'assets/community-services.css'"));
   assert.ok(html.includes('./assets/community-services.js'));

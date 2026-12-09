@@ -1,6 +1,19 @@
 (() => {
   const splash = document.getElementById('appSplash');
   if (!splash) return;
+
+  const logoEmblem = document.querySelector('.brand-emblem');
+  const reducedMotion = window.matchMedia &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (logoEmblem && !reducedMotion) {
+    const removeIntroSheen = event => {
+      if (event.animationName !== 'hubaish-brand-sheen') return;
+      logoEmblem.classList.remove('is-intro-shining');
+      logoEmblem.removeEventListener('animationend', removeIntroSheen);
+    };
+    logoEmblem.addEventListener('animationend', removeIntroSheen);
+    logoEmblem.classList.add('is-intro-shining');
+  }
   const STORAGE_KEY = 'hubaishIntroSeenSessionV3';
   const skip = splash.querySelector('#welcomeSkipBtn');
   const progress = splash.querySelector('.welcome-progress');

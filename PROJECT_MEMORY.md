@@ -804,7 +804,7 @@ Version 1.0.408 / Android versionCode 426 for package com.hubaish.guide is compl
 - Public POSTs are never cached. The shared client applies a four-second per-route cooldown to public submissions and invalidates the affected local public GET cache after a successful POST.
 - The client adds an invisible website honeypot to public contribution forms (including dynamically inserted visitor media forms). The Worker rejects non-empty honeypot values before persistence on direct requests, gold partner intake, community submissions, and visitor photo/video submissions.
 - Updated app, market, services, jobs, community, life tools, ReliefWeb, notifications, knowledge, CMS publication and ambassador/direct-request paths to use the shared client when loaded. Existing fallback behavior remains for isolated legacy contexts. Admin/session calls remain no-store and outside public cache rules.
-- The Service Worker cache key is now hubaish-guide-v1.0.412-430-pages-community-offline-v6; api-client.js is included in the app shell.
+- The Service Worker cache key is now hubaish-guide-v1.0.412-430-pages-community-offline-v7; api-client.js is included in the app shell.
 
 ### Cloudflare Worker source preparation
 - Public GET allowlist has explicit TTL values for weather (15m), prayer reference (30m), exchange/local rates (10–15m), ReliefWeb (30m), jobs (5m), public approved listings (2m), bulletins (2m), updates (30s), live content (15m), direct public requests (30s), and optional gold-partner configuration (30m).
