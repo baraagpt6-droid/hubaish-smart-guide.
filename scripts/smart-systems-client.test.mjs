@@ -51,7 +51,7 @@ test("verified badges and filters target marketplace and services", async () => 
   assert.match(client,/smart-verified-gold/);assert.match(client,/الموثّقون فقط/);
   assert.match(client,/\/api\/verified/);assert.match(client,/\/admin\/verified/);
   assert.match(client,/#knowledgePublicPlacesList \[data-knowledge-id\]/);
-  assert.match(worker,/"heritage","marketplace"/);
+  assert.match(worker,/"transport","heritage"\]\.includes\(entityType\)/);
   assert.match(market,/dataset\.marketId/);assert.match(services,/dataset\.serviceId/);
 });
 
