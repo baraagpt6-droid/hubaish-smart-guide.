@@ -17,7 +17,6 @@ on:
       - 'scripts/audit-runtime.mjs'
       - 'scripts/promote-play-draft.py'
       - 'scripts/retire-obsolete-play-draft.py'
-      - 'scripts/verify-build.mjs'
       - 'scripts/android_gradle_repositories.py'
       - 'scripts/test-android-emulator.sh'
       - '.publish-418'
