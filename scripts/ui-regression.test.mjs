@@ -943,7 +943,7 @@ test("services page uses five sticky shortcuts with an isolated expatriate famil
   assert.ok(ux.includes("header = create('div', 'life-hub-heading ux-services-page-heading')"), "a missing page heading must be restored before the shortcuts");
   assert.ok(ux.includes("tabs.nav.before(header)"), "the heading must be the first child before the shortcut bar");
   assert.ok(ux.includes("create('h2', 'section-title', 'الخدمات والوظائف')"), "the fallback heading must contain the services page title");
-  assert.ok(ux.includes("view.prepend(header)"), "the fallback heading must be placed at the top of the services view");
+  assert.ok(ux.includes("stage.append(header)"), "the page heading must be placed inside the services layout before the shortcut bar");
   assert.ok(ux.includes("stage.setAttribute('aria-labelledby', header.id)"), "the shortcut stage must be labelled by the page heading");
   assert.ok(ux.includes("tabs.nav.setAttribute('aria-label', 'اختصارات الخدمات والوظائف')"));
   assert.ok(ux.includes("move('#expatHub', 'expat')"), "the family request portal must live in its own tab");
