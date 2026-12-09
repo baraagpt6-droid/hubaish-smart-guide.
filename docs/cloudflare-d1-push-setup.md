@@ -1,6 +1,6 @@
 # Cloudflare D1 and Web Push setup — Hubaish Smart Guide
 
-The new data layer is deliberately optional. The production Worker continues to use its existing ADMINS KV binding while D1 is being provisioned. Successful D1 writes also keep best-effort KV shadow copies for the supported community datasets. The Worker uses D1 automatically when env.DB is bound and the schema is present. A missing binding, missing table or transient D1 error falls back to KV for the supported community datasets.
+Production D1 is provisioned and bound to the hubaish-cms Worker as DB (database ID 137b141b-3a49-4dd3-b455-1e41523a07c3, APAC). The schema has been applied and verified. D1 is the primary store when available; successful writes keep best-effort KV shadow copies for supported community datasets, and missing bindings/tables or transient D1 failures retain the existing KV compatibility fallback.
 
 ## 1. Create and bind D1
 
@@ -14,7 +14,7 @@ The new data layer is deliberately optional. The production Worker continues to 
 5. Set the binding variable name to exactly DB, then select the database created above.
 6. Save the binding. The next Worker deployment will use D1 automatically.
 
-The equivalent Wrangler configuration is in cloudflare-worker/wrangler.toml as a commented block. Only uncomment it after replacing the placeholder database ID with the actual ID shown by Cloudflare. Do not commit a placeholder ID. Keep the existing ADMINS KV binding; it is the no-interruption fallback.
+The production Wrangler configuration now contains an active [[d1_databases]] block with binding = DB and the real database ID. Keep the existing ADMINS KV binding; it remains the compatibility and shadow-copy fallback.
 
 ## 2. Configure Web Push
 
@@ -26,7 +26,7 @@ In Workers & Pages → hubaish-cms → Settings → Variables and Secrets, add:
 - Variable VAPID_PUBLIC_KEY: base64url-encoded uncompressed 65-byte P-256 public point.
 - Variable VAPID_SUBJECT: a monitored mailto: contact URI or HTTPS contact URI.
 
-The Worker returns only the public key from /api/push/public-key. The private key remains a Worker secret. Subscriptions are stored in D1 when available and in the existing KV namespace otherwise. Push endpoints are restricted to supported push-service hosts.
+Production has VAPID_PUBLIC_KEY and VAPID_SUBJECT configured as Worker variables and VAPID_PRIVATE_KEY stored as a Worker secret. The live /api/push/public-key endpoint returns configured: true. The Worker returns only the public key from this endpoint. Subscriptions are stored in D1 when available and mirrored to the existing KV namespace. Push endpoints are restricted to supported push-service hosts. A device receives real push only after a visitor explicitly grants browser notification permission and registers a PushManager subscription.
 
 Visitors are not asked for permission during first launch or when opening the notification bell. The browser prompt appears only after the visitor presses تفعيل الإشعارات. Without VAPID settings, the in-app alert feed still works; device push is reported as not configured.
 
