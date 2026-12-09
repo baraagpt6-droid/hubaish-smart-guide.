@@ -46,12 +46,14 @@ test("live alert feed includes all categories, unread counter and admin publishi
 
 test("verified badges and filters target marketplace and services", async () => {
   const client=await read("www/assets/smart-systems.js");
+  const worker=await read("cloudflare-worker/smart-systems.js");
   const market=await read("www/market.js");
   const services=await read("www/services.js");
   assert.match(client,/smart-verified-gold/);assert.match(client,/الموثّقون فقط/);
   assert.match(client,/\/api\/verified/);assert.match(client,/\/admin\/verified/);
   assert.match(client,/#knowledgePublicPlacesList \[data-knowledge-id\]/);
-  assert.match(worker,/"transport","heritage"\]\.includes\(entityType\)/);
+  assert.match(worker,/"service","heritage"\]/);
+  assert.match(worker,/VERIFIED_TYPES\.has\(verifiedType\)/);
   assert.match(market,/dataset\.marketId/);assert.match(services,/dataset\.serviceId/);
 });
 
