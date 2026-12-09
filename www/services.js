@@ -581,13 +581,13 @@
     setFormStatus('إرسال المساهمة إلى قائمة المراجعة...', 'loading');
     try {
       if (window.HubaishApi?.fetchJSON) {
-        await window.HubaishApi.fetchJSON(WORKER_URL + '/api/services', {
+        await window.HubaishApi.fetchJSON(WORKER_URL + '/public/community-submissions', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
           body: JSON.stringify(payload)
         }, 15000);
       } else {
-        const response = await fetch(WORKER_URL + '/api/services', {
+        const response = await fetch(WORKER_URL + '/public/community-submissions', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
           body: JSON.stringify(payload)
