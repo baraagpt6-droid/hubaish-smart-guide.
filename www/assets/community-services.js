@@ -645,7 +645,21 @@
     head.append(make('span','hubaish-community-eyebrow','بوابة المغتربين'),make('h3','','بوابة المغتربين: اطلب لعائلتك في حُبَيْش'));
     head.append(make('p','','تنسيق طلبات العائلات في عُزل وقرى المديرية دون وساطة مالية.'));
     const kinds=make('div','hubaish-expat-categories');
-    ['السلال الغذائية والمقاضي المنزلية','الهدايا والمناسبات','الأدوية والمستلزمات الصحية','طلب خاص للعائلة'].forEach(value=>kinds.append(make('span','hubaish-expat-category',value)));
+    kinds.setAttribute('role','group');
+    kinds.setAttribute('aria-label','اختيار نوع طلب العائلة');
+    const quickKinds=[
+      ['food','السلال الغذائية والمقاضي المنزلية'],
+      ['gift','الهدايا والمناسبات'],
+      ['health','الأدوية والمستلزمات الصحية'],
+      ['other','طلب خاص للعائلة']
+    ];
+    quickKinds.forEach(([value,label])=>{
+      const button=make('button','hubaish-expat-category',label);
+      button.type='button';
+      button.dataset.expatKind=value;
+      button.setAttribute('aria-pressed','false');
+      kinds.append(button);
+    });
     const form=make('form','hubaish-expat-form');form.id='expatOrderForm';
     const fields=make('div','hubaish-expat-grid');
     const nameField=make('label','hubaish-extra-field','اسمك');
@@ -653,7 +667,19 @@
     const typeField=make('label','hubaish-extra-field','نوع الطلب');
     const type=make('select','');type.name='requestType';type.required=true;
     [['','اختر نوع الطلب'],['food','سلة غذائية أو مقاضي'],['gift','هدية أو مناسبة'],['health','أدوية أو مستلزمات صحية'],['other','طلب خاص']].forEach(([value,label])=>{const option=make('option','',label);option.value=value;type.append(option);});
+    type.id='expatRequestType';
     typeField.append(type);
+    kinds.addEventListener('click',event=>{
+      const button=event.target.closest('[data-expat-kind]');
+      if(!button||!kinds.contains(button))return;
+      type.value=button.dataset.expatKind;
+      type.dispatchEvent(new Event('change',{bubbles:true}));
+      kinds.querySelectorAll('[data-expat-kind]').forEach(item=>{
+        const active=item===button;
+        item.classList.toggle('is-active',active);
+        item.setAttribute('aria-pressed',String(active));
+      });
+    });
     const districtField=make('label','hubaish-extra-field','العزلة المستلمة');
     const district=make('select','');district.id='expatDistrict';district.name='district';district.required=true;
     const emptyDistrict=make('option','','اختر العزلة');emptyDistrict.value='';district.append(emptyDistrict);
@@ -847,13 +873,16 @@
     }
 
     const stage=view.querySelector(':scope > .ux-services-hub');
-    const insertionPoint=stage||header.nextElementSibling||null;
-    view.insertBefore(expat,insertionPoint);
-    view.insertBefore(field,expat.nextSibling);
+    const expatPanel=stage?.querySelector('[data-ux-panel="expat"]');
+    const facilitiesPanel=stage?.querySelector('[data-ux-panel="facilities"]');
+    if(expatPanel)expatPanel.prepend(expat);
+    else view.insertBefore(expat,stage||header.nextSibling||null);
+    if(facilitiesPanel)facilitiesPanel.prepend(field);
+    else view.insertBefore(field,expat.parentElement===view?expat.nextSibling:(stage||header.nextSibling||null));
 
     const jobs=$('#hubaishJobsPanel');
     const hub=$('#smartWinWinHub');
-    if(jobs&&hub&&jobs.parentElement===view)view.insertBefore(jobs,hub);
+    if(jobs&&hub&&jobs.parentElement===view&&hub.parentElement===view)view.insertBefore(jobs,hub);
   }
   function openLegal() {
     if(!legalDialog){
@@ -987,7 +1016,15 @@
     const expat=$('#expatHub');
     const field=$('#hubaishFieldServices');
     const stage=view?.querySelector(':scope > .ux-services-hub');
-    if(!view||!expat||!field||!stage||expat===field)return;
+    if(!view||!stage)return;
+    const expatPanel=stage.querySelector('[data-ux-panel="expat"]');
+    const facilitiesPanel=stage.querySelector('[data-ux-panel="facilities"]');
+    if(expatPanel&&facilitiesPanel){
+      if(expat&&expat.parentElement!==expatPanel)expatPanel.prepend(expat);
+      if(field&&field.parentElement!==facilitiesPanel)facilitiesPanel.prepend(field);
+      return;
+    }
+    if(!expat||!field||expat===field||expat.parentElement!==view||field.parentElement!==view)return;
     const expatBeforeField=(expat.compareDocumentPosition(field)&4)!==0;
     const fieldBeforeStage=(field.compareDocumentPosition(stage)&4)!==0;
     if(expatBeforeField&&fieldBeforeStage)return;

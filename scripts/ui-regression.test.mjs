@@ -719,7 +719,7 @@ test("digital library is a first-class heritage pane with seven reader sections 
   assert.ok(libraryCss.includes(".library-author-card-official"));
   assert.ok(!library.includes("innerHTML"), "reader must render source text with safe DOM nodes");
   assert.ok(sw.includes("'library.js'") && sw.includes("'library.css'") && sw.includes("'reliefweb.js'"));
-  assert.ok(sw.includes("hubaish-guide-v1.0.412-430-pages-community-offline-v8"));
+  assert.ok(sw.includes("hubaish-guide-v1.0.412-430-pages-community-offline-v9"));
 });
 
 test("home shortcut opens the fourth library sub-tab and daily spotlight uses verified CC BY imagery", () => {
@@ -921,6 +921,54 @@ test("interactive UX polish groups services, daily tools, reader pages and ambas
 });
 
 
+
+test("services page uses five sticky shortcuts with an isolated expatriate family-request panel", () => {
+  const ux = read("www/ux-polish.js");
+  const uxCss = read("www/ux-polish.css");
+  const community = read("www/assets/community-services.js");
+  const communityCss = read("www/assets/community-services.css");
+  const serviceWorker = read("www/sw.js");
+
+  const expectedTabs = [
+    "{ id: 'expat', label: 'اطلب لعائلتك'",
+    "{ id: 'facilities', label: 'المرافق والخدمات'",
+    "{ id: 'requests', label: 'الحرفيون والطلبات'",
+    "{ id: 'jobs', label: 'الوظائف والمهارات'",
+    "{ id: 'community', label: 'المفقودات والمبادرات'"
+  ];
+  const tabPositions = expectedTabs.map(token => ux.indexOf(token));
+  assert.ok(tabPositions.every(position => position >= 0), "all five service shortcuts must exist");
+  assert.deepEqual(tabPositions, [...tabPositions].sort((a, b) => a - b), "service shortcuts must follow the requested order");
+  assert.ok(ux.includes("const insertionPoint = header?.nextSibling || view.firstChild || null"), "the shortcut bar must be inserted directly below the services heading");
+  assert.ok(ux.includes("tabs.nav.setAttribute('aria-label', 'اختصارات الخدمات والوظائف')"));
+  assert.ok(ux.includes("move('#expatHub', 'expat')"), "the family request portal must live in its own tab");
+  assert.ok(ux.includes("move('#hubaishFieldServices', 'facilities')"), "facilities and emergency services must stay in their own tab");
+  assert.ok(ux.includes("window.HubaishUXOpenServices = id => uxServicesTabs?.select(id || 'facilities')"));
+
+  assert.match(uxCss, /\.ux-services-tabs\{[\s\S]*?position:sticky!important/);
+  assert.match(uxCss, /\.ux-services-tabs\{[\s\S]*?overflow-x:auto!important/);
+  assert.match(uxCss, /@media\(min-width:900px\)[\s\S]*?flex-wrap:wrap!important/);
+  assert.match(uxCss, /#view-services #servicesContent:empty[\s\S]*?display:none!important/);
+
+  for (const label of [
+    "السلال الغذائية والمقاضي المنزلية",
+    "الهدايا والمناسبات",
+    "الأدوية والمستلزمات الصحية",
+    "طلب خاص للعائلة"
+  ]) assert.ok(community.includes(label), "missing family quick selection: " + label);
+  assert.ok(community.includes("button.dataset.expatKind"));
+  assert.ok(community.includes("type.dispatchEvent(new Event('change',{bubbles:true}))"));
+  assert.ok(community.includes("item.setAttribute('aria-pressed',String(active))"));
+  assert.ok(community.includes("stage?.querySelector('[data-ux-panel=\"expat\"]')"));
+  assert.ok(community.includes("stage?.querySelector('[data-ux-panel=\"facilities\"]')"));
+  assert.match(communityCss, /\.hubaish-expat-category\.is-active/);
+  assert.match(communityCss, /\.hubaish-expat-category:focus-visible/);
+
+  assert.ok(serviceWorker.includes("hubaish-guide-v1.0.412-430-pages-community-offline-v9"));
+  assert.equal(read("www/ux-polish.js"), read("www/assets/ux-polish.js"));
+  assert.equal(read("www/ux-polish.css"), read("www/assets/ux-polish.css"));
+});
+
 test("official dual WhatsApp channels keep the approved order and never mix personal names with numbers", () => {
   const first = communityServices.indexOf("905365648731");
   const second = communityServices.indexOf("60183762776");
@@ -1086,7 +1134,7 @@ test("community support motion respects reduced-motion, 35ms stagger and safe ar
   assert.ok(communityServices.includes("#districtAtlasPanel .ha-record-card[data-record-id]"));
   assert.ok(communityServices.includes("Math.min(index,9)*35+'ms'"));
 
-  assert.ok(sw.includes("hubaish-guide-v1.0.412-430-pages-community-offline-v8"));
+  assert.ok(sw.includes("hubaish-guide-v1.0.412-430-pages-community-offline-v9"));
   assert.ok(sw.includes("'assets/community-services.js'"));
   assert.ok(sw.includes("'assets/community-services.css'"));
   assert.ok(html.includes('./assets/community-services.js'));

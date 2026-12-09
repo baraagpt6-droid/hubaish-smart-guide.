@@ -10,7 +10,7 @@
   };
 
   function applyResponsiveTabGrid(nav, className) {
-    if (!nav || (className !== 'ux-services-tabs' && className !== 'ux-admin-tabs')) return;
+    if (!nav || className !== 'ux-admin-tabs') return;
     const updateColumns = () => {
       const columns = window.innerWidth <= 700 ? 2 : 4;
       nav.style.setProperty('display', 'grid', 'important');
@@ -100,24 +100,25 @@
     view.dataset.uxOrganized = 'true';
     const header = view.querySelector('.life-hub-heading, .section-header');
     const stage = create('div', 'ux-services-hub');
-    const leadCards = ['#expatHub', '#hubaishFieldServices']
-      .map(selector => $(selector))
-      .filter(node => node && node.parentElement === view);
-    const lastLeadCard = leadCards[leadCards.length - 1];
-    const insertionPoint = lastLeadCard?.nextSibling || header?.nextSibling || null;
+    const insertionPoint = header?.nextSibling || view.firstChild || null;
     if (insertionPoint) view.insertBefore(stage, insertionPoint);
     else view.append(stage);
     const tabs = buildTabs(stage, [
+      { id: 'expat', label: 'اطلب لعائلتك', icon: '♡' },
       { id: 'facilities', label: 'المرافق والخدمات', icon: '⌂' },
       { id: 'requests', label: 'الحرفيون والطلبات', icon: '⚒' },
       { id: 'jobs', label: 'الوظائف والمهارات', icon: '▤' },
-      { id: 'community', label: 'المفقودات والمبادرات', icon: '♡' }
+      { id: 'community', label: 'المفقودات والمبادرات', icon: '✧' }
     ], 'ux-services-tabs');
+    tabs.nav.setAttribute('aria-label', 'اختصارات الخدمات والوظائف');
+    tabs.nav.dataset.servicesShortcutBar = 'true';
     const move = (selector, tab) => {
       const node = $(selector);
       if (node) tabs.panels.get(tab)?.append(node);
       return node;
     };
+    move('#expatHub', 'expat');
+    move('#hubaishFieldServices', 'facilities');
     move('#smartWinWinHub', 'requests');
     move('#hubaishJobsPanel', 'jobs');
     move('#hubaishServicesPanel', 'facilities');

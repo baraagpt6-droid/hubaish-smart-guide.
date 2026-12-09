@@ -27,7 +27,10 @@
 .hubaish-contact-option{align-items:flex-start}
 .hubaish-contact-option-actions{display:grid;gap:7px;flex:0 0 auto}
 .hubaish-expat-categories{display:flex;flex-wrap:wrap;gap:7px}
-.hubaish-expat-category{max-width:100%;padding:7px 10px;border:1px solid var(--hubaish-community-line);border-radius:999px;font-size:.77rem;font-weight:750}
+.hubaish-expat-category{appearance:none;max-width:100%;padding:7px 10px;border:1px solid var(--hubaish-community-line);border-radius:999px;background:var(--hubaish-community-surface);color:var(--hubaish-community-text);font:inherit;font-size:.77rem;font-weight:750;line-height:1.5;cursor:pointer;transition:background .18s ease,border-color .18s ease,color .18s ease,transform .18s ease}
+.hubaish-expat-category.is-active{border-color:var(--hubaish-community-gold);background:color-mix(in srgb,var(--hubaish-community-gold) 16%,var(--hubaish-community-surface));color:var(--hubaish-community-text);box-shadow:0 0 0 2px color-mix(in srgb,var(--hubaish-community-gold) 14%,transparent)}
+.hubaish-expat-category:focus-visible{outline:2px solid var(--hubaish-community-gold);outline-offset:3px}
+.hubaish-expat-category:active{transform:scale(.98)}
 .hubaish-expat-form{display:grid;gap:12px;min-width:0}
 .hubaish-expat-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .hubaish-extra-field{display:grid;gap:6px;min-width:0;font-size:.82rem;font-weight:800}
