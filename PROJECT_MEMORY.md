@@ -882,3 +882,17 @@ Version 1.0.408 / Android versionCode 426 for package com.hubaish.guide is compl
 - Moderation endpoints are super-admin protected. Heritage contributions use /admin/contributions; D1 listings use /admin/smart-listings; alerts and verification use /admin/alerts and /admin/verified.
 - Web-only changes continue to use [pages-only]. The Android release remains frozen at 1.0.412 / 430; no Play Console mutation is permitted during the testing freeze.
 - Cloudflare provisioning steps and required variable names are documented in docs/cloudflare-d1-push-setup.md.
+
+
+## Production D1 and Web Push activation — deployed and verified 2026-12-09
+
+- Created Cloudflare D1 database `hubaish-smart-guide` in APAC. Database ID: `137b141b-3a49-4dd3-b455-1e41523a07c3`.
+- Applied `cloudflare-worker/schema.sql` remotely with Wrangler 4.69.0. Wrangler reported 22 SQL statements executed; Cloudflare read-back confirmed the application tables `listings`, `jobs`, `contributions`, `alerts`, `verified_entities`, `push_subscriptions`, `submission_limits`, and `submission_cooldowns`.
+- Bound the production Worker `hubaish-cms` to D1 as `DB`. Existing `ADMINS` KV, `GITHUB_TOKEN`, `SESSION_SECRET`, and `ALLOWED_ORIGIN` remained present.
+- Generated a P-256 VAPID key pair locally on BARAA. Uploaded only the private scalar to the Cloudflare Worker secret `VAPID_PRIVATE_KEY` via Wrangler stdin. The public key and `mailto:support@hubaish-guide.app` subject are configured as Worker variables and recorded in `cloudflare-worker/wrangler.toml`. Never copy the private key into Git, docs, logs, or this memory file.
+- GitHub commit `6dc265fa5afeae3a75b677bf78df3fc67338e8c9` updated only `cloudflare-worker/wrangler.toml` and triggered Cloudflare workflow run `48260130464`. Deployment and the workflow's live verification completed successfully.
+- Live read-back: `/api/push/public-key` returned HTTP 200 and `configured: true`; `/api/alerts` returned HTTP 200 and `source: d1-kv`, proving the Worker can query the D1 alerts table while retaining the KV compatibility layer; `/health` returned `ok: true`, `status: healthy`.
+- D1 contribution write/read smoke test inserted a temporary test-only row, read it back with status `pending`, deleted it, and verified zero remaining rows. No user contribution or rate-limit counter was created by this direct D1 test.
+- Current table counts at verification: contributions 0, alerts 0, push_subscriptions 0, verified_entities 0. There are no registered browser push subscriptions yet. End-to-end notification delivery therefore still requires a visitor to press the notification-enable button, grant browser permission, and register a subscription; do not report a delivered device notification before that occurs.
+- Published GitHub Pages app, `sw.js`, `assets/image-compressor.js`, `assets/smart-systems.js`, and `index.html` all returned HTTP 200. The live Service Worker cache name is `hubaish-guide-v1.0.412-430-pages-community-offline-v8` and includes push and notification-click handlers. The live image compressor contains WebP encoding support; smart-systems contains PushManager registration and `/api/push/subscribe`; the heritage contribution modal is present.
+- The Worker-only deployment was the only GitHub Actions run for commit `6dc265f`. No Android build or Google Play workflow was dispatched. Keep `1.0.412 / versionCode 430` frozen and do not build APK/AAB or modify Google Play during the freeze.
