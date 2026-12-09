@@ -219,6 +219,14 @@ if (!smartHubHtml || !smartHubJs || !smartHubWorker || !smartHubMirror || !worke
   throw new Error('Smart win-win portal must stay mirrored, offline-cached, confined to 22 reference districts, free from point sales, and use only optional ADMIN_WHATSAPP configuration.');
 }
 
+if(!worker.startsWith('import { handleSmartSystemsRoute } from "./smart-systems.js";')||
+   !worker.includes('const smartSystemsResponse=await handleSmartSystemsRoute')||
+   !worker.includes('["/api/alerts",20]')||!worker.includes('["/api/verified",30]')||
+   !html.includes('id="smartAdminAlertForm"')||!html.includes('id="smartAdminVerifiedForm"')||
+   !sw.includes("hubaish-guide-v1.0.412-430-pages-community-offline-v8")) {
+  throw new Error('D1 smart routes, alert/verification admin controls, or Service Worker v8 integration is incomplete.');
+}
+
 const workerUnitTests=spawnSync(process.execPath,['--test',resolve(root,'cloudflare-worker/admin-index.test.mjs'),resolve(root,'cloudflare-worker/public-api-cache.test.mjs'),resolve(root,'cloudflare-worker/smart-systems.test.mjs')],{encoding:'utf8'});
 if(workerUnitTests.status!==0)throw new Error('Cloudflare Worker administrator-index and public API cache tests failed: '+(workerUnitTests.stdout||'')+(workerUnitTests.stderr||''));
 console.log(workerUnitTests.stdout.trim());
