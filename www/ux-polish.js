@@ -101,7 +101,7 @@
     let header = view.querySelector(':scope > .life-hub-heading, :scope > .section-header') ||
       view.querySelector('.life-hub-heading, .section-header');
     if (!header) {
-      header = create('header', 'life-hub-heading ux-services-page-heading');
+      header = create('div', 'life-hub-heading ux-services-page-heading');
       const headingCopy = create('div');
       headingCopy.append(
         create('h2', 'section-title', 'الخدمات والوظائف'),
@@ -109,7 +109,6 @@
         create('p', 'small muted', 'ابدأ من الاختصار المناسب، وتبدّل الأقسام دون تكديس النماذج فوق بعضها.')
       );
       header.append(headingCopy);
-      view.prepend(header);
     } else {
       header.classList.add('ux-services-page-heading');
       if (!header.querySelector('h2')) {
@@ -119,7 +118,8 @@
     if (!header.id) header.id = 'servicesPageHeading';
     const stage = create('div', 'ux-services-hub');
     stage.setAttribute('aria-labelledby', header.id);
-    view.insertBefore(stage, header.nextSibling);
+    view.insertBefore(stage, header.parentElement === view ? header : view.firstChild);
+    stage.append(header);
     const tabs = buildTabs(stage, [
       { id: 'expat', label: 'اطلب لعائلتك', icon: '♡' },
       { id: 'facilities', label: 'المرافق والخدمات', icon: '⌂' },
@@ -127,6 +127,7 @@
       { id: 'jobs', label: 'الوظائف والمهارات', icon: '▤' },
       { id: 'community', label: 'المفقودات والمبادرات', icon: '✧' }
     ], 'ux-services-tabs');
+    tabs.nav.before(header);
     tabs.nav.setAttribute('aria-label', 'اختصارات الخدمات والوظائف');
     tabs.nav.dataset.servicesShortcutBar = 'true';
     const move = (selector, tab) => {

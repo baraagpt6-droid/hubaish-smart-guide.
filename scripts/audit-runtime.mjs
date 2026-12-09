@@ -867,11 +867,14 @@ try {
   await page.locator('#view-services.active').waitFor({state:'visible',timeout:5000});
   const servicesHeading = page.locator('#view-services > .ux-services-page-heading');
   await expect(servicesHeading).toContainText('الخدمات والوظائف');
-  const headingOrder = await page.locator('#view-services .ux-services-hub').evaluate(stage => ({
-    hasHeading: Boolean(stage.previousElementSibling?.classList.contains('ux-services-page-heading') &&
-      stage.previousElementSibling.querySelector('h2')?.textContent.trim() === 'الخدمات والوظائف'),
-    immediatelyBefore: stage.previousElementSibling?.nextElementSibling === stage
-  }));
+  const headingOrder = await page.locator('#view-services .ux-services-hub').evaluate(stage => {
+    const heading = stage.querySelector(':scope > .ux-services-page-heading');
+    const nav = stage.querySelector(':scope > .ux-services-tabs');
+    return {
+      hasHeading: Boolean(heading?.querySelector('h2')?.textContent.trim() === 'الخدمات والوظائف'),
+      immediatelyBefore: Boolean(heading && nav && heading.nextElementSibling === nav)
+    };
+  });
   if (!headingOrder.hasHeading || !headingOrder.immediatelyBefore) {
     throw new Error('The services page heading must appear immediately above the sticky shortcuts: ' + JSON.stringify(headingOrder));
   }
