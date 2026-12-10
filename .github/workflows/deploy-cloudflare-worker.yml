@@ -18,8 +18,7 @@ concurrency:
 
 jobs:
   deploy-and-verify:
-    name: Deploy when credentials exist; always verify production
-    if: ${{ github.event_name == 'workflow_dispatch' || !contains(github.event.head_commit.message, '[pages-only]') }}
+    name: Test, migrate and deploy Worker source changes
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
@@ -43,7 +42,6 @@ jobs:
         run: node scripts/configure-cloudflare-kv.mjs
 
       - name: Apply additive production D1 schema (already verified through Cloudflare API)
-        continue-on-error: true
         if: ${{ env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != '' }}
         uses: cloudflare/wrangler-action@v3
         with:
