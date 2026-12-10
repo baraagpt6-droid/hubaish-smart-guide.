@@ -110,6 +110,8 @@
     if (liveGrid && !liveGrid.children.length) liveGrid.remove();
     const toolGrid = $('.life-tools-grid', home);
     if (toolGrid && !toolGrid.children.length) toolGrid.remove();
+    const legacyDailyWidget = $('.ux-daily-tools', home);
+    if (legacyDailyWidget && !$('.life-tool-card', legacyDailyWidget)) legacyDailyWidget.remove();
     $('[data-daily-tab="weather"]', tabBar)?.classList.add('is-active');
     card.append(heading, tabBar, panels);
     hero.after(card);

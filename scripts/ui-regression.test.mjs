@@ -1199,3 +1199,10 @@ test("home hero retains its assistant shortcut alongside the compact floating bu
   assert.ok(home.includes('class="hero-shortcut-svg"'));
   assert.doesNotMatch(compact, /button\[data-open-assistant="true"\].*remove/);
 });
+
+
+test("compact daily tools remove the obsolete empty UX tab shell", () => {
+  const compact = read("www/assets/ux-compact.js");
+  assert.match(compact, /const legacyDailyWidget = \$\('\.ux-daily-tools', home\)/);
+  assert.match(compact, /if \(legacyDailyWidget && !\$\('\.life-tool-card', legacyDailyWidget\)\) legacyDailyWidget\.remove\(\)/);
+});
