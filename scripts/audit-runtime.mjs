@@ -1154,7 +1154,7 @@ try {
   await page.locator('#view-home.active').waitFor({ state: 'visible', timeout: 10000 });
 
   const knowledgeCardCount = await page.locator('#knowledgeLandmarksList .knowledge-card').count();
-  if (knowledgeCardCount !== 15) throw new Error('Expected 15 in-district core landmark cards; received ' + knowledgeCardCount + '.');
+  if (knowledgeCardCount !== 20) throw new Error('Expected 20 in-district core landmark cards from the canonical knowledge file; received ' + knowledgeCardCount + '.');
   const globalSearch = page.locator('#globalSearchInput');
   await globalSearch.fill('مصنعة وحاظة');
   await page.locator('#globalSearchResults .unified-search-result').first().waitFor({ state: 'visible', timeout: 10000 });
