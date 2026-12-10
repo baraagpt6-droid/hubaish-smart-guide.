@@ -64,3 +64,69 @@ test("official support numbers are not prefixed by personal names and stay separ
   assert.match(client,/digits:'60183762776'/);
   assert.doesNotMatch(client,/Baraa[\s\S]{0,20}905365648731|Alnahi[\s\S]{0,20}60183762776/i);
 });
+
+test("unified portal uses inline SVG icons and retains country flags", async () => {
+  const client = await read("www/assets/unified-community-gulf.js");
+  const html = await read("www/index.html");
+  assert.match(client, /stroke-width','1\.8'/);
+  assert.match(client, /stroke','currentColor'/);
+  assert.match(client, /\['fazaa','droplet'/);
+  assert.match(client, /\['harvest','sprout'/);
+  assert.match(client, /\['certificate','certificate'/);
+  assert.doesNotMatch(client.slice(client.indexOf('const specs=['), client.indexOf('specs.forEach')), /\p{Extended_Pictographic}/u);
+  assert.doesNotMatch(html, /⭐|📲|🖨️|💧|🌱|🚀|🎓|🏪|🏅/u);
+  assert.match(client, /svgIcon\('verified'\)/);
+});
+
+test("public contribution forms are content-first two-step modal wizards with local autofill", async () => {
+  const wizard = await read("www/assets/ux-compact.js");
+  const portal = await read("www/assets/unified-community-gulf.js");
+  for (const form of ["ug-fazaa-form","ug-harvest-form","ug-trader-form","ug-creator-form"]) assert.ok(wizard.includes(form));
+  for (const button of ["+ أضف بلاغاً","+ أضف منتجك أو عرضك","+ أضف محلك أو عرضك","+ أضف عملاً أو ملفاً"]) assert.ok(wizard.includes(button));
+  assert.match(wizard, /ug-modal-backdrop/);
+  assert.match(wizard, /ug-wizard-progress/);
+  assert.match(wizard, /ug-category-chips/);
+  assert.match(wizard, /ug-district-chips/);
+  assert.match(wizard, /ug-template-chips/);
+  assert.match(wizard, /hb_unified_gulf_profile_v1/);
+  assert.match(wizard, /localStorage\.removeItem\(PROFILE_KEY\)/);
+  assert.match(wizard, /contactWhatsapp/);
+  assert.match(portal, /form\.dispatchEvent\(new Event\('ug:submitted'\)\)/);
+  assert.match(portal, /\/public\/gulf-community/);
+  assert.match(portal, /\/api\/gulf-community\?kind=all/);
+});
+
+test("career assessment shows one question card at a time while scoring remains on the Worker", async () => {
+  const wizard = await read("www/assets/ux-compact.js");
+  const client = await read("www/assets/unified-community-gulf.js");
+  const worker = await read("cloudflare-worker/gulf-community.js");
+  assert.match(wizard, /installQuizCards/);
+  assert.match(wizard, /ug-quiz-card/);
+  assert.match(wizard, /السؤال/);
+  assert.match(client, /\/public\/gulf-certificates/);
+  assert.match(worker, /QUIZ_ANSWERS = \[1,0,0,1,1\]/);
+  assert.match(worker, /score<4/);
+  assert.match(client, /is-issued/);
+});
+
+test("compact home preserves existing service hooks and provides horizontal content rails", async () => {
+  const compact = await read("www/assets/ux-compact.js");
+  const css = await read("www/assets/ux-compact.css");
+  const html = await read("www/index.html");
+  assert.match(compact, /home-daily-tools/);
+  assert.match(compact, /community-weather/);
+  assert.match(compact, /community-rates/);
+  assert.match(compact, /prayer-card/);
+  assert.match(compact, /exchange-card/);
+  assert.match(compact, /home-discover-rail/);
+  assert.match(compact, /home-swipe-rail/);
+  assert.match(css, /grid-template-columns:repeat\(2,minmax\(0,1fr\)\)!important/);
+  assert.match(html, /application-version-code" content="430"/);
+});
+
+test("all ten existing D1 application tables remain intact", async () => {
+  const schema = await read("cloudflare-worker/schema.sql");
+  for (const table of ["listings","jobs","contributions","alerts","verified_entities","push_subscriptions","submission_limits","submission_cooldowns","gulf_records","gulf_certificates"]) {
+    assert.match(schema, new RegExp("CREATE TABLE IF NOT EXISTS " + table));
+  }
+});

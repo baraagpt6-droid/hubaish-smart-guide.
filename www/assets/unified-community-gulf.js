@@ -48,6 +48,27 @@
     OM:{label:'عُمان',skills:'السياحة والضيافة، المبيعات، الخدمات اللوجستية، خدمة العملاء، المنتجات المحلية.',phrases:[['How was your experience?','كيف كانت تجربتك؟'],['Please follow me.','تفضل باتباعي.'],['The delivery is on its way.','الطلب في الطريق.']]},
     BH:{label:'البحرين',skills:'خدمة العملاء، المبيعات، المطاعم، الكاشير، التسويق الإلكتروني، تنسيق الطلبات.',phrases:[['How may I serve you?','كيف يمكنني خدمتك؟'],['Your payment was successful.','تم الدفع بنجاح.'],['Please wait a moment.','يرجى الانتظار لحظة.']]}
   };
+
+  const ICON_PATHS = {
+    droplet:'M12 2.5C9.4 6.2 5.5 10.2 5.5 14a6.5 6.5 0 0 0 13 0c0-3.8-4-7.8-6.5-11.5Z',
+    sprout:'M12 21v-9m0 4c-4.5 0-7-2.7-7-7 4.3 0 7 2.5 7 7Zm0-4c0-4.5 2.7-7 7-7 0 4.3-2.5 7-7 7Z',
+    briefcase:'M3 8.5h18v12H3zM8 8.5V5h8v3.5M3 13h18m-11 0v2h4v-2',
+    certificate:'M12 3 15 5l3.5-.2.2 3.5 2 2.7-2 2.7-.2 3.5L15 17l-3 2-3-2-3.5.2-.2-3.5-2-2.7 2-2.7.2-3.5L9 5l3-2Zm-3 8.5 2 2 4-5',
+    store:'M3 10 5 4h14l2 6M4 10v10h16V10M9 20v-6h6v6M3 10c0 2 4 2 4 0 0 2 5 2 5 0 0 2 5 2 5 0 0 2 4 2 4 0',
+    award:'M8 4h8v5a4 4 0 0 1-8 0V4Zm0 2H5v2a4 4 0 0 0 4 4m7-6h3v2a4 4 0 0 1-4 4m-3 1v3m-4 4 4-4 4 4m-8 0 4-4 4 4',
+    verified:'m9 12 2 2 4-5m-3-7 2 2 3 .5.5 3 2 2-2 2-.5 3-3 .5-2 2-2-2-3-.5-.5-3-2-2 2-2 .5-3 3-.5 2-2Z'
+  };
+  function svgIcon(name,className='ug-icon'){
+    const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+    svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');svg.setAttribute('focusable','false');
+    svg.setAttribute('class',className);
+    const path=document.createElementNS('http://www.w3.org/2000/svg','path');
+    path.setAttribute('d',ICON_PATHS[name]||ICON_PATHS.verified);
+    path.setAttribute('fill','none');path.setAttribute('stroke','currentColor');path.setAttribute('stroke-width','1.8');
+    path.setAttribute('stroke-linecap','round');path.setAttribute('stroke-linejoin','round');
+    svg.append(path);return svg;
+  }
+
   const OFFICIAL_CONTACTS = [
     {label:'قناة التواصل الرسمية الأولى',digits:'905365648731'},
     {label:'قناة التواصل الرسمية الثانية',digits:'60183762776'}
@@ -132,7 +153,7 @@
     const node=make('p','ug-status');node.setAttribute('role','status');node.setAttribute('aria-live','polite');form.append(node);return node;
   }
   function addCommonRecordFields(form,{withCountry=false,withImage=false,withContact=true}={}){
-    nodeField(form,'العنوان','title','text',{required:true,maxLength:140,placeholder:'اكتب عنواناً واضحاً'});
+    nodeField(form,'اسمك للتواصل','name','text',{maxLength:100,autocomplete:'name',placeholder:'اسمك'});\n    nodeField(form,'العنوان','title','text',{required:true,maxLength:140,placeholder:'اكتب عنواناً واضحاً'});
     nodeField(form,'العزلة أو القرية','uzlahName','select',{required:true,options:[['','اختر العزلة'],...districts.map(x=>[x,x])]});
     if(withCountry)nodeField(form,'الدولة','country','select',{options:[['','اختر الدولة'],...COUNTRIES.map(c=>[c.code,c.flag+' '+c.name])]});
     nodeField(form,'المدينة أو المنطقة','city','text',{maxLength:100,placeholder:'المدينة أو الحي عند الحاجة'});
@@ -164,15 +185,16 @@
       make('p','','مساحة للبلاغات، منتجات حبيش، التأهيل المهني، التجار، والرعاة، وحفظ حقوق المبدعين.'));
     const tabs=make('nav','ug-tabs');tabs.setAttribute('role','tablist');tabs.setAttribute('aria-label','أقسام المنظومة الموحدة');
     const specs=[
-      ['fazaa','💧','الفزعة والمناسبات'],
-      ['harvest','🌱','خيرات حبيش والنقل'],
-      ['career','🚀','مسار الخليج المهني'],
-      ['certificate','🎓','التقييم والشهادة'],
-      ['traders','🏪','التجار والرعاة'],
-      ['creators','🏅','شرف المبدعين']
+      ['fazaa','droplet','الفزعة والمناسبات'],
+      ['harvest','sprout','خيرات حبيش والنقل'],
+      ['career','briefcase','مسار الخليج المهني'],
+      ['certificate','certificate','التقييم والشهادة'],
+      ['traders','store','التجار والرعاة'],
+      ['creators','award','شرف المبدعين']
     ];
     specs.forEach(([id,icon,label],index)=>{
-      const tab=button(icon+' '+label,'ug-tab'+(index===0?' is-active':''));
+      const tab=button('','ug-tab'+(index===0?' is-active':''));
+      tab.append(svgIcon(icon),make('span','ug-tab-label',label));
       tab.dataset.ugTab=id;tab.id='ug-tab-'+id;tab.setAttribute('role','tab');tab.setAttribute('aria-selected',String(index===0));
       tab.addEventListener('click',()=>switchTab(id));tabs.append(tab);
     });
@@ -300,7 +322,7 @@
     p.append(make('p','ug-note','هذه شهادة إتمام تدريب وتقييم داخلي من وحدة التدريب والتأهيل في التطبيق. لا تمثل مؤهلاً أكاديمياً أو رخصة مهنية أو تصريح عمل حكومياً.'),form,certificate);return p;
   }
   function renderCertificate(cert,host){
-    host.replaceChildren();host.hidden=false;
+    host.replaceChildren();host.hidden=false;host.classList.remove('is-issued');
     host.append(make('span','ug-certificate-seal','CERTIFIED • HB'),make('p','ug-certificate-kicker','وحدة التدريب والتأهيل — دليل حُبَيْش الذكي'),
       make('h3','','شهادة إتمام تأهيل مهني وتطبيقي'),make('p','','تشهد الوحدة بأن المتدرب/ة'),
       make('h2','ug-certificate-name',cert.name),make('p','',cert.uzlahName+' • '+(COUNTRIES.find(c=>c.code===cert.residenceCountry)?.name||cert.residenceCountry)),
@@ -311,7 +333,7 @@
     const actions=make('div','ug-certificate-actions');
     actions.append(button('طباعة / حفظ PDF','ug-secondary',()=>window.print()),
       button('مشاركة الشهادة عبر واتساب','ug-submit',()=>sendOfficial(['شهادة إتمام تأهيل مهني وتطبيقي','الاسم: '+cert.name,'رقم التحقق: '+cert.code,'المسار: '+cert.track,'النتيجة: '+cert.score+'/'+cert.total,'تاريخ الإصدار: '+cert.issuedAt,'الجهة: '+cert.issuer,'هذه شهادة إتمام داخلية وليست ترخيصاً حكومياً.'].join('\n'),0)));
-    host.append(actions);
+    host.append(actions);requestAnimationFrame(()=>host.classList.add('is-issued'));
   }
   function buildTraderPanel(){
     const p=panel('traders','بوابة التجار والرعاة والعمولات','أضف محلاً أو منتجاً أو كوبوناً أو طلب متدرّب. تُراجع الإدراجات قبل ظهورها.');
@@ -385,7 +407,7 @@
         if(type==='trader'&&!payload.country)throw new Error('اختر الدولة الخليجية التي يقع فيها النشاط.');
         payload=await prepare(payload);
         await submitRecord(payload,status);
-        form.reset();
+        form.reset();form.dispatchEvent(new Event('ug:submitted'));
       }catch(error){status.textContent=error.message||'تعذر إرسال النموذج.'}
       finally{requestInFlight=false;buttonNode.disabled=false}
     });
@@ -426,9 +448,9 @@
     await refreshRecords();
   }
   function recordCard(item){
-    const card=make('article','ug-card');card.append(make('div','ug-card-meta',item.country?(COUNTRIES.find(c=>c.code===item.country)?.flag||'')+' '+(COUNTRIES.find(c=>c.code===item.country)?.name||''):'مجتمع حبيش'));
+    const card=make('article','ug-card');card.dataset.category=safe(item.category,60);card.dataset.type=safe(item.type,30);card.append(make('div','ug-card-meta',item.country?(COUNTRIES.find(c=>c.code===item.country)?.flag||'')+' '+(COUNTRIES.find(c=>c.code===item.country)?.name||''):'مجتمع حبيش'));
     const head=make('h4','',safe(item.title,140));card.append(head);
-    if(item.isVerified===true)card.append(make('span','ug-gold-tag','✓ بائع موثّق'));
+    if(item.isVerified===true){const verified=make('span','ug-gold-tag');verified.append(svgIcon('verified'),make('span','','بائع موثّق'));card.append(verified);}
     card.append(make('p','',safe(item.description,600)),make('small','',safe(item.uzlahName,80)+' • '+(LABELS[item.category]||item.category||'مساهمة')));
     if(item.photo&&/^data:image\/webp;base64,/.test(item.photo)){const img=make('img','ug-card-image');img.loading='lazy';img.alt='صورة مرفقة من مساهمة معتمدة';img.src=item.photo;card.append(img)}
     if(item.sourceUrl&&/^https:\/\//i.test(item.sourceUrl)){const link=make('a','ug-link','الصفحة الرسمية أو مصدر العمل');link.href=item.sourceUrl;link.target='_blank';link.rel='noopener noreferrer';card.append(link)}

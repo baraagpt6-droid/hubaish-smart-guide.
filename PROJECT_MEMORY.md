@@ -908,3 +908,14 @@ Version 1.0.408 / Android versionCode 426 for package com.hubaish.guide is compl
 - Google Play remains frozen at versionName `1.0.412`, versionCode `430`. Do not build/sign/upload Android artifacts or modify Play Console.
 
 - Final hardening: creator submissions require server-validated `rightsConsent=true`; the frontend queues submissions on network loss or a 404 while the Worker route is not yet live. The first Pages build identified an over-escaped regex in the new UI regression test; it was replaced with literal `includes` checks before rerunning the pipeline.
+
+
+## 2026-12-10 — compact home and unified portal UX polish
+
+- Added `www/assets/ux-compact.js` and `www/assets/ux-compact.css` as additive UI adapters. Existing app modules, public record APIs, Cloudflare Worker routes, and D1 schema remain the data owners.
+- Reworked the assistant launcher at runtime into one 46px circular SVG control at left 16px / bottom 78px. Text and minimize/restore controls are removed; focus and form-entry hiding remain.
+- Grouped daily weather, daily rates, prayer/Qibla, and exchange tools into one four-tab home card. Original DOM IDs remain in place so refresh, chart, weather, and prayer modules continue to work. Added swipe rails for the 12 community shortcuts and season/gallery cards, and set the spotlight/progress pair to two balanced mobile columns.
+- The unified portal now renders gold/emerald inline SVG tab and verification icons, keeps Gulf country flags, and moves the four public contribution forms into accessible bottom-sheet modals. Each form uses a two-step category/district chip picker, title templates, and local-only name/district/WhatsApp autofill with a clear action. Existing honeypot, WebP checks, consent, offline queue, Worker moderation, and public visibility rules remain.
+- The career quiz now presents one radio-option card at a time. Answer scoring and the 4/5 threshold remain exclusively on the Worker; certificate issue animation is client-side presentation only.
+- Service Worker cache identity is `hubaish-guide-v1.0.412-430-pages-community-offline-v11`; new compact assets are included in the offline shell. Build and UI tests assert the v11 cache, modal/wizard behavior, compact FAB sizing, and all ten existing D1 table declarations.
+- Release identity remains versionName `1.0.412`, versionCode `430`. This is a `[pages-only]` web update. Do not build Android artifacts, sign, open or modify Google Play, deploy the Worker, or change the D1 schema as part of this revision.

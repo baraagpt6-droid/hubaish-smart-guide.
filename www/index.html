@@ -35,6 +35,7 @@
   <link rel="stylesheet" href="./assets/community-services.css">
   <link rel="stylesheet" href="./assets/smart-systems.css">
   <link rel="stylesheet" href="./assets/unified-community-gulf.css">
+  <link rel="stylesheet" href="./assets/ux-compact.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/glightbox@3.3.1/dist/css/glightbox.min.css">
   <script src="./api-client.js" defer></script>
   <script src="./assets/image-compressor.js" defer></script>
@@ -66,6 +67,7 @@
   <script src="./assets/community-services.js" defer></script>
   <script src="./assets/smart-systems.js" defer></script>
   <script src="./assets/unified-community-gulf.js" defer></script>
+  <script src="./assets/ux-compact.js" defer></script>
   <script src="./ux-polish.js" defer></script>
 </head>
 <body>
@@ -144,13 +146,12 @@
           <button class="quick-chip" data-query="مصنعة وحاظة">مصنعة وحاظة</button>
         </div>
         <div class="hero-shortcuts" aria-label="بوابات الدليل الأساسية">
-          <button class="hero-shortcut" type="button" data-hero-tab="uzal"><span class="hero-shortcut-icon">⌘</span><strong>العزل الـ22</strong><small>قائمة العزل المرجعية</small></button>
-          <button class="hero-shortcut" type="button" data-hero-tab="places"><span class="hero-shortcut-icon">⌂</span><strong>المعالم والحصون</strong><small>المواقع المنشورة</small></button>
-          <button class="hero-shortcut hero-shortcut-library" type="button" data-hero-tab="heritage" data-hero-pane="library"><span class="hero-shortcut-icon" aria-hidden="true">▣</span><strong>المكتبة الرقمية</strong><small>كتب ومراجع حبيش</small><span class="hero-shortcut-badge">إصدارات حبيش</span></button>
-          <button class="hero-shortcut" type="button" data-hero-tab="history"><span class="hero-shortcut-icon">▤</span><strong>التاريخ والمحطات</strong><small>الذاكرة المحلية</small></button>
-          <button class="hero-shortcut" type="button" data-open-assistant="true"><span class="hero-shortcut-icon">✦</span><strong>مساعد حبيش الذكي</strong><small>اسأل عن حبيش</small></button>
-          <button class="hero-shortcut" type="button" id="openDistrictAtlasHome"><span class="hero-shortcut-icon">▦</span><strong>ملف مديرية حبيش</strong><small>الإحصاءات والمراجع</small></button>
-          <button class="hero-shortcut" type="button" id="wwhHomeShortcut"><span class="hero-shortcut-icon">✧</span><strong>طلبات وفرص حبيش</strong><small>طلبات مباشرة وسفراء المجتمع</small></button>
+          <button class="hero-shortcut" type="button" data-hero-tab="uzal"><span class="hero-shortcut-icon"><svg class="hero-shortcut-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3zM8 4v16m8-16v16M3 12h18"/></svg></span><strong>العزل الـ22</strong><small>قائمة العزل المرجعية</small></button>
+          <button class="hero-shortcut" type="button" data-hero-tab="places"><span class="hero-shortcut-icon"><svg class="hero-shortcut-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 4l9 7M5 10v10h14V10M9 20v-6h6v6"/></svg></span><strong>المعالم والحصون</strong><small>المواقع المنشورة</small></button>
+          <button class="hero-shortcut hero-shortcut-library" type="button" data-hero-tab="heritage" data-hero-pane="library"><span class="hero-shortcut-icon" aria-hidden="true"><svg class="hero-shortcut-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18H5zM8 7h8M8 11h8M8 15h5"/></svg></span><strong>المكتبة الرقمية</strong><small>كتب ومراجع حبيش</small><span class="hero-shortcut-badge">إصدارات حبيش</span></button>
+          <button class="hero-shortcut" type="button" data-hero-tab="history"><span class="hero-shortcut-icon"><svg class="hero-shortcut-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16M4 12h11M4 19h16M17 9l3 3-3 3"/></svg></span><strong>التاريخ والمحطات</strong><small>الذاكرة المحلية</small></button>
+                    <button class="hero-shortcut" type="button" id="openDistrictAtlasHome"><span class="hero-shortcut-icon"><svg class="hero-shortcut-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3zM8 4v16m8-16v16M3 12h18"/></svg></span><strong>ملف مديرية حبيش</strong><small>الإحصاءات والمراجع</small></button>
+          <button class="hero-shortcut" type="button" id="wwhHomeShortcut"><span class="hero-shortcut-icon"><svg class="hero-shortcut-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 14.5 9l7 3-7 3-2.5 6.5L9.5 15 2.5 12l7-3L12 2.5Z"/></svg></span><strong>طلبات وفرص حبيش</strong><small>طلبات مباشرة وسفراء المجتمع</small></button>
         </div>
 
       </div>
@@ -506,7 +507,7 @@
               <label class="wwh-field"><span>رقم واتساب مع مفتاح الدولة</span><input class="wwh-control" id="wwhWhatsapp" name="whatsapp" type="tel" dir="ltr" inputmode="tel" maxlength="24" autocomplete="tel" placeholder="+967 أو +60" required></label>
             </div>
             <label class="wwh-consent"><input id="wwhPublishConsent" type="checkbox" required><span>أوافق على نشر اسمي ورقم واتساب مع الطلب ليتمكن مقدم الخدمة من التواصل معي مجاناً.</span></label>
-            <label class="wwh-pin-option"><input id="wwhPinRequest" type="checkbox" disabled><span><b>استخدم 5 نقاط مجانية لتثبيت طلبي في الصدارة 24 ساعة ⭐</b><small id="wwhPinHint">تحتاج إلى 5 نقاط متاحة. لا تُباع النقاط ولا تُشترى.</small></span></label>
+            <label class="wwh-pin-option"><input id="wwhPinRequest" type="checkbox" disabled><span><b>استخدم 5 نقاط مجانية لتثبيت طلبي في الصدارة 24 ساعة <svg class="wwh-inline-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 14.5 9l7 3-7 3-2.5 6.5L9.5 15 2.5 12l7-3L12 2.5Z"/></svg></b><small id="wwhPinHint">تحتاج إلى 5 نقاط متاحة. لا تُباع النقاط ولا تُشترى.</small></span></label>
             <button id="wwhSubmitRequest" class="wwh-primary-button" type="submit">نشر طلبي مجاناً</button>
             <p id="wwhRequestFormStatus" class="wwh-form-status" role="status" aria-live="polite"></p>
           </form>
@@ -532,7 +533,7 @@
             <p id="wwhDailyStatus" class="wwh-form-status" role="status" aria-live="polite">يمكن جمع نقطة مجانية مرة كل 24 ساعة.</p>
           </article>
           <article class="wwh-gold-card">
-            <div class="wwh-gold-heading"><span class="wwh-gold-icon" aria-hidden="true">✧</span><div><span class="wwh-section-kicker">للتجار وأصحاب الأنشطة</span><h4>الباقة الذهبية للتجار وشركاء النجاح ⭐</h4></div></div>
+            <div class="wwh-gold-heading"><span class="wwh-gold-icon" aria-hidden="true">✧</span><div><span class="wwh-section-kicker">للتجار وأصحاب الأنشطة</span><h4>الباقة الذهبية للتجار وشركاء النجاح <svg class="wwh-inline-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 14.5 9l7 3-7 3-2.5 6.5L9.5 15 2.5 12l7-3L12 2.5Z"/></svg></h4></div></div>
             <p>اطلب ترقية نشاطك إلى متجر مميز وموثق بعد مراجعة الطلب.</p>
             <ul class="wwh-benefits">
               <li>تثبيت المتجر في أعلى السوق</li>

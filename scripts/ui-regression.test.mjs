@@ -719,7 +719,7 @@ test("digital library is a first-class heritage pane with seven reader sections 
   assert.ok(libraryCss.includes(".library-author-card-official"));
   assert.ok(!library.includes("innerHTML"), "reader must render source text with safe DOM nodes");
   assert.ok(sw.includes("'library.js'") && sw.includes("'library.css'") && sw.includes("'reliefweb.js'"));
-  assert.ok(sw.includes("hubaish-guide-v1.0.412-430-pages-community-offline-v10"));
+  assert.ok(sw.includes("hubaish-guide-v1.0.412-430-pages-community-offline-v11"));
 });
 
 test("home shortcut opens the fourth library sub-tab and daily spotlight uses verified CC BY imagery", () => {
@@ -970,7 +970,7 @@ test("services page uses five sticky shortcuts with an isolated expatriate famil
   assert.match(communityCss, /\.hubaish-expat-category\.is-active/);
   assert.match(communityCss, /\.hubaish-expat-category:focus-visible/);
 
-  assert.ok(serviceWorker.includes("hubaish-guide-v1.0.412-430-pages-community-offline-v10"));
+  assert.ok(serviceWorker.includes("hubaish-guide-v1.0.412-430-pages-community-offline-v11"));
   assert.equal(read("www/ux-polish.js"), read("www/assets/ux-polish.js"));
   assert.equal(read("www/ux-polish.css"), read("www/assets/ux-polish.css"));
 });
@@ -1135,7 +1135,7 @@ test("unified Hubaish community and Gulf portal stays inside the five-tab servic
   assert.match(portalCss, /@media print/);
   assert.deepEqual([...html.matchAll(/<button class="nav-btn(?: active)?" data-tab="([^"]+)"/g)].map(item=>item[1]),
     ["home","heritage","market","services","more"]);
-  assert.ok(sw.includes("hubaish-guide-v1.0.412-430-pages-community-offline-v10"));
+  assert.ok(sw.includes("hubaish-guide-v1.0.412-430-pages-community-offline-v11"));
 });
 
 test("community support motion respects reduced-motion, 35ms stagger and safe areas", () => {
@@ -1158,10 +1158,35 @@ test("community support motion respects reduced-motion, 35ms stagger and safe ar
   assert.ok(communityServices.includes("#districtAtlasPanel .ha-record-card[data-record-id]"));
   assert.ok(communityServices.includes("Math.min(index,9)*35+'ms'"));
 
-  assert.ok(sw.includes("hubaish-guide-v1.0.412-430-pages-community-offline-v10"));
+  assert.ok(sw.includes("hubaish-guide-v1.0.412-430-pages-community-offline-v11"));
   assert.ok(sw.includes("'assets/community-services.js'"));
   assert.ok(sw.includes("'assets/community-services.css'"));
   assert.ok(html.includes('./assets/community-services.js'));
   assert.ok(html.includes('./assets/community-services.css'));
 });
 
+
+
+test("compact assistant is a fixed 46px circular SVG launcher", () => {
+  const compact = read("www/assets/ux-compact.css");
+  const script = read("www/assets/ux-compact.js");
+  assert.match(compact, /width:46px!important/);
+  assert.match(compact, /height:46px!important/);
+  assert.match(compact, /border-radius:50%/);
+  assert.match(compact, /left:16px!important/);
+  assert.match(compact, /78px/);
+  assert.match(compact, /opacity:\.88!important/);
+  assert.match(compact, /stroke-width:1\.8!important/);
+  assert.match(script, /ai-fab-minimize,.ai-fab-restore/);
+  assert.match(script, /remove\(\)/);
+});
+
+test("compact home exposes four daily utility tabs and horizontal content rails", () => {
+  const compact = read("www/assets/ux-compact.js");
+  const css = read("www/assets/ux-compact.css");
+  assert.match(compact, /home-daily-tabs/);
+  assert.match(compact, /home-discover-rail/);
+  assert.match(compact, /home-swipe-rail/);
+  assert.match(compact, /home-balanced-features/);
+  assert.match(css, /home-daily-panel\[hidden\]/);
+});
