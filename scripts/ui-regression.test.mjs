@@ -1270,3 +1270,10 @@ test("Open-Meteo uses source observation time, separate metric badges and a sing
   assert.match(community,/document\.querySelectorAll\('\.community-weather'\)/);
 });
 
+
+
+test("mobile assistant and main content keep clearance above the bottom navigation", () => {
+  const compactCss = read("www/assets/ux-compact.css");
+  assert.match(compactCss, /#aiFab,\.ai-fab-wrap\s*\{[^}]*bottom:calc\(96px\s*\+\s*env\(safe-area-inset-bottom,0px\)\)!important/s);
+  assert.match(compactCss, /main\.container,\.view-section\s*\{padding-bottom:calc\(112px\s*\+\s*env\(safe-area-inset-bottom,0px\)\)!important/s);
+});
