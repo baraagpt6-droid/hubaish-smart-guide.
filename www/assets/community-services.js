@@ -838,10 +838,14 @@
     node.classList.toggle('is-ready',districtsReady&&servicesReady);
   }
   function insertMoreCards() {
-    const view=$('#view-more');
-    const header=view?.querySelector('.section-header');
+    const view=$('#view-more'),header=view?.querySelector('.section-header');
     if(!view||!header)return;
-    if(!$('#hubaishOfficialContactCard'))header.after(createContactCard());
+    const cards=[...view.querySelectorAll('.hubaish-contact-card')];
+    const card=cards.shift()||createContactCard();
+    cards.forEach(item=>item.remove());
+    const settings=view.querySelector('[data-more-panel="settings"]');
+    if(settings)settings.append(card);
+    else if(card.parentElement!==view)header.after(card);
   }
   function insertServicesCards() {
     const view=$('#view-services');

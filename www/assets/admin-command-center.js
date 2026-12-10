@@ -3,7 +3,7 @@
   const WORKER='https://hubaish-cms.baraagpt6.workers.dev';
   const $=id=>document.getElementById(id);
   const labels={contributions:'المساهمات التراثية',gulf_fazaa:'الفزعة والمناسبات',gulf_harvest:'خيرات حبيش والنقل',gulf_trader:'التجار والرعاة',gulf_creator:'لوحة شرف المبدعين',listingsAndJobs:'الإعلانات والوظائف'};
-  let records=[],filter='pending',loading=false;
+  let records=[],filter='pending',loading=false,category='all';
   const token=()=>sessionStorage.getItem('hubaish_worker_session')||localStorage.getItem('hubaish_worker_session')||'';
   const user=()=>{try{return JSON.parse(sessionStorage.getItem('hubaish_worker_user')||localStorage.getItem('hubaish_worker_user')||'null')}catch{return null}};
   const active=()=>!!token()&&user()?.role==='super_admin'&&!$('cloudAdminPanel')?.classList.contains('hidden');
@@ -18,14 +18,36 @@
   function showMessage(message){const status=$('smartAdminDiagnosticsStatus');if(status)status.textContent=message}
   function renderSummary(counts){
     const root=$('smartAdminQueueSummary');if(!root)return;root.replaceChildren();
-    [['contributions',counts.contributions],['gulf_fazaa',counts.fazaa],['gulf_harvest',counts.harvest],['gulf_trader',counts.trader],['gulf_creator',counts.creator],['listingsAndJobs',counts.listingsAndJobs]].forEach(([key,value])=>{
-      const card=node('article','smart-admin-stat-card');card.append(node('small','',labels[key]),node('strong','',Number.isFinite(Number(value))?String(value):'—'));root.append(card);
+    const groups=[['contributions',counts.contributions,'contributions'],['gulf_fazaa',counts.fazaa,'fazaa'],['gulf_harvest',counts.harvest,'harvest'],['gulf_trader',counts.trader,'trader'],['gulf_creator',counts.creator,'creator'],['listingsAndJobs',counts.listingsAndJobs,'listingsAndJobs']];
+    groups.forEach(([key,value,categoryKey])=>{
+      const card=node('button','smart-admin-stat-card');card.type='button';card.dataset.queueCategory=categoryKey;
+      card.setAttribute('aria-pressed',String(category===categoryKey));
+      card.append(node('small','',labels[key]),node('strong','',Number.isFinite(Number(value))?String(value):'—'));
+      card.addEventListener('click',()=>setCategory(categoryKey));root.append(card);
     });
+    const keys=['contributions','fazaa','harvest','trader','creator','listingsAndJobs'];
+    const known=keys.every(key=>typeof counts[key]==='number'&&Number.isFinite(counts[key]));
+    window.HubaishUpdateAdminShortcutCounts?.(known?counts:{});
   }
   async function loadSummary(){try{const result=await api('/admin/queue-summary');renderSummary(result.counts||{})}catch(error){renderSummary({});showMessage('تعذر تحميل عدادات المراجعة. '+error.message)}}
+  function categoryMatches(item){
+    if(category==='all')return true;
+    if(category==='contributions')return item.section==='contributions';
+    if(category==='fazaa')return item.section==='gulf'&&item.entityType==='gulf_fazaa';
+    if(category==='harvest')return item.section==='gulf'&&item.entityType==='gulf_harvest';
+    if(category==='trader')return item.section==='gulf'&&item.entityType==='gulf_trader';
+    if(category==='creator')return item.section==='gulf'&&item.entityType==='gulf_creator';
+    if(category==='listingsAndJobs')return item.section==='listings';
+    return false;
+  }
+  function setCategory(next){
+    category=category===next?'all':next;
+    $('smartAdminQueueSummary')?.querySelectorAll('[data-queue-category]').forEach(card=>card.setAttribute('aria-pressed',String(card.dataset.queueCategory===category)));
+    renderQueue();
+  }
   function filteredRecords(){
     const query=esc($('smartAdminQueueSearch')?.value||'').toLocaleLowerCase();
-    return records.filter(item=>!query||[item.title,item.placeName,item.name,item.uzlahName,item.location,item.type,item.category].filter(Boolean).join(' ').toLocaleLowerCase().includes(query));
+    return records.filter(item=>categoryMatches(item)&&(!query||[item.title,item.placeName,item.name,item.uzlahName,item.location,item.type,item.category].filter(Boolean).join(' ').toLocaleLowerCase().includes(query)));
   }
   function makeButton(label,cls,handler){
     const button=node('button',cls,label);button.type='button';button.addEventListener('click',()=>handler(button));return button;

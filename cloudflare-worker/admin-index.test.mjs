@@ -1697,3 +1697,79 @@ test("direct request administration is protected and audits pin, unpin and delet
   assert.ok(audit.some(entry => entry.action === "admin_unpin_direct_request"));
   assert.ok(audit.some(entry => entry.action === "admin_delete_direct_request"));
 });
+
+
+test("manual daily exchange quotes persist to D1 and KV, then refresh the local calculator from D1", async () => {
+  const now = new Date().toISOString();
+  const quote = (buy, sell) => ({ buy, sell, updatedAt: now });
+  const kv = new MemoryKV({
+    "user:root": rootUser(),
+    "external:yemen-market-rates:v1": {
+      schemaVersion: 1,
+      source: "سوق محلي تجريبي",
+      sourceUrl: "https://example.org/market",
+      sourceUpdatedAt: now,
+      updatedAt: now,
+      markets: {
+        sanaa: { name: "صنعاء", rates: { USD: quote(500, 510), SAR: quote(130, 135) } },
+        aden: { name: "عدن", rates: { USD: quote(480, 490), SAR: quote(125, 130) } }
+      }
+    }
+  });
+  const rows = new Map();
+  const DB = {
+    prepare(sql) {
+      return {
+        bind(...values) {
+          return {
+            async run() {
+              if (!sql.startsWith("INSERT INTO daily_market_rates")) throw new Error("Unexpected SQL");
+              rows.set(values[0], { data_json: values[6] });
+              return { success: true };
+            },
+            async all() {
+              if (!sql.startsWith("SELECT data_json FROM daily_market_rates")) throw new Error("Unexpected SQL");
+              const row = rows.get(values[0]);
+              return { results: row ? [{ data_json: row.data_json }] : [] };
+            }
+          };
+        }
+      };
+    }
+  };
+  const env = makeEnv(kv, { DB });
+  const token = await makeToken("root", "super_admin", "root-v1");
+  const saved = await worker.fetch(makeRequest("/admin/daily-rates", "POST", {
+    rates: [{
+      type: "currency",
+      name: "الدولار الأمريكي",
+      market: "صنعاء",
+      quoteSide: "both",
+      value: 530,
+      unit: "ريال يمني لكل دولار",
+      source: "نشرة سوق مؤرخة",
+      sourceUrl: "https://example.org/sanaa-rates"
+    }]
+  }, token), env);
+  const savedBody = await saved.json();
+  assert.equal(saved.status, 201);
+  assert.equal(savedBody.storage.d1, true);
+  assert.equal(savedBody.storage.kv, true);
+  assert.ok(rows.has("manual"));
+  assert.equal(JSON.parse(rows.get("manual").data_json).rates[0].value, 530);
+
+  await kv.delete("community:daily-rates:v1");
+  const dailyResponse = await worker.fetch(makeRequest("/api/daily-rates"), env);
+  const dailyBody = await dailyResponse.json();
+  assert.equal(dailyResponse.status, 200);
+  assert.equal(dailyBody.rates[0].name, "الدولار الأمريكي");
+  assert.equal(dailyBody.rates[0].market, "صنعاء");
+  assert.equal(dailyBody.manualStorage.d1, true);
+
+  const localResponse = await worker.fetch(makeRequest("/api/rates?refresh=manual-test"), env);
+  const localBody = await localResponse.json();
+  assert.equal(localResponse.status, 200);
+  assert.equal(localBody.markets.sanaa.rates.USD.buy, 530);
+  assert.equal(localBody.markets.sanaa.rates.USD.sell, 530);
+  assert.equal(localBody.markets.aden.rates.USD.buy, 480);
+});

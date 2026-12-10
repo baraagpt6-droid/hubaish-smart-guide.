@@ -986,10 +986,12 @@
             </section>
             <section id="dailyRatesAdmin" class="cloud-editor" aria-labelledby="dailyRatesAdminTitle">
               <h4 class="item-title" id="dailyRatesAdminTitle">تحديث سعر الصرف والسلع</h4>
-              <p class="small muted">كل قيمة تحتاج مصدراً. إدخال اسم ونوع مطابقين يحدّث البند السابق ولا يمس بقية البنود.</p>
+              <p class="small muted">حدّد صنعاء أو عدن أو حبيش. للعملات اختر السعر الموحد أو الشراء أو البيع. يجب أن تتضمن كل قيمة مصدراً موثقاً.</p>
               <form id="dailyRatesAdminForm" class="cloud-fields-grid" novalidate>
                 <label>نوع السعر<select id="dailyRateType" class="input-field" required><option value="currency">عملة</option><option value="fuel">وقود</option><option value="gas">غاز منزلي</option><option value="grain">حبوب</option><option value="commodity">سلعة أساسية</option></select></label>
-                <label>اسم البند<input id="dailyRateName" class="input-field" maxlength="100" required placeholder="مثال: ريال سعودي / ريال يمني"></label>
+                <label>السوق أو الموقع<select id="dailyRateMarket" class="input-field" required><option value="صنعاء">صنعاء</option><option value="عدن">عدن</option><option value="حبيش">حبيش</option><option value="غير محدد">غير محدد</option></select></label>
+                <label>اسم البند<input id="dailyRateName" class="input-field" maxlength="100" required placeholder="الدولار الأمريكي أو الريال السعودي أو سلعة"></label>
+                <label>جهة التسعير<select id="dailyRateSide" class="input-field"><option value="both">سعر موحد</option><option value="buy">شراء</option><option value="sell">بيع</option></select></label>
                 <label>القيمة الرقمية<input id="dailyRateValue" class="input-field" type="number" min="0.01" max="100000000" step="any" inputmode="decimal" required></label>
                 <label>الوحدة<input id="dailyRateUnit" class="input-field" maxlength="40" required placeholder="ريال يمني لكل ريال سعودي"></label>
                 <label>المصدر أو الجهة<input id="dailyRateSource" class="input-field" maxlength="300" required></label>

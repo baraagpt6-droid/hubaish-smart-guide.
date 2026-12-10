@@ -461,6 +461,20 @@ async function getLocalMarketRates(env){
  if(!stored||!stored.markets?.sanaa?.rates?.USD||!stored.markets?.aden?.rates?.SAR)return null;
  return {...stored,sourceUpdatedAt:sourceUpdatedAtFromMarkets(stored.markets)||stored.sourceUpdatedAt||null};
 }
+async function getManualDailyRatesSnapshot(env){
+ let kvSnapshot=null,d1Snapshot=null;
+ if(env.ADMINS){try{kvSnapshot=await env.ADMINS.get(DAILY_RATES_KEY,"json")}catch{}}
+ if(env.DB?.prepare){
+  try{
+   const result=await env.DB.prepare("SELECT data_json FROM daily_market_rates WHERE id=? LIMIT 1").bind("manual").all();
+   const raw=result?.results?.[0]?.data_json;
+   if(raw)d1Snapshot=JSON.parse(raw);
+  }catch{}
+ }
+ const kvTime=Date.parse(kvSnapshot?.updatedAt||""),d1Time=Date.parse(d1Snapshot?.updatedAt||"");
+ const latest=Number.isFinite(d1Time)&&(!Number.isFinite(kvTime)||d1Time>kvTime)?d1Snapshot:kvSnapshot||d1Snapshot;
+ return latest?{...latest,storage:{d1:!!d1Snapshot,kv:!!kvSnapshot}}:null;
+}
 async function refreshReliefWeb(env){
  const approvedAppname=String(env.RELIEFWEB_APPNAME||"").trim();
  if(!/^[A-Za-z0-9][A-Za-z0-9_-]{2,79}$/.test(approvedAppname))throw new Error("ReliefWeb approved appname is not configured.");
@@ -735,8 +749,37 @@ async function route(req,env){
   return json({items,latestUpdateId:String(feed.latestUpdateId||items[0]?.id||""),updatedAt:feed.updatedAt||null},200,{"Cache-Control":"no-store","X-Hubaish-Update-Feed":"1"});
  }
   if(req.method==="GET"&&path==="/api/rates"){
-   const stored=await getLocalMarketRates(env),sourceUpdatedAt=stored?.sourceUpdatedAt||sourceUpdatedAtFromMarkets(stored?.markets),ageMs=sourceUpdatedAt?Date.now()-Date.parse(sourceUpdatedAt):NaN,stale=!stored||!Number.isFinite(ageMs)||ageMs<0||ageMs>24*60*60*1000;
-   return json({schemaVersion:1,markets:stale?null:stored.markets,updatedAt:stored?.updatedAt||null,sourceUpdatedAt:sourceUpdatedAt||null,sourceAgeHours:Number.isFinite(ageMs)?Math.max(0,Math.floor(ageMs/3600000)):null,stale,source:stored?.source||null,sourceUrl:stored?.sourceUrl||null,sourceApiUrl:stored?.sourceApiUrl||null,fallback:false,status:!stored?"unavailable":stale?"stale":"live"},200,{"Cache-Control":"public, max-age=60, s-maxage=60","X-Hubaish-Market-Rates":"1"});
+   const stored=await getLocalMarketRates(env),manualStore=await getManualDailyRatesSnapshot(env);
+   const markets=stored?.markets?JSON.parse(JSON.stringify(stored.markets)):null;
+   let manualUpdatedAt=null;
+   if(markets&&Array.isArray(manualStore?.rates)){
+    for(const item of manualStore.rates){
+     const stamp=Date.parse(item?.updatedAt||"");
+     if(item.type!=="currency"||!String(item.source||"").trim()||!Number.isFinite(Number(item.value))||Number(item.value)<=0||!Number.isFinite(stamp)||Date.now()-stamp<0||Date.now()-stamp>24*60*60*1000)continue;
+     const marketName=String(item.market||item.name||"");
+     const market=/عدن|aden/i.test(marketName)?"aden":/صنعاء|sanaa/i.test(marketName)?"sanaa":null;
+     const name=String(item.name||"").toUpperCase();
+     const currency=/\bUSD\b|دولار/.test(name)?"USD":/\bSAR\b|ريال\s*السعودي/.test(name)?"SAR":null;
+     if(!market||!currency||!markets[market]?.rates)continue;
+     const row=markets[market].rates[currency]||{buy:null,sell:null};
+     const previousTimestamp=row.updatedAt||item.updatedAt;
+     if(!row.buyUpdatedAt&&previousTimestamp)row.buyUpdatedAt=previousTimestamp;
+     if(!row.sellUpdatedAt&&previousTimestamp)row.sellUpdatedAt=previousTimestamp;
+     const side=["buy","sell","both"].includes(item.quoteSide)?item.quoteSide:"both";
+     if(side==="buy"||side==="both"){row.buy=Number(item.value);row.buyUpdatedAt=item.updatedAt;}
+     if(side==="sell"||side==="both"){row.sell=Number(item.value);row.sellUpdatedAt=item.updatedAt;}
+     row.updatedAt=[row.buyUpdatedAt,row.sellUpdatedAt].filter(Boolean).sort((a,b)=>Date.parse(b)-Date.parse(a))[0]||item.updatedAt;
+     row.source=item.source;row.sourceUrl=item.sourceUrl||row.sourceUrl||"";row.manual=true;
+     markets[market].rates[currency]=row;
+     if(!manualUpdatedAt||Date.parse(item.updatedAt)>Date.parse(manualUpdatedAt))manualUpdatedAt=item.updatedAt;
+    }
+   }
+   const baseSourceTime=stored?.sourceUpdatedAt||sourceUpdatedAtFromMarkets(stored?.markets)||null;
+   const sourceUpdatedAt=[baseSourceTime,manualUpdatedAt].filter(Boolean).sort((a,b)=>Date.parse(b)-Date.parse(a))[0]||null;
+   const ageMs=sourceUpdatedAt?Date.now()-Date.parse(sourceUpdatedAt):NaN;
+   const stale=!markets||!Number.isFinite(ageMs)||ageMs<0||ageMs>24*60*60*1000;
+   const updatedAt=[stored?.updatedAt,manualStore?.updatedAt].filter(Boolean).sort((a,b)=>Date.parse(b)-Date.parse(a))[0]||null;
+   return json({schemaVersion:1,markets:stale?null:markets,updatedAt,sourceUpdatedAt,sourceAgeHours:Number.isFinite(ageMs)?Math.max(0,Math.floor(ageMs/3600000)):null,stale,source:manualUpdatedAt?"مصدر السوق المحلي مع تحديث يدوي موثق":stored?.source||null,sourceUrl:stored?.sourceUrl||null,sourceApiUrl:stored?.sourceApiUrl||null,manualUpdatedAt,manualStorage:manualStore?.storage||null,fallback:false,status:!stored?"unavailable":stale?"stale":"live"},200,{"Cache-Control":"public, max-age=60, s-maxage=60","X-Hubaish-Market-Rates":"1"});
   }
   if(req.method==="GET"&&path==="/api/exchange-rates"){
   const stored=await readExternalSnapshot(env,EXTERNAL_RATES_KEY);
@@ -782,12 +825,12 @@ async function route(req,env){
  }
 if(req.method==="GET"&&(path==="/api/daily-rates"||path==="/api/prices")){
   const now=Date.now();
-  let snapshot=null,manualStore=null,lastAttempt=null;
+  let snapshot=null,lastAttempt=null;
   if(env.ADMINS){
    try{snapshot=await env.ADMINS.get("community:official-daily-rates:v1","json")}catch{}
-   try{manualStore=await env.ADMINS.get(DAILY_RATES_KEY,"json")}catch{}
    try{lastAttempt=await env.ADMINS.get("community:official-daily-rates:last-attempt:v1","json")}catch{}
   }
+  const manualStore=await getManualDailyRatesSnapshot(env);
   const officialStatus=officialRateSnapshotStatus(snapshot);
   const names={USD:"الدولار الأمريكي",SAR:"الريال السعودي",GBP:"الجنيه الإسترليني",EUR:"اليورو",KWD:"الدينار الكويتي",AED:"الدرهم الإماراتي",EGP:"الجنيه المصري",BHD:"الدينار البحريني",QAR:"الريال القطري",JOD:"الدينار الأردني",JPY:"الين الياباني",CHF:"الفرنك السويسري",SEK:"الكرونة السويدية",OMR:"الريال العُماني",CNY:"اليوان الصيني"};
   const automatic=officialStatus==="fresh"&&Array.isArray(snapshot?.rates)?snapshot.rates.flatMap(row=>[
@@ -799,7 +842,8 @@ if(req.method==="GET"&&(path==="/api/daily-rates"||path==="/api/prices")){
    return !!String(item?.source||"").trim()&&Number.isFinite(Number(item?.value))&&Number(item.value)>0&&Number.isFinite(stamp)&&now-stamp>=0&&now-stamp<=48*60*60*1000;
   }):[];
   const marketRates={status:officialStatus,sourceName:snapshot?.sourceName||null,sourceUrl:snapshot?.sourceUrl||null,sourceDate:snapshot?.sourceDate||null,fetchedAt:snapshot?.fetchedAt||null,storage:snapshot?.storage||null,lastAttemptFailed:lastAttempt?.status==="failed",lastAttempt};
-  return json({schemaVersion:1,rates:[...automatic,...manual].slice(0,30),marketRates,updatedAt:snapshot?.fetchedAt||manualStore?.updatedAt||new Date().toISOString(),checkedAt:new Date().toISOString(),manualUpdatedAt:manualStore?.updatedAt||null,sourcePolicy:"وقت الاستجابة لا يمثل تاريخ السعر. أسعار البنك المركزي المرجعية تظهر فقط مع تاريخ تقرير حديث ووقت جلب آلي. أسعار السلع اليدوية تتطلب مصدراً وتاريخاً حديثاً."},200,{"Cache-Control":"no-store","X-Hubaish-Daily-Rates":"1"});
+  const updateCandidates=[snapshot?.fetchedAt,manualStore?.updatedAt].filter(value=>Number.isFinite(Date.parse(value||""))).sort((a,b)=>Date.parse(b)-Date.parse(a));
+  return json({schemaVersion:1,rates:[...automatic,...manual].slice(0,30),marketRates,updatedAt:updateCandidates[0]||new Date().toISOString(),checkedAt:new Date().toISOString(),manualUpdatedAt:manualStore?.updatedAt||null,manualStorage:manualStore?.storage||null,sourcePolicy:"وقت الاستجابة لا يمثل تاريخ السعر. أسعار البنك المركزي المرجعية تظهر فقط مع تاريخ تقرير حديث ووقت جلب آلي. أسعار السلع اليدوية تتطلب مصدراً وتاريخاً حديثاً."},200,{"Cache-Control":"no-store","X-Hubaish-Daily-Rates":"1"});
  }
  if(req.method==="GET"&&path==="/api/bulletins"){
   if(!env.ADMINS)return json({schemaVersion:1,items:[],updatedAt:null},200,{"Cache-Control":"no-store"});
@@ -1117,18 +1161,30 @@ if(req.method==="GET"&&(path==="/api/daily-rates"||path==="/api/prices")){
   if(!rows.length||rows.length>30)return json({error:"أرسل من 1 إلى 30 بنداً معتمداً."},400);
   const allowedTypes=new Set(["currency","fuel","gas","grain","commodity"]),rates=[];
   for(const row of rows){
-   const type=String(row.type||""),name=String(row.name||"").replace(/[\u0000-\u001F\u007F]/g," ").trim().slice(0,100),unit=String(row.unit||"").trim().slice(0,40),source=String(row.source||"").trim().slice(0,300),sourceUrl=String(row.sourceUrl||"").trim(),value=Number(row.value);
+   const type=String(row.type||""),name=String(row.name||"").replace(/[\u0000-\u001F\u007F]/g," ").trim().slice(0,100),unit=String(row.unit||"").trim().slice(0,40),source=String(row.source||"").trim().slice(0,300),sourceUrl=String(row.sourceUrl||"").trim(),value=Number(row.value),market=String(row.market||"").trim(),quoteSide=String(row.quoteSide||"both");
    if(!allowedTypes.has(type)||!name||!unit||!source||!Number.isFinite(value)||value<=0||value>100000000)return json({error:"كل بند يحتاج اسماً ونوعاً ووحدة وقيمة موجبة ومصدراً."},400);
+   if(market&&!["صنعاء","عدن","حبيش","غير محدد"].includes(market))return json({error:"السوق المحدد غير معتمد."},400);
+   if(type==="currency"&&!["both","buy","sell"].includes(quoteSide))return json({error:"حدد اتجاه تسعير العملة."},400);
    if(sourceUrl){let parsed;try{parsed=new URL(sourceUrl)}catch{return json({error:"رابط المصدر غير صالح."},400)}if(parsed.protocol!=="https:"||parsed.username||parsed.password)return json({error:"روابط المصادر يجب أن تستخدم HTTPS دون بيانات دخول."},400)}
-   rates.push({id:crypto.randomUUID(),type,name,unit,value,source,sourceUrl,updatedAt:new Date().toISOString(),updatedBy:actor.username});
+   rates.push({id:crypto.randomUUID(),type,name,market,quoteSide:type==="currency"?quoteSide:"both",unit,value,source,sourceUrl,updatedAt:new Date().toISOString(),updatedBy:actor.username});
   }
-  const previous=await env.ADMINS.get(DAILY_RATES_KEY,"json");
-  const merged=new Map((Array.isArray(previous?.rates)?previous.rates:[]).map(item=>[item.type+"|"+item.name,item]));
-  for(const item of rates){const key=item.type+"|"+item.name,old=merged.get(key)||{},history=Array.isArray(old.history)?old.history.slice():[];history.push({date:item.updatedAt.slice(0,10),updatedAt:item.updatedAt,value:item.value,unit:item.unit,source:item.source});merged.set(key,{...old,...item,history:history.slice(-90)});}
+  const previous=await getManualDailyRatesSnapshot(env);
+  const rateKey=item=>[item.type,item.name,item.market||"",item.quoteSide||"both"].join("|");
+  const merged=new Map((Array.isArray(previous?.rates)?previous.rates:[]).map(item=>[rateKey(item),item]));
+  for(const item of rates){const key=rateKey(item),old=merged.get(key)||{},history=Array.isArray(old.history)?old.history.slice():[];history.push({date:item.updatedAt.slice(0,10),updatedAt:item.updatedAt,value:item.value,unit:item.unit,source:item.source,market:item.market,quoteSide:item.quoteSide});merged.set(key,{...old,...item,history:history.slice(-90)});}
   const stored={schemaVersion:1,updatedAt:new Date().toISOString(),rates:[...merged.values()].slice(-30)};
-  await env.ADMINS.put(DAILY_RATES_KEY,JSON.stringify(stored));
-  await log(env,{actor:actor.username,action:"update_daily_rates",count:rates.length});
-  return json({ok:true,updatedAt:stored.updatedAt,count:rates.length,total:stored.rates.length},201);
+  let d1Stored=false,kvStored=false;
+  if(env.DB?.prepare){
+   try{
+    await env.DB.prepare("INSERT INTO daily_market_rates(id,source_name,source_url,source_date,fetched_at,status,data_json) VALUES(?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET source_name=excluded.source_name,source_url=excluded.source_url,source_date=excluded.source_date,fetched_at=excluded.fetched_at,status=excluded.status,data_json=excluded.data_json")
+     .bind("manual","أسعار حبيش — تحديث يدوي","",stored.updatedAt.slice(0,10),stored.updatedAt,"fresh",JSON.stringify(stored)).run();
+    d1Stored=true;
+   }catch{return json({error:"تعذر حفظ التحديث اليدوي في قاعدة D1. لم تُحدّث نسخة KV."},503)}
+  }
+  try{await env.ADMINS.put(DAILY_RATES_KEY,JSON.stringify(stored),{expirationTtl:60*60*24*30});kvStored=true}catch{}
+  if(!d1Stored&&!kvStored)return json({error:"تعذر حفظ أسعار حبيش في D1 وKV."},503);
+  await log(env,{actor:actor.username,action:"update_daily_rates",count:rates.length,storage:{d1:d1Stored,kv:kvStored}});
+  return json({ok:true,updatedAt:stored.updatedAt,count:rates.length,total:stored.rates.length,storage:{d1:d1Stored,kv:kvStored}},201);
  }
  if(req.method==="POST"&&path==="/admin/bulletins"){
   if(!["super_admin","editor"].includes(actor.role))return json({error:"لا تملك صلاحية نشر إعلانات المجتمع."},403);

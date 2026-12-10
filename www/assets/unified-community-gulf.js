@@ -562,7 +562,6 @@
     void refreshRecords();void flushQueue();
     window.addEventListener('online',flushQueue);
     document.addEventListener('hubaish:tab-change',event=>{if(event.detail?.tab==='services')void refreshRecords()});
-    document.getElementById('servicesPageHeading')?.append(button('فتح المنظومة الموحدة','ug-shortcut',()=>{$('unifiedCommunityGulf')?.scrollIntoView({behavior:'smooth',block:'start'});switchTab('fazaa')}));
     const hash=new URLSearchParams(location.hash.slice(1)).get('gulf');
     if(hash)switchTab(['fazaa','harvest','career','certificate','traders','creators'].includes(hash)?hash:'fazaa');
   }

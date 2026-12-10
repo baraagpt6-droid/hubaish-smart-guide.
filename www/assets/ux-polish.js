@@ -10,7 +10,7 @@
   };
 
 
-  const UX_ICON_PATHS={"heart":"M20.8 4.8a5.5 5.5 0 0 0-7.8 0L12 5.9l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.3 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z","home":"M3 11 12 4l9 7M5 10v10h14V10M9 20v-6h6v6","tools":"M14 7l3-3 4 4-3 3M3 21l9-9m-5-5 5 5m-4 4 5 5","book":"M4 4h16v16H4zM8 8h8M8 12h8M8 16h5","sparkles":"M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Zm7 10 .9 2.1L22 16l-2.1.9L19 19l-.9-2.1L16 16l2.1-.9L19 13Z","list":"M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01","plus":"M12 3v18M3 12h18","grid":"M3 4h8v7H3zM13 4h8v7h-8zM3 13h8v7H3zM13 13h8v7h-8z","settings":"M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm0-5v2m0 14v2M3 12h2m14 0h2M5.6 5.6 7 7m10 10 1.4 1.4m0-12.8L17 7M7 17l-1.4 1.4","flag":"M5 21V4m0 0h13l-3 4 3 4H5","trend":"M4 17 10 11l4 4 6-8m-6 0h6v6","search":"M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15ZM16 16l5 5","refresh":"M20 11a8 8 0 0 0-14-5L4 8m0-5v5h5M4 13a8 8 0 0 0 14 5l2-2m0 5v-5h-5","activity":"M3 12h4l3-8 4 16 3-8h4"};
+  const UX_ICON_PATHS={"heart":"M20.8 4.8a5.5 5.5 0 0 0-7.8 0L12 5.9l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.3 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z","home":"M3 11 12 4l9 7M5 10v10h14V10M9 20v-6h6v6","tools":"M14 7l3-3 4 4-3 3M3 21l9-9m-5-5 5 5m-4 4 5 5","book":"M4 4h16v16H4zM8 8h8M8 12h8M8 16h5","sparkles":"M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Zm7 10 .9 2.1L22 16l-2.1.9L19 19l-.9-2.1L16 16l2.1-.9L19 13Z","list":"M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01","plus":"M12 3v18M3 12h18","grid":"M3 4h8v7H3zM13 4h8v7h-8zM3 13h8v7H3zM13 13h8v7h-8z","settings":"M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm0-5v2m0 14v2M3 12h2m14 0h2M5.6 5.6 7 7m10 10 1.4 1.4m0-12.8L17 7M7 17l-1.4 1.4","flag":"M5 21V4m0 0h13l-3 4 3 4H5","trend":"M4 17 10 11l4 4 6-8m-6 0h6v6","search":"M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15ZM16 16l5 5","refresh":"M20 11a8 8 0 0 0-14-5L4 8m0-5v5h5M4 13a8 8 0 0 0 14 5l2-2m0 5v-5h-5","activity":"M3 12h4l3-8 4 16 3-8h4","badge":"M12 2 4.5 5v6.5c0 4.8 3.2 8.7 7.5 10.5 4.3-1.8 7.5-5.7 7.5-10.5V5L12 2Zm-3.2 10 2.1 2.1 4.5-4.7","network":"M5 5h4v4H5zM15 5h4v4h-4zM10 15h4v4h-4zM7 9v3h10V9m-5 3v3","gallery":"M3 5h18v14H3zM7 15l3-3 2 2 3-4 3 5M8 9h.01"};
   function iconNode(name,className='ux-inline-icon'){
     const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
     svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('class',className);svg.setAttribute('aria-hidden','true');
@@ -23,7 +23,7 @@
   function applyResponsiveTabGrid(nav, className) {
     if (!nav || className !== 'ux-admin-tabs') return;
     const updateColumns = () => {
-      const columns = window.innerWidth <= 700 ? 2 : 4;
+      const columns = window.innerWidth <= 700 ? 2 : 3;
       nav.style.setProperty('display', 'grid', 'important');
       nav.style.setProperty('grid-template-columns', 'repeat(' + columns + ', minmax(0, 1fr))', 'important');
       nav.style.setProperty('overflow', 'visible', 'important');
@@ -136,7 +136,8 @@
       { id: 'facilities', label: 'المرافق والخدمات', icon: 'home' },
       { id: 'requests', label: 'الحرفيون والطلبات', icon: 'tools' },
       { id: 'jobs', label: 'الوظائف والمهارات', icon: 'book' },
-      { id: 'community', label: 'المفقودات والمبادرات', icon: 'sparkles' }
+      { id: 'community', label: 'المقترحات والمبادرات', icon: 'sparkles' },
+      { id: 'unified', label: 'المنظومة الموحدة', icon: 'network' }
     ], 'ux-services-tabs');
     tabs.nav.before(header);
     tabs.nav.setAttribute('aria-label', 'اختصارات الخدمات والوظائف');
@@ -159,6 +160,7 @@
     move('.community-initiatives', 'community');
     move('#communityLostFormCard', 'community');
     move('#reliefwebUpdates', 'community');
+    move('#unifiedCommunityGulf', 'unified');
     const lost = $('#communityLostFormCard');
     if (lost) {
       const trigger = create('button', 'btn-primary ux-form-launch', 'إرسال بلاغ مفقودات أو معثورات');
@@ -170,6 +172,26 @@
     uxServicesTabs = tabs;
     window.HubaishUXOpenServices = id => uxServicesTabs?.select(id || 'facilities');
     tabs.select('facilities');
+  }
+
+  function buildGalleryShortcuts() {
+    const openGallery = () => window.HubaishGallery?.open?.();
+    const homeGrid = $('#view-home .flagship-shortcuts-grid');
+    if (homeGrid && !$('#homeGalleryQuickShortcut')) {
+      const button = create('button', 'flagship-shortcut ux-gallery-shortcut');
+      button.type = 'button'; button.id = 'homeGalleryQuickShortcut';
+      const icon = create('span', 'flagship-shortcut-icon');
+      icon.append(iconNode('gallery', 'hero-shortcut-svg'));
+      button.append(icon, create('strong', '', 'معرض الصور'), create('small', '', 'صور المعالم والعُزل'));
+      button.addEventListener('click', openGallery); homeGrid.prepend(button);
+    }
+    const heritageNav = $('#view-heritage .heritage-subnav');
+    if (heritageNav && !$('#heritageGalleryQuickShortcut')) {
+      const button = create('button', 'heritage-gallery-quick-tab');
+      button.type = 'button'; button.id = 'heritageGalleryQuickShortcut';
+      button.append(iconNode('gallery', 'hero-shortcut-svg'), create('span', '', 'معرض الصور'));
+      button.addEventListener('click', openGallery); heritageNav.prepend(button);
+    }
   }
 
   function buildDailyTools() {
@@ -222,232 +244,101 @@
     if (header?.nextSibling) admin.insertBefore(stage, header.nextSibling);
     else admin.prepend(stage);
     const tabs = buildTabs(stage, [
-      { id: 'requests', label: 'الطلبات والبلاغات', icon: 'list' },
-      { id: 'publish', label: 'نشر إعلان سريع', icon: 'plus' },
-      { id: 'encyclopedia', label: 'إدارة الموسوعة', icon: 'grid' },
-      { id: 'system', label: 'حالة النظام', icon: 'settings' }
+      { id: 'review', label: 'طابور المراجعة الموحّد', icon: 'list' },
+      { id: 'rates', label: 'أسعار حبيش اليومية', icon: 'trend' },
+      { id: 'alerts', label: 'التنبيهات والإشعارات الفورية', icon: 'activity' },
+      { id: 'publish', label: 'نشر إعلان أو محتوى', icon: 'plus' },
+      { id: 'verified', label: 'التوثيق بالشارة الذهبية', icon: 'badge' },
+      { id: 'system', label: 'فحص النظام والصلاحيات', icon: 'settings' }
     ], 'ux-admin-tabs');
     const panels = tabs.panels;
-    const move = (selector, tab) => {
-      const node = $(selector, admin);
+    const move = (selector, tab, root = admin) => {
+      const node = $(selector, root);
       if (node) panels.get(tab)?.append(node);
       return node;
     };
-    move('#communitySubmissionReview', 'requests');
-    const direct = create('section', 'cloud-editor ux-direct-requests-review');
-    direct.id = 'directRequestsReview';
-    const title = create('h4', 'item-title', 'طلبات الزبائن والمغتربين والطلبات المباشرة');
-    title.id = 'directRequestsReviewTitle';
-    const actions = create('div', 'card-actions');
-    const refresh = create('button', 'btn-secondary', 'تحديث الطلبات');
-    refresh.type = 'button';
-    refresh.id = 'directRequestsRefresh';
-    const status = create('span', 'small muted', 'تُحمّل الطلبات بعد التحقق من جلسة المشرف.');
-    status.id = 'directRequestsStatus';
-    status.setAttribute('role', 'status');
-    const list = create('div', 'cloud-list');
-    list.id = 'directRequestReviewList';
-    list.setAttribute('aria-live', 'polite');
-    actions.append(refresh, status);
-    direct.append(title, actions, list);
-    panels.get('requests').append(direct);
-    move('#communityReportReview', 'requests');
-    move('#communityAutoPublishedReview', 'requests');
-    move('#cloudPhotoReviewPanel', 'requests');
-    const superAdminGate = move('#cloudSuperAdminPanel', 'requests');
-    move('#communityBulletinAdmin', 'publish');
-    const dailyRatesAdmin = move('#dailyRatesAdmin', 'publish');
-    if (dailyRatesAdmin) {
-      const syncRatesAccess = () => { dailyRatesAdmin.hidden = !superAdminGate || superAdminGate.classList.contains('hidden'); };
-      syncRatesAccess();
-      if (superAdminGate) new MutationObserver(syncRatesAccess).observe(superAdminGate, { attributes: true, attributeFilter: ['class'] });
+    const smartSystems = $('#smartAdminSystems', admin);
+    if (smartSystems) {
+      smartSystems.classList.remove('hidden');
+      move('.smart-admin-command-center', 'review', smartSystems);
+      const diagnostics = move('.smart-admin-diagnostics-panel', 'system', smartSystems);
+      const rateControls = diagnostics?.querySelector('.smart-admin-rate-controls');
+      if (rateControls) panels.get('rates').append(rateControls);
+      move('#smartAdminAlertForm', 'alerts', smartSystems);
+      move('#smartAdminVerifiedForm', 'verified', smartSystems);
+      smartSystems.querySelector(':scope > .item-title')?.remove();
+      smartSystems.remove();
     }
-    const overview = admin.querySelector('.cloud-dashboard-overview');
-    if (overview) panels.get('encyclopedia').append(overview);
-    move('#cloudQuickAddStudio', 'encyclopedia');
-    move('#cloudContentEditor', 'encyclopedia');
+    const superAdminGate = move('#cloudSuperAdminPanel', 'system');
+    const dailyRatesAdmin = move('#dailyRatesAdmin', 'rates');
+    move('#communityBulletinAdmin', 'publish');
+    move('#cloudQuickAddStudio', 'publish');
+    move('#cloudContentEditor', 'publish');
     const manager = admin.querySelector('.cloud-manager-section');
-    if (manager) panels.get('encyclopedia').append(manager);
-    // The new four-panel admin hub owns every editor and review queue. Remove
-    // the now-empty legacy subtab shell so administrators see one navigation system.
+    if (manager) panels.get('publish').append(manager);
+    const overview = admin.querySelector('.cloud-dashboard-overview');
+    if (overview) panels.get('system').append(overview);
+    [
+      '#communitySubmissionReview',
+      '#communityReportReview',
+      '#communityAutoPublishedReview',
+      '#cloudPhotoReviewPanel',
+      '#smartAdminReviewQueues',
+      '.ux-admin-quick-actions',
+      '.smart-admin-quick-actions'
+    ].forEach(selector => admin.querySelectorAll(selector).forEach(node => node.remove()));
     admin.querySelector('.cloud-admin-tabs')?.remove();
-    const system = create('section', 'ux-system-status');
-    system.innerHTML = '<div class="ux-system-row"><div><strong>اتصال Cloudflare Worker</strong><p id="uxWorkerStatus" role="status">لم يُجرَ الفحص بعد.</p></div><button type="button" class="btn-secondary" id="uxWorkerCheck">فحص الاتصال</button></div><div class="ux-system-row"><div><strong>قناة واتساب الإدارية</strong><p id="uxAdminWhatsappStatus" role="status">يجري التحقق من إعداد ADMIN_WHATSAPP.</p></div><span class="ux-system-state">إعداد اختياري</span></div><p class="small muted">لا يُعرض رقم الإدارة في لوحة الحالة. تُقرأ حالة التهيئة من إعداد Worker العام.</p>';
-    panels.get('system').append(system);
-    $('#uxWorkerCheck')?.addEventListener('click', () => $('#workerHealthRefresh')?.click());
-    const updateSystem = () => {
-      const worker = $('#workerHealthStatus')?.textContent || $('#cloudStatus')?.textContent || 'لم يُجرَ الفحص بعد.';
-      const workerNode = $('#uxWorkerStatus');
-      if (workerNode) workerNode.textContent = worker;
-      const routeStatus = $('#wwhGoldRouteStatus')?.textContent || '';
-      const whatsappNode = $('#uxAdminWhatsappStatus');
-      if (whatsappNode) {
-        if (/قناة التواصل الإدارية متاحة/.test(routeStatus)) whatsappNode.textContent = 'مفعّلة في إعداد Worker.';
-        else if (/لم تُفعّل الإدارة رقم واتساب/.test(routeStatus)) whatsappNode.textContent = 'غير مفعّلة. تبقى نماذج التواصل الخاصة متاحة.';
-        else whatsappNode.textContent = 'لم يُتحقق من الإعداد بعد.';
+    admin.querySelectorAll('h3,h4,strong').forEach(node => {
+      if (node.textContent.trim() === 'مهام المشرف السريعة') {
+        node.closest('section,article,.card,.item-card')?.remove();
       }
-    };
-    updateSystem();
-    ['workerHealthStatus', 'cloudStatus', 'wwhGoldRouteStatus'].forEach(id => {
-      const node = $('#' + id);
-      if (node) new MutationObserver(updateSystem).observe(node, { childList: true, subtree: true, characterData: true });
     });
-    refresh.addEventListener('click', () => window.HubaishAdminRequests?.refresh?.());
-
-    const quickActions = create('section', 'ux-admin-quick-actions');
-    quickActions.setAttribute('aria-label', 'الاختصارات السريعة للمشرف');
-    const quickHeading = create('div', 'ux-admin-quick-heading');
-    quickHeading.append(
-      create('strong', '', 'مهام المشرف السريعة'),
-      create('span', 'small muted', 'اختصارات لوحة المفاتيح: Alt + 1 إلى 4 · / للبحث')
-    );
-    const quickGrid = create('div', 'ux-admin-quick-grid');
-    const quickAction = (id, label, shortcut, icon, handler, ariaShortcut = shortcut) => {
-      const button = create('button', 'ux-admin-quick-action');
-      button.type = 'button';
-      button.dataset.adminQuick = id;
-      if (ariaShortcut) button.setAttribute('aria-keyshortcuts', ariaShortcut);
-      button.title = shortcut ? label + ' · ' + shortcut : label;
-      const glyph = create('span', 'ux-admin-quick-icon');
-      glyph.append(iconNode(icon));
-      const copy = create('span', 'ux-admin-quick-copy');
-      copy.append(create('strong', '', label));
-      if (shortcut) copy.append(create('kbd', 'ux-admin-shortcut', shortcut));
-      button.append(glyph, copy);
-      button.addEventListener('click', handler);
-      quickGrid.append(button);
-      return button;
+    const syncRatesAccess = () => {
+      if (dailyRatesAdmin) dailyRatesAdmin.hidden = !superAdminGate ||
+        superAdminGate.classList.contains('hidden') || role() !== 'super_admin';
     };
-    const goToAdmin = (tab, target) => {
-      tabs.select(tab);
-      requestAnimationFrame(() => {
-        target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    const restrictedTabs = ['review', 'rates', 'alerts', 'verified', 'system'];
+    const syncRole = () => {
+      const currentRole = role();
+      const isSuperAdmin = currentRole === 'super_admin';
+      const canEdit = isSuperAdmin || currentRole === 'editor';
+      tabs.nav.querySelectorAll('[data-ux-tab]').forEach(button => {
+        const key = button.dataset.uxTab;
+        button.hidden = key === 'publish' ? !canEdit : restrictedTabs.includes(key) ? !isSuperAdmin : false;
       });
+      syncRatesAccess();
+      if (isSuperAdmin && tabs.nav.dataset.activeTab === 'publish') tabs.select('review');
+      else if (canEdit && !isSuperAdmin) tabs.select('publish');
     };
-    quickAction('review', 'مراجعة الطلبات', 'Alt+1', 'list', () => goToAdmin('requests', $('#communitySubmissionReview')));
-    quickAction('reports', 'إدارة البلاغات', '', 'flag', () => goToAdmin('requests', $('#communityReportReview')));
-    const ratesShortcut = quickAction('rates', 'تحديث أسعار الصرف', 'Alt+2', 'trend', () => goToAdmin('publish', dailyRatesAdmin));
-    quickAction('search', 'البحث في المحتوى', 'Alt+3 · /', 'search', () => {
-      goToAdmin('encyclopedia', $('#cloudAdminStats'));
-      requestAnimationFrame(() => $('#cloudContentSearch')?.focus({ preventScroll: true }));
-    }, 'Alt+3');
-    quickAction('refresh', 'تحديث القوائم', '', 'refresh', () => $('#cloudRefreshBtn')?.click());
-    quickAction('system', 'حالة الاتصال', 'Alt+4', 'activity', () => goToAdmin('system', $('#uxWorkerStatus')));
-    quickActions.append(quickHeading, quickGrid);
-    tabs.nav.before(quickActions);
-
-    const syncRatesShortcut = () => {
-      ratesShortcut.hidden = !superAdminGate || superAdminGate.classList.contains('hidden');
+    window.HubaishSyncAdminTabs = syncRole;
+    window.HubaishUpdateAdminShortcutCounts = payload => {
+      const badge = tabs.nav.querySelector('[data-admin-shortcut-count="review"]');
+      if (!badge) return;
+      const keys = ['contributions', 'fazaa', 'harvest', 'trader', 'creator', 'listingsAndJobs'];
+      const known = keys.every(key => typeof payload?.[key] === 'number' && Number.isFinite(payload[key]));
+      badge.textContent = known ? String(keys.reduce((sum,key) => sum + payload[key],0)) : '—';
+      badge.setAttribute('aria-label', known ? badge.textContent + ' طلبات معلقة' : 'عدد الطلبات غير متاح');
     };
-    syncRatesShortcut();
-    if (superAdminGate) new MutationObserver(syncRatesShortcut).observe(superAdminGate, { attributes: true, attributeFilter: ['class'] });
-
-    const keyboardHandler = event => {
-      const activeMoreTab = $('#view-more')?.dataset.activeMoreTab;
-      if (activeMoreTab !== 'admin' && !admin.contains(document.activeElement)) return;
-      const target = event.target;
-      const typing = target instanceof HTMLElement &&
-        (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
-      if (!event.ctrlKey && !event.metaKey && !event.shiftKey && event.altKey) {
-        const shortcuts = { '1': 'requests', '2': 'publish', '3': 'encyclopedia', '4': 'system' };
-        const tab = shortcuts[event.key];
-        if (tab) {
-          event.preventDefault();
-          const anchors = {
-            requests: $('#communitySubmissionReview'),
-            publish: dailyRatesAdmin?.hidden ? $('#communityBulletinAdmin') : dailyRatesAdmin,
-            encyclopedia: $('#cloudAdminStats'),
-            system: $('#uxWorkerStatus')
-          };
-          goToAdmin(tab, anchors[tab]);
-          return;
-        }
-      }
-      if (!typing && !event.altKey && !event.ctrlKey && !event.metaKey && event.key === '/') {
-        event.preventDefault();
-        goToAdmin('encyclopedia', $('#cloudAdminStats'));
-        requestAnimationFrame(() => $('#cloudContentSearch')?.focus({ preventScroll: true }));
-      }
-    };
-    document.addEventListener('keydown', keyboardHandler);
-
-    const countRows = (listId, pendingOnly = false) => {
-      const listNode = $('#' + listId);
-      if (!listNode) return 0;
-      return [...listNode.children].filter(node =>
-        node.matches('article, .cloud-admin-row') &&
-        (!pendingOnly || !node.dataset.status || node.dataset.status === 'pending')
-      ).length;
-    };
-    const counters = [
-      ['communitySubmissionList', 'communitySubmissionReviewTitle', true],
-      ['directRequestReviewList', 'directRequestsReviewTitle', true],
-      ['communityReportList', 'communityReportReviewTitle', true],
-      ['communityAutoPublishedList', 'communityAutoPublishedReviewTitle', false],
-      ['cloudPhotoReviewList', 'cloudPhotoReviewTitle', true],
-      ['goldPartnerRequestList', 'goldPartnerRequestTitle', true]
-    ];
-    counters.forEach(([listId, titleId, pendingOnly]) => {
-      const listNode = $('#' + listId);
-      const titleNode = $('#' + titleId);
-      if (!listNode || !titleNode) return;
-      let badge = titleNode.querySelector('[data-ux-counter="' + listId + '"]');
-      if (!badge) {
-        badge = create('span', 'ux-live-count', '0');
-        badge.dataset.uxCounter = listId;
-        titleNode.append(badge);
-      }
-      const update = () => {
-        const count = countRows(listId, pendingOnly);
-        badge.textContent = String(count);
-        badge.setAttribute('aria-label', pendingOnly ? count + ' طلبات معلقة' : count + ' عناصر منشورة');
-        badge.dataset.count = String(count);
-      };
-      new MutationObserver(update).observe(listNode, { childList: true, subtree: true });
-      update();
-    });
-    const tabCounters = [
-      {
-        id: 'requests',
-        nodes: ['communitySubmissionList', 'directRequestReviewList', 'communityReportList', 'cloudPhotoReviewList'],
-        value: () => ['communitySubmissionList', 'directRequestReviewList', 'communityReportList', 'cloudPhotoReviewList']
-          .reduce((sum, id) => sum + countRows(id, true), 0)
-      },
-      {
-        id: 'publish',
-        nodes: ['communityBulletinsList'],
-        value: () => [...($('#communityBulletinsList')?.children || [])].filter(node => node.matches('.community-bulletin')).length
-      },
-      {
-        id: 'encyclopedia',
-        nodes: ['cloudAdminStats'],
-        value: () => [...($('#cloudAdminStats')?.querySelectorAll('.cloud-stat-tile strong') || [])]
-          .reduce((sum, node) => sum + (Number(node.textContent) || 0), 0)
-      },
-      {
-        id: 'system',
-        nodes: ['workerHealthStatus', 'wwhGoldRouteStatus'],
-        value: () => /متصل|connected|جاهز/i.test($('#workerHealthStatus')?.textContent || '') ? 1 : 0
-      }
-    ];
-    tabCounters.forEach(counter => {
-      const tab = tabs.nav.querySelector('[data-ux-tab="' + counter.id + '"]');
-      if (!tab) return;
-      const badge = create('span', 'ux-live-count', '0');
-      badge.dataset.uxTabCount = counter.id;
-      tab.append(badge);
-      const update = () => {
-        const count = Math.max(0, counter.value());
-        badge.textContent = String(count);
-        badge.setAttribute('aria-label', count + ' عناصر');
-      };
-      counter.nodes.forEach(id => {
-        const node = $('#' + id);
-        if (node) new MutationObserver(update).observe(node, { childList: true, subtree: true, characterData: true });
-      });
-      update();
-    });
-    tabs.select('requests');
+    const reviewTab = tabs.nav.querySelector('[data-ux-tab="review"]');
+    if (reviewTab) {
+      const count = create('span', 'ux-live-count', '—');
+      count.dataset.adminShortcutCount = 'review';
+      count.setAttribute('aria-live', 'polite');
+      reviewTab.append(count);
+    }
+    if (superAdminGate) new MutationObserver(() => { syncRatesAccess(); syncRole(); })
+      .observe(superAdminGate, { attributes: true, attributeFilter: ['class'] });
+    new MutationObserver(syncRole).observe(admin, { attributes: true, attributeFilter: ['class'] });
+    window.addEventListener('storage', syncRole);
+    syncRole();
+    tabs.select(role() === 'super_admin' ? 'review' : 'publish');
+  }
+  function role() {
+    try {
+      const raw = sessionStorage.getItem('hubaish_worker_user') ||
+        localStorage.getItem('hubaish_worker_user') || 'null';
+      return JSON.parse(raw)?.role || '';
+    } catch { return ''; }
   }
 
   function openDrawer(node, title, triggers) {
@@ -566,6 +457,7 @@
 
   function initialize() {
     buildServicesTabs();
+    buildGalleryShortcuts();
     buildDailyTools();
     buildAdminTabs();
     setupDrawers();

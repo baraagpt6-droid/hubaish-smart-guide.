@@ -264,8 +264,12 @@ test("the public app release identity remains 1.0.412 / versionCode 430", () => 
 test("community cached weather and daily cards stay non-blocking on small screens", () => {
   const js = read("www/community.js");
   const css = read("www/community.css");
+  const html = read("www/index.html");
   assert.doesNotMatch(js, /api\.open-meteo\.com|WEATHER_URL/);
-  assert.match(js, /خدمة الطقس مؤجلة حتى اعتماد مصدر موثق/);
+  assert.doesNotMatch(js, /خدمة الطقس مؤجلة حتى اعتماد مصدر موثق/);
+  assert.match(js, /document\.querySelectorAll\('\.community-weather'\)/);
+  assert.doesNotMatch(html, /class="community-weather"/);
+  assert.match(html, /class="weather-card"/);
   assert.match(js, /hubaish\.community\.weather\.v1/);
   assert.match(js, /لا توجد حالياً صيدليات أو مرافق صحية معتمدة في الدليل/);
   assert.match(js, /رقم التواصل للعامة/);
@@ -719,7 +723,7 @@ test("digital library is a first-class heritage pane with seven reader sections 
   assert.ok(libraryCss.includes(".library-author-card-official"));
   assert.ok(!library.includes("innerHTML"), "reader must render source text with safe DOM nodes");
   assert.ok(sw.includes("'library.js'") && sw.includes("'library.css'") && sw.includes("'reliefweb.js'"));
-  assert.ok(sw.includes("hubaish-guide-v1.0.412-430-pages-community-offline-v14"));
+  assert.ok(sw.includes("hubaish-guide-v1.0.412-430-pages-community-offline-v16"));
 });
 
 test("home shortcut opens the fourth library sub-tab and daily spotlight uses verified CC BY imagery", () => {
@@ -970,7 +974,7 @@ test("services page uses five sticky shortcuts with an isolated expatriate famil
   assert.match(communityCss, /\.hubaish-expat-category\.is-active/);
   assert.match(communityCss, /\.hubaish-expat-category:focus-visible/);
 
-  assert.ok(serviceWorker.includes("hubaish-guide-v1.0.412-430-pages-community-offline-v14"));
+  assert.ok(serviceWorker.includes("hubaish-guide-v1.0.412-430-pages-community-offline-v16"));
   assert.equal(read("www/ux-polish.js"), read("www/assets/ux-polish.js"));
   assert.equal(read("www/ux-polish.css"), read("www/assets/ux-polish.css"));
 });
@@ -1135,7 +1139,7 @@ test("unified Hubaish community and Gulf portal stays inside the five-tab servic
   assert.match(portalCss, /@media print/);
   assert.deepEqual([...html.matchAll(/<button class="nav-btn(?: active)?" data-tab="([^"]+)"/g)].map(item=>item[1]),
     ["home","heritage","market","services","more"]);
-  assert.ok(sw.includes("hubaish-guide-v1.0.412-430-pages-community-offline-v14"));
+  assert.ok(sw.includes("hubaish-guide-v1.0.412-430-pages-community-offline-v16"));
 });
 
 test("community support motion respects reduced-motion, 35ms stagger and safe areas", () => {
@@ -1158,7 +1162,7 @@ test("community support motion respects reduced-motion, 35ms stagger and safe ar
   assert.ok(communityServices.includes("#districtAtlasPanel .ha-record-card[data-record-id]"));
   assert.ok(communityServices.includes("Math.min(index,9)*35+'ms'"));
 
-  assert.ok(sw.includes("hubaish-guide-v1.0.412-430-pages-community-offline-v14"));
+  assert.ok(sw.includes("hubaish-guide-v1.0.412-430-pages-community-offline-v16"));
   assert.ok(sw.includes("'assets/community-services.js'"));
   assert.ok(sw.includes("'assets/community-services.css'"));
   assert.ok(html.includes('./assets/community-services.js'));
@@ -1215,4 +1219,43 @@ test("legacy daily-tools initializer leaves the compact four-tab card in control
   assert.match(ux, /function buildDailyTools\(\)[\s\S]*?home-daily-tools/);
   assert.match(compact, /hero\.after\(card\)/);
   assert.match(compact, /data-daily-tab/);
+});
+
+
+test("admin, services, gallery, More and market-rate updates are wired to live controls", () => {
+  const ux = read("www/ux-polish.js");
+  const offline = read("www/assets/ux-polish.js");
+  const command = read("www/assets/admin-command-center.js");
+  const worker = read("cloudflare-worker/worker.js");
+  const cms = read("www/github-cms.js");
+  const life = read("www/life-tools.js");
+  const html = read("www/index.html");
+  assert.equal(offline, ux);
+  for (const label of ["طابور المراجعة الموحّد","أسعار حبيش اليومية","التنبيهات والإشعارات الفورية","نشر إعلان أو محتوى","التوثيق بالشارة الذهبية","فحص النظام والصلاحيات"]) assert.ok(ux.includes(label));
+  assert.ok(ux.includes("label: 'المنظومة الموحدة'"));
+  assert.ok(ux.includes("homeGalleryQuickShortcut"));
+  assert.ok(ux.includes("heritageGalleryQuickShortcut"));
+  assert.ok(command.includes("data-queue-category"));
+  assert.ok(ux.includes("window.HubaishUpdateAdminShortcutCounts"));
+  for (const label of ["المعالم والحصون","الأعلام والشخصيات","دليل الأسر","لوحة الشرف","الأرشيف الوثائقي"]) assert.ok(read("www/app.js").includes(label));
+  assert.ok(read("www/assets/community-services.js").includes("view.querySelectorAll('.hubaish-contact-card')"));
+  assert.ok(html.includes('id="dailyRateMarket"'));
+  assert.ok(html.includes('id="dailyRateSide"'));
+  assert.ok(cms.includes("dailyRateMarket"));
+  assert.ok(cms.includes("dailyRateSide"));
+  assert.ok(worker.includes("INSERT INTO daily_market_rates"));
+  assert.ok(worker.includes("getManualDailyRatesSnapshot(env)"));
+  assert.ok(worker.includes("manualUpdatedAt"));
+  assert.ok(life.includes("hubaish:daily-rates-updated"));
+  assert.ok(life.includes("refreshLocalMarketRates(refreshKey"));
+  assert.ok(read("www/sw.js").includes("pages-community-offline-v16"));
+});
+
+test("Open-Meteo uses source observation time and the old empty weather card is absent", () => {
+  const life = read("www/life-tools.js");
+  const html = read("www/index.html");
+  assert.ok(life.includes("payload.current.time || payload.updatedAt"));
+  assert.doesNotMatch(html,/class="community-weather"/);
+  assert.match(html,/id="weatherUpdatedAt"/);
+  assert.match(html,/ارتفاع تقريبي 2,200 م/);
 });

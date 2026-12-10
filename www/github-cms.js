@@ -1291,13 +1291,14 @@ async function readQuickImageDataUrl(file){
       adminFormStatus('dailyRatesAdminStatus','أدخل اسماً ووحدة ومصدراً وقيمة موجبة.',true);return;
     }
     if(sourceUrl){let parsed;try{parsed=new URL(sourceUrl)}catch{adminFormStatus('dailyRatesAdminStatus','رابط المصدر غير صالح.',true);return}if(parsed.protocol!=='https:'||parsed.username||parsed.password){adminFormStatus('dailyRatesAdminStatus','رابط المصدر يجب أن يستخدم HTTPS دون بيانات دخول.',true);return}}
-    const payload={rates:[{type:value('dailyRateType'),name:value('dailyRateName'),value:numeric,unit:value('dailyRateUnit'),source:value('dailyRateSource'),sourceUrl}]};
+    const payload={rates:[{type:value('dailyRateType'),name:value('dailyRateName'),market:value('dailyRateMarket'),quoteSide:value('dailyRateSide')||'both',value:numeric,unit:value('dailyRateUnit'),source:value('dailyRateSource'),sourceUrl}]};
     if(button)button.disabled=true;
     adminFormStatus('dailyRatesAdminStatus','يجري تحديث السعر…');
     try{
       const result=await readWorkerJson(await workerRequest('/admin/daily-rates',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)}),'تعذر تحديث السعر.');
       adminFormStatus('dailyRatesAdminStatus','تم تحديث السعر. عدد البنود المحفوظة: '+Number(result.total||result.count||1)+'.');
-      window.HubaishCommunityRefresh?.();
+      window.HubaishCommunityRatesRefresh?.();
+      window.dispatchEvent(new CustomEvent('hubaish:daily-rates-updated',{detail:{updatedAt:result.updatedAt}}));
     }catch(error){adminFormStatus('dailyRatesAdminStatus',error.message||'تعذر تحديث السعر.',true)}
     finally{if(button)button.disabled=false}
   }

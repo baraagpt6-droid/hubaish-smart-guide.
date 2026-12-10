@@ -624,8 +624,11 @@
     const sourceStamp=Date.parse(payload.sourceUpdatedAt||'');
     if(!Number.isFinite(sourceStamp)||Date.now()-sourceStamp<0||Date.now()-sourceStamp>24*60*60*1000)return false;
     return ['sanaa', 'aden'].every(market => ['USD', 'SAR'].every(currency => {
-      const row = payload.markets?.[market]?.rates?.[currency],stamp=Date.parse(row?.updatedAt||'');
-      return row && Number.isFinite(Number(row.buy)) && Number.isFinite(Number(row.sell)) && Number(row.buy)>0 && Number(row.sell)>0 && Number.isFinite(stamp) && Date.now()-stamp>=0 && Date.now()-stamp<=24*60*60*1000;
+      const row = payload.markets?.[market]?.rates?.[currency];
+      const buyStamp=Date.parse(row?.buyUpdatedAt||row?.updatedAt||''),sellStamp=Date.parse(row?.sellUpdatedAt||row?.updatedAt||'');
+      const fresh=stamp=>Number.isFinite(stamp)&&Date.now()-stamp>=0&&Date.now()-stamp<=24*60*60*1000;
+      return row && Number.isFinite(Number(row.buy)) && Number.isFinite(Number(row.sell)) &&
+        Number(row.buy)>0 && Number(row.sell)>0 && fresh(buyStamp) && fresh(sellStamp);
     }));
   }
   function loadCachedLocalMarketRates() {
@@ -634,13 +637,14 @@
       return validateLocalMarketSnapshot(value) ? value : null;
     } catch { return null; }
   }
-  async function getLocalMarketRates() {
+  async function getLocalMarketRates(refreshKey='') {
+    const url=DATA_WORKER + '/api/rates' + (refreshKey ? '?refresh=' + encodeURIComponent(String(refreshKey)) : '');
     try {
       const payload = window.HubaishApi?.fetchJSON
-        ? await window.HubaishApi.fetchJSON(DATA_WORKER + '/api/rates',{cache:'no-store'},5000)
+        ? await window.HubaishApi.fetchJSON(url,{cache:'no-store'},5000)
         : window.HubaishOffline?.fetchJSON
-          ? await window.HubaishOffline.fetchJSON(DATA_WORKER + '/api/rates',{cache:'no-store'},5000)
-          : await fetch(DATA_WORKER + '/api/rates',{cache:'no-store'}).then(async response=>{if(!response.ok)throw new Error('HTTP '+response.status);return response.json();});
+          ? await window.HubaishOffline.fetchJSON(url,{cache:'no-store'},5000)
+          : await fetch(url,{cache:'no-store'}).then(async response=>{if(!response.ok)throw new Error('HTTP '+response.status);return response.json();});
       if (!validateLocalMarketSnapshot(payload)) throw new Error('Invalid local market rates');
       localMarketRates = payload;
       localStorage.setItem(CACHE_MARKET_RATES, JSON.stringify(payload));
@@ -668,7 +672,11 @@
       button.classList.toggle('active', active);
       button.setAttribute('aria-pressed', String(active));
     });
-    const sourceTimes = ['USD', 'SAR'].map(currency => Date.parse(rows?.[currency]?.updatedAt || '')).filter(Number.isFinite);
+    const sourceTimes = ['USD', 'SAR'].flatMap(currency => {
+      const row=rows?.[currency];
+      return [row?.buyUpdatedAt||row?.updatedAt,row?.sellUpdatedAt||row?.updatedAt]
+        .map(value=>Date.parse(value||'')).filter(Number.isFinite);
+    });
     const sourceTimestamp = sourceTimes.length ? Math.min(...sourceTimes) : Date.parse(localMarketRates?.sourceUpdatedAt || '');
     const syncTimestamp = Date.parse(localMarketRates?.updatedAt || '');
     const sourceAgeHours = Number.isFinite(sourceTimestamp) ? Math.max(0, (Date.now() - sourceTimestamp) / 3600000) : NaN;
@@ -682,8 +690,8 @@
       : 'لا توجد أسعار سوق حديثة موثقة. لا تُستخدم أي قيمة محفوظة قديمة.');
     convertCurrency();
   }
-  async function refreshLocalMarketRates() {
-    return getLocalMarketRates();
+  async function refreshLocalMarketRates(refreshKey='') {
+    return getLocalMarketRates(refreshKey);
   }
   function convertCurrency() {
     const amount = Number($('currencyAmount')?.value);
@@ -795,6 +803,9 @@
     $('exchangeRefreshButton')?.addEventListener('click', () => {
       refreshRates();
       refreshLocalMarketRates();
+    });
+    window.addEventListener('hubaish:daily-rates-updated',event=>{
+      void refreshLocalMarketRates(event.detail?.updatedAt||Date.now());
     });
   }
   function showBusinessCard(item) {
