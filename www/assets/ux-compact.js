@@ -135,7 +135,6 @@
     $('.home-feature-grid', home)?.classList.add('home-balanced-features');
     const heroShortcuts = $('.hero-shortcuts', home);
     if (heroShortcuts) {
-      $$('button[data-open-assistant="true"]', heroShortcuts).forEach(item => item.remove());
       $$('.hero-shortcut-icon', heroShortcuts).forEach(icon => {
         const button = icon.closest('.hero-shortcut');
         if (!button || icon.querySelector('svg')) return;

@@ -1190,3 +1190,12 @@ test("compact home exposes four daily utility tabs and horizontal content rails"
   assert.match(compact, /home-balanced-features/);
   assert.match(css, /home-daily-panel\[hidden\]/);
 });
+
+
+test("home hero retains its assistant shortcut alongside the compact floating button", () => {
+  const home = read("www/index.html");
+  const compact = read("www/assets/ux-compact.js");
+  assert.ok(home.includes('data-open-assistant="true"'));
+  assert.ok(home.includes('class="hero-shortcut-svg"'));
+  assert.doesNotMatch(compact, /button\[data-open-assistant="true"\].*remove/);
+});
