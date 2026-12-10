@@ -92,4 +92,28 @@ jobs:
           console.log('PASS Cloudflare /api/rates HTTP ' + ratesResult.response.status +
             ' — status=' + rates.status + ', fallback=' + String(rates.fallback) +
             ', markets=Sanaa/Ibb+Aden, currencies=USD+SAR, buy/sell present');
+
+          for (const path of ['/api/daily-rates', '/api/prices']) {
+            const result = await request(workerBase + path, originHeaders);
+            const body = JSON.parse(result.body);
+            if (result.response.headers.get('access-control-allow-origin') !== pagesOrigin) {
+              throw new Error('Worker ' + path + ' CORS does not allow the exact GitHub Pages origin.');
+            }
+            if (body.schemaVersion !== 1 || !Array.isArray(body.rates) || !body.marketRates ||
+                !body.updatedAt || !body.checkedAt) {
+              throw new Error('Worker ' + path + ' did not return the daily-rate response contract.');
+            }
+            for (const row of body.rates) {
+              const fetchedAt = Date.parse(row.updatedAt || '');
+              const reportDate = row.sourceDate || String(row.updatedAt || '').slice(0, 10);
+              const reportAt = Date.parse(reportDate + 'T23:59:59Z');
+              if (!row.source || !Number.isFinite(Number(row.value)) || Number(row.value) <= 0 ||
+                  !Number.isFinite(fetchedAt) || Date.now() - fetchedAt < 0 || Date.now() - fetchedAt > 48*60*60*1000 ||
+                  !Number.isFinite(reportAt) || Date.now() - reportAt > 48*60*60*1000) {
+                throw new Error('Worker ' + path + ' returned a price without fresh source provenance.');
+              }
+            }
+            console.log('PASS Cloudflare ' + path + ' HTTP ' + result.response.status +
+              ' — source status=' + body.marketRates.status + ', fresh dated rows=' + body.rates.length);
+          }
           NODE
