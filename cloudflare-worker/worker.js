@@ -1,5 +1,5 @@
 import { handleSmartSystemsRoute } from "./smart-systems.js";
-import { buildPublicDailyRates, getOfficialRateDiagnostics, getOfficialRateSnapshot, refreshOfficialDailyRates, officialRateSnapshotStatus } from "./official-rates.js";
+import { getOfficialRateDiagnostics, getOfficialRateSnapshot, refreshOfficialDailyRates, officialRateSnapshotStatus } from "./official-rates.js";
 import { handleGulfCommunityRoute } from "./gulf-community.js";
 // Worker deployment now follows an additive schema update for the unified community and Gulf portal.
 // 2026-11-28: revalidate the workers.dev hostname returned by Cloudflare account metadata.
@@ -780,21 +780,26 @@ async function route(req,env){
   await env.ADMINS.put(rateKey,JSON.stringify({count:Number(rate.count||0)+1}),{expirationTtl:86400});
   return json({ok:true,id,status:"received"},201);
  }
- if(req.method==="GET"&&(path==="/api/daily-rates"||path==="/api/prices")){
-  let automatic;
-  try{
-   automatic=await buildPublicDailyRates(env);
-  }catch(error){
-   const message=String(error?.message||"Daily rate lookup failed").replace(/[\r\n\t]/g," ").slice(0,180),attemptedAt=nowIso();
-   try{await env.ADMINS?.put?.("community:official-daily-rates:last-attempt:v1",JSON.stringify({attemptedAt,sourceUrl:String(env.HUBAISH_RATES_SOURCE_URL||""),status:"failed",stage:"public_endpoint",error:message}),{expirationTtl:60*60*24*30})}catch{}
-   automatic={schemaVersion:1,rates:[],updatedAt:null,marketRates:{status:"unavailable",sourceName:null,sourceUrl:null,sourceDate:null,fetchedAt:null,storage:null,lastAttemptFailed:true},sourcePolicy:"تعذر التحقق من مصدر الأسعار. لا تعرض أي سعر حتى ينجح التحديث الآلي."};
+if(req.method==="GET"&&(path==="/api/daily-rates"||path==="/api/prices")){
+  const now=Date.now();
+  let snapshot=null,manualStore=null,lastAttempt=null;
+  if(env.ADMINS){
+   try{snapshot=await env.ADMINS.get("community:official-daily-rates:v1","json")}catch{}
+   try{manualStore=await env.ADMINS.get(DAILY_RATES_KEY,"json")}catch{}
+   try{lastAttempt=await env.ADMINS.get("community:official-daily-rates:last-attempt:v1","json")}catch{}
   }
-  const stored=env.ADMINS?await env.ADMINS.get(DAILY_RATES_KEY,"json").catch(()=>null):null;
-  const now=Date.now(),manual=Array.isArray(stored?.rates)?stored.rates.filter(item=>{
+  const officialStatus=officialRateSnapshotStatus(snapshot);
+  const names={USD:"الدولار الأمريكي",SAR:"الريال السعودي",GBP:"الجنيه الإسترليني",EUR:"اليورو",KWD:"الدينار الكويتي",AED:"الدرهم الإماراتي",EGP:"الجنيه المصري",BHD:"الدينار البحريني",QAR:"الريال القطري",JOD:"الدينار الأردني",JPY:"الين الياباني",CHF:"الفرنك السويسري",SEK:"الكرونة السويدية",OMR:"الريال العُماني",CNY:"اليوان الصيني"};
+  const automatic=officialStatus==="fresh"&&Array.isArray(snapshot?.rates)?snapshot.rates.flatMap(row=>[
+   {id:"official-"+row.currency+"-bid",type:"currency",name:(names[row.currency]||row.currency)+" — شراء",value:row.bid,unit:"ريال يمني",source:snapshot.sourceName,sourceUrl:snapshot.sourceUrl,updatedAt:snapshot.fetchedAt,sourceDate:snapshot.sourceDate,quoteSide:"bid"},
+   {id:"official-"+row.currency+"-ask",type:"currency",name:(names[row.currency]||row.currency)+" — بيع",value:row.ask,unit:"ريال يمني",source:snapshot.sourceName,sourceUrl:snapshot.sourceUrl,updatedAt:snapshot.fetchedAt,sourceDate:snapshot.sourceDate,quoteSide:"ask"}
+  ]):[];
+  const manual=Array.isArray(manualStore?.rates)?manualStore.rates.filter(item=>{
    const stamp=Date.parse(item?.updatedAt||"");
    return !!String(item?.source||"").trim()&&Number.isFinite(Number(item?.value))&&Number(item.value)>0&&Number.isFinite(stamp)&&now-stamp>=0&&now-stamp<=48*60*60*1000;
   }):[];
-  return json({...automatic,rates:[...(Array.isArray(automatic.rates)?automatic.rates:[]),...manual].slice(0,30),updatedAt:automatic.updatedAt||stored?.updatedAt||nowIso(),checkedAt:nowIso(),manualUpdatedAt:stored?.updatedAt||null,sourcePolicy:"وقت الاستجابة لا يمثل تاريخ السعر. أسعار البنك المركزي المرجعية تظهر فقط مع تاريخ تقرير حديث ووقت جلب آلي. أسعار السلع اليدوية تتطلب مصدراً وتاريخاً حديثاً."},200,{"Cache-Control":"no-store","X-Hubaish-Daily-Rates":"1"});
+  const marketRates={status:officialStatus,sourceName:snapshot?.sourceName||null,sourceUrl:snapshot?.sourceUrl||null,sourceDate:snapshot?.sourceDate||null,fetchedAt:snapshot?.fetchedAt||null,storage:snapshot?.storage||null,lastAttemptFailed:lastAttempt?.status==="failed",lastAttempt};
+  return json({schemaVersion:1,rates:[...automatic,...manual].slice(0,30),marketRates,updatedAt:snapshot?.fetchedAt||manualStore?.updatedAt||nowIso(),checkedAt:nowIso(),manualUpdatedAt:manualStore?.updatedAt||null,sourcePolicy:"وقت الاستجابة لا يمثل تاريخ السعر. أسعار البنك المركزي المرجعية تظهر فقط مع تاريخ تقرير حديث ووقت جلب آلي. أسعار السلع اليدوية تتطلب مصدراً وتاريخاً حديثاً."},200,{"Cache-Control":"no-store","X-Hubaish-Daily-Rates":"1"});
  }
  if(req.method==="GET"&&path==="/api/bulletins"){
   if(!env.ADMINS)return json({schemaVersion:1,items:[],updatedAt:null},200,{"Cache-Control":"no-store"});
