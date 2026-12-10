@@ -583,6 +583,11 @@ The earlier restriction on releases after 428 was superseded by the owner's expl
 - Native Workers Cache, the new Worker honeypot checks, and Worker-side cache policy are source-only until a separate Worker deployment. Pages-only pushes must continue to skip Worker deploy, Android build, and Play release.
 
 
+## PWA cache refresh — 2026-12-11
+
+- The new web payload includes the API client fix that makes `cache: 'no-store'` bypass and clear any persisted local GET response. Its Service Worker cache identity is `hubaish-guide-v1.0.412-430-pages-community-offline-v17`.
+- The v17 activation must remove previous `hubaish-guide-*` caches, keep the released Android identity at `1.0.412 / versionCode 430`, and must not touch Google Play. Validate the published Pages app in Chrome at 390×844 after the web deployment.
+
 ## Native Workers Cache credential isolation — 2026-12-09
 
 - Cloudflare Workers Cache runs before the Worker `fetch` handler. Every response must preserve `Vary: Origin, Cookie, Authorization` so an anonymous public cache entry cannot match a request carrying Cookie or Authorization. This is required because cacheable responses intentionally use `Cache-Control: public`; Authorization alone is not an automatic bypass when the response explicitly allows public caching.
