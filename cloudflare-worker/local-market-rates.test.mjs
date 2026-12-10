@@ -325,3 +325,43 @@ test("daily rates API is not edge cached", async () => {
   assert.equal(response.headers.get("Cache-Control"), "no-store");
   assert.equal(response.headers.get("Cloudflare-CDN-Cache-Control"), null);
 });
+
+
+test("a fresh manual Sanaa quote cannot make stale Aden buy/sell quotes appear live", async () => {
+  const staleTimestamp = new Date(Date.now() - 48 * 60 * 60 * 1000).toISOString();
+  const snapshot = currentMarketSnapshot();
+  snapshot.markets.aden.rates.USD = {
+    buy: 1568, sell: 1579, updatedAt: staleTimestamp,
+    buyUpdatedAt: staleTimestamp, sellUpdatedAt: staleTimestamp
+  };
+  snapshot.markets.aden.rates.SAR = {
+    buy: 410, sell: 413, updatedAt: staleTimestamp,
+    buyUpdatedAt: staleTimestamp, sellUpdatedAt: staleTimestamp
+  };
+  snapshot.sourceUpdatedAt = staleTimestamp;
+  const kv = new MemoryKV({
+    "user:root": rootUser(),
+    [KEY]: snapshot
+  });
+  const d1 = new MemoryD1();
+  const token = await adminToken();
+  const update = await worker.fetch(authorizedRequest("/api/admin/rates", "POST", {
+    market: "sanaa",
+    source: "Verified daily market sheet",
+    sourceUrl: "https://example.test/verified-yemen-rates",
+    rates: {
+      USD: { buy: 531, sell: 534 },
+      SAR: { buy: 140, sell: 142 }
+    }
+  }, token), {
+    ADMINS: kv, DB: d1, SESSION_SECRET, GITHUB_TOKEN: "test-github-token"
+  });
+  assert.equal(update.status, 200);
+  const publicResponse = await worker.fetch(makeRequest("/api/rates"), { ADMINS: kv, DB: d1 });
+  const publicBody = await publicResponse.json();
+  assert.equal(publicResponse.status, 200);
+  assert.equal(publicBody.status, "stale");
+  assert.equal(publicBody.stale, true);
+  assert.equal(publicBody.markets, null);
+  assert.ok(publicBody.sourceAgeHours >= 24);
+});
