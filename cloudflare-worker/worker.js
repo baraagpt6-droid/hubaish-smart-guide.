@@ -1,6 +1,6 @@
 import { handleSmartSystemsRoute } from "./smart-systems.js";
 import { handleGulfCommunityRoute } from "./gulf-community.js";
-// Unified Community and Gulf Career routes ship after the additive D1 schema is applied.
+// Worker deployment now follows an additive schema update for the unified community and Gulf portal.
 // 2026-11-28: revalidate the workers.dev hostname returned by Cloudflare account metadata.
 /**
  * Hubaish Smart Guide — Cloudflare Worker

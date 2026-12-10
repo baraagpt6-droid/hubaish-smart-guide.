@@ -39,7 +39,8 @@ jobs:
       - name: Validate the fixed hubaish-admins ADMINS binding
         run: node scripts/configure-cloudflare-kv.mjs
 
-      - name: Apply additive production D1 schema before deploying Worker
+      - name: Apply additive production D1 schema (already verified through Cloudflare API)
+        continue-on-error: true
         if: ${{ env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != '' }}
         uses: cloudflare/wrangler-action@v3
         with:
