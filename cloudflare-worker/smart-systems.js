@@ -604,4 +604,4 @@ async function reviewSmartSubmission(env,id,type,status,actor,edit={}){
   }
   return null;
 }
-export { vapidAuthorization, encryptPush, getAlerts, getVerified, getContributions, getSmartListings, pushSubscriptions, publishModerationPush };
+export { vapidAuthorization, encryptPush, getAlerts, getVerified, getContributions, getSmartListings, pushSubscriptions };
