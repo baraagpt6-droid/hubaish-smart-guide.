@@ -50,14 +50,7 @@
     $('communityWeatherUpdated').textContent='آخر قراءة محفوظة · '+(data.current.time?dateLabel(data.current.time):'وقت القراءة غير معروف');
   }
   function loadWeather(){
-    const cached=cacheRead(CACHE_KEYS.weather);
-    if(cached){renderWeather(cached,true);return}
-    $('communityWeatherState').textContent='خدمة الطقس مؤجلة حتى اعتماد مصدر موثق وشروط استخدامه.';
-    $('communityTemperature').textContent='—';
-    $('communityFeelsLike').textContent='المحسوس —';
-    $('communityHumidity').textContent='الرطوبة —';
-    $('communityWind').textContent='الرياح —';
-    $('communityWeatherUpdated').textContent='لا توجد قراءة محفوظة.';
+    document.querySelectorAll('.community-weather').forEach(card=>card.remove());
   }
   function freshRateRows(data){
     const now=Date.now();

@@ -927,9 +927,11 @@
     };
     $('weatherTemperature') && ($('weatherTemperature').textContent = Math.round(Number(payload.current.temperature_2m)) + '°');
     $('weatherDescription') && ($('weatherDescription').textContent = weatherDescriptions[Number(payload.current.weather_code)] || 'حالة جوية متغيرة');
-    const updated = payload.updatedAt ? new Date(payload.updatedAt).toLocaleTimeString('ar-YE', { timeZone: 'Asia/Aden', hour: '2-digit', minute: '2-digit' }) : 'غير معروف';
+    const sourceTime = payload.current.time || payload.updatedAt || '';
+    const updated = sourceTime ? time(sourceTime) : 'وقت المصدر غير متاح';
     $('weatherUpdatedAt') && ($('weatherUpdatedAt').textContent = 'آخر تحديث ' + updated + (cached || payload.sourceStatus === 'stale_cache' ? ' · نسخة محفوظة' : ''));
-    $('weatherHighLow') && ($('weatherHighLow').textContent = 'العظمى ' + Math.round(Number(payload.daily.temperature_2m_max?.[0] ?? 0)) + '° · الصغرى ' + Math.round(Number(payload.daily.temperature_2m_min?.[0] ?? 0)) + '°');
+    $('weatherHigh') && ($('weatherHigh').textContent = 'العظمى ' + Math.round(Number(payload.daily.temperature_2m_max?.[0] ?? 0)) + '°');
+    $('weatherLow') && ($('weatherLow').textContent = 'الصغرى ' + Math.round(Number(payload.daily.temperature_2m_min?.[0] ?? 0)) + '°');
     $('weatherRainChance') && ($('weatherRainChance').textContent = 'احتمال المطر ' + (payload.daily.precipitation_probability_max?.[0] ?? '—') + '%');
     $('weatherHumidity') && ($('weatherHumidity').textContent = 'الرطوبة ' + (payload.current.relative_humidity_2m ?? '—') + '%');
     $('weatherSunrise') && ($('weatherSunrise').textContent = 'الشروق ' + time(payload.daily.sunrise?.[0]));

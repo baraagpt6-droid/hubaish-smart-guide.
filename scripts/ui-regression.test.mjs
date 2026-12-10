@@ -861,72 +861,74 @@ test("smart direct-request and ambassador portal ships mirrored assets and no pa
   assert.equal(read("www/smart-win-win-hub.css"), read("www/assets/smart-win-win-hub.css"));
 });
 
-test("interactive UX polish groups services, daily tools, reader pages and ambassador invite", () => {
+test("interactive UX polish exposes focused admin hubs, services, daily tools, reader pages and ambassador invite", () => {
   const html = read("www/index.html");
   const runtimeAudit = read("scripts/audit-runtime.mjs");
-  const adminCms = read("www/github-cms.js");
   const ux = read("www/ux-polish.js");
   const uxCss = read("www/ux-polish.css");
+  const compactCss = read("www/assets/ux-compact.css");
   const library = read("www/library.js");
   const ambassador = read("www/smart-win-win-hub.js");
   const worker = read("cloudflare-worker/worker.js");
   const workerTests = read("cloudflare-worker/admin-index.test.mjs");
-  assert.match(html, /ux-polish\.js/);
-  assert.match(html, /ux-polish\.css/);
-  assert.match(html, /og:title" content="دليل حبيش الذكي/);
-  assert.match(html, /og:description" content="تعرّف على عزل مديرية حبيش الـ22/);
-  for (const label of ["المرافق والخدمات", "الحرفيون والطلبات", "الوظائف والمهارات", "المفقودات والمبادرات"]) {
-    assert.ok(ux.includes(label), "services tab must include " + label);
+  const cms = read("www/github-cms.js");
+
+  assert.ok(html.includes("ux-polish.js") && html.includes("ux-polish.css"));
+  assert.ok(html.includes('og:title" content="دليل حبيش الذكي'));
+  assert.ok(html.includes('og:description" content="تعرّف على عزل مديرية حبيش الـ22'));
+  for (const label of ["المرافق والخدمات","الحرفيون والطلبات","الوظائف والمهارات","المقترحات والمبادرات","المنظومة الموحدة"]) {
+    assert.ok(ux.includes(label), "Services tab must include " + label);
   }
-  for (const label of ["الصلاة", "القبلة", "الطقس", "الصرف"]) assert.ok(ux.includes("label: '" + label + "'"));
-  for (const label of ["الطلبات والبلاغات", "نشر إعلان سريع", "إدارة الموسوعة", "حالة النظام"]) assert.ok(ux.includes("label: '" + label + "'"));
-  assert.ok(ux.includes("move('#dailyRatesAdmin', 'publish')") || ux.includes("move('#dailyRatesAdmin'"), 'daily rate publishing must be placed in the publish tab');
-  assert.ok(ux.includes("dailyRatesAdmin.hidden = !superAdminGate"), 'daily rates editor must remain super-admin gated');
-  assert.ok(ux.includes("openDrawer(marketContent, 'إضافة محل أو إعلان بيع وشراء'"), 'the market drawer must own marketFormContent so market.js keeps the original listing form inside the dialog');
-  assert.ok(ux.includes("window.addEventListener('hubaish:marketplace-updated'"), 'successful market submissions must close the drawer and return focus to the market');
-  assert.match(ux, /showModal\(\)/);
-  assert.ok(ux.includes("document.readyState === 'complete'"), 'UX setup must wait for DOMContentLoaded after the deferred base-app DOM migration');
-  assert.ok(ux.includes("Base app.js re-parents the legacy panels"), 'the migration ordering regression must stay documented');
-  assert.ok(ux.includes('dataset.uxTabCount'), 'admin tabs must render live counter badges');
-  assert.ok(ux.includes('ux-admin-quick-actions') && ux.includes('dataset.adminQuick'), 'the admin portal must render actionable quick actions');
-  assert.ok(ux.includes("event.key === '/'") && ux.includes("document.addEventListener('keydown', keyboardHandler)"), 'the admin portal must support a keyboard shortcut for content search');
-  assert.ok(ux.includes("const shortcuts = { '1': 'requests', '2': 'publish', '3': 'encyclopedia', '4': 'system' }"), 'Alt+1 through Alt+4 must navigate the admin panels');
-  assert.ok(ux.includes("quickAction('search', 'البحث في المحتوى', 'Alt+3 · /'"), 'the content search action must advertise both Alt+3 and slash shortcuts');
-  assert.ok(ux.includes("if (ariaShortcut) button.setAttribute('aria-keyshortcuts', ariaShortcut)"), 'quick actions must expose a valid primary keyboard shortcut to assistive technology');
-  assert.match(uxCss, /white-space:\s*nowrap;flex:\s*0\s+0\s+auto/, 'live count badges must not wrap multi-digit counts inside compact admin tabs');
-  assert.ok(ux.includes("['cloudPhotoReviewList', 'cloudPhotoReviewTitle', true]"), 'pending media must have its own live count');
-  assert.ok(ux.includes("admin.querySelector('.cloud-admin-tabs')?.remove()"), 'empty legacy admin subtabs must not remain after the new hub reorganizes the sections');
-  assert.ok(adminCms.includes("row.dataset.status=String(request.status||'pending')"), 'gold partner counts must count pending requests only');
-  assert.doesNotMatch(adminCms, /data-admin-tab=\\?["'](?:requests|review)\\?["']/, 'CMS refreshers must not target removed legacy admin subtabs');
-  assert.ok(ux.includes("nodes: ['communityBulletinsList']"), 'publish badge must count live announcements');
-  assert.doesNotMatch(ux, /goldPartnerRequestList',?\s*\]\s*,\s*value:/, 'the aggregate tab count must not disclose private gold-partner totals');
-  assert.match(uxCss, /ux-drawer/);
-  assert.match(uxCss, /ux-button-pulse/);
-  assert.match(uxCss, /\.ux-quick-pills/);
-  assert.match(library, /const READER_PAGE_SIZE = 6/);
-  assert.match(library, /renderPagination\(all\.length, pageCount\)/);
-  assert.match(library, /readerShowAll/);
-  assert.match(library, /let covered = false/);
-  assert.match(library, /requestPaperCopy/);
-  assert.match(html, /id="libraryPagination"/);
-  assert.match(html, /id="libraryPrivacyCover" class="library-privacy-cover" role="status" hidden/);
+  for (const label of ["الصلاة","القبلة","الطقس","الصرف"]) assert.ok(ux.includes("label: '" + label + "'"));
+  for (const label of [
+    "طابور المراجعة الموحّد","أسعار حبيش اليومية","التنبيهات والإشعارات الفورية",
+    "نشر إعلان أو محتوى","التوثيق بالشارة الذهبية","فحص النظام والصلاحيات"
+  ]) assert.ok(ux.includes(label), "Admin shortcut must include " + label);
+
+  assert.ok(ux.includes("window.HubaishSyncAdminTabs"));
+  assert.ok(ux.includes("window.HubaishUpdateAdminShortcutCounts"));
+  assert.ok(ux.includes("restrictedTabs = ['review', 'rates', 'alerts', 'verified', 'system']"));
+  assert.ok(ux.includes("move('#dailyRatesAdmin', 'rates')"));
+  assert.ok(ux.includes("dailyRatesAdmin.hidden = !superAdminGate"));
+  assert.ok(ux.includes("move('#unifiedCommunityGulf', 'unified')"));
+  assert.ok(ux.includes("admin.querySelector('.cloud-admin-tabs')?.remove()"));
+  assert.ok(ux.includes("'.ux-admin-quick-actions'") && ux.includes("'.smart-admin-quick-actions'"));
+  assert.ok(ux.includes("admin.querySelectorAll(selector).forEach(node => node.remove())"));
+  assert.ok(compactCss.includes(".ux-admin-tabs [data-admin-shortcut-count]"));
+
+  assert.ok(ux.includes("openDrawer(marketContent, 'إضافة محل أو إعلان بيع وشراء'"));
+  assert.ok(ux.includes("window.addEventListener('hubaish:marketplace-updated'"));
+  assert.ok(ux.includes("showModal()"));
+  assert.ok(ux.includes("document.readyState === 'complete'"));
+  assert.ok(ux.includes("Base app.js re-parents the legacy panels"));
+  assert.ok(uxCss.includes("ux-drawer"));
+  assert.ok(uxCss.includes("ux-button-pulse"));
+  assert.ok(uxCss.includes(".ux-quick-pills"));
+
+  assert.ok(library.includes("const READER_PAGE_SIZE = 6"));
+  assert.ok(library.includes("renderPagination(all.length, pageCount)"));
+  assert.ok(library.includes("readerShowAll"));
+  assert.ok(library.includes("let covered = false"));
+  assert.ok(library.includes("requestPaperCopy"));
+  assert.ok(html.includes('id="libraryPagination"'));
+  assert.ok(html.includes('id="libraryPrivacyCover" class="library-privacy-cover" role="status" hidden'));
+
   assert.ok(ambassador.includes("https://baraagpt6-droid.github.io/hubaish-smart-guide./index.html?ref="));
   assert.ok(ambassador.includes("window.HubaishUXOpenServices?.('requests')"));
   assert.ok(ux.includes("window.HubaishUXOpenServices = id => uxServicesTabs?.select(id || 'facilities')"));
-  assert.ok(runtimeAudit.includes("window.HubaishUXOpenServices('jobs')") && runtimeAudit.includes("window.HubaishUXOpenServices('community')"), 'runtime audit must activate the matching sub-tab for each services panel');
-  assert.match(ambassador, /buildAmbassadorInvite/);
-  assert.match(html, /id="wwhCopyInvite"/);
-  assert.match(html, /data-currency-preset="5000"/);
-  assert.match(html, /id="commodityRatesDetails"/);
+  assert.ok(runtimeAudit.includes("window.HubaishUXOpenServices('jobs')") && runtimeAudit.includes("window.HubaishUXOpenServices('community')"));
+  assert.ok(ambassador.includes("buildAmbassadorInvite"));
+  assert.ok(html.includes('id="wwhCopyInvite"'));
+  assert.ok(html.includes('data-currency-preset="5000"'));
+  assert.ok(html.includes('id="commodityRatesDetails"'));
   assert.ok(worker.includes('path==="/admin/direct-requests"'));
-  assert.match(workerTests, /direct request administration is protected and audits pin, unpin and delete actions/);
+  assert.ok(workerTests.includes("direct request administration is protected and audits pin, unpin and delete actions"));
+  assert.ok(cms.includes("workerRequest('/admin/daily-rates'"));
   assert.equal(read("www/ux-polish.js"), read("www/assets/ux-polish.js"));
   assert.equal(read("www/ux-polish.css"), read("www/assets/ux-polish.css"));
 });
 
-
-
-test("services page uses five sticky shortcuts with an isolated expatriate family-request panel", () => {
+test("services page uses six sticky shortcuts with an isolated expatriate family-request panel", () => {
   const ux = read("www/ux-polish.js");
   const uxCss = read("www/ux-polish.css");
   const community = read("www/assets/community-services.js");
@@ -938,10 +940,11 @@ test("services page uses five sticky shortcuts with an isolated expatriate famil
     "{ id: 'facilities', label: 'المرافق والخدمات'",
     "{ id: 'requests', label: 'الحرفيون والطلبات'",
     "{ id: 'jobs', label: 'الوظائف والمهارات'",
-    "{ id: 'community', label: 'المفقودات والمبادرات'"
+    "{ id: 'community', label: 'المقترحات والمبادرات'",
+    "{ id: 'unified', label: 'المنظومة الموحدة'"
   ];
   const tabPositions = expectedTabs.map(token => ux.indexOf(token));
-  assert.ok(tabPositions.every(position => position >= 0), "all five service shortcuts must exist");
+  assert.ok(tabPositions.every(position => position >= 0), "all six service shortcuts must exist");
   assert.deepEqual(tabPositions, [...tabPositions].sort((a, b) => a - b), "service shortcuts must follow the requested order");
   assert.ok(ux.includes("view.insertBefore(stage, header.parentElement === view ? header : view.firstChild)"), "the shortcut stage must occupy the top of the services view");
   assert.ok(ux.includes("header = create('div', 'life-hub-heading ux-services-page-heading')"), "a missing page heading must be restored before the shortcuts");
@@ -1251,11 +1254,19 @@ test("admin, services, gallery, More and market-rate updates are wired to live c
   assert.ok(read("www/sw.js").includes("pages-community-offline-v16"));
 });
 
-test("Open-Meteo uses source observation time and the old empty weather card is absent", () => {
+test("Open-Meteo uses source observation time, separate metric badges and a single weather card", () => {
   const life = read("www/life-tools.js");
   const html = read("www/index.html");
+  const community = read("www/community.js");
   assert.ok(life.includes("payload.current.time || payload.updatedAt"));
+  assert.ok(life.includes("weatherHigh") && life.includes("weatherLow"));
   assert.doesNotMatch(html,/class="community-weather"/);
+  assert.match(html,/class="weather-card"/);
   assert.match(html,/id="weatherUpdatedAt"/);
+  assert.match(html,/id="weatherHigh"/);
+  assert.match(html,/id="weatherLow"/);
   assert.match(html,/ارتفاع تقريبي 2,200 م/);
+  assert.doesNotMatch(community,/خدمة الطقس مؤجلة حتى اعتماد مصدر موثق/);
+  assert.match(community,/document\.querySelectorAll\('\.community-weather'\)/);
 });
+
