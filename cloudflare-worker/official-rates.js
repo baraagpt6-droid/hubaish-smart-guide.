@@ -1,5 +1,6 @@
 const KEY="community:official-daily-rates:v1";
 const LOCK="community:official-daily-rates:refresh-lock";
+const ATTEMPT_KEY="community:official-daily-rates:last-attempt:v1";
 const DEFAULT_SOURCE_URL="https://centralbank.gov.ye/Home/exchangeratereport?lang=en";
 const MAX_REPORT_AGE_MS=48*60*60*1000;
 const MAX_FETCH_AGE_MS=12*60*60*1000;
@@ -89,29 +90,44 @@ async function saveSnapshot(env,snapshot){
  if(!d1&&!kv)throw new Error("Could not persist the official rates snapshot to D1 or KV.");
  return {...snapshot,storage:{d1,kv}};
 }
+async function recordRateAttempt(env,attempt){
+ if(!env.ADMINS)return;
+ try{await env.ADMINS.put(ATTEMPT_KEY,JSON.stringify(attempt),{expirationTtl:60*60*24*30})}catch{}
+}
 export async function refreshOfficialDailyRates(env){
  const sourceUrl=String(env.HUBAISH_RATES_SOURCE_URL||DEFAULT_SOURCE_URL).trim();
  const sourceName=String(env.HUBAISH_RATES_SOURCE_NAME||"البنك المركزي اليمني").trim().slice(0,120);
- let source;try{source=new URL(sourceUrl)}catch{throw new Error("The configured rates source URL is invalid.");}
- if(source.protocol!=="https:"||source.username||source.password||/^(localhost|127\.|10\.|192\.168\.|169\.254\.)/i.test(source.hostname))throw new Error("Rates source must be a public HTTPS endpoint.");
- const response=await fetch(source.href,{headers:{Accept:"text/html,application/json;q=0.9"},...(typeof AbortSignal!=="undefined"&&AbortSignal.timeout?{signal:AbortSignal.timeout(12000)}:{})});
- if(!response.ok)throw new Error("Rates source returned HTTP "+response.status+".");
- const raw=await response.text();if(raw.length>600000)throw new Error("Rates source response exceeds the allowed size.");
- const fetchedAt=nowIso();let snapshot;
- if(["centralbank.gov.ye","www.centralbank.gov.ye"].includes(source.hostname.toLowerCase())&&source.pathname.toLowerCase()==="/home/exchangeratereport"){
-  snapshot=parseOfficialCentralBankReport(raw,fetchedAt,source.href,sourceName);
- }else{
-  let payload;try{payload=JSON.parse(raw)}catch{throw new Error("Custom rates source must return a dated JSON document.");}
-  const sourceDate=dateOnly(payload.sourceDate||payload.reportDate||payload.date||payload.sourceUpdatedAt);
-  const rows=Array.isArray(payload.rates)?payload.rates:Object.entries(payload.rates||{}).map(([currency,value])=>({currency,...value}));
-  if(!sourceDate||!rows.length)throw new Error("Custom rates JSON must include sourceDate and rates.");
-  const rates=rows.map(row=>({currency:String(row.currency||row.code||"").toUpperCase(),bid:Number(row.bid??row.buy),ask:Number(row.ask??row.sell)}))
-   .filter(row=>/^[A-Z]{3}$/.test(row.currency)&&Number.isFinite(row.bid)&&Number.isFinite(row.ask)&&row.bid>0&&row.ask>0);
-  if(!rates.some(row=>row.currency==="USD")||!rates.some(row=>row.currency==="SAR"))throw new Error("Custom rates JSON must include USD and SAR bid/ask values.");
-  snapshot={schemaVersion:1,sourceName:String(payload.sourceName||sourceName).trim().slice(0,120),sourceUrl:source.href,sourceDate,fetchedAt,updatedAt:fetchedAt,quoteType:"official_reference",rates,status:"stale"};
+ const attemptedAt=nowIso();
+ let source;
+ try{
+  source=new URL(sourceUrl);
+  if(source.protocol!=="https:"||source.username||source.password||/^(localhost|127\.|10\.|192\.168\.|169\.254\.)/i.test(source.hostname))throw new Error("Rates source must be a public HTTPS endpoint.");
+  await recordRateAttempt(env,{attemptedAt,sourceUrl,status:"fetching"});
+  const response=await fetch(source.href,{headers:{Accept:"text/html,application/json;q=0.9"},...(typeof AbortSignal!=="undefined"&&AbortSignal.timeout?{signal:AbortSignal.timeout(12000)}:{})});
+  if(!response.ok)throw new Error("Rates source returned HTTP "+response.status+".");
+  const raw=await response.text();if(raw.length>600000)throw new Error("Rates source response exceeds the allowed size.");
+  const fetchedAt=nowIso();let snapshot;
+  if(["centralbank.gov.ye","www.centralbank.gov.ye"].includes(source.hostname.toLowerCase())&&source.pathname.toLowerCase()==="/home/exchangeratereport"){
+   snapshot=parseOfficialCentralBankReport(raw,fetchedAt,source.href,sourceName);
+  }else{
+   let payload;try{payload=JSON.parse(raw)}catch{throw new Error("Custom rates source must return a dated JSON document.");}
+   const sourceDate=dateOnly(payload.sourceDate||payload.reportDate||payload.date||payload.sourceUpdatedAt);
+   const rows=Array.isArray(payload.rates)?payload.rates:Object.entries(payload.rates||{}).map(([currency,value])=>({currency,...value}));
+   if(!sourceDate||!rows.length)throw new Error("Custom rates JSON must include sourceDate and rates.");
+   const parsedRates=rows.map(row=>({currency:String(row.currency||row.code||"").toUpperCase(),bid:Number(row.bid??row.buy),ask:Number(row.ask??row.sell)}))
+    .filter(row=>/^[A-Z]{3}$/.test(row.currency)&&Number.isFinite(row.bid)&&Number.isFinite(row.ask)&&row.bid>0&&row.ask>0);
+   if(!parsedRates.some(row=>row.currency==="USD")||!parsedRates.some(row=>row.currency==="SAR"))throw new Error("Custom rates JSON must include USD and SAR bid/ask values.");
+   snapshot={schemaVersion:1,sourceName:String(payload.sourceName||sourceName).trim().slice(0,120),sourceUrl:source.href,sourceDate,fetchedAt,updatedAt:fetchedAt,quoteType:"official_reference",rates:parsedRates,status:"stale"};
+  }
+  snapshot.status=officialRateSnapshotStatus(snapshot);
+  const saved=await saveSnapshot(env,snapshot);
+  await recordRateAttempt(env,{attemptedAt,sourceUrl,status:"completed",sourceName:saved.sourceName,sourceDate:saved.sourceDate,fetchedAt:saved.fetchedAt,rateCount:saved.rates.length,ageStatus:saved.status,storage:saved.storage||null});
+  return saved;
+ }catch(error){
+  const message=String(error?.message||"Refresh failed").replace(/[\r\n\t]/g," ").slice(0,180);
+  await recordRateAttempt(env,{attemptedAt,sourceUrl,status:"failed",error:message});
+  throw error;
  }
- snapshot.status=officialRateSnapshotStatus(snapshot);
- return saveSnapshot(env,snapshot);
 }
 export async function getOfficialRateSnapshot(env,refreshIfNeeded=true){
  let snapshot=await readSnapshot(env);
@@ -146,12 +162,14 @@ export async function buildPublicDailyRates(env){
  return {schemaVersion:1,rates,updatedAt:snapshot?.fetchedAt||null,marketRates:{status,sourceName:snapshot?.sourceName||null,sourceUrl:snapshot?.sourceUrl||null,sourceDate:snapshot?.sourceDate||null,fetchedAt:snapshot?.fetchedAt||null,storage:snapshot?.storage||null,lastAttemptFailed:snapshot?.lastAttemptFailed===true},sourcePolicy:"الأسعار المرجعية الرسمية فقط، ولا تظهر إذا كان تاريخ التقرير أو وقت جلبه قديماً أو غير موثق."};
 }
 export async function getOfficialRateDiagnostics(env){
- const snapshot=await getOfficialRateSnapshot(env,false);let d1Ok=false,kvOk=false,pushSubscribers=null;
+ const snapshot=await getOfficialRateSnapshot(env,false);
+ let lastAttempt=null;try{lastAttempt=await env.ADMINS?.get?.(ATTEMPT_KEY,"json")||null}catch{}
+ let d1Ok=false,kvOk=false,pushSubscribers=null;
  if(env.DB?.prepare){
   try{const ping=await env.DB.prepare("SELECT 1 AS ok").bind().all();d1Ok=Array.isArray(ping?.results)}catch{}
   try{const row=await env.DB.prepare("SELECT COUNT(*) AS total FROM push_subscriptions").bind().first();pushSubscribers=Number(row?.total||0)}catch{}
  }
  if(env.ADMINS){try{await env.ADMINS.get(KEY);kvOk=true}catch{}}
  if(pushSubscribers===null&&env.ADMINS){try{const result=await env.ADMINS.list({prefix:"smart-push:",limit:1000});pushSubscribers=Array.isArray(result?.keys)?result.keys.length:null}catch{}}
- return {d1Ok,kvOk,pushSubscribers,marketRates:{status:officialRateSnapshotStatus(snapshot),sourceName:snapshot?.sourceName||null,sourceUrl:snapshot?.sourceUrl||null,sourceDate:snapshot?.sourceDate||null,fetchedAt:snapshot?.fetchedAt||null,storage:snapshot?.storage||null,lastAttemptFailed:snapshot?.lastAttemptFailed===true},checkedAt:nowIso()};
+ return {d1Ok,kvOk,pushSubscribers,lastAttempt,marketRates:{status:officialRateSnapshotStatus(snapshot),sourceName:snapshot?.sourceName||null,sourceUrl:snapshot?.sourceUrl||null,sourceDate:snapshot?.sourceDate||null,fetchedAt:snapshot?.fetchedAt||null,storage:snapshot?.storage||null,lastAttemptFailed:snapshot?.lastAttemptFailed===true},checkedAt:nowIso()};
 }

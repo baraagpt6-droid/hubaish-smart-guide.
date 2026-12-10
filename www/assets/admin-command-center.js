@@ -93,6 +93,12 @@
       [['اتصال D1',data.d1Ok?'متصل':'غير متاح'],['اتصال KV',data.kvOk?'متصل':'غير متاح'],['الأجهزة المشتركة',data.pushSubscribers===null?'—':String(data.pushSubscribers)],['تحديث الأسعار',data.marketRates?.status==='fresh'?'حديث':data.marketRates?.status==='stale'?'قديم':'غير متاح']].forEach(([label,value])=>root.append(node('div','smart-admin-diagnostic-row',label+' · '+value)));
       const source=data.marketRates?.sourceName||'المصدر لم يجلب تقريراً حديثاً',date=data.marketRates?.sourceDate||'لا يوجد تاريخ تقرير',fetched=data.marketRates?.fetchedAt?new Date(data.marketRates.fetchedAt).toLocaleString('ar-YE',{dateStyle:'short',timeStyle:'short'}):'لا يوجد وقت جلب';
       root.append(node('small','',source+' · التقرير '+date+' · آخر جلب '+fetched));
+      if(data.lastAttempt){
+        const attempt=data.lastAttempt;
+        const result=attempt.status==='completed'?'اكتمل الجلب':attempt.status==='failed'?'فشل الجلب':attempt.status==='fetching'?'جارٍ الجلب':'لم يبدأ الجلب';
+        const details=[result,attempt.attemptedAt?new Date(attempt.attemptedAt).toLocaleString('ar-YE',{dateStyle:'short',timeStyle:'short'}):'',attempt.error||''].filter(Boolean).join(' · ');
+        root.append(node('small','',details));
+      }
       const status=$('smartAdminDiagnosticsStatus');if(status)status.textContent='آخر فحص '+new Date(data.checkedAt).toLocaleString('ar-YE',{dateStyle:'short',timeStyle:'short'});
     }catch(error){showMessage('فشل فحص النظام: '+error.message)}
   }
