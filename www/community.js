@@ -70,7 +70,7 @@
   function renderRates(data){
     const box=$('communityRatesList');box.replaceChildren();
     const rows=freshRateRows(data);
-    if(!rows.length){box.append(make('p','community-empty','لا توجد أسعار حديثة موثقة حالياً. يجري التحقق من التقرير الرسمي تلقائياً في الخلفية.'));$('communityRatesUpdated').textContent='لن نعرض سعراً قديماً أو تقديرياً أو غير مؤرخ.';return}
+    if(!rows.length){box.append(make('p','community-empty','لا توجد أسعار حديثة موثقة حالياً. يجري التحقق من التقرير الرسمي تلقائياً في الخلفية كل 6 ساعات.'));$('communityRatesUpdated').textContent='لن نعرض سعراً قديماً أو تقديرياً أو غير مؤرخ.';return}
     rows.slice(0,8).forEach(item=>{
       const row=make('div','community-rate-row'),left=make('div','',item.name||'بند سعر'),right=make('strong','',Number(item.value).toLocaleString('en-US')+' '+(item.unit||''));
       const source=make('small','community-rate-source',(item.source||'مصدر غير محدد')+' · تقرير '+String(item.sourceDate||item.updatedAt).slice(0,10)+' · جلب '+dateLabel(item.updatedAt));
