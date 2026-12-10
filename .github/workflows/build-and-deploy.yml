@@ -94,6 +94,38 @@ jobs:
         id: deployment
         uses: actions/deploy-pages@v5
 
+  verify-published-pages:
+    name: Live Google Chrome 390×844 after Pages deployment
+    needs: deploy-website
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Install project dependencies
+        run: npm install --no-audit --no-fund
+      - name: Install Playwright
+        run: npm install --no-save --package-lock=false playwright@1.56.1
+      - name: Install Google Chrome
+        run: npx playwright install chrome
+      - name: Audit published Pages at 390×844
+        run: |
+          mkdir -p artifacts
+          node scripts/audit-published-pages.mjs
+      - name: Upload live Chrome screenshot
+        uses: actions/upload-artifact@v4
+        with:
+          name: hubaish-live-pages-390x844
+          path: artifacts/hubaish-pages-390x844.png
+          if-no-files-found: error
+          retention-days: 7
+
   build-android:
     if: ${{ !contains(github.event.head_commit.message, '[pages-only]') }}
     runs-on: ubuntu-latest
