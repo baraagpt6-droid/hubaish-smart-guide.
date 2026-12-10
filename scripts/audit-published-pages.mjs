@@ -55,7 +55,7 @@ try {
     controlled: Boolean(navigator.serviceWorker.controller),
     scriptURL: navigator.serviceWorker.controller?.scriptURL || ''
   }));
-  if (!controllerState.controlled || !/\\/sw\\.js(?:$|\\?)/.test(controllerState.scriptURL)) {
+  if (!controllerState.controlled || !/\/sw\.js(?:$|\?)/.test(controllerState.scriptURL)) {
     throw new Error('Reloaded published page is not controlled by the active v17 Service Worker: ' + JSON.stringify(controllerState));
   }
   const appShellState = await livePage.evaluate(async () => {
@@ -146,7 +146,6 @@ try {
     throw new Error('Published admin portal tabs, review queue badge or unauthenticated permissions are invalid: ' + JSON.stringify(liveAdmin));
   }
 
-  await livePage.locator('#view-more .more-tab-button[data-more-tab="gallery"]').click();
   await livePage.locator('#view-more.active').waitFor({ state: 'visible', timeout: 10000 });
   await livePage.locator('#view-more .more-tab-button[data-more-tab="gallery"]').click();
   await livePage.locator('#view-more [data-more-panel="gallery"].active').waitFor({ state: 'visible', timeout: 10000 });
