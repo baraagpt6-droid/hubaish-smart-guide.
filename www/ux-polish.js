@@ -174,7 +174,7 @@
 
   function buildDailyTools() {
     const view = $('#view-home');
-    if (!view || view.dataset.uxDailyTools === 'true') return;
+    if (!view || view.dataset.uxDailyTools === 'true' || view.querySelector('.home-daily-tools')) return;
     const prayer = $('.prayer-card', view);
     const qibla = $('.qibla-card', view);
     const exchange = $('.exchange-card', view);

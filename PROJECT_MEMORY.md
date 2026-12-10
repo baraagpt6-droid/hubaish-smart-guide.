@@ -928,3 +928,11 @@ Version 1.0.408 / Android versionCode 426 for package com.hubaish.guide is compl
 - Added `www/assets/ux-compact.js` to the JavaScript syntax audit list; all offline and cache assertions now use `hubaish-guide-v1.0.412-430-pages-community-offline-v12`.
 - Preserved the 10-table D1 schema and Worker routes. No Worker deployment or D1 migration was performed in this UI revision.
 - Release remains `1.0.412 / versionCode 430`. The update is `[pages-only]`; Android signing, builds, Google Play and release metadata remain frozen.
+
+
+## 2026-12-10 — prevent duplicate daily tools initialization
+
+- The compact home card is the only owner of daily tools. The legacy `ux-polish.js` initializer now exits when `.home-daily-tools` already exists, so it cannot re-parent prayer, Qibla, weather, or exchange controls into a second widget after DOMContentLoaded.
+- Service Worker cache identity advances to `hubaish-guide-v1.0.412-430-pages-community-offline-v13`; all current cache assertions are aligned.
+- Verified the community contribution forms use a shared name and district field; WhatsApp remains optional and consent-gated for public display. The wizard's local profile only auto-fills values on the same device.
+- Release identity and D1/Worker contract remain unchanged.
