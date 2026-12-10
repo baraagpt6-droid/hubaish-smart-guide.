@@ -3,6 +3,7 @@
   const WORKER='https://hubaish-cms.baraagpt6.workers.dev';
   const $=id=>document.getElementById(id);
   const CACHE_KEYS={weather:'hubaish.community.weather.v1',rates:'hubaish.community.rates.v1',bulletins:'hubaish.community.bulletins.v1',services:'hubaish.community.services.v1',market:'hubaish.community.market.v1',lost:'hubaish.community.lost.v1'};
+  let ratesBackgroundRetries=0;
   const weatherLabels={0:['سماء صافية','sun'],1:['غائم غالباً بشكل خفيف','partly'],2:['غائم جزئياً','partly'],3:['غائم','cloud'],45:['ضباب','fog'],48:['ضباب كثيف','fog'],51:['رذاذ خفيف','drizzle'],53:['رذاذ','drizzle'],55:['رذاذ كثيف','rain'],61:['مطر خفيف','rain'],63:['مطر','rain'],65:['مطر غزير','rain'],80:['زخات مطر','drizzle'],81:['زخات مطر','rain'],82:['زخات غزيرة','rain'],95:['عواصف رعدية','storm']};
   const cacheRead=key=>{try{return JSON.parse(localStorage.getItem(key)||'null')}catch{return null}};
   const cacheWrite=(key,value)=>{try{localStorage.setItem(key,JSON.stringify(value))}catch{}};
@@ -85,8 +86,15 @@
     if(cacheFresh)renderRates(cached);else{try{localStorage.removeItem(CACHE_KEYS.rates)}catch{}renderRates({rates:[]})}
     try{
       const data=await fetchJson('/api/daily-rates');
-      if(freshRateRows(data).length){cacheWrite(CACHE_KEYS.rates,data);renderRates(data)}
-      else{try{localStorage.removeItem(CACHE_KEYS.rates)}catch{}renderRates({rates:[],marketRates:data.marketRates})}
+      if(freshRateRows(data).length){ratesBackgroundRetries=0;cacheWrite(CACHE_KEYS.rates,data);renderRates(data)}
+      else{
+        try{localStorage.removeItem(CACHE_KEYS.rates)}catch{}
+        renderRates({rates:[],marketRates:data.marketRates});
+        if(data.marketRates?.status==='unavailable'&&ratesBackgroundRetries<2){
+          ratesBackgroundRetries++;
+          window.setTimeout(()=>void loadRates(),3000);
+        }
+      }
     }catch{if(!cacheFresh)renderRates({rates:[]})}
   }
   window.HubaishCommunityRatesRefresh=loadRates;

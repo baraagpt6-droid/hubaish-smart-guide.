@@ -154,7 +154,7 @@ export async function getOfficialRateSnapshot(env,refreshIfNeeded=true){
  return snapshot;
 }
 export async function buildPublicDailyRates(env){
- const snapshot=await getOfficialRateSnapshot(env,true),status=officialRateSnapshotStatus(snapshot);
+ const snapshot=await getOfficialRateSnapshot(env,false),status=officialRateSnapshotStatus(snapshot);
  const rates=status==="fresh"?snapshot.rates.flatMap(row=>[
   {id:"official-"+row.currency+"-bid",type:"currency",name:(RATE_NAMES[row.currency]||row.currency)+" — شراء",value:row.bid,unit:"ريال يمني",source:snapshot.sourceName,sourceUrl:snapshot.sourceUrl,updatedAt:snapshot.fetchedAt,sourceDate:snapshot.sourceDate,quoteSide:"bid"},
   {id:"official-"+row.currency+"-ask",type:"currency",name:(RATE_NAMES[row.currency]||row.currency)+" — بيع",value:row.ask,unit:"ريال يمني",source:snapshot.sourceName,sourceUrl:snapshot.sourceUrl,updatedAt:snapshot.fetchedAt,sourceDate:snapshot.sourceDate,quoteSide:"ask"}

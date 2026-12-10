@@ -1,5 +1,5 @@
 import { handleSmartSystemsRoute } from "./smart-systems.js";
-import { buildPublicDailyRates, getOfficialRateDiagnostics, refreshOfficialDailyRates, officialRateSnapshotStatus } from "./official-rates.js";
+import { buildPublicDailyRates, getOfficialRateDiagnostics, getOfficialRateSnapshot, refreshOfficialDailyRates, officialRateSnapshotStatus } from "./official-rates.js";
 import { handleGulfCommunityRoute } from "./gulf-community.js";
 // Worker deployment now follows an additive schema update for the unified community and Gulf portal.
 // 2026-11-28: revalidate the workers.dev hostname returned by Cloudflare account metadata.
@@ -1510,10 +1510,14 @@ function decorateWorkerResponse(response,corsHeaders,cacheTtl=0,bypassCache=fals
 }
 
 export default {
- async fetch(req,env){
+ async fetch(req,env,ctx){
   const headers=cors(req,env);
   const origin=req.headers.get("Origin")||"";
   if(origin&&!headers["Access-Control-Allow-Origin"])return json({error:"Origin not allowed."},403,{"Cache-Control":"no-store",...headers});
+  if(req.method==="GET"&&ctx&&typeof ctx.waitUntil==="function"){
+   const path=new URL(req.url).pathname;
+   if(path==="/api/daily-rates"||path==="/api/prices")ctx.waitUntil(getOfficialRateSnapshot(env,true).catch(()=>null));
+  }
   try{
    const result=await route(req,env);
    const bypassCache=req.method!=="GET"||req.headers.has("Authorization")||req.headers.has("Cookie");
