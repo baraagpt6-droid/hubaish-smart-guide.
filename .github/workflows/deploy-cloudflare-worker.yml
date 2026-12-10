@@ -207,6 +207,15 @@ jobs:
               ['/api/direct-requests', body => body.schemaVersion === 1 && Array.isArray(body.requests) && typeof body.updatedAt === 'string', 'direct requests'],
               ['/api/direct-wallet?walletId=00000000-0000-4000-8000-000000000000', body => body.wallet?.walletId === '00000000-0000-4000-8000-000000000000' && Number.isFinite(body.wallet?.points) && typeof body.wallet?.dailyRewardAvailable === 'boolean', 'read-only ambassador wallet'],
               ['/api/gold-partner/config', body => body.adminWhatsapp === null || /^\d{8,15}$/.test(String(body.adminWhatsapp)), 'optional gold partner WhatsApp configuration'],
+              ['/api/rates', body => body.schemaVersion === 1 && body.fallback === false &&
+                ['live', 'stale', 'unavailable'].includes(body.status) &&
+                (body.status === 'live'
+                  ? ['sanaa', 'aden'].every(market => ['USD', 'SAR'].every(currency =>
+                      Number.isFinite(body.markets?.[market]?.rates?.[currency]?.buy) &&
+                      Number.isFinite(body.markets?.[market]?.rates?.[currency]?.sell) &&
+                      body.markets[market].rates[currency].buy > 0 &&
+                      body.markets[market].rates[currency].sell > 0))
+                  : body.markets === null), 'Sanaa and Aden local market rates'],
               ['/api/daily-rates', body => Array.isArray(body.rates) && body.schemaVersion === 1, 'daily rates'],
               ['/api/bulletins', body => Array.isArray(body.items) && body.schemaVersion === 1, 'bulletins'],
               ['/api/alerts', body => Array.isArray(body.items) && ['d1-kv', 'kv'].includes(body.source), 'smart alert feed'],
@@ -219,6 +228,19 @@ jobs:
                 throw new Error(path + ' returned an invalid public ' + label + ' payload.');
               }
               console.log('PASS: ' + path + ' returns the expected public ' + label + ' schema.');
+              if (path === '/api/rates') {
+                if (result.response.headers.get('Cache-Control') !== 'no-store' ||
+                    result.response.headers.has('Cloudflare-CDN-Cache-Control')) {
+                  throw new Error('/api/rates must bypass browser and Cloudflare edge caches.');
+                }
+                console.log('Local market rate freshness: ' + result.body.status +
+                  (result.body.sourceUpdatedAt ? ' (source timestamp ' + result.body.sourceUpdatedAt + ')' : ' (no verified current quote)'));
+              }
+              if (path === '/api/daily-rates' &&
+                  (result.response.headers.get('Cache-Control') !== 'no-store' ||
+                   result.response.headers.has('Cloudflare-CDN-Cache-Control'))) {
+                throw new Error('/api/daily-rates must bypass browser and Cloudflare edge caches.');
+              }
               if (path === '/api/alerts') console.log('Smart alert data source: ' + result.body.source);
               if (path === '/api/push/public-key') console.log('Web Push VAPID configured: ' + result.body.configured);
             }
