@@ -1092,7 +1092,7 @@ try {
   if (!topbarState.subtitle.includes('دليل شامل') || topbarState.overflow === 'hidden' || parseFloat(topbarState.minHeight) < 68) {
     throw new Error('The mobile Smart Guide brand header is clipped or its service/community subtitle is missing: ' + JSON.stringify(topbarState));
   }
-  await page.waitForFunction(() => window.HubaishKnowledge?.getData?.()?.landmarkRecords?.length === 15, { timeout: 15000 });
+  await page.waitForFunction(() => window.HubaishKnowledge?.getData?.()?.landmarkRecords?.length === 20, { timeout: 15000 });
   await page.waitForFunction(() => window.HubaishKnowledge?.getLiveData?.()?.landmarks?.some(item => item.id === 'qubbat-al-zum'), { timeout: 15000 });
   await page.locator('.nav-btn[data-tab="heritage"]').click();
   await page.locator('#view-heritage [data-heritage-pane="places"]').click();
