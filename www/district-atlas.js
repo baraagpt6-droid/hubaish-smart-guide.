@@ -182,11 +182,14 @@
     );
     const note = create('p', 'ha-section-note', 'هذه قائمة مرجعية واردة في بيانات المشروع. لم نعثر على قرار إداري حديث منشور يحسم الاسم والتهجئة والحدود لكل عزلة؛ لذلك لا نقدمها كقائمة مصدقة.');
     const chips = create('div', 'ha-subdistrict-chips');
-    (data.subDistricts || []).forEach((name, index) => {
+    const subDistrictNames = Array.isArray(data?.subDistricts) ? data.subDistricts : [];
+    chips.dataset.sourceCount = String(subDistrictNames.length);
+    chips.dataset.profileVersion = safe(data?.profileVersion || data?.updatedAt || '');
+    for (const [index, name] of subDistrictNames.entries()) {
       const chip = create('span', 'ha-subdistrict-chip');
       chip.append(create('b', '', numberFormat.format(index + 1)), create('span', '', name));
-      chips.append(chip);
-    });
+      chips.appendChild(chip);
+    }
     section.append(header, note, chips);
     return section;
   }
