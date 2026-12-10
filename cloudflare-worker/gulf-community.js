@@ -210,11 +210,26 @@ export async function handleGulfCommunityRoute(request,env,url,resolveActor=asyn
     return json({ok:true,id:record.id,status:"pending",storage,message:"وصل الطلب للمراجعة. لن يظهر للعامة قبل اعتماده."},201);
   }
   if(request.method==="POST"&&(path==="/public/gulf-certificates"||path==="/api/gulf/certificates"))return issueCertificate(env,request);
-  if(path==="/admin/gulf-community"&&(request.method==="GET"||request.method==="PATCH")){
+  if(path==="/admin/gulf-community"&&(request.method==="GET"||request.method==="PATCH"||request.method==="DELETE")){
     const actor=await actorFor(resolveActor);requireSuper(actor);
     if(request.method==="GET")return json({items:await adminRecords(env)});
-    const body=await readJson(request,8192);
-    return updateRecord(env,String(body.id||""),String(body.status||""),body.isVerified===true,actor,body.edit||{},body.sendPush===true);
+    const body=await readJson(request,8192),id=String(body.id||"");
+    if(request.method==="PATCH")return updateRecord(env,id,String(body.status||""),body.isVerified===true,actor,body.edit||{},body.sendPush===true);
+    if(!/^[0-9a-f-]{20,40}$/i.test(id))throw requestError("حدد سجلاً مجتمعياً صالحاً للحذف.");
+    let previous=null;
+    if(hasD1(env)){
+      try{const rows=await d1All(env,"SELECT data_json FROM gulf_records WHERE id=?",[id]);previous=decode(rows[0])}catch{}
+      if(previous){
+        try{await d1Run(env,"DELETE FROM gulf_records WHERE id=?",[id])}
+        catch{return json({error:"تعذر حذف السجل من قاعدة البيانات."},503)}
+        try{await env.ADMINS?.delete?.(PREFIX+id)}catch{}
+        return json({ok:true,id,deleted:true,storage:"d1"});
+      }
+    }
+    previous=previous||await kvGet(env,PREFIX+id);
+    if(!previous)return json({error:"السجل غير موجود."},404);
+    try{await env.ADMINS?.delete?.(PREFIX+id)}catch{return json({error:"تعذر حذف نسخة السجل الاحتياطية."},503)}
+    return json({ok:true,id,deleted:true,storage:"kv"});
   }
   return null;
 }
