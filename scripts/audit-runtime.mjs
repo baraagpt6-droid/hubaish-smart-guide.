@@ -864,6 +864,11 @@ try {
   await page.locator('#marketListingForm [name="source"]').fill('اختبار تكاملي');
   await page.locator('#marketListingForm [name="contact"]').fill('700000001');
   await page.locator('#marketListingForm [name="publishConsent"]').evaluate(node => { node.checked = true; node.dispatchEvent(new Event('change', { bubbles: true })); });
+  const marketplaceCooldownRemaining = await page.evaluate(() => {
+    const sentAt = Number(localStorage.getItem('hubaish.submit-cooldown.v1:/api/marketplace')) || 0;
+    return Math.max(0, 4000 - (Date.now() - sentAt) + 100);
+  });
+  if (marketplaceCooldownRemaining > 0) await page.waitForTimeout(marketplaceCooldownRemaining);
   const secondBookFormState = await page.locator('#marketListingForm').evaluate(form => ({
     valid: form.checkValidity(),
     invalid: [...form.querySelectorAll('input,select,textarea')].filter(node => !node.checkValidity()).map(node => ({
