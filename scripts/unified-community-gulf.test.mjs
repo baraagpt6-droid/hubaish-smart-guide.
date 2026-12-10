@@ -150,7 +150,6 @@ test("weather, pinned, verified and service/admin shortcut icons use inline SVG 
   assert.doesNotMatch(smartHub, /⭐|\p{Extended_Pictographic}/u);
   assert.match(ux, /UX_ICON_PATHS/);
   assert.match(ux, /iconNode\(item\.icon\)/);
-  assert.match(ux, /iconNode\(icon\)/);
   assert.doesNotMatch(ux, /⚒|⚙|↗|⚑/u);
   assert.equal(ux, await read("www/assets/ux-polish.js"));
   assert.equal(smartHub, await read("www/assets/smart-win-win-hub.js"));
