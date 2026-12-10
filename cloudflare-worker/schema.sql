@@ -139,3 +139,14 @@ CREATE TABLE IF NOT EXISTS gulf_certificates (
   data_json TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_gulf_certificates_issued ON gulf_certificates(issued_at DESC);
+
+CREATE TABLE IF NOT EXISTS daily_market_rates (
+  id TEXT PRIMARY KEY,
+  source_name TEXT NOT NULL,
+  source_url TEXT NOT NULL,
+  source_date TEXT NOT NULL,
+  fetched_at TEXT NOT NULL,
+  status TEXT NOT NULL CHECK (status IN ('fresh', 'stale')),
+  data_json TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_daily_market_rates_fetched ON daily_market_rates(fetched_at DESC);

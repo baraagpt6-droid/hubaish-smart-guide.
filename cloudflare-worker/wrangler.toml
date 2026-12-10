@@ -8,6 +8,8 @@ enabled = true
 
 [vars]
 ALLOWED_ORIGIN = "https://baraagpt6-droid.github.io,https://localhost,capacitor://localhost"
+HUBAISH_RATES_SOURCE_URL = "https://www.centralbank.gov.ye/Home/ExchangeRateReport"
+HUBAISH_RATES_SOURCE_NAME = "البنك المركزي اليمني"
 VAPID_PUBLIC_KEY = "BLOFT066Jj6LRmzei5OzsOM0tI_Ng0NA0zTncmw_-ZkOnSJbWO0OV3uWdD5ey89EdUUwMnCTLkF0Ey1B4sc81Rs"
 VAPID_SUBJECT = "mailto:support@hubaish-guide.app"
 
@@ -23,6 +25,8 @@ crons = ["0 */6 * * *"]
 # This namespace is never used by the production Worker or hubaish-admins.
 [previews.vars]
 ALLOWED_ORIGIN = "https://baraagpt6-droid.github.io,https://localhost,capacitor://localhost"
+HUBAISH_RATES_SOURCE_URL = "https://www.centralbank.gov.ye/Home/ExchangeRateReport"
+HUBAISH_RATES_SOURCE_NAME = "البنك المركزي اليمني"
 
 [[previews.kv_namespaces]]
 binding = "ADMINS"

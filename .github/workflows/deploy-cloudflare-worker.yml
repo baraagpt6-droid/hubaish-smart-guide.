@@ -35,6 +35,8 @@ jobs:
 
       - name: Check Cloudflare setup script syntax
         run: node --check scripts/configure-cloudflare-kv.mjs
+      - name: Test official daily-rate parser and freshness rules
+        run: node --test cloudflare-worker/official-rates.test.mjs
 
       - name: Validate the fixed hubaish-admins ADMINS binding
         run: node scripts/configure-cloudflare-kv.mjs

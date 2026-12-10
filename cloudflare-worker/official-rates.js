@@ -1,0 +1,151 @@
+const KEY="community:official-daily-rates:v1";
+const LOCK="community:official-daily-rates:refresh-lock";
+const DEFAULT_SOURCE_URL="https://www.centralbank.gov.ye/Home/ExchangeRateReport";
+const MAX_REPORT_AGE_MS=48*60*60*1000;
+const MAX_FETCH_AGE_MS=12*60*60*1000;
+const RATE_NAMES={USD:"الدولار الأمريكي",SAR:"الريال السعودي",GBP:"الجنيه الإسترليني",EUR:"اليورو",KWD:"الدينار الكويتي",AED:"الدرهم الإماراتي",EGP:"الجنيه المصري",BHD:"الدينار البحريني",QAR:"الريال القطري",JOD:"الدينار الأردني",JPY:"الين الياباني",CHF:"الفرنك السويسري",SEK:"الكرونة السويدية",OMR:"الريال العُماني",CNY:"اليوان الصيني"};
+const nowIso=()=>new Date().toISOString();
+function dateOnly(value){
+ const raw=String(value||"").trim();
+ let m=raw.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/),y,mo,d;
+ if(m){d=Number(m[1]);mo=Number(m[2]);y=Number(m[3]);}
+ else if((m=raw.match(/^(\d{4})-(\d{2})-(\d{2})(?:T|$)/))){y=Number(m[1]);mo=Number(m[2]);d=Number(m[3]);}
+ else return null;
+ const date=new Date(Date.UTC(y,mo-1,d));
+ if(!y||mo<1||mo>12||d<1||d>31||date.getUTCFullYear()!==y||date.getUTCMonth()!==mo-1||date.getUTCDate()!==d)return null;
+ return date.toISOString().slice(0,10);
+}
+function stripHtml(value){
+ return String(value||"").replace(/<script\b[^>]*>[\s\S]*?<\/script\s*>/gi," ")
+  .replace(/<style\b[^>]*>[\s\S]*?<\/style\s*>/gi," ")
+  .replace(/<[^>]+>/g," ").replace(/&nbsp;|&#160;/gi," ")
+  .replace(/&amp;/gi,"&").replace(/&quot;/gi,'"').replace(/&#39;|&apos;/gi,"'")
+  .replace(/&[a-z]+;/gi," ").replace(/\s+/g," ").trim();
+}
+function numericCells(value){
+ return String(value||"").match(/(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?/g)?.map(x=>Number(x.replace(/,/g,""))).filter(x=>Number.isFinite(x)&&x>0)||[];
+}
+function extractOfficialRows(html){
+ const output=[],seen=new Set(),allowed=new Set(Object.keys(RATE_NAMES));
+ const tableRows=[...String(html||"").matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)];
+ for(const row of tableRows){
+  const cells=[...row[1].matchAll(/<t[dh]\b[^>]*>([\s\S]*?)<\/t[dh]>/gi)].map(cell=>stripHtml(cell[1]));
+  if(!cells.length)continue;
+  const codeMatch=cells.map(value=>value.toUpperCase()==="EURO"?"EUR":value.toUpperCase()).find(code=>allowed.has(code));
+  if(!codeMatch||seen.has(codeMatch))continue;
+  const index=cells.findIndex(value=>(value.toUpperCase()==="EURO"?"EUR":value.toUpperCase())===codeMatch);
+  const values=cells.slice(index+1).flatMap(numericCells);
+  if(values.length<2)continue;
+  seen.add(codeMatch);output.push({currency:codeMatch,bid:values[0],ask:values[1]});
+ }
+ if(output.length)return output;
+ const visible=stripHtml(html);
+ for(const row of visible.matchAll(/\b(USD|SAR|GBP|EURO|EUR|KWD|AED|EGP|BHD|QAR|JOD|JPY|CHF|SEK|OMR|CNY)\b\s+([0-9][0-9,]*(?:\.[0-9]+)?)\s+([0-9][0-9,]*(?:\.[0-9]+)?)/gi)){
+  const raw=row[1].toUpperCase(),currency=raw==="EURO"?"EUR":raw;
+  const bid=Number(row[2].replace(/,/g,"")),ask=Number(row[3].replace(/,/g,""));
+  if(!seen.has(currency)&&Number.isFinite(bid)&&Number.isFinite(ask)&&bid>0&&ask>0){seen.add(currency);output.push({currency,bid,ask});}
+ }
+ return output;
+}
+export function officialRateSnapshotStatus(snapshot,now=Date.now()){
+ const fetchedAt=Date.parse(snapshot?.fetchedAt||"");
+ const reportDate=dateOnly(snapshot?.sourceDate||"");
+ if(!Number.isFinite(fetchedAt)||!reportDate||!Array.isArray(snapshot?.rates)||!snapshot.rates.length)return "unavailable";
+ const reportEnd=Date.parse(reportDate+"T23:59:59.999Z"),reportAge=now-reportEnd,fetchAge=now-fetchedAt;
+ return reportAge>=-24*60*60*1000&&reportAge<=MAX_REPORT_AGE_MS&&fetchAge>=-5*60*1000&&fetchAge<=MAX_FETCH_AGE_MS?"fresh":"stale";
+}
+export function parseOfficialCentralBankReport(html,fetchedAt=nowIso(),sourceUrl=DEFAULT_SOURCE_URL,sourceName="البنك المركزي اليمني"){
+ const visible=stripHtml(html);
+ const dateMatch=visible.match(/THE\s+OFFICIAL\s+EXCHANGE\s+RATES\s+AGAINST\s+YER\s*:?\s*(\d{1,2}\/\d{1,2}\/\d{4}|\d{4}-\d{2}-\d{2})/i);
+ const sourceDate=dateOnly(dateMatch?.[1]);
+ if(!sourceDate)throw new Error("The Central Bank report date is missing or invalid.");
+ const rates=extractOfficialRows(html);
+ if(!rates.some(row=>row.currency==="USD")||!rates.some(row=>row.currency==="SAR"))throw new Error("The Central Bank report has no valid USD and SAR reference quotes.");
+ return {schemaVersion:1,sourceName:String(sourceName||"البنك المركزي اليمني").trim().slice(0,120),sourceUrl,sourceDate,fetchedAt,updatedAt:fetchedAt,quoteType:"official_reference",rates,status:"stale"};
+}
+async function readSnapshot(env){
+ let fromD1=null,fromKv=null;
+ if(env.DB?.prepare){
+  try{
+   const result=await env.DB.prepare("SELECT data_json FROM daily_market_rates WHERE id=? LIMIT 1").bind("current").all();
+   const raw=result?.results?.[0]?.data_json;
+   if(raw)fromD1=JSON.parse(raw);
+  }catch{}
+ }
+ if(env.ADMINS){try{fromKv=await env.ADMINS.get(KEY,"json")}catch{}}
+ const d1Time=Date.parse(fromD1?.fetchedAt||""),kvTime=Date.parse(fromKv?.fetchedAt||"");
+ return Number.isFinite(kvTime)&&(!Number.isFinite(d1Time)||kvTime>d1Time)?fromKv:fromD1||fromKv;
+}
+async function saveSnapshot(env,snapshot){
+ let d1=false,kv=false;
+ if(env.DB?.prepare){
+  try{
+   await env.DB.prepare("INSERT INTO daily_market_rates(id,source_name,source_url,source_date,fetched_at,status,data_json) VALUES(?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET source_name=excluded.source_name,source_url=excluded.source_url,source_date=excluded.source_date,fetched_at=excluded.fetched_at,status=excluded.status,data_json=excluded.data_json")
+    .bind("current",snapshot.sourceName,snapshot.sourceUrl,snapshot.sourceDate,snapshot.fetchedAt,snapshot.status,JSON.stringify(snapshot)).run();
+   d1=true;
+  }catch{}
+ }
+ if(env.ADMINS){try{await env.ADMINS.put(KEY,JSON.stringify(snapshot),{expirationTtl:60*60*24*30});kv=true}catch{}}
+ if(!d1&&!kv)throw new Error("Could not persist the official rates snapshot to D1 or KV.");
+ return {...snapshot,storage:{d1,kv}};
+}
+export async function refreshOfficialDailyRates(env){
+ const sourceUrl=String(env.HUBAISH_RATES_SOURCE_URL||DEFAULT_SOURCE_URL).trim();
+ const sourceName=String(env.HUBAISH_RATES_SOURCE_NAME||"البنك المركزي اليمني").trim().slice(0,120);
+ let source;try{source=new URL(sourceUrl)}catch{throw new Error("The configured rates source URL is invalid.");}
+ if(source.protocol!=="https:"||source.username||source.password||/^(localhost|127\.|10\.|192\.168\.|169\.254\.)/i.test(source.hostname))throw new Error("Rates source must be a public HTTPS endpoint.");
+ const response=await fetch(source.href,{headers:{Accept:"text/html,application/json;q=0.9"},...(typeof AbortSignal!=="undefined"&&AbortSignal.timeout?{signal:AbortSignal.timeout(12000)}:{})});
+ if(!response.ok)throw new Error("Rates source returned HTTP "+response.status+".");
+ const raw=await response.text();if(raw.length>600000)throw new Error("Rates source response exceeds the allowed size.");
+ const fetchedAt=nowIso();let snapshot;
+ if(source.hostname==="www.centralbank.gov.ye"&&source.pathname==="/Home/ExchangeRateReport"){
+  snapshot=parseOfficialCentralBankReport(raw,fetchedAt,source.href,sourceName);
+ }else{
+  let payload;try{payload=JSON.parse(raw)}catch{throw new Error("Custom rates source must return a dated JSON document.");}
+  const sourceDate=dateOnly(payload.sourceDate||payload.reportDate||payload.date||payload.sourceUpdatedAt);
+  const rows=Array.isArray(payload.rates)?payload.rates:Object.entries(payload.rates||{}).map(([currency,value])=>({currency,...value}));
+  if(!sourceDate||!rows.length)throw new Error("Custom rates JSON must include sourceDate and rates.");
+  const rates=rows.map(row=>({currency:String(row.currency||row.code||"").toUpperCase(),bid:Number(row.bid??row.buy),ask:Number(row.ask??row.sell)}))
+   .filter(row=>/^[A-Z]{3}$/.test(row.currency)&&Number.isFinite(row.bid)&&Number.isFinite(row.ask)&&row.bid>0&&row.ask>0);
+  if(!rates.some(row=>row.currency==="USD")||!rates.some(row=>row.currency==="SAR"))throw new Error("Custom rates JSON must include USD and SAR bid/ask values.");
+  snapshot={schemaVersion:1,sourceName:String(payload.sourceName||sourceName).trim().slice(0,120),sourceUrl:source.href,sourceDate,fetchedAt,updatedAt:fetchedAt,quoteType:"official_reference",rates,status:"stale"};
+ }
+ snapshot.status=officialRateSnapshotStatus(snapshot);
+ return saveSnapshot(env,snapshot);
+}
+export async function getOfficialRateSnapshot(env,refreshIfNeeded=true){
+ let snapshot=await readSnapshot(env);
+ if(refreshIfNeeded&&(!snapshot||officialRateSnapshotStatus(snapshot)!=="fresh"||Date.now()-Date.parse(snapshot.fetchedAt||"")>=6*60*60*1000)){
+  let locked=false;
+  if(env.ADMINS){
+   try{
+    const current=await env.ADMINS.get(LOCK);
+    if(!current){await env.ADMINS.put(LOCK,JSON.stringify({attemptedAt:nowIso()}),{expirationTtl:900});locked=true;}
+   }catch{}
+  }
+  if(locked||!env.ADMINS){
+   try{snapshot=await refreshOfficialDailyRates(env)}
+   catch{snapshot=snapshot?{...snapshot,status:officialRateSnapshotStatus(snapshot),lastAttemptFailed:true}:null}
+   finally{if(locked)try{await env.ADMINS.delete(LOCK)}catch{}}
+  }
+ }
+ return snapshot;
+}
+export async function buildPublicDailyRates(env){
+ const snapshot=await getOfficialRateSnapshot(env,true),status=officialRateSnapshotStatus(snapshot);
+ const rates=status==="fresh"?snapshot.rates.flatMap(row=>[
+  {id:"official-"+row.currency+"-bid",type:"currency",name:(RATE_NAMES[row.currency]||row.currency)+" — شراء",value:row.bid,unit:"ريال يمني",source:snapshot.sourceName,sourceUrl:snapshot.sourceUrl,updatedAt:snapshot.fetchedAt,sourceDate:snapshot.sourceDate,quoteSide:"bid"},
+  {id:"official-"+row.currency+"-ask",type:"currency",name:(RATE_NAMES[row.currency]||row.currency)+" — بيع",value:row.ask,unit:"ريال يمني",source:snapshot.sourceName,sourceUrl:snapshot.sourceUrl,updatedAt:snapshot.fetchedAt,sourceDate:snapshot.sourceDate,quoteSide:"ask"}
+ ]):[];
+ return {rates,updatedAt:snapshot?.fetchedAt||null,marketRates:{status,sourceName:snapshot?.sourceName||null,sourceUrl:snapshot?.sourceUrl||null,sourceDate:snapshot?.sourceDate||null,fetchedAt:snapshot?.fetchedAt||null,storage:snapshot?.storage||null,lastAttemptFailed:snapshot?.lastAttemptFailed===true},sourcePolicy:"الأسعار المرجعية الرسمية فقط، ولا تظهر إذا كان تاريخ التقرير أو وقت جلبه قديماً أو غير موثق."};
+}
+export async function getOfficialRateDiagnostics(env){
+ const snapshot=await getOfficialRateSnapshot(env,false);let d1Ok=false,kvOk=false,pushSubscribers=null;
+ if(env.DB?.prepare){
+  try{const ping=await env.DB.prepare("SELECT 1 AS ok").bind().all();d1Ok=Array.isArray(ping?.results)}catch{}
+  try{const row=await env.DB.prepare("SELECT COUNT(*) AS total FROM push_subscriptions").bind().first();pushSubscribers=Number(row?.total||0)}catch{}
+ }
+ if(env.ADMINS){try{await env.ADMINS.get(KEY);kvOk=true}catch{}}
+ if(pushSubscribers===null&&env.ADMINS){try{const result=await env.ADMINS.list({prefix:"smart-push:",limit:1000});pushSubscribers=Array.isArray(result?.keys)?result.keys.length:null}catch{}}
+ return {d1Ok,kvOk,pushSubscribers,marketRates:{status:officialRateSnapshotStatus(snapshot),sourceName:snapshot?.sourceName||null,sourceUrl:snapshot?.sourceUrl||null,sourceDate:snapshot?.sourceDate||null,fetchedAt:snapshot?.fetchedAt||null,storage:snapshot?.storage||null,lastAttemptFailed:snapshot?.lastAttemptFailed===true},checkedAt:nowIso()};
+}
