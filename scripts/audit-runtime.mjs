@@ -654,6 +654,9 @@ try {
   const explicitPermissionRequestsBefore = await page.evaluate(() => window.__notificationPermissionRequests);
   await page.locator('#notificationsPermissionBtn').click();
   await expect.poll(() => page.evaluate(() => window.__notificationPermissionRequests)).toBe(explicitPermissionRequestsBefore + 1);
+  await page.evaluate(async () => {
+    await window.HubaishNotifications?.refresh?.();
+  });
   const updatesBeforeManualRefresh = updateFeedRequests;
   await page.locator('#updatesRefreshBtn').click();
   await expect.poll(() => updateFeedRequests).toBeGreaterThan(updatesBeforeManualRefresh);
