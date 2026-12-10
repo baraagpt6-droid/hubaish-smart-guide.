@@ -1124,12 +1124,13 @@ test("offline-first data helpers use guarded JSON parsing and five-second fetch 
 test("unified Hubaish community and Gulf portal stays inside the five-tab services view", () => {
   const portal = read("www/assets/unified-community-gulf.js");
   const portalCss = read("www/assets/unified-community-gulf.css");
+  const gulfWorkerSource = read("cloudflare-worker/gulf-community.js");
   assert.match(html, /id="unifiedCommunityGulf"/);
   assert.ok(html.includes("./assets/unified-community-gulf.js"));
   assert.ok(html.includes("./assets/unified-community-gulf.css"));
   assert.match(portal, /data-ug-tab/);
   assert.match(portal, /SpeechSynthesisUtterance/);
-  assert.match(worker, /HB-CERT-/);
+  assert.match(gulfWorkerSource, /HB-CERT-/);
   assert.match(portalCss, /prefers-reduced-motion:reduce/);
   assert.match(portalCss, /@media print/);
   assert.deepEqual([...html.matchAll(/<button class="nav-btn(?: active)?" data-tab="([^"]+)"/g)].map(item=>item[1]),
