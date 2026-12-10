@@ -1,7 +1,7 @@
 const KEY="community:official-daily-rates:v1";
 const LOCK="community:official-daily-rates:refresh-lock";
 const ATTEMPT_KEY="community:official-daily-rates:last-attempt:v1";
-const DEFAULT_SOURCE_URL="https://www.centralbank.gov.ye/Home/ExchangeRateReport?lang=en";
+const DEFAULT_SOURCE_URL="https://centralbank.gov.ye/Home/ExchangeRateReport?page=&print=1&tmpl=component";
 const MAX_REPORT_AGE_MS=48*60*60*1000;
 const MAX_FETCH_AGE_MS=12*60*60*1000;
 const RATE_NAMES={USD:"الدولار الأمريكي",SAR:"الريال السعودي",GBP:"الجنيه الإسترليني",EUR:"اليورو",KWD:"الدينار الكويتي",AED:"الدرهم الإماراتي",EGP:"الجنيه المصري",BHD:"الدينار البحريني",QAR:"الريال القطري",JOD:"الدينار الأردني",JPY:"الين الياباني",CHF:"الفرنك السويسري",SEK:"الكرونة السويدية",OMR:"الريال العُماني",CNY:"اليوان الصيني"};

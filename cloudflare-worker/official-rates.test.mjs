@@ -55,3 +55,11 @@ test("recognizes the official Central Bank endpoint with canonical host and lowe
   assert.equal(new URL(snapshot.sourceUrl).hostname, "centralbank.gov.ye");
   assert.equal(new URL(snapshot.sourceUrl).pathname.toLowerCase(), "/home/exchangeratereport");
 });
+
+test("uses the lightweight official Central Bank print report URL with query parameters", () => {
+  const configured = new URL("https://centralbank.gov.ye/Home/ExchangeRateReport?page=&print=1&tmpl=component");
+  assert.equal(configured.hostname, "centralbank.gov.ye");
+  assert.equal(configured.pathname.toLowerCase(), "/home/exchangeratereport");
+  assert.equal(configured.searchParams.get("print"), "1");
+  assert.equal(configured.searchParams.get("tmpl"), "component");
+});
