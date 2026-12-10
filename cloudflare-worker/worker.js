@@ -781,12 +781,20 @@ async function route(req,env){
   return json({ok:true,id,status:"received"},201);
  }
  if(req.method==="GET"&&(path==="/api/daily-rates"||path==="/api/prices")){
-  const [automatic,stored]=await Promise.all([buildPublicDailyRates(env),env.ADMINS?env.ADMINS.get(DAILY_RATES_KEY,"json").catch(()=>null):null]);
+  let automatic;
+  try{
+   automatic=await buildPublicDailyRates(env);
+  }catch(error){
+   const message=String(error?.message||"Daily rate lookup failed").replace(/[\r\n\t]/g," ").slice(0,180),attemptedAt=nowIso();
+   try{await env.ADMINS?.put?.("community:official-daily-rates:last-attempt:v1",JSON.stringify({attemptedAt,sourceUrl:String(env.HUBAISH_RATES_SOURCE_URL||""),status:"failed",stage:"public_endpoint",error:message}),{expirationTtl:60*60*24*30})}catch{}
+   automatic={schemaVersion:1,rates:[],updatedAt:null,marketRates:{status:"unavailable",sourceName:null,sourceUrl:null,sourceDate:null,fetchedAt:null,storage:null,lastAttemptFailed:true},sourcePolicy:"تعذر التحقق من مصدر الأسعار. لا تعرض أي سعر حتى ينجح التحديث الآلي."};
+  }
+  const stored=env.ADMINS?await env.ADMINS.get(DAILY_RATES_KEY,"json").catch(()=>null):null;
   const now=Date.now(),manual=Array.isArray(stored?.rates)?stored.rates.filter(item=>{
    const stamp=Date.parse(item?.updatedAt||"");
    return !!String(item?.source||"").trim()&&Number.isFinite(Number(item?.value))&&Number(item.value)>0&&Number.isFinite(stamp)&&now-stamp>=0&&now-stamp<=48*60*60*1000;
   }):[];
-  return json({...automatic,rates:[...automatic.rates,...manual].slice(0,30),updatedAt:automatic.updatedAt||stored?.updatedAt||nowIso(),checkedAt:nowIso(),manualUpdatedAt:stored?.updatedAt||null,sourcePolicy:"وقت الاستجابة لا يمثل تاريخ السعر. أسعار البنك المركزي المرجعية تظهر فقط مع تاريخ تقرير حديث ووقت جلب آلي. أسعار السلع اليدوية تتطلب مصدراً وتاريخاً حديثاً."},200,{"Cache-Control":"no-store","X-Hubaish-Daily-Rates":"1"});
+  return json({...automatic,rates:[...(Array.isArray(automatic.rates)?automatic.rates:[]),...manual].slice(0,30),updatedAt:automatic.updatedAt||stored?.updatedAt||nowIso(),checkedAt:nowIso(),manualUpdatedAt:stored?.updatedAt||null,sourcePolicy:"وقت الاستجابة لا يمثل تاريخ السعر. أسعار البنك المركزي المرجعية تظهر فقط مع تاريخ تقرير حديث ووقت جلب آلي. أسعار السلع اليدوية تتطلب مصدراً وتاريخاً حديثاً."},200,{"Cache-Control":"no-store","X-Hubaish-Daily-Rates":"1"});
  }
  if(req.method==="GET"&&path==="/api/bulletins"){
   if(!env.ADMINS)return json({schemaVersion:1,items:[],updatedAt:null},200,{"Cache-Control":"no-store"});
