@@ -906,3 +906,5 @@ Version 1.0.408 / Android versionCode 426 for package com.hubaish.guide is compl
 - Service Worker cache: `hubaish-guide-v1.0.412-430-pages-community-offline-v10`, including the new assets.
 - Deployment constraint: this commit must use `[pages-only]`. The Cloudflare Worker workflow now explicitly skips `[pages-only]` push events; therefore the new Worker source and D1 schema are staged in GitHub but are not live until a separate authorized Worker deployment and schema migration. Do not claim the Worker or D1 migration is deployed based on a Pages run.
 - Google Play remains frozen at versionName `1.0.412`, versionCode `430`. Do not build/sign/upload Android artifacts or modify Play Console.
+
+- Final hardening before follow-up Pages run: creator submissions now require server-validated `rightsConsent=true`; frontend queues submissions on network loss or a 404 while the new Worker route awaits its separate deployment. The first Pages build identified an over-escaped regex in the new UI regression test; it was replaced with literal `includes` checks before rerunning the pipeline.

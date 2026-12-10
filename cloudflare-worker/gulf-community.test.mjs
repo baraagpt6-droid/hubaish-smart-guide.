@@ -106,3 +106,19 @@ test("certificate honeypot and invalid WebP data are rejected",async()=>{
   assert.equal(image.status,400);
   assert.equal(bindings.ADMINS.map.size,0);
 });
+
+test("creator submissions require explicit intellectual-property consent on the server",async()=>{
+  const bindings=env();
+  const record=validRecord({
+    id:"d1a348bc-5421-4ed3-8d6f-2ee8a46edb11",
+    type:"creator",category:"photographer",creatorName:"مصور تجريبي",
+    title:"صورة من تراث حبيش",sourceUrl:"https://example.org/portfolio",
+    rightsConsent:false
+  });
+  const denied=await route(makeRequest("/public/gulf-community","POST",record),bindings);
+  assert.equal(denied.status,400);
+  assert.equal(bindings.ADMINS.map.size,0);
+  record.rightsConsent=true;
+  const accepted=await route(makeRequest("/public/gulf-community","POST",record),bindings);
+  assert.equal(accepted.status,201);
+});

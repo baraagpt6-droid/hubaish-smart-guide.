@@ -90,7 +90,7 @@
     if(token())headers.Authorization='Bearer '+token();
     const response=await fetch(WORKER+path,{...options,headers,cache:'no-store',signal:AbortSignal.timeout(15000)});
     const data=await response.json().catch(()=>({}));
-    if(!response.ok)throw new Error(safe(data.error||'تعذر إكمال الطلب.',180));
+    if(!response.ok){const error=new Error(safe(data.error||'تعذر إكمال الطلب.',180));error.status=response.status;throw error;}
     return data;
   }
   function nodeField(form,label,name,type='text',opts={}){
@@ -406,7 +406,7 @@
       status.textContent=result.message||'تم استلام الطلب للمراجعة.';
       await refreshRecords();return result;
     }catch(error){
-      if(!navigator.onLine||/failed to fetch|networkerror|load failed|fetch failed|timed out|abort/i.test(error.message)){
+      if(!navigator.onLine||error.status===404||/failed to fetch|networkerror|load failed|fetch failed|timed out|abort/i.test(error.message)){
         const items=queued();items.push({id:payload.id,payload,queuedAt:now});
         if(!writeQueue(items))throw new Error('تعذر حفظ الطلب على هذا الجهاز. حرر مساحة ثم حاول مجدداً.');
         status.textContent='لا يوجد اتصال. حُفظ الطلب على الجهاز وسيعاد إرساله عند عودة الشبكة.';

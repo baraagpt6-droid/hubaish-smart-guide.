@@ -1125,8 +1125,8 @@ test("unified Hubaish community and Gulf portal stays inside the five-tab servic
   const portal = read("www/assets/unified-community-gulf.js");
   const portalCss = read("www/assets/unified-community-gulf.css");
   assert.match(html, /id="unifiedCommunityGulf"/);
-  assert.match(html, /\\.\\/assets\\/unified-community-gulf\\.js/);
-  assert.match(html, /\\.\\/assets\\/unified-community-gulf\\.css/);
+  assert.ok(html.includes("./assets/unified-community-gulf.js"));
+  assert.ok(html.includes("./assets/unified-community-gulf.css"));
   assert.match(portal, /data-ug-tab/);
   assert.match(portal, /SpeechSynthesisUtterance/);
   assert.match(portal, /HB-CERT-/);
@@ -1134,7 +1134,7 @@ test("unified Hubaish community and Gulf portal stays inside the five-tab servic
   assert.match(portalCss, /@media print/);
   assert.deepEqual([...html.matchAll(/<button class="nav-btn(?: active)?" data-tab="([^"]+)"/g)].map(item=>item[1]),
     ["home","heritage","market","services","more"]);
-  assert.match(sw, /hubaish-guide-v1\\.0\\.412-430-pages-community-offline-v10/);
+  assert.ok(sw.includes("hubaish-guide-v1.0.412-430-pages-community-offline-v10"));
 });
 
 test("community support motion respects reduced-motion, 35ms stagger and safe areas", () => {

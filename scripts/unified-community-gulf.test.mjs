@@ -42,9 +42,11 @@ test("public submissions use compressed WebP, offline outbox, server routes and 
   assert.match(client,/image\/webp/);
   assert.match(client,/hb_unified_gulf_outbox_v1/);
   assert.match(client,/addEventListener\('online',flushQueue\)/);
+  assert.match(client,/error\.status===404/);
   assert.match(client,/\/public\/gulf-community/);
   assert.match(client,/\/admin\/gulf-community/);
   assert.match(worker,/body\.website/);
+  assert.match(worker,/body\.rightsConsent!==true/);
   assert.match(worker,/pending/);
   assert.match(worker,/status==="approved"/);
 });

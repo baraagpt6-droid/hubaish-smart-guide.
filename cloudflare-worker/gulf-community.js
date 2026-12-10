@@ -102,6 +102,7 @@ function cleanRecord(body){
   if(type==="fazaa"&&!description)throw requestError("اكتب تفاصيل البلاغ.");
   if(type==="trader"&&!validCountry(country))throw requestError("اختر دولة خليجية.");
   if(type==="creator"&&!sanitizeText(body.creatorName,100))throw requestError("أدخل اسم صاحب العمل أو المبدع.");
+  if(type==="creator"&&body.rightsConsent!==true)throw requestError("يجب تأكيد ملكية العمل أو الحصول على إذن واضح قبل الإرسال.");
   return {
     id:/^[0-9a-f-]{20,40}$/i.test(String(body.id||""))?String(body.id):makeId(),
     type,category,title,description,uzlahName,country:validCountry(country),
