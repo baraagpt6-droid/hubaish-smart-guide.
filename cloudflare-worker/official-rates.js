@@ -124,9 +124,10 @@ export async function getOfficialRateSnapshot(env,refreshIfNeeded=true){
    }catch{}
   }
   if(locked||!env.ADMINS){
-   try{snapshot=await refreshOfficialDailyRates(env)}
-   catch{snapshot=snapshot?{...snapshot,status:officialRateSnapshotStatus(snapshot),lastAttemptFailed:true}:null}
-   finally{if(locked)try{await env.ADMINS.delete(LOCK)}catch{}}
+   try{
+    if(locked)await env.ADMINS.put(LOCK,JSON.stringify({attemptedAt:nowIso()}),{expirationTtl:6*60*60});
+    snapshot=await refreshOfficialDailyRates(env);
+   }catch{snapshot=snapshot?{...snapshot,status:officialRateSnapshotStatus(snapshot),lastAttemptFailed:true}:null}
   }
  }
  return snapshot;

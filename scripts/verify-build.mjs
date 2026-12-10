@@ -60,10 +60,14 @@ const gulfPortalJs = await read('www/assets/unified-community-gulf.js');
 const gulfPortalCss = await read('www/assets/unified-community-gulf.css');
 const compactUxJs = await read('www/assets/ux-compact.js');
 const compactUxCss = await read('www/assets/ux-compact.css');
+const adminCommandCenter = await read('www/assets/admin-command-center.js');
 const gulfWorker = await read('cloudflare-worker/gulf-community.js');
 const gulfSchema = await read('cloudflare-worker/schema.sql');
+if(!html.includes('./assets/admin-command-center.js')||!sw.includes("'assets/admin-command-center.js'")||!adminCommandCenter.includes('/admin/moderation')||!adminCommandCenter.includes('/admin/market-rates/refresh')){
+  throw new Error('Admin command center must be linked, offline-cached, and wired to protected moderation and price-refresh APIs.');
+}
 if(!html.includes('id="unifiedCommunityGulf"')||!html.includes('./assets/unified-community-gulf.js')||!html.includes('./assets/unified-community-gulf.css')||!html.includes('./assets/ux-compact.js')||!html.includes('./assets/ux-compact.css')||!compactUxJs.includes('ug-modal-backdrop')||!compactUxJs.includes('hb_unified_gulf_profile_v1')||!compactUxCss.includes('ai-fab-wrap')||
-   !sw.includes('hubaish-guide-v1.0.412-430-pages-community-offline-v13')||
+   !sw.includes('hubaish-guide-v1.0.412-430-pages-community-offline-v14')||
    !sw.includes("'assets/unified-community-gulf.js'")||!sw.includes("'assets/unified-community-gulf.css'")||
    !gulfPortalJs.includes('/public/gulf-community')||!gulfPortalJs.includes('/public/gulf-certificates')||
    !gulfPortalJs.includes('SpeechSynthesisUtterance')||!gulfPortalJs.includes('window.print')||

@@ -356,6 +356,11 @@ async function publishAlertPush(env,alert){
   }
   return {configured:true,delivered:results.filter(item=>item.status==="fulfilled"&&item.value===true).length,failed:results.filter(item=>item.status==="rejected").length};
 }
+export async function publishModerationPush(env,record){
+  const title=sanitizeText(record?.title||record?.placeName||record?.name||"تحديث جديد في حبيش",160);
+  const body=sanitizeText(record?.body||record?.description||"تم اعتماد محتوى جديد في دليل حبيش.",700);
+  return publishAlertPush(env,{id:String(record?.id||uuid()),title,body,category:"community",targetId:String(record?.id||"")});
+}
 
 export async function handleSmartSystemsRoute(request,env,url,resolveActor=async()=>null,legacyLoader=async()=>[]){
   const path=url.pathname;
@@ -441,24 +446,46 @@ export async function handleSmartSystemsRoute(request,env,url,resolveActor=async
     if(!storage)return json({error:"خدمة المساهمات غير متاحة حالياً."},503);
     return json({ok:true,id:record.id,status:"pending",storage,message:"تم استلام المساهمة وهي بانتظار المراجعة."},201);
   }
-async function getSmartSubmissions(env){
+async function getSmartSubmissions(env,status="pending"){
   const merged=new Map();
+  const sqlFilter=status==="all"?"status IN ('pending','approved','rejected')":status==="verified"?"status='approved' AND is_verified=1":"status=?";
+  const values=status==="all"||status==="verified"?[]:[status];
   if(hasD1(env)){
     try{
       const [listingRows,jobRows]=await Promise.all([
-        d1All(env,"SELECT data_json FROM listings WHERE status='pending' ORDER BY created_at DESC LIMIT 200"),
-        d1All(env,"SELECT data_json FROM jobs WHERE status='pending' ORDER BY created_at DESC LIMIT 200")
+        d1All(env,"SELECT data_json FROM listings WHERE "+sqlFilter+" ORDER BY created_at DESC LIMIT 250",values),
+        d1All(env,"SELECT data_json FROM jobs WHERE "+sqlFilter+" ORDER BY created_at DESC LIMIT 250",values)
       ]);
       for(const item of [...listingRows,...jobRows].map(decodeData).filter(Boolean))if(item.id)merged.set(String(item.id),item);
     }catch{ /* D1 is optional; continue from the existing KV review queue. */ }
   }
-  try{for(const item of await kvList(env,"community-submission:",200)){
-    if(item?.id&&["marketplace","service","job"].includes(item.type)&&item.status==="pending"&&!merged.has(String(item.id)))merged.set(String(item.id),item);
+  const matches=item=>status==="all"?["pending","approved","rejected"].includes(item.status):status==="verified"?item.status==="approved"&&(item.isVerified===true||item.is_verified===true):item.status===status;
+  try{for(const item of await kvList(env,"community-submission:",500)){
+    if(item?.id&&["marketplace","service","job"].includes(item.type)&&matches(item)&&!merged.has(String(item.id)))merged.set(String(item.id),item);
   }}catch{}
-  try{for(const item of await kvList(env,KV_PREFIX.listing,500)){
-    if(item?.id&&["marketplace","service","job"].includes(item.type)&&item.status==="pending"&&!merged.has(String(item.id)))merged.set(String(item.id),item);
+  try{for(const item of await kvList(env,KV_PREFIX.listing,700)){
+    if(item?.id&&["marketplace","service","job"].includes(item.type)&&matches(item)&&!merged.has(String(item.id)))merged.set(String(item.id),item);
   }}catch{}
   return [...merged.values()].sort((a,b)=>String(b.createdAt||b.submittedAt||"").localeCompare(String(a.createdAt||a.submittedAt||"")));
+}
+async function getUnifiedModerationRecords(env,status="pending"){
+  const [contributions,listings]=await Promise.all([getContributions(env,status),getSmartSubmissions(env,status)]);
+  const rows=[];
+  for(const item of contributions)rows.push({...item,section:"contributions",entityType:"heritage",recordKind:"contribution"});
+  for(const item of listings)rows.push({...item,section:"listings",entityType:item.type==="job"?"job":item.type,recordKind:"listing"});
+  const gulfRecords=new Map();
+  const matches=item=>status==="all"?["pending","approved","rejected"].includes(item.status):status==="verified"?item.status==="approved"&&(item.isVerified===true||item.is_verified===true):item.status===status;
+  if(hasD1(env)){
+    try{
+      const where=status==="all"?"status IN ('pending','approved','rejected')":status==="verified"?"status='approved' AND is_verified=1":"status=?";
+      const values=status==="all"||status==="verified"?[]:[status];
+      const records=await d1All(env,"SELECT data_json FROM gulf_records WHERE "+where+" ORDER BY created_at DESC LIMIT 400",values);
+      for(const item of records.map(decodeData).filter(Boolean))if(item.id)gulfRecords.set(String(item.id),item);
+    }catch{}
+  }
+  try{for(const item of await kvList(env,"gulf-record:",700))if(item?.id&&matches(item)&&!gulfRecords.has(String(item.id)))gulfRecords.set(String(item.id),item)}catch{}
+  for(const item of gulfRecords.values())rows.push({...item,section:"gulf",entityType:"gulf_"+String(item.type||"fazaa"),recordKind:"gulf"});
+  return rows.sort((a,b)=>String(b.createdAt||b.submittedAt||"").localeCompare(String(a.createdAt||a.submittedAt||""))).slice(0,700);
 }
 async function reviewSmartSubmission(env,id,type,status,actor,edit={}){
   if(hasD1(env)){
@@ -577,4 +604,4 @@ async function reviewSmartSubmission(env,id,type,status,actor,edit={}){
   }
   return null;
 }
-export { vapidAuthorization, encryptPush, getAlerts, getVerified, getContributions, getSmartListings, getSmartSubmissions, getUnifiedModerationRecords, pushSubscriptions };
+export { vapidAuthorization, encryptPush, getAlerts, getVerified, getContributions, getSmartListings, pushSubscriptions, publishModerationPush };
