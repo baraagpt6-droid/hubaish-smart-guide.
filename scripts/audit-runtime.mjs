@@ -650,7 +650,10 @@ try {
   const permissionRequestsBeforeBell = await page.evaluate(() => window.__notificationPermissionRequests);
   await page.locator('#updatesBell').click();
   await page.locator('#updatesPanel').waitFor({state:'visible',timeout:5000});
-  await expect.poll(() => page.evaluate(() => window.__notificationPermissionRequests)).toBe(permissionRequestsBeforeBell + 1);
+  await expect.poll(() => page.evaluate(() => window.__notificationPermissionRequests)).toBe(permissionRequestsBeforeBell);
+  const explicitPermissionRequestsBefore = await page.evaluate(() => window.__notificationPermissionRequests);
+  await page.locator('#notificationsPermissionBtn').click();
+  await expect.poll(() => page.evaluate(() => window.__notificationPermissionRequests)).toBe(explicitPermissionRequestsBefore + 1);
   const updatesBeforeManualRefresh = updateFeedRequests;
   await page.locator('#updatesRefreshBtn').click();
   await expect.poll(() => updateFeedRequests).toBeGreaterThan(updatesBeforeManualRefresh);
