@@ -334,3 +334,22 @@ test("D1 smart listing deletion uses a prepared ID parameter and removes the KV 
   assert.equal(ADMINS.values.has("community-submission:"+id),false);
   assert.equal(ADMINS.values.has("smart-listing:job:"+id),false);
 });
+
+
+test("D1 read failure blocks smart listing deletion and preserves the KV copy",async()=>{
+  const ADMINS=makeKV(),id="cccccccc-cccc-4ccc-8ccc-cccccccccccc";
+  ADMINS.values.set("community-submission:"+id,JSON.stringify({id,type:"service",status:"pending",title:"خدمة",body:"نص سجل خدمة صالح للاختبار."}));
+  const DB={prepare(){return {bind(){return {async all(){throw new Error("D1 unavailable")},async run(){throw new Error("D1 unavailable")}}}}}};
+  const response=await callRoute(request("/admin/smart-listings","DELETE",{id,type:"service"}),{ADMINS,DB},new URL("https://worker.test/admin/smart-listings"),async()=>({username:"root",role:"super_admin"}));
+  assert.equal(response.status,503);
+  assert.equal(ADMINS.values.has("community-submission:"+id),true);
+});
+
+test("D1 read failure blocks contribution deletion and preserves the KV copy",async()=>{
+  const ADMINS=makeKV(),id="dddddddd-dddd-4ddd-8ddd-dddddddddddd";
+  ADMINS.values.set("smart-contribution:"+id,JSON.stringify({id,title:"مساهمة",status:"pending"}));
+  const DB={prepare(){return {bind(){return {async all(){throw new Error("D1 unavailable")},async run(){throw new Error("D1 unavailable")}}}}}};
+  const response=await callRoute(request("/admin/contributions","DELETE",{id}),{ADMINS,DB},new URL("https://worker.test/admin/contributions"),async()=>({username:"root",role:"super_admin"}));
+  assert.equal(response.status,503);
+  assert.equal(ADMINS.values.has("smart-contribution:"+id),true);
+});

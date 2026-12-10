@@ -152,3 +152,13 @@ test("D1 Gulf record deletion uses a prepared ID parameter and removes the KV mi
   assert.equal(calls.some(call=>call.kind==="run"&&call.sql==="DELETE FROM gulf_records WHERE id=?"&&call.values[0]===record.id),true);
   assert.equal(bindings.ADMINS.map.has("gulf-record:"+record.id),false);
 });
+
+
+test("D1 read failure blocks Gulf record deletion and preserves the KV mirror",async()=>{
+  const bindings=env(),record=validRecord({id:"eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee"});
+  await bindings.ADMINS.put("gulf-record:"+record.id,record);
+  bindings.DB={prepare(){return {bind(){return {async all(){throw new Error("D1 unavailable")},async run(){throw new Error("D1 unavailable")}}}}}};
+  const response=await route(makeRequest("/admin/gulf-community","DELETE",{id:record.id}),bindings,{role:"super_admin",username:"root"});
+  assert.equal(response.status,503);
+  assert.ok(await bindings.ADMINS.get("gulf-record:"+record.id));
+});
