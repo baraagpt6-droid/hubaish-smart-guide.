@@ -20,26 +20,17 @@ const makeRequest = (path, method = "GET", body) => new Request("https://worker.
   ...(body === undefined ? {} : { headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
 });
 
-test("public local market rates endpoint serves labelled Sanaa and Aden fallback values", async () => {
+test("public local market rates endpoint never invents or serves a stale fallback snapshot", async () => {
   const kv = new MemoryKV();
   const response = await worker.fetch(makeRequest("/api/rates"), { ADMINS: kv });
   const body = await response.json();
   assert.equal(response.status, 200);
-  assert.equal(body.fallback, true);
-  assert.equal(body.status, "fallback");
-  assert.equal(body.sourceUpdatedAt, "2026-12-05T20:30:17.000Z");
+  assert.equal(body.fallback, false);
+  assert.equal(body.status, "unavailable");
   assert.equal(body.stale, true);
-  assert.ok(body.sourceAgeHours >= 24);
-  assert.equal(body.markets.sanaa.name, "صنعاء / إب");
-  assert.equal(body.markets.aden.name, "عدن");
-  assert.deepEqual(
-    [body.markets.sanaa.rates.USD.buy, body.markets.sanaa.rates.USD.sell, body.markets.sanaa.rates.SAR.buy, body.markets.sanaa.rates.SAR.sell],
-    [530, 533, 139.5, 140.2]
-  );
-  assert.deepEqual(
-    [body.markets.aden.rates.USD.buy, body.markets.aden.rates.USD.sell, body.markets.aden.rates.SAR.buy, body.markets.aden.rates.SAR.sell],
-    [1568, 1579, 410, 413]
-  );
+  assert.equal(body.markets, null);
+  assert.equal(body.sourceUpdatedAt, null);
+  assert.equal(body.sourceAgeHours, null);
 });
 
 test("public endpoint prefers the last validated KV snapshot and preserves actual source quote timestamps", async () => {

@@ -290,7 +290,7 @@ test("super admin can permanently delete a KV-only smart listing and its mirror 
   const denied=await callRoute(request("/admin/smart-listings","DELETE",{id,type:"service"}),{ADMINS},new URL("https://worker.test/admin/smart-listings"),async()=>({username:"editor",role:"editor"}));
   assert.equal(denied.status,403);
   const deleted=await callRoute(request("/admin/smart-listings","DELETE",{id,type:"service"}),{ADMINS},new URL("https://worker.test/admin/smart-listings"),async()=>({username:"root",role:"super_admin"}));
-  assert.equal(deleted.status,200);
+  assert.equal(deleted.status,200,await deleted.clone().text());
   assert.equal(ADMINS.values.has("community-submission:"+id),false);
   assert.equal(ADMINS.values.has("smart-listing:service:"+id),false);
   assert.equal((await deleted.json()).deleted,true);
@@ -300,7 +300,7 @@ test("super admin can permanently delete a KV-only contribution", async () => {
   const ADMINS=makeKV(),id="77777777-7777-4777-8777-777777777777";
   ADMINS.values.set("smart-contribution:"+id,JSON.stringify({id,title:"مساهمة",status:"pending"}));
   const response=await callRoute(request("/admin/contributions","DELETE",{id}),{ADMINS},new URL("https://worker.test/admin/contributions"),async()=>({username:"root",role:"super_admin"}));
-  assert.equal(response.status,200);
+  assert.equal(response.status,200,await response.clone().text());
   assert.equal(ADMINS.values.has("smart-contribution:"+id),false);
 });
 
@@ -329,7 +329,7 @@ test("D1 smart listing deletion uses a prepared ID parameter and removes the KV 
   };
   const ADMINS=makeKV();ADMINS.values.set("community-submission:"+id,JSON.stringify(record));ADMINS.values.set("smart-listing:job:"+id,JSON.stringify(record));
   const response=await callRoute(request("/admin/smart-listings","DELETE",{id,type:"job"}),{DB,ADMINS},new URL("https://worker.test/admin/smart-listings"),async()=>({username:"root",role:"super_admin"}));
-  assert.equal(response.status,200);
+  assert.equal(response.status,200,await response.clone().text());
   assert.equal(calls.some(call=>call.kind==="run"&&call.sql==="DELETE FROM jobs WHERE id=?"&&call.values[0]===id),true);
   assert.equal(ADMINS.values.has("community-submission:"+id),false);
   assert.equal(ADMINS.values.has("smart-listing:job:"+id),false);

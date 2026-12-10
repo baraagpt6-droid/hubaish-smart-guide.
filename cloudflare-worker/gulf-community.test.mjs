@@ -143,7 +143,7 @@ test("D1 Gulf record deletion uses a prepared ID parameter and removes the KV mi
   bindings.ADMINS.map.set("gulf-record:"+record.id,record);
   bindings.DB={
     prepare(sql){return {bind(...values){return {
-      async all(){calls.push({kind:"all",sql,values});return sql.startsWith("SELECT data_json FROM gulf_records")?[{data_json:JSON.stringify(record)}]:[]}},
+      async all(){calls.push({kind:"all",sql,values});return {results:sql.startsWith("SELECT data_json FROM gulf_records")?[{data_json:JSON.stringify(record)}]:[]}},
       async run(){calls.push({kind:"run",sql,values});return {success:true,meta:{changes:1}}}
     }}}}
   };
