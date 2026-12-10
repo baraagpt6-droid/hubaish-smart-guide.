@@ -253,3 +253,65 @@ test("D1 schema contains the required entities, verification fields and indexes"
   assert.match(schema,/is_verified INTEGER/);assert.match(schema,/verified_type TEXT/);assert.match(schema,/verified_note TEXT/);
   assert.match(schema,/CREATE INDEX IF NOT EXISTS idx_contributions_review/);
 });
+
+test("unified moderation queue merges contributions, listings and Gulf records and enforces super-admin access", async () => {
+  const ADMINS = makeKV();
+  const ids = {
+    contribution:"33333333-3333-4333-8333-333333333333",
+    listing:"44444444-4444-4444-8444-444444444444",
+    gulf:"55555555-5555-4555-8555-555555555555"
+  };
+  ADMINS.values.set("smart-contribution:"+ids.contribution, JSON.stringify({
+    id:ids.contribution,type:"history",title:"تاريخ المكان",body:"مساهمة تاريخية موثقة.",status:"pending",createdAt:"2026-12-10T10:00:00Z"
+  }));
+  ADMINS.values.set("community-submission:"+ids.listing, JSON.stringify({
+    id:ids.listing,type:"job",title:"وظيفة محلية",body:"تفاصيل وظيفة محلية داخل المديرية.",status:"pending",createdAt:"2026-12-10T11:00:00Z"
+  }));
+  ADMINS.values.set("gulf-record:"+ids.gulf, JSON.stringify({
+    id:ids.gulf,type:"fazaa",title:"طلب فزعة",description:"طلب مجتمعي للمراجعة.",status:"pending",createdAt:"2026-12-10T12:00:00Z"
+  }));
+  const route = new URL("https://worker.test/admin/moderation?status=pending");
+  const denied = await callRoute(request("/admin/moderation?status=pending"),{ADMINS},route);
+  assert.equal(denied.status,401);
+  const editor = await callRoute(request("/admin/moderation?status=pending"),{ADMINS},route,async()=>({username:"editor",role:"editor"}));
+  assert.equal(editor.status,403);
+  const allowed = await callRoute(request("/admin/moderation?status=pending"),{ADMINS},route,async()=>({username:"root",role:"super_admin"}));
+  assert.equal(allowed.status,200);
+  const rows=(await allowed.json()).items;
+  assert.equal(rows.length,3);
+  assert.deepEqual(new Set(rows.map(row=>row.section)),new Set(["contributions","listings","gulf"]));
+});
+
+test("super admin can permanently delete a KV-only smart listing and its mirror keys", async () => {
+  const ADMINS=makeKV(),id="66666666-6666-4666-8666-666666666666";
+  const record={id,type:"service",title:"سجل خدمة",body:"وصف خدمة محلية صالح للحذف.",status:"pending"};
+  ADMINS.values.set("community-submission:"+id,JSON.stringify(record));
+  ADMINS.values.set("smart-listing:service:"+id,JSON.stringify(record));
+  const denied=await callRoute(request("/admin/smart-listings","DELETE",{id,type:"service"}),{ADMINS},new URL("https://worker.test/admin/smart-listings"),async()=>({username:"editor",role:"editor"}));
+  assert.equal(denied.status,403);
+  const deleted=await callRoute(request("/admin/smart-listings","DELETE",{id,type:"service"}),{ADMINS},new URL("https://worker.test/admin/smart-listings"),async()=>({username:"root",role:"super_admin"}));
+  assert.equal(deleted.status,200);
+  assert.equal(ADMINS.values.has("community-submission:"+id),false);
+  assert.equal(ADMINS.values.has("smart-listing:service:"+id),false);
+  assert.equal((await deleted.json()).deleted,true);
+});
+
+test("super admin can permanently delete a KV-only contribution", async () => {
+  const ADMINS=makeKV(),id="77777777-7777-4777-8777-777777777777";
+  ADMINS.values.set("smart-contribution:"+id,JSON.stringify({id,title:"مساهمة",status:"pending"}));
+  const response=await callRoute(request("/admin/contributions","DELETE",{id}),{ADMINS},new URL("https://worker.test/admin/contributions"),async()=>({username:"root",role:"super_admin"}));
+  assert.equal(response.status,200);
+  assert.equal(ADMINS.values.has("smart-contribution:"+id),false);
+});
+
+test("unified moderation filters retain only the requested status", async () => {
+  const ADMINS=makeKV();
+  for(const [id,status] of [["88888888-8888-4888-8888-888888888888","pending"],["99999999-9999-4999-8999-999999999999","approved"]]){
+    ADMINS.values.set("community-submission:"+id,JSON.stringify({id,type:"service",title:"سجل",body:"تفاصيل صالحة لاختبار الفلترة.",status}));
+  }
+  const response=await callRoute(request("/admin/moderation?status=approved"),{ADMINS},new URL("https://worker.test/admin/moderation?status=approved"),async()=>({username:"root",role:"super_admin"}));
+  assert.equal(response.status,200);
+  const items=(await response.json()).items;
+  assert.equal(items.length,1);
+  assert.equal(items[0].status,"approved");
+});

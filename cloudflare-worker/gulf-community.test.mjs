@@ -8,6 +8,7 @@ function memoryKV(){
     map,
     async get(key){const value=map.get(key);return value===undefined?null:structuredClone(value)},
     async put(key,value){map.set(key,typeof value==="string"?JSON.parse(value):structuredClone(value))},
+    async delete(key){map.delete(key)},
     async list({prefix=""}={}){return {keys:[...map.keys()].filter(key=>key.startsWith(prefix)).map(name=>({name})),list_complete:true}}
   };
 }
@@ -121,4 +122,16 @@ test("creator submissions require explicit intellectual-property consent on the 
   record.rightsConsent=true;
   const accepted=await route(makeRequest("/public/gulf-community","POST",record),bindings);
   assert.equal(accepted.status,201);
+});
+
+
+test("super admin can permanently delete a Gulf record while editor access is denied",async()=>{
+  const bindings=env(),created=await route(makeRequest("/public/gulf-community","POST",validRecord()),bindings);
+  const {id}=await created.json();
+  const denied=await route(makeRequest("/admin/gulf-community","DELETE",{id}),bindings,{role:"editor",username:"editor"});
+  assert.equal(denied.status,403);
+  const deleted=await route(makeRequest("/admin/gulf-community","DELETE",{id}),bindings,{role:"super_admin",username:"root"});
+  assert.equal(deleted.status,200);
+  assert.equal(await bindings.ADMINS.get("gulf-record:"+id),null);
+  assert.equal((await deleted.json()).deleted,true);
 });
