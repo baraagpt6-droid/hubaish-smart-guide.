@@ -548,6 +548,11 @@ if(!wrangler.includes('workers_dev = true')||
    !cloudflareDeployWorkflow.includes('Require Cloudflare production deployment credentials')||
    !cloudflareDeployWorkflow.includes('test -n "$CLOUDFLARE_API_TOKEN"')||
    !cloudflareDeployWorkflow.includes('test -n "$CLOUDFLARE_ACCOUNT_ID"')||
+   !cloudflareDeployWorkflow.includes('Confirm production D1 schema prerequisite')||
+   cloudflareDeployWorkflow.includes('d1 execute hubaish-smart-guide')||
+   !cloudflareDeployWorkflow.includes("const base = process.env.CLOUDFLARE_WORKER_URL;")||
+   !cloudflareDeployWorkflow.includes("if (!base) throw new Error('Cloudflare Worker URL was not resolved by the deployment step.')")||
+   cloudflareDeployWorkflow.includes("const base = process.env.CLOUDFLARE_WORKER_URL ||")||
    cloudflareDeployWorkflow.includes('wrangler-action@v3')||
    cloudflareDeployWorkflow.includes('Skip deployment because Cloudflare credentials are not configured')||
    !cloudflareDeployWorkflow.includes("check('/health')")||
