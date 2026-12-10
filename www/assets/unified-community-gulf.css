@@ -90,3 +90,5 @@
 .ug-profile-backdrop[hidden]{display:none!important}
 .ug-profile-sheet{display:grid;gap:10px;width:min(100%,540px);max-height:85vh;overflow:auto;padding:20px;border:1px solid var(--ug-gold);border-radius:20px;background:var(--surface);color:var(--text);box-shadow:var(--shadow)}
 .ug-profile-sheet h3,.ug-profile-sheet p{margin:0;line-height:1.8}.ug-profile-sheet h3{font-size:19px}.ug-profile-name{font-size:15px;color:var(--gold)}.ug-profile-role,.ug-profile-district{color:var(--muted);font-size:11px}.ug-profile-body{color:var(--sub);font-size:12px;white-space:pre-wrap}
+
+/* Web deployment trigger for v10 unified portal assets */

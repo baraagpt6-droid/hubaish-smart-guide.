@@ -56,7 +56,7 @@ test("D1 schema adds moderated records and certificates while retaining KV fallb
   for(const table of ["gulf_records","gulf_certificates"])assert.match(schema,new RegExp("CREATE TABLE IF NOT EXISTS "+table));
   assert.match(worker,/gulf-record:/);assert.match(worker,/gulf-certificate:/);
   assert.match(worker,/ON CONFLICT\(id\) DO NOTHING/);
-  assert.match(worker,/status==='approved'/);
+  assert.match(worker,/status==="approved"/);
 });
 test("official support numbers are not prefixed by personal names and stay separate official contact channels", async () => {
   const client=await read("www/assets/unified-community-gulf.js");
