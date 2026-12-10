@@ -84,7 +84,7 @@ test("queued contributions reuse the client ID so retries are idempotent", async
 test("web cache advances to v17 while protected release metadata stays unchanged", async () => {
   const sw=await read("www/sw.js"),html=await read("www/index.html");
   const workflow=await read(".github/workflows/build-and-deploy.yml");
-  assert.match(sw,/hubaish-guide-v1\.0\.412-430-pages-community-offline-v16/);
+  assert.match(sw,/hubaish-guide-v1\.0\.412-430-pages-community-offline-v17/);
   assert.match(sw,/assets\/unified-community-gulf\.js/);
   assert.match(html,/data-build="430"/);assert.match(html,/data-version-name="1\.0\.412"/);
   assert.match(workflow,/build-android:[\s\S]{0,150}contains\(github\.event\.head_commit\.message, '\[pages-only\]'\)/);
