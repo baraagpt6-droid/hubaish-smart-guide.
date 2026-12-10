@@ -41,20 +41,27 @@ jobs:
       - name: Validate the fixed hubaish-admins ADMINS binding
         run: node scripts/configure-cloudflare-kv.mjs
 
-      - name: Apply additive production D1 schema (already verified through Cloudflare API)
-        if: ${{ env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != '' }}
-        uses: cloudflare/wrangler-action@v3
+      - name: Require Cloudflare production deployment credentials
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$CLOUDFLARE_API_TOKEN" || { echo "::error::CLOUDFLARE_API_TOKEN is required for Worker source changes."; exit 1; }
+          test -n "$CLOUDFLARE_ACCOUNT_ID" || { echo "::error::CLOUDFLARE_ACCOUNT_ID is required for Worker source changes."; exit 1; }
+
+      - name: Apply additive production D1 schema
+        uses: cloudflare/wrangler-action@v4
         with:
           apiToken: ${{ env.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ env.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: "4.69.0"
           command: d1 execute hubaish-smart-guide --remote --file=cloudflare-worker/schema.sql --config cloudflare-worker/wrangler.toml --yes
 
       - name: Deploy hubaish-cms with the ADMINS binding
-        if: ${{ env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != '' }}
-        uses: cloudflare/wrangler-action@v3
+        uses: cloudflare/wrangler-action@v4
         with:
           apiToken: ${{ env.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ env.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: "4.69.0"
           command: deploy --config cloudflare-worker/wrangler.toml
 
       - name: Resolve and enable the actual Cloudflare workers.dev hostname
