@@ -153,7 +153,8 @@
     const node=make('p','ug-status');node.setAttribute('role','status');node.setAttribute('aria-live','polite');form.append(node);return node;
   }
   function addCommonRecordFields(form,{withCountry=false,withImage=false,withContact=true}={}){
-    nodeField(form,'اسمك للتواصل','name','text',{maxLength:100,autocomplete:'name',placeholder:'اسمك'});\n    nodeField(form,'العنوان','title','text',{required:true,maxLength:140,placeholder:'اكتب عنواناً واضحاً'});
+    nodeField(form,'اسمك للتواصل','name','text',{maxLength:100,autocomplete:'name',placeholder:'اسمك'});
+    nodeField(form,'العنوان','title','text',{required:true,maxLength:140,placeholder:'اكتب عنواناً واضحاً'});
     nodeField(form,'العزلة أو القرية','uzlahName','select',{required:true,options:[['','اختر العزلة'],...districts.map(x=>[x,x])]});
     if(withCountry)nodeField(form,'الدولة','country','select',{options:[['','اختر الدولة'],...COUNTRIES.map(c=>[c.code,c.flag+' '+c.name])]});
     nodeField(form,'المدينة أو المنطقة','city','text',{maxLength:100,placeholder:'المدينة أو الحي عند الحاجة'});

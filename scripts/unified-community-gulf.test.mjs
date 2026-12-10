@@ -130,3 +130,10 @@ test("all ten existing D1 application tables remain intact", async () => {
     assert.match(schema, new RegExp("CREATE TABLE IF NOT EXISTS " + table));
   }
 });
+
+
+test("contribution form source contains real line breaks rather than escaped newline tokens", async () => {
+  const client = await read("www/assets/unified-community-gulf.js");
+  assert.doesNotMatch(client, /\\n\s+nodeField\(form/);
+  assert.match(client, /nodeField\(form,'اسمك للتواصل'[\s\S]*?nodeField\(form,'العنوان'/);
+});
