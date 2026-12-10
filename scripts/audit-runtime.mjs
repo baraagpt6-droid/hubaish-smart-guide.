@@ -2300,15 +2300,15 @@ try {
       scriptURL: registration.active?.scriptURL || '',
       controlled: Boolean(navigator.serviceWorker.controller),
       cacheNames: names,
-      currentCache: names.find(name => name === 'hubaish-guide-v1.0.412-430-pages-community-offline-v16') || null,
+      currentCache: names.find(name => name === 'hubaish-guide-v1.0.412-430-pages-community-offline-v17') || null,
       obsoleteCaches: names.filter(name => name.startsWith('hubaish-guide-') &&
-        name !== 'hubaish-guide-v1.0.412-430-pages-community-offline-v16')
+        name !== 'hubaish-guide-v1.0.412-430-pages-community-offline-v17')
     };
   });
   if (!liveSw.supported || liveSw.state !== 'activated' ||
       !/\/sw\.js(?:$|\?)/.test(liveSw.scriptURL) ||
       !liveSw.currentCache || liveSw.obsoleteCaches.length) {
-    throw new Error('Published site is not controlled by the expected Service Worker v16 cache: ' + JSON.stringify(liveSw));
+    throw new Error('Published site is not controlled by the expected Service Worker v17 cache: ' + JSON.stringify(liveSw));
   }
   await livePage.reload({ waitUntil: 'domcontentloaded', timeout: 30000 });
   await livePage.locator('#view-home.active').waitFor({ state: 'visible', timeout: 15000 });
