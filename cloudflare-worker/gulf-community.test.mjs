@@ -135,3 +135,20 @@ test("super admin can permanently delete a Gulf record while editor access is de
   assert.equal(await bindings.ADMINS.get("gulf-record:"+id),null);
   assert.equal((await deleted.json()).deleted,true);
 });
+
+
+test("D1 Gulf record deletion uses a prepared ID parameter and removes the KV mirror",async()=>{
+  const bindings=env(),record=validRecord({id:"bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"});
+  const calls=[];
+  bindings.ADMINS.map.set("gulf-record:"+record.id,record);
+  bindings.DB={
+    prepare(sql){return {bind(...values){return {
+      async all(){calls.push({kind:"all",sql,values});return sql.startsWith("SELECT data_json FROM gulf_records")?[{data_json:JSON.stringify(record)}]:[]}},
+      async run(){calls.push({kind:"run",sql,values});return {success:true,meta:{changes:1}}}
+    }}}}
+  };
+  const response=await route(makeRequest("/admin/gulf-community","DELETE",{id:record.id}),bindings,{role:"super_admin",username:"root"});
+  assert.equal(response.status,200);
+  assert.equal(calls.some(call=>call.kind==="run"&&call.sql==="DELETE FROM gulf_records WHERE id=?"&&call.values[0]===record.id),true);
+  assert.equal(bindings.ADMINS.map.has("gulf-record:"+record.id),false);
+});

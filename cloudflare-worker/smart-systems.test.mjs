@@ -315,3 +315,22 @@ test("unified moderation filters retain only the requested status", async () => 
   assert.equal(items.length,1);
   assert.equal(items[0].status,"approved");
 });
+
+
+test("D1 smart listing deletion uses a prepared ID parameter and removes the KV shadow", async () => {
+  const id="aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+  const record={id,type:"job",title:"وظيفة",body:"تفاصيل وظيفة اختبار حذف D1.",status:"pending"};
+  const calls=[];
+  const DB={
+    prepare(sql){return {bind(...values){return {
+      async all(){calls.push({kind:"all",sql,values});return {results:sql.startsWith("SELECT data_json FROM jobs")?[{data_json:JSON.stringify(record)}]:[]}},
+      async run(){calls.push({kind:"run",sql,values});return {success:true,meta:{changes:1}}}
+    }}}}
+  };
+  const ADMINS=makeKV();ADMINS.values.set("community-submission:"+id,JSON.stringify(record));ADMINS.values.set("smart-listing:job:"+id,JSON.stringify(record));
+  const response=await callRoute(request("/admin/smart-listings","DELETE",{id,type:"job"}),{DB,ADMINS},new URL("https://worker.test/admin/smart-listings"),async()=>({username:"root",role:"super_admin"}));
+  assert.equal(response.status,200);
+  assert.equal(calls.some(call=>call.kind==="run"&&call.sql==="DELETE FROM jobs WHERE id=?"&&call.values[0]===id),true);
+  assert.equal(ADMINS.values.has("community-submission:"+id),false);
+  assert.equal(ADMINS.values.has("smart-listing:job:"+id),false);
+});
