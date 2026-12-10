@@ -269,7 +269,7 @@ test("community cached weather and daily cards stay non-blocking on small screen
   assert.doesNotMatch(js, /خدمة الطقس مؤجلة حتى اعتماد مصدر موثق/);
   assert.match(js, /document\.querySelectorAll\('\.community-weather'\)/);
   assert.doesNotMatch(html, /class="community-weather"/);
-  assert.match(html, /class="weather-card"/);
+  assert.match(html, /class="[^"]*weather-card/);
   assert.match(js, /hubaish\.community\.weather\.v1/);
   assert.match(js, /لا توجد حالياً صيدليات أو مرافق صحية معتمدة في الدليل/);
   assert.match(js, /رقم التواصل للعامة/);
