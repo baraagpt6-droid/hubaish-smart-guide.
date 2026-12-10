@@ -137,7 +137,7 @@ export async function buildPublicDailyRates(env){
   {id:"official-"+row.currency+"-bid",type:"currency",name:(RATE_NAMES[row.currency]||row.currency)+" — شراء",value:row.bid,unit:"ريال يمني",source:snapshot.sourceName,sourceUrl:snapshot.sourceUrl,updatedAt:snapshot.fetchedAt,sourceDate:snapshot.sourceDate,quoteSide:"bid"},
   {id:"official-"+row.currency+"-ask",type:"currency",name:(RATE_NAMES[row.currency]||row.currency)+" — بيع",value:row.ask,unit:"ريال يمني",source:snapshot.sourceName,sourceUrl:snapshot.sourceUrl,updatedAt:snapshot.fetchedAt,sourceDate:snapshot.sourceDate,quoteSide:"ask"}
  ]):[];
- return {rates,updatedAt:snapshot?.fetchedAt||null,marketRates:{status,sourceName:snapshot?.sourceName||null,sourceUrl:snapshot?.sourceUrl||null,sourceDate:snapshot?.sourceDate||null,fetchedAt:snapshot?.fetchedAt||null,storage:snapshot?.storage||null,lastAttemptFailed:snapshot?.lastAttemptFailed===true},sourcePolicy:"الأسعار المرجعية الرسمية فقط، ولا تظهر إذا كان تاريخ التقرير أو وقت جلبه قديماً أو غير موثق."};
+ return {schemaVersion:1,rates,updatedAt:snapshot?.fetchedAt||null,marketRates:{status,sourceName:snapshot?.sourceName||null,sourceUrl:snapshot?.sourceUrl||null,sourceDate:snapshot?.sourceDate||null,fetchedAt:snapshot?.fetchedAt||null,storage:snapshot?.storage||null,lastAttemptFailed:snapshot?.lastAttemptFailed===true},sourcePolicy:"الأسعار المرجعية الرسمية فقط، ولا تظهر إذا كان تاريخ التقرير أو وقت جلبه قديماً أو غير موثق."};
 }
 export async function getOfficialRateDiagnostics(env){
  const snapshot=await getOfficialRateSnapshot(env,false);let d1Ok=false,kvOk=false,pushSubscribers=null;

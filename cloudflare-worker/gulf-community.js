@@ -166,8 +166,10 @@ async function updateRecord(env,id,status,isVerified,actor,edit={},sendPush=fals
   const description=edit&&typeof edit.body==="string"?sanitizeText(edit.body,2500):String(previous.description||"");
   if(!title||description.length<8)throw requestError("عنوان السجل وتفاصيله مطلوبان بعد التعديل.");
   const updated={...previous,title,description,status,isVerified:status==="approved"&&isVerified===true,reviewedAt:isoNow(),reviewedBy:sanitizeText(actor?.username,80)};
-  if(hasD1(env)){try{await d1Run(env,"UPDATE gulf_records SET title=?,status=?,is_verified=?,updated_at=?,data_json=? WHERE id=?",[title,status,updated.isVerified?1:0,updated.reviewedAt,JSON.stringify(updated),id]);await kvPut(env,PREFIX+id,updated)}catch{}}
-  else if(!await kvPut(env,PREFIX+id,updated))return json({error:"تعذر حفظ قرار المراجعة."},503);
+  let stored=false;
+  if(hasD1(env)){try{await d1Run(env,"UPDATE gulf_records SET title=?,status=?,is_verified=?,updated_at=?,data_json=? WHERE id=?",[title,status,updated.isVerified?1:0,updated.reviewedAt,JSON.stringify(updated),id]);stored=true;await kvPut(env,PREFIX+id,updated)}catch{}}
+  if(!stored)stored=await kvPut(env,PREFIX+id,updated);
+  if(!stored)return json({error:"تعذر حفظ قرار المراجعة."},503);
   const push=status==="approved"&&sendPush?await publishModerationPush(env,updated).catch(()=>({configured:false,delivered:0,failed:1})):null;
   return json({ok:true,record:publicProjection(updated),push});
 }

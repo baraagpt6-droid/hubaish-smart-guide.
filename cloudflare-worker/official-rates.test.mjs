@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseOfficialCentralBankReport, officialRateSnapshotStatus } from "./official-rates.js";
+import { parseOfficialCentralBankReport, officialRateSnapshotStatus, buildPublicDailyRates } from "./official-rates.js";
 
 const report = `
 <html><body>
@@ -36,4 +36,16 @@ test("accepts a current report only while both source date and sync age are vali
   const snapshot = parseOfficialCentralBankReport(report, "2026-12-10T06:00:00.000Z");
   assert.equal(officialRateSnapshotStatus(snapshot, Date.parse("2026-12-10T12:00:00.000Z")), "fresh");
   assert.equal(officialRateSnapshotStatus(snapshot, Date.parse("2026-12-11T00:30:00.000Z")), "stale");
+});
+
+test("public daily rates API always includes schemaVersion and hides stale reports", async () => {
+  const current = parseOfficialCentralBankReport(report, "2026-12-10T06:00:00.000Z");
+  const env = { ADMINS: { get: async () => current } };
+  const fresh = await buildPublicDailyRates(env);
+  assert.equal(fresh.schemaVersion, 1);
+  assert.ok(fresh.rates.some(row => row.name.includes("الدولار الأمريكي")));
+  const staleSnapshot = parseOfficialCentralBankReport(report.replace("10/12/2026", "02/12/2026"), "2026-12-10T06:00:00.000Z");
+  const stale = await buildPublicDailyRates({ ADMINS: { get: async () => staleSnapshot } });
+  assert.equal(stale.schemaVersion, 1);
+  assert.deepEqual(stale.rates, []);
 });
