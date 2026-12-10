@@ -119,15 +119,20 @@ export async function getOfficialRateSnapshot(env,refreshIfNeeded=true){
   let locked=false;
   if(env.ADMINS){
    try{
-    const current=await env.ADMINS.get(LOCK);
-    if(!current){await env.ADMINS.put(LOCK,JSON.stringify({attemptedAt:nowIso()}),{expirationTtl:900});locked=true;}
+    const current=await env.ADMINS.get(LOCK,"json");
+    const configuredSource=String(env.HUBAISH_RATES_SOURCE_URL||DEFAULT_SOURCE_URL).trim();
+    const previousAttempt=Date.parse(current?.attemptedAt||"");
+    const sourceChanged=current?.sourceUrl!==configuredSource;
+    const lockExpired=!Number.isFinite(previousAttempt)||Date.now()-previousAttempt>=6*60*60*1000;
+    if(!current||sourceChanged||lockExpired){
+      await env.ADMINS.put(LOCK,JSON.stringify({attemptedAt:nowIso(),sourceUrl:configuredSource}),{expirationTtl:6*60*60});
+      locked=true;
+    }
    }catch{}
   }
   if(locked||!env.ADMINS){
-   try{
-    if(locked)await env.ADMINS.put(LOCK,JSON.stringify({attemptedAt:nowIso()}),{expirationTtl:6*60*60});
-    snapshot=await refreshOfficialDailyRates(env);
-   }catch{snapshot=snapshot?{...snapshot,status:officialRateSnapshotStatus(snapshot),lastAttemptFailed:true}:null}
+   try{snapshot=await refreshOfficialDailyRates(env)}
+   catch{snapshot=snapshot?{...snapshot,status:officialRateSnapshotStatus(snapshot),lastAttemptFailed:true}:null}
   }
  }
  return snapshot;
