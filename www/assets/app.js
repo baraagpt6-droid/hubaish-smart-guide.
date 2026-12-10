@@ -1975,6 +1975,23 @@ function initMoreSmartTabs() {
   move('.community-links-accordion',pane('gallery'));
   move('#peopleList',pane('gallery'),'article');
   move('#heritageKnowledgePanel',pane('gallery'));
+  const collapseKnowledgeSection=(selector,label)=>{
+    const sourceNode=view.querySelector(selector);
+    const section=sourceNode?.closest('.knowledge-section');
+    if(!section||section.dataset.moreAccordion==='true')return;
+    const details=document.createElement('details');
+    details.className='knowledge-section more-knowledge-accordion';
+    details.dataset.moreAccordion='true';
+    const summary=document.createElement('summary');summary.textContent=label;
+    const content=document.createElement('div');content.className='more-knowledge-accordion-content';
+    [...section.childNodes].forEach(node=>content.append(node));
+    details.append(summary,content);section.replaceWith(details);
+  };
+  collapseKnowledgeSection('#knowledgeLandmarksList','المعالم والحصون');
+  collapseKnowledgeSection('#knowledgePeopleList','الأعلام والشخصيات');
+  collapseKnowledgeSection('#knowledgeFamiliesList','دليل الأسر');
+  collapseKnowledgeSection('#knowledgeHonorRoll','لوحة الشرف');
+  collapseKnowledgeSection('#knowledgeArchiveList','الأرشيف الوثائقي');
   move('#referenceList',pane('gallery'),'article');
   move('#socialLinksList',pane('gallery'),'article');
   const contributeCard=move('#contributionSectionTitle',pane('contribute'),'article');
@@ -1996,6 +2013,9 @@ function initMoreSmartTabs() {
   favButton.addEventListener('click',()=>document.getElementById('favOpenBtn')?.click());
   favorites.append(favTitle,favButton);pane('contribute').append(favorites);
   move('.reading-settings',pane('settings'));move('.privacy-policy',pane('settings'));
+  const contactCards=[...view.querySelectorAll('.hubaish-contact-card')];
+  contactCards.slice(1).forEach(card=>card.remove());
+  if(contactCards[0])pane('settings').append(contactCards[0]);
   move('#cloudAdminCard',pane('admin'));
   const titles={
     landmark:{AR:'إضافة معلم',EN:'Add a landmark',TR:'Yer ekle',FR:'Ajouter un lieu'},
