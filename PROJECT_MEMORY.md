@@ -925,7 +925,7 @@ Version 1.0.408 / Android versionCode 426 for package com.hubaish.guide is compl
 
 - Replaced the community weather symbols, verified-state check, Smart Win-Win pinned star, and service/admin shortcuts with inline SVG paths using `currentColor` and `stroke-width=1.8`. Gulf country flags remain as country markers.
 - Kept both mirrored Smart Win-Win JavaScript/CSS assets and UX polish JavaScript/CSS assets byte-identical.
-- Added `www/assets/ux-compact.js` to the JavaScript syntax audit list; all offline and cache assertions now use `hubaish-guide-v1.0.412-430-pages-community-offline-v12`.
+- Added `www/assets/ux-compact.js` to the JavaScript syntax audit list; all offline and cache assertions now use `hubaish-guide-v1.0.412-430-pages-community-offline-v13`.
 - Preserved the 10-table D1 schema and Worker routes. No Worker deployment or D1 migration was performed in this UI revision.
 - Release remains `1.0.412 / versionCode 430`. The update is `[pages-only]`; Android signing, builds, Google Play and release metadata remain frozen.
 
