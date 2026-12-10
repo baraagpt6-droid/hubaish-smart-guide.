@@ -864,8 +864,42 @@ try {
   await page.locator('#marketListingForm [name="source"]').fill('اختبار تكاملي');
   await page.locator('#marketListingForm [name="contact"]').fill('700000001');
   await page.locator('#marketListingForm [name="publishConsent"]').evaluate(node => { node.checked = true; node.dispatchEvent(new Event('change', { bubbles: true })); });
+  const secondBookFormState = await page.locator('#marketListingForm').evaluate(form => ({
+    valid: form.checkValidity(),
+    invalid: [...form.querySelectorAll('input,select,textarea')].filter(node => !node.checkValidity()).map(node => ({
+      name: node.name,
+      value: node.value,
+      required: node.required,
+      message: node.validationMessage,
+      hidden: Boolean(node.closest('[hidden]'))
+    })),
+    category: form.querySelector('[name="marketCategory"]')?.value,
+    bookFieldsHidden: document.querySelector('#bookListingFields')?.hidden,
+    consent: form.querySelector('[name="publishConsent"]')?.checked,
+    status: form.querySelector('[aria-live="polite"]')?.textContent || ''
+  }));
+  if (!secondBookFormState.valid) throw new Error('Book listing form is invalid before submission: ' + JSON.stringify(secondBookFormState));
   await page.locator('#marketListingForm button[type="submit"]').click();
-  await expect.poll(() => mockedMarketplaceSubmissions.length).toBe(2);
+  try {
+    await expect.poll(() => mockedMarketplaceSubmissions.length).toBe(2);
+  } catch (error) {
+    const diagnostic = await page.locator('#marketListingForm').evaluate(form => ({
+      valid: form.checkValidity(),
+      invalid: [...form.querySelectorAll('input,select,textarea')].filter(node => !node.checkValidity()).map(node => ({
+        name: node.name, value: node.value, required: node.required,
+        message: node.validationMessage, hidden: Boolean(node.closest('[hidden]'))
+      })),
+      category: form.querySelector('[name="marketCategory"]')?.value,
+      bookFieldsHidden: document.querySelector('#bookListingFields')?.hidden,
+      consent: form.querySelector('[name="publishConsent"]')?.checked,
+      submitting: form.dataset.submitting || '',
+      submitDisabled: Boolean(form.querySelector('button[type="submit"]')?.disabled),
+      status: form.querySelector('[aria-live="polite"]')?.textContent || '',
+      drawerOpen: Boolean(form.closest('dialog[open]')),
+      marketplaceRequests: mockedMarketplaceSubmissions.length
+    }));
+    throw new Error('Book listing did not reach the Worker mock: ' + JSON.stringify({ secondBookFormState, diagnostic, cause: error.message }));
+  }
   const bookSubmission=mockedMarketplaceSubmissions[1].payload;
   if(bookSubmission.marketCategory!=='book'||bookSubmission.bookMode!=='exchange'||bookSubmission.bookPrice!==0||bookSubmission.bookCurrency!=='YER'||bookSubmission.publicContact!==false||bookSubmission.publishConsent!==true)throw new Error('Book exchange form must submit its sale/exchange metadata and preserve private seller contact.');
   await expect(page.locator('#bookListingFields')).toBeHidden();
