@@ -1321,7 +1321,27 @@ try {
   await page.locator('#districtAtlas').waitFor({ state: 'visible', timeout: 5000 });
   await page.waitForFunction(() => document.querySelector('#districtAtlasStatus')?.textContent?.includes('آخر مراجعة للبيانات'), { timeout: 10000 });
   if (await page.locator('#districtAtlas .ha-stat-card').count() !== 6) throw new Error('District factbook must render six source-backed administrative and demographic statistics.');
-  if (await page.locator('#districtAtlas .ha-subdistrict-chip').count() !== 22) throw new Error('District factbook must render the 22 reference sub-district names without asserting official approval.');
+  const districtChipCount = await page.locator('#districtAtlas .ha-subdistrict-chip').count();
+  if (districtChipCount !== 22) {
+    const diagnostic = await page.locator('#districtAtlas').evaluate(async root => {
+      const response = await fetch('./data/district-profile.json', { cache: 'no-store' }).catch(error => null);
+      const payload = response?.ok ? await response.json().catch(() => null) : null;
+      return {
+        status: document.querySelector('#districtAtlasStatus')?.textContent || '',
+        tabState: [...root.querySelectorAll('[data-atlas-tab]')].map(button => ({
+          id: button.dataset.atlasTab, active: button.getAttribute('aria-pressed')
+        })),
+        visibleStats: root.querySelectorAll('.ha-stat-card').length,
+        chipContainerCount: root.querySelectorAll('.ha-subdistrict-chips').length,
+        renderedChipCount: root.querySelectorAll('.ha-subdistrict-chip').length,
+        liveProfileStatus: response?.status || null,
+        liveProfileSubDistrictCount: Array.isArray(payload?.subDistricts) ? payload.subDistricts.length : null,
+        panelPreview: root.querySelector('#districtAtlasPanel')?.innerText?.slice(0, 1200) || ''
+      };
+    });
+    throw new Error('District factbook must render the 22 reference sub-district names without asserting official approval: ' +
+      JSON.stringify({ districtChipCount, diagnostic }));
+  }
   if (await page.locator('#districtAtlas .ha-record-card').count() < 3) throw new Error('District factbook overview must render sourced project records.');
   if (!(await page.locator('#districtAtlas').innerText()).includes('لا نقدمها كقائمة مصدقة')) throw new Error('District factbook must disclose the provisional administrative list.');
   await page.locator('#districtAtlas').screenshot({ path: resolve(root, 'district-atlas-preview.png') });
