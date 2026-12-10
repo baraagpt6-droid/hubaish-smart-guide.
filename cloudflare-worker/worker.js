@@ -436,8 +436,14 @@ function sourceUpdatedAtFromMarkets(markets){
  const timestamps=[];
  for(const market of Object.values(markets||{})){
   for(const currency of ["USD","SAR"]){
-   const stamp=Date.parse(market?.rates?.[currency]?.updatedAt||"");
-   if(Number.isFinite(stamp))timestamps.push(stamp);
+   const rate=market?.rates?.[currency];
+   if(!rate)continue;
+   const hasSideTimestamps=Object.prototype.hasOwnProperty.call(rate,"buyUpdatedAt")||Object.prototype.hasOwnProperty.call(rate,"sellUpdatedAt");
+   const values=hasSideTimestamps?[rate.buyUpdatedAt,rate.sellUpdatedAt]:[rate.updatedAt];
+   for(const value of values){
+    const stamp=Date.parse(value||"");
+    if(Number.isFinite(stamp))timestamps.push(stamp);
+   }
   }
  }
  return timestamps.length?new Date(Math.min(...timestamps)).toISOString():null;
@@ -804,8 +810,7 @@ async function route(req,env){
      if(!manualUpdatedAt||Date.parse(item.updatedAt)>Date.parse(manualUpdatedAt))manualUpdatedAt=item.updatedAt;
     }
    }
-   const baseSourceTime=stored?.sourceUpdatedAt||sourceUpdatedAtFromMarkets(stored?.markets)||null;
-   const sourceUpdatedAt=[baseSourceTime,manualUpdatedAt].filter(Boolean).sort((a,b)=>Date.parse(b)-Date.parse(a))[0]||null;
+   const sourceUpdatedAt=sourceUpdatedAtFromMarkets(markets)||stored?.sourceUpdatedAt||manualUpdatedAt||null;
    const ageMs=sourceUpdatedAt?Date.now()-Date.parse(sourceUpdatedAt):NaN;
    const stale=!markets||!Number.isFinite(ageMs)||ageMs<0||ageMs>24*60*60*1000;
    const updatedAt=[stored?.updatedAt,manualStore?.updatedAt].filter(Boolean).sort((a,b)=>Date.parse(b)-Date.parse(a))[0]||null;
