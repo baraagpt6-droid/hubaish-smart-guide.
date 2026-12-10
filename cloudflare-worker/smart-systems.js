@@ -44,6 +44,15 @@ async function kvList(env,prefix,limit=200){
   }
   return output.slice(0,limit);
 }
+async function recordModerationAudit(env,event){
+  try{
+    if(!env.ADMINS?.get||!env.ADMINS?.put)return;
+    const key="community:moderation-audit:v1",previous=await env.ADMINS.get(key,"json");
+    const entries=Array.isArray(previous)?previous:[];
+    entries.unshift({at:nowIso(),...event});
+    await env.ADMINS.put(key,JSON.stringify(entries.slice(0,200)));
+  }catch{}
+}
 function decodeData(row){if(!row)return null;try{return JSON.parse(row.data_json||"{}")}catch{return null}}
 function validHttps(value){try{const url=new URL(String(value||""));return url.protocol==="https:"&&!url.username&&!url.password}catch{return false}}
 function validPushEndpoint(value){
@@ -573,7 +582,7 @@ async function reviewSmartSubmission(env,id,type,status,actor,edit={}){
   if(request.method==="POST"&&path==="/admin/market-rates/refresh"){
     const actor=await actorFor(resolveActor);requireAdmin(actor,true);
     const snapshot=await refreshOfficialDailyRates(env),status=officialRateSnapshotStatus(snapshot);
-    await log(env,{actor:actor.username,action:"refresh_official_daily_rates",status,source:snapshot.sourceName});
+    await recordModerationAudit(env,{actor:actor.username,action:"refresh_official_daily_rates",status,source:snapshot.sourceName});
     return json({ok:status==="fresh",marketRates:{status,sourceName:snapshot.sourceName,sourceUrl:snapshot.sourceUrl,sourceDate:snapshot.sourceDate,fetchedAt:snapshot.fetchedAt,storage:snapshot.storage}},status==="fresh"?200:503);
   }
   if(request.method==="GET"&&path==="/admin/smart-listings"){
@@ -586,7 +595,7 @@ async function reviewSmartSubmission(env,id,type,status,actor,edit={}){
     if(!/^[0-9a-f-]{20,40}$/i.test(id)||!["marketplace","service","job"].includes(type))throw requestError("حدد سجلاً صالحاً للحذف.");
     const deleted=await deleteSmartSubmission(env,id,type);
     if(!deleted)return json({error:"السجل غير موجود."},404);
-    await log(env,{actor:actor.username,action:"delete_smart_submission",target:id,type});
+    await recordModerationAudit(env,{actor:actor.username,action:"delete_smart_submission",target:id,type});
     return json({ok:true,deleted:true,...deleted});
   }
   if(request.method==="PATCH"&&path==="/admin/smart-listings"){
@@ -622,14 +631,14 @@ async function reviewSmartSubmission(env,id,type,status,actor,edit={}){
         try{await d1Run(env,"DELETE FROM contributions WHERE id=?",[id])}
         catch{throw requestError("تعذر حذف المساهمة من قاعدة البيانات.",503)}
         try{await env.ADMINS?.delete?.(KV_PREFIX.contribution+id)}catch{}
-        await log(env,{actor:actor.username,action:"delete_contribution",target:id});
+        await recordModerationAudit(env,{actor:actor.username,action:"delete_contribution",target:id});
         return json({ok:true,id,deleted:true,storage:"d1"});
       }
     }
     found=found||await kvGet(env,KV_PREFIX.contribution+id);
     if(!found)return json({error:"المساهمة غير موجودة."},404);
     try{await env.ADMINS?.delete?.(KV_PREFIX.contribution+id)}catch{return json({error:"تعذر حذف نسخة المساهمة الاحتياطية."},503)}
-    await log(env,{actor:actor.username,action:"delete_contribution",target:id});
+    await recordModerationAudit(env,{actor:actor.username,action:"delete_contribution",target:id});
     return json({ok:true,id,deleted:true,storage:"kv"});
   }
   if(request.method==="POST"&&path==="/admin/verified"){
