@@ -799,7 +799,7 @@ if(req.method==="GET"&&(path==="/api/daily-rates"||path==="/api/prices")){
    return !!String(item?.source||"").trim()&&Number.isFinite(Number(item?.value))&&Number(item.value)>0&&Number.isFinite(stamp)&&now-stamp>=0&&now-stamp<=48*60*60*1000;
   }):[];
   const marketRates={status:officialStatus,sourceName:snapshot?.sourceName||null,sourceUrl:snapshot?.sourceUrl||null,sourceDate:snapshot?.sourceDate||null,fetchedAt:snapshot?.fetchedAt||null,storage:snapshot?.storage||null,lastAttemptFailed:lastAttempt?.status==="failed",lastAttempt};
-  return json({schemaVersion:1,rates:[...automatic,...manual].slice(0,30),marketRates,updatedAt:snapshot?.fetchedAt||manualStore?.updatedAt||nowIso(),checkedAt:nowIso(),manualUpdatedAt:manualStore?.updatedAt||null,sourcePolicy:"وقت الاستجابة لا يمثل تاريخ السعر. أسعار البنك المركزي المرجعية تظهر فقط مع تاريخ تقرير حديث ووقت جلب آلي. أسعار السلع اليدوية تتطلب مصدراً وتاريخاً حديثاً."},200,{"Cache-Control":"no-store","X-Hubaish-Daily-Rates":"1"});
+  return json({schemaVersion:1,rates:[...automatic,...manual].slice(0,30),marketRates,updatedAt:snapshot?.fetchedAt||manualStore?.updatedAt||new Date().toISOString(),checkedAt:new Date().toISOString(),manualUpdatedAt:manualStore?.updatedAt||null,sourcePolicy:"وقت الاستجابة لا يمثل تاريخ السعر. أسعار البنك المركزي المرجعية تظهر فقط مع تاريخ تقرير حديث ووقت جلب آلي. أسعار السلع اليدوية تتطلب مصدراً وتاريخاً حديثاً."},200,{"Cache-Control":"no-store","X-Hubaish-Daily-Rates":"1"});
  }
  if(req.method==="GET"&&path==="/api/bulletins"){
   if(!env.ADMINS)return json({schemaVersion:1,items:[],updatedAt:null},200,{"Cache-Control":"no-store"});
