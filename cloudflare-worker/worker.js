@@ -1,4 +1,5 @@
 import { handleSmartSystemsRoute } from "./smart-systems.js";
+import { handleGulfCommunityRoute } from "./gulf-community.js";
 // 2026-11-28: revalidate the workers.dev hostname returned by Cloudflare account metadata.
 /**
  * Hubaish Smart Guide — Cloudflare Worker
@@ -720,6 +721,8 @@ async function route(req,env){
   }));
  });
  if(smartSystemsResponse)return smartSystemsResponse;
+ const gulfCommunityResponse=await handleGulfCommunityRoute(req,env,u,()=>auth(req,env));
+ if(gulfCommunityResponse)return gulfCommunityResponse;
  const winWinResponse=await handleWinWinApi(req,env,u,requestedPath);if(winWinResponse)return winWinResponse;
  if(req.method==="GET"&&path==="/api/status")return json({ok:true,status:"connected",service:"hubaish-cms",checkedAt:new Date().toISOString()},200,{"Cache-Control":"no-store"});
  if(req.method==="GET"&&path==="/api/updates"){
@@ -1459,6 +1462,7 @@ const PUBLIC_EDGE_CACHE_TTL = new Map([
  ["/api/jobs",120],
  ["/api/job-seekers",120],
  ["/api/updates",30],
+ ["/api/gulf-community",90],
  ["/api/alerts",20],
  ["/api/verified",30],
  ["/api/live-content",900],

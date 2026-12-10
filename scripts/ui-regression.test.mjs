@@ -719,7 +719,7 @@ test("digital library is a first-class heritage pane with seven reader sections 
   assert.ok(libraryCss.includes(".library-author-card-official"));
   assert.ok(!library.includes("innerHTML"), "reader must render source text with safe DOM nodes");
   assert.ok(sw.includes("'library.js'") && sw.includes("'library.css'") && sw.includes("'reliefweb.js'"));
-  assert.ok(sw.includes("hubaish-guide-v1.0.412-430-pages-community-offline-v9"));
+  assert.ok(sw.includes("hubaish-guide-v1.0.412-430-pages-community-offline-v10"));
 });
 
 test("home shortcut opens the fourth library sub-tab and daily spotlight uses verified CC BY imagery", () => {
@@ -970,7 +970,7 @@ test("services page uses five sticky shortcuts with an isolated expatriate famil
   assert.match(communityCss, /\.hubaish-expat-category\.is-active/);
   assert.match(communityCss, /\.hubaish-expat-category:focus-visible/);
 
-  assert.ok(serviceWorker.includes("hubaish-guide-v1.0.412-430-pages-community-offline-v9"));
+  assert.ok(serviceWorker.includes("hubaish-guide-v1.0.412-430-pages-community-offline-v10"));
   assert.equal(read("www/ux-polish.js"), read("www/assets/ux-polish.js"));
   assert.equal(read("www/ux-polish.css"), read("www/assets/ux-polish.css"));
 });
@@ -1120,6 +1120,23 @@ test("offline-first data helpers use guarded JSON parsing and five-second fetch 
   assert.equal(read("www/assets/app.js"), app);
 });
 
+
+test("unified Hubaish community and Gulf portal stays inside the five-tab services view", () => {
+  const portal = read("www/assets/unified-community-gulf.js");
+  const portalCss = read("www/assets/unified-community-gulf.css");
+  assert.match(html, /id="unifiedCommunityGulf"/);
+  assert.match(html, /\\.\\/assets\\/unified-community-gulf\\.js/);
+  assert.match(html, /\\.\\/assets\\/unified-community-gulf\\.css/);
+  assert.match(portal, /data-ug-tab/);
+  assert.match(portal, /SpeechSynthesisUtterance/);
+  assert.match(portal, /HB-CERT-/);
+  assert.match(portalCss, /prefers-reduced-motion:reduce/);
+  assert.match(portalCss, /@media print/);
+  assert.deepEqual([...html.matchAll(/<button class="nav-btn(?: active)?" data-tab="([^"]+)"/g)].map(item=>item[1]),
+    ["home","heritage","market","services","more"]);
+  assert.match(sw, /hubaish-guide-v1\\.0\\.412-430-pages-community-offline-v10/);
+});
+
 test("community support motion respects reduced-motion, 35ms stagger and safe areas", () => {
   assert.match(communityServicesCss, /env\(safe-area-inset-bottom,0px\)/);
   assert.match(communityServicesCss, /cubic-bezier\(\.22,1,\.36,1\)/);
@@ -1140,7 +1157,7 @@ test("community support motion respects reduced-motion, 35ms stagger and safe ar
   assert.ok(communityServices.includes("#districtAtlasPanel .ha-record-card[data-record-id]"));
   assert.ok(communityServices.includes("Math.min(index,9)*35+'ms'"));
 
-  assert.ok(sw.includes("hubaish-guide-v1.0.412-430-pages-community-offline-v9"));
+  assert.ok(sw.includes("hubaish-guide-v1.0.412-430-pages-community-offline-v10"));
   assert.ok(sw.includes("'assets/community-services.js'"));
   assert.ok(sw.includes("'assets/community-services.css'"));
   assert.ok(html.includes('./assets/community-services.js'));

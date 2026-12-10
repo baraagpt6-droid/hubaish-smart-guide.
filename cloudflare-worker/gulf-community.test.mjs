@@ -1,0 +1,108 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { handleGulfCommunityRoute } from "./gulf-community.js";
+
+function memoryKV(){
+  const map=new Map();
+  return {
+    map,
+    async get(key){const value=map.get(key);return value===undefined?null:structuredClone(value)},
+    async put(key,value){map.set(key,typeof value==="string"?JSON.parse(value):structuredClone(value))},
+    async list({prefix=""}={}){return {keys:[...map.keys()].filter(key=>key.startsWith(prefix)).map(name=>({name})),list_complete:true}}
+  };
+}
+function makeRequest(path,method="GET",body){
+  return new Request("https://worker.test"+path,{
+    method,
+    headers:{"Content-Type":"application/json","CF-Connecting-IP":"198.51.100.24"},
+    ...(body===undefined?{}:{body:JSON.stringify(body)})
+  });
+}
+const env=()=>({ADMINS:memoryKV()});
+const validRecord=(overrides={})=>({
+  id:"27a96f23-3c0f-4d3b-a2a2-7c5f20a62f81",
+  type:"fazaa",category:"water-well",title:"صيانة بئر في القرية",
+  description:"بلاغ مجتمعي لصيانة البئر وتنظيم العونة.",
+  uzlahName:"الناحية",website:"",...overrides
+});
+async function route(request,bindings,actor=null){
+  try{return await handleGulfCommunityRoute(request,bindings,new URL(request.url),async()=>actor)}
+  catch(error){return new Response(JSON.stringify({error:error.message}),{status:error.status||500,headers:{"Content-Type":"application/json"}})}
+}
+
+test("public submissions enter the KV fallback as pending and remain hidden until approved",async()=>{
+  const bindings=env();
+  const response=await route(makeRequest("/public/gulf-community","POST",validRecord()),bindings);
+  assert.equal(response.status,201);
+  const result=await response.json();assert.equal(result.status,"pending");assert.equal(result.storage,"kv");
+  const hidden=await route(makeRequest("/api/gulf-community?kind=fazaa"),bindings);
+  assert.equal((await hidden.json()).items.length,0);
+  const stored=await bindings.ADMINS.get("gulf-record:"+result.id);stored.status="approved";
+  await bindings.ADMINS.put("gulf-record:"+result.id,stored);
+  const visible=await route(makeRequest("/api/gulf-community?kind=fazaa"),bindings);
+  const items=(await visible.json()).items;
+  assert.equal(items.length,1);assert.equal(items[0].id,result.id);
+});
+
+test("honeypot blocks persistence before the KV store is changed",async()=>{
+  const bindings=env();
+  const response=await route(makeRequest("/public/gulf-community","POST",validRecord({website:"https://spam.example"})),bindings);
+  assert.equal(response.status,400);assert.equal(bindings.ADMINS.map.size,0);
+});
+
+test("record validation rejects unsupported categories, unrecognized districts and unsafe URLs",async()=>{
+  const bindings=env();
+  const badCategory=await route(makeRequest("/public/gulf-community","POST",validRecord({category:"unknown"})),bindings);
+  assert.equal(badCategory.status,400);
+  const badDistrict=await route(makeRequest("/public/gulf-community","POST",validRecord({id:"fd7b8b62-9ed0-4054-8afd-82e5d62e6a02",uzlahName:"مدينة غير معتمدة"})),bindings);
+  assert.equal(badDistrict.status,400);
+  const badUrl=await route(makeRequest("/public/gulf-community","POST",validRecord({id:"6c06b8e0-39f7-4a38-9543-cae8bd047d42",sourceUrl:"javascript:alert(1)"})),bindings);
+  assert.equal(badUrl.status,400);
+  assert.equal(bindings.ADMINS.map.size,0);
+});
+
+test("approved-only public projection hides contact details unless consent is explicit",async()=>{
+  const bindings=env();
+  const first=validRecord({type:"trader",category:"free-store",country:"SA",contactWhatsapp:"+966500000000",contactPublic:false,id:"c41ea44f-5c14-4138-a799-19b4882c2b87"});
+  const response=await route(makeRequest("/public/gulf-community","POST",first),bindings);
+  const id=(await response.json()).id,stored=await bindings.ADMINS.get("gulf-record:"+id);
+  stored.status="approved";await bindings.ADMINS.put("gulf-record:"+id,stored);
+  const publicResult=await route(makeRequest("/api/gulf-community?kind=trader&country=SA"),bindings);
+  const rows=(await publicResult.json()).items;
+  assert.equal(rows.length,1);assert.equal(rows[0].contactWhatsapp,"");assert.equal(rows[0].contactPublic,false);
+});
+
+test("admin review requires the super-admin role and can issue a verified gold badge",async()=>{
+  const bindings=env();
+  const created=await route(makeRequest("/public/gulf-community","POST",validRecord()),bindings);
+  const {id}=await created.json();
+  const denied=await route(makeRequest("/admin/gulf-community"),bindings,{role:"editor",username:"editor"});
+  assert.equal(denied.status,403);
+  const reviewed=await route(makeRequest("/admin/gulf-community","PATCH",{id,status:"approved",isVerified:true}),bindings,{role:"super_admin",username:"root"});
+  assert.equal(reviewed.status,200);
+  const record=await bindings.ADMINS.get("gulf-record:"+id);
+  assert.equal(record.status,"approved");assert.equal(record.isVerified,true);
+});
+
+test("practical certificate is issued only after server-side 4-of-5 assessment validation",async()=>{
+  const bindings=env();
+  const base={name:"متدرب تجريبي",uzlahName:"بني شبيب",country:"MY",track:"sales",recommender:"",website:""};
+  const failed=await route(makeRequest("/public/gulf-certificates","POST",{...base,answers:[0,1,0,0,1]}),bindings);
+  assert.equal(failed.status,200);assert.equal((await failed.json()).passed,false);
+  assert.equal(bindings.ADMINS.map.size,0);
+  const passed=await route(makeRequest("/public/gulf-certificates","POST",{...base,answers:[1,0,0,1,1]}),bindings);
+  assert.equal(passed.status,201);
+  const cert=(await passed.json()).certificate;
+  assert.match(cert.code,/^HB-CERT-\d{8}-[A-F0-9]{8}$/);
+  assert.equal(cert.score,5);assert.equal(cert.residenceCountry,"MY");
+  assert.ok(await bindings.ADMINS.get("gulf-certificate:"+cert.code));
+});
+
+test("certificate honeypot and invalid WebP data are rejected",async()=>{
+  const bindings=env();
+  const cert=await route(makeRequest("/public/gulf-certificates","POST",{name:"متدرب",uzlahName:"الناحية",country:"SA",track:"cashier",answers:[0,0,0,0,0],website:"bot"}),bindings);
+  assert.equal(cert.status,400);
+  const image=await route(makeRequest("/public/gulf-community","POST",validRecord({photo:"data:image/png;base64,AAAA"})),bindings);
+  assert.equal(image.status,400);
+  assert.equal(bindings.ADMINS.map.size,0);
+});

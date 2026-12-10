@@ -108,3 +108,34 @@ CREATE TABLE IF NOT EXISTS submission_cooldowns (
   next_allowed_at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_submission_cooldowns_expiry ON submission_cooldowns(next_allowed_at);
+
+
+CREATE TABLE IF NOT EXISTS gulf_records (
+  id TEXT PRIMARY KEY,
+  record_type TEXT NOT NULL CHECK (record_type IN ('fazaa','harvest','trader','creator')),
+  category TEXT NOT NULL,
+  title TEXT NOT NULL,
+  uzlah_name TEXT NOT NULL,
+  country TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','approved','rejected','archived')),
+  is_verified INTEGER NOT NULL DEFAULT 0 CHECK (is_verified IN (0,1)),
+  created_at TEXT NOT NULL,
+  updated_at TEXT,
+  data_json TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_gulf_records_public ON gulf_records(record_type,status,created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_gulf_records_uzlah ON gulf_records(uzlah_name,record_type,status);
+CREATE INDEX IF NOT EXISTS idx_gulf_records_country ON gulf_records(country,record_type,status);
+
+CREATE TABLE IF NOT EXISTS gulf_certificates (
+  verification_code TEXT PRIMARY KEY,
+  trainee_name TEXT NOT NULL,
+  uzlah_name TEXT NOT NULL,
+  residence_country TEXT NOT NULL,
+  career_track TEXT NOT NULL,
+  score INTEGER NOT NULL CHECK (score >= 4),
+  total_questions INTEGER NOT NULL DEFAULT 5,
+  issued_at TEXT NOT NULL,
+  data_json TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_gulf_certificates_issued ON gulf_certificates(issued_at DESC);
