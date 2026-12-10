@@ -58,22 +58,38 @@
     $('communityWind').textContent='الرياح —';
     $('communityWeatherUpdated').textContent='لا توجد قراءة محفوظة.';
   }
+  function freshRateRows(data){
+    const now=Date.now();
+    return (Array.isArray(data?.rates)?data.rates:[]).filter(item=>{
+      const stamp=Date.parse(item?.updatedAt||''),reportDate=String(item?.sourceDate||String(item?.updatedAt||'').slice(0,10));
+      const reportStamp=Date.parse(reportDate+'T23:59:59Z');
+      return !!String(item?.source||'').trim()&&Number.isFinite(Number(item?.value))&&Number(item.value)>0&&Number.isFinite(stamp)&&now-stamp>=0&&now-stamp<=48*60*60*1000&&Number.isFinite(reportStamp)&&now-reportStamp<=48*60*60*1000;
+    });
+  }
   function renderRates(data){
     const box=$('communityRatesList');box.replaceChildren();
-    const rows=Array.isArray(data?.rates)?data.rates:[];
-    if(!rows.length){box.append(make('p','community-empty','لم ينشر مشرف معتمَد أسعاراً موثقة بعد.'));$('communityRatesUpdated').textContent='لن نعرض سعراً تقديرياً أو غير مؤرخ.';return}
+    const rows=freshRateRows(data);
+    if(!rows.length){box.append(make('p','community-empty','لا توجد أسعار حديثة موثقة من مصدر يمكن التحقق منه.'));$('communityRatesUpdated').textContent='لن نعرض سعراً قديماً أو تقديرياً أو غير مؤرخ.';return}
     rows.slice(0,8).forEach(item=>{
       const row=make('div','community-rate-row'),left=make('div','',item.name||'بند سعر'),right=make('strong','',Number(item.value).toLocaleString('en-US')+' '+(item.unit||''));
-      const source=make('small','community-rate-source',(item.source||'مصدر غير محدد')+' · '+dateLabel(item.updatedAt));
+      const source=make('small','community-rate-source',(item.source||'مصدر غير محدد')+' · تقرير '+String(item.sourceDate||item.updatedAt).slice(0,10)+' · جلب '+dateLabel(item.updatedAt));
       left.append(source);row.append(left,right);box.append(row);
     });
-    $('communityRatesUpdated').textContent='آخر تحديث '+dateLabel(data.updatedAt);
+    const official=data?.marketRates;
+    $('communityRatesUpdated').textContent=official?.status==='fresh'
+      ? 'آخر تحديث آلي '+dateLabel(official.fetchedAt)+' · المصدر '+String(official.sourceName||'')+' · تاريخ التقرير '+String(official.sourceDate||'')
+      : 'آخر مزامنة '+dateLabel(data.updatedAt)+' · لا تُعرض إلا القيم الحديثة المؤرخة.';
   }
   async function loadRates(){
-    const cached=cacheRead(CACHE_KEYS.rates);if(cached)renderRates(cached);
-    try{const data=await fetchJson('/api/daily-rates');cacheWrite(CACHE_KEYS.rates,data);renderRates(data)}
-    catch{if(!cached)renderRates({rates:[]})}
+    const cached=cacheRead(CACHE_KEYS.rates),cacheFresh=cached&&freshRateRows(cached).length>0;
+    if(cacheFresh)renderRates(cached);else{try{localStorage.removeItem(CACHE_KEYS.rates)}catch{}renderRates({rates:[]})}
+    try{
+      const data=await fetchJson('/api/daily-rates');
+      if(freshRateRows(data).length){cacheWrite(CACHE_KEYS.rates,data);renderRates(data)}
+      else{try{localStorage.removeItem(CACHE_KEYS.rates)}catch{}renderRates({rates:[],marketRates:data.marketRates})}
+    }catch{if(!cacheFresh)renderRates({rates:[]})}
   }
+  window.HubaishCommunityRatesRefresh=loadRates;
   function renderBulletins(data){
     const box=$('communityBulletinsList');box.replaceChildren();
     const items=Array.isArray(data?.items)?data.items:[];

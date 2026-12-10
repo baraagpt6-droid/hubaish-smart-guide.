@@ -54,3 +54,25 @@ button:active,.item-card:active,.market-card:active,.service-card:active{transfo
 .market-skeleton-card,.wwh-skeleton,.service-skeleton-card{background:linear-gradient(100deg,rgba(128,128,128,.08) 20%,rgba(128,128,128,.18) 42%,rgba(128,128,128,.08) 64%);background-size:200% 100%;animation:smartSkeletonShimmer 1.6s linear infinite}
 @keyframes smartSkeletonShimmer{to{background-position:-200% 0}}
 @media(prefers-reduced-motion:reduce){button,.item-card,.market-card,.service-card,.market-skeleton-card,.wwh-skeleton,.service-skeleton-card{animation:none!important;transition:none!important}}
+
+.smart-admin-command-center,.smart-admin-diagnostics-panel{display:grid;gap:12px;padding:12px;border:1px solid var(--border);border-radius:16px;background:var(--surface)}
+.smart-admin-review-title,.smart-admin-diagnostics-head,.smart-admin-rate-controls{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.smart-admin-review-title p,.smart-admin-diagnostics-head p,.smart-admin-rate-controls p{margin:3px 0 0}
+.smart-admin-queue-summary,.smart-admin-diagnostics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.smart-admin-stat-card,.smart-admin-diagnostic-row{display:grid;gap:4px;min-width:0;padding:10px;border:1px solid var(--border);border-radius:11px;background:var(--surface);font-size:12px}
+.smart-admin-stat-card small{color:var(--muted);line-height:1.4}
+.smart-admin-stat-card strong{font-size:20px;font-variant-numeric:tabular-nums}
+.smart-admin-push-toggle{display:flex!important;align-items:center;gap:8px!important;font-size:12px}
+.smart-admin-push-toggle input{width:auto!important}
+.smart-admin-queue-tools{display:grid;grid-template-columns:1fr 1.5fr;gap:8px}
+.smart-admin-queue-tools .input-field{min-width:0}
+.smart-admin-unified-record{border-inline-start:3px solid #c49b37}
+.smart-admin-record-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.smart-admin-record-head strong{min-width:0;overflow-wrap:anywhere}
+.smart-admin-record-tag{flex:0 0 auto;padding:3px 7px;border-radius:99px;background:var(--green-soft);font-size:10px;color:var(--text)}
+.smart-admin-actions{display:flex;gap:6px;flex-wrap:wrap}
+.smart-admin-actions button{flex:1 1 105px;min-height:36px}
+.smart-admin-rate-controls,.smart-admin-push-test{padding-top:10px;border-top:1px solid var(--border)}
+.smart-admin-alert-preview{padding:12px;border:1px dashed var(--border);border-radius:12px;background:var(--surface);color:var(--text)}
+.smart-admin-alert-preview p{margin:5px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px}
+@media(max-width:480px){.smart-admin-queue-tools{grid-template-columns:1fr}.smart-admin-queue-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.smart-admin-record-head{display:grid}.smart-admin-record-tag{width:max-content}}

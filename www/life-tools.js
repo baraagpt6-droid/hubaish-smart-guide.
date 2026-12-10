@@ -620,10 +620,12 @@
     return null;
   }
   function validateLocalMarketSnapshot(payload) {
-    if (!payload || !payload.markets) return false;
+    if (!payload || !payload.markets || payload.stale === true) return false;
+    const sourceStamp=Date.parse(payload.sourceUpdatedAt||'');
+    if(!Number.isFinite(sourceStamp)||Date.now()-sourceStamp<0||Date.now()-sourceStamp>24*60*60*1000)return false;
     return ['sanaa', 'aden'].every(market => ['USD', 'SAR'].every(currency => {
-      const row = payload.markets?.[market]?.rates?.[currency];
-      return row && Number.isFinite(Number(row.buy)) && Number.isFinite(Number(row.sell)) && Number(row.buy) > 0 && Number(row.sell) > Number(row.buy);
+      const row = payload.markets?.[market]?.rates?.[currency],stamp=Date.parse(row?.updatedAt||'');
+      return row && Number.isFinite(Number(row.buy)) && Number.isFinite(Number(row.sell)) && Number(row.buy)>0 && Number(row.sell)>0 && Number.isFinite(stamp) && Date.now()-stamp>=0 && Date.now()-stamp<=24*60*60*1000;
     }));
   }
   function loadCachedLocalMarketRates() {
@@ -657,12 +659,10 @@
   function renderLocalMarketRates() {
     const market = localMarketRates?.markets?.[activeMarket];
     const rows = market?.rates;
-    if (rows) {
-      $('marketUsdBuy') && ($('marketUsdBuy').textContent = formatMarketRate(rows.USD.buy));
-      $('marketUsdSell') && ($('marketUsdSell').textContent = formatMarketRate(rows.USD.sell));
-      $('marketSarBuy') && ($('marketSarBuy').textContent = formatMarketRate(rows.SAR.buy));
-      $('marketSarSell') && ($('marketSarSell').textContent = formatMarketRate(rows.SAR.sell));
-    }
+    $('marketUsdBuy') && ($('marketUsdBuy').textContent = rows?.USD?.buy ? formatMarketRate(rows.USD.buy) : '—');
+    $('marketUsdSell') && ($('marketUsdSell').textContent = rows?.USD?.sell ? formatMarketRate(rows.USD.sell) : '—');
+    $('marketSarBuy') && ($('marketSarBuy').textContent = rows?.SAR?.buy ? formatMarketRate(rows.SAR.buy) : '—');
+    $('marketSarSell') && ($('marketSarSell').textContent = rows?.SAR?.sell ? formatMarketRate(rows.SAR.sell) : '—');
     document.querySelectorAll('[data-exchange-market]').forEach(button => {
       const active = button.dataset.exchangeMarket === activeMarket;
       button.classList.toggle('active', active);
@@ -673,11 +673,13 @@
     const syncTimestamp = Date.parse(localMarketRates?.updatedAt || '');
     const sourceAgeHours = Number.isFinite(sourceTimestamp) ? Math.max(0, (Date.now() - sourceTimestamp) / 3600000) : NaN;
     const sourceStale = localMarketRates?.stale === true || !Number.isFinite(sourceAgeHours) || sourceAgeHours > 24;
-    const status = localMarketRates?.fallback ? 'نسخة احتياطية' : sourceStale ? 'مصدر الأسعار متأخر' : 'سعر محفوظ';
+    const status = !rows ? 'لا توجد أسعار حديثة' : sourceStale ? 'مصدر الأسعار متأخر' : 'سعر مؤرخ';
     const sourceStamp = Number.isFinite(sourceTimestamp) ? new Date(sourceTimestamp).toLocaleString('ar-YE', { dateStyle: 'short', timeStyle: 'short' }) : 'تاريخ المصدر غير متاح';
     const syncStamp = Number.isFinite(syncTimestamp) ? new Date(syncTimestamp).toLocaleString('ar-YE', { dateStyle: 'short', timeStyle: 'short' }) : 'وقت المزامنة غير متاح';
     $('exchangeUpdateLabel') && ($('exchangeUpdateLabel').textContent = status + ' · ' + (market?.name || 'السوق المحلي'));
-    $('currencySourceNote') && ($('currencySourceNote').textContent = 'أسعار السوق المحلية — استرشادية · ' + (localMarketRates?.source || 'الريال اليمني اليوم') + ' · آخر تحديث لدى المصدر: ' + sourceStamp + ' · آخر مزامنة للخادم: ' + syncStamp);
+    $('currencySourceNote') && ($('currencySourceNote').textContent = rows
+      ? 'أسعار سوق محلية استرشادية · ' + (localMarketRates?.source || 'المصدر') + ' · آخر تحديث لدى المصدر: ' + sourceStamp + ' · آخر مزامنة للخادم: ' + syncStamp
+      : 'لا توجد أسعار سوق حديثة موثقة. لا تُستخدم أي قيمة محفوظة قديمة.');
     convertCurrency();
   }
   async function refreshLocalMarketRates() {

@@ -1104,7 +1104,25 @@
             </form>
           </section>
           <section id="smartAdminSystems" class="smart-admin-systems hidden" aria-label="إدارة التنبيهات والتوثيق">
-            <h4 class="item-title">مركز التنبيهات الذكية</h4>
+            <h4 class="item-title">مركز الإدارة والتشخيص الذكي</h4>
+            <section class="smart-admin-command-center" aria-label="مركز المراجعة الموحد">
+              <div class="smart-admin-review-title"><div><strong>قوائم المراجعة الموحدة</strong><p class="small muted">مساهمات التراث وطلبات منظومة الخليج والإعلانات والوظائف.</p></div><button class="btn-sm" id="smartAdminQueueRefresh" type="button">تحديث القائمة</button></div>
+              <div id="smartAdminQueueSummary" class="smart-admin-queue-summary" aria-live="polite"></div>
+              <label class="smart-admin-push-toggle"><input id="smartAdminSendPush" type="checkbox"> إرسال إشعار فوري للمشتركين عند الاعتماد</label>
+              <div class="smart-admin-queue-tools">
+                <select id="smartAdminQueueFilter" class="input-field" aria-label="تصفية حالة السجلات">
+                  <option value="pending">قيد المراجعة</option><option value="all">الكل</option><option value="approved">المنشور</option><option value="verified">الموثّق</option><option value="rejected">المرفوض</option>
+                </select>
+                <input id="smartAdminQueueSearch" class="input-field" type="search" placeholder="بحث بالاسم أو العزلة أو العنوان" aria-label="بحث فوري في قوائم المراجعة">
+              </div>
+              <div id="smartAdminUnifiedQueue" class="cloud-list" aria-live="polite"><p class="empty-state">سجّل الدخول لعرض عناصر المراجعة.</p></div>
+            </section>
+            <section class="smart-admin-diagnostics-panel" aria-label="تشخيص النظام">
+              <div class="smart-admin-diagnostics-head"><div><strong>حالة النظام والأسعار</strong><p id="smartAdminDiagnosticsStatus" class="smart-admin-systems-status">لم يتم الفحص بعد.</p></div><button class="btn-sm" id="smartAdminDiagnosticsRefresh" type="button">فحص النظام</button></div>
+              <div id="smartAdminDiagnostics" class="smart-admin-diagnostics" aria-live="polite"></div>
+              <div class="smart-admin-rate-controls"><div><strong>تحديث أسعار حبيش</strong><p id="smartAdminRatesStatus" class="smart-admin-systems-status">تُحدّث تلقائياً كل 6 ساعات عند توفر تقرير حديث.</p></div><button class="btn-secondary" id="smartAdminRatesRefresh" type="button">تحديث فوري الآن</button></div>
+              <div class="smart-admin-push-test"><button class="btn-sm" id="smartAdminPushTest" type="button">إرسال إشعار تجريبي لجهازي</button><p id="smartAdminPushTestStatus" class="smart-admin-systems-status" role="status" aria-live="polite"></p></div>
+            </section>
             <form id="smartAdminAlertForm">
               <label>تصنيف التنبيه<select name="category" required><option value="emergency">الطوارئ والأمطار</option><option value="health">الصيدليات والمراكز الصحية</option><option value="fx">أسعار الصرف</option><option value="community">المجتمع والخدمات</option></select></label>
               <label>عنوان التنبيه<input name="title" maxlength="160" required></label>
@@ -1113,6 +1131,7 @@
               <label>المصدر أو المرجع<input name="source" maxlength="300"></label>
               <label>معرّف الصفحة المرتبطة (اختياري)<input name="targetId" maxlength="120"></label>
               <label>وقت انتهاء التنبيه (اختياري)<input name="expiresAt" type="datetime-local"></label>
+              <div id="smartAdminAlertPreview" class="smart-admin-alert-preview" aria-live="polite"><strong>عنوان التنبيه</strong><p>ستظهر معاينة التنبيه هنا.</p></div>
               <button class="btn-primary" type="submit">نشر التنبيه وإرسال الإشعارات</button>
               <p id="smartAdminAlertStatus" class="smart-admin-systems-status" role="status" aria-live="polite"></p>
             </form>
@@ -1185,5 +1204,6 @@
     </form>
   </section>
 </div>
+  <script src="assets/admin-command-center.js" defer></script>
 </body>
 </html>
