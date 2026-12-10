@@ -949,8 +949,15 @@ try {
   await page.locator('#jobSearchInput').fill('');
   await page.locator('#jobRegionFilter').selectOption('hubaish_ibb');
   await page.locator('#jobSeekerRegionFilter').selectOption('hubaish_ibb');
-  await expect(page.locator('#officialJobListings .job-open-source-card')).toHaveCount(2);
+  await expect(page.locator('#officialJobListings .job-open-source-card')).toHaveCount(0);
   await expect(page.locator('#officialJobListings .job-portal-card')).toHaveCount(6);
+  await expect(page.locator('#officialJobListings')).toContainText('لا توجد حالياً فرصة محلية محددة مؤكدة');
+  if ((await page.locator('#officialJobListings').innerText()).includes('مدير إنشاءات — أطباء بلا حدود')) {
+    throw new Error('The 9 December 2026 construction listing is expired and must not appear as an active vacancy.');
+  }
+  if ((await page.locator('#officialJobListings').innerText()).includes('مشرف قسم تخصصي — الصحة والإغاثة')) {
+    throw new Error('The 10 December 2026 health listing is expired and must not appear as an active vacancy.');
+  }
   const jobAddButton = page.locator('#jobAddButton');
   await jobAddButton.evaluate(node => node.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' }));
   const jobButtonHit = await jobAddButton.evaluate(node => {
