@@ -107,6 +107,7 @@ try {
   if (!liveGalleryCards) throw new Error('Published heritage gallery is empty.');
   if (livePageErrors.length) throw new Error('Published site JavaScript errors: ' + JSON.stringify(livePageErrors));
 
+  await livePage.screenshot({ path: 'artifacts/hubaish-pages-390x844.png', fullPage: true });
   console.log('LIVE_PAGES_390X844=' + JSON.stringify({
     url: livePagesUrl,
     status: liveResponse.status(),
