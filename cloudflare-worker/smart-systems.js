@@ -487,6 +487,34 @@ async function getUnifiedModerationRecords(env,status="pending"){
   for(const item of gulfRecords.values())rows.push({...item,section:"gulf",entityType:"gulf_"+String(item.type||"fazaa"),recordKind:"gulf"});
   return rows.sort((a,b)=>String(b.createdAt||b.submittedAt||"").localeCompare(String(a.createdAt||a.submittedAt||""))).slice(0,700);
 }
+async function deleteSmartSubmission(env,id,type){
+  const table=type==="job"?"jobs":"listings";
+  let found=null;
+  if(hasD1(env)){
+    try{
+      const rows=await d1All(env,"SELECT data_json FROM "+table+" WHERE id=?",[id]);
+      found=decodeData(rows[0]);
+    }catch{
+      found=null;
+    }
+    if(found){
+      try{await d1Run(env,"DELETE FROM "+table+" WHERE id=?",[id])}
+      catch{throw requestError("تعذر حذف السجل من قاعدة البيانات.",503)}
+      for(const key of ["community-submission:"+id,"community-published:"+id,KV_PREFIX.listing+type+":"+id]){
+        try{await env.ADMINS?.delete?.(key)}catch{}
+      }
+      return {id,storage:"d1"};
+    }
+  }
+  const pendingKey="community-submission:"+id,listingKey=KV_PREFIX.listing+type+":"+id;
+  const pending=await kvGet(env,pendingKey),listing=await kvGet(env,listingKey),published=await kvGet(env,"community-published:"+id);
+  found=[pending,listing,published].find(item=>item&&item.type===type)||null;
+  if(!found)return null;
+  for(const key of [pendingKey,listingKey,"community-published:"+id]){
+    try{await env.ADMINS?.delete?.(key)}catch{}
+  }
+  return {id,storage:"kv"};
+}
 async function reviewSmartSubmission(env,id,type,status,actor,edit={}){
   if(hasD1(env)){
     try{
@@ -552,6 +580,15 @@ async function reviewSmartSubmission(env,id,type,status,actor,edit={}){
     const actor=await actorFor(resolveActor);requireAdmin(actor,true);
     return json({submissions:await getSmartSubmissions(env),updatedAt:nowIso()});
   }
+  if(request.method==="DELETE"&&path==="/admin/smart-listings"){
+    const actor=await actorFor(resolveActor);requireAdmin(actor,true);
+    const body=await parseJson(request,2048),id=String(body.id||""),type=String(body.type||"");
+    if(!/^[0-9a-f-]{20,40}$/i.test(id)||!["marketplace","service","job"].includes(type))throw requestError("حدد سجلاً صالحاً للحذف.");
+    const deleted=await deleteSmartSubmission(env,id,type);
+    if(!deleted)return json({error:"السجل غير موجود."},404);
+    await log(env,{actor:actor.username,action:"delete_smart_submission",target:id,type});
+    return json({ok:true,deleted:true,...deleted});
+  }
   if(request.method==="PATCH"&&path==="/admin/smart-listings"){
     const actor=await actorFor(resolveActor);requireAdmin(actor,true);
     const body=await parseJson(request,4096),id=String(body.id||""),type=String(body.type||""),status=String(body.status||"");
@@ -573,6 +610,27 @@ async function reviewSmartSubmission(env,id,type,status,actor,edit={}){
     if(!updated)return json({error:"المساهمة غير موجودة."},404);
     const push=status==="approved"&&body.sendPush===true?await publishModerationPush(env,updated).catch(()=>({configured:false,delivered:0,failed:1})):null;
     return json({ok:true,id,status,updatedAt:updated.reviewedAt,push});
+  }
+  if(request.method==="DELETE"&&path==="/admin/contributions"){
+    const actor=await actorFor(resolveActor);requireAdmin(actor,true);
+    const body=await parseJson(request,2048),id=String(body.id||"");
+    if(!/^[0-9a-f-]{20,40}$/i.test(id))throw requestError("حدد مساهمة صالحة للحذف.");
+    let found=null;
+    if(hasD1(env)){
+      try{const rows=await d1All(env,"SELECT data_json FROM contributions WHERE id=?",[id]);found=decodeData(rows[0])}catch{}
+      if(found){
+        try{await d1Run(env,"DELETE FROM contributions WHERE id=?",[id])}
+        catch{throw requestError("تعذر حذف المساهمة من قاعدة البيانات.",503)}
+        try{await env.ADMINS?.delete?.(KV_PREFIX.contribution+id)}catch{}
+        await log(env,{actor:actor.username,action:"delete_contribution",target:id});
+        return json({ok:true,id,deleted:true,storage:"d1"});
+      }
+    }
+    found=found||await kvGet(env,KV_PREFIX.contribution+id);
+    if(!found)return json({error:"المساهمة غير موجودة."},404);
+    try{await env.ADMINS?.delete?.(KV_PREFIX.contribution+id)}catch{return json({error:"تعذر حذف نسخة المساهمة الاحتياطية."},503)}
+    await log(env,{actor:actor.username,action:"delete_contribution",target:id});
+    return json({ok:true,id,deleted:true,storage:"kv"});
   }
   if(request.method==="POST"&&path==="/admin/verified"){
     const actor=await actorFor(resolveActor);requireAdmin(actor,true);
