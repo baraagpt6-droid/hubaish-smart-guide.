@@ -1129,7 +1129,7 @@ test("unified Hubaish community and Gulf portal stays inside the five-tab servic
   assert.ok(html.includes("./assets/unified-community-gulf.css"));
   assert.match(portal, /data-ug-tab/);
   assert.match(portal, /SpeechSynthesisUtterance/);
-  assert.match(portal, /HB-CERT-/);
+  assert.match(worker, /HB-CERT-/);
   assert.match(portalCss, /prefers-reduced-motion:reduce/);
   assert.match(portalCss, /@media print/);
   assert.deepEqual([...html.matchAll(/<button class="nav-btn(?: active)?" data-tab="([^"]+)"/g)].map(item=>item[1]),
