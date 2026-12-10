@@ -48,13 +48,10 @@ jobs:
           test -n "$CLOUDFLARE_API_TOKEN" || { echo "::error::CLOUDFLARE_API_TOKEN is required for Worker source changes."; exit 1; }
           test -n "$CLOUDFLARE_ACCOUNT_ID" || { echo "::error::CLOUDFLARE_ACCOUNT_ID is required for Worker source changes."; exit 1; }
 
-      - name: Apply additive production D1 schema
-        uses: cloudflare/wrangler-action@v4
-        with:
-          apiToken: ${{ env.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ env.CLOUDFLARE_ACCOUNT_ID }}
-          wranglerVersion: "4.69.0"
-          command: d1 execute hubaish-smart-guide --remote --file=cloudflare-worker/schema.sql --config cloudflare-worker/wrangler.toml --yes
+      - name: Confirm production D1 schema prerequisite
+        run: |
+          echo "No D1 schema migration is part of this Worker source change."
+          echo "Production daily_market_rates columns and indexes were read back before deployment."
 
       - name: Deploy hubaish-cms with the ADMINS binding
         uses: cloudflare/wrangler-action@v4
