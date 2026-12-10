@@ -272,7 +272,15 @@
     const head = make('div', 'wwh-request-head');
     head.append(make('span', 'wwh-category-label', CATEGORY_LABELS[item.category] || 'خدمات عامة'));
     if (item.status === 'pending-sync') head.append(make('span', 'wwh-pending-tag', 'بانتظار الاتصال'));
-    else if (item.pinned && Date.parse(item.pinnedUntil || '') > Date.now()) head.append(make('span', 'wwh-pinned-tag', 'مثبّت ⭐'));
+    else if (item.pinned && Date.parse(item.pinnedUntil || '') > Date.now()) {
+      const badge = make('span', 'wwh-pinned-tag');
+      const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      icon.setAttribute('viewBox', '0 0 24 24'); icon.setAttribute('class', 'wwh-pin-icon'); icon.setAttribute('aria-hidden', 'true');
+      const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      path.setAttribute('d', 'm12 2.8 2.8 5.7 6.3.9-4.6 4.5 1.1 6.3-5.6-3-5.6 3 1.1-6.3L3 9.4l6.3-.9L12 2.8Z');
+      path.setAttribute('fill', 'none'); path.setAttribute('stroke', 'currentColor'); path.setAttribute('stroke-width', '1.8'); path.setAttribute('stroke-linejoin', 'round');
+      icon.append(path); badge.append(icon, document.createTextNode('مثبّت')); head.append(badge);
+    }
     card.append(head);
     card.append(make('h5', 'wwh-request-title', item.title || 'طلب من حبيش'));
     card.append(make('p', 'wwh-request-location', 'الموقع: ' + (item.district || 'غير محدد')));

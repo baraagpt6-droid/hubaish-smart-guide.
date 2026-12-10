@@ -137,3 +137,21 @@ test("contribution form source contains real line breaks rather than escaped new
   assert.doesNotMatch(client, /\\n\s+nodeField\(form/);
   assert.match(client, /nodeField\(form,'اسمك للتواصل'[\s\S]*?nodeField\(form,'العنوان'/);
 });
+
+
+test("weather, pinned, verified and service/admin shortcut icons use inline SVG without emoji", async () => {
+  const community = await read("www/community.js");
+  const smartHub = await read("www/smart-win-win-hub.js");
+  const ux = await read("www/ux-polish.js");
+  assert.match(community, /weatherIcon\(weather\[1\]\)/);
+  assert.match(community, /community-verified-icon/);
+  assert.doesNotMatch(community, /\p{Extended_Pictographic}/u);
+  assert.match(smartHub, /wwh-pin-icon/);
+  assert.doesNotMatch(smartHub, /⭐|\p{Extended_Pictographic}/u);
+  assert.match(ux, /UX_ICON_PATHS/);
+  assert.match(ux, /iconNode\(item\.icon\)/);
+  assert.match(ux, /iconNode\(icon\)/);
+  assert.doesNotMatch(ux, /⚒|⚙|↗|⚑/u);
+  assert.equal(ux, await read("www/assets/ux-polish.js"));
+  assert.equal(smartHub, await read("www/assets/smart-win-win-hub.js"));
+});

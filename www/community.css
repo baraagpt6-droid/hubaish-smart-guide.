@@ -13,7 +13,7 @@
 .community-weather,.community-rates{min-width:0;padding:12px;border:1px solid var(--border);border-radius:15px;background:var(--elevated)}
 .community-weather-head{display:flex;align-items:center;gap:9px;min-width:0}
 .community-weather-head h3{margin:0;font-size:12px}
-.community-weather-symbol{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:12px;background:var(--gold-soft);color:var(--gold);font-size:21px}
+.community-weather-symbol{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:12px;background:var(--gold-soft);color:var(--gold);font-size:0}.community-weather-svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.community-verified-icon{display:inline-block;width:13px;height:13px;margin-inline-end:4px;vertical-align:-2px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .community-weather-head p{margin:2px 0 0;color:var(--sub);font-size:9px}
 .community-weather-value{display:flex;align-items:baseline;gap:9px;margin-top:8px;flex-wrap:wrap}
 .community-weather-value strong{font-size:27px;font-variant-numeric:tabular-nums}

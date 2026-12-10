@@ -117,3 +117,5 @@
 @media(min-width:620px){.wwh-hub{padding:18px}.wwh-form-grid{gap:12px}.wwh-ambassador-actions{grid-template-columns:1fr 1fr}.wwh-existing-registration{grid-template-columns:1fr auto;align-items:center}}
 @media(max-width:380px){.wwh-hub{padding:10px}.wwh-hero{padding:12px}.wwh-hero h3{font-size:17px}.wwh-tab{font-size:9px}.wwh-form-grid{grid-template-columns:1fr}.wwh-wallet{grid-template-columns:minmax(0,1fr) 45px}.wwh-wallet-medal{width:43px;height:43px}}
 @media(prefers-reduced-motion:reduce){.wwh-hub *, .wwh-hub *:before,.wwh-hub *:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
+
+.wwh-pinned-tag{display:inline-flex;align-items:center;gap:5px}.wwh-pin-icon{width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}

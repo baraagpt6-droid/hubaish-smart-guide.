@@ -3,7 +3,7 @@
   const WORKER='https://hubaish-cms.baraagpt6.workers.dev';
   const $=id=>document.getElementById(id);
   const CACHE_KEYS={weather:'hubaish.community.weather.v1',rates:'hubaish.community.rates.v1',bulletins:'hubaish.community.bulletins.v1',services:'hubaish.community.services.v1',market:'hubaish.community.market.v1',lost:'hubaish.community.lost.v1'};
-  const weatherLabels={0:['سماء صافية','☀'],1:['غائم غالباً بشكل خفيف','🌤'],2:['غائم جزئياً','⛅'],3:['غائم','☁'],45:['ضباب','🌫'],48:['ضباب كثيف','🌫'],51:['رذاذ خفيف','🌦'],53:['رذاذ','🌦'],55:['رذاذ كثيف','🌧'],61:['مطر خفيف','🌦'],63:['مطر','🌧'],65:['مطر غزير','🌧'],80:['زخات مطر','🌦'],81:['زخات مطر','🌧'],82:['زخات غزيرة','🌧'],95:['عواصف رعدية','⛈']};
+  const weatherLabels={0:['سماء صافية','sun'],1:['غائم غالباً بشكل خفيف','partly'],2:['غائم جزئياً','partly'],3:['غائم','cloud'],45:['ضباب','fog'],48:['ضباب كثيف','fog'],51:['رذاذ خفيف','drizzle'],53:['رذاذ','drizzle'],55:['رذاذ كثيف','rain'],61:['مطر خفيف','rain'],63:['مطر','rain'],65:['مطر غزير','rain'],80:['زخات مطر','drizzle'],81:['زخات مطر','rain'],82:['زخات غزيرة','rain'],95:['عواصف رعدية','storm']};
   const cacheRead=key=>{try{return JSON.parse(localStorage.getItem(key)||'null')}catch{return null}};
   const cacheWrite=(key,value)=>{try{localStorage.setItem(key,JSON.stringify(value))}catch{}};
   function make(tag,className,text){
@@ -28,10 +28,19 @@
     if(!Number.isFinite(date.getTime()))return 'وقت النشر غير متوفر';
     return new Intl.DateTimeFormat('ar-YE',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Aden'}).format(date);
   }
+  const WEATHER_ICON_PATHS={"sun":"M12 3v2m0 14v2M3 12h2m14 0h2M5.6 5.6 7 7m10 10 1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z","partly":"M12 3v2m-8 5h2m12 0h2m-2-5-1.5 1.5M7.5 6.5 6 5M7 19h10a4 4 0 0 0 .5-8A5.5 5.5 0 0 0 7 8.5 4.7 4.7 0 0 0 7 19Z","cloud":"M6.5 18h11a4.5 4.5 0 0 0 .5-9 6 6 0 0 0-11.5 1A4 4 0 0 0 6.5 18Z","fog":"M5 9a6 6 0 0 1 11.5-1 4.5 4.5 0 0 1-.5 9H5m-2 3h14m-10 3h14","drizzle":"M6.5 15h10a4 4 0 0 0 .5-8A5.5 5.5 0 0 0 7 7.5a4 4 0 0 0-.5 7.5Zm1 3-1 2m6-2-1 2m6-2-1 2","rain":"M6.5 14h10a4 4 0 0 0 .5-8A5.5 5.5 0 0 0 7 6.5a4 4 0 0 0-.5 7.5Zm1 4-1 3m6-3-1 3m6-3-1 3","storm":"M6.5 14h10a4 4 0 0 0 .5-8A5.5 5.5 0 0 0 7 6.5a4 4 0 0 0-.5 7.5Zm5-1-3 5h3l-1 4 5-7h-3l1-2"};
+  function weatherIcon(name){
+    const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+    svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('class','community-weather-svg');svg.setAttribute('aria-hidden','true');
+    const path=document.createElementNS('http://www.w3.org/2000/svg','path');
+    path.setAttribute('d',WEATHER_ICON_PATHS[name]||WEATHER_ICON_PATHS.cloud);path.setAttribute('fill','none');
+    path.setAttribute('stroke','currentColor');path.setAttribute('stroke-width','1.8');path.setAttribute('stroke-linecap','round');path.setAttribute('stroke-linejoin','round');
+    svg.append(path);return svg;
+  }
   function renderWeather(data,stale=false){
     if(!data?.current)return;
-    const current=data.current,code=Number(current.weather_code),weather=weatherLabels[code]||['حالة الطقس','☁'];
-    $('communityWeatherSymbol').textContent=weather[1];
+    const current=data.current,code=Number(current.weather_code),weather=weatherLabels[code]||['حالة الطقس','cloud'];
+    $('communityWeatherSymbol').replaceChildren(weatherIcon(weather[1]));
     $('communityWeatherState').textContent=weather[0]+(stale?' · آخر قراءة محفوظة':'');
     $('communityTemperature').textContent=Math.round(Number(current.temperature_2m))+'°';
     $('communityFeelsLike').textContent='المحسوس '+Math.round(Number(current.apparent_temperature))+'°';
@@ -104,7 +113,15 @@
       addAction(card,'مفيد','helpful',item._type,item.id);
       if(item._type!=='lost_found')addAction(card,'متاح / يعمل حالياً','confirm',item._type,item.id);
       if(item.autoPublished===true)card.append(make('small','community-auto-published','نُشر بعد فحص الحماية · غير موثّق'));
-      if(item.verified===true)card.append(make('small','community-verified','موثّق ✓'));
+      if(item.verified===true){
+        const verified=make('small','community-verified');
+        const mark=document.createElementNS('http://www.w3.org/2000/svg','svg');
+        mark.setAttribute('viewBox','0 0 24 24');mark.setAttribute('class','community-verified-icon');mark.setAttribute('aria-hidden','true');
+        const path=document.createElementNS('http://www.w3.org/2000/svg','path');
+        path.setAttribute('d','m5 12 4 4L19 6');path.setAttribute('fill','none');path.setAttribute('stroke','currentColor');
+        path.setAttribute('stroke-width','1.8');path.setAttribute('stroke-linecap','round');path.setAttribute('stroke-linejoin','round');
+        mark.append(path);verified.append(mark,document.createTextNode('موثّق'));card.append(verified);
+      }
       const report=make('button','community-report-button','إبلاغ');report.type='button';report.addEventListener('click',()=>window.HubaishLifeTools?.reportRecord(item._type,item.id));card.querySelector('.community-card-actions').append(report);
       if(item.contactPublic&&item.contactPublicValue){
         const contact=make('a','','اتصال');contact.href='tel:'+String(item.contactPublicValue).replace(/[^\d+]/g,'');contact.rel='nofollow';actions.append(contact);

@@ -9,6 +9,17 @@
     return node;
   };
 
+
+  const UX_ICON_PATHS={"heart":"M20.8 4.8a5.5 5.5 0 0 0-7.8 0L12 5.9l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.3 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z","home":"M3 11 12 4l9 7M5 10v10h14V10M9 20v-6h6v6","tools":"M14 7l3-3 4 4-3 3M3 21l9-9m-5-5 5 5m-4 4 5 5","book":"M4 4h16v16H4zM8 8h8M8 12h8M8 16h5","sparkles":"M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Zm7 10 .9 2.1L22 16l-2.1.9L19 19l-.9-2.1L16 16l2.1-.9L19 13Z","list":"M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01","plus":"M12 3v18M3 12h18","grid":"M3 4h8v7H3zM13 4h8v7h-8zM3 13h8v7H3zM13 13h8v7h-8z","settings":"M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm0-5v2m0 14v2M3 12h2m14 0h2M5.6 5.6 7 7m10 10 1.4 1.4m0-12.8L17 7M7 17l-1.4 1.4","flag":"M5 21V4m0 0h13l-3 4 3 4H5","trend":"M4 17 10 11l4 4 6-8m-6 0h6v6","search":"M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15ZM16 16l5 5","refresh":"M20 11a8 8 0 0 0-14-5L4 8m0-5v5h5M4 13a8 8 0 0 0 14 5l2-2m0 5v-5h-5","activity":"M3 12h4l3-8 4 16 3-8h4"};
+  function iconNode(name,className='ux-inline-icon'){
+    const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+    svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('class',className);svg.setAttribute('aria-hidden','true');
+    const path=document.createElementNS('http://www.w3.org/2000/svg','path');
+    path.setAttribute('d',UX_ICON_PATHS[name]||UX_ICON_PATHS.grid);path.setAttribute('fill','none');
+    path.setAttribute('stroke','currentColor');path.setAttribute('stroke-width','1.8');path.setAttribute('stroke-linecap','round');path.setAttribute('stroke-linejoin','round');
+    svg.append(path);return svg;
+  }
+
   function applyResponsiveTabGrid(nav, className) {
     if (!nav || className !== 'ux-admin-tabs') return;
     const updateColumns = () => {
@@ -35,8 +46,8 @@
       tab.type = 'button';
       tab.dataset.uxTab = item.id;
       if (item.icon) {
-        const icon = create('span', 'ux-tab-icon', item.icon);
-        icon.setAttribute('aria-hidden', 'true');
+        const icon = create('span', 'ux-tab-icon');
+        icon.append(iconNode(item.icon));
         const label = create('span', 'ux-tab-label', item.label);
         tab.append(icon, label);
       } else {
@@ -121,11 +132,11 @@
     view.insertBefore(stage, header.parentElement === view ? header : view.firstChild);
     stage.append(header);
     const tabs = buildTabs(stage, [
-      { id: 'expat', label: 'اطلب لعائلتك', icon: '♡' },
-      { id: 'facilities', label: 'المرافق والخدمات', icon: '⌂' },
-      { id: 'requests', label: 'الحرفيون والطلبات', icon: '⚒' },
-      { id: 'jobs', label: 'الوظائف والمهارات', icon: '▤' },
-      { id: 'community', label: 'المفقودات والمبادرات', icon: '✧' }
+      { id: 'expat', label: 'اطلب لعائلتك', icon: 'heart' },
+      { id: 'facilities', label: 'المرافق والخدمات', icon: 'home' },
+      { id: 'requests', label: 'الحرفيون والطلبات', icon: 'tools' },
+      { id: 'jobs', label: 'الوظائف والمهارات', icon: 'book' },
+      { id: 'community', label: 'المفقودات والمبادرات', icon: 'sparkles' }
     ], 'ux-services-tabs');
     tabs.nav.before(header);
     tabs.nav.setAttribute('aria-label', 'اختصارات الخدمات والوظائف');
@@ -211,10 +222,10 @@
     if (header?.nextSibling) admin.insertBefore(stage, header.nextSibling);
     else admin.prepend(stage);
     const tabs = buildTabs(stage, [
-      { id: 'requests', label: 'الطلبات والبلاغات', icon: '≡' },
-      { id: 'publish', label: 'نشر إعلان سريع', icon: '＋' },
-      { id: 'encyclopedia', label: 'إدارة الموسوعة', icon: '▦' },
-      { id: 'system', label: 'حالة النظام', icon: '⚙' }
+      { id: 'requests', label: 'الطلبات والبلاغات', icon: 'list' },
+      { id: 'publish', label: 'نشر إعلان سريع', icon: 'plus' },
+      { id: 'encyclopedia', label: 'إدارة الموسوعة', icon: 'grid' },
+      { id: 'system', label: 'حالة النظام', icon: 'settings' }
     ], 'ux-admin-tabs');
     const panels = tabs.panels;
     const move = (selector, tab) => {
@@ -297,8 +308,8 @@
       button.dataset.adminQuick = id;
       if (ariaShortcut) button.setAttribute('aria-keyshortcuts', ariaShortcut);
       button.title = shortcut ? label + ' · ' + shortcut : label;
-      const glyph = create('span', 'ux-admin-quick-icon', icon);
-      glyph.setAttribute('aria-hidden', 'true');
+      const glyph = create('span', 'ux-admin-quick-icon');
+      glyph.append(iconNode(icon));
       const copy = create('span', 'ux-admin-quick-copy');
       copy.append(create('strong', '', label));
       if (shortcut) copy.append(create('kbd', 'ux-admin-shortcut', shortcut));
@@ -313,15 +324,15 @@
         target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       });
     };
-    quickAction('review', 'مراجعة الطلبات', 'Alt+1', '≡', () => goToAdmin('requests', $('#communitySubmissionReview')));
-    quickAction('reports', 'إدارة البلاغات', '', '⚑', () => goToAdmin('requests', $('#communityReportReview')));
-    const ratesShortcut = quickAction('rates', 'تحديث أسعار الصرف', 'Alt+2', '↗', () => goToAdmin('publish', dailyRatesAdmin));
-    quickAction('search', 'البحث في المحتوى', 'Alt+3 · /', '⌕', () => {
+    quickAction('review', 'مراجعة الطلبات', 'Alt+1', 'list', () => goToAdmin('requests', $('#communitySubmissionReview')));
+    quickAction('reports', 'إدارة البلاغات', '', 'flag', () => goToAdmin('requests', $('#communityReportReview')));
+    const ratesShortcut = quickAction('rates', 'تحديث أسعار الصرف', 'Alt+2', 'trend', () => goToAdmin('publish', dailyRatesAdmin));
+    quickAction('search', 'البحث في المحتوى', 'Alt+3 · /', 'search', () => {
       goToAdmin('encyclopedia', $('#cloudAdminStats'));
       requestAnimationFrame(() => $('#cloudContentSearch')?.focus({ preventScroll: true }));
     }, 'Alt+3');
-    quickAction('refresh', 'تحديث القوائم', '', '⟳', () => $('#cloudRefreshBtn')?.click());
-    quickAction('system', 'حالة الاتصال', 'Alt+4', '◉', () => goToAdmin('system', $('#uxWorkerStatus')));
+    quickAction('refresh', 'تحديث القوائم', '', 'refresh', () => $('#cloudRefreshBtn')?.click());
+    quickAction('system', 'حالة الاتصال', 'Alt+4', 'activity', () => goToAdmin('system', $('#uxWorkerStatus')));
     quickActions.append(quickHeading, quickGrid);
     tabs.nav.before(quickActions);
 
