@@ -94,3 +94,234 @@ test("local market rate administration rejects unauthenticated writes", async ()
   assert.ok(response.status === 401 || response.status === 403);
   assert.equal(await kv.get(KEY), null);
 });
+
+
+const SESSION_SECRET = "local-market-rate-test-session-secret-32-bytes";
+const encoder = new TextEncoder();
+
+class MemoryD1 {
+  constructor() { this.rows = new Map(); this.failWrites = false; }
+  prepare(sql) {
+    const db = this;
+    return {
+      bind(...params) {
+        return {
+          async all() {
+            if (/SELECT data_json FROM daily_market_rates/i.test(sql)) {
+              const row = db.rows.get(String(params[0]));
+              return { results: row ? [{ data_json: row.data_json }] : [] };
+            }
+            return { results: [] };
+          },
+          async run() {
+            if (db.failWrites) throw new Error("D1 write unavailable");
+            if (/INSERT INTO daily_market_rates/i.test(sql)) {
+              const [id, source_name, source_url, source_date, fetched_at, status, data_json] = params;
+              db.rows.set(String(id), { id, source_name, source_url, source_date, fetched_at, status, data_json });
+            }
+            return { success: true };
+          }
+        };
+      }
+    };
+  }
+}
+
+function rootUser() {
+  return {
+    username: "root",
+    displayName: "Root",
+    role: "super_admin",
+    disabled: false,
+    sessionVersion: "root-session-v1"
+  };
+}
+
+async function adminToken() {
+  const payload = {
+    sub: "root",
+    role: "super_admin",
+    ver: "root-session-v1",
+    exp: Date.now() + 60 * 60 * 1000
+  };
+  const body = Buffer.from(JSON.stringify(payload)).toString("base64url");
+  const key = await crypto.subtle.importKey(
+    "raw",
+    encoder.encode(SESSION_SECRET),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"]
+  );
+  const signature = await crypto.subtle.sign("HMAC", key, encoder.encode(body));
+  return body + "." + Buffer.from(signature).toString("base64url");
+}
+
+function authorizedRequest(path, method, body, token) {
+  return new Request("https://worker.test" + path, {
+    method,
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: "Bearer " + token
+    },
+    body: JSON.stringify(body)
+  });
+}
+
+function currentMarketSnapshot() {
+  const stamp = new Date().toISOString();
+  return {
+    schemaVersion: 1,
+    source: "Fixture source",
+    sourceUrl: "https://example.test/rates",
+    sourceUpdatedAt: stamp,
+    updatedAt: stamp,
+    fallback: false,
+    markets: {
+      sanaa: {
+        name: "صنعاء / إب",
+        rates: {
+          USD: { buy: 530, sell: 533, updatedAt: stamp },
+          SAR: { buy: 140, sell: 142, updatedAt: stamp }
+        }
+      },
+      aden: {
+        name: "عدن",
+        rates: {
+          USD: { buy: 1568, sell: 1579, updatedAt: stamp },
+          SAR: { buy: 410, sell: 413, updatedAt: stamp }
+        }
+      }
+    }
+  };
+}
+
+test("manual local-market updates persist the same current snapshot in D1 and KV and bypass edge cache", async () => {
+  const kv = new MemoryKV({
+    "user:root": rootUser(),
+    [KEY]: currentMarketSnapshot()
+  });
+  const d1 = new MemoryD1();
+  const token = await adminToken();
+  const response = await worker.fetch(authorizedRequest("/api/admin/rates", "POST", {
+    market: "sanaa",
+    source: "Verified daily market sheet",
+    sourceUrl: "https://example.test/verified-yemen-rates",
+    rates: {
+      USD: { buy: 532, sell: 535 },
+      SAR: { buy: 141, sell: 143 }
+    }
+  }, token), {
+    ADMINS: kv,
+    DB: d1,
+    SESSION_SECRET,
+    GITHUB_TOKEN: "test-github-token"
+  });
+
+  const result = await response.json();
+  assert.equal(response.status, 200);
+  assert.deepEqual(result.storage, { d1: true, kv: true });
+  const kvSnapshot = await kv.get(KEY, "json");
+  const d1Snapshot = JSON.parse(d1.rows.get("local-market").data_json);
+  assert.equal(kvSnapshot.markets.sanaa.rates.USD.buy, 532);
+  assert.equal(d1Snapshot.markets.sanaa.rates.USD.buy, 532);
+  assert.equal(d1Snapshot.updatedAt, kvSnapshot.updatedAt);
+
+  const publicResponse = await worker.fetch(makeRequest("/api/rates"), { ADMINS: kv, DB: d1 });
+  const publicBody = await publicResponse.json();
+  assert.equal(publicResponse.status, 200);
+  assert.equal(publicBody.status, "live");
+  assert.equal(publicBody.markets.sanaa.rates.USD.buy, 532);
+  assert.equal(publicBody.markets.aden.rates.SAR.sell, 413);
+  assert.equal(publicResponse.headers.get("Cache-Control"), "no-store");
+  assert.equal(publicResponse.headers.get("Cloudflare-CDN-Cache-Control"), null);
+});
+
+test("manual daily-rate form updates both D1 and KV before returning success", async () => {
+  const kv = new MemoryKV({ "user:root": rootUser() });
+  const d1 = new MemoryD1();
+  const token = await adminToken();
+  const response = await worker.fetch(authorizedRequest("/admin/daily-rates", "POST", {
+    rates: [{
+      type: "currency",
+      name: "الدولار الأمريكي USD",
+      market: "صنعاء",
+      quoteSide: "both",
+      value: 540,
+      unit: "ريال يمني",
+      source: "Daily source",
+      sourceUrl: "https://example.test/daily-rates"
+    }]
+  }, token), {
+    ADMINS: kv,
+    DB: d1,
+    SESSION_SECRET,
+    GITHUB_TOKEN: "test-github-token"
+  });
+
+  const result = await response.json();
+  assert.equal(response.status, 201);
+  assert.deepEqual(result.storage, { d1: true, kv: true });
+  const kvSnapshot = await kv.get("community:daily-rates:v1", "json");
+  const d1Snapshot = JSON.parse(d1.rows.get("manual").data_json);
+  assert.equal(kvSnapshot.rates[0].value, 540);
+  assert.equal(d1Snapshot.rates[0].value, 540);
+  assert.equal(kvSnapshot.updatedAt, d1Snapshot.updatedAt);
+});
+
+test("manual price updates fail closed when configured D1 storage is unavailable", async () => {
+  const kv = new MemoryKV({ "user:root": rootUser(), [KEY]: currentMarketSnapshot() });
+  const d1 = new MemoryD1();
+  d1.failWrites = true;
+  const token = await adminToken();
+  const response = await worker.fetch(authorizedRequest("/api/admin/rates", "POST", {
+    market: "aden",
+    source: "Verified daily market sheet",
+    sourceUrl: "https://example.test/verified-yemen-rates",
+    rates: {
+      USD: { buy: 1569, sell: 1580 },
+      SAR: { buy: 411, sell: 414 }
+    }
+  }, token), {
+    ADMINS: kv,
+    DB: d1,
+    SESSION_SECRET,
+    GITHUB_TOKEN: "test-github-token"
+  });
+
+  assert.equal(response.status, 503);
+  assert.equal((await kv.get(KEY, "json")).markets.aden.rates.USD.buy, 1568);
+  assert.equal(d1.rows.has("local-market"), false);
+});
+
+test("manual price updates fail when the KV mirror cannot be refreshed", async () => {
+  const kv = new MemoryKV({ "user:root": rootUser(), [KEY]: currentMarketSnapshot() });
+  const d1 = new MemoryD1();
+  const token = await adminToken();
+  kv.put = async () => { throw new Error("KV write unavailable"); };
+  const response = await worker.fetch(authorizedRequest("/api/admin/rates", "POST", {
+    market: "aden",
+    source: "Verified daily market sheet",
+    sourceUrl: "https://example.test/verified-yemen-rates",
+    rates: {
+      USD: { buy: 1569, sell: 1580 },
+      SAR: { buy: 411, sell: 414 }
+    }
+  }, token), {
+    ADMINS: kv,
+    DB: d1,
+    SESSION_SECRET,
+    GITHUB_TOKEN: "test-github-token"
+  });
+
+  assert.equal(response.status, 503);
+  assert.ok(d1.rows.has("local-market"), "D1 write is retained and the API reports the incomplete KV mirror");
+});
+
+test("daily rates API is not edge cached", async () => {
+  const response = await worker.fetch(makeRequest("/api/daily-rates"), {
+    ADMINS: new MemoryKV()
+  });
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("Cache-Control"), "no-store");
+  assert.equal(response.headers.get("Cloudflare-CDN-Cache-Control"), null);
+});
