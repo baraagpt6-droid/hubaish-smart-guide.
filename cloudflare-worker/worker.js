@@ -479,9 +479,12 @@ async function saveLocalMarketRatesSnapshot(env,snapshot){
  let d1Stored=false,kvStored=false;
  if(env.DB?.prepare){
   try{
-   const sourceDate=String(snapshot.sourceUpdatedAt||snapshot.updatedAt||"").slice(0,10);
+   const sourceStamp=Date.parse(sourceUpdatedAtFromMarkets(snapshot.markets)||snapshot.sourceUpdatedAt||"");
+   const sourceAge=Date.now()-sourceStamp;
+   const sourceIsFresh=Number.isFinite(sourceStamp)&&sourceAge>=0&&sourceAge<=24*60*60*1000;
+   const sourceDate=Number.isFinite(sourceStamp)?new Date(sourceStamp).toISOString().slice(0,10):"";
    await env.DB.prepare("INSERT INTO daily_market_rates(id,source_name,source_url,source_date,fetched_at,status,data_json) VALUES(?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET source_name=excluded.source_name,source_url=excluded.source_url,source_date=excluded.source_date,fetched_at=excluded.fetched_at,status=excluded.status,data_json=excluded.data_json")
-    .bind("local-market",String(snapshot.source||"أسعار السوق المحلي").slice(0,120),String(snapshot.sourceUrl||""),sourceDate,String(snapshot.updatedAt||new Date().toISOString()),snapshot.fallback===true?"stale":"fresh",JSON.stringify(snapshot)).run();
+    .bind("local-market",String(snapshot.source||"أسعار السوق المحلي").slice(0,120),String(snapshot.sourceUrl||""),sourceDate,String(snapshot.updatedAt||new Date().toISOString()),snapshot.fallback===true||!sourceIsFresh?"stale":"fresh",JSON.stringify(snapshot)).run();
    d1Stored=true;
   }catch(error){throw new Error("تعذر حفظ أسعار السوق في قاعدة D1.");}
  }
