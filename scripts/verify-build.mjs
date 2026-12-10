@@ -544,6 +544,7 @@ if(!wrangler.includes('workers_dev = true')||
    !cloudflareDeployWorkflow.includes('run: node scripts/configure-cloudflare-kv.mjs')||
    !cloudflareDeployWorkflow.includes('wrangler-action@v4')||
    !cloudflareDeployWorkflow.includes('wranglerVersion: "4.69.0"')||
+   !cloudflareDeployWorkflow.includes('deploy --config cloudflare-worker/wrangler.toml --keep-vars')||
    !cloudflareDeployWorkflow.includes('Require Cloudflare production deployment credentials')||
    !cloudflareDeployWorkflow.includes('test -n "$CLOUDFLARE_API_TOKEN"')||
    !cloudflareDeployWorkflow.includes('test -n "$CLOUDFLARE_ACCOUNT_ID"')||
