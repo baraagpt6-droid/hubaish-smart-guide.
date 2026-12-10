@@ -350,7 +350,10 @@
     renderLoading();
     setStatus('تحميل قاعدة حبيش...', 'loading');
     try {
-      const response = await fetch(DATA_URL, { cache: 'default', headers: { Accept: 'application/json' } });
+      const response = await fetch(DATA_URL, {
+        cache: 'no-store',
+        headers: { Accept: 'application/json', 'Cache-Control': 'no-cache' }
+      });
       if (!response.ok) throw new Error('HTTP ' + response.status);
       const payload = await response.json();
       if (payload.schemaVersion !== 1 || !Array.isArray(payload.records) || !Array.isArray(payload.statistics) || !Array.isArray(payload.sources)) {
