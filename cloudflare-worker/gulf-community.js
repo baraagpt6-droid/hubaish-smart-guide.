@@ -1,4 +1,4 @@
-import { sanitizeText } from "./smart-systems.js";
+import { sanitizeText, publishModerationPush } from "./smart-systems.js";
 
 const PREFIX = "gulf-record:";
 const CERT_PREFIX = "gulf-certificate:";
@@ -156,16 +156,20 @@ async function adminRecords(env){
   for(const item of await kvList(env,PREFIX,250))if(item.status==="pending"&&!merged.has(String(item.id)))merged.set(String(item.id),item);
   return [...merged.values()].sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt))).slice(0,250);
 }
-async function updateRecord(env,id,status,isVerified,actor){
+async function updateRecord(env,id,status,isVerified,actor,edit={},sendPush=false){
   if(!/^[0-9a-f-]{20,40}$/i.test(id)||!["approved","rejected"].includes(status))throw requestError("بيانات المراجعة غير صالحة.");
   let previous=null;
   if(hasD1(env)){try{const rows=await d1All(env,"SELECT data_json FROM gulf_records WHERE id=?",[id]);previous=decode(rows[0])}catch{}}
   previous=previous||await kvGet(env,PREFIX+id);
   if(!previous)return json({error:"السجل غير موجود."},404);
-  const updated={...previous,status,isVerified:status==="approved"&&isVerified===true,reviewedAt:isoNow(),reviewedBy:sanitizeText(actor?.username,80)};
-  if(hasD1(env)){try{await d1Run(env,"UPDATE gulf_records SET status=?,is_verified=?,updated_at=?,data_json=? WHERE id=?",[status,updated.isVerified?1:0,updated.reviewedAt,JSON.stringify(updated),id]);await kvPut(env,PREFIX+id,updated);return json({ok:true,record:publicProjection(updated)})}catch{}}
-  if(!await kvPut(env,PREFIX+id,updated))return json({error:"تعذر حفظ قرار المراجعة."},503);
-  return json({ok:true,record:publicProjection(updated)});
+  const title=edit&&typeof edit.title==="string"?sanitizeText(edit.title,140):String(previous.title||"");
+  const description=edit&&typeof edit.body==="string"?sanitizeText(edit.body,2500):String(previous.description||"");
+  if(!title||description.length<8)throw requestError("عنوان السجل وتفاصيله مطلوبان بعد التعديل.");
+  const updated={...previous,title,description,status,isVerified:status==="approved"&&isVerified===true,reviewedAt:isoNow(),reviewedBy:sanitizeText(actor?.username,80)};
+  if(hasD1(env)){try{await d1Run(env,"UPDATE gulf_records SET title=?,status=?,is_verified=?,updated_at=?,data_json=? WHERE id=?",[title,status,updated.isVerified?1:0,updated.reviewedAt,JSON.stringify(updated),id]);await kvPut(env,PREFIX+id,updated)}catch{}}
+  else if(!await kvPut(env,PREFIX+id,updated))return json({error:"تعذر حفظ قرار المراجعة."},503);
+  const push=status==="approved"&&sendPush?await publishModerationPush(env,updated).catch(()=>({configured:false,delivered:0,failed:1})):null;
+  return json({ok:true,record:publicProjection(updated),push});
 }
 async function issueCertificate(env,request){
   const body=await readJson(request,16384);
@@ -193,7 +197,7 @@ async function actorFor(resolveActor){try{return await resolveActor?.()||null}ca
 function requireSuper(actor){if(!actor)throw requestError("سجّل الدخول إلى لوحة الإدارة.",401);if(actor.role!=="super_admin")throw requestError("يتطلب هذا الإجراء صلاحية المشرف العام.",403)}
 export async function handleGulfCommunityRoute(request,env,url,resolveActor=async()=>null){
   const path=url.pathname;
-  if(request.method==="GET"&&path==="/api/gulf-community")return publicRecords(env,url);
+  if(request.method==="GET"&&(path==="/api/gulf-community"||path==="/api/gulf/records"))return publicRecords(env,url);
   if(request.method==="POST"&&path==="/public/gulf-community"){
     const body=await readJson(request,480000);
     if(sanitizeText(body.website,200))throw requestError("تعذر التحقق من الطلب.");
@@ -203,12 +207,12 @@ export async function handleGulfCommunityRoute(request,env,url,resolveActor=asyn
     if(!storage)return json({error:"خدمة الحفظ غير متاحة حالياً."},503);
     return json({ok:true,id:record.id,status:"pending",storage,message:"وصل الطلب للمراجعة. لن يظهر للعامة قبل اعتماده."},201);
   }
-  if(request.method==="POST"&&path==="/public/gulf-certificates")return issueCertificate(env,request);
+  if(request.method==="POST"&&(path==="/public/gulf-certificates"||path==="/api/gulf/certificates"))return issueCertificate(env,request);
   if(path==="/admin/gulf-community"&&(request.method==="GET"||request.method==="PATCH")){
     const actor=await actorFor(resolveActor);requireSuper(actor);
     if(request.method==="GET")return json({items:await adminRecords(env)});
     const body=await readJson(request,8192);
-    return updateRecord(env,String(body.id||""),String(body.status||""),body.isVerified===true,actor);
+    return updateRecord(env,String(body.id||""),String(body.status||""),body.isVerified===true,actor,body.edit||{},body.sendPush===true);
   }
   return null;
 }

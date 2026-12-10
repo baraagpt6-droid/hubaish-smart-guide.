@@ -1,3 +1,5 @@
+import { getOfficialRateDiagnostics, refreshOfficialDailyRates, officialRateSnapshotStatus } from "./official-rates.js";
+
 const KV_PREFIX = { contribution:"smart-contribution:", listing:"smart-listing:", alert:"smart-alert:", push:"smart-push:", verified:"smart-verified:" };
 const TYPES = new Set(["correction","history","service","image"]);
 const ALERT_CATEGORIES = new Set(["emergency","health","fx","community"]);
@@ -108,26 +110,28 @@ async function storeContribution(env,record){
 }
 async function getContributions(env,status="pending"){
   const merged=new Map();
+  const where=status==="all"?"status IN ('pending','approved','rejected')":status==="verified"?"status='approved' AND is_verified=1":"status=?";
   if(hasD1(env)){
-    try{const rows=await d1All(env,"SELECT data_json FROM contributions WHERE status=? ORDER BY created_at DESC LIMIT 200",[status]);for(const item of rows.map(decodeData).filter(Boolean))merged.set(String(item.id),item)}catch{}
+    try{const rows=await d1All(env,"SELECT data_json FROM contributions WHERE "+where+" ORDER BY created_at DESC LIMIT 250",status==="all"||status==="verified"?[]:[status]);for(const item of rows.map(decodeData).filter(Boolean))merged.set(String(item.id),item)}catch{}
   }
-  try{for(const item of await kvList(env,KV_PREFIX.contribution,200))if(item.status===status&&item.id&&!merged.has(String(item.id)))merged.set(String(item.id),item)}catch{}
-  return [...merged.values()].sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt))).slice(0,200);
+  try{for(const item of await kvList(env,KV_PREFIX.contribution,400)){
+    const match=status==="all"?["pending","approved","rejected"].includes(item.status):status==="verified"?item.status==="approved"&&(item.isVerified===true||item.is_verified===true):item.status===status;
+    if(match&&item.id&&!merged.has(String(item.id)))merged.set(String(item.id),item);
+  }}catch{}
+  return [...merged.values()].sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt))).slice(0,250);
 }
-async function updateContribution(env,id,status,actor,note){
+async function updateContribution(env,id,status,actor,note,edit={}){
+  const previousFromD1=async()=>{if(!hasD1(env))return null;try{const rows=await d1All(env,"SELECT data_json FROM contributions WHERE id=?",[id]);return decodeData(rows[0])}catch{return null}};
+  const previous=await previousFromD1()||await kvGet(env,KV_PREFIX.contribution+id);if(!previous)return null;
+  const title=edit&&typeof edit.title==="string"?sanitizeText(edit.title,180):String(previous.title||"");
+  const body=edit&&typeof edit.body==="string"?sanitizeText(edit.body,5000):String(previous.body||"");
+  if(!title||body.length<8)throw requestError("عنوان المساهمة ونصها مطلوبان بعد التعديل.");
+  const updated={...previous,title,body,status,reviewNote:note,reviewedAt:nowIso(),reviewedBy:actor.username};
   if(hasD1(env)){
-    try{
-      const rows=await d1All(env,"SELECT data_json FROM contributions WHERE id=?",[id]),previous=decodeData(rows[0]);
-      if(!previous)return null;
-      const updated={...previous,status,reviewNote:note,reviewedAt:nowIso(),reviewedBy:actor.username};
-      await d1Run(env,"UPDATE contributions SET status=?,data_json=?,reviewed_at=? WHERE id=?",[status,JSON.stringify(updated),updated.reviewedAt,id]);
-      try{await kvPut(env,KV_PREFIX.contribution+id,updated)}catch{}
-      return updated;
-    }catch{}
+    try{await d1Run(env,"UPDATE contributions SET status=?,title=?,body=?,data_json=?,reviewed_at=? WHERE id=?",[status,title,body,JSON.stringify(updated),updated.reviewedAt,id]);}catch{return null}
   }
-  const previous=await kvGet(env,KV_PREFIX.contribution+id);if(!previous)return null;
-  const updated={...previous,status,reviewNote:note,reviewedAt:nowIso(),reviewedBy:actor.username};
-  await kvPut(env,KV_PREFIX.contribution+id,updated);return updated;
+  if(!await kvPut(env,KV_PREFIX.contribution+id,updated)&&!hasD1(env))return null;
+  return updated;
 }
 async function getAlerts(env){
   const merged=new Map(),now=Date.now();
@@ -355,8 +359,8 @@ async function publishAlertPush(env,alert){
 
 export async function handleSmartSystemsRoute(request,env,url,resolveActor=async()=>null,legacyLoader=async()=>[]){
   const path=url.pathname;
-  if(request.method==="GET"&&["/api/marketplace","/api/services","/api/jobs"].includes(path)){
-    const type=path==="/api/marketplace"?"marketplace":path==="/api/services"?"service":"job";
+  if(request.method==="GET"&&["/api/marketplace","/api/listings","/api/services","/api/jobs"].includes(path)){
+    const type=path==="/api/marketplace"||path==="/api/listings"?"marketplace":path==="/api/services"?"service":"job";
     const submissions=await getSmartListings(env,type,legacyLoader);if(submissions===null)return null;
     return json({schemaVersion:1,submissions,source:"d1-kv-compat"},200,{"Cache-Control":"public, max-age=0, s-maxage=30, stale-while-revalidate=60"});
   }
@@ -368,8 +372,8 @@ export async function handleSmartSystemsRoute(request,env,url,resolveActor=async
       if(response)return response;
     }
   }
-  if(request.method==="POST"&&["/api/marketplace","/api/services","/api/jobs"].includes(path)){
-    const type=path==="/api/marketplace"?"marketplace":path==="/api/services"?"service":"job";
+  if(request.method==="POST"&&["/api/marketplace","/api/listings","/api/services","/api/jobs"].includes(path)){
+    const type=path==="/api/marketplace"||path==="/api/listings"?"marketplace":path==="/api/services"?"service":"job";
     if(!hasD1(env))return null;
     const response=await storeSmartListing(env,request.clone(),type);return response||null;
   }
@@ -410,6 +414,17 @@ export async function handleSmartSystemsRoute(request,env,url,resolveActor=async
     const id=b64u(new Uint8Array(await crypto.subtle.digest("SHA-256",encoder.encode(endpoint))));
     await removePushSubscription(env,id);return json({ok:true});
   }
+  if(request.method==="POST"&&path==="/admin/push/test"){
+    const actor=await actorFor(resolveActor);requireAdmin(actor,true);
+    const body=await parseJson(request,4096),endpoint=String(body.endpoint||"");
+    if(!validPushEndpoint(endpoint))throw requestError("اشتراك هذا الجهاز غير صالح.");
+    const subscriptions=await pushSubscriptions(env),subscription=subscriptions.find(item=>item.endpoint===endpoint);
+    if(!subscription)return json({error:"لم نعثر على اشتراك هذا الجهاز. فعّل الإشعارات ثم أعد المحاولة."},404);
+    const response=await sendPush(subscription,{title:"اختبار دليل حبيش",body:"تعمل إشعارات دليل حبيش على هذا الجهاز.",category:"system",targetId:"",alertId:uuid()},env);
+    if(response.status===404||response.status===410){await removePushSubscription(env,subscription.id);return json({error:"انتهى اشتراك الإشعارات. أعد تفعيله من الجهاز."},410)}
+    if(!response.ok)return json({error:"رفض مزود الإشعارات الرسالة التجريبية."},502);
+    return json({ok:true,delivered:1});
+  }
   if(request.method==="POST"&&path==="/api/contributions"){
     const body=await parseJson(request,16384);
     if(sanitizeText(body.website,200))throw requestError("تعذر التحقق من الطلب.");
@@ -445,15 +460,18 @@ async function getSmartSubmissions(env){
   }}catch{}
   return [...merged.values()].sort((a,b)=>String(b.createdAt||b.submittedAt||"").localeCompare(String(a.createdAt||a.submittedAt||"")));
 }
-async function reviewSmartSubmission(env,id,type,status,actor){
+async function reviewSmartSubmission(env,id,type,status,actor,edit={}){
   if(hasD1(env)){
     try{
       const table=type==="job"?"jobs":"listings";
       const rows=await d1All(env,"SELECT data_json FROM "+table+" WHERE id=?",[id]);
       const previous=decodeData(rows[0]);
       if(previous){
-        const updated={...previous,status,reviewedAt:nowIso(),reviewedBy:actor.username,autoPublished:false};
-        await d1Run(env,"UPDATE "+table+" SET status=?,updated_at=?,data_json=? WHERE id=?",[status,updated.reviewedAt,JSON.stringify(updated),id]);
+        const title=edit&&typeof edit.title==="string"?sanitizeText(edit.title,180):String(previous.title||"");
+        const body=edit&&typeof edit.body==="string"?sanitizeText(edit.body,type==="job"?4000:3000):String(previous.body||"");
+        if(!title||body.length<8)throw requestError("عنوان السجل ونصه مطلوبان بعد التعديل.");
+        const updated={...previous,title,body,status,reviewedAt:nowIso(),reviewedBy:actor.username,autoPublished:false};
+        await d1Run(env,"UPDATE "+table+" SET title=?,body=?,status=?,updated_at=?,data_json=? WHERE id=?",[title,body,status,updated.reviewedAt,JSON.stringify(updated),id]);
         try{await kvPut(env,KV_PREFIX.listing+type+":"+id,updated)}catch{}
         return updated;
       }
@@ -463,13 +481,46 @@ async function reviewSmartSubmission(env,id,type,status,actor){
   const fromLegacy=await kvGet(env,pendingKey);
   const previous=fromLegacy||await kvGet(env,listingKey);
   if(!previous||previous.type!==type||previous.status!=="pending")return null;
-  const updated={...previous,status,reviewedAt:nowIso(),reviewedBy:actor.username,autoPublished:false};
+  const title=edit&&typeof edit.title==="string"?sanitizeText(edit.title,180):String(previous.title||"");
+  const body=edit&&typeof edit.body==="string"?sanitizeText(edit.body,previous.type==="job"?4000:3000):String(previous.body||"");
+  if(!title||body.length<8)throw requestError("عنوان السجل ونصه مطلوبان بعد التعديل.");
+  const updated={...previous,title,body,status,reviewedAt:nowIso(),reviewedBy:actor.username,autoPublished:false};
   if(fromLegacy&&status==="approved")try{await kvPut(env,"community-published:"+id,updated)}catch{}
   try{await kvPut(env,listingKey,updated)}catch{}
   if(fromLegacy)try{await env.ADMINS?.delete?.(pendingKey)}catch{}
   return updated;
 }
 
+  if(request.method==="GET"&&path==="/admin/moderation"){
+    const actor=await actorFor(resolveActor);requireAdmin(actor,true);
+    const status=String(url.searchParams.get("status")||"pending");
+    if(!["pending","approved","rejected","verified","all"].includes(status))throw requestError("حالة قائمة المراجعة غير صالحة.");
+    return json({items:await getUnifiedModerationRecords(env,status),status,updatedAt:nowIso(),source:hasD1(env)?"d1-kv":"kv"});
+  }
+  if(request.method==="GET"&&path==="/admin/queue-summary"){
+    const actor=await actorFor(resolveActor);requireAdmin(actor,true);
+    const count=async sql=>{try{const row=await env.DB.prepare(sql).bind().first();return Number(row?.total||0)}catch{return null}};
+    const [contributions,fazaa,harvest,trader,creator,listings,jobs]=await Promise.all([
+      count("SELECT COUNT(*) AS total FROM contributions WHERE status='pending'"),
+      count("SELECT COUNT(*) AS total FROM gulf_records WHERE status='pending' AND record_type='fazaa'"),
+      count("SELECT COUNT(*) AS total FROM gulf_records WHERE status='pending' AND record_type='harvest'"),
+      count("SELECT COUNT(*) AS total FROM gulf_records WHERE status='pending' AND record_type='trader'"),
+      count("SELECT COUNT(*) AS total FROM gulf_records WHERE status='pending' AND record_type='creator'"),
+      count("SELECT COUNT(*) AS total FROM listings WHERE status='pending'"),
+      count("SELECT COUNT(*) AS total FROM jobs WHERE status='pending'")
+    ]);
+    return json({counts:{contributions,fazaa,harvest,trader,creator,listingsAndJobs:listings===null||jobs===null?null:listings+jobs},updatedAt:nowIso(),source:"d1"});
+  }
+  if(request.method==="GET"&&path==="/admin/market-rates/status"){
+    const actor=await actorFor(resolveActor);requireAdmin(actor,true);
+    return json(await getOfficialRateDiagnostics(env));
+  }
+  if(request.method==="POST"&&path==="/admin/market-rates/refresh"){
+    const actor=await actorFor(resolveActor);requireAdmin(actor,true);
+    const snapshot=await refreshOfficialDailyRates(env),status=officialRateSnapshotStatus(snapshot);
+    await log(env,{actor:actor.username,action:"refresh_official_daily_rates",status,source:snapshot.sourceName});
+    return json({ok:status==="fresh",marketRates:{status,sourceName:snapshot.sourceName,sourceUrl:snapshot.sourceUrl,sourceDate:snapshot.sourceDate,fetchedAt:snapshot.fetchedAt,storage:snapshot.storage}},status==="fresh"?200:503);
+  }
   if(request.method==="GET"&&path==="/admin/smart-listings"){
     const actor=await actorFor(resolveActor);requireAdmin(actor,true);
     return json({submissions:await getSmartSubmissions(env),updatedAt:nowIso()});
@@ -478,9 +529,10 @@ async function reviewSmartSubmission(env,id,type,status,actor){
     const actor=await actorFor(resolveActor);requireAdmin(actor,true);
     const body=await parseJson(request,4096),id=String(body.id||""),type=String(body.type||""),status=String(body.status||"");
     if(!/^[0-9a-f-]{20,40}$/i.test(id)||!["marketplace","service","job"].includes(type)||!["approved","rejected"].includes(status))throw requestError("حدد سجلاً وحالة مراجعة صالحة.");
-    const updated=await reviewSmartSubmission(env,id,type,status,actor);
+    const updated=await reviewSmartSubmission(env,id,type,status,actor,body.edit||{});
     if(!updated)return json({error:"السجل غير موجود في قائمة المراجعة."},404);
-    return json({ok:true,id,type,status,updatedAt:updated.reviewedAt});
+    const push=status==="approved"&&body.sendPush===true?await publishModerationPush(env,updated).catch(()=>({configured:false,delivered:0,failed:1})):null;
+    return json({ok:true,id,type,status,updatedAt:updated.reviewedAt,push});
   }
   if(request.method==="GET"&&path==="/admin/contributions"){
     const actor=await actorFor(resolveActor);requireAdmin(actor,true);
@@ -490,8 +542,10 @@ async function reviewSmartSubmission(env,id,type,status,actor){
     const actor=await actorFor(resolveActor);requireAdmin(actor,true);
     const body=await parseJson(request,4096),id=String(body.id||""),status=String(body.status||"");
     if(!/^[0-9a-f-]{20,40}$/i.test(id)||!["approved","rejected"].includes(status))throw requestError("حدد مساهمة وحالة مراجعة صحيحة.");
-    const updated=await updateContribution(env,id,status,actor,sanitizeText(body.note,500));
-    return updated?json({ok:true,id,status,updatedAt:updated.reviewedAt}):json({error:"المساهمة غير موجودة."},404);
+    const updated=await updateContribution(env,id,status,actor,sanitizeText(body.note,500),body.edit||{});
+    if(!updated)return json({error:"المساهمة غير موجودة."},404);
+    const push=status==="approved"&&body.sendPush===true?await publishModerationPush(env,updated).catch(()=>({configured:false,delivered:0,failed:1})):null;
+    return json({ok:true,id,status,updatedAt:updated.reviewedAt,push});
   }
   if(request.method==="POST"&&path==="/admin/verified"){
     const actor=await actorFor(resolveActor);requireAdmin(actor,true);
@@ -499,7 +553,7 @@ async function reviewSmartSubmission(env,id,type,status,actor){
     const name=sanitizeText(body.name,180),uzlahName=sanitizeText(body.uzlahName,120),verifiedType=String(body.verifiedType||"");
     const verifiedNote=sanitizeText(body.verifiedNote,300);
     if(!entityId||!/^[A-Za-z0-9._:-]{1,100}$/.test(entityId)||!name||
-      !["marketplace","service","school","health_center","transport","heritage"].includes(entityType)||
+      !["marketplace","service","job","school","health_center","transport","heritage","gulf_fazaa","gulf_harvest","gulf_trader","gulf_creator"].includes(entityType)||
       !VERIFIED_TYPES.has(verifiedType)||typeof body.isVerified!=="boolean")throw requestError("أكمل معرّف الجهة واسمها وفئتها وحالة التوثيق.");
     const record={entityId,entityType,name,uzlahName,isVerified:body.isVerified,is_verified:body.isVerified,
       verifiedType,verified_type:verifiedType,verifiedNote,verified_note:verifiedNote,updatedAt:nowIso()};
@@ -523,4 +577,4 @@ async function reviewSmartSubmission(env,id,type,status,actor){
   }
   return null;
 }
-export { vapidAuthorization, encryptPush, getAlerts, getVerified, getContributions, getSmartListings };
+export { vapidAuthorization, encryptPush, getAlerts, getVerified, getContributions, getSmartListings, getSmartSubmissions: getSmartSubmissions, getUnifiedModerationRecords, pushSubscriptions };
