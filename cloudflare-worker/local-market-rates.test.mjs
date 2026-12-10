@@ -364,4 +364,5 @@ test("a fresh manual Sanaa quote cannot make stale Aden buy/sell quotes appear l
   assert.equal(publicBody.stale, true);
   assert.equal(publicBody.markets, null);
   assert.ok(publicBody.sourceAgeHours >= 24);
+  assert.equal(d1.rows.get("local-market").status, "stale");
 });
