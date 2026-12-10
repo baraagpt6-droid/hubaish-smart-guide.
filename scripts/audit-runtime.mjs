@@ -914,7 +914,7 @@ try {
   await page.locator('#view-home.active').waitFor({state:'visible',timeout:5000});
   await page.locator('.nav-btn[data-tab="services"]').click();
   await page.locator('#view-services.active').waitFor({state:'visible',timeout:5000});
-  const servicesHeading = page.locator('#view-services > .ux-services-page-heading');
+  const servicesHeading = page.locator('#view-services .ux-services-hub > .ux-services-page-heading');
   await expect(servicesHeading).toContainText('الخدمات والوظائف');
   const headingOrder = await page.locator('#view-services .ux-services-hub').evaluate(stage => {
     const heading = stage.querySelector(':scope > .ux-services-page-heading');
