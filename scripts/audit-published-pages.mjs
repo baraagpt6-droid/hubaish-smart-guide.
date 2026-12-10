@@ -32,16 +32,37 @@ try {
       navigator.serviceWorker.ready,
       new Promise((_, reject) => setTimeout(() => reject(new Error('Service Worker activation timeout')), 25000))
     ]);
+    try { await registration.update(); } catch {}
+    const targetCache = 'hubaish-guide-v1.0.412-430-pages-community-offline-v17';
+    await Promise.race([
+      new Promise((resolve, reject) => {
+        const started = Date.now();
+        const inspect = async () => {
+          const names = await caches.keys();
+          if (names.includes(targetCache) && !names.some(name => name.startsWith('hubaish-guide-') && name !== targetCache)) {
+            resolve();
+            return;
+          }
+          if (Date.now() - started > 30000) {
+            reject(new Error('Service Worker v17 update did not replace the previous cache.'));
+            return;
+          }
+          setTimeout(inspect, 250);
+        };
+        void inspect();
+      }),
+      new Promise((_, reject) => setTimeout(() => reject(new Error('Service Worker v17 cache update timed out')), 32000))
+    ]);
+    const activeRegistration = await navigator.serviceWorker.ready;
     const names = await caches.keys();
     return {
       supported: true,
-      state: registration.active?.state || 'inactive',
-      scriptURL: registration.active?.scriptURL || '',
+      state: activeRegistration.active?.state || 'inactive',
+      scriptURL: activeRegistration.active?.scriptURL || '',
       controlled: Boolean(navigator.serviceWorker.controller),
       cacheNames: names,
-      currentCache: names.find(name => name === 'hubaish-guide-v1.0.412-430-pages-community-offline-v17') || null,
-      obsoleteCaches: names.filter(name => name.startsWith('hubaish-guide-') &&
-        name !== 'hubaish-guide-v1.0.412-430-pages-community-offline-v17')
+      currentCache: names.find(name => name === targetCache) || null,
+      obsoleteCaches: names.filter(name => name.startsWith('hubaish-guide-') && name !== targetCache)
     };
   });
   if (!liveSw.supported || liveSw.state !== 'activated' ||
