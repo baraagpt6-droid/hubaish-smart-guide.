@@ -1251,7 +1251,7 @@ test("admin, services, gallery, More and market-rate updates are wired to live c
   assert.ok(worker.includes("manualUpdatedAt"));
   assert.ok(life.includes("hubaish:daily-rates-updated"));
   assert.ok(life.includes("refreshLocalMarketRates(refreshKey"));
-  assert.ok(read("www/sw.js").includes("pages-community-offline-v16"));
+  assert.ok(read("www/sw.js").includes("pages-community-offline-v17"));
 });
 
 test("Open-Meteo uses source observation time, separate metric badges and a single weather card", () => {
