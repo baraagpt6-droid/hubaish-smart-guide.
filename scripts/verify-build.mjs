@@ -474,7 +474,17 @@ if(!html.includes('<meta name="application-release" content="1.0.412">')||!html.
   throw new Error('The photo/video gallery filters, responsive video lightbox or admin photo provenance form is incomplete.');
 }
 if(data.historyEvents.length!==12||!html.includes('data-count="17"')||!html.includes('17 محطة تاريخية من 12 سجلاً حياً و5 سجلات أساسية'))throw new Error('The 17 historical stations total must equal the 12 live records plus five core records.');
-if(!uxPolishJs.includes("label: 'الطلبات والبلاغات'")||!uxPolishJs.includes("label: 'نشر إعلان سريع'")||!uxPolishJs.includes("label: 'إدارة الموسوعة'")||!uxPolishJs.includes("label: 'حالة النظام'"))throw new Error('The four Admin Hub tab labels are incomplete.');
+if(!uxPolishJs.includes("label: 'طابور المراجعة الموحّد'")||
+   !uxPolishJs.includes("label: 'أسعار حبيش اليومية'")||
+   !uxPolishJs.includes("label: 'التنبيهات والإشعارات الفورية'")||
+   !uxPolishJs.includes("label: 'نشر إعلان أو محتوى'")||
+   !uxPolishJs.includes("label: 'التوثيق بالشارة الذهبية'")||
+   !uxPolishJs.includes("label: 'فحص النظام والصلاحيات'")||
+   !uxPolishJs.includes("window.HubaishSyncAdminTabs")||
+   !uxPolishJs.includes("window.HubaishUpdateAdminShortcutCounts")||
+   !uxPolishJs.includes("restrictedTabs = ['review', 'rates', 'alerts', 'verified', 'system']")) {
+  throw new Error('The six focused Admin Hub shortcuts, live review count or role restrictions are incomplete.');
+}
 if(!app.includes("AR:{content:'المحتوى',media:'الوسائط',community:'المجتمع',admins:'المشرفون'}")||!app.includes("EN:{content:'Content',media:'Media',community:'Community',admins:'Administrators'}")||!app.includes("TR:{content:'İçerik',media:'Medya',community:'Topluluk',admins:'Yöneticiler'}")||!app.includes("FR:{content:'Contenu',media:'Médias',community:'Communauté',admins:'Administrateurs'}"))throw new Error('The four admin sections must have Arabic, English, Turkish and French labels.');
 if(!cms.includes("scrollIntoView({behavior:'smooth',block:'start'})")||!html.includes('id="cloudBackToContentList"')||!cms.includes("switchAdminTab('content')"))throw new Error('Editing published content must return to the current content section and scroll to its list.');
 const marwahaLive=data.landmarks.find(row=>row.id==='marwaha-mosque');
