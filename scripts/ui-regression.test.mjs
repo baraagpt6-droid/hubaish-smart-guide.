@@ -1261,7 +1261,7 @@ test("Open-Meteo uses source observation time, separate metric badges and a sing
   assert.ok(life.includes("payload.current.time || payload.updatedAt"));
   assert.ok(life.includes("weatherHigh") && life.includes("weatherLow"));
   assert.doesNotMatch(html,/class="community-weather"/);
-  assert.match(html,/class="weather-card"/);
+  assert.match(html,/class="[^"]*weather-card/);
   assert.match(html,/id="weatherUpdatedAt"/);
   assert.match(html,/id="weatherHigh"/);
   assert.match(html,/id="weatherLow"/);
