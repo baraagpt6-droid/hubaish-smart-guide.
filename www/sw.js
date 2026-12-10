@@ -2,6 +2,7 @@
 
 const CACHE_NAME = 'hubaish-guide-v1.0.412-430-pages-community-offline-v14';
 // v14 keeps the smart admin command center available in the offline application shell.
+// The admin command center cache is refreshed with each pages-only web deployment.
 const BASE_URL = new URL('./', self.registration.scope);
 const INDEX_URL = new URL('index.html', BASE_URL).href;
 const REMOTE_IMAGE_HOSTS = new Set(['upload.wikimedia.org', 'al-jandprovince.com', 'hekmahyemanya.com', 'hubaish-cms.baraagpt6.workers.dev']);
