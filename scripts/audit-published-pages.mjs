@@ -51,6 +51,25 @@ try {
   }
   await livePage.reload({ waitUntil: 'domcontentloaded', timeout: 30000 });
   await livePage.locator('#view-home.active').waitFor({ state: 'visible', timeout: 15000 });
+  const controllerState = await livePage.evaluate(() => ({
+    controlled: Boolean(navigator.serviceWorker.controller),
+    scriptURL: navigator.serviceWorker.controller?.scriptURL || ''
+  }));
+  if (!controllerState.controlled || !/\\/sw\\.js(?:$|\\?)/.test(controllerState.scriptURL)) {
+    throw new Error('Reloaded published page is not controlled by the active v17 Service Worker: ' + JSON.stringify(controllerState));
+  }
+  const appShellState = await livePage.evaluate(async () => {
+    const cache = await caches.open('hubaish-guide-v1.0.412-430-pages-community-offline-v17');
+    const keys = await cache.keys();
+    return {
+      indexCached: keys.some(request => new URL(request.url).pathname.endsWith('/index.html')),
+      apiClientCached: keys.some(request => new URL(request.url).pathname.endsWith('/api-client.js')),
+      appScriptCached: keys.some(request => new URL(request.url).pathname.endsWith('/app.js'))
+    };
+  });
+  if (!appShellState.indexCached || !appShellState.apiClientCached || !appShellState.appScriptCached) {
+    throw new Error('Published v17 app shell is missing its current offline client assets: ' + JSON.stringify(appShellState));
+  }
   const liveLayout = await livePage.evaluate(() => {
     const assistant = document.querySelector('#aiFabWrap');
     const nav = document.querySelector('.bottom-nav');
@@ -98,7 +117,36 @@ try {
     throw new Error('Published Open-Meteo weather card did not render its current readings: ' + JSON.stringify(liveWeather));
   }
 
+  await livePage.locator('.nav-btn[data-tab="services"]').click();
+  await livePage.locator('#view-services.active').waitFor({ state: 'visible', timeout: 10000 });
+  await livePage.locator('#view-services .ux-services-tabs [data-ux-tab="unified"]').waitFor({ state: 'visible', timeout: 10000 });
+  await livePage.locator('#view-services .ux-services-tabs [data-ux-tab="unified"]').click();
+  await livePage.locator('#view-services [data-ux-panel="unified"] #unifiedCommunityGulf').waitFor({ state: 'visible', timeout: 10000 });
+
   await livePage.locator('.nav-btn[data-tab="more"]').click();
+  await livePage.locator('#view-more.active').waitFor({ state: 'visible', timeout: 10000 });
+  await livePage.locator('#view-more .more-tab-button[data-more-tab="admin"]').click();
+  await livePage.locator('#view-more [data-more-panel="admin"].active').waitFor({ state: 'visible', timeout: 10000 });
+  await livePage.locator('#cloudAdminCard').waitFor({ state: 'visible', timeout: 10000 });
+  await livePage.waitForFunction(() => document.querySelector('#cloudAdminPanel')?.dataset.uxTabsReady === 'true', null, { timeout: 10000 });
+  const liveAdmin = await livePage.evaluate(() => {
+    const tabs = [...document.querySelectorAll('#cloudAdminPanel .ux-admin-tabs [data-ux-tab]')];
+    return {
+      ids: tabs.map(tab => tab.dataset.uxTab),
+      labels: tabs.map(tab => tab.textContent.trim()),
+      reviewCount: Boolean(document.querySelector('#cloudAdminPanel [data-admin-shortcut-count="review"]')),
+      reviewQueue: Boolean(document.querySelector('#cloudAdminPanel [data-ux-panel="review"] .smart-admin-command-center')),
+      loginForm: Boolean(document.querySelector('#workerLoginForm')),
+      restrictedVisible: tabs.filter(tab => ['review', 'rates', 'alerts', 'verified', 'system'].includes(tab.dataset.uxTab) && !tab.hidden).map(tab => tab.dataset.uxTab)
+    };
+  });
+  if (JSON.stringify(liveAdmin.ids) !== JSON.stringify(['review', 'rates', 'alerts', 'publish', 'verified', 'system']) ||
+      !liveAdmin.reviewCount || !liveAdmin.reviewQueue || !liveAdmin.loginForm ||
+      liveAdmin.restrictedVisible.length) {
+    throw new Error('Published admin portal tabs, review queue badge or unauthenticated permissions are invalid: ' + JSON.stringify(liveAdmin));
+  }
+
+  await livePage.locator('#view-more .more-tab-button[data-more-tab="gallery"]').click();
   await livePage.locator('#view-more.active').waitFor({ state: 'visible', timeout: 10000 });
   await livePage.locator('#view-more .more-tab-button[data-more-tab="gallery"]').click();
   await livePage.locator('#view-more [data-more-panel="gallery"].active').waitFor({ state: 'visible', timeout: 10000 });
