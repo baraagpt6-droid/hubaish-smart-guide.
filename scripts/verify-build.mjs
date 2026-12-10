@@ -542,8 +542,13 @@ if(!wrangler.includes('workers_dev = true')||
    kvSetupScript.includes('writeFile')||kvSetupScript.includes('CLOUDFLARE_API_TOKEN')||
    !cloudflareDeployWorkflow.includes('Validate the fixed hubaish-admins ADMINS binding')||
    !cloudflareDeployWorkflow.includes('run: node scripts/configure-cloudflare-kv.mjs')||
-   !cloudflareDeployWorkflow.includes('wrangler-action@v3')||
-   !cloudflareDeployWorkflow.includes("env.CLOUDFLARE_API_TOKEN != ''")||
+   !cloudflareDeployWorkflow.includes('wrangler-action@v4')||
+   !cloudflareDeployWorkflow.includes('wranglerVersion: "4.69.0"')||
+   !cloudflareDeployWorkflow.includes('Require Cloudflare production deployment credentials')||
+   !cloudflareDeployWorkflow.includes('test -n "$CLOUDFLARE_API_TOKEN"')||
+   !cloudflareDeployWorkflow.includes('test -n "$CLOUDFLARE_ACCOUNT_ID"')||
+   cloudflareDeployWorkflow.includes('wrangler-action@v3')||
+   cloudflareDeployWorkflow.includes('Skip deployment because Cloudflare credentials are not configured')||
    !cloudflareDeployWorkflow.includes("check('/health')")||
     !cloudflareDeployWorkflow.includes("setup.body.setupRequired !== false")||
     !cloudflareDeployWorkflow.includes("const safeIndexIssues = new Set(")||
@@ -552,7 +557,7 @@ if(!wrangler.includes('workers_dev = true')||
     cloudflareDeployWorkflow.includes("JSON.stringify(body, null, 2")||
     !cloudflareDeployWorkflow.includes("validateAdminIndex(setup.body, '/setup/status')")||
     cloudflareDeployWorkflow.indexOf("const setup = await check('/setup/status')") > cloudflareDeployWorkflow.indexOf("const health = await check('/health')")) {
-  throw new Error('The fixed ADMINS KV namespace, credential-independent validation, conditional deployment or production health check is incomplete.');
+  throw new Error('The fixed ADMINS KV namespace, mandatory production credentials, pinned Wrangler deployment or production health check is incomplete.');
 }
 if(!workflow.includes('actions/checkout@v7')||!workflow.includes('actions/setup-node@v7')||
    !workflow.includes('actions/setup-java@v6')||!workflow.includes('actions/configure-pages@v6')||
