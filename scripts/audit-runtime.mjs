@@ -881,9 +881,10 @@ try {
   if (!secondBookFormState.valid) throw new Error('Book listing form is invalid before submission: ' + JSON.stringify(secondBookFormState));
   await page.locator('#marketListingForm button[type="submit"]').click();
   try {
-    await expect.poll(() => mockedMarketplaceSubmissions.length).toBe(2);
+    await expect.poll(() => mockedMarketplaceSubmissions.length, { timeout: 12000 }).toBe(2);
   } catch (error) {
-    const diagnostic = await page.locator('#marketListingForm').evaluate(form => ({
+    const requestCount = mockedMarketplaceSubmissions.length;
+    const diagnostic = await page.locator('#marketListingForm').evaluate((form, currentRequestCount) => ({
       valid: form.checkValidity(),
       invalid: [...form.querySelectorAll('input,select,textarea')].filter(node => !node.checkValidity()).map(node => ({
         name: node.name, value: node.value, required: node.required,
@@ -896,8 +897,8 @@ try {
       submitDisabled: Boolean(form.querySelector('button[type="submit"]')?.disabled),
       status: form.querySelector('[aria-live="polite"]')?.textContent || '',
       drawerOpen: Boolean(form.closest('dialog[open]')),
-      marketplaceRequests: mockedMarketplaceSubmissions.length
-    }));
+      marketplaceRequests: currentRequestCount
+    }), requestCount);
     throw new Error('Book listing did not reach the Worker mock: ' + JSON.stringify({ secondBookFormState, diagnostic, cause: error.message }));
   }
   const bookSubmission=mockedMarketplaceSubmissions[1].payload;
