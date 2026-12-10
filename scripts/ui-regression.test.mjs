@@ -1277,3 +1277,10 @@ test("mobile assistant and main content keep clearance above the bottom navigati
   assert.match(compactCss, /#aiFab,\.ai-fab-wrap\s*\{[^}]*bottom:calc\(96px\s*\+\s*env\(safe-area-inset-bottom,0px\)\)!important/s);
   assert.match(compactCss, /main\.container,\.view-section\s*\{padding-bottom:calc\(112px\s*\+\s*env\(safe-area-inset-bottom,0px\)\)!important/s);
 });
+
+test("district factbook fetches current profile JSON without the browser HTTP cache", () => {
+  const atlas = read("www/district-atlas.js");
+  assert.match(atlas, /fetch\(DATA_URL,\s*\{\s*cache:\s*'no-store'/);
+  assert.match(atlas, /'Cache-Control':\s*'no-cache'/);
+  assert.match(atlas, /chips\.dataset\.sourceCount\s*=\s*String\(subDistrictNames\.length\)/);
+});
