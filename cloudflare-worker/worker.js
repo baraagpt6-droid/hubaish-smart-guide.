@@ -453,11 +453,41 @@ async function refreshYemenMarketRates(env){
   markets[market]=normalized;
  }
  const now=new Date().toISOString(),snapshot={schemaVersion:1,source:"الريال اليمني اليوم",sourceUrl:"https://ye-rial.com/currencies/",sourceApiUrl:LOCAL_MARKET_RATES_SOURCE,sourceUpdatedAt:sourceUpdatedAtFromMarkets(markets),updatedAt:now,fallback:false,markets};
- await env.ADMINS.put(LOCAL_MARKET_RATES_KEY,JSON.stringify(snapshot),{expirationTtl:60*60*24*30});
- return snapshot;
+ return saveLocalMarketRatesSnapshot(env,snapshot);
+}
+async function readLocalMarketRatesSnapshot(env){
+ let kvSnapshot=null,d1Snapshot=null;
+ if(env.ADMINS){try{kvSnapshot=await env.ADMINS.get(LOCAL_MARKET_RATES_KEY,"json")}catch{}}
+ if(env.DB?.prepare){
+  try{
+   const result=await env.DB.prepare("SELECT data_json FROM daily_market_rates WHERE id=? LIMIT 1").bind("local-market").all();
+   const raw=result?.results?.[0]?.data_json;
+   if(raw)d1Snapshot=JSON.parse(raw);
+  }catch{}
+ }
+ const kvTime=Date.parse(kvSnapshot?.updatedAt||""),d1Time=Date.parse(d1Snapshot?.updatedAt||"");
+ const latest=Number.isFinite(d1Time)&&(!Number.isFinite(kvTime)||d1Time>kvTime)?d1Snapshot:kvSnapshot||d1Snapshot;
+ return latest?{...latest,storage:{d1:!!d1Snapshot,kv:!!kvSnapshot}}:null;
+}
+async function saveLocalMarketRatesSnapshot(env,snapshot){
+ let d1Stored=false,kvStored=false;
+ if(env.DB?.prepare){
+  try{
+   const sourceDate=String(snapshot.sourceUpdatedAt||snapshot.updatedAt||"").slice(0,10);
+   await env.DB.prepare("INSERT INTO daily_market_rates(id,source_name,source_url,source_date,fetched_at,status,data_json) VALUES(?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET source_name=excluded.source_name,source_url=excluded.source_url,source_date=excluded.source_date,fetched_at=excluded.fetched_at,status=excluded.status,data_json=excluded.data_json")
+    .bind("local-market",String(snapshot.source||"أسعار السوق المحلي").slice(0,120),String(snapshot.sourceUrl||""),sourceDate,String(snapshot.updatedAt||new Date().toISOString()),snapshot.fallback===true?"stale":"fresh",JSON.stringify(snapshot)).run();
+   d1Stored=true;
+  }catch(error){throw new Error("تعذر حفظ أسعار السوق في قاعدة D1.");}
+ }
+ if(env.ADMINS){
+  try{await env.ADMINS.put(LOCAL_MARKET_RATES_KEY,JSON.stringify(snapshot),{expirationTtl:60*60*24*30});kvStored=true}
+  catch{throw new Error("تعذر مزامنة أسعار السوق مع مخزن KV.")}
+ }
+ if(!d1Stored&&!kvStored)throw new Error("مخازن أسعار السوق غير متاحة.");
+ return {...snapshot,storage:{d1:d1Stored,kv:kvStored}};
 }
 async function getLocalMarketRates(env){
- const stored=await readExternalSnapshot(env,LOCAL_MARKET_RATES_KEY);
+ const stored=await readLocalMarketRatesSnapshot(env);
  if(!stored||!stored.markets?.sanaa?.rates?.USD||!stored.markets?.aden?.rates?.SAR)return null;
  return {...stored,sourceUpdatedAt:sourceUpdatedAtFromMarkets(stored.markets)||stored.sourceUpdatedAt||null};
 }
@@ -779,7 +809,7 @@ async function route(req,env){
    const ageMs=sourceUpdatedAt?Date.now()-Date.parse(sourceUpdatedAt):NaN;
    const stale=!markets||!Number.isFinite(ageMs)||ageMs<0||ageMs>24*60*60*1000;
    const updatedAt=[stored?.updatedAt,manualStore?.updatedAt].filter(Boolean).sort((a,b)=>Date.parse(b)-Date.parse(a))[0]||null;
-   return json({schemaVersion:1,markets:stale?null:markets,updatedAt,sourceUpdatedAt,sourceAgeHours:Number.isFinite(ageMs)?Math.max(0,Math.floor(ageMs/3600000)):null,stale,source:manualUpdatedAt?"مصدر السوق المحلي مع تحديث يدوي موثق":stored?.source||null,sourceUrl:stored?.sourceUrl||null,sourceApiUrl:stored?.sourceApiUrl||null,manualUpdatedAt,manualStorage:manualStore?.storage||null,fallback:false,status:!stored?"unavailable":stale?"stale":"live"},200,{"Cache-Control":"public, max-age=60, s-maxage=60","X-Hubaish-Market-Rates":"1"});
+   return json({schemaVersion:1,markets:stale?null:markets,updatedAt,sourceUpdatedAt,sourceAgeHours:Number.isFinite(ageMs)?Math.max(0,Math.floor(ageMs/3600000)):null,stale,source:manualUpdatedAt?"مصدر السوق المحلي مع تحديث يدوي موثق":stored?.source||null,sourceUrl:stored?.sourceUrl||null,sourceApiUrl:stored?.sourceApiUrl||null,manualUpdatedAt,manualStorage:manualStore?.storage||null,fallback:false,status:!stored?"unavailable":stale?"stale":"live"},200,{"Cache-Control":"no-store","X-Hubaish-Market-Rates":"1"});
   }
   if(req.method==="GET"&&path==="/api/exchange-rates"){
   const stored=await readExternalSnapshot(env,EXTERNAL_RATES_KEY);
@@ -1151,9 +1181,11 @@ if(req.method==="GET"&&(path==="/api/daily-rates"||path==="/api/prices")){
    const previous=await getLocalMarketRates(env),markets={sanaa:{name:"صنعاء / إب",rates:{}},aden:{name:"عدن",rates:{}},...(previous?.markets||{})};
    markets[market]={...markets[market],name:market==="sanaa"?"صنعاء / إب":"عدن",rates:normalized,fallback:false};
    const now=new Date().toISOString(),stored={schemaVersion:1,source,sourceUrl,sourceApiUrl:previous?.sourceApiUrl||LOCAL_MARKET_RATES_SOURCE,sourceUpdatedAt:sourceUpdatedAtFromMarkets(markets)||now,updatedAt:now,fallback:false,updatedBy:actor.username,markets};
-   await env.ADMINS.put(LOCAL_MARKET_RATES_KEY,JSON.stringify(stored),{expirationTtl:60*60*24*30});
-   await log(env,{actor:actor.username,action:"update_yemen_market_rates",market});
-   return json({ok:true,market,updatedAt:now,source,markets:stored.markets},200);
+   let persisted;
+   try{persisted=await saveLocalMarketRatesSnapshot(env,stored)}
+   catch(error){return json({error:error.message||"تعذر حفظ أسعار السوق في D1 وKV."},503)}
+   await log(env,{actor:actor.username,action:"update_yemen_market_rates",market,storage:persisted.storage});
+   return json({ok:true,market,updatedAt:now,source,markets:persisted.markets,storage:persisted.storage},200,{"Cache-Control":"no-store"});
   }
   if(req.method==="POST"&&path==="/admin/daily-rates"){
   if(actor.role!=="super_admin")return json({error:"يتطلب تحديث أسعار الصرف والسلع صلاحية المشرف العام."},403);
@@ -1181,8 +1213,11 @@ if(req.method==="GET"&&(path==="/api/daily-rates"||path==="/api/prices")){
     d1Stored=true;
    }catch{return json({error:"تعذر حفظ التحديث اليدوي في قاعدة D1. لم تُحدّث نسخة KV."},503)}
   }
-  try{await env.ADMINS.put(DAILY_RATES_KEY,JSON.stringify(stored),{expirationTtl:60*60*24*30});kvStored=true}catch{}
-  if(!d1Stored&&!kvStored)return json({error:"تعذر حفظ أسعار حبيش في D1 وKV."},503);
+  if(env.ADMINS){
+   try{await env.ADMINS.put(DAILY_RATES_KEY,JSON.stringify(stored),{expirationTtl:60*60*24*30});kvStored=true}
+   catch{return json({error:"تعذر مزامنة الأسعار اليدوية مع مخزن KV."},503)}
+  }
+  if((env.DB?.prepare&&!d1Stored)||(env.ADMINS&&!kvStored)||(!d1Stored&&!kvStored))return json({error:"لم يكتمل حفظ الأسعار اليدوية في جميع المخازن المرتبطة."},503);
   await log(env,{actor:actor.username,action:"update_daily_rates",count:rates.length,storage:{d1:d1Stored,kv:kvStored}});
   return json({ok:true,updatedAt:stored.updatedAt,count:rates.length,total:stored.rates.length,storage:{d1:d1Stored,kv:kvStored}},201);
  }
@@ -1526,10 +1561,8 @@ const PUBLIC_EDGE_CACHE_TTL = new Map([
  ["/api/weather",900],
  ["/api/prayer-times",1800],
  ["/api/exchange-rates",900],
- ["/api/rates",600],
  ["/api/reliefweb",1800],
  ["/api/open-jobs",300],
- ["/api/daily-rates",180],
  ["/api/bulletins",120],
  ["/api/services",120],
  ["/public/community-submissions",120],
