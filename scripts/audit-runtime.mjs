@@ -605,7 +605,10 @@ try {
   if(JSON.stringify(homeStats)!==JSON.stringify([22,54,17,105998]))throw new Error('The 22 sub-districts, 54 landmarks, 17 history entries and 2004 population must live in the More encyclopedia overview.');
   if(await page.locator('#view-home .bento-stats').count()!==0)throw new Error('Historical statistics must not clutter the Home screen.');
   const allHomeShortcuts=page.locator('#view-home .flagship-shortcuts .flagship-shortcut');
-  await expect(allHomeShortcuts).toHaveCount(12);
+  await expect(allHomeShortcuts).toHaveCount(13);
+  await expect(page.locator('#view-home .flagship-shortcut[data-community-action]')).toHaveCount(12);
+  await expect(page.locator('#homeGalleryQuickShortcut')).toHaveCount(1);
+  await expect(page.locator('#homeGalleryQuickShortcut')).toContainText('معرض الصور');
   const shortcutOrder=await page.evaluate(()=>{
     const top=selector=>document.querySelector(selector)?.getBoundingClientRect().top??-1;
     return {prayer:top('#view-home .prayer-card'),shortcuts:top('#view-home .flagship-shortcuts'),ticker:top('#view-home .community-live')};
