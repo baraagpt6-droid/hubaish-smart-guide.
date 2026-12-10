@@ -504,7 +504,7 @@ async function deleteSmartSubmission(env,id,type){
       const rows=await d1All(env,"SELECT data_json FROM "+table+" WHERE id=?",[id]);
       found=decodeData(rows[0]);
     }catch{
-      found=null;
+      throw requestError("تعذر التحقق من السجل في قاعدة البيانات.",503);
     }
     if(found){
       try{await d1Run(env,"DELETE FROM "+table+" WHERE id=?",[id])}
@@ -626,7 +626,8 @@ async function reviewSmartSubmission(env,id,type,status,actor,edit={}){
     if(!/^[0-9a-f-]{20,40}$/i.test(id))throw requestError("حدد مساهمة صالحة للحذف.");
     let found=null;
     if(hasD1(env)){
-      try{const rows=await d1All(env,"SELECT data_json FROM contributions WHERE id=?",[id]);found=decodeData(rows[0])}catch{}
+      try{const rows=await d1All(env,"SELECT data_json FROM contributions WHERE id=?",[id]);found=decodeData(rows[0])}
+      catch{throw requestError("تعذر التحقق من المساهمة في قاعدة البيانات.",503)}
       if(found){
         try{await d1Run(env,"DELETE FROM contributions WHERE id=?",[id])}
         catch{throw requestError("تعذر حذف المساهمة من قاعدة البيانات.",503)}

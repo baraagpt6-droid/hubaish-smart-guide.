@@ -218,7 +218,8 @@ export async function handleGulfCommunityRoute(request,env,url,resolveActor=asyn
     if(!/^[0-9a-f-]{20,40}$/i.test(id))throw requestError("حدد سجلاً مجتمعياً صالحاً للحذف.");
     let previous=null;
     if(hasD1(env)){
-      try{const rows=await d1All(env,"SELECT data_json FROM gulf_records WHERE id=?",[id]);previous=decode(rows[0])}catch{}
+      try{const rows=await d1All(env,"SELECT data_json FROM gulf_records WHERE id=?",[id]);previous=decode(rows[0])}
+      catch{return json({error:"تعذر التحقق من السجل في قاعدة البيانات."},503)}
       if(previous){
         try{await d1Run(env,"DELETE FROM gulf_records WHERE id=?",[id])}
         catch{return json({error:"تعذر حذف السجل من قاعدة البيانات."},503)}
