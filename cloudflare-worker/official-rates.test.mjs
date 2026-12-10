@@ -49,3 +49,9 @@ test("public daily rates API always includes schemaVersion and hides stale repor
   assert.equal(stale.schemaVersion, 1);
   assert.deepEqual(stale.rates, []);
 });
+
+test("recognizes the official Central Bank endpoint with canonical host and lower-case route", () => {
+  const snapshot = parseOfficialCentralBankReport(report, "2026-12-10T06:00:00.000Z", "https://centralbank.gov.ye/Home/exchangeratereport?lang=en");
+  assert.equal(new URL(snapshot.sourceUrl).hostname, "centralbank.gov.ye");
+  assert.equal(new URL(snapshot.sourceUrl).pathname.toLowerCase(), "/home/exchangeratereport");
+});

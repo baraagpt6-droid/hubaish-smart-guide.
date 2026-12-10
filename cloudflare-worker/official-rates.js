@@ -1,6 +1,6 @@
 const KEY="community:official-daily-rates:v1";
 const LOCK="community:official-daily-rates:refresh-lock";
-const DEFAULT_SOURCE_URL="https://www.centralbank.gov.ye/Home/ExchangeRateReport";
+const DEFAULT_SOURCE_URL="https://centralbank.gov.ye/Home/exchangeratereport?lang=en";
 const MAX_REPORT_AGE_MS=48*60*60*1000;
 const MAX_FETCH_AGE_MS=12*60*60*1000;
 const RATE_NAMES={USD:"الدولار الأمريكي",SAR:"الريال السعودي",GBP:"الجنيه الإسترليني",EUR:"اليورو",KWD:"الدينار الكويتي",AED:"الدرهم الإماراتي",EGP:"الجنيه المصري",BHD:"الدينار البحريني",QAR:"الريال القطري",JOD:"الدينار الأردني",JPY:"الين الياباني",CHF:"الفرنك السويسري",SEK:"الكرونة السويدية",OMR:"الريال العُماني",CNY:"اليوان الصيني"};
@@ -98,7 +98,7 @@ export async function refreshOfficialDailyRates(env){
  if(!response.ok)throw new Error("Rates source returned HTTP "+response.status+".");
  const raw=await response.text();if(raw.length>600000)throw new Error("Rates source response exceeds the allowed size.");
  const fetchedAt=nowIso();let snapshot;
- if(source.hostname==="www.centralbank.gov.ye"&&source.pathname==="/Home/ExchangeRateReport"){
+ if(["centralbank.gov.ye","www.centralbank.gov.ye"].includes(source.hostname.toLowerCase())&&source.pathname.toLowerCase()==="/home/exchangeratereport"){
   snapshot=parseOfficialCentralBankReport(raw,fetchedAt,source.href,sourceName);
  }else{
   let payload;try{payload=JSON.parse(raw)}catch{throw new Error("Custom rates source must return a dated JSON document.");}
