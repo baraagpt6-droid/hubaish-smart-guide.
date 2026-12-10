@@ -584,7 +584,38 @@ try {
     Object.defineProperty(navigator, 'onLine', { configurable: true, value: true });
     await window.HubaishCloud?.sync?.(true);
   });
-  await page.waitForFunction(() => Array.isArray(window.HubaishKnowledge?.getLiveData?.()?.landmarks) && window.HubaishKnowledge.getLiveData().landmarks.length > 0, { timeout: 10000 });
+  await page.evaluate(async () => {
+    await window.HubaishKnowledge?.load?.();
+  });
+  await page.waitForFunction(
+    () => Array.isArray(window.HubaishKnowledge?.getLiveData?.()?.landmarks) &&
+      window.HubaishKnowledge.getLiveData().landmarks.length > 0,
+    null,
+    { timeout: 15000 }
+  ).catch(async error => {
+    const diagnostic = await page.evaluate(() => {
+      const live = window.HubaishKnowledge?.getLiveData?.() || null;
+      const base = window.HubaishKnowledge?.getData?.() || null;
+      return {
+        online: navigator.onLine,
+        knowledgeReady: Boolean(window.HubaishKnowledge),
+        baseLandmarkRecords: base?.landmarkRecords?.length ?? null,
+        liveLandmarks: live?.landmarks?.length ?? null,
+        liveKeys: live ? Object.keys(live) : [],
+        liveUrl: new URL('./data/live-content.json', document.baseURI).href,
+        liveResources: performance.getEntriesByType('resource')
+          .filter(entry => entry.name.includes('/data/live-content.json'))
+          .map(entry => ({ name: entry.name, duration: Math.round(entry.duration), transferSize: entry.transferSize })),
+        offlineApiReady: Boolean(window.HubaishOffline),
+        apiStats: window.HubaishApi?.stats?.() || null,
+        cloudReady: Boolean(window.HubaishCloud),
+        cloudLandmarks: window.HubaishCloud?.exportData?.()?.landmarks?.length ?? null,
+        knowledgeCacheKeys: Object.keys(localStorage)
+          .filter(key => key.startsWith('hubaish_knowledge_v1'))
+      };
+    });
+    throw new Error('HubaishKnowledge live-content did not load: ' + JSON.stringify(diagnostic) + ' (' + error.message + ')');
+  });
   await page.waitForFunction(() => document.querySelector('#spotlightContainer .spotlight-feature-card') !== null, { timeout: 10000 });
   const spotlightTitle = await page.locator('#spotlightContainer .spotlight-feature-title').innerText();
   if (!spotlightTitle.trim() || spotlightTitle.includes('معلم اليوم المميز')) throw new Error('Home spotlight must show a real verified Hubaish landmark title.');
