@@ -74,6 +74,14 @@
           showMessage('تم حفظ التوثيق بالشارة الذهبية.');await reload();
         }catch(error){showMessage(error.message)}finally{button.disabled=false}
       }));
+      actions.append(makeButton('حذف نهائي','btn-sm',async button=>{
+        if(!window.confirm('سيُحذف هذا السجل نهائياً من قاعدة البيانات والنسخة الاحتياطية. لا يمكن التراجع عن الحذف. هل تريد المتابعة؟'))return;
+        button.disabled=true;
+        try{
+          await api(queuePath(item),{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:item.id,type:item.type})});
+          showMessage('تم حذف السجل نهائياً.');await reload();
+        }catch(error){showMessage(error.message)}finally{button.disabled=false}
+      }));
       card.append(actions);root.append(card);
     });
   }
