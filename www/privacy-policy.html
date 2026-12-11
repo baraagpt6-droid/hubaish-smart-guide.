@@ -42,7 +42,7 @@
   <div class="container">
     <h1>سياسة الخصوصية</h1>
     <p>دليل حبيش الذكي — Hubaish Smart Guide</p>
-    <div class="meta">المطوّر: SN Technologies AI<br>معرّف التطبيق: com.hubaish.guide<br>الإصدار: v1.0.412<br>آخر تحديث: 11 ديسمبر 2026</div>
+    <div class="meta">المطوّر: SN Technologies AI<br>معرّف التطبيق: com.hubaish.guide<br>الإصدار: v1.0.413<br>آخر تحديث: 11 ديسمبر 2026</div>
   </div>
 </header>
 <main class="container">
@@ -60,54 +60,45 @@
     <p>يمكن للزائر استخدام الدليل العام دون إنشاء حساب أو تسجيل الدخول. لا يوفر التطبيق تسجيلاً عاماً لحسابات الزوار. توجد أدوات إدارة منفصلة لا يستخدمها إلا المشرفون المصرح لهم.</p>
 
     <h2>3. المعلومات المحفوظة على جهازك</h2>
-    <p>قد يحفظ التطبيق محلياً، بحسب الوظائف التي تستخدمها، المعلومات التالية:</p>
-    <ul>
-      <li>العناصر التي تضيفها إلى المفضلة.</li>
-      <li>تقدم القراءة والاستكشاف.</li>
-      <li>تفضيلات اللغة والقراءة والمظهر.</li>
-      <li>بيانات البحث اللازمة لعمل بعض الوظائف محلياً.</li>
-      <li>مسودات المساهمات التي تدخلها في نموذج المساهمة العام.</li>
-    </ul>
-    <p>لا تُرسل مسودات نموذج المساهمة العام تلقائياً إلى خوادمنا. يمكنك حذف المعلومات المحلية بمسح بيانات التطبيق من إعدادات جهازك أو بإلغاء تثبيت التطبيق.</p>
-
+    <p>قد يحفظ التطبيق محلياً العناصر المفضلة وتقدم القراءة والاستكشاف وتفضيلات اللغة والبحث. إذا تعذر إرسال مساهمة نصية بسبب انقطاع الاتصال، قد تبقى في قائمة محلية مؤقتة وتُرسل تلقائياً عند عودة الاتصال.</p>
+    <p>عندما تضغط «إرسال للمراجعة» أثناء الاتصال، تُرسل الحقول التي أدخلتها إلى خادم Cloudflare الخاص بالدليل لتخزينها ومراجعتها. لا تُرسل المساهمات النصية دون إجراء الإرسال الذي تبدأه.</p>
     <h2>4. حسابات المشرفين</h2>
     <p>عند استخدام أدوات إدارة المحتوى، يعالج النظام معلومات حساب المشرف اللازمة للمصادقة وإدارة الصلاحيات، وقد تشمل اسم المستخدم واسم العرض والدور وحالة الحساب وبيانات التحقق من تسجيل الدخول. هذه الأدوات مخصصة للمشرفين المصرح لهم وليست حسابات عامة للزوار.</p>
 
     <h2>5. الصور والمحتوى المنشور</h2>
-    <p>يمكن للمشرف المصرح له إضافة معلومات تحريرية وصور إلى الدليل. تُرسل المواد المعتمدة إلى خدمات إدارة المحتوى، وقد تصبح متاحة للعامة بعد نشرها ضمن محتوى التطبيق.</p>
-    <div class="note"><strong>مساهمات الزوار والصور:</strong> مسودات نموذج المساهمة العام محفوظة محلياً ولا تُرفع تلقائياً. كما أن نقطة رفع صور الزوار العامة إلى الخادم معطلة في الإصدار الحالي. تبقى أدوات رفع الصور التحريرية للمشرفين المصرح لهم منفصلة عن ذلك.</div>
-
+    <p>يمكن للمشرفين المعتمدين إضافة معلومات تحريرية وصور إلى الدليل. كما يمكن للزائر اختيار إرسال مساهمة نصية للمراجعة، وقد تشمل اسم المعلم أو المكان، والعزلة، والوصف، والمصدر، والاسم الذي يختار إدخاله. تذهب المساهمة إلى قائمة مراجعة خاصة ولا تُنشر قبل اعتمادها.</p>
+    <p>يتيح المعرض أيضاً إرسال صورة أو فيديو يملكه الزائر أو لديه إذن بنشره. يطلب النموذج اسم المعلم أو القرية، والعزلة أو الموقع، واسم المصوّر، والملف، وتأكيد ملكية الوسائط أو امتلاك إذن نشرها بموجب CC BY 4.0 مع ذكر الاسم. تُضغط الصور قبل الإرسال، وتُقبل ملفات الفيديو بصيغ MP4 أو WebM. تُرسل الوسائط والبيانات المرافقة إلى Cloudflare Worker وتُخزّن في قائمة مراجعة خاصة، ولا تظهر للزوار أثناء انتظار المراجعة.</p>
+    <p>يمكن للمشرف اعتماد الوسائط أو رفضها. عند الاعتماد قد تُنشر الصورة أو الفيديو والاسم والوصف في المعرض العام، وتُنسخ بيانات المحتوى المعتمد إلى مستودع النشر. تُحذف الوسائط المرفوضة من قائمة المراجعة. لا تُرسل هذه البيانات إلا بعد بدء المستخدم عملية الإرسال وتأكيده حق النشر والترخيص في النموذج.</p>
     <h2>6. البيانات الحساسة</h2>
     <p>لا يطلب التطبيق من زوار الدليل العام بيانات مالية أو صحية أو بيومترية أو معلومات حساسة مشابهة لاستخدام وظائفه العامة، ولا يهدف الإصدار الحالي إلى جمع هذه الفئات من الزوار.</p>
     <p>مع ذلك، تتم معالجة معلومات محدودة لحسابات المشرفين ومعلومات تقنية لأغراض المصادقة والحماية وتشغيل إدارة المحتوى. لذلك فإن عدم جمع البيانات الحساسة لا يعني أن التطبيق لا يعالج أي معلومات على الإطلاق.</p>
 
     <h2>7. معلومات الاتصال والحماية من محاولات الدخول</h2>
-    <p>قد يستخدم خادم إدارة المشرفين عنوان IP الوارد مع طلب تسجيل الدخول مع اسم المستخدم للحد من محاولات الدخول الفاشلة والمتكررة. تُحفظ بيانات الحد من المحاولات لمدة تصل إلى 15 دقيقة ثم تنتهي صلاحيتها. يُستخدم هذا الإجراء لأمن تسجيل الدخول، وليس لتحديد موقع GPS الفعلي لجهازك.</p>
-    <p>قد يحتفظ النظام بسجل محدود للأحداث الإدارية لأغراض الأمان ومراجعة التغييرات.</p>
-
+    <p>لأغراض حماية تسجيل الدخول ومنع إساءة استخدام نماذج المساهمات ورفع الوسائط، قد يعالج الخادم عنوان IP الوارد مع الطلب. تستخدم بعض آليات تحديد المعدل قيمة تجزئة أحادية الاتجاه لمعرّف الشبكة بدلاً من الاحتفاظ بعنوان IP الخام في سجل الحدّ. وقد تُستخدم هذه القيمة لتطبيق حدود الإرسال وفترات الانتظار.</p>
+    <p>قد يحتفظ النظام أيضاً بسجل محدود لأحداث المشرفين لأغراض الأمان ومراجعة التغييرات.</p>
     <h2>8. الموقع الجغرافي</h2>
     <p>ميزة ترتيب الخدمات حسب القرب اختيارية. لا يطلب التطبيق إذن الموقع عند فتح الدليل أو تصفح صفحاته. لا يظهر طلب إذن Android للموقع التقريبي أو الدقيق إلا عندما تضغط بنفسك على زر «رتّب حسب موقعي». يمكنك اختيار الموقع التقريبي أو الدقيق وفق الخيارات التي يعرضها Android.</p>
     <p>بعد منح الإذن، يقرأ التطبيق موضعك الحالي لاستخدامه مؤقتاً في حساب المسافة وترتيب النتائج محلياً على جهازك. لا يحفظ التطبيق إحداثيات موقعك أو سجل تحركاتك، ولا يرسل الموقع إلى خوادم دليل حبيش أو Cloudflare أو GitHub أو أي خدمة خارجية. لا يستخدم التطبيق الموقع لهذا الغرض إلا لتنفيذ الإجراء الذي طلبته.</p>
     <p>يمكنك رفض الإذن أو سحبه لاحقاً من إعدادات Android. عند عدم منح الإذن، يظل الدليل وبقية وظائفه متاحة، لكن ترتيب النتائج حسب المسافة لن يعمل. قد تختلف طريقة تحديد Android للموقع وفق إعدادات الجهاز ومزوّدي الموقع في النظام.</p>
 
     <h2>9. الخدمات الخارجية</h2>
-    <p>قد يستخدم التطبيق خدمات خارجية لتشغيل وظائف محددة، ومنها:</p>
+    <p>قد يستخدم التطبيق خدمات خارجية لدعم وظائف محددة، ومنها:</p>
     <ul>
-      <li><strong>Cloudflare:</strong> تشغيل خادم إدارة المحتوى، وتخزين بيانات حسابات المشرفين، والمساعدة في حماية تسجيل الدخول.</li>
-      <li><strong>GitHub:</strong> استضافة ملفات المشروع والمحتوى العام وسجل التغييرات، وتوفير واجهات الوصول إلى المحتوى.</li>
+      <li><strong>Cloudflare:</strong> تشغيل خادم إدارة المحتوى وتخزين بيانات حسابات المشرفين والمساهمات النصية وطلبات الصور والفيديو واشتراكات الإشعارات، والمساعدة في حماية الخدمات.</li>
+      <li><strong>GitHub:</strong> استضافة ملفات المشروع والمحتوى الذي جرت الموافقة على نشره وسجل التغييرات، وتوفير واجهات الوصول إلى المحتوى العام.</li>
+      <li><strong>خدمات الإشعارات الفورية:</strong> بعد منح إذن الإشعارات، قد يستخدم التطبيق خدمة Push الخاصة بالمتصفح أو المنصة، مثل Google أو Mozilla أو Apple أو Windows، لإيصال إشعارات مشفّرة إلى جهازك.</li>
       <li><strong>MyMemory:</strong> قد يستقبل النص الذي يحدده المشرف عندما يطلب الترجمة صراحةً. لا تُرسل كلمات مرور المشرفين إلى خدمة الترجمة.</li>
       <li><strong>Google Fonts:</strong> قد تُحمّل الخطوط من خدمات Google، وقد تتلقى الخدمة بيانات الاتصال اللازمة لتقديم هذه الموارد.</li>
-      <li><strong>مواقع مصادر الصور:</strong> قد تُحمّل بعض الصور أو الروابط من مواقع خارجية، وتخضع زيارتها لسياسات تلك المواقع.</li>
-      <li><strong>خدمة التعرّف على الكلام في Android:</strong> عند الضغط على زر الميكروفون، يطلب التطبيق إذن Android لتسجيل الصوت ثم يستخدم خدمة SpeechRecognizer المتاحة على الجهاز لتحويل الكلام إلى نص.</li>
+      <li><strong>مواقع مصادر الصور:</strong> قد تُحمّل بعض الصور أو الروابط من مواقع خارجية وتخضع زيارتها لسياسات تلك المواقع.</li>
+      <li><strong>خدمة التعرّف على الكلام في Android:</strong> عند الضغط على زر الميكروفون، يطلب التطبيق إذن Android وقد يرسل الصوت إلى مزوّد التعرّف الصوتي الذي يحدده الجهاز لتحويله إلى نص.</li>
     </ul>
-    <p>قد تعالج هذه الجهات بيانات تقنية لازمة لتقديم خدماتها وفق سياساتها وشروطها الخاصة. عند استخدام الميكروفون، يطلب التطبيق إذن Android ثم يستخدم خدمة SpeechRecognizer على الجهاز لتحويل الكلام إلى نص. لا يرفع تطبيق دليل حبيش ملفاً صوتياً إلى خادم الدليل ولا يحتفظ بتسجيل صوتي؛ بل يضع النص المعترف به في خانة البحث أو المساعد المحلي. قد تعالج خدمة التعرّف أو مزودها الصوت وفق إعدادات الجهاز وسياسة المزود، وقد تتطلب اتصالاً بالإنترنت. يمكنك رفض إذن الميكروفون واستخدام الكتابة بدلاً من الصوت.</p>
-
+    <p>تعمل Cloudflare وGitHub وخدمات الإشعارات بصفتها خدمات بنية تحتية أو معالجة لازمة لتشغيل الوظائف التي يطلبها المستخدم أو يديرها المطوّر. عند منح إذن الإشعارات، يرسل التطبيق اشتراك Web Push ومفاتيح التشفير إلى خادم الدليل، ويستخدم الخادم نقطة الاشتراك لدى مزود المنصة لإيصال الإشعار. لا نستخدم الموقع الجغرافي لإرسال الإشعارات.</p>
+    <p>عند الضغط على زر الميكروفون، يطلب التطبيق إذن Android لتسجيل الصوت ثم يستخدم واجهة SpeechRecognizer التابعة للنظام لتحويل الكلام إلى نص. توثّق Android أن تنفيذ SpeechRecognizer قد يرسل تدفق الصوت إلى خوادم بعيدة لإجراء التعرّف. لذلك قد يُرسل الصوت إلى مزوّد خدمة التعرّف الصوتي الذي يحدده الجهاز أثناء طلب التحويل. لا يرسل تطبيق دليل حبيش ملفاً صوتياً إلى خادم حبيش ولا يحتفظ بتسجيل صوتي؛ بل يستقبل النص الناتج ويضعه في خانة البحث أو المساعد المحلي. تخضع معالجة الصوت لدى مزوّد التعرّف لإعدادات الجهاز وسياسة ذلك المزوّد، وقد تتطلب اتصالاً بالإنترنت. يمكنك رفض إذن الميكروفون واستخدام الكتابة بدلاً من الصوت.</p>
     <h2>10. مشاركة المعلومات</h2>
-    <p>لا نبيع المعلومات الشخصية للمستخدمين. ولا نجعل بيانات حسابات المشرفين عامة لمجرد استخدامها في تسجيل الدخول.</p>
-    <p>قد يصبح المحتوى الذي يختار المشرف نشره، بما في ذلك الصور والأوصاف والمعلومات التحريرية، متاحاً لجميع مستخدمي الدليل. كما قد تعالج الخدمات الخارجية المعلومات اللازمة لاستضافة المحتوى أو تنفيذ طلب ترجمة يبدأه المشرف.</p>
-
+    <p>لا نبيع المعلومات الشخصية للمستخدمين. ولا تصبح بيانات حسابات المشرفين عامة لمجرد استخدامها في تسجيل الدخول. تعالج Cloudflare والجهات التي تقدم البنية التحتية المعلومات اللازمة لتشغيل الخدمات نيابةً عن المطوّر.</p>
+    <p>عندما ترسل مساهمة أو صورة أو فيديو، فإنك تطلب إرسالها للمراجعة. إذا اعتمدها المشرف، فقد يصبح المحتوى والوسائط وبيانات الإسناد التي قدمتها متاحة لجميع مستخدمي الدليل. يتطلب نموذج الوسائط تأكيداً صريحاً بامتلاك حق النشر أو الإذن به والموافقة على ترخيص CC BY 4.0 مع الإسناد.</p>
     <h2>11. الإعلانات وGoogle AdMob</h2>
-    <p>الإصدار الحالي v1.0.412 لا يعرض إعلانات داخل التطبيق، ولا يستخدم Google AdMob للإعلانات في الإصدار الحالي.</p>
+    <p>الإصدار الحالي v1.0.413 لا يعرض إعلانات داخل التطبيق، ولا يستخدم Google AdMob للإعلانات في الإصدار الحالي.</p>
     <p>قد ندرس إضافة Google AdMob أو خدمات إعلانية أخرى في تحديث مستقبلي. إذا أُضيفت هذه الخدمات، فسنحدّث سياسة الخصوصية وإفصاحات أمان البيانات في Google Play قبل تفعيلها، وسنوضح أنواع البيانات التي قد تعالجها خدمات الإعلانات وأغراض المعالجة والخيارات المتاحة للمستخدم وفق المتطلبات المعمول بها.</p>
     <p>ذكر AdMob هنا يصف احتمالاً مستقبلياً ولا يعني أن الإعلانات مفعّلة حالياً.</p>
 
@@ -117,14 +108,16 @@
 
     <h2>13. الاحتفاظ بالمعلومات وحذفها</h2>
     <ul>
-      <li>تبقى المفضلة وتفضيلات القراءة والتقدم ومسودات المساهمات على الجهاز حتى يمسح المستخدم بيانات التطبيق أو يزيله.</li>
-      <li>تبقى بيانات حسابات المشرفين ما دامت الحسابات فعالة أو حتى حذفها من إدارة الحسابات.</li>
-      <li>يبقى المحتوى المنشور ضمن النسخة العامة حتى إزالته من النسخة الحالية.</li>
-      <li>قد تبقى نسخ من المحتوى المنشور في سجل تغييرات GitHub بعد إزالته من النسخة الحالية.</li>
-      <li>تنتهي صلاحية مفاتيح الحد من محاولات الدخول الفاشلة بعد 15 دقيقة.</li>
+      <li>تبقى المفضلة وتفضيلات القراءة وتقدم الاستكشاف على جهازك حتى تمسح بيانات التطبيق أو تلغي تثبيته. وقد تبقى المساهمة غير المرسلة في قائمة محلية حتى إرسالها أو مسح بيانات التطبيق.</li>
+      <li>تُحفظ طلبات صور وفيديو الزوار المعلقة في قائمة المراجعة الخاصة لمدة تصل إلى 90 يوماً. وتُحذف الوسائط المرفوضة من قائمة المراجعة.</li>
+      <li>بعد اعتماد الوسائط، قد تُحتفظ نسخة منها لدى خدمة الوسائط لمدة تصل إلى 365 يوماً لتقديم العنصر المنشور في المعرض.</li>
+      <li>تُحفظ المساهمات النصية في نظام المراجعة أثناء معالجتها، وقد تبقى ضمن المحتوى المنشور إذا جرى اعتمادها.</li>
+      <li>تُحتفظ باشتراكات الإشعارات ما دامت لازمة لإرسال التنبيهات أو حتى إزالتها من نظام الاشتراك. يمكنك سحب إذن الإشعارات من إعدادات جهازك.</li>
+      <li>تبقى معلومات حساب المشرف ما دام الحساب نشطاً أو حتى حذفه من إدارة الحسابات.</li>
+      <li>قد تبقى نسخ من المحتوى المنشور في سجل تغييرات GitHub حتى بعد إزالته من النسخة العامة الحالية.</li>
+      <li>تُستخدم سجلات تحديد المعدل ومعرّفات الشبكة المشتقة منها لمنع الإساءة وتطبيق حدود الإرسال.</li>
     </ul>
-    <p>لطلب حذف بيانات حساب مشرف أو الاستفسار عن إزالة محتوى منشور، يرجى التواصل عبر البريد الإلكتروني الموضح أدناه.</p>
-
+    <p>لطلب حذف معلومات حساب المشرف أو مساهمة أو وسائط أرسلتها، استخدم <a href="./data-deletion.html">صفحة طلب حذف البيانات</a> أو تواصل معنا عبر البريد الإلكتروني أدناه مع توضيح العنصر المطلوب حذفه.</p>
     <h2>14. خصوصية الأطفال</h2>
     <p>التطبيق دليل جغرافي وثقافي عام، وليس مصمماً لاستهداف الأطفال أو لجمع بياناتهم الشخصية عن قصد. إذا كنت تعتقد أن طفلاً أرسل إلينا معلومات شخصية، يرجى التواصل معنا لمراجعة الطلب واتخاذ الإجراء المناسب.</p>
 
@@ -134,7 +127,7 @@
     <h2>16. التواصل وطلبات الخصوصية</h2>
     <p>للاستفسارات المتعلقة بهذه السياسة أو لطلبات الخصوصية والحذف، يرجى التواصل مع المطوّر:</p>
     <p><strong>المطوّر:</strong> SN Technologies AI</p>
-    <p><strong>البريد الإلكتروني:</strong> <a href="mailto:baraag6@gmail.com">baraag6@gmail.com</a></p>
+    <p><strong>البريد الإلكتروني:</strong> <a href="mailto:baraagpt6@gmail.com">baraagpt6@gmail.com</a></p>
   </section>
 
   <section id="english" class="en" lang="en" dir="ltr">
@@ -146,31 +139,22 @@
     <p>Visitors can use the public guide without creating an account or signing in. The app does not provide public visitor account registration. Separate content-management tools are available only to authorised administrators.</p>
 
     <h2>3. Information Stored on Your Device</h2>
-    <p>Depending on the features you use, the app may store the following information locally:</p>
-    <ul>
-      <li>Items you save to favourites.</li>
-      <li>Reading and exploration progress.</li>
-      <li>Language, reading and appearance preferences.</li>
-      <li>Search data needed for certain local app functions.</li>
-      <li>Drafts entered into the public contribution form.</li>
-    </ul>
-    <p>Drafts entered into the public contribution form are not automatically uploaded to our servers. You can remove local information by clearing the app data in your device settings or uninstalling the app.</p>
-
+    <p>The app may store favourites, reading and exploration progress, language preferences and search data locally. If a text contribution cannot be sent because the device is offline, it may remain temporarily in a local queue and be sent automatically when the connection returns.</p>
+    <p>When you tap “Submit for review” while online, the fields you entered are sent to the Hubaish Cloudflare service for storage and moderation. Text contributions are not sent until you initiate the submission.</p>
     <h2>4. Administrator Accounts</h2>
     <p>When content-management tools are used, the system processes administrator account information needed for authentication and access control. This may include a username, display name, role, account status and sign-in verification data. These tools are restricted to authorised administrators and are not public visitor accounts.</p>
 
     <h2>5. Images and Published Content</h2>
-    <p>Authorised administrators can add editorial information and images to the guide. Approved materials are sent to content-management services and may become publicly available after publication in the app.</p>
-    <div class="note"><strong>Visitor contributions and photos:</strong> Drafts in the public contribution form are stored locally and are not automatically uploaded. The public visitor photo-upload endpoint to the server is disabled in the current release. Editorial image uploads by authorised administrators are separate from that disabled visitor feature.</div>
-
+    <p>Authorised administrators can add editorial information and images to the guide. Visitors can also choose to submit a text contribution for review. It may include a landmark or place name, sub-district, description, source reference and a contributor name if provided. The contribution is placed in a private moderation queue and is not published before approval.</p>
+    <p>The gallery also allows a visitor to submit a photo or video that they own or have permission to publish. The form asks for the landmark or village name, sub-district or location, photographer name, media file and confirmation that the visitor owns the media or has permission to publish it under CC BY 4.0 with attribution. Images are compressed before upload. Supported video files are MP4 or WebM. The media and accompanying form details are sent to the Cloudflare Worker and stored in a private moderation queue. They are not visible to visitors while pending.</p>
+    <p>A moderator may approve or reject the media. If approved, the photo or video, attribution name and description may be published in the public gallery, and the approved content record may be copied to the publishing repository. Rejected pending media is deleted from the moderation queue. The data is sent only after the user initiates submission and confirms the publishing rights and licence in the form.</p>
     <h2>6. Sensitive Information</h2>
     <p>The app does not ask public guide visitors for financial, health, biometric or similar sensitive information to use its public features. The current release is not designed to collect these categories of information from visitors.</p>
     <p>However, limited administrator account information and technical information for authentication, security and content management may be processed. Therefore, the absence of sensitive-data collection does not mean that the app processes no information at all.</p>
 
     <h2>7. Sign-in Security Information</h2>
-    <p>The administrator server may use the IP address received with a sign-in request together with the username to limit repeated failed login attempts. Failed-login rate-limit data is retained for up to 15 minutes and then expires. This measure is used for sign-in security, not to determine your device's physical GPS location.</p>
-    <p>The system may retain a limited log of administrator events for security and change-review purposes.</p>
-
+    <p>To protect administrator sign-in and prevent abuse of contribution and media-submission forms, the server may process the IP address received with a request. Some rate-limiting controls use a one-way hash of a network identifier rather than retaining the raw IP address in the rate-limit record. This value may be used to enforce submission limits and cooldown periods.</p>
+    <p>The system may also retain a limited log of administrator events for security and change-review purposes.</p>
     <h2>8. Location Information</h2>
     <p>Sorting services by distance is optional. The app does not request location permission when the guide opens or while you browse its pages. Android asks for approximate or precise location permission only after you deliberately tap the “Sort by my location” button. You can choose the level of location access offered by Android.</p>
     <p>After permission is granted, the app reads your current position temporarily to calculate distances and sort results locally on your device. The app does not store your location, coordinates or location history, and it does not send your location to Hubaish servers, Cloudflare, GitHub, or another external service. Location is used for this purpose only to perform the action you requested.</p>
@@ -179,21 +163,21 @@
     <h2>9. Third-Party Services</h2>
     <p>The app may use external services to support specific functions, including:</p>
     <ul>
-      <li><strong>Cloudflare:</strong> Hosting the content-management server, storing administrator account data and helping protect sign-in.</li>
-      <li><strong>GitHub:</strong> Hosting project files, public content and change history, and providing content access APIs.</li>
+      <li><strong>Cloudflare:</strong> Hosting the content-management Worker and storing administrator account data, text contributions, visitor photo and video submissions, moderation records and notification subscriptions.</li>
+      <li><strong>GitHub:</strong> Hosting project files, content approved for publication and change history, and providing access APIs for public content.</li>
+      <li><strong>Push notification services:</strong> After you grant notification permission, the app may use the browser or platform push service, such as Google, Mozilla, Apple or Windows, to deliver encrypted notifications to your device.</li>
       <li><strong>MyMemory:</strong> May receive text selected by an administrator when translation is explicitly requested. Administrator passwords are not sent to the translation service.</li>
       <li><strong>Google Fonts:</strong> Fonts may be loaded from Google services, which may receive connection data needed to deliver those resources.</li>
       <li><strong>Image source websites:</strong> Some images or links may load from external websites and are subject to those websites' policies.</li>
-      <li><strong>Android speech recognition:</strong> When you tap a microphone button, the app requests Android microphone permission and uses the device SpeechRecognizer service to convert speech into text.</li>
+      <li><strong>Android speech recognition:</strong> When you tap a microphone button, the app requests Android microphone permission and may send speech audio to the device-selected recognition provider for transcription.</li>
     </ul>
-    <p>These providers may process technical information needed to deliver their services, subject to their own terms and privacy policies. When you use a microphone button, the app requests Android microphone permission and uses the device SpeechRecognizer service to convert speech into text. Hubaish Guide does not upload an audio file to its own server or store a voice recording; it places the recognized text in the search or local-assistant field. The speech-recognition service or its provider may process audio under device settings and the provider privacy policy, and may require an internet connection. You can deny microphone access and type instead.</p>
-
+    <p>Cloudflare, GitHub and push providers operate infrastructure or processing needed to deliver functions requested by users or managed by the developer. When you grant notification permission, the app sends a Web Push subscription and encryption keys to the Hubaish server, which uses the platform push endpoint to deliver notifications. Location is not used to send notifications.</p>
+    <p>When you tap a microphone button, the app requests Android microphone permission and uses the system SpeechRecognizer API to convert speech into text. Android documents that a SpeechRecognizer implementation may stream audio to remote servers to perform recognition. The audio may therefore be sent to the speech-recognition provider selected by the device while the transcription request is being processed. Hubaish Guide does not send an audio file to its own server or store a voice recording; it receives the resulting text and places it in the search or local-assistant field. Audio processing by the recognition provider is subject to device settings and that provider's privacy policy, and may require an internet connection. You can deny microphone access and type instead.</p>
     <h2>10. Information Sharing</h2>
-    <p>We do not sell users' personal information. Administrator account information is not made public merely because it is used for sign-in.</p>
-    <p>Content an administrator chooses to publish, including images, descriptions and editorial information, may become available to all guide users. External providers may also process information needed to host content or complete a translation request initiated by an administrator.</p>
-
+    <p>We do not sell users' personal information. Administrator account information is not made public merely because it is used for sign-in. Cloudflare and infrastructure providers process information needed to operate services on the developer's behalf.</p>
+    <p>When you submit a contribution, photo or video, you ask us to send it for moderation. If approved, the content, media and attribution information you supplied may become public to all guide users. The media form requires an explicit confirmation of ownership or publishing permission and consent to the CC BY 4.0 licence with attribution.</p>
     <h2>11. Advertising and Google AdMob</h2>
-    <p>The current v1.0.412 release does not display in-app advertisements and does not use Google AdMob for advertising.</p>
+    <p>The current v1.0.413 release does not display in-app advertisements and does not use Google AdMob for advertising.</p>
     <p>We may consider adding Google AdMob or other advertising services in a future update. If these services are introduced, we will update this Privacy Policy and the Google Play Data Safety disclosures before enabling them. We will explain the types of information advertising services may process, the purposes of processing and the choices available to users under applicable requirements.</p>
     <p>Mentioning AdMob here describes a possible future change. It does not mean that advertising is currently enabled.</p>
 
@@ -203,14 +187,16 @@
 
     <h2>13. Retention and Deletion</h2>
     <ul>
-      <li>Favourites, reading preferences, progress and contribution drafts remain on your device until you clear the app data or uninstall the app.</li>
+      <li>Favourites, reading preferences and exploration progress remain on your device until you clear the app data or uninstall the app. An unsent contribution may remain in a local queue until it is sent or cleared.</li>
+      <li>Pending visitor photo and video submissions are kept in the private moderation queue for up to 90 days. Rejected media is deleted from that queue.</li>
+      <li>After approval, a media copy may be retained by the media service for up to 365 days to serve the published gallery item.</li>
+      <li>Text contributions are kept in the moderation system while being reviewed and, if approved, may remain in published content.</li>
+      <li>Push notification subscriptions are retained while needed to deliver notifications or until removed from the subscription system. You can revoke notification permission in your device settings.</li>
       <li>Administrator account information remains while the account is active or until it is deleted through account management.</li>
-      <li>Published content remains in the public version until it is removed from the current version.</li>
-      <li>Copies of published content may remain in GitHub change history after removal from the current version.</li>
-      <li>Failed-login rate-limit keys expire after 15 minutes.</li>
+      <li>Copies of published content may remain in GitHub change history after removal from the current public version.</li>
+      <li>Rate-limit records and derived network identifiers are used to prevent abuse and enforce submission limits.</li>
     </ul>
-    <p>To request deletion of administrator account information or ask about removing published content, contact us using the email address below.</p>
-
+    <p>To request deletion of administrator account information, a contribution or media you submitted, use the <a href="./data-deletion.html">data deletion request page</a> or email us using the address below and identify the item you want removed.</p>
     <h2>14. Children's Privacy</h2>
     <p>The app is a general geographic and cultural guide. It is not designed to target children or knowingly collect their personal information. If you believe a child has submitted personal information to us, contact us so we can review the request and take appropriate action.</p>
 
@@ -220,7 +206,7 @@
     <h2>16. Contact and Privacy Requests</h2>
     <p>For questions about this policy or privacy and deletion requests, contact the developer:</p>
     <p><strong>Developer:</strong> SN Technologies AI</p>
-    <p><strong>Email:</strong> <a href="mailto:baraag6@gmail.com">baraag6@gmail.com</a></p>
+    <p><strong>Email:</strong> <a href="mailto:baraagpt6@gmail.com">baraagpt6@gmail.com</a></p>
   </section>
 </main>
 <footer>

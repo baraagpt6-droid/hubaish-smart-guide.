@@ -2,6 +2,19 @@
 
 Persistent project reference for future maintenance. It records project identity, architecture, integrations, and the Google Play release contract. Keep it aligned with AGENTS.md whenever durable rules change.
 
+## Current release and Google Play authorization — 2026-12-11
+
+- The owner explicitly lifted the former freeze on 1.0.412 / versionCode 430 and authorized candidate 1.0.413 / versionCode 431.
+- The owner reports the Closed Test eligibility checklist is complete: closed testing published, 12 testers, and 14 consecutive days. Treat this as owner-confirmed but not independently verified unless the live Console checklist is read.
+- Owner-reported Google Play roles: baraagpt6@gmail.com has Admin access; snahi2020@gmail.com is the sole Account owner. Confirm via Users and permissions before relying on them operationally.
+- Build and release path: google-play-closed-testing.yml manual preview_draft, read-back of exact candidate 431, then publish_approved_release with expected_version_code=431. Only the Hubaish Closed Test track is writable. Preserve tester membership and the active 14-day cohort.
+- The preflight must prove completed 430 is the sole completed target-track release, there are no versioned drafts or in-progress rollouts, versionCode 431 is unused, and Production remains empty.
+- Production and the Apply for production application remain owner-only. snahi2020@gmail.com must personally submit the production-access application after reviewing the final checklist. Never submit, impersonate, or modify Production on the owner's behalf.
+- Current web/app metadata: 1.0.413 / versionCode 431; verified reference catalog metadata is v19; Service Worker cache is hubaish-guide-v1.0.413-431-pages-community-offline-v20.
+- Privacy policy contact address is baraagpt6@gmail.com. Approximate/precise location access is opt-in after the user taps Sort by my location; coordinates are used transiently for on-device distance sorting and are not stored or transmitted by the app.
+- Historical notes below that state the release is frozen at 430 describe the previous state and are superseded by this section.
+
+
 ## Project identity
 - Product: دليل حبيش / Hubaish Guide.
 - Exact repository: baraagpt6-droid/hubaish-smart-guide. (the trailing period is part of the GitHub repository name).
@@ -959,3 +972,12 @@ Version 1.0.408 / Android versionCode 426 for package com.hubaish.guide is compl
 - Production retry against the print view also timed out at `2026-12-10T14:09:02.636Z`. Live web indexing still shows the official daily report date as `02/12/2026`, outside the freshness window. D1 `daily_market_rates` has zero saved rows; KV has only the failed-attempt diagnostic. Public `/api/daily-rates` and `/api/prices` must continue returning an unavailable status with no displayed rate rows until a new dated official report can be retrieved. Do not replace this source with an unrelated market feed or infer missing bid/ask quotes.
 - Latest full Worker test run on commit `6bd3339bed35cf77536d8da48a3c249fca15a95c`: `98/98` passed. Cloudflare deployment/production verification run `48564221951` succeeded; Worker health/KV/GitHub/session/first-admin check `48564401589` succeeded. Pages shell and the v14 Service Worker/Admin Center were previously deployed successfully in Pages run `48561366835`; later commits changed only Worker tests/source, workflow checks, and project notes.
 - Current protected application release remains `1.0.412 / versionCode 430`. The Pages build workflow's Android and Play release jobs remain skipped; no Google Play or Production changes were made.
+
+
+## 2026-12-11 — owner-authorized 1.0.413 / 431 preparation
+
+- Release freeze lifted by explicit owner instruction. The web source and privacy policy were updated to 1.0.413; the source library metadata was advanced to v19; developer contact was normalized to baraagpt6@gmail.com.
+- Current candidate permissions include approximate and precise location in the Android manifest through scripts/patch-android-config.py. Runtime location is only requested after the user's explicit nearby-sort action, and is used locally.
+- The existing closed-testing automation is the supported signed-AAB route because the Play upload keystore remains in GitHub Actions secrets. Do not use the debug keystore or generate a replacement upload key.
+- Pages-only deployment may publish the web shell while leaving the Android and Google Play jobs skipped. The Play candidate must be built separately through the manual closed-testing workflow, which calculates the next version from live Play state and fails closed on an unexpected release state.
+- Do not claim the Google Play Data safety form, Crashes & ANRs, owner role, or Dashboard checklist was edited/read unless the live Console UI confirms it.

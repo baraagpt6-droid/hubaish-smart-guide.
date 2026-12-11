@@ -140,4 +140,4 @@ Author, CV/family, archive, and marketplace forms submit to the Cloudflare Worke
 
 ## Cloudflare D1 and Push Notifications
 
-The optional D1 database and Web Push layer keeps the existing KV storage as a compatibility and recovery path. See [Cloudflare D1 and Web Push setup](docs/cloudflare-d1-push-setup.md) before binding `DB` or adding VAPID variables. The web cache is v8; the protected Android release remains `1.0.412 / versionCode 430`.
+The optional D1 database and Web Push layer keeps the existing KV storage as a compatibility and recovery path. See [Cloudflare D1 and Web Push setup](docs/cloudflare-d1-push-setup.md) before binding `DB` or adding VAPID variables. The web cache is v8; the current Android candidate is `1.0.413 / versionCode 431` for Hubaish Closed Test.

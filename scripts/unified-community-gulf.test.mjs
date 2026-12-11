@@ -121,7 +121,7 @@ test("compact home preserves existing service hooks and provides horizontal cont
   assert.match(compact, /home-discover-rail/);
   assert.match(compact, /home-swipe-rail/);
   assert.match(css, /grid-template-columns:repeat\(2,minmax\(0,1fr\)\)!important/);
-  assert.match(html, /application-version-code" content="430"/);
+  assert.match(html, /application-version-code" content="431"/);
 });
 
 test("all ten existing D1 application tables remain intact", async () => {

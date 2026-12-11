@@ -42,6 +42,6 @@ The four alert categories are emergency/weather, health services, exchange rates
 
 ## 4. Web-only release and cache
 
-The Service Worker shell cache uses hubaish-guide-v1.0.412-430-pages-community-offline-v8. The Android release identity remains 1.0.412 / versionCode 430. Use a commit message containing [pages-only]: the website workflow deploys Pages, its Android job remains skipped, and the dedicated Cloudflare Worker workflow deploys when files under cloudflare-worker/ change.
+The Service Worker shell cache uses hubaish-guide-v1.0.413-431-pages-community-offline-v20. The Android candidate is 1.0.413 / versionCode 431. Use a commit message containing [pages-only]: the website workflow deploys Pages, its Android job remains skipped, and the dedicated Cloudflare Worker workflow deploys when files under cloudflare-worker/ change.
 
 No Google Play Console action, Android build, signing file, release version, track or tester setting is required to configure D1 or VAPID.

@@ -6,17 +6,17 @@ Read this file before changing the repository. Keep its durable release rules al
 
 This directive is the current owner-approved operating contract. It supersedes conflicting historical release examples, old one-shot marker instructions, and any older permission to publish a Play release.
 
-### Google Play hard freeze — no-write mode
+### Google Play release state — 2026-12-11 (supersedes the 2026-12-07 freeze)
 
-- App/package: Hubaish Smart Guide / com.hubaish.guide.
-- Protected identity: 1.0.412 / versionCode 430. Keep this exact version frozen throughout the current 14-consecutive-day Closed testing period.
-- Absolutely do not upload an APK or AAB, create a release or draft, promote a release, change any Google Play Console setting, edit a track, modify testers or opt-in settings, or change the testing schedule during the freeze.
-- The Google Play role is limited to reading the 14-day eligibility counter and viewing the current tester/cohort status. Never perform a Play write, including through an API, workflow, script, manual dispatch, or browser action.
-- Do not add, recreate, edit, or consume any .publish-*, .promote-*, or other Play mutation marker. Existing historical markers (including .publish-418 and .publish-420) are not authorization and must not be executed.
-- Do not dispatch a Google Play workflow or select a mode that can authenticate for publishing, create a release, upload an artifact, or promote a draft. A [pages-only] web/docs commit is permitted only when its workflow guard keeps Android release and Play publication jobs skipped.
-- Do not change release-version.txt, Android version metadata, signing configuration, Play tracks, tester membership, opt-in configuration, Production, or the 14-day cohort state.
-- Only after the Console confirms the full 14 consecutive days have completed successfully may the owner and assistant review the accumulated updates together. A later batch release still requires fresh, explicit owner approval. Never infer approval from a timer, workflow, or prior release.
-- If Console access is unavailable, record the counter, tester counts, and completion date as unverified. Do not estimate them from the AAB upload date, release history, or unrelated testing cohorts.
+- Owner instruction on 2026-12-11 explicitly lifts the previous freeze on 1.0.412 / versionCode 430 and authorizes the next candidate 1.0.413 / versionCode 431.
+- The owner confirms the Google Play Closed Test eligibility checklist is complete: the closed test was published, at least 12 testers joined, and 14 consecutive days elapsed. This is owner-reported unless a fresh Console read-back is available; do not describe it as independently verified when Console access is unavailable.
+- Prepare and sign only the exact 1.0.413 / versionCode 431 candidate. A Play API preflight must confirm the current Hubaish Closed Test completed release is exactly 430, there are no versioned drafts or in-progress rollouts, 431 is unused, and Production has no version codes before creating the candidate.
+- The permitted Play release path is the existing google-play-closed-testing.yml manual preview_draft followed, only after the exact draft is verified, by publish_approved_release with expected_version_code=431. It must upload/promote only on Hubaish Closed Test. Never target Production or another testing track.
+- Do not add, recreate, edit, or consume legacy .publish-* / .promote-* markers as part of this manual path. Existing historical markers are not authorization.
+- Preserve the current tester list, opt-in URL/configuration, and the 14-day cohort; do not reset or modify the testing cohort while preparing 431.
+- The owner reports baraagpt6@gmail.com has Admin access to the app and developer account. The owner reports snahi2020@gmail.com is the sole Account owner. These role/email details are owner-supplied until confirmed in the live Users and permissions page.
+- Only the Account owner (snahi2020@gmail.com) may submit Apply for production. The assistant must not impersonate the owner, submit the production-access application, or publish to the Production track.
+- If Play Console UI access is unavailable, report Dashboard/Data safety/Crashes & ANRs as unverified. Do not infer them from a GitHub workflow or Play API track response.
 
 ### Project isolation — Hubaish Smart Guide only (non-negotiable)
 
@@ -67,7 +67,7 @@ This directive is the current owner-approved operating contract. It supersedes c
 - `fastlane/` — Android listing metadata and the Fastlane upload configuration; signing secrets and keystores must remain outside Git.
 - `play-store/` — source artwork and listing assets, not Play Console state.
 - Root files such as `package.json`, `capacitor.config.json`, `.gitignore`, `README.md`, `AGENTS.md`, `PROJECT_MEMORY.md`, and `release-version.txt` define dependencies, app identity, repository policy, and version source.
-- For the currently protected local Android shell, `applicationId` must remain `com.hubaish.guide`, `versionName` must remain `1.0.412`, and `versionCode` must remain `430`. Do not build or publish it to Google Play while the freeze is active.
+- For the current 1.0.413 candidate, `applicationId` remains `com.hubaish.guide`, `versionName` is `1.0.413`, and `versionCode` is `431`. Use the exact Hubaish Closed Test preflight and promotion path documented above; Production remains owner-only.
 
 ## Google Cloud authentication — fixed WIF/OIDC configuration
 Use GitHub OIDC with Workload Identity Federation only. Do not use a service-account JSON key.
