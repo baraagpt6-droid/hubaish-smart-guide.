@@ -1594,8 +1594,8 @@ try {
   if (Math.abs(adenSarResult - (1000 / 413)) > 0.00011) throw new Error('Aden YER→SAR conversion must use the market sell rate 413; received ' + adenSarResult);
   await page.locator('#view-home .home-daily-tools [data-daily-tab="weather"]').click();
   await expect(page.locator('#weatherTemperature')).toHaveText('22°');
-  await expect(page.locator('#weatherHighLow')).toContainText('29°');
-  await expect(page.locator('#weatherHighLow')).toContainText('16°');
+  await expect(page.locator('#weatherHigh')).toContainText('29°');
+  await expect(page.locator('#weatherLow')).toContainText('16°');
   await expect(page.locator('#weatherRainChance')).toContainText('35%');
   await expect(page.locator('#weatherHumidity')).toContainText('61%');
   await expect(page.locator('#weatherSunrise')).toContainText('06:15');
