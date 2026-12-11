@@ -75,7 +75,9 @@ async function readSnapshot(env){
  }
  if(env.ADMINS){try{fromKv=await env.ADMINS.get(KEY,"json")}catch{}}
  const d1Time=Date.parse(fromD1?.fetchedAt||""),kvTime=Date.parse(fromKv?.fetchedAt||"");
- return Number.isFinite(kvTime)&&(!Number.isFinite(d1Time)||kvTime>d1Time)?fromKv:fromD1||fromKv;
+ const useKv=Number.isFinite(kvTime)&&(!Number.isFinite(d1Time)||kvTime>d1Time);
+ const selected=useKv?fromKv:fromD1||fromKv;
+ return selected?{...selected,storage:{d1:!!fromD1,kv:!!fromKv}}:null;
 }
 async function saveSnapshot(env,snapshot){
  let d1=false,kv=false;
@@ -153,13 +155,58 @@ export async function getOfficialRateSnapshot(env,refreshIfNeeded=true){
  }
  return snapshot;
 }
-export async function buildPublicDailyRates(env){
- const snapshot=await getOfficialRateSnapshot(env,false),status=officialRateSnapshotStatus(snapshot);
- const rates=status==="fresh"?snapshot.rates.flatMap(row=>[
-  {id:"official-"+row.currency+"-bid",type:"currency",name:(RATE_NAMES[row.currency]||row.currency)+" — شراء",value:row.bid,unit:"ريال يمني",source:snapshot.sourceName,sourceUrl:snapshot.sourceUrl,updatedAt:snapshot.fetchedAt,sourceDate:snapshot.sourceDate,quoteSide:"bid"},
-  {id:"official-"+row.currency+"-ask",type:"currency",name:(RATE_NAMES[row.currency]||row.currency)+" — بيع",value:row.ask,unit:"ريال يمني",source:snapshot.sourceName,sourceUrl:snapshot.sourceUrl,updatedAt:snapshot.fetchedAt,sourceDate:snapshot.sourceDate,quoteSide:"ask"}
- ]):[];
- return {schemaVersion:1,rates,updatedAt:snapshot?.fetchedAt||null,marketRates:{status,sourceName:snapshot?.sourceName||null,sourceUrl:snapshot?.sourceUrl||null,sourceDate:snapshot?.sourceDate||null,fetchedAt:snapshot?.fetchedAt||null,storage:snapshot?.storage||null,lastAttemptFailed:snapshot?.lastAttemptFailed===true},sourcePolicy:"الأسعار المرجعية الرسمية فقط، ولا تظهر إذا كان تاريخ التقرير أو وقت جلبه قديماً أو غير موثق."};
+export async function buildPublicDailyRates(env,{localMarketSnapshot=null,manualStore=null}={}){
+ const now=Date.now(),snapshot=await getOfficialRateSnapshot(env,false),officialStatus=officialRateSnapshotStatus(snapshot,now);
+ let lastAttempt=null;
+ try{lastAttempt=await env.ADMINS?.get?.(ATTEMPT_KEY,"json")||null}catch{}
+ const hasOfficialRows=officialStatus!=="unavailable"&&Array.isArray(snapshot?.rates)&&snapshot.rates.some(row=>row.currency==="USD"&&Number(row.bid)>0&&Number(row.ask)>0)&&snapshot.rates.some(row=>row.currency==="SAR"&&Number(row.bid)>0&&Number(row.ask)>0)&&!!snapshot?.sourceDate&&!!snapshot?.fetchedAt;
+ const manual=Array.isArray(manualStore?.rates)?manualStore.rates.filter(item=>{
+  const stamp=Date.parse(item?.updatedAt||"");
+  return !!String(item?.source||"").trim()&&Number.isFinite(Number(item?.value))&&Number(item.value)>0&&Number.isFinite(stamp)&&now-stamp>=0&&now-stamp<=48*60*60*1000;
+ }).map(item=>({...item,sourceDate:item.sourceDate||String(item.updatedAt).slice(0,10)})):[];
+ let rates=[],marketRates;
+ if(hasOfficialRows){
+  const fallback=officialStatus!=="fresh";
+  rates=snapshot.rates.filter(row=>/^[A-Z]{3}$/.test(String(row.currency||""))&&Number.isFinite(Number(row.bid))&&Number(row.bid)>0&&Number.isFinite(Number(row.ask))&&Number(row.ask)>0).flatMap(row=>[
+   {id:"official-"+row.currency+"-bid",type:"currency",name:(RATE_NAMES[row.currency]||row.currency)+" — شراء",value:Number(row.bid),unit:"ريال يمني",source:snapshot.sourceName,sourceUrl:snapshot.sourceUrl,updatedAt:snapshot.fetchedAt,sourceDate:snapshot.sourceDate,quoteSide:"bid",fallback},
+   {id:"official-"+row.currency+"-ask",type:"currency",name:(RATE_NAMES[row.currency]||row.currency)+" — بيع",value:Number(row.ask),unit:"ريال يمني",source:snapshot.sourceName,sourceUrl:snapshot.sourceUrl,updatedAt:snapshot.fetchedAt,sourceDate:snapshot.sourceDate,quoteSide:"ask",fallback}
+  ]);
+  rates=[...rates,...manual];
+  marketRates={status:fallback?"stale_fallback":"fresh",sourceName:snapshot.sourceName||null,sourceUrl:snapshot.sourceUrl||null,sourceDate:snapshot.sourceDate||null,fetchedAt:snapshot.fetchedAt||null,storage:snapshot.storage||null,fallback,fallbackType:fallback?"official_snapshot":null,lastAttemptFailed:lastAttempt?.status==="failed",lastAttempt};
+ }else if(manual.length){
+  rates=manual;
+  const latest=manual.map(row=>row.updatedAt).sort((a,b)=>Date.parse(b)-Date.parse(a))[0];
+  marketRates={status:"manual_fallback",sourceName:manual[0].source||"أسعار يدوية موثقة",sourceUrl:manual[0].sourceUrl||null,sourceDate:latest?String(latest).slice(0,10):null,fetchedAt:manualStore?.updatedAt||latest||null,storage:manualStore?.storage||null,fallback:true,fallbackType:"manual",lastAttemptFailed:lastAttempt?.status==="failed",lastAttempt};
+ }else{
+  const localRows=[];
+  for(const marketKey of ["sanaa","aden"]){
+   const market=localMarketSnapshot?.markets?.[marketKey];
+   for(const currency of ["USD","SAR"]){
+    const quote=market?.rates?.[currency];
+    for(const side of ["buy","sell"]){
+     const value=Number(quote?.[side]);
+     const timestamp=quote?.[side+"UpdatedAt"]||quote?.updatedAt||localMarketSnapshot?.sourceUpdatedAt||"";
+     const stamp=Date.parse(timestamp);
+     if(!Number.isFinite(value)||value<=0||!Number.isFinite(stamp)||stamp>now)continue;
+     const updatedAt=new Date(stamp).toISOString();
+     localRows.push({id:"market-"+marketKey+"-"+currency+"-"+side,type:"currency",name:(RATE_NAMES[currency]||currency)+" — "+(side==="buy"?"شراء":"بيع"),value,unit:"ريال يمني",source:quote.source||localMarketSnapshot.source||"مصدر السوق المحلي",sourceUrl:quote.sourceUrl||localMarketSnapshot.sourceUrl||"",updatedAt,sourceDate:updatedAt.slice(0,10),quoteSide:side,market:market.name||marketKey,fallback:true});
+    }
+   }
+  }
+  if(localRows.length){
+   rates=localRows;
+   const sourceUpdatedAt=localMarketSnapshot.sourceUpdatedAt||localRows.map(row=>row.updatedAt).sort()[0];
+   const sourceStamp=Date.parse(sourceUpdatedAt||"");
+   const localStale=localMarketSnapshot.stale===true||!Number.isFinite(sourceStamp)||now-sourceStamp>24*60*60*1000;
+   marketRates={status:localStale?"stale_market_fallback":"market_fallback",sourceName:localMarketSnapshot.source||localRows[0].source,sourceUrl:localMarketSnapshot.sourceUrl||localRows[0].sourceUrl,sourceDate:sourceUpdatedAt?String(sourceUpdatedAt).slice(0,10):null,fetchedAt:localMarketSnapshot.updatedAt||null,storage:localMarketSnapshot.storage||null,fallback:true,fallbackType:"local_market",lastAttemptFailed:lastAttempt?.status==="failed",lastAttempt};
+  }else{
+   marketRates={status:"unavailable",sourceName:null,sourceUrl:null,sourceDate:null,fetchedAt:null,storage:null,fallback:false,fallbackType:null,lastAttemptFailed:lastAttempt?.status==="failed",lastAttempt};
+  }
+ }
+ rates=rates.slice(0,30);
+ const timestamps=rates.map(row=>Date.parse(row.updatedAt||"")).filter(value=>Number.isFinite(value)&&value<=now);
+ const updatedAt=timestamps.length?new Date(Math.max(...timestamps)).toISOString():null;
+ return {schemaVersion:1,rates,marketRates:{...marketRates,manualUpdatedAt:manualStore?.updatedAt||null},updatedAt,checkedAt:new Date(now).toISOString(),manualUpdatedAt:manualStore?.updatedAt||null,manualStorage:manualStore?.storage||null,sourcePolicy:"تعرض الأسعار الرسمية من تقرير البنك المركزي مع تاريخ التقرير. عند تعذر جلب التقرير، يعرض آخر تقرير رسمي محفوظ إن وجد، ثم الأسعار اليدوية المنشورة المؤرخة إن وجدت، وإلا أسعار السوق المحلي المحفوظة باسم مصدرها وتاريخ السعر الفعلي. لا تُنسب أسعار السوق المحلي إلى البنك المركزي."};
 }
 export async function getOfficialRateDiagnostics(env){
  const snapshot=await getOfficialRateSnapshot(env,false);

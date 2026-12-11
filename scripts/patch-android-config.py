@@ -797,6 +797,14 @@ if not any(item.get(android_name) == "android.permission.RECORD_AUDIO" for item 
 if not any(item.get(android_name) == "android.permission.POST_NOTIFICATIONS" for item in manifest_root.findall("uses-permission")):
     manifest_root.insert(application_index, ET.Element("uses-permission", {android_name: "android.permission.POST_NOTIFICATIONS"}))
     application_index += 1
+# Location is requested at runtime only after the user taps "Sort by my location".
+# Include both precision levels so Android can honour approximate or precise access.
+if not any(item.get(android_name) == "android.permission.ACCESS_COARSE_LOCATION" for item in manifest_root.findall("uses-permission")):
+    manifest_root.insert(application_index, ET.Element("uses-permission", {android_name: "android.permission.ACCESS_COARSE_LOCATION"}))
+    application_index += 1
+if not any(item.get(android_name) == "android.permission.ACCESS_FINE_LOCATION" for item in manifest_root.findall("uses-permission")):
+    manifest_root.insert(application_index, ET.Element("uses-permission", {android_name: "android.permission.ACCESS_FINE_LOCATION"}))
+    application_index += 1
 if not any(item.get(android_name) == "android.permission.RECEIVE_BOOT_COMPLETED" for item in manifest_root.findall("uses-permission")):
     manifest_root.insert(application_index, ET.Element("uses-permission", {android_name: "android.permission.RECEIVE_BOOT_COMPLETED"}))
     application_index += 1

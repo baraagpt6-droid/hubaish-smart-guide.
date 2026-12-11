@@ -261,8 +261,8 @@ test('service worker cache revision and Android web asset mirrors are updated wi
   const verifier = await read('scripts/verify-build.mjs');
   const app = await read('www/app.js');
   const appAssets = await read('www/assets/app.js');
-  assert.match(sw, /pages-community-offline-v18/);
-  assert.match(verifier, /pages-community-offline-v18/);
+  assert.match(sw, /pages-community-offline-v19/);
+  assert.match(verifier, /pages-community-offline-v19/);
   assert.equal(appAssets, app);
   assert.match(await read('release-version.txt'), /1\.0\.412/);
 });

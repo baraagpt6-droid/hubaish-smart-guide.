@@ -723,7 +723,7 @@ test("digital library is a first-class heritage pane with seven reader sections 
   assert.ok(libraryCss.includes(".library-author-card-official"));
   assert.ok(!library.includes("innerHTML"), "reader must render source text with safe DOM nodes");
   assert.ok(sw.includes("'library.js'") && sw.includes("'library.css'") && sw.includes("'reliefweb.js'"));
-  assert.ok(sw.includes("hubaish-guide-v1.0.412-430-pages-community-offline-v18"));
+  assert.ok(sw.includes("hubaish-guide-v1.0.412-430-pages-community-offline-v19"));
 });
 
 test("home shortcut opens the fourth library sub-tab and daily spotlight uses verified CC BY imagery", () => {
@@ -977,7 +977,7 @@ test("services page uses six sticky shortcuts with an isolated expatriate family
   assert.match(communityCss, /\.hubaish-expat-category\.is-active/);
   assert.match(communityCss, /\.hubaish-expat-category:focus-visible/);
 
-  assert.ok(serviceWorker.includes("hubaish-guide-v1.0.412-430-pages-community-offline-v18"));
+  assert.ok(serviceWorker.includes("hubaish-guide-v1.0.412-430-pages-community-offline-v19"));
   assert.equal(read("www/ux-polish.js"), read("www/assets/ux-polish.js"));
   assert.equal(read("www/ux-polish.css"), read("www/assets/ux-polish.css"));
 });
@@ -1142,7 +1142,7 @@ test("unified Hubaish community and Gulf portal stays inside the five-tab servic
   assert.match(portalCss, /@media print/);
   assert.deepEqual([...html.matchAll(/<button class="nav-btn(?: active)?" data-tab="([^"]+)"/g)].map(item=>item[1]),
     ["home","heritage","market","services","more"]);
-  assert.ok(sw.includes("hubaish-guide-v1.0.412-430-pages-community-offline-v18"));
+  assert.ok(sw.includes("hubaish-guide-v1.0.412-430-pages-community-offline-v19"));
 });
 
 test("community support motion respects reduced-motion, 35ms stagger and safe areas", () => {
@@ -1165,7 +1165,7 @@ test("community support motion respects reduced-motion, 35ms stagger and safe ar
   assert.ok(communityServices.includes("#districtAtlasPanel .ha-record-card[data-record-id]"));
   assert.ok(communityServices.includes("Math.min(index,9)*35+'ms'"));
 
-  assert.ok(sw.includes("hubaish-guide-v1.0.412-430-pages-community-offline-v18"));
+  assert.ok(sw.includes("hubaish-guide-v1.0.412-430-pages-community-offline-v19"));
   assert.ok(sw.includes("'assets/community-services.js'"));
   assert.ok(sw.includes("'assets/community-services.css'"));
   assert.ok(html.includes('./assets/community-services.js'));
@@ -1251,7 +1251,35 @@ test("admin, services, gallery, More and market-rate updates are wired to live c
   assert.ok(worker.includes("manualUpdatedAt"));
   assert.ok(life.includes("hubaish:daily-rates-updated"));
   assert.ok(life.includes("refreshLocalMarketRates(refreshKey"));
-  assert.ok(read("www/sw.js").includes("pages-community-offline-v18"));
+  assert.ok(read("www/sw.js").includes("pages-community-offline-v19"));
+});
+
+test("privacy policy matches 1.0.412 and describes optional local-only location use", () => {
+  const policy = read("www/privacy-policy.html");
+  const community = read("www/community.js");
+  assert.ok(policy.includes("v1.0.412"));
+  assert.ok(policy.includes("11 December 2026"));
+  assert.ok(policy.includes("الموقع التقريبي"));
+  assert.ok(policy.includes("رتّب حسب موقعي"));
+  assert.ok(policy.includes("locally on your device"));
+  assert.ok(policy.includes("does not store your location"));
+  assert.ok(policy.includes("does not send your location"));
+  assert.doesNotMatch(policy, /لا يطلب التطبيق إذن GPS ولا يقرأ الموقع الفعلي/);
+  assert.ok(community.includes("navigator.geolocation.getCurrentPosition"));
+  assert.ok(community.includes("communityNearbyUseLocation"));
+  const locationStart = community.indexOf("function sortNearbyByLocation()");
+  const locationEnd = community.indexOf("function openHubaishMap()", locationStart);
+  const locationFlow = community.slice(locationStart, locationEnd);
+  assert.match(locationFlow, /navigator\.geolocation\.getCurrentPosition/);
+  assert.match(locationFlow, /renderNearby\(\{latitude:position\.coords\.latitude,longitude:position\.coords\.longitude\}\)/);
+  assert.doesNotMatch(locationFlow, /fetchJson|fetch\(|localStorage/);
+});
+
+test("community daily rates display marked cached fallback prices with their source timestamps", () => {
+  const community = read("www/community.js");
+  assert.match(community, /data\?\.marketRates\?\.fallback\s*===\s*true/);
+  assert.match(community, /sourceName/);
+  assert.match(community, /آخر سعر محفوظ/);
 });
 
 test("Open-Meteo uses source observation time, separate metric badges and a single weather card", () => {

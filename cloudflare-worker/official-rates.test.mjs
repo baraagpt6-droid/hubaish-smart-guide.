@@ -1,6 +1,19 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { parseOfficialCentralBankReport, officialRateSnapshotStatus, buildPublicDailyRates } from "./official-rates.js";
+import worker from "./worker.js";
+
+class MemoryKV {
+  constructor(seed = {}) {
+    this.values = new Map(Object.entries(seed).map(([key, value]) => [key, JSON.stringify(value)]));
+  }
+  async get(key, type) {
+    const value = this.values.get(key);
+    if (value === undefined) return null;
+    return type === "json" ? JSON.parse(value) : value;
+  }
+  async put(key, value) { this.values.set(key, String(value)); }
+}
 
 const report = `
 <html><body>
@@ -38,22 +51,162 @@ test("accepts a current report only while both source date and sync age are vali
   assert.equal(officialRateSnapshotStatus(snapshot, Date.parse("2026-12-11T00:30:00.000Z")), "stale");
 });
 
-test("public daily rates API always includes schemaVersion and hides stale reports", async () => {
-  const current = parseOfficialCentralBankReport(report, "2026-12-10T06:00:00.000Z");
-  const env = { ADMINS: { get: async () => current } };
-  const fresh = await buildPublicDailyRates(env);
+test("public daily rates API returns dated official prices and marks a stale D1 snapshot as fallback", async () => {
+  const current = parseOfficialCentralBankReport(report, new Date().toISOString());
+  const fresh = await buildPublicDailyRates({ ADMINS: { get: async () => current } });
   assert.equal(fresh.schemaVersion, 1);
+  assert.equal(fresh.marketRates.status, "fresh");
+  assert.equal(fresh.marketRates.fallback, false);
   assert.ok(fresh.rates.some(row => row.name.includes("الدولار الأمريكي")));
-  const staleSnapshot = parseOfficialCentralBankReport(report.replace("10/12/2026", "02/12/2026"), "2026-12-10T06:00:00.000Z");
-  const stale = await buildPublicDailyRates({ ADMINS: { get: async () => staleSnapshot } });
+
+  const staleSnapshot = parseOfficialCentralBankReport(
+    report.replace("10/12/2026", "02/12/2026"),
+    new Date().toISOString()
+  );
+  const env = {
+    DB: {
+      prepare() {
+        return {
+          bind(id) {
+            return {
+              all: async () => ({
+                results: id === "current" ? [{ data_json: JSON.stringify(staleSnapshot) }] : []
+              })
+            };
+          }
+        };
+      }
+    },
+    ADMINS: { get: async () => null }
+  };
+  const stale = await buildPublicDailyRates(env);
   assert.equal(stale.schemaVersion, 1);
-  assert.deepEqual(stale.rates, []);
+  assert.equal(stale.marketRates.status, "stale_fallback");
+  assert.equal(stale.marketRates.fallback, true);
+  assert.equal(stale.marketRates.fallbackType, "official_snapshot");
+  assert.equal(stale.marketRates.sourceDate, "2026-12-02");
+  assert.ok(stale.rates.some(row => row.value === 250.5 && row.sourceDate === "2026-12-02"));
+});
+
+test("public daily rates API falls back to dated /api/rates market snapshots when no official D1 record exists", async () => {
+  const sourceTime = new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString();
+  const localMarketSnapshot = {
+    source: "Yemen Local Market Feed",
+    sourceUrl: "https://ye-rial.com/currencies/",
+    sourceUpdatedAt: sourceTime,
+    sourceDate: sourceTime.slice(0, 10),
+    updatedAt: new Date().toISOString(),
+    stale: false,
+    storage: { d1: true, kv: true },
+    markets: {
+      sanaa: {
+        name: "Sanaa / Ibb",
+        rates: {
+          USD: { buy: 530, sell: 533, updatedAt: sourceTime, buyUpdatedAt: sourceTime, sellUpdatedAt: sourceTime },
+          SAR: { buy: 139.5, sell: 140.2, updatedAt: sourceTime, buyUpdatedAt: sourceTime, sellUpdatedAt: sourceTime }
+        }
+      },
+      aden: {
+        name: "Aden",
+        rates: {
+          USD: { buy: 1568, sell: 1579, updatedAt: sourceTime, buyUpdatedAt: sourceTime, sellUpdatedAt: sourceTime },
+          SAR: { buy: 410, sell: 413, updatedAt: sourceTime, buyUpdatedAt: sourceTime, sellUpdatedAt: sourceTime }
+        }
+      }
+    }
+  };
+  const result = await buildPublicDailyRates(
+    { ADMINS: { get: async () => null } },
+    { localMarketSnapshot }
+  );
+  assert.equal(result.marketRates.status, "market_fallback");
+  assert.equal(result.marketRates.fallback, true);
+  assert.equal(result.marketRates.fallbackType, "local_market");
+  assert.equal(result.marketRates.sourceName, "Yemen Local Market Feed");
+  assert.ok(result.rates.some(row => row.value === 530 && row.quoteSide === "buy"));
+  assert.ok(result.rates.some(row => row.value === 1579 && row.quoteSide === "sell"));
+  assert.ok(result.rates.every(row => row.updatedAt === sourceTime && row.sourceDate === sourceTime.slice(0, 10)));
 });
 
 test("recognizes the official Central Bank endpoint with canonical host and lower-case route", () => {
   const snapshot = parseOfficialCentralBankReport(report, "2026-12-10T06:00:00.000Z", "https://centralbank.gov.ye/Home/exchangeratereport?lang=en");
   assert.equal(new URL(snapshot.sourceUrl).hostname, "centralbank.gov.ye");
   assert.equal(new URL(snapshot.sourceUrl).pathname.toLowerCase(), "/home/exchangeratereport");
+});
+
+test("GET /api/daily-rates serves the dated local-market snapshot when the official report is unavailable", async () => {
+  const sourceTime = new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString();
+  const localMarketSnapshot = {
+    source: "Yemen Local Market Feed",
+    sourceUrl: "https://ye-rial.com/currencies/",
+    sourceUpdatedAt: sourceTime,
+    sourceDate: sourceTime.slice(0, 10),
+    updatedAt: new Date().toISOString(),
+    markets: {
+      sanaa: {
+        name: "Sanaa / Ibb",
+        rates: {
+          USD: { buy: 530, sell: 533, updatedAt: sourceTime, buyUpdatedAt: sourceTime, sellUpdatedAt: sourceTime },
+          SAR: { buy: 139.5, sell: 140.2, updatedAt: sourceTime, buyUpdatedAt: sourceTime, sellUpdatedAt: sourceTime }
+        }
+      },
+      aden: {
+        name: "Aden",
+        rates: {
+          USD: { buy: 1568, sell: 1579, updatedAt: sourceTime, buyUpdatedAt: sourceTime, sellUpdatedAt: sourceTime },
+          SAR: { buy: 410, sell: 413, updatedAt: sourceTime, buyUpdatedAt: sourceTime, sellUpdatedAt: sourceTime }
+        }
+      }
+    }
+  };
+  const env = {
+    ADMINS: new MemoryKV({ "external:yemen-market-rates:v1": localMarketSnapshot }),
+    DB: { prepare() { return { bind() { return { all: async () => ({ results: [] }) }; } }; } }
+  };
+  for (const path of ["/api/daily-rates", "/api/prices"]) {
+    const response = await worker.fetch(new Request("https://worker.test" + path), env);
+    const body = await response.json();
+    assert.equal(response.status, 200, path);
+    assert.equal(body.marketRates.status, "market_fallback", path);
+    assert.equal(body.marketRates.fallback, true, path);
+    assert.equal(body.marketRates.fallbackType, "local_market", path);
+    assert.equal(body.marketRates.sourceName, "Yemen Local Market Feed", path);
+    assert.equal(body.rates.find(row => row.id === "market-sanaa-USD-buy")?.value, 530, path);
+    assert.equal(body.rates.find(row => row.id === "market-sanaa-USD-buy")?.updatedAt, sourceTime, path);
+    assert.equal(body.rates.find(row => row.id === "market-sanaa-USD-buy")?.sourceDate, sourceTime.slice(0, 10), path);
+  }
+});
+
+test("GET /api/daily-rates and /api/prices serve the last dated official D1 snapshot when the upstream report is stale", async () => {
+  const staleSnapshot = parseOfficialCentralBankReport(
+    report.replace("10/12/2026", "02/12/2026"),
+    new Date().toISOString()
+  );
+  const env = {
+    DB: {
+      prepare() {
+        return {
+          bind(id) {
+            return {
+              all: async () => ({
+                results: id === "current" ? [{ data_json: JSON.stringify(staleSnapshot) }] : []
+              })
+            };
+          }
+        };
+      }
+    }
+  };
+  for (const path of ["/api/daily-rates", "/api/prices"]) {
+    const response = await worker.fetch(new Request("https://worker.test" + path), env);
+    const body = await response.json();
+    assert.equal(response.status, 200, path);
+    assert.equal(body.marketRates.status, "stale_fallback", path);
+    assert.equal(body.marketRates.fallback, true, path);
+    assert.equal(body.marketRates.fallbackType, "official_snapshot", path);
+    assert.equal(body.marketRates.sourceDate, "2026-12-02", path);
+    assert.ok(body.rates.some(row => row.sourceDate === "2026-12-02" && row.value === 250.5), path);
+  }
 });
 
 test("uses the lightweight official Central Bank print report URL with query parameters", () => {

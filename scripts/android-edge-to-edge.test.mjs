@@ -7,6 +7,12 @@ import { fileURLToPath } from 'node:url';
 const root = resolve(fileURLToPath(new URL('../', import.meta.url)));
 const read = (path) => readFile(resolve(root, path), 'utf8');
 
+test('Android manifest generation declares optional approximate and precise location permissions', async () => {
+  const patch = await read('scripts/patch-android-config.py');
+  assert.match(patch, /android\.permission\.ACCESS_COARSE_LOCATION/);
+  assert.match(patch, /android\.permission\.ACCESS_FINE_LOCATION/);
+});
+
 test('Android generation uses the current WindowCompat edge-to-edge API', async () => {
   const patch = await read('scripts/patch-android-config.py');
 

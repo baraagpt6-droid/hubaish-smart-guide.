@@ -53,11 +53,13 @@
     document.querySelectorAll('.community-weather').forEach(card=>card.remove());
   }
   function freshRateRows(data){
-    const now=Date.now();
+    const now=Date.now(),fallback=data?.marketRates?.fallback===true;
     return (Array.isArray(data?.rates)?data.rates:[]).filter(item=>{
       const stamp=Date.parse(item?.updatedAt||''),reportDate=String(item?.sourceDate||String(item?.updatedAt||'').slice(0,10));
       const reportStamp=Date.parse(reportDate+'T23:59:59Z');
-      return !!String(item?.source||'').trim()&&Number.isFinite(Number(item?.value))&&Number(item.value)>0&&Number.isFinite(stamp)&&now-stamp>=0&&now-stamp<=48*60*60*1000&&Number.isFinite(reportStamp)&&now-reportStamp<=48*60*60*1000;
+      const valid=!!String(item?.source||'').trim()&&Number.isFinite(Number(item?.value))&&Number(item.value)>0&&Number.isFinite(stamp)&&stamp<=now&&Number.isFinite(reportStamp)&&reportStamp<=now+24*60*60*1000;
+      if(!valid)return false;
+      return fallback||now-stamp<=48*60*60*1000&&now-reportStamp<=48*60*60*1000;
     });
   }
   function renderRates(data){
@@ -72,9 +74,16 @@
       left.append(source);row.append(left,right);box.append(row);
     });
     const official=data?.marketRates;
-    $('communityRatesUpdated').textContent=official?.status==='fresh'
-      ? 'آخر تحديث آلي '+dateLabel(official.fetchedAt)+' · المصدر '+String(official.sourceName||'')+' · تاريخ التقرير '+String(official.sourceDate||'')
-      : 'آخر مزامنة '+dateLabel(data.updatedAt)+' · لا تُعرض إلا القيم الحديثة المؤرخة.';
+    if(official?.fallback===true){
+      const fallbackLabel=official.fallbackType==='local_market'?'أسعار سوق محلية استرشادية':official.fallbackType==='manual'?'آخر أسعار يدوية موثقة':'آخر سعر محفوظ من البنك المركزي';
+      const sourceName=String(official.sourceName||rows[0]?.source||'مصدر الأسعار');
+      const sourceDate=String(official.sourceDate||rows[0]?.sourceDate||'تاريخ غير متاح');
+      $('communityRatesUpdated').textContent='تعذر تحديث التقرير الحالي؛ '+fallbackLabel+' · المصدر '+sourceName+' · تاريخ السعر الفعلي '+sourceDate+' · آخر مزامنة '+dateLabel(official.fetchedAt||data.updatedAt);
+    }else if(official?.status==='fresh'){
+      $('communityRatesUpdated').textContent='آخر تحديث آلي '+dateLabel(official.fetchedAt)+' · المصدر '+String(official.sourceName||'')+' · تاريخ التقرير '+String(official.sourceDate||'');
+    }else{
+      $('communityRatesUpdated').textContent='آخر مزامنة '+dateLabel(data.updatedAt)+' · لا تُعرض إلا القيم الحديثة المؤرخة.';
+    }
   }
   async function loadRates(){
     const cached=cacheRead(CACHE_KEYS.rates),cacheFresh=cached&&freshRateRows(cached).length>0;
