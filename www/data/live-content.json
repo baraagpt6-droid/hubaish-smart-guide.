@@ -948,7 +948,7 @@
       "description_tr": "Ziyaretçi medyası incelendi ve onaylandı.",
       "description_fr": "Média de visiteur vérifié et approuvé.",
       "source_text": "Visitor-submitted media, reviewed before publication.",
-      "image_credit": "اسم المصور غير متاح",
+      "image_credit": "مساهمة زائر — اسم المصوّر غير مسجّل",
       "image_license": "CC BY 4.0",
       "image_category": "heritage",
       "image_verified": true,
@@ -961,7 +961,8 @@
       "image_caption_tr": "Ziyaretçi medyası incelendi ve onaylandı.",
       "image_caption_fr": "Média de visiteur vérifié et approuvé.",
       "image_district_ar": "موقع آخر في حبيش",
-      "image_district_en": "موقع آخر في حبيش"
+      "image_district_en": "موقع آخر في حبيش",
+      "image_photographer": ""
     },
     {
       "id": "visitor-photo-538ad6b8616948c799",
@@ -986,7 +987,7 @@
       "description_tr": "Ziyaretçi medyası incelendi ve onaylandı.",
       "description_fr": "Média de visiteur vérifié et approuvé.",
       "source_text": "Visitor-submitted media, reviewed before publication.",
-      "image_credit": "اسم المصور غير متاح",
+      "image_credit": "مساهمة زائر — اسم المصوّر غير مسجّل",
       "image_license": "CC BY 4.0",
       "image_category": "heritage",
       "image_verified": true,
@@ -999,7 +1000,8 @@
       "image_caption_tr": "Ziyaretçi medyası incelendi ve onaylandı.",
       "image_caption_fr": "Média de visiteur vérifié et approuvé.",
       "image_district_ar": "موقع آخر في حبيش",
-      "image_district_en": "موقع آخر في حبيش"
+      "image_district_en": "موقع آخر في حبيش",
+      "image_photographer": ""
     },
     {
       "id": "visitor-photo-6be9b2cd7e154bdca7",
@@ -1024,7 +1026,7 @@
       "description_tr": "Ziyaretçi medyası incelendi ve onaylandı.",
       "description_fr": "Média de visiteur vérifié et approuvé.",
       "source_text": "Visitor-submitted media, reviewed before publication.",
-      "image_credit": "اسم المصور غير متاح",
+      "image_credit": "مساهمة زائر — اسم المصوّر غير مسجّل",
       "image_license": "CC BY 4.0",
       "image_category": "heritage",
       "image_verified": true,
@@ -1037,7 +1039,8 @@
       "image_caption_tr": "Ziyaretçi medyası incelendi ve onaylandı.",
       "image_caption_fr": "Média de visiteur vérifié et approuvé.",
       "image_district_ar": "موقع آخر في حبيش",
-      "image_district_en": "موقع آخر في حبيش"
+      "image_district_en": "موقع آخر في حبيش",
+      "image_photographer": ""
     }
   ],
   "historyEvents": [

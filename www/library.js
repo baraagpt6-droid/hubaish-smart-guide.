@@ -47,7 +47,7 @@
       id: 'coffee-terraces',
       title: 'مدرجات البن في حبيش',
       subtitle: 'مشهد بصري للمرتفعات الزراعية والمدرجات',
-      credit: 'صورة توضيحية',
+      credit: 'صورة توضيحية (ليست صورة فوتوغرافية حقيقية)',
       type: 'إصدار بصري',
       file: 'book-coffee-terraces.webp',
       sectionId: 'research'
