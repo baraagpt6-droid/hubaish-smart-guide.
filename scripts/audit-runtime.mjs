@@ -1807,8 +1807,13 @@ try {
   await page.locator('#hubaishGallery [data-gallery-filter="all"]').click();
   if (await galleryCards.count() !== 5) throw new Error('The All filter must restore all gallery media.');
 
-  const sadiqText = await page.locator('#knowledgePeopleList').innerText();
-  if (!sadiqText.includes('صادق محمد محمد الناهي')) throw new Error('The sourced Sadiq profile is missing.');
+  const knowledgePeopleList = page.locator('#knowledgePeopleList');
+  const peopleAccordion = knowledgePeopleList.locator('xpath=ancestor::details[1]');
+  if (!(await peopleAccordion.evaluate(node => node.open))) {
+    await peopleAccordion.locator(':scope > summary').click();
+  }
+  await expect(knowledgePeopleList).toBeVisible();
+  await expect(knowledgePeopleList).toContainText('صادق محمد محمد الناهي');
   await page.locator('#view-more .more-tab-button[data-more-tab="assistant"]').click();
   await page.locator('#view-more [data-more-panel="assistant"].active').waitFor({ state: 'visible', timeout: 10000 });
   const assistantButtonState = await page.locator('#openAiBtn').evaluate(node => {
