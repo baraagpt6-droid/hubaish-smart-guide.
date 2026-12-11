@@ -172,13 +172,16 @@
     const item=items.find(row=>String(row.id)===String(id));
     if(item){markSeen(item.id);openTarget(item.targetKind,item.targetId)}
   }
-  async function refresh(){
-    if(refreshing)return refreshing;
+  async function refresh(forceRefresh = false){
+    if(refreshing){
+      if(!forceRefresh)return refreshing;
+      try{await refreshing}catch{}
+    }
     if(!navigator.onLine)return false;
     refreshing=(async()=>{
       try{
         const data=window.HubaishApi?.fetchJSON
-          ? await window.HubaishApi.fetchJSON(API,{headers:{Accept:'application/json'},cache:'no-store'},10000)
+          ? await window.HubaishApi.fetchJSON(API,{headers:{Accept:'application/json'},cache:'no-store',forceRefresh:forceRefresh===true},10000)
           : await (async()=>{
               const response=await fetch(API,{headers:{Accept:'application/json'},cache:'no-store',signal:AbortSignal.timeout(10000)});
               if(!response.ok)throw new Error('Updates feed HTTP '+response.status);
@@ -216,7 +219,7 @@
     $('updatesPanelClose')?.addEventListener('click',closePanel);
     $('notificationsPermissionBtn')?.addEventListener('click',requestPermission);
     $('notificationSettingsBtn')?.addEventListener('click',openNativeNotificationSettings);
-    $('updatesRefreshBtn')?.addEventListener('click',async()=>{const button=$('updatesRefreshBtn');if(button)button.disabled=true;await refresh();if(button)button.disabled=false;});
+    $('updatesRefreshBtn')?.addEventListener('click',async()=>{const button=$('updatesRefreshBtn');if(button)button.disabled=true;await refresh(true);if(button)button.disabled=false;});
     document.addEventListener('click',event=>{if(!event.target.closest('#updatesCenter'))closePanel()});
     document.addEventListener('keydown',event=>{if(event.key==='Escape')closePanel()});
     document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){refreshPermission();refresh()}});
