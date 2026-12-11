@@ -2079,7 +2079,13 @@ try {
     if (await form.locator('[name="contact"]').count()) await form.locator('[name="contact"]').fill('000000000');
     if (test.type === 'archive') await form.locator('[name="ownerName"]').fill('صاحب وثيقة الاختبار');
     if (test.type === 'marketplace') await form.locator('[name="marketCategory"]').selectOption('service');
-    await form.locator('[name="publishConsent"]').check();
+    const consentInput = form.locator('[name="publishConsent"]');
+    if (!(await consentInput.isChecked())) {
+      await form.locator('label.knowledge-consent').filter({ has: consentInput }).click();
+    }
+    if (!(await consentInput.isChecked())) {
+      throw new Error('The visible publish-consent label did not toggle the checkbox for ' + test.type + '.');
+    }
     await form.locator('button[type="submit"]').click();
     await page.waitForFunction(selector => {
       const form = document.querySelector(selector);

@@ -61,6 +61,33 @@ test("public endpoint prefers the last validated KV snapshot and preserves actua
   assert.equal(body.markets.aden.rates.SAR.sell, 414);
 });
 
+test("recent source verification keeps unchanged Sanaa and Aden quotes live while preserving the original price-change time", async () => {
+  const quoteTimestamp = new Date(Date.now() - 30 * 60 * 60 * 1000).toISOString();
+  const verifiedTimestamp = new Date(Date.now() - 15 * 60 * 1000).toISOString();
+  const snapshot = currentMarketSnapshot();
+  for (const market of Object.values(snapshot.markets)) {
+    for (const rate of Object.values(market.rates)) {
+      rate.updatedAt = quoteTimestamp;
+      rate.verifiedAt = verifiedTimestamp;
+    }
+  }
+  snapshot.sourceUpdatedAt = quoteTimestamp;
+
+  const kv = new MemoryKV({ [KEY]: snapshot });
+  const response = await worker.fetch(makeRequest("/api/rates"), { ADMINS: kv });
+  const body = await response.json();
+
+  assert.equal(response.status, 200);
+  assert.equal(body.status, "live");
+  assert.equal(body.stale, false);
+  assert.equal(body.sourceUpdatedAt, verifiedTimestamp);
+  assert.equal(body.sourceAgeHours, 0);
+  assert.equal(body.markets.sanaa.rates.USD.updatedAt, quoteTimestamp);
+  assert.equal(body.markets.sanaa.rates.USD.verifiedAt, verifiedTimestamp);
+  assert.equal(body.markets.aden.rates.SAR.updatedAt, quoteTimestamp);
+  assert.equal(body.markets.aden.rates.SAR.verifiedAt, verifiedTimestamp);
+});
+
 test("public endpoint reports stale source quotes even when the Worker snapshot was fetched recently", async () => {
   const oldQuote = "2026-12-05T20:30:17.000Z";
   const snapshot = {

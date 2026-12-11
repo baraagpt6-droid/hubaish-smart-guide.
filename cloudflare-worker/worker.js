@@ -428,7 +428,20 @@ function validLocalMarketRate(market,currency,value){
 function validateLocalMarketPayload(market,payload){
  const entry=payload?.data?.[market],items=entry?.items;
  if(payload?.status!=="success"||!items)return null;
- const rates={USD:{buy:Number(items.usd?.buy),sell:Number(items.usd?.sell),updatedAt:items.usd?.updated_at_iso||payload.last_price_change_iso||null},SAR:{buy:Number(items.sar?.buy),sell:Number(items.sar?.sell),updatedAt:items.sar?.updated_at_iso||payload.last_price_change_iso||null}};
+ const rates={
+  USD:{
+   buy:Number(items.usd?.buy),
+   sell:Number(items.usd?.sell),
+   updatedAt:items.usd?.updated_at_iso||payload.last_price_change_iso||null,
+   verifiedAt:items.usd?.last_verified_at_iso||payload.last_verified_at_iso||null
+  },
+  SAR:{
+   buy:Number(items.sar?.buy),
+   sell:Number(items.sar?.sell),
+   updatedAt:items.sar?.updated_at_iso||payload.last_price_change_iso||null,
+   verifiedAt:items.sar?.last_verified_at_iso||payload.last_verified_at_iso||null
+  }
+ };
  if(!validLocalMarketRate(market,"USD",rates.USD)||!validLocalMarketRate(market,"SAR",rates.SAR))return null;
  return {name:market==="sanaa"?"صنعاء / إب":"عدن",edition:String(entry.edition||"").slice(0,80),referenceCode:market==="sanaa"?"YER-S":"YER-A",rates};
 }
@@ -439,7 +452,9 @@ function sourceUpdatedAtFromMarkets(markets){
    const rate=market?.rates?.[currency];
    if(!rate)continue;
    const hasSideTimestamps=Object.prototype.hasOwnProperty.call(rate,"buyUpdatedAt")||Object.prototype.hasOwnProperty.call(rate,"sellUpdatedAt");
-   const values=hasSideTimestamps?[rate.buyUpdatedAt,rate.sellUpdatedAt]:[rate.updatedAt];
+   const values=hasSideTimestamps
+    ?[rate.buyVerifiedAt||rate.buyUpdatedAt,rate.sellVerifiedAt||rate.sellUpdatedAt]
+    :[rate.verifiedAt||rate.updatedAt];
    for(const value of values){
     const stamp=Date.parse(value||"");
     if(Number.isFinite(stamp))timestamps.push(stamp);
