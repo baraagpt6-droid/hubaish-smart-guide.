@@ -1650,10 +1650,10 @@ try {
       viewport: innerWidth
     };
   });
-  if (responsiveTheme.dark.surface !== 'rgb(19, 38, 29)' || responsiveTheme.dark.tab !== 'rgb(24, 48, 36)') {
+  if (responsiveTheme.dark.surface !== 'rgba(14, 25, 20, 0.91)' || responsiveTheme.dark.tab !== 'rgb(8, 24, 18)') {
     throw new Error('Dark theme contrast tokens were not applied to the daily card and tab rail: ' + JSON.stringify(responsiveTheme));
   }
-  if (responsiveTheme.light.surface !== 'rgb(246, 245, 240)' || responsiveTheme.light.tab !== 'rgb(235, 231, 220)') {
+  if (responsiveTheme.light.surface !== 'rgb(255, 255, 255)' || responsiveTheme.light.tab !== 'rgb(247, 245, 238)') {
     throw new Error('Light theme contrast tokens were not applied to the daily card and tab rail: ' + JSON.stringify(responsiveTheme));
   }
   if (responsiveTheme.viewport <= 700 && (responsiveTheme.serviceColumns !== 2 || responsiveTheme.adminColumns !== 2)) {
