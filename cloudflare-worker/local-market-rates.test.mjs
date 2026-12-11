@@ -263,6 +263,87 @@ test("manual local-market updates persist the same current snapshot in D1 and KV
   assert.equal(publicResponse.headers.get("Cloudflare-CDN-Cache-Control"), null);
 });
 
+test("super-admin market refresh fetches Sanaa and Aden and persists matching snapshots to D1 and KV", async () => {
+  const kv = new MemoryKV({ "user:root": rootUser() });
+  const d1 = new MemoryD1();
+  const token = await adminToken();
+  const changedAt = new Date(Date.now() - 30 * 60 * 60 * 1000).toISOString();
+  const verifiedAt = new Date(Date.now() - 15 * 60 * 1000).toISOString();
+  const fetchMarkets = [];
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async input => {
+    const url = new URL(typeof input === "string" ? input : input.url);
+    const market = url.searchParams.get("market");
+    fetchMarkets.push(market);
+    const values = market === "sanaa"
+      ? { usd: { buy: 530, sell: 533 }, sar: { buy: 139.5, sell: 140.2 } }
+      : { usd: { buy: 1568, sell: 1579 }, sar: { buy: 410, sell: 413 } };
+    const payload = {
+      status: "success",
+      last_price_change_iso: changedAt,
+      last_verified_at_iso: verifiedAt,
+      data: {
+        [market]: {
+          edition: "runtime verified fixture",
+          items: {
+            usd: { ...values.usd, updated_at_iso: changedAt, last_verified_at_iso: verifiedAt },
+            sar: { ...values.sar, updated_at_iso: changedAt, last_verified_at_iso: verifiedAt }
+          }
+        }
+      }
+    };
+    return new Response(JSON.stringify(payload), {
+      status: 200,
+      headers: { "Content-Type": "application/json" }
+    });
+  };
+
+  try {
+    const response = await worker.fetch(authorizedRequest("/admin/local-market-rates/refresh", "POST", {}, token), {
+      ADMINS: kv,
+      DB: d1,
+      SESSION_SECRET,
+      GITHUB_TOKEN: "test-github-token"
+    });
+    const body = await response.json();
+    assert.equal(response.status, 200);
+    assert.deepEqual(fetchMarkets, ["sanaa", "aden"]);
+    assert.deepEqual(body.markets, ["sanaa", "aden"]);
+    assert.deepEqual(body.storage, { d1: true, kv: true });
+    assert.equal(body.sourceUpdatedAt, verifiedAt);
+
+    const kvSnapshot = await kv.get(KEY, "json");
+    const d1Snapshot = JSON.parse(d1.rows.get("local-market").data_json);
+    assert.deepEqual(d1Snapshot, kvSnapshot);
+    assert.equal(d1.rows.get("local-market").status, "fresh");
+    assert.equal(kvSnapshot.markets.sanaa.rates.USD.updatedAt, changedAt);
+    assert.equal(kvSnapshot.markets.sanaa.rates.USD.verifiedAt, verifiedAt);
+    assert.equal(kvSnapshot.markets.aden.rates.SAR.updatedAt, changedAt);
+    assert.equal(kvSnapshot.markets.aden.rates.SAR.verifiedAt, verifiedAt);
+
+    const publicResponse = await worker.fetch(makeRequest("/api/rates"), { ADMINS: kv, DB: d1 });
+    const publicBody = await publicResponse.json();
+    assert.equal(publicResponse.status, 200);
+    assert.equal(publicBody.status, "live");
+    assert.equal(publicBody.stale, false);
+    assert.equal(publicBody.markets.sanaa.rates.USD.buy, 530);
+    assert.equal(publicBody.markets.aden.rates.USD.buy, 1568);
+    assert.equal(publicBody.sourceUpdatedAt, verifiedAt);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("local-market manual refresh is rejected without an authenticated super-admin", async () => {
+  const response = await worker.fetch(makeRequest("/admin/local-market-rates/refresh", "POST", {}), {
+    ADMINS: new MemoryKV(),
+    DB: new MemoryD1(),
+    SESSION_SECRET,
+    GITHUB_TOKEN: "test-github-token"
+  });
+  assert.equal(response.status, 401);
+});
+
 test("manual daily-rate form updates both D1 and KV before returning success", async () => {
   const kv = new MemoryKV({ "user:root": rootUser() });
   const d1 = new MemoryD1();

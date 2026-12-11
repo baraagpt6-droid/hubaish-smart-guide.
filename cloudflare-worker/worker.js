@@ -1188,6 +1188,23 @@ if(req.method==="GET"&&(path==="/api/daily-rates"||path==="/api/prices")){
  }
 
  if(path.startsWith("/review/")&&actor.role!=="super_admin")return json({error:"يتطلب هذا الإجراء صلاحية المشرف العام."},403);
+  if(req.method==="POST"&&path==="/admin/local-market-rates/refresh"){
+   if(actor.role!=="super_admin")return json({error:"يتطلب تحديث سوق صنعاء وعدن صلاحية المشرف العام."},403);
+   try{
+    const snapshot=await refreshYemenMarketRates(env);
+    await log(env,{actor:actor.username,action:"refresh_yemen_local_market_rates",storage:snapshot.storage,sourceUpdatedAt:snapshot.sourceUpdatedAt});
+    return json({
+     ok:true,
+     source:snapshot.source,
+     sourceUpdatedAt:snapshot.sourceUpdatedAt,
+     updatedAt:snapshot.updatedAt,
+     markets:Object.keys(snapshot.markets||{}),
+     storage:snapshot.storage
+    },200,{"Cache-Control":"no-store"});
+   }catch(error){
+    return json({error:String(error?.message||"تعذر تحديث أسعار سوق صنعاء وعدن.").slice(0,180)},503,{"Cache-Control":"no-store"});
+   }
+  }
   if(req.method==="POST"&&path==="/api/admin/rates"){
    if(actor.role!=="super_admin")return json({error:"يتطلب تحديث أسعار السوق صلاحية المشرف العام."},403);
    const b=await readJson(req,8192),market=String(b.market||""),source=String(b.source||"").trim().slice(0,120),sourceUrl=String(b.sourceUrl||"").trim();

@@ -142,6 +142,24 @@
     const padding='='.repeat((4-value.length%4)%4),raw=atob((value+padding).replace(/-/g,'+').replace(/_/g,'/'));
     return Uint8Array.from(raw,char=>char.charCodeAt(0));
   }
+  async function refreshLocalRates(){
+    if(!active())return;
+    const button=$('smartAdminLocalRatesRefresh'),status=$('smartAdminLocalRatesStatus');
+    if(button)button.disabled=true;
+    if(status)status.textContent='يجري تحديث سوق صنعاء وعدن ومزامنة D1 وKV…';
+    try{
+      const data=await api('/admin/local-market-rates/refresh',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
+      const storage=data.storage||{};
+      if(!storage.d1||!storage.kv)throw new Error('لم تكتمل مزامنة السوق في D1 وKV.');
+      if(status)status.textContent='تم تحديث صنعاء وعدن · تحقق المصدر '+(data.sourceUpdatedAt||'')+' · D1 متصل · KV متصل';
+      window.HubaishCommunityRatesRefresh?.();
+    }catch(error){
+      if(status)status.textContent='تعذر تحديث السوق: '+error.message;
+    }finally{
+      if(button)button.disabled=false;
+      await diagnostics();
+    }
+  }
   async function pushTest(){
     const button=$('smartAdminPushTest'),status=$('smartAdminPushTestStatus');if(button)button.disabled=true;
     try{
@@ -168,6 +186,7 @@
     $('smartAdminQueueRefresh')?.addEventListener('click',reload);
     $('smartAdminDiagnosticsRefresh')?.addEventListener('click',diagnostics);
     $('smartAdminRatesRefresh')?.addEventListener('click',refreshRates);
+    $('smartAdminLocalRatesRefresh')?.addEventListener('click',refreshLocalRates);
     $('smartAdminPushTest')?.addEventListener('click',pushTest);
     $('smartAdminAlertForm')?.addEventListener('input',previewAlert);previewAlert();
     const sync=()=>{if(active()){void reload();void diagnostics()}};
