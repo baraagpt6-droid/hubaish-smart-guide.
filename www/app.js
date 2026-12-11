@@ -1087,6 +1087,9 @@ function navigateToRecord(id, preferredCategory = '', fallbackTitle = '') {
     }
     target.classList.add('navigation-highlight');
     target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    // A result button may keep focus inside its search form; reveal the return
+    // control explicitly once record navigation has resolved successfully.
+    document.querySelector('.ai-fab-wrap')?.classList.remove('is-form-focused');
     if (back) {
       back.textContent = state.lang === 'EN' ? 'Return to where you were' :
         state.lang === 'TR' ? 'Önceki konuma dön' :
