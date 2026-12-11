@@ -15,7 +15,7 @@
     archives:new Set(['unverified_pending_original','unverified_pending_originals','research_material_pending','community_reference_needs_verification']),
     honorRoll:new Set(['contribution_confirmation_required','community_reference_needs_verification','pending_verification'])
   });
-  function isHiddenPublicRecord(record,collection){return HIDDEN_PUBLIC_STATUS[collection]?.has(safe(record?.status).toLowerCase())===true}
+  function isHiddenPublicRecord(record,collection){if(collection==='people'&&!safe(record?.source||record?.source_text))return true;return HIDDEN_PUBLIC_STATUS[collection]?.has(safe(record?.status).toLowerCase())===true}
   function scrubHiddenPublicData(source){if(!source||typeof source!=='object')return source;for(const key of Object.keys(HIDDEN_PUBLIC_STATUS)){if(Array.isArray(source[key]))source[key]=source[key].filter(row=>!isHiddenPublicRecord(row,key))}return source}
   function applyEditorialReplacements(value){return safe(value).replace(/تذكر مادة تاريخية محلية/g,'إحالة تاريخية غير محددة — تُحجب حتى ربطها بمؤلف ومرجع وصفحة').replace(/تشير روايات محلية/g,'رواية شفوية غير منسوبة — تُحجب حتى توثيق الراوي وتاريخ المقابلة ومكانها')}
   const PUBLIC_STATUS_ALLOWLIST=Object.freeze({
