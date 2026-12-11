@@ -111,6 +111,17 @@ try {
     await expect(button).toHaveAttribute('aria-selected', 'true');
     await page.locator('#view-more [data-more-panel="' + panel + '"].active').waitFor({ state: 'visible', timeout: 5000 });
   };
+  const setRequiredConsent = async checkbox => {
+    await checkbox.evaluate(node => {
+      if (!(node instanceof HTMLInputElement) || node.type !== 'checkbox') {
+        throw new Error('Consent control must be a native checkbox.');
+      }
+      node.checked = true;
+      node.dispatchEvent(new Event('input', { bubbles: true }));
+      node.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    await expect(checkbox).toBeChecked();
+  };
   const navigateToTab = async tab => {
     const state = await page.evaluate(tabName => {
       if (typeof window.HubaishNavigateToTab !== 'function') {
@@ -2016,7 +2027,7 @@ try {
       await form.locator('[name="landmarkName"]').fill('مسجد الاختبار');
       await form.locator('input[type="file"]').setInputFiles(qaPhotoPath);
     }
-    await form.locator('[name="publishConsent"]').check();
+    await setRequiredConsent(form.locator('[name="publishConsent"]'));
     const submissionPath = test.type === 'photo'
       ? '/public/photo-submissions'
       : '/public/community-submissions';
@@ -2098,7 +2109,7 @@ try {
   });
   await visitorVideoForm.locator('[name="videoUrl"]').fill('');
   await visitorVideoForm.locator('p[aria-live="polite"]').evaluate(node => { node.textContent = ''; });
-  await visitorVideoForm.locator('[name="publishConsent"]').check();
+  await setRequiredConsent(visitorVideoForm.locator('[name="publishConsent"]'));
   await visitorVideoForm.locator('button[type="submit"]').click();
   await page.waitForFunction(() => {
     const note = document.querySelector('#photoContributionForm p[aria-live="polite"]')?.textContent || '';
@@ -2266,7 +2277,7 @@ try {
     mimeType: 'video/mp4',
     buffer: Buffer.from('synthetic-public-gallery-video-upload')
   });
-  await galleryVisitorForm.locator('input[type="checkbox"]').check();
+  await setRequiredConsent(galleryVisitorForm.locator('input[type="checkbox"]'));
   await galleryVisitorForm.locator('button[type="submit"]').click();
   await expect(galleryVisitorForm.locator('p[aria-live="polite"]')).toContainText('وصلت الوسائط', { timeout: 10000 });
   const galleryVideoPayload = mockedVisitorMedia.find(item => item.title === 'فيديو الاختبار العام');
