@@ -7,8 +7,17 @@
   let activeVillageFilter='';
   const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=String(text);return n};
   const safe=value=>String(value??'').trim();
-  const STATUS_LABELS=Object.freeze({school_record:'مدرسة تاريخية',community_reference_needs_verification:'سجل مجتمعي بحاجة إلى توثيق',documented_reference:'مرجع تاريخي',location_needs_field_check:'الموقع بحاجة إلى تحقق ميداني',listed_needs_field_check:'اسم مدرج بانتظار المسح الميداني',field_survey_required:'بحاجة إلى مسح ميداني',secondary_source:'إحالة إلى مصدر ثانوي',date_not_established:'تاريخ التأسيس غير مثبت',documented_school_founder_conflict_curriculum_pending:'المؤسس محل اختلاف في النقل؛ المقررات المحلية تحتاج مقابلة نصية'});
+  const STATUS_LABELS=Object.freeze({school_record:'مدرسة تاريخية',community_reference_needs_verification:'سجل مجتمعي بحاجة إلى توثيق',documented_reference:'مرجع تاريخي',location_needs_field_check:'الموقع بحاجة إلى تحقق ميداني',book_description_needs_field_check:'وصف من الكتاب يحتاج مطابقة ميدانية',listed_needs_field_check:'اسم مدرج بانتظار المسح الميداني',field_survey_required:'بحاجة إلى مسح ميداني',secondary_source:'إحالة إلى مصدر ثانوي',date_not_established:'تاريخ التأسيس غير مثبت',documented_school_founder_conflict_curriculum_pending:'المؤسس محل اختلاف في النقل؛ المقررات المحلية تحتاج مقابلة نصية'});
   const statusLabel=value=>{const label=safe(value);return STATUS_LABELS[label]||(label.includes('_')?'سجل بحاجة إلى مراجعة':label);};
+  const HIDDEN_PUBLIC_STATUS=Object.freeze({
+    people:new Set(['community_reference_needs_verification','unverified_person','pending_verification','family_record_required']),
+    families:new Set(['family_record_required','community_reference_needs_verification','unverified','pending_verification']),
+    archives:new Set(['unverified_pending_original','unverified_pending_originals','research_material_pending','community_reference_needs_verification']),
+    honorRoll:new Set(['contribution_confirmation_required','community_reference_needs_verification','pending_verification'])
+  });
+  function isHiddenPublicRecord(record,collection){return HIDDEN_PUBLIC_STATUS[collection]?.has(safe(record?.status).toLowerCase())===true}
+  function scrubHiddenPublicData(source){if(!source||typeof source!=='object')return source;for(const key of Object.keys(HIDDEN_PUBLIC_STATUS)){if(Array.isArray(source[key]))source[key]=source[key].filter(row=>!isHiddenPublicRecord(row,key))}return source}
+  function applyEditorialReplacements(value){return safe(value).replace(/تذكر مادة تاريخية محلية/g,'إحالة تاريخية غير محددة — تُحجب حتى ربطها بمؤلف ومرجع وصفحة').replace(/تشير روايات محلية/g,'رواية شفوية غير منسوبة — تُحجب حتى توثيق الراوي وتاريخ المقابلة ومكانها')}
   const PUBLIC_STATUS_ALLOWLIST=Object.freeze({
     families:new Set(['approved','approved_community','verified','documented','family_verified']),
     archives:new Set(['approved','approved_community','verified','documented','original_verified','documented_original','archive_verified']),
@@ -34,7 +43,7 @@
   function card(title,body,meta,status){
     const node=el('article','knowledge-card');const head=el('h4','knowledge-card-title',title);node.append(head);
     if(meta)node.append(el('p','knowledge-meta',meta));
-    const fullBody=safe(body);
+    const fullBody=applyEditorialReplacements(body);
     if(fullBody.length>260){
       node.append(el('p','knowledge-body',fullBody.slice(0,235).trimEnd()+'…'));
       const disclosure=el('details','knowledge-read-more');
@@ -63,7 +72,7 @@
     const landmarkRows=[...data.landmarkRecords,...submittedLandmarks];
     ensureMethodologyNote($('knowledgeLandmarksList'));
     fill($('knowledgeLandmarksList'),landmarkRows,x=>{
-      const node=card(x.title,x.summary,(x.location||'')+' · '+(x.source||''),x.status==='approved_community'?'مساهمة راجعها المشرف':x.status==='documented_reference'?'مرجع تاريخي':x.status==='location_needs_field_check'?'اختلاف في تعيين الموقع':x.status==='image_attached_literal_transcription_pending'?'صورة مرفقة · التفريغ قيد المراجعة':'بحاجة إلى مسح أو تحقق ميداني');
+      const node=card(x.title,[x.summary,x.conservation_rule].filter(Boolean).join('؛ '),(x.location||'')+' · '+(x.source||''),x.status==='approved_community'?'مساهمة راجعها المشرف':x.status==='documented_reference'?'مرجع تاريخي':x.status==='location_needs_field_check'?'اختلاف في تعيين الموقع':x.status==='image_attached_literal_transcription_pending'?'صورة مرفقة · التفريغ قيد المراجعة':'بحاجة إلى مسح أو تحقق ميداني');
       addCorrectionRequest(node,'landmark',x.id||x.title);
       return node;
     },'لا توجد بطاقات معالم.');
@@ -75,7 +84,7 @@
     fill($('knowledgeSchoolsList'),data.schools,(x)=>card(x.title,[x.summary||'',(x.subjects||[]).join('، '),(x.claimsPending||[]).length?'رواية مقررات محلية: '+x.claimsPending.join('، '):'',x.activity_ar||''].filter(Boolean).join('؛ '),[x.location,x.period,x.cuzla?'العزلة: '+x.cuzla:'',x.source].filter(Boolean).join(' · '),statusLabel(x.status||'school_record')),'لا توجد بيانات مدارس إضافية.');
     const workRows=[...data.works,...published.filter(x=>x.type==='work').map(x=>({title:x.title,description:x.body,author:x.name,source:x.source,period:x.location,status:'owner_submitted'}))];
     fill($('knowledgeWorksList'),workRows,x=>card(x.title,x.description,[x.author,x.period,x.source].filter(Boolean).join(' · '),x.status==='title_variant_needs_collation'?'عنوان العمل يحتاج مقابلة النسخة الأصلية':x.status==='owner_submitted'?'مادة مكتبية أضيفت من بوابة المشرف':'عمل تاريخي منسوب'), 'لا توجد أعمال مفهرسة.');
-    const peopleRows=[...data.people,...published.filter(x=>x.type==='figure').map(x=>({name:x.title,bio:x.body,role:x.name,location:x.location,source:x.source,status:'self_supplied_profile_and_published_initiative'}))];
+    const peopleRows=[...data.people.filter(x=>!isHiddenPublicRecord(x,'people')),...published.filter(x=>x.type==='figure').map(x=>({name:x.title,bio:x.body,role:x.name,location:x.location,source:x.source,status:'self_supplied_profile_and_published_initiative'}))];
     fill($('knowledgePeopleList'),peopleRows,x=>card(x.name,x.bio,[x.role,x.location?'الموضع: '+x.location:'',x.relatedFamily?'ملف الأسرة: '+x.relatedFamily:'',x.source].filter(Boolean).join(' · '),x.status==='self_supplied_profile_and_published_initiative'?'السيرة المهنية مقدمة من صاحبها أو بوابة المشرف':x.status==='historical_press_and_family_testimony'?'مصدر صحفي مع شهادة أسرية منسوبة':x.status==='historical_press_account'?'رواية تاريخية منشورة':'ترجمة تاريخية منقولة'), 'لا توجد تراجم في الفهرس المحلي.');
     const familyRows=[...data.families.filter(x=>isPubliclyApprovedRecord(x,'families')),...published.filter(x=>x.type==='family').map(x=>({name:x.title,note:x.body,status:'approved'}))];
     fill($('knowledgeFamiliesList'),familyRows,x=>card(x.name,x.note,[x.location||'ملف الأسرة',x.source||''].filter(Boolean).join(' · '),x.status==='approved'?'مراجَع للنشر':'سجل تعارف؛ لا تُنشر شجرة نسب قبل توثيقها وموافقة الأسرة'), 'لم تُعتمد بعد ملفات أسر موثقة.');
@@ -158,7 +167,7 @@
     };
     for(const group of ['landmarkRecords','additionalMosques','schools','works','people','families','archives','researchNotes']){
       const publicRecords = (data[group] || []).filter(x =>
-        !['families', 'archives'].includes(group) || isPubliclyApprovedRecord(x, group)
+        !isHiddenPublicRecord(x, group) && (!['families', 'archives'].includes(group) || isPubliclyApprovedRecord(x, group))
       );
       for (const x of publicRecords) {
         const title=x.title||x.name||'';
@@ -261,7 +270,7 @@
       const visible=villageNeedle?byCategory.filter(x=>window.HubaishDistrictVillages?.matchesRecordLocation?.(x,activeVillageFilter,'village')??norm([x.location,x.cuzla,x.subdistrict].filter(Boolean).join(' ')).includes(villageNeedle)):byCategory;
       fill(root,visible,x=>{
         const meta=[x.kind,x.location,x.cuzla?'العزلة: '+x.cuzla:'',x.era_year_ar||x.period,x.source||x.source_text].filter(Boolean).join(' · ');
-        const n=card(x.title,x.summary||x.activity_ar,meta,statusLabel(x.evidence||x.status||'إحالة تاريخية'));
+        const n=card(x.title,[x.summary||x.activity_ar,x.conservation_rule].filter(Boolean).join('؛ '),meta,statusLabel(x.evidence||x.status||'إحالة تاريخية'));
         n.dataset.knowledgeCategory=heritageCategory(x);
         if(x.id)n.dataset.knowledgeId=String(x.id);
         const actions=el('div','card-actions');
@@ -430,7 +439,7 @@
     const readCached=(suffix,fallback)=>window.HubaishOffline?.readJSON
       ? window.HubaishOffline.readJSON(CACHE_KEY+suffix,fallback)
       : (()=>{try{return JSON.parse(localStorage.getItem(CACHE_KEY+suffix)||JSON.stringify(fallback))}catch{return fallback}})();
-    data=readCached(':base',data);
+    data=scrubHiddenPublicData(readCached(':base',data));
     liveData=readCached(':live',liveData);
     reviewData=readCached(':review',reviewData);
     published=readCached('',[]);
@@ -446,7 +455,7 @@
         ? await window.HubaishOffline.fetchJSON(url,{cache:'no-cache',headers:{Accept:'application/json'}},5000)
         : await fetch(url,{cache:'no-cache'}).then(async response=>{if(!response.ok)throw new Error('HTTP '+response.status);return response.json()});
       if(!fresh||typeof fresh!=='object'||Array.isArray(fresh))throw new Error('Invalid '+key+' data');
-      if(key==='base')data=fresh;
+      if(key==='base')data=scrubHiddenPublicData(fresh);
       else if(key==='live')liveData=fresh;
       else reviewData=fresh;
       try{

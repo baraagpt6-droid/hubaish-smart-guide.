@@ -322,6 +322,20 @@
     window.addEventListener('online',flushQueue);window.addEventListener('online',refreshAlerts);window.addEventListener('online',refreshVerified);
     window.addEventListener('hubaish:knowledge-ready',attachContributionButtons);
     window.HubaishSmartSystems={subscribePush,refreshAlerts,refreshVerified,openContribution,openAlert,queuedCount:()=>readQueue().length};
+    const requestedContribution=new URLSearchParams(window.location.search);
+    if(requestedContribution.get('openContribution')==='rights'){
+      requestedContribution.delete('openContribution');
+      const rest=requestedContribution.toString();
+      window.history.replaceState(null,'',window.location.pathname+(rest?'?'+rest:'')+window.location.hash);
+      window.setTimeout(()=>{
+        openContribution('المصادر والمراجع','المصادر والمراجع');
+        const form=$('smartHeritageContributionForm');
+        if(form){
+          form.elements.namedItem('type').value='correction';
+          form.elements.namedItem('body').value='طلب تصحيح أو بلاغ حقوق ملكية. يرجى مراجعة المرجع أو المادة المنشورة والتحقق من النسبة وحقوق الاستخدام قبل أي تحديث.';
+        }
+      },180);
+    }
     void flushQueue();
     const requestedAlert=new URLSearchParams(window.location.hash.slice(1)).get('alerts');
     if(requestedAlert)window.setTimeout(()=>void openAlert(requestedAlert),500);

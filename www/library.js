@@ -21,7 +21,18 @@
       credit: 'م. صادق محمد محمد الناهي',
       type: 'إصدار مرجعي',
       file: 'book-memory-of-clouds.webp',
-      sectionId: 'landmarks'
+      sectionId: 'landmarks',
+      fileUrl: 'hobeish_book.html'
+    },
+    {
+      id: 'athar-hobeish',
+      title: 'آثار حُبيش المنسية',
+      subtitle: 'دراسة تاريخية وميدانية في الموروث الحضاري ومنهجية الصون الوقائي وحماية المعالم دون هدم أو تعديل أو استحداث.',
+      credit: 'وحدة التوثيق التراثي — مشروع دليل حُبيش للكتب',
+      type: 'إصدار بحثي رقمي',
+      file: 'book-athar-hobeish.svg',
+      sectionId: 'landmarks',
+      fileUrl: 'athar_hobeish_book.html'
     },
     {
       id: 'atlas-22',
@@ -264,7 +275,7 @@
   }
   function addCoverActions(card, item, options = {}) {
     const actions = el('div', 'library-cover-actions');
-    const read = button('اقرأ الآن', 'btn-primary', () => openReader(item.sectionId, item.id));
+    const read = button(item.fileUrl ? 'قراءة الكتاب' : 'اقرأ الآن', 'btn-primary', () => { if (item.fileUrl) window.location.href = './' + item.fileUrl; else openReader(item.sectionId, item.id); });
     const preview = button('معاينة الغلاف', 'btn-sm', () => previewCover(item));
     const paper = button('اطلب نسخة ورقية', 'btn-sm', () => requestPaperCopy(item));
     const add = button(options.compact ? '+ أضف للسلة' : 'اطلب النسخة (أضف للسلة)', 'btn-secondary', () => {
@@ -281,7 +292,18 @@
     card.append(actions);
     return actions;
   }
+  function addSourcesShortcut() {
+    const head = $('libraryCoverGrid')?.closest('.library-section')?.querySelector('.library-section-head');
+    if (!head || head.querySelector('[data-library-sources-link]')) return;
+    const link = el('a', 'btn-secondary', 'المصادر والمراجع');
+    link.href = './more-sources-references.html';
+    link.dataset.librarySourcesLink = 'true';
+    link.style.display = 'inline-flex';
+    link.style.marginTop = '10px';
+    head.append(link);
+  }
   function renderCovers() {
+    addSourcesShortcut();
     const root = $('libraryCoverGrid');
     if (!root) return;
     root.replaceChildren();
@@ -310,7 +332,7 @@
     head.append(
       el('span', 'library-eyebrow', 'إصدارات حبيش'),
       el('h3', '', 'رف إصدارات مكتبة دليل حبيش الرسمية'),
-      el('p', '', 'ثلاثة أغلفة من أصول المكتبة المرفقة. أضف الإصدار إلى السلة للاستفسار عن النسخة.')
+      el('p', '', 'إصدارات المكتبة الرقمية والمواد المرجعية. اقرأ الكتاب الرقمي مباشرة أو أضف الإصدار إلى سجل الطلبات.')
     );
     root.append(head);
     const grid = el('div', 'official-book-shelf-grid');
@@ -322,6 +344,7 @@
       copy.append(el('h4', '', item.title), el('small', '', item.type));
       card.append(copy);
       if (window.HubaishSmartFavorites?.createButton) card.append(window.HubaishSmartFavorites.createButton('library:' + item.id, item.title, 'library'));
+      if (item.fileUrl) card.append(button('قراءة الكتاب', 'btn-secondary', () => { window.location.href = './' + item.fileUrl; }));
       const addToBasket = button('+ أضف للسلة', 'btn-primary');
       addToBasket.dataset.officialBookAdd = item.id;
       card.append(addToBasket);
