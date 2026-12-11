@@ -112,7 +112,7 @@ try {
     await page.locator('#view-more [data-more-panel="' + panel + '"].active').waitFor({ state: 'visible', timeout: 5000 });
   };
   const submitValidatedForm = async (form, consentSelector = '[name="publishConsent"]') => {
-    const result = await form.evaluate(node => {
+    const result = await form.evaluate((node, selector) => {
       if (!(node instanceof HTMLFormElement)) {
         return { submitted: false, reason: 'Expected a native HTML form.' };
       }
@@ -132,7 +132,7 @@ try {
       }
       node.requestSubmit(submitter);
       return { submitted: true, valid: true, consentChecked: true };
-    });
+    }, consentSelector);
     if (!result.submitted || !result.valid || !result.consentChecked) {
       throw new Error('Visitor media form was not submitted through the native validated path: ' + JSON.stringify(result));
     }
