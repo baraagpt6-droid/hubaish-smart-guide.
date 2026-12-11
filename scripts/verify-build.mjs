@@ -1066,6 +1066,7 @@ if ((androidVerificationWorkflow.match(/api-level: 35/g)||[]).length !== 1 ||
 const regressionSuite = spawnSync(process.execPath, [
   '--test',
   'scripts/ui-regression.test.mjs',
+  'scripts/sources-library-regression.test.mjs',
   'scripts/api-client.test.mjs',
   'scripts/android-edge-to-edge.test.mjs',
   'scripts/smart-favorites-villages.test.mjs',
