@@ -2012,7 +2012,17 @@ try {
             formVisible: !!form && getComputedStyle(form).display !== 'none',
             formValid: form?.checkValidity() ?? false,
             submitDisabled: form?.querySelector('button[type="submit"]')?.disabled ?? null,
-            fileName: form?.querySelector('input[type="file"]')?.files?.[0]?.name || ''
+            invalidFields: [...(form?.querySelectorAll('input,select,textarea') || [])]
+              .filter(field => !field.checkValidity())
+              .map(field => ({
+                name: field.name,
+                type: field.type,
+                value: field.type === 'file' ? (field.files?.[0]?.name || '') : String(field.value || ''),
+                required: field.required,
+                message: field.validationMessage,
+                hidden: Boolean(field.closest('[hidden]'))
+              })),
+            fileName: form?.querySelector('input[name="attachment"]')?.files?.[0]?.name || ''
           };
         }, test.selector);
         throw new Error('Contribution submission failed for ' + test.type + ': ' +
