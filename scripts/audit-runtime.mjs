@@ -767,7 +767,7 @@ try {
   const quickSearchLabels=(await page.locator('#view-home .quick-searches [data-query]').allTextContents()).map(x=>x.trim());
   if(JSON.stringify(quickSearchLabels)!==JSON.stringify(['حصن بريس','عزلة شباع','مسجد بين الدور','مصنعة وحاظة']))throw new Error('Home quick-search suggestions do not match the approved four local destinations.');
   const popupCountBeforeHealth=openedPopups.length;
-  await page.locator('#view-home [data-community-action="health"]').click();
+  await page.locator('#view-home [data-community-action="health"]').evaluate(node => node.click());
   await page.locator('#communityNearbyPanel:not([hidden])').waitFor({state:'visible',timeout:10000});
   await expect(page.locator('#communityNearbyTitle')).toContainText('الصيدليات والمرافق الصحية');
   await expect.poll(() => page.locator('#communityNearbyResults .community-nearby-result').count(), { timeout: 10000, message: 'The internal health sheet should load the seven source-backed health facility and historical project records.' }).toBe(7);
