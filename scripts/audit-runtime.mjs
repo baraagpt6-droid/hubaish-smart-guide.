@@ -2144,7 +2144,7 @@ try {
         .map(describe)
         .filter(item => item && item.display !== 'none' && item.visibility !== 'hidden' && Number(item.opacity) > 0.01);
       return {
-        viewport: { width: innerWidth, height: innerHeight, clientWidth: document.documentElement.clientWidth, clientHeight: document.documentElement.clientHeight, screenWidth: screen.width, screenHeight: screen.height, devicePixelRatio, visualWidth: visualViewport?.width ?? null, visualHeight: visualViewport?.height ?? null, visualScale: visualViewport?.scale ?? null, expected: arguments[1] || null },
+        viewport: { width: innerWidth, height: innerHeight, clientWidth: document.documentElement.clientWidth, clientHeight: document.documentElement.clientHeight, screenWidth: screen.width, screenHeight: screen.height, devicePixelRatio, visualWidth: visualViewport?.width ?? null, visualHeight: visualViewport?.height ?? null, visualScale: visualViewport?.scale ?? null, expected: expectedViewport || null },
         scroll: { x: scrollX, y: scrollY },
         buttonRect: { x: rect.x, y: rect.y, width: rect.width, height: rect.height, top: rect.top, bottom: rect.bottom },
         inViewport,
