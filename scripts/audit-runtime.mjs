@@ -111,6 +111,32 @@ try {
     await expect(button).toHaveAttribute('aria-selected', 'true');
     await page.locator('#view-more [data-more-panel="' + panel + '"].active').waitFor({ state: 'visible', timeout: 5000 });
   };
+  const submitValidatedForm = async form => {
+    const result = await form.evaluate(node => {
+      if (!(node instanceof HTMLFormElement)) {
+        return { submitted: false, reason: 'Expected a native HTML form.' };
+      }
+      const consent = node.querySelector('[name="publishConsent"]');
+      const submitter = node.querySelector('button[type="submit"]');
+      const valid = node.checkValidity();
+      const consentChecked = consent?.checked === true;
+      if (!valid) {
+        node.reportValidity();
+        return { submitted: false, valid, consentChecked, reason: 'Native form constraint validation failed.' };
+      }
+      if (!consentChecked) {
+        return { submitted: false, valid, consentChecked, reason: 'Explicit publish consent is required.' };
+      }
+      if (!submitter || submitter.disabled) {
+        return { submitted: false, valid, consentChecked, reason: 'A usable submit button is required.' };
+      }
+      node.requestSubmit(submitter);
+      return { submitted: true, valid: true, consentChecked: true };
+    });
+    if (!result.submitted || !result.valid || !result.consentChecked) {
+      throw new Error('Visitor media form was not submitted through the native validated path: ' + JSON.stringify(result));
+    }
+  };
   const setRequiredConsent = async checkbox => {
     await checkbox.evaluate(node => {
       if (!(node instanceof HTMLInputElement) || node.type !== 'checkbox') {
@@ -2278,7 +2304,7 @@ try {
     buffer: Buffer.from('synthetic-public-gallery-video-upload')
   });
   await setRequiredConsent(galleryVisitorForm.locator('input[type="checkbox"]'));
-  await galleryVisitorForm.locator('button[type="submit"]').click();
+  await submitValidatedForm(galleryVisitorForm);
   await expect(galleryVisitorForm.locator('p[aria-live="polite"]')).toContainText('وصلت الوسائط', { timeout: 10000 });
   const galleryVideoPayload = mockedVisitorMedia.find(item => item.title === 'فيديو الاختبار العام');
   if (!galleryVideoPayload || galleryVideoPayload.mediaType !== 'video' ||
