@@ -2005,7 +2005,25 @@ try {
     if (submissionCooldownRemaining > 0) {
       await page.waitForTimeout(submissionCooldownRemaining);
     }
-    await form.locator('button[type="submit"]').click();
+    const submitButton = form.locator('button[type="submit"]');
+    const submitState = await submitButton.evaluate(button => {
+      const rect = button.getBoundingClientRect();
+      const style = getComputedStyle(button);
+      return {
+        visible: rect.width > 0 && rect.height > 0 && style.display !== 'none' &&
+          style.visibility !== 'hidden' && Number(style.opacity) > 0,
+        disabled: button.disabled,
+        width: Math.round(rect.width),
+        height: Math.round(rect.height)
+      };
+    });
+    if (!submitState.visible || submitState.disabled) {
+      throw new Error('Community submit button is not ready for ' + test.type + ': ' + JSON.stringify(submitState));
+    }
+    await form.evaluate(formElement => {
+      const submitter = formElement.querySelector('button[type="submit"]');
+      formElement.requestSubmit(submitter);
+    });
     await page.waitForFunction(selector =>
       ((document.querySelector(selector)?.querySelector('p[aria-live="polite"]')?.textContent || '').includes('وصلت مساهمتك') || (document.querySelector(selector)?.querySelector('p[aria-live="polite"]')?.textContent || '').includes('وصل طلبك')),
       test.selector, { timeout: 15000 }).catch(async error => {
