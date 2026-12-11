@@ -94,12 +94,12 @@ async function checkWorker(path) {
 let browser;
 try {
   await waitForServer();
-  const launchOptions = { headless: true, channel: 'chrome', args: ['--no-sandbox'] };
+  const launchOptions = { headless: true, channel: 'chrome', args: ['--no-sandbox', '--force-device-scale-factor=1'] };
   if (process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE) launchOptions.executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE;
   browser = await chromium.launch(launchOptions);
   const context = await browser.newContext({
     viewport: { width: 390, height: 844 },
-    deviceScaleFactor: 2,
+    deviceScaleFactor: 1,
     isMobile: true,
     hasTouch: true,
     reducedMotion: 'reduce'
@@ -2111,9 +2111,10 @@ try {
       throw new Error('The visible publish-consent label did not toggle the checkbox for ' + test.type + '.');
     }
     const submitButton = form.locator('button[type="submit"]');
+    await page.evaluate(() => window.scrollTo({ left: 0, top: window.scrollY, behavior: 'instant' }));
     await submitButton.evaluate(node => node.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' }));
     await page.waitForTimeout(120);
-    const submitHitTest = await submitButton.evaluate(node => {
+    const submitHitTest = await submitButton.evaluate((node, expectedViewport) => {
       const rect = node.getBoundingClientRect();
       const x = rect.left + rect.width / 2;
       const y = rect.top + rect.height / 2;
@@ -2143,7 +2144,7 @@ try {
         .map(describe)
         .filter(item => item && item.display !== 'none' && item.visibility !== 'hidden' && Number(item.opacity) > 0.01);
       return {
-        viewport: { width: innerWidth, height: innerHeight },
+        viewport: { width: innerWidth, height: innerHeight, clientWidth: document.documentElement.clientWidth, clientHeight: document.documentElement.clientHeight, screenWidth: screen.width, screenHeight: screen.height, devicePixelRatio, visualWidth: visualViewport?.width ?? null, visualHeight: visualViewport?.height ?? null, visualScale: visualViewport?.scale ?? null, expected: arguments[1] || null },
         scroll: { x: scrollX, y: scrollY },
         buttonRect: { x: rect.x, y: rect.y, width: rect.width, height: rect.height, top: rect.top, bottom: rect.bottom },
         inViewport,
@@ -2158,7 +2159,7 @@ try {
         openLegacyDisclosure: document.querySelector('.more-legacy-forms')?.open === true,
         overlays
       };
-    });
+    }, page.viewportSize());
     console.log('COMMUNITY_FORM_SUBMIT_HIT_TEST ' + JSON.stringify(submitHitTest));
     await submitButton.click({ timeout: 10000 });
     await page.waitForFunction(selector => {
