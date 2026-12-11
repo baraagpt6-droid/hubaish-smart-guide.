@@ -1674,6 +1674,8 @@ try {
   await exactDistrictCard.waitFor({ state: 'visible', timeout: 5000 });
   await page.waitForFunction(() => document.querySelector('#uzalList [data-explore-id="شباع"]')?.classList.contains('navigation-highlight'), { timeout: 5000 });
   if (!await exactDistrictCard.evaluate(node => node.classList.contains('navigation-highlight'))) throw new Error('Direct district navigation must open the districts pane and highlight the exact card.');
+  await expect(page.locator('#aiFabWrap')).not.toHaveClass(/is-form-focused/);
+  await expect(page.locator('#navigationReturn')).toBeVisible();
   await page.locator('#navigationReturn').click();
   await page.locator('#view-home.active').waitFor({ state: 'visible', timeout: 5000 });
   if (!await page.locator('#navigationReturn').isHidden()) throw new Error('Return-to-origin must hide after restoring the previous page position.');
