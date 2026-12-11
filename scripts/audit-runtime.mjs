@@ -105,6 +105,23 @@ try {
     reducedMotion: 'reduce'
   });
   const page = await context.newPage();
+  const navigateToTab = async tab => {
+    const state = await page.evaluate(tabName => {
+      if (typeof window.HubaishNavigateToTab !== 'function') {
+        throw new Error('The five-tab navigation adapter is not initialized.');
+      }
+      window.HubaishNavigateToTab(tabName);
+      const active = [...document.querySelectorAll('.view-section.active')];
+      return { count: active.length, id: active[0]?.id || '' };
+    }, tab);
+    const expectedId = 'view-' + tab;
+    if (state.count !== 1 || state.id !== expectedId) {
+      throw new Error('Navigation adapter did not activate exactly one expected view: ' +
+        JSON.stringify({ requested: tab, state }));
+    }
+    await page.locator('#' + expectedId + '.active').waitFor({ state: 'visible', timeout: 10000 });
+  };
+
   const appScriptResponses = [];
   const appScriptRequestFailures = [];
   page.on('response', response => {
@@ -745,7 +762,7 @@ try {
   await page.locator('#notificationSettingsBtn').click();
   await expect.poll(() => page.evaluate(() => window.__notificationSettingsCalls)).toBe(1);
   await page.evaluate(() => { window.__nativeNotificationPermission = 'granted'; window.HubaishNotifications.refreshPermissionStatus(); });
-  await page.locator('.nav-btn[data-tab="home"]').click();
+  await navigateToTab('home');
   await page.locator('#view-home.active').waitFor({state:'visible',timeout:5000});
   const quickSearchLabels=(await page.locator('#view-home .quick-searches [data-query]').allTextContents()).map(x=>x.trim());
   if(JSON.stringify(quickSearchLabels)!==JSON.stringify(['حصن بريس','عزلة شباع','مسجد بين الدور','مصنعة وحاظة']))throw new Error('Home quick-search suggestions do not match the approved four local destinations.');
@@ -802,7 +819,7 @@ try {
   await page.locator('#aiModal.open').waitFor({state:'visible',timeout:5000});
   await page.locator('#aiModal [data-close="aiModal"]').click();
   await page.locator('#aiModal').waitFor({state:'hidden',timeout:5000});
-  await page.locator('.nav-btn[data-tab="market"]').click();
+  await navigateToTab('market');
   await page.locator('#view-market.active').waitFor({state:'visible',timeout:5000});
   await expect(page.locator('#marketDirectory .market-card')).toHaveCount(3);
   await expect(page.locator('#marketDirectory .market-card img')).toHaveCount(0);
@@ -961,9 +978,9 @@ try {
   if(bookSubmission.marketCategory!=='book'||bookSubmission.bookMode!=='exchange'||bookSubmission.bookPrice!==0||bookSubmission.bookCurrency!=='YER'||bookSubmission.publicContact!==false||bookSubmission.publishConsent!==true)throw new Error('Book exchange form must submit its sale/exchange metadata and preserve private seller contact.');
   await expect(page.locator('#bookListingFields')).toBeHidden();
 
-  await page.locator('.nav-btn[data-tab="home"]').click();
+  await navigateToTab('home');
   await page.locator('#view-home.active').waitFor({state:'visible',timeout:5000});
-  await page.locator('.nav-btn[data-tab="services"]').click();
+  await navigateToTab('services');
   await page.locator('#view-services.active').waitFor({state:'visible',timeout:5000});
   const servicesHeading = page.locator('#view-services .ux-services-hub > .ux-services-page-heading');
   await expect(servicesHeading).toContainText('الخدمات والوظائف');
@@ -1128,11 +1145,11 @@ try {
   if(mockedJobSubmissions[1].path!=='/api/job-seekers'||mockedJobSubmissions[1].payload.publicContact!==false||mockedJobSubmissions[1].payload.publishConsent!==true)throw new Error('Candidate submission route, consent or private-contact default is incorrect.');
   await page.locator('dialog.ux-drawer[open] .ux-drawer-close').click();
   await expect(page.locator('dialog.ux-drawer[open]')).toHaveCount(0);
-  await page.locator('.nav-btn[data-tab="home"]').click();
+  await navigateToTab('home');
   await page.locator('#view-home.active').waitFor({state:'visible',timeout:5000});
   await page.locator('#view-home [data-hero-tab="uzal"]').click();
   await page.locator('#view-uzal.active').waitFor({ state: 'visible', timeout: 5000 });
-  await page.locator('.nav-btn[data-tab="home"]').click();
+  await navigateToTab('home');
   await page.locator('#view-home.active').waitFor({ state: 'visible', timeout: 5000 });
   if (await page.locator('.quick-searches [data-query]').count() < 4) throw new Error('Hubaish local quick-search shortcuts are missing.');
   const topbarState = await page.locator('.topbar').evaluate(node => ({
@@ -1145,7 +1162,7 @@ try {
   }
   await page.waitForFunction(() => window.HubaishKnowledge?.getData?.()?.landmarkRecords?.length === 20, { timeout: 15000 });
   await page.waitForFunction(() => window.HubaishKnowledge?.getLiveData?.()?.landmarks?.some(item => item.id === 'qubbat-al-zum'), { timeout: 15000 });
-  await page.locator('.nav-btn[data-tab="heritage"]').click();
+  await navigateToTab('heritage');
   await page.locator('#view-heritage [data-heritage-pane="places"]').click();
   await page.locator('#view-places.active').waitFor({ state: 'visible', timeout: 10000 });
   await page.waitForFunction(() => document.querySelectorAll('#knowledgePublicPlacesList .knowledge-card').length >= 15, { timeout: 10000 });
@@ -1170,7 +1187,7 @@ try {
   if (await page.locator('#knowledgePublicPlacesList .knowledge-card').count() < 15) {
     throw new Error('Restoring the main all filter did not show the full sourced landmark catalogue.');
   }
-  await page.locator('.nav-btn[data-tab="home"]').click();
+  await navigateToTab('home');
   await page.locator('#view-home.active').waitFor({ state: 'visible', timeout: 10000 });
 
   const knowledgeCardCount = await page.locator('#knowledgeLandmarksList .knowledge-card').count();
@@ -1230,33 +1247,33 @@ try {
     throw new Error('Voice search did not normalize ظلمه into the local ظُلمة spelling.');
   }
   await globalSearch.fill('');
-  await page.locator('.nav-btn[data-tab="heritage"]').click();
+  await navigateToTab('heritage');
   await page.locator('#view-heritage [data-heritage-pane="districts"]').click();
   await page.locator('#view-uzal.active').waitFor({ state: 'visible', timeout: 5000 });
   await page.locator('#uzalSearchInput').fill('عزله');
   if (await page.locator('#uzalList .uzal-card').count() !== 22) throw new Error('Standalone عزله in the district tab must restore all 22 entries.');
   await page.locator('#uzalSearchInput').fill('عز');
   if (await page.locator('#uzalList .uzal-card').count() !== 22) throw new Error('The partial generic query عز must restore all 22 district entries.');
-  await page.locator('.nav-btn[data-tab="home"]').click();
+  await navigateToTab('home');
 
   // Verify the language picker and navigation without changing persistent content.
   await page.locator('#languagePickerButton').click();
   await page.locator('[data-language="EN"]').click();
   await page.waitForFunction(() => document.documentElement.lang.toLowerCase() === 'en', { timeout: 10000 });
-  await page.locator('.nav-btn[data-tab="heritage"]').click();
+  await navigateToTab('heritage');
   await page.locator('#view-heritage [data-heritage-pane="history"]').click();
   await page.locator('#view-history.active').waitFor({ state: 'visible', timeout: 10000 });
-  await page.locator('.nav-btn[data-tab="heritage"]').click();
+  await navigateToTab('heritage');
   await page.locator('#view-heritage [data-heritage-pane="places"]').click();
   await page.locator('#view-places.active').waitFor({ state: 'visible', timeout: 10000 });
-  await page.locator('.nav-btn[data-tab="home"]').click();
+  await navigateToTab('home');
   await page.locator('#view-home.active').waitFor({ state: 'visible', timeout: 10000 });
   await page.locator('#languagePickerButton').click();
   await page.locator('[data-language="AR"]').click();
   await page.waitForFunction(() => document.documentElement.lang.toLowerCase() === 'ar', { timeout: 10000 });
 
   // Check all twenty-two districts, the local assistant, and the protected archive viewer.
-  await page.locator('.nav-btn[data-tab="heritage"]').click();
+  await navigateToTab('heritage');
   await page.locator('#view-heritage [data-heritage-pane="districts"]').click();
   await page.locator('#view-uzal.active').waitFor({ state: 'visible', timeout: 10000 });
   const districtCount = await page.locator('#uzalList .uzal-card').count();
@@ -1266,7 +1283,7 @@ try {
   await page.locator('#uzalSearchInput').fill('');
   if (await page.locator('#uzalList .uzal-card').count() !== 22) throw new Error('Clearing the district search did not restore all records.');
 
-  await page.locator('.nav-btn[data-tab="home"]').click();
+  await navigateToTab('home');
   await page.locator('#view-home.active').waitFor({ state: 'visible', timeout: 5000 });
   const libraryShortcut = page.locator('#view-home [data-hero-tab="heritage"][data-hero-pane="library"]');
   await expect(libraryShortcut).toBeVisible();
@@ -1325,7 +1342,7 @@ try {
   await page.locator('#libraryLineSpacing').evaluate(node=>{node.value='2.05';node.dispatchEvent(new Event('input',{bubbles:true}))});
   await page.locator('#libraryPrivacyToggle').click();
   await expect(page.locator('#libraryPrivacyCover')).toBeVisible();
-  await page.locator('.nav-btn[data-tab="more"]').click();
+  await navigateToTab('more');
   await expect(page.locator('#libraryReader')).toHaveClass(/is-covered/);
   await page.locator('#view-more.active').waitFor({state:'visible',timeout:5000});
   await page.locator('#view-more .more-tab-button[data-more-tab="explore"]').click();
@@ -1333,7 +1350,7 @@ try {
   await page.locator('#flagshipOverviewTitle').click();
   const geoSummary=await page.locator('#geoProfileIntro').evaluate(node=>({clamp:getComputedStyle(node).webkitLineClamp,lines:node.getBoundingClientRect().height/parseFloat(getComputedStyle(node).lineHeight)}));
   if(geoSummary.clamp!=='3'||geoSummary.lines>3.2)throw new Error('The geographic profile summary must show only three lines in the encyclopedia: '+JSON.stringify(geoSummary));
-  await page.locator('.nav-btn[data-tab="home"]').click();
+  await navigateToTab('home');
   await page.locator('#view-home.active').waitFor({state:'visible',timeout:5000});
   await page.locator('#openDistrictAtlasHome').click();
   await page.locator('#view-heritage.active').waitFor({ state: 'visible', timeout: 5000 });
@@ -1405,7 +1422,7 @@ try {
   if (await page.locator('#districtAtlas .ha-empty').count() !== 1) throw new Error('District factbook must show a useful empty state for unmatched searches.');
   await page.locator('#districtAtlasSearch').fill('');
   await page.locator('#districtAtlas [data-atlas-tab="overview"]').click();
-  await page.locator('.nav-btn[data-tab="more"]').click();
+  await navigateToTab('more');
   await page.locator('#view-more.active').waitFor({ state: 'visible', timeout: 5000 });
   const moreTabButtons = page.locator('#view-more .more-tab-button');
   const morePanelKeys = await page.locator('#view-more [data-more-panel]').evaluateAll(nodes => nodes.map(node => node.dataset.morePanel));
@@ -1428,7 +1445,7 @@ try {
     throw new Error('Gallery & People must contain the sourced gallery and geographic-review records.');
   }
 
-  await page.locator('.nav-btn[data-tab="services"]').click();
+  await navigateToTab('services');
   const servicesPane=page.locator('#view-services.active');
   await servicesPane.waitFor({state:'visible',timeout:5000});
   await expect(servicesPane.locator('#hubaishServicesPanel')).toHaveCount(1);
@@ -1536,9 +1553,9 @@ try {
   await serviceDrawer.locator('.ux-drawer-close').click();
   await expect(serviceDrawer).toHaveCount(0);
   if(await servicesPane.locator('.service-card').count()<1)throw new Error('Source-backed local services must remain visible while pending submissions stay private.');
-  await page.locator('.nav-btn[data-tab="more"]').click();
+  await navigateToTab('more');
   await page.locator('#view-more.active').waitFor({state:'visible',timeout:5000});
-  await page.locator('.nav-btn[data-tab="more"]').click();
+  await navigateToTab('more');
   await page.locator('#view-more.active').waitFor({state:'visible',timeout:5000});
   await page.locator('#view-more .more-tab-button[data-more-tab="gallery"]').click();
   await page.locator('#view-more [data-more-panel="gallery"].active').waitFor({state:'visible',timeout:5000});
@@ -1552,7 +1569,7 @@ try {
   if(!galleryHeading.includes('أرشيف صور وفيديوهات حبيش التراثي'))throw new Error('Gallery heading must read أرشيف صور وفيديوهات حبيش التراثي; received: '+galleryHeading);
 
   // Exact district matching must outrank neighbouring landmarks and archive records.
-  await page.locator('.nav-btn[data-tab="home"]').click();
+  await navigateToTab('home');
   await page.locator('#view-home.active').waitFor({ state: 'visible', timeout: 5000 });
   await page.locator('#view-home .home-daily-tools [data-daily-tab="prayer"]').click();
   await page.locator('#qiblaManualButton').click();
@@ -1686,7 +1703,7 @@ try {
   await page.locator('#view-home.active').waitFor({ state: 'visible', timeout: 5000 });
   if (!await page.locator('#navigationReturn').isHidden()) throw new Error('Return-to-origin must hide after restoring the previous page position.');
   await page.locator('#globalSearchInput').fill('');
-  await page.locator('.nav-btn[data-tab="more"]').click();
+  await navigateToTab('more');
   await page.locator('#view-more.active').waitFor({ state: 'visible', timeout: 5000 });
   await page.locator('#view-more .more-tab-button[data-more-tab="gallery"]').click();
   await page.locator('#view-more [data-more-panel="gallery"].active').waitFor({ state: 'visible', timeout: 5000 });
@@ -1968,7 +1985,7 @@ try {
 
 
   // Exercise four fast modal submissions from the community service tab. Requests are mocked.
-  await page.locator('.nav-btn[data-tab="services"]').click();
+  await navigateToTab('services');
   await page.locator('#view-services.active').waitFor({ state: 'visible', timeout: 5000 });
   await page.locator('#view-services .ux-services-tabs [data-ux-tab="community"]').click();
   await page.locator('#view-services [data-ux-panel="community"] #communityContributePanel').waitFor({ state: 'visible', timeout: 5000 });
@@ -2056,7 +2073,7 @@ try {
     await page.locator('#contributionModalClose').click();
     await page.locator('#contributionModal').waitFor({ state: 'hidden', timeout: 5000 });
   }
-  await page.locator('.nav-btn[data-tab="services"]').click();
+  await navigateToTab('services');
   await page.locator('#view-services.active').waitFor({ state: 'visible', timeout: 5000 });
   await page.locator('#view-services .ux-services-tabs [data-ux-tab="community"]').click();
   await page.locator('#view-services [data-ux-panel="community"] [data-contribution-open="photo"]').click();
@@ -2083,7 +2100,7 @@ try {
   }, { timeout: 10000 });
   await page.locator('#contributionModalClose').click();
   await page.locator('#contributionModal').waitFor({ state: 'hidden', timeout: 5000 });
-  await page.locator('.nav-btn[data-tab="more"]').click();
+  await navigateToTab('more');
   await page.locator('#view-more.active').waitFor({ state: 'visible', timeout: 5000 });
   await page.locator('#view-more .more-tab-button[data-more-tab="contribute"]').click();
   await page.locator('#view-more [data-more-panel="contribute"].active').waitFor({ state: 'visible', timeout: 5000 });
@@ -2223,7 +2240,7 @@ try {
   }
 
   // Verify the actual dynamically injected gallery visitor form, not only the secondary contribution modal.
-  await page.locator('.nav-btn[data-tab="more"]').click();
+  await navigateToTab('more');
   await page.locator('#view-more.active').waitFor({ state: 'visible', timeout: 5000 });
   await page.locator('#view-more .more-tab-button[data-more-tab="gallery"]').click();
   const galleryVisitor = page.locator('#hubaishGallery [data-visitor-form]');
@@ -2260,7 +2277,7 @@ try {
     for (const width of [360, 375, 390, 414, 600, 768, 820, 1024, 1440]) {
       await page.setViewportSize({ width, height: width < 500 ? 800 : 900 });
       for (const tab of ['home', 'heritage', 'market', 'services', 'more']) {
-        await page.locator('.nav-btn[data-tab="' + tab + '"]').click();
+        await navigateToTab('' + tab + '');
         await page.locator('#view-' + tab + '.active').waitFor({ state: 'visible', timeout: 10000 });
         const size = await page.evaluate(() => ({
           viewport: document.documentElement.clientWidth,
