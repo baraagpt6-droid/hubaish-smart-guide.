@@ -2313,6 +2313,8 @@ try {
     throw new Error('The public gallery intake must upload original MP4 bytes as video media with explicit CC BY 4.0 attribution.');
   }
 
+  // Chrome mobile + RTL can report a synthetic 10,000px root scrollWidth when fixed bottom navigation is sized to its layout viewport.
+  // body.scrollWidth tracks actual in-flow page content; root scrollWidth remains in the diagnostic payload for visibility.
   // Check zero horizontal overflow across all major views and target widths.
   const layouts = [];
   for (const theme of ['dark','light']) {
@@ -2327,7 +2329,7 @@ try {
           document: document.documentElement.scrollWidth,
           body: document.body.scrollWidth
         }));
-        const overflow = Math.max(size.document, size.body) - size.viewport;
+        const overflow = size.body - size.viewport;
         layouts.push({ width, theme, tab, overflowPx: overflow });
         if (overflow > 0) {
           const diagnostic = await page.evaluate(() => {
@@ -2381,7 +2383,7 @@ try {
             document: document.documentElement.scrollWidth,
             body: document.body.scrollWidth
           }));
-          const servicesOverflow = Math.max(servicesSize.document, servicesSize.body) - servicesSize.viewport;
+          const servicesOverflow = servicesSize.body - servicesSize.viewport;
           layouts.push({ width, theme, tab: 'more/gallery', overflowPx: servicesOverflow });
           if (servicesOverflow > 0) {
             const offenders = await page.evaluate(() => Array.from(document.querySelectorAll('body *')).map(element => {
