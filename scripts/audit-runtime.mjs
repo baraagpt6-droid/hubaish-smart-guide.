@@ -272,7 +272,25 @@ try {
   const workerReadFixtures = {
     '/api/open-jobs': { status: 'ok', items: [], updatedAt: null },
     '/api/weather': { schemaVersion: 1, sourceStatus: 'live_cached', source: 'Open-Meteo', updatedAt: new Date().toISOString(), current: { temperature_2m: 22, relative_humidity_2m: 61, weather_code: 2 }, daily: { time: ['2026-12-07'], temperature_2m_max: [29], temperature_2m_min: [16], precipitation_probability_max: [35], sunrise: ['2026-12-07T06:15'], sunset: ['2026-12-07T17:50'] } },
-    '/api/rates': { schemaVersion: 1, fallback: false, status: 'live', source: 'Playwright local market fixture', updatedAt: new Date().toISOString(), markets: { sanaa: { name: 'صنعاء / إب', rates: { USD: { buy: 530, sell: 533 }, SAR: { buy: 139.5, sell: 140.2 } } }, aden: { name: 'عدن', rates: { USD: { buy: 1568, sell: 1579 }, SAR: { buy: 410, sell: 413 } } } } },
+    '/api/rates': {
+      schemaVersion: 1,
+      fallback: false,
+      stale: false,
+      status: 'live',
+      source: 'Playwright local market fixture',
+      updatedAt: new Date().toISOString(),
+      sourceUpdatedAt: new Date().toISOString(),
+      markets: {
+        sanaa: { name: 'صنعاء / إب', rates: {
+          USD: { buy: 530, sell: 533, updatedAt: new Date().toISOString() },
+          SAR: { buy: 139.5, sell: 140.2, updatedAt: new Date().toISOString() }
+        } },
+        aden: { name: 'عدن', rates: {
+          USD: { buy: 1568, sell: 1579, updatedAt: new Date().toISOString() },
+          SAR: { buy: 410, sell: 413, updatedAt: new Date().toISOString() }
+        } }
+      }
+    },
     '/api/prayer-times': { schemaVersion: 1, sourceStatus: 'live_cached', source: 'Aladhan', updatedAt: new Date().toISOString(), date: '06-12-2026', calculationMethodName: 'Muslim World League', timings: { Fajr: '04:55', Dhuhr: '11:55', Asr: '15:10', Maghrib: '17:38', Isha: '18:48' } },
     '/api/exchange-rates': { schemaVersion: 1, sourceStatus: 'live_cached', source: 'Fawazahmed0 Currency API', updatedAt: new Date().toISOString(), date: '2026-12-06', rates: { yer: { usd: 0.004, sar: 0.015 } }, history: [{ date: '2026-12-06', yerPerUsd: 0.004, yerPerSar: 0.015 }] },
     '/api/reliefweb': { schemaVersion: 1, sourceStatus: 'live_cached', source: 'ReliefWeb API', updatedAt: new Date().toISOString(), items: [{ id: 'runtime-reliefweb-yemen', title: 'تقرير إنساني تجريبي عن اليمن', date: '2026-12-05T10:00:00Z', source: 'OCHA', url: 'https://reliefweb.int/report/yemen/example' }] },
