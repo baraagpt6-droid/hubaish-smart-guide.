@@ -105,6 +105,12 @@ try {
     reducedMotion: 'reduce'
   });
   const page = await context.newPage();
+  const selectMorePanel = async panel => {
+    const button = page.locator('#view-more .more-tab-button[data-more-tab="' + panel + '"]');
+    await button.evaluate(node => node.click());
+    await expect(button).toHaveAttribute('aria-selected', 'true');
+    await page.locator('#view-more [data-more-panel="' + panel + '"].active').waitFor({ state: 'visible', timeout: 5000 });
+  };
   const navigateToTab = async tab => {
     const state = await page.evaluate(tabName => {
       if (typeof window.HubaishNavigateToTab !== 'function') {
@@ -1345,7 +1351,7 @@ try {
   await navigateToTab('more');
   await expect(page.locator('#libraryReader')).toHaveClass(/is-covered/);
   await page.locator('#view-more.active').waitFor({state:'visible',timeout:5000});
-  await page.locator('#view-more .more-tab-button[data-more-tab="explore"]').click();
+  await selectMorePanel('explore');
   await page.locator('#view-more [data-more-panel="explore"].active').waitFor({state:'visible',timeout:5000});
   await page.locator('#flagshipOverviewTitle').click();
   const geoSummary=await page.locator('#geoProfileIntro').evaluate(node=>({clamp:getComputedStyle(node).webkitLineClamp,lines:node.getBoundingClientRect().height/parseFloat(getComputedStyle(node).lineHeight)}));
@@ -1431,14 +1437,14 @@ try {
     throw new Error('More view must expose gallery, assistant, explore, contributions, admin and settings in order. ' +
       JSON.stringify({ buttons: await moreTabButtons.count(), panels: morePanelKeys }));
   }
-  await page.locator('#view-more .more-tab-button[data-more-tab="explore"]').click();
+  await selectMorePanel('explore');
   await page.locator('#view-more [data-more-panel="explore"].active').waitFor({ state: 'visible', timeout: 5000 });
   if (await page.locator('#view-more [data-more-panel="explore"] #hubaishGallery').count() ||
       await page.locator('#view-more [data-more-panel="explore"] #unverifiedHistoricalRecordsList').count() ||
       await page.locator('#view-more [data-more-panel="explore"] #cloudAdminCard').count()) {
     throw new Error('Explore & Quiz must not contain gallery, geography-review or admin content.');
   }
-  await page.locator('#view-more .more-tab-button[data-more-tab="gallery"]').click();
+  await selectMorePanel('gallery');
   await page.locator('#view-more [data-more-panel="gallery"].active').waitFor({ state: 'visible', timeout: 5000 });
   if (!(await page.locator('#view-more [data-more-panel="gallery"] #hubaishGallery').count()) ||
       !(await page.locator('#view-more [data-more-panel="gallery"] #unverifiedHistoricalRecordsList').count())) {
@@ -1557,7 +1563,7 @@ try {
   await page.locator('#view-more.active').waitFor({state:'visible',timeout:5000});
   await navigateToTab('more');
   await page.locator('#view-more.active').waitFor({state:'visible',timeout:5000});
-  await page.locator('#view-more .more-tab-button[data-more-tab="gallery"]').click();
+  await selectMorePanel('gallery');
   await page.locator('#view-more [data-more-panel="gallery"].active').waitFor({state:'visible',timeout:5000});
   await page.locator('#languagePickerButton').click();
   await page.locator('[data-language="EN"]').click();
@@ -1705,7 +1711,7 @@ try {
   await page.locator('#globalSearchInput').fill('');
   await navigateToTab('more');
   await page.locator('#view-more.active').waitFor({ state: 'visible', timeout: 5000 });
-  await page.locator('#view-more .more-tab-button[data-more-tab="gallery"]').click();
+  await selectMorePanel('gallery');
   await page.locator('#view-more [data-more-panel="gallery"].active').waitFor({ state: 'visible', timeout: 5000 });
 
   // Gallery must hide the withdrawn Marwaha image and support a responsive video lightbox.
@@ -1837,7 +1843,7 @@ try {
   }
   await expect(knowledgePeopleList).toBeVisible();
   await expect(knowledgePeopleList).toContainText('صادق محمد محمد الناهي');
-  await page.locator('#view-more .more-tab-button[data-more-tab="assistant"]').click();
+  await selectMorePanel('assistant');
   await page.locator('#view-more [data-more-panel="assistant"].active').waitFor({ state: 'visible', timeout: 10000 });
   const assistantButtonState = await page.locator('#openAiBtn').evaluate(node => {
     const rect = node.getBoundingClientRect();
@@ -1949,7 +1955,7 @@ try {
   await page.waitForFunction(() => document.querySelector('#workerHealthStatus')?.textContent?.includes('متصل بسحابة دليل حبيش'), { timeout: 8000 });
   await page.locator('#workerHealthRefresh').click();
   await page.waitForFunction(() => document.querySelector('#workerHealthStatus')?.textContent?.includes('متصل بسحابة دليل حبيش'), { timeout: 8000 });
-  await page.locator('#view-more .more-tab-button[data-more-tab="assistant"]').click();
+  await selectMorePanel('assistant');
   await page.locator('#view-more [data-more-panel="assistant"].active').waitFor({ state: 'visible', timeout: 5000 });
   await page.locator('#openAiBtn').click();
   await page.locator('#aiModal.open').waitFor({ state: 'visible', timeout: 5000 });
@@ -2102,7 +2108,7 @@ try {
   await page.locator('#contributionModal').waitFor({ state: 'hidden', timeout: 5000 });
   await navigateToTab('more');
   await page.locator('#view-more.active').waitFor({ state: 'visible', timeout: 5000 });
-  await page.locator('#view-more .more-tab-button[data-more-tab="contribute"]').click();
+  await selectMorePanel('contribute');
   await page.locator('#view-more [data-more-panel="contribute"].active').waitFor({ state: 'visible', timeout: 5000 });
   await page.locator('.more-legacy-forms').waitFor({ state: 'visible', timeout: 5000 });
   if (!(await page.locator('.more-legacy-forms').evaluate(node => node.open))) await page.locator('.more-legacy-forms > summary').click();
@@ -2242,7 +2248,7 @@ try {
   // Verify the actual dynamically injected gallery visitor form, not only the secondary contribution modal.
   await navigateToTab('more');
   await page.locator('#view-more.active').waitFor({ state: 'visible', timeout: 5000 });
-  await page.locator('#view-more .more-tab-button[data-more-tab="gallery"]').click();
+  await selectMorePanel('gallery');
   const galleryVisitor = page.locator('#hubaishGallery [data-visitor-form]');
   await expect(galleryVisitor).toHaveCount(1);
   await galleryVisitor.locator('summary').click();
@@ -2288,7 +2294,7 @@ try {
         layouts.push({ width, theme, tab, overflowPx: overflow });
         if (overflow > 0) throw new Error('Horizontal overflow ' + overflow + 'px at viewport ' + width + 'px in ' + theme + '/' + tab + '.');
         if (tab === 'more') {
-          await page.locator('#view-more .more-tab-button[data-more-tab="gallery"]').click();
+          await selectMorePanel('gallery');
           await page.locator('#view-more [data-more-panel="gallery"].active').waitFor({ state: 'visible', timeout: 10000 });
           const servicesSize = await page.evaluate(() => ({
             viewport: document.documentElement.clientWidth,
