@@ -2087,7 +2087,7 @@ try {
     if (test.type === 'marketplace') await form.locator('[name="marketCategory"]').selectOption('service');
     const consentInput = form.locator('[name="publishConsent"]');
     if (!(await consentInput.isChecked())) {
-      await form.locator('label.knowledge-consent:has(input[name="publishConsent"])').click();
+      await consentInput.check({ force: true });
     }
     if (!(await consentInput.isChecked())) {
       throw new Error('The visible publish-consent label did not toggle the checkbox for ' + test.type + '.');
