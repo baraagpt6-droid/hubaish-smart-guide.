@@ -2393,7 +2393,12 @@ function initFloatingAssistant() {
     if (!(target instanceof HTMLElement) || !target.closest('form')) return;
     window.requestAnimationFrame(() => {
       const active = document.activeElement;
-      if (!(active instanceof HTMLElement) || !active.closest('form')) {
+      const activeFormControl = active instanceof HTMLElement &&
+        !!active.closest('form') &&
+        active.matches('input,textarea,select,[contenteditable="true"]');
+      if (!activeFormControl) {
+        // Keep the launcher hidden only while the user is editing a form control.
+        // Buttons inside search/forms must be able to reveal the return-to-origin action.
         wrap.classList.remove('is-form-focused');
       }
     });
