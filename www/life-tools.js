@@ -850,7 +850,9 @@
     close.focus();
   }
   async function reportRecord(type,id) {
-    const reason = window.prompt('سبب الإبلاغ عن هذا الإعلان أو البلاغ؟','معلومات غير صحيحة أو إساءة استخدام');
+    const heritageTarget=['landmark','library'].includes(String(type||''));
+    const promptText=heritageTarget?'اشرح طلب التصحيح أو بلاغ حقوق الملكية، واذكر المصدر أو النسبة الصحيحة إن توفرت.':'سبب الإبلاغ عن هذا الإعلان أو البلاغ؟';
+    const reason = window.prompt(promptText,heritageTarget?'أطلب تصحيح المعلومة أو إثبات نسبة العمل إلى صاحبه.':'معلومات غير صحيحة أو إساءة استخدام');
     if (!reason) return;
     window.HubaishAdminContact?.open('بلاغات المجتمع', 'نوع السجل: ' + String(type || '') + '\nالمعرّف: ' + String(id || '') + '\nسبب البلاغ: ' + safeText(reason,240));
     try {

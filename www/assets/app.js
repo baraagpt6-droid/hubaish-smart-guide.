@@ -544,6 +544,12 @@ function renderHistory(era = currentEra, query = '') {
 function renderPlaces(category = currentPlaceCategory, query = '') {
   const target = document.getElementById('placesList');
   if (target) {
+    if (!target.parentElement?.querySelector(':scope > .heritage-methodology-note')) {
+      const note = document.createElement('p');
+      note.className = 'small muted heritage-methodology-note';
+      note.textContent = 'منهج التوثيق: يعتمد الدليل على المراجع المنشورة والوثائق الأصلية والإحالات القابلة للتحقق، ويميّز بين المعلومة المثبتة والرواية المحلية وما ينتظر المراجعة. للمؤلفين وأصحاب الحقوق طلب تصحيح المعلومات أو طلب نسبة المعلومات إلى أصحابها عبر زر «طلب تصحيح أو بلاغ حقوق».';
+      target.before(note);
+    }
     target.hidden = category === 'school';
     if (category === 'school') {
       target.replaceChildren();
@@ -567,7 +573,14 @@ function renderPlaces(category = currentPlaceCategory, query = '') {
       TR:`Yaklaşık ${item.distKm} km • ${item.dir || ''}`,
       FR:`Distance approx. ${item.distKm} km • ${item.dir || ''}`
     }[state.lang] || '') : '';
-    target.append(createContentCard(item, { meta: view.loc || item.loc, extraMeta: distance }));
+    const card = createContentCard(item, { meta: view.loc || item.loc, extraMeta: distance });
+    const rights = document.createElement('button');
+    rights.type = 'button';
+    rights.className = 'btn-sm heritage-correction-button';
+    rights.textContent = 'طلب تصحيح أو بلاغ حقوق';
+    rights.addEventListener('click', () => window.HubaishLifeTools?.reportRecord('landmark', item.id || item.title));
+    card.append(rights);
+    target.append(card);
   });
 }
 

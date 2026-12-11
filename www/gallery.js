@@ -23,7 +23,7 @@
   const localized=(row,key)=>String(row?.[key+'_'+lang().toLowerCase()]||row?.[key+'_ar']||row?.[key+'_en']||'');
   const galleryTitle=row=>String(row?.['image_title_'+lang().toLowerCase()]||row?.image_title_ar||localized(row,'title'));
   const district=row=>String(row['image_district_'+lang().toLowerCase()]||row.image_district_ar||localized(row,'location')||'');
-  const photographer=row=>String(row.image_photographer||row.image_credit||t().unknown);
+  const photographer=row=>{const value=String(row.image_photographer||row.image_credit||'').trim();return (!value||/^(?:photo:\s*undefined|undefined|null|photo:\s*)$/i.test(value))?t().unknown:value};
   const elevation=row=>{const v=row.image_elevation??row.elevation;return (typeof v==='number'||String(v||'').trim()&&!/غير موثق|غير مقاس|unknown|not surveyed/i.test(String(v)))?String(v):t().unknown};
   function galleryRows(){
     const rows=window.HubaishCloud?.exportData?.()?.landmarks;

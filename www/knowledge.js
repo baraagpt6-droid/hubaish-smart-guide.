@@ -9,6 +9,27 @@
   const safe=value=>String(value??'').trim();
   const STATUS_LABELS=Object.freeze({school_record:'مدرسة تاريخية',community_reference_needs_verification:'سجل مجتمعي بحاجة إلى توثيق',documented_reference:'مرجع تاريخي',location_needs_field_check:'الموقع بحاجة إلى تحقق ميداني',listed_needs_field_check:'اسم مدرج بانتظار المسح الميداني',field_survey_required:'بحاجة إلى مسح ميداني',secondary_source:'إحالة إلى مصدر ثانوي',date_not_established:'تاريخ التأسيس غير مثبت',documented_school_founder_conflict_curriculum_pending:'المؤسس محل اختلاف في النقل؛ المقررات المحلية تحتاج مقابلة نصية'});
   const statusLabel=value=>{const label=safe(value);return STATUS_LABELS[label]||(label.includes('_')?'سجل بحاجة إلى مراجعة':label);};
+  const PUBLIC_STATUS_ALLOWLIST=Object.freeze({
+    families:new Set(['approved','approved_community','verified','documented','family_verified']),
+    archives:new Set(['approved','approved_community','verified','documented','original_verified','documented_original','archive_verified']),
+    honorRoll:new Set(['attributed_in_report','contribution_confirmed','approved','approved_community','verified'])
+  });
+  const METHODOLOGY_COPY='منهج التوثيق: يعتمد الدليل على المراجع المنشورة والوثائق الأصلية والإحالات القابلة للتحقق، ويميّز بين المعلومة المثبتة والرواية المحلية وما ينتظر المراجعة. للمؤلفين وأصحاب الحقوق طلب تصحيح بيانات المادة أو طلب نسبة المعلومات إلى أصحابها عبر زر «طلب تصحيح أو بلاغ حقوق»؛ وتُراجع الطلبات قبل تحديث المحتوى العام.';
+  function isPubliclyApprovedRecord(record,collection){
+    const status=safe(record?.status).toLowerCase();
+    return PUBLIC_STATUS_ALLOWLIST[collection]?.has(status)===true;
+  }
+  function ensureMethodologyNote(root){
+    if(!root||root.previousElementSibling?.classList.contains('heritage-methodology-note'))return;
+    root.before(el('p','small muted heritage-methodology-note',METHODOLOGY_COPY));
+  }
+  function addCorrectionRequest(cardNode,type,id){
+    const target=safe(id||cardNode?.dataset?.knowledgeId);
+    const request=el('button','btn-sm heritage-correction-button','طلب تصحيح أو بلاغ حقوق');
+    request.type='button';
+    request.addEventListener('click',()=>window.HubaishLifeTools?.reportRecord(type,target||'سجل غير محدد'));
+    cardNode.append(request);
+  }
   const norm=value=>window.normalizeArabicText?window.normalizeArabicText(value):safe(value).toLocaleLowerCase().replace(/[إأآٱا]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/[\u064B-\u065F\u0670\u06D6-\u06EDـ]/g,'').replace(/[^\p{L}\p{N}\s]/gu,' ').replace(/\s+/g,' ').trim();
   function card(title,body,meta,status){
     const node=el('article','knowledge-card');const head=el('h4','knowledge-card-title',title);node.append(head);
@@ -40,16 +61,25 @@
     if(!data)return;
     const submittedLandmarks=published.filter(x=>x.type==='landmark').map(x=>({id:x.id,title:x.title,summary:x.body,location:x.location||'',source:x.source||'',status:'approved_community'}));
     const landmarkRows=[...data.landmarkRecords,...submittedLandmarks];
-    fill($('knowledgeLandmarksList'),landmarkRows,x=>card(x.title,x.summary,(x.location||'')+' · '+(x.source||''),x.status==='approved_community'?'مساهمة راجعها المشرف':x.status==='documented_reference'?'مرجع تاريخي':x.status==='location_needs_field_check'?'اختلاف في تعيين الموقع':x.status==='image_attached_literal_transcription_pending'?'صورة مرفقة · التفريغ قيد المراجعة':'بحاجة إلى مسح أو تحقق ميداني'),'لا توجد بطاقات معالم.');
-    fill($('knowledgeAdditionalMosquesList'),data.additionalMosques,x=>card(x.title,x.summary,x.location+' · '+x.source,'أسماء مساجد وقباب تنتظر المسح الميداني'),'لا توجد سجلات إضافية.');
+    ensureMethodologyNote($('knowledgeLandmarksList'));
+    fill($('knowledgeLandmarksList'),landmarkRows,x=>{
+      const node=card(x.title,x.summary,(x.location||'')+' · '+(x.source||''),x.status==='approved_community'?'مساهمة راجعها المشرف':x.status==='documented_reference'?'مرجع تاريخي':x.status==='location_needs_field_check'?'اختلاف في تعيين الموقع':x.status==='image_attached_literal_transcription_pending'?'صورة مرفقة · التفريغ قيد المراجعة':'بحاجة إلى مسح أو تحقق ميداني');
+      addCorrectionRequest(node,'landmark',x.id||x.title);
+      return node;
+    },'لا توجد بطاقات معالم.');
+    fill($('knowledgeAdditionalMosquesList'),data.additionalMosques,x=>{
+      const node=card(x.title,x.summary,x.location+' · '+x.source,'أسماء مساجد وقباب تنتظر المسح الميداني');
+      addCorrectionRequest(node,'landmark',x.id||x.title);
+      return node;
+    },'لا توجد سجلات إضافية.');
     fill($('knowledgeSchoolsList'),data.schools,(x)=>card(x.title,[x.summary||'',(x.subjects||[]).join('، '),(x.claimsPending||[]).length?'رواية مقررات محلية: '+x.claimsPending.join('، '):'',x.activity_ar||''].filter(Boolean).join('؛ '),[x.location,x.period,x.cuzla?'العزلة: '+x.cuzla:'',x.source].filter(Boolean).join(' · '),statusLabel(x.status||'school_record')),'لا توجد بيانات مدارس إضافية.');
     const workRows=[...data.works,...published.filter(x=>x.type==='work').map(x=>({title:x.title,description:x.body,author:x.name,source:x.source,period:x.location,status:'owner_submitted'}))];
     fill($('knowledgeWorksList'),workRows,x=>card(x.title,x.description,[x.author,x.period,x.source].filter(Boolean).join(' · '),x.status==='title_variant_needs_collation'?'عنوان العمل يحتاج مقابلة النسخة الأصلية':x.status==='owner_submitted'?'مادة مكتبية أضيفت من بوابة المشرف':'عمل تاريخي منسوب'), 'لا توجد أعمال مفهرسة.');
     const peopleRows=[...data.people,...published.filter(x=>x.type==='figure').map(x=>({name:x.title,bio:x.body,role:x.name,location:x.location,source:x.source,status:'self_supplied_profile_and_published_initiative'}))];
     fill($('knowledgePeopleList'),peopleRows,x=>card(x.name,x.bio,[x.role,x.location?'الموضع: '+x.location:'',x.relatedFamily?'ملف الأسرة: '+x.relatedFamily:'',x.source].filter(Boolean).join(' · '),x.status==='self_supplied_profile_and_published_initiative'?'السيرة المهنية مقدمة من صاحبها أو بوابة المشرف':x.status==='historical_press_and_family_testimony'?'مصدر صحفي مع شهادة أسرية منسوبة':x.status==='historical_press_account'?'رواية تاريخية منشورة':'ترجمة تاريخية منقولة'), 'لا توجد تراجم في الفهرس المحلي.');
-    const familyRows=[...data.families,...published.filter(x=>x.type==='family').map(x=>({name:x.title,note:x.body,status:'approved'}))];
+    const familyRows=[...data.families.filter(x=>isPubliclyApprovedRecord(x,'families')),...published.filter(x=>x.type==='family').map(x=>({name:x.title,note:x.body,status:'approved'}))];
     fill($('knowledgeFamiliesList'),familyRows,x=>card(x.name,x.note,[x.location||'ملف الأسرة',x.source||''].filter(Boolean).join(' · '),x.status==='approved'?'مراجَع للنشر':'سجل تعارف؛ لا تُنشر شجرة نسب قبل توثيقها وموافقة الأسرة'), 'لم تُعتمد بعد ملفات أسر موثقة.');
-    const archiveRows=[...data.archives,...published.filter(x=>x.type==='archive'||x.type==='photo').map(x=>({id:x.id,type:x.type,title:x.title,summary:x.body,source:x.source,status:'approved',date:x.createdAt,location:x.location||'',image:x.attachmentUrl||'',imageOwner:x.ownerName||x.name||'صاحب الوثيقة غير محدد'}))];
+    const archiveRows=[...data.archives.filter(x=>isPubliclyApprovedRecord(x,'archives')),...published.filter(x=>x.type==='archive'||x.type==='photo').map(x=>({id:x.id,type:x.type,title:x.title,summary:x.body,source:x.source,status:'approved',date:x.createdAt,location:x.location||'',image:x.attachmentUrl||'',imageOwner:x.ownerName||x.name||'صاحب الوثيقة غير محدد'}))];
     fill($('knowledgeArchiveList'),archiveRows,x=>{
       const n=card(x.title,x.summary,(x.location||'')+' '+(x.date||''),x.status==='approved'?'مساهمة راجعها المشرف':x.status==='image_available_literal_transcription_pending'?'صورة متاحة · التفريغ النصي قيد المراجعة':'قيد استلام الأصل');
       if(x.image){const b=el('button','btn-sm archive-open',x.type==='photo'?'عرض الصورة بعلامة مائية':'عرض الوثيقة بعلامة مائية');b.type='button';b.addEventListener('click',()=>openArchiveViewer(x));n.append(b)}
@@ -67,7 +97,7 @@
     },'لا توجد إعلانات معتمدة حالياً. أرسل بيانات محل أو عرض، وسيظهر بعد مراجعة الإدارة.');
     fill($('knowledgeAuthorsList'),published.filter(x=>x.type==='author').map(x=>({...x,title:x.title,body:x.body,source:x.source})),x=>card(x.title,x.body,x.name+' · '+(x.source||'مساهمة منشورة'),'مساهمة راجعها المشرف'),'لا توجد كتب أو أبحاث مقدمة ومعتمدة بعد. استخدم نموذج النشر لإضافة عملك.');
     fill($('knowledgeInitiativesList'),published.filter(x=>x.type==='initiative'),x=>card(x.title,x.body,[x.location,x.source,x.name].filter(Boolean).join(' · '),'مبادرة راجعها المشرف'),'لا توجد مبادرات مجتمعية معتمدة حالياً.');
-    const honors=$('knowledgeHonorRoll');fill(honors,data.honorRoll,x=>card(x.name,x.contribution,x.source||'إسناد مقترح من فريق المشروع',x.status==='attributed_in_report'?'إسناد في التقرير':'بانتظار تأكيد المساهمة وموافقة صاحب الاسم'),'لا توجد أسماء إسناد.');
+    const honors=$('knowledgeHonorRoll');fill(honors,data.honorRoll.filter(x=>isPubliclyApprovedRecord(x,'honorRoll')),x=>card(x.name,x.contribution,x.source||'إسناد مقترح من فريق المشروع',x.status==='attributed_in_report'?'إسناد في التقرير':'تم تأكيد المساهمة'),'لا توجد أسماء إسناد.');
     const friday=$('knowledgeFridayMarket');if(friday){friday.replaceChildren(el('strong','market-day',data.market.day),el('p','knowledge-body',data.market.summary),el('p','knowledge-source',data.market.source),el('p','knowledge-status','موقع السوق وساعات نشاطه تحتاج إلى تأكيد محلي.'))}
     renderPublicPlaces();
     renderReviewRecords();
@@ -127,7 +157,10 @@
       rows.push({id:String(id||category+'-'+rows.length),title:String(title),body:safe(body),category,meta:safe(meta),source:safe(source),status:safe(status),...extra});
     };
     for(const group of ['landmarkRecords','additionalMosques','schools','works','people','families','archives','researchNotes']){
-      for(const x of data[group]||[]){
+      const publicRecords = (data[group] || []).filter(x =>
+        !['families', 'archives'].includes(group) || isPubliclyApprovedRecord(x, group)
+      );
+      for (const x of publicRecords) {
         const title=x.title||x.name||'';
         const body=[x.summary,x.bio,x.description,x.note,x.body,x.role,x.activity_ar,(x.subjects||[]).join(' '),(x.claimsPending||[]).join(' '),x.location,x.era_year_ar||x.period,x.source,x.lineage_caveat_ar].filter(Boolean).join(' ');
         add(x.id||title,title,body,group,[x.location,x.cuzla,x.era_year_ar||x.period,x.source].filter(Boolean).join(' · '),x.source||x.source_text,x.status,{location:x.location||'',cuzla:x.cuzla||x.subdistrict||'',era:x.era_year_ar||x.period||''});
@@ -182,6 +215,7 @@
   function renderPublicPlaces(){
     const root=$('knowledgePublicPlacesList'),filters=$('knowledgePublicPlaceFilters');
     if(!root||!filters||!data)return;
+    ensureMethodologyNote(root);
     const schoolRows=(data.schools||[]).map(x=>({...x,category:'school',kind:x.kind||'مدرسة تاريخية'}));
     const liveSchools=(liveData?.educationalRecords||[]).map(x=>({
       id:x.id,
@@ -234,7 +268,9 @@
         const open=el('button','btn-sm','فتح البطاقة');open.type='button';
         open.addEventListener('click',()=>window.HubaishOpenKnowledgeRecord?.(x.id));
         const ask=el('button','btn-sm','اسأل المساعد');ask.type='button';ask.dataset.ask=x.title;
-        actions.append(open,ask);n.append(actions);return n;
+        const rights=el('button','btn-sm heritage-correction-button','طلب تصحيح أو بلاغ حقوق');rights.type='button';
+        rights.addEventListener('click',()=>window.HubaishLifeTools?.reportRecord('landmark',x.id||x.title));
+        actions.append(open,ask,rights);n.append(actions);return n;
       },'لا توجد بطاقات في هذا التصنيف.');
       filters.querySelectorAll('[data-heritage-filter]').forEach(b=>b.classList.toggle('active',b.dataset.heritageFilter===active));
       filters.querySelector('[data-clear-village-filter]')?.remove();

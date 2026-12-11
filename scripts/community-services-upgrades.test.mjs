@@ -216,7 +216,7 @@ test('heritage knowledge includes requested records without duplicate IDs or tit
   for (const record of data.landmarkRecords) {
     assert.ok(record.conservation_rule, 'missing conservation rule: ' + record.id);
   }
-  assert.ok(data.people.some(row => row.name === 'أ. أمين النهمي'));
+  assert.ok(!data.people.some(row => /أمين/.test(row.name) && /النهمي/.test(row.name)));
 });
 
 test('knowledge status tokens render Arabic labels and legal modal has no default browser styling', async () => {
@@ -261,8 +261,8 @@ test('service worker cache revision and Android web asset mirrors are updated wi
   const verifier = await read('scripts/verify-build.mjs');
   const app = await read('www/app.js');
   const appAssets = await read('www/assets/app.js');
-  assert.match(sw, /pages-community-offline-v4/);
-  assert.match(verifier, /pages-community-offline-v4/);
+  assert.match(sw, /pages-community-offline-v18/);
+  assert.match(verifier, /pages-community-offline-v18/);
   assert.equal(appAssets, app);
   assert.match(await read('release-version.txt'), /1\.0\.412/);
 });

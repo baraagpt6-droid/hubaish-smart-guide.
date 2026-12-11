@@ -36,7 +36,7 @@
       id: 'coffee-terraces',
       title: 'مدرجات البن في حبيش',
       subtitle: 'مشهد بصري للمرتفعات الزراعية والمدرجات',
-      credit: 'صورة مرفقة ضمن أصول المكتبة',
+      credit: 'صورة توضيحية',
       type: 'إصدار بصري',
       file: 'book-coffee-terraces.webp',
       sectionId: 'research'
@@ -142,14 +142,29 @@
   function data() {
     return window.HubaishKnowledge?.getData?.() || {};
   }
+  const PUBLIC_STATUS_ALLOWLIST = Object.freeze({
+    families: new Set(['approved', 'approved_community', 'verified', 'documented', 'family_verified']),
+    archives: new Set(['approved', 'approved_community', 'verified', 'documented', 'original_verified', 'documented_original', 'archive_verified']),
+    honorRoll: new Set(['attributed_in_report', 'contribution_confirmed', 'approved', 'approved_community', 'verified'])
+  });
+  const METHODOLOGY_COPY = 'منهج التوثيق: يعتمد الدليل على المراجع المنشورة والوثائق الأصلية والإحالات القابلة للتحقق، ويميّز بين المعلومة المثبتة والرواية المحلية وما ينتظر المراجعة. للمؤلفين وأصحاب الحقوق طلب تصحيح بيانات المادة أو طلب نسبة المعلومات إلى أصحابها عبر زر «طلب تصحيح أو بلاغ حقوق»؛ وتُراجع الطلبات قبل تحديث المحتوى العام.';
+  function isPubliclyApprovedRecord(record, collection) {
+    const status = txt(record?.status, 60).toLowerCase();
+    return PUBLIC_STATUS_ALLOWLIST[collection]?.has(status) === true;
+  }
+  function ensureMethodologyNote(root) {
+    if (!root || root.previousElementSibling?.classList.contains('library-methodology-note')) return;
+    root.before(el('p', 'library-methodology-note', METHODOLOGY_COPY));
+  }
   function records() {
     const source = data();
     const output = [];
     SECTIONS.forEach(section => {
       section.keys.forEach(key => {
-        (Array.isArray(source[key]) ? source[key] : []).forEach(record => {
-          output.push({ section, ...record });
-        });
+        const rows = Array.isArray(source[key]) ? source[key] : [];
+        rows
+          .filter(record => !PUBLIC_STATUS_ALLOWLIST[key] || isPubliclyApprovedRecord(record, key))
+          .forEach(record => output.push({ section, ...record }));
       });
     });
     return output;
@@ -363,6 +378,7 @@
   function renderReader() {
     const root = $('libraryRecords');
     if (!root) return;
+    ensureMethodologyNote(root);
     root.replaceChildren();
     const all = records().filter(record =>
       (active === 'all' || record.section.id === active) &&
@@ -392,6 +408,9 @@
       meta.append(el('span', '', source));
       card.append(meta);
       if (record.section.id === 'works') card.append(button('اطلب نسخة ورقية', 'btn-sm', () => requestPaperCopy(record)));
+      card.append(button('طلب تصحيح أو بلاغ حقوق', 'btn-sm library-record-rights-button', () => {
+        window.HubaishLifeTools?.reportRecord('library', record.id || title(record));
+      }));
       root.append(card);
     });
     const count = $('libraryResultCount');
