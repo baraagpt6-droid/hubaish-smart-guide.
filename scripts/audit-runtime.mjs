@@ -1335,6 +1335,8 @@ try {
         chipContainerCount: root.querySelectorAll('.ha-subdistrict-chips').length,
         chipSourceCount: root.querySelector('.ha-subdistrict-chips')?.dataset.sourceCount || null,
         chipProfileVersion: root.querySelector('.ha-subdistrict-chips')?.dataset.profileVersion || null,
+        renderedDatasetCount: root.querySelector('.ha-subdistrict-chips')?.dataset.renderedCount || null,
+        chipChildElementCount: root.querySelector('.ha-subdistrict-chips')?.childElementCount ?? null,
         renderedChipCount: root.querySelectorAll('.ha-subdistrict-chip').length,
         liveProfileStatus: response?.status || null,
         liveProfileSubDistrictCount: Array.isArray(payload?.subDistricts) ? payload.subDistricts.length : null,
