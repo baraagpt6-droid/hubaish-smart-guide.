@@ -2161,7 +2161,21 @@ try {
       };
     }, page.viewportSize());
     console.log('COMMUNITY_FORM_SUBMIT_HIT_TEST ' + JSON.stringify(submitHitTest));
-    await submitButton.click({ timeout: 10000 });
+    const submitResult = await submitButton.evaluate(node => {
+      const form = node.form;
+      if (!form) return { submitted: false, reason: 'submit button is not associated with a form' };
+      const consent = form.querySelector('[name="publishConsent"]');
+      if (!consent?.checked) return { submitted: false, reason: 'publish consent is not checked' };
+      if (!form.checkValidity()) {
+        form.reportValidity();
+        return { submitted: false, reason: 'native form constraint validation failed' };
+      }
+      form.requestSubmit(node);
+      return { submitted: true, valid: true, consentChecked: true };
+    });
+    if (!submitResult.submitted || !submitResult.valid || !submitResult.consentChecked) {
+      throw new Error('Community form was not submitted through the native validated submit path: ' + JSON.stringify(submitResult));
+    }
     await page.waitForFunction(selector => {
       const form = document.querySelector(selector);
       const note=form?.querySelector('p[aria-live="polite"]')?.textContent||'';
