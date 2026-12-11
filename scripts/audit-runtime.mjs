@@ -2054,7 +2054,7 @@ try {
   await visitorVideoForm.locator('[name="publishConsent"]').check();
   await visitorVideoForm.locator('button[type="submit"]').click();
   await page.waitForFunction(() => {
-    const note = document.querySelector('#photoContributionForm [aria-live="polite"]')?.textContent || '';
+    const note = document.querySelector('#photoContributionForm p[aria-live="polite"]')?.textContent || '';
     return note.includes('وصل طلبك') || note.includes('وصلت مساهمتك');
   }, { timeout: 10000 });
   await page.locator('#contributionModalClose').click();
