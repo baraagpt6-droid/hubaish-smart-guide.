@@ -38,10 +38,10 @@ test("browser push permission is not requested when the bell opens", async () =>
 test("manual notification refresh bypasses the shared API cache", async () => {
   const notifications = await read("www/notifications.js");
   const apiClient = await read("www/api-client.js");
-  assert.match(notifications, /async function refresh\\(forceRefresh = false\\)/);
-  assert.match(notifications, /forceRefresh:forceRefresh===true/);
-  assert.match(notifications, /await refresh\\(true\\)/);
-  assert.match(apiClient, /options\\.forceRefresh === true \\|\\| options\\.cache === 'reload'/);
+  assert.ok(notifications.includes("async function refresh(forceRefresh = false)"));
+  assert.ok(notifications.includes("forceRefresh:forceRefresh===true"));
+  assert.ok(notifications.includes("await refresh(true)"));
+  assert.ok(apiClient.includes("options.forceRefresh === true || options.cache === 'reload'"));
 });
 
 test("live alert feed includes all categories, unread counter and admin publishing", async () => {
