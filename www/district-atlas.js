@@ -182,21 +182,23 @@
     );
     const note = create('p', 'ha-section-note', 'هذه قائمة مرجعية واردة في بيانات المشروع. لم نعثر على قرار إداري حديث منشور يحسم الاسم والتهجئة والحدود لكل عزلة؛ لذلك لا نقدمها كقائمة مصدقة.');
     const chips = create('div', 'ha-subdistrict-chips');
-    const subDistrictNames = Array.isArray(data?.subDistricts) ? data.subDistricts : [];
+    const subDistrictNames = Array.isArray(data?.subDistricts) ? Array.from(data.subDistricts) : [];
     chips.dataset.sourceCount = String(subDistrictNames.length);
     chips.dataset.profileVersion = safe(data?.profileVersion || data?.updatedAt || '');
-    let renderedCount = 0;
-    for (let index = 0; index < subDistrictNames.length; index += 1) {
-      const name = subDistrictNames[index];
-      const chip = create('span', 'ha-subdistrict-chip');
-      chip.append(
-        create('b', '', numberFormat.format(index + 1)),
-        create('span', '', safe(name))
-      );
-      chips.appendChild(chip);
-      renderedCount += 1;
-    }
-    chips.dataset.renderedCount = String(renderedCount);
+    const chipFragment = document.createDocumentFragment();
+    const chipNodes = subDistrictNames.map((name, index) => {
+      const chip = document.createElement('span');
+      chip.className = 'ha-subdistrict-chip';
+      const number = document.createElement('b');
+      number.textContent = numberFormat.format(index + 1);
+      const label = document.createElement('span');
+      label.textContent = safe(name);
+      chip.append(number, label);
+      return chip;
+    });
+    chipFragment.append(...chipNodes);
+    chips.replaceChildren(chipFragment);
+    chips.dataset.renderedCount = String(chips.childElementCount);
     section.append(header, note, chips);
     return section;
   }
