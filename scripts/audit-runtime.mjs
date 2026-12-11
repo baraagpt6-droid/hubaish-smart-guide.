@@ -1337,7 +1337,14 @@ try {
         chipProfileVersion: root.querySelector('.ha-subdistrict-chips')?.dataset.profileVersion || null,
         renderedDatasetCount: root.querySelector('.ha-subdistrict-chips')?.dataset.renderedCount || null,
         chipChildElementCount: root.querySelector('.ha-subdistrict-chips')?.childElementCount ?? null,
+        chipChildClasses: [...(root.querySelector('.ha-subdistrict-chips')?.children || [])].slice(0, 5).map(node => ({
+          tag: node.tagName,
+          className: String(node.className || ''),
+          classAttribute: node.getAttribute('class'),
+          outerHTML: node.outerHTML.slice(0, 240)
+        })),
         renderedChipCount: root.querySelectorAll('.ha-subdistrict-chip').length,
+        documentChipCount: document.querySelectorAll('.ha-subdistrict-chip').length,
         liveProfileStatus: response?.status || null,
         liveProfileSubDistrictCount: Array.isArray(payload?.subDistricts) ? payload.subDistricts.length : null,
         panelPreview: root.querySelector('#districtAtlasPanel')?.innerText?.slice(0, 1200) || ''
