@@ -1699,7 +1699,13 @@ try {
   }
   const imageWidths=await galleryImages.evaluateAll(nodes=>nodes.map(node=>({src:node.currentSrc||node.src,naturalWidth:node.naturalWidth,complete:node.complete})));
   if(imageWidths.some(image=>!image.complete||image.naturalWidth===0))throw new Error('A visible gallery image is broken (naturalWidth === 0): '+JSON.stringify(imageWidths));
-  if (!(await page.locator('#knowledgeLandmarksList').innerText()).includes('مسجد مروحة')) throw new Error('The Marwaha Mosque landmark record must remain available.');
+  const knowledgeLandmarksList = page.locator('#knowledgeLandmarksList');
+  const landmarksAccordion = knowledgeLandmarksList.locator('xpath=ancestor::details[1]');
+  if (!(await landmarksAccordion.evaluate(node => node.open))) {
+    await landmarksAccordion.locator(':scope > summary').click();
+  }
+  await expect(knowledgeLandmarksList).toBeVisible();
+  await expect(knowledgeLandmarksList).toContainText('مسجد مروحة');
   await page.locator('#hubaishGallery [data-gallery-filter="photos"]').click();
   if (await galleryCards.count() !== 4) throw new Error('The Photos filter must show four remaining verified images.');
 
