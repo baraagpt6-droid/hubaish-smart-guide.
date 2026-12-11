@@ -1,0 +1,39 @@
+/* تحسين نموذج «إضافة صورة أو فيديو» */
+
+/* 1) الرأس الثابت: لا يمر أي محتوى فوقه عند التمرير */
+.community-contribution-modal{padding-top:0!important}
+.community-contribution-modal .modal-head{
+  top:0!important;
+  margin:0 -16px 12px!important;
+  padding:14px 16px!important;
+  background:var(--surface,#0E241C)!important;
+  backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+  box-shadow:0 6px 14px rgba(0,0,0,.35);
+}
+
+/* 2) إخفاء زر المساعد العائم أثناء فتح أي نافذة */
+body:has(.modal-backdrop.open) .ai-fab-wrap{opacity:0!important;visibility:hidden!important;pointer-events:none!important}
+
+/* 3) علامة الحقول المطلوبة والتلميحات */
+#photoContributionForm .req-star{color:#E9C46A;font-weight:700}
+#photoContributionForm .field-hint{display:block;margin-top:5px;font-size:12px;line-height:1.6;color:var(--sub,#A7BDB4);font-weight:400}
+#photoContributionForm .input-field::placeholder{color:rgba(167,189,180,.55)}
+#photoContributionForm.is-video .photo-only-star{display:none}
+#photoContributionForm:not(.is-video) .video-url-field{display:none}
+
+/* 4) زر رفع الملف بالعربي */
+#photoContributionForm .file-pick{
+  position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:10px;
+  margin-top:6px;padding:12px;border:1.5px dashed var(--strong,#3F735D);
+  border-radius:14px;background:var(--elevated,#132E24);cursor:pointer;
+}
+#photoContributionForm .file-pick:hover,#photoContributionForm .file-pick:focus-within{border-color:#D4AF37}
+#photoContributionForm .file-pick-input{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;clip:rect(0 0 0 0)}
+#photoContributionForm .file-pick-btn{
+  display:inline-flex;align-items:center;gap:6px;padding:9px 14px;border-radius:11px;
+  background:#D4AF37;color:#0B1F17;font-weight:700;font-size:14px;white-space:nowrap;
+}
+#photoContributionForm .file-pick-name{flex:1;min-width:120px;font-size:13px;color:var(--sub,#A7BDB4);word-break:break-all}
+#photoContributionForm .file-pick.has-file .file-pick-name{color:var(--text,#F1F5F3)}
+#photoContributionForm .file-pick .image-compression-preview{flex-basis:100%}
+#photoContributionForm .field-label{display:block}
