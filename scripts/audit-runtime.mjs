@@ -1988,6 +1988,17 @@ try {
       await form.locator('input[type="file"]').setInputFiles(qaPhotoPath);
     }
     await form.locator('[name="publishConsent"]').check();
+    const submissionPath = test.type === 'photo'
+      ? '/public/photo-submissions'
+      : '/public/community-submissions';
+    const submissionCooldownRemaining = await page.evaluate(pathname => {
+      const key = 'hubaish.submit-cooldown.v1:' + pathname;
+      const lastSent = Number(localStorage.getItem(key)) || 0;
+      return Math.max(0, 4000 - (Date.now() - lastSent) + 100);
+    }, submissionPath);
+    if (submissionCooldownRemaining > 0) {
+      await page.waitForTimeout(submissionCooldownRemaining);
+    }
     await form.locator('button[type="submit"]').click();
     await page.waitForFunction(selector =>
       ((document.querySelector(selector)?.querySelector('[aria-live="polite"]')?.textContent || '').includes('وصلت مساهمتك') || (document.querySelector(selector)?.querySelector('[aria-live="polite"]')?.textContent || '').includes('وصل طلبك')),
