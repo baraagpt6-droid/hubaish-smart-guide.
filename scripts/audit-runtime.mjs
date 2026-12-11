@@ -1234,7 +1234,7 @@ try {
   await page.locator('#districtAtlas').waitFor({ state: 'visible', timeout: 5000 });
   await page.waitForFunction(() => document.querySelector('#districtAtlasStatus')?.textContent?.includes('آخر مراجعة للبيانات'), { timeout: 10000 });
   if (await page.locator('#districtAtlas .ha-stat-card').count() !== 6) throw new Error('District factbook must render six source-backed administrative and demographic statistics.');
-  if (await page.locator('#districtAtlas .ha-subdistrict-chip').count() !== 22) throw new Error('District factbook must render the 22 reference sub-district names without asserting official approval.');
+  if (await page.locator('#districtAtlas .ha-subdistrict-chips > .ha-subdistrict-chip, #districtAtlas .ha-subdistrict-chips > [data-atlas-subdistrict-card="true"]').count() !== 22) throw new Error('District factbook must render all 22 reference sub-districts, including enhanced cards, without asserting official approval.');
   if (await page.locator('#districtAtlas .ha-record-card').count() < 3) throw new Error('District factbook overview must render sourced project records.');
   if (!(await page.locator('#districtAtlas').innerText()).includes('لا نقدمها كقائمة مصدقة')) throw new Error('District factbook must disclose the provisional administrative list.');
   await page.locator('#districtAtlas').screenshot({ path: resolve(root, 'district-atlas-preview.png') });

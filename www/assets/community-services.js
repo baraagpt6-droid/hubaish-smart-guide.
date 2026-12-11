@@ -510,6 +510,7 @@
       const displayName = row.name;
       const card = make('article', 'hubaish-uzlah-card');
       card.dataset.hubaishEnhanced = 'true';
+      card.dataset.atlasSubdistrictCard = 'true';
       const head = make('div', 'hubaish-uzlah-head');
       head.append(make('span', 'hubaish-uzlah-number', number), make('strong', '', displayName), make('small', '', 'العدد المرجعي للقرى: ' + row.count));
       const villages = make('div', 'hubaish-village-chips');

@@ -190,3 +190,21 @@ main.container,.view-section{padding-bottom:calc(88px + env(safe-area-inset-bott
   .ux-admin-tabs .ux-tab-icon svg{width:19px;height:19px}
   .smart-admin-queue-summary{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+
+/* Keep the assistant hit area wholly above the mobile bottom navigation. */
+#aiFabWrap.ai-fab-wrap {
+  bottom: calc(92px + env(safe-area-inset-bottom, 0px)) !important;
+  pointer-events: none !important;
+}
+#aiFabWrap.ai-fab-wrap > #aiFabOpen.ai-fab-launcher {
+  position: static !important;
+  inset: auto !important;
+  top: auto !important;
+  right: auto !important;
+  bottom: auto !important;
+  left: auto !important;
+  transform: none !important;
+  margin: 0 !important;
+  pointer-events: auto !important;
+}

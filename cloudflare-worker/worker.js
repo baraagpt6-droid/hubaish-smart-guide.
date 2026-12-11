@@ -453,13 +453,36 @@ async function refreshYemenMarketRates(env){
   markets[market]=normalized;
  }
  const now=new Date().toISOString(),snapshot={schemaVersion:1,source:"الريال اليمني اليوم",sourceUrl:"https://ye-rial.com/currencies/",sourceApiUrl:LOCAL_MARKET_RATES_SOURCE,sourceUpdatedAt:sourceUpdatedAtFromMarkets(markets),updatedAt:now,fallback:false,markets};
- await env.ADMINS.put(LOCAL_MARKET_RATES_KEY,JSON.stringify(snapshot),{expirationTtl:60*60*24*30});
+ await persistLocalMarketRates(env,snapshot);
  return snapshot;
 }
 async function getLocalMarketRates(env){
- const stored=await readExternalSnapshot(env,LOCAL_MARKET_RATES_KEY);
- if(!stored||!stored.markets?.sanaa?.rates?.USD||!stored.markets?.aden?.rates?.SAR)return null;
- return {...stored,sourceUpdatedAt:sourceUpdatedAtFromMarkets(stored.markets)||stored.sourceUpdatedAt||null};
+ let kvSnapshot=null,d1Snapshot=null;
+ if(env.ADMINS){try{kvSnapshot=await readExternalSnapshot(env,LOCAL_MARKET_RATES_KEY)}catch{}}
+ if(env.DB?.prepare){
+  try{
+   const result=await env.DB.prepare("SELECT data_json FROM daily_market_rates WHERE id=? LIMIT 1").bind("local-market").all();
+   const raw=result?.results?.[0]?.data_json;
+   if(raw)d1Snapshot=JSON.parse(raw);
+  }catch{}
+ }
+ const kvTime=Date.parse(kvSnapshot?.updatedAt||""),d1Time=Date.parse(d1Snapshot?.updatedAt||"");
+ const stored=Number.isFinite(d1Time)&&(!Number.isFinite(kvTime)||d1Time>kvTime)?d1Snapshot:kvSnapshot||d1Snapshot;
+ if(!stored?.markets?.sanaa?.rates?.USD||!stored?.markets?.aden?.rates?.SAR)return null;
+ return {...stored,sourceUpdatedAt:sourceUpdatedAtFromMarkets(stored.markets)||stored.sourceUpdatedAt||null,storage:{d1:!!d1Snapshot,kv:!!kvSnapshot}};
+}
+async function persistLocalMarketRates(env,snapshot){
+ if(!env.DB?.prepare)throw new Error("D1 binding is unavailable.");
+ if(!env.ADMINS)throw new Error("Production ADMINS KV binding is unavailable.");
+ const sourceUpdatedAt=String(snapshot.sourceUpdatedAt||snapshot.updatedAt||new Date().toISOString());
+ const sourceDate=sourceUpdatedAt.slice(0,10);
+ const age=Date.now()-Date.parse(sourceUpdatedAt);
+ const status=Number.isFinite(age)&&age>=0&&age<=24*60*60*1000?"fresh":"stale";
+ await env.DB.prepare("INSERT INTO daily_market_rates(id,source_name,source_url,source_date,fetched_at,status,data_json) VALUES(?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET source_name=excluded.source_name,source_url=excluded.source_url,source_date=excluded.source_date,fetched_at=excluded.fetched_at,status=excluded.status,data_json=excluded.data_json")
+  .bind("local-market",String(snapshot.source||"أسعار السوق اليمني"),String(snapshot.sourceUrl||""),sourceDate,String(snapshot.updatedAt||new Date().toISOString()),status,JSON.stringify(snapshot)).run();
+ try{await env.ADMINS.put(LOCAL_MARKET_RATES_KEY,JSON.stringify(snapshot),{expirationTtl:60*60*24*30})}
+ catch{const error=new Error("D1 was updated, but KV synchronization failed.");error.d1Stored=true;error.kvStored=false;throw error}
+ return {d1:true,kv:true};
 }
 async function getManualDailyRatesSnapshot(env){
  let kvSnapshot=null,d1Snapshot=null;
@@ -779,7 +802,7 @@ async function route(req,env){
    const ageMs=sourceUpdatedAt?Date.now()-Date.parse(sourceUpdatedAt):NaN;
    const stale=!markets||!Number.isFinite(ageMs)||ageMs<0||ageMs>24*60*60*1000;
    const updatedAt=[stored?.updatedAt,manualStore?.updatedAt].filter(Boolean).sort((a,b)=>Date.parse(b)-Date.parse(a))[0]||null;
-   return json({schemaVersion:1,markets:stale?null:markets,updatedAt,sourceUpdatedAt,sourceAgeHours:Number.isFinite(ageMs)?Math.max(0,Math.floor(ageMs/3600000)):null,stale,source:manualUpdatedAt?"مصدر السوق المحلي مع تحديث يدوي موثق":stored?.source||null,sourceUrl:stored?.sourceUrl||null,sourceApiUrl:stored?.sourceApiUrl||null,manualUpdatedAt,manualStorage:manualStore?.storage||null,fallback:false,status:!stored?"unavailable":stale?"stale":"live"},200,{"Cache-Control":"public, max-age=60, s-maxage=60","X-Hubaish-Market-Rates":"1"});
+   return json({schemaVersion:1,markets,updatedAt,sourceUpdatedAt,sourceAgeHours:Number.isFinite(ageMs)?Math.max(0,Math.floor(ageMs/3600000)):null,stale,source:manualUpdatedAt?"مصدر السوق المحلي مع تحديث يدوي موثق":stored?.source||null,sourceUrl:stored?.sourceUrl||null,sourceApiUrl:stored?.sourceApiUrl||null,manualUpdatedAt,manualStorage:manualStore?.storage||null,marketStorage:stored?.storage||{d1:false,kv:false},fallback:false,status:!stored?"unavailable":stale?"stale":"live"},200,{"Cache-Control":"no-store","X-Hubaish-Market-Rates":"1"});
   }
   if(req.method==="GET"&&path==="/api/exchange-rates"){
   const stored=await readExternalSnapshot(env,EXTERNAL_RATES_KEY);
@@ -1151,9 +1174,11 @@ if(req.method==="GET"&&(path==="/api/daily-rates"||path==="/api/prices")){
    const previous=await getLocalMarketRates(env),markets={sanaa:{name:"صنعاء / إب",rates:{}},aden:{name:"عدن",rates:{}},...(previous?.markets||{})};
    markets[market]={...markets[market],name:market==="sanaa"?"صنعاء / إب":"عدن",rates:normalized,fallback:false};
    const now=new Date().toISOString(),stored={schemaVersion:1,source,sourceUrl,sourceApiUrl:previous?.sourceApiUrl||LOCAL_MARKET_RATES_SOURCE,sourceUpdatedAt:sourceUpdatedAtFromMarkets(markets)||now,updatedAt:now,fallback:false,updatedBy:actor.username,markets};
-   await env.ADMINS.put(LOCAL_MARKET_RATES_KEY,JSON.stringify(stored),{expirationTtl:60*60*24*30});
-   await log(env,{actor:actor.username,action:"update_yemen_market_rates",market});
-   return json({ok:true,market,updatedAt:now,source,markets:stored.markets},200);
+   let storage;
+   try{storage=await persistLocalMarketRates(env,stored)}
+   catch(error){return json({error:"تعذر مزامنة التحديث مع D1 وKV: "+String(error?.message||"storage unavailable"),storage:{d1:error?.d1Stored===true,kv:error?.kvStored===true}},503)}
+   await log(env,{actor:actor.username,action:"update_yemen_market_rates",market,storage});
+   return json({ok:true,market,updatedAt:now,source,markets:stored.markets,storage},200,{"Cache-Control":"no-store"});
   }
   if(req.method==="POST"&&path==="/admin/daily-rates"){
   if(actor.role!=="super_admin")return json({error:"يتطلب تحديث أسعار الصرف والسلع صلاحية المشرف العام."},403);
@@ -1526,7 +1551,6 @@ const PUBLIC_EDGE_CACHE_TTL = new Map([
  ["/api/weather",900],
  ["/api/prayer-times",1800],
  ["/api/exchange-rates",900],
- ["/api/rates",600],
  ["/api/reliefweb",1800],
  ["/api/open-jobs",300],
  ["/api/daily-rates",180],
