@@ -3,6 +3,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 const read=p=>readFileSync(p,"utf8");
 const registry=JSON.parse(read("www/data/verified-sources.json"));
+const live=JSON.parse(read("www/data/live-content.json"));
+const gallery=read("www/gallery.js");
+const worker=read("cloudflare-worker/worker.js");
 const heritage=JSON.parse(read("www/data/heritage-knowledge.json"));
 const library=read("www/library.js"),knowledge=read("www/knowledge.js"),index=read("www/index.html"),sw=read("www/sw.js"),page=read("www/more-sources-references.html"),editor=read("www/sources-editor.html"),admin=read("www/assets/admin-command-center.js"),smart=read("www/assets/smart-systems.js");
 test("registry includes thirteen records, seven rules and four sections",()=>{assert.equal(registry.items.length,13);assert.equal(registry.replacements.length,7);assert.deepEqual(registry.sections.map(x=>x.id),["books","studies","publications","photographers"]);assert.equal(registry.meta.originalRegistrySupplied,false)});
@@ -11,3 +14,5 @@ test("required monuments have explicit references and conservation notices",()=>
 test("library, more menu and offline cache include both digital books and tools",()=>{assert.ok(library.includes("athar_hobeish_book.html"));assert.ok(library.includes("hobeish_book.html"));assert.ok(library.includes("قراءة الكتاب"));assert.ok(index.includes("contribution-form-fix.css"));assert.ok(index.includes("contribution-form-fix.js"));assert.ok(index.includes("more-sources-references.html"));assert.ok(index.includes("file-pick-input"));assert.ok(index.includes("video-url-field"));for(const p of ["athar_hobeish_book.html","hobeish_book.html","more-sources-references.html","sources-editor.html","data/verified-sources.json","contribution-form-fix.css","contribution-form-fix.js"])assert.ok(sw.includes("'"+p+"'"),p);assert.ok(sw.includes("pages-community-offline-v18"))});
 test("sources page and editor expose search, filters, citation copy and local editing",()=>{for(const s of ["sourceSearch","sourceFilters","نسخ الإسناد","منهج التوثيق","طلب تصحيح أو بلاغ حقوق"])assert.ok(page.includes(s));for(const s of ["localStorage","تصدير JSON للتطبيق","توليد صفحة more-sources-references.html","استيراد JSON","DEFAULT_DATA"])assert.ok(editor.includes(s))});
 test("admin editor and rights report links are wired",()=>{assert.ok(admin.includes("sources-editor.html"));assert.ok(smart.includes("requestedContribution.get('openContribution')"));assert.ok(page.includes("?openContribution=rights"))});
+
+test("live descriptions use direct source names and gallery credits never expose undefined",()=>{const text=JSON.stringify(live);assert.ok(!text.includes("تذكر مادة تاريخية محلية"));assert.ok(!text.includes("تشير روايات محلية"));assert.ok(gallery.includes("photo:\\s*undefined"));assert.ok(worker.includes("image_credit:String(b.photographer)"))});
