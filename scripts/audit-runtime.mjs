@@ -1321,47 +1321,43 @@ try {
   await page.locator('#districtAtlas').waitFor({ state: 'visible', timeout: 5000 });
   await page.waitForFunction(() => document.querySelector('#districtAtlasStatus')?.textContent?.includes('آخر مراجعة للبيانات'), { timeout: 10000 });
   if (await page.locator('#districtAtlas .ha-stat-card').count() !== 6) throw new Error('District factbook must render six source-backed administrative and demographic statistics.');
-  const districtChipCount = await page.locator('#districtAtlas .ha-subdistrict-chip').count();
-  if (districtChipCount !== 22) {
-    const diagnostic = await page.locator('#districtAtlas').evaluate(async root => {
-      const response = await fetch('./data/district-profile.json', { cache: 'no-store' }).catch(error => null);
-      const payload = response?.ok ? await response.json().catch(() => null) : null;
-      return {
-        status: document.querySelector('#districtAtlasStatus')?.textContent || '',
-        tabState: [...root.querySelectorAll('[data-atlas-tab]')].map(button => ({
-          id: button.dataset.atlasTab, active: button.getAttribute('aria-pressed')
-        })),
-        visibleStats: root.querySelectorAll('.ha-stat-card').length,
-        chipContainerCount: root.querySelectorAll('.ha-subdistrict-chips').length,
-        chipSourceCount: root.querySelector('.ha-subdistrict-chips')?.dataset.sourceCount || null,
-        chipProfileVersion: root.querySelector('.ha-subdistrict-chips')?.dataset.profileVersion || null,
-        renderedDatasetCount: root.querySelector('.ha-subdistrict-chips')?.dataset.renderedCount || null,
-        chipChildElementCount: root.querySelector('.ha-subdistrict-chips')?.childElementCount ?? null,
-        chipChildClasses: [...(root.querySelector('.ha-subdistrict-chips')?.children || [])].slice(0, 5).map(node => ({
-          tag: node.tagName,
-          className: String(node.className || ''),
-          classAttribute: node.getAttribute('class'),
-          outerHTML: node.outerHTML.slice(0, 240)
-        })),
-        renderedChipCount: root.querySelectorAll('.ha-subdistrict-chip').length,
-        documentChipCount: document.querySelectorAll('.ha-subdistrict-chip').length,
-        liveProfileStatus: response?.status || null,
-        liveProfileSubDistrictCount: Array.isArray(payload?.subDistricts) ? payload.subDistricts.length : null,
-        panelPreview: root.querySelector('#districtAtlasPanel')?.innerText?.slice(0, 1200) || ''
-      };
-    });
-    throw new Error('District factbook must render the 22 reference sub-district names without asserting official approval: ' +
-      JSON.stringify({ districtChipCount, diagnostic }));
-  }
-  const districtChipMetrics = await page.locator('#districtAtlas .ha-subdistrict-chips').evaluate(node => ({
+  const enhancedDistrictCards = page.locator('#districtAtlas .hubaish-uzlah-card[data-hubaish-enhanced="true"]');
+  await expect(enhancedDistrictCards).toHaveCount(22, { timeout: 10000 });
+  const districtProfileAudit = JSON.parse(await readFile(resolve(root, 'www/data/district-profile.json'), 'utf8'));
+  const enhancedDistrictNames = await page.locator('#districtAtlas .hubaish-uzlah-head strong').allTextContents();
+  const normalizeDistrictName = value => String(value || '')
+    .normalize('NFC')
+    .replace(/[إأآٱ]/g, 'ا')
+    .replace(/ى/g, 'ي')
+    .replace(/ة/g, 'ه')
+    .replace(/[ًٌٍَُِّْـٰ]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  const missingEnhancedDistricts = (districtProfileAudit.subDistricts || []).filter(name =>
+    !enhancedDistrictNames.some(rendered => normalizeDistrictName(rendered) === normalizeDistrictName(name))
+  );
+  const districtRenderMetrics = await page.locator('#districtAtlas .ha-subdistrict-chips').evaluate(node => ({
     sourceCount: Number(node.dataset.sourceCount),
     renderedCount: Number(node.dataset.renderedCount),
-    childCount: node.childElementCount
+    childCount: node.childElementCount,
+    enhancedCount: node.querySelectorAll('.hubaish-uzlah-card[data-hubaish-enhanced="true"]').length,
+    rawChipCount: node.querySelectorAll('.ha-subdistrict-chip').length,
+    villageChipCount: node.querySelectorAll('.hubaish-village-chip').length
   }));
-  if (districtChipMetrics.sourceCount !== 22 ||
-      districtChipMetrics.renderedCount !== 22 ||
-      districtChipMetrics.childCount !== 22) {
-    throw new Error('District factbook must insert all 22 reference names into the DOM: ' + JSON.stringify(districtChipMetrics));
+  if (districtProfileAudit.subDistricts?.length !== 22 ||
+      enhancedDistrictNames.length !== 22 ||
+      missingEnhancedDistricts.length ||
+      districtRenderMetrics.sourceCount !== 22 ||
+      districtRenderMetrics.renderedCount !== 22 ||
+      districtRenderMetrics.childCount !== 22 ||
+      districtRenderMetrics.enhancedCount !== 22 ||
+      districtRenderMetrics.rawChipCount !== 0 ||
+      districtRenderMetrics.villageChipCount < 22) {
+    throw new Error('District factbook must enhance all 22 reference names into village cards: ' +
+      JSON.stringify({ districtRenderMetrics, enhancedDistrictNames, missingEnhancedDistricts }));
+  }
+  if (!(await page.locator('#districtAtlas').innerText()).includes('العُزل المجاورة')) {
+    throw new Error('Enhanced district cards must include their provisional neighboring-district links and caveat.');
   }
   if (await page.locator('#districtAtlas .ha-record-card').count() < 3) throw new Error('District factbook overview must render sourced project records.');
   if (!(await page.locator('#districtAtlas').innerText()).includes('لا نقدمها كقائمة مصدقة')) throw new Error('District factbook must disclose the provisional administrative list.');
