@@ -269,6 +269,8 @@ try {
     'cache-control': 'no-store',
     'content-type': 'application/json'
   };
+  const marketQuoteChangedAt = new Date(Date.now() - 30 * 60 * 60 * 1000).toISOString();
+  const marketQuoteVerifiedAt = new Date().toISOString();
   const workerReadFixtures = {
     '/api/open-jobs': { status: 'ok', items: [], updatedAt: null },
     '/api/weather': { schemaVersion: 1, sourceStatus: 'live_cached', source: 'Open-Meteo', updatedAt: new Date().toISOString(), current: { temperature_2m: 22, relative_humidity_2m: 61, weather_code: 2 }, daily: { time: ['2026-12-07'], temperature_2m_max: [29], temperature_2m_min: [16], precipitation_probability_max: [35], sunrise: ['2026-12-07T06:15'], sunset: ['2026-12-07T17:50'] } },
@@ -279,15 +281,15 @@ try {
       status: 'live',
       source: 'Playwright local market fixture',
       updatedAt: new Date().toISOString(),
-      sourceUpdatedAt: new Date().toISOString(),
+      sourceUpdatedAt: marketQuoteVerifiedAt,
       markets: {
         sanaa: { name: 'صنعاء / إب', rates: {
-          USD: { buy: 530, sell: 533, updatedAt: new Date().toISOString() },
-          SAR: { buy: 139.5, sell: 140.2, updatedAt: new Date().toISOString() }
+          USD: { buy: 530, sell: 533, updatedAt: marketQuoteChangedAt, verifiedAt: marketQuoteVerifiedAt },
+          SAR: { buy: 139.5, sell: 140.2, updatedAt: marketQuoteChangedAt, verifiedAt: marketQuoteVerifiedAt }
         } },
         aden: { name: 'عدن', rates: {
-          USD: { buy: 1568, sell: 1579, updatedAt: new Date().toISOString() },
-          SAR: { buy: 410, sell: 413, updatedAt: new Date().toISOString() }
+          USD: { buy: 1568, sell: 1579, updatedAt: marketQuoteChangedAt, verifiedAt: marketQuoteVerifiedAt },
+          SAR: { buy: 410, sell: 413, updatedAt: marketQuoteChangedAt, verifiedAt: marketQuoteVerifiedAt }
         } }
       }
     },
@@ -1564,6 +1566,10 @@ try {
   await expect(page.locator('#marketUsdSell')).toHaveText('533');
   await expect(page.locator('#marketSarBuy')).toHaveText('139.5');
   await expect(page.locator('#marketSarSell')).toHaveText('140.2');
+  await expect(page.locator('#exchangeUpdateLabel')).toContainText('سعر تم التحقق منه');
+  await expect(page.locator('#currencySourceNote')).toContainText('آخر تحقق لدى المصدر');
+  await expect(page.locator('#currencySourceNote')).toContainText('آخر تغير مسجل للسعر');
+
   await page.locator('#currencyAmount').fill('1000');
   const readLocalizedAmount = async () => page.locator('#currencyResult').evaluate(node => {
     const digits = '٠١٢٣٤٥٦٧٨٩';
