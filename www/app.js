@@ -2381,8 +2381,9 @@ function initFloatingAssistant() {
   restore.setAttribute('aria-label','Show assistant launcher');
   restore.textContent = '✦';
   wrap.append(launch,minimize,restore);
-  const navigationReturn = document.getElementById('navigationReturn');
-  if (navigationReturn) wrap.append(navigationReturn);
+  // Keep the return-to-origin control as a body-level fixed action.
+  // The compact assistant wrapper intentionally hides its own descendants while
+  // a form field is focused; nesting this control there would hide navigation.
   document.body.append(wrap);
   document.addEventListener('focusin', event => {
     const target = event.target;
