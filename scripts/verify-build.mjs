@@ -175,11 +175,13 @@ if(!sw.includes("'flagship.css'")||!sw.includes("'jobs.js'")||!sw.includes("'sma
 const verifiedSources = JSON.parse(await read('www/data/verified-sources.json'));
 const sourcesPage = await read('www/more-sources-references.html');
 const sourcesEditor = await read('www/sources-editor.html');
+const sourcesIndexHtml = await read('www/index.html');
+const sourcesServiceWorker = await read('www/sw.js');
 if(verifiedSources.items?.length!==13||verifiedSources.replacements?.length!==7||verifiedSources.sections?.length!==4||
    !sourcesPage.includes('منهج التوثيق')||!sourcesPage.includes('طلب تصحيح أو بلاغ حقوق')||
-   !sourcesEditor.includes('localStorage')||!html.includes('contribution-form-fix.css')||
-   !html.includes('contribution-form-fix.js')||!sw.includes("'data/verified-sources.json'")||
-   !sw.includes("'athar_hobeish_book.html'")||!sw.includes("'sources-editor.html'")) {
+   !sourcesEditor.includes('localStorage')||!sourcesIndexHtml.includes('contribution-form-fix.css')||
+   !sourcesIndexHtml.includes('contribution-form-fix.js')||!sourcesServiceWorker.includes("'data/verified-sources.json'")||
+   !sourcesServiceWorker.includes("'athar_hobeish_book.html'")||!sourcesServiceWorker.includes("'sources-editor.html'")) {
  throw new Error('Verified sources registry, editor or offline integration is incomplete.');
 }
 const forbiddenExternalLabels=["صهبان","وادي بناء","جبل هران","المحويت","سفيان","سحار","مخلاف الحبيشية","ذو حبيش","بنو حبيش"];

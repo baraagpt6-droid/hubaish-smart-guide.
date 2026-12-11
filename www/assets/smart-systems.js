@@ -328,11 +328,18 @@
       const rest=requestedContribution.toString();
       window.history.replaceState(null,'',window.location.pathname+(rest?'?'+rest:'')+window.location.hash);
       window.setTimeout(()=>{
-        openContribution('المصادر والمراجع','المصادر والمراجع');
+        openContribution('المصادر والمراجع','');
         const form=$('smartHeritageContributionForm');
         if(form){
-          form.elements.namedItem('type').value='correction';
-          form.elements.namedItem('body').value='طلب تصحيح أو بلاغ حقوق ملكية. يرجى مراجعة المرجع أو المادة المنشورة والتحقق من النسبة وحقوق الاستخدام قبل أي تحديث.';
+          const target=form.elements.namedItem('placeName');
+          if(target){target.value='المصادر والمراجع';target.placeholder='اسم المرجع أو المادة محل البلاغ';const label=target.closest('label');if(label?.firstChild)label.firstChild.textContent='اسم المرجع أو المادة محل البلاغ';}
+          for(const fieldName of ['uzlahChoice','uzlahName']){const field=form.elements.namedItem(fieldName);if(field?.closest('label'))field.closest('label').hidden=true;}
+          const type=form.elements.namedItem('type');
+          if(type)type.value='correction';
+          const body=form.elements.namedItem('body');
+          if(body)body.value='طلب تصحيح أو بلاغ حقوق ملكية. يرجى ذكر المرجع أو المادة محل البلاغ، وشرح التصحيح المطلوب، وإرفاق رابط أو مستند يوضح مصدر المعلومة أو حق الاستخدام.';
+          const source=form.elements.namedItem('source');
+          if(source)source.placeholder='رابط المرجع أو مستند إثبات الحق (إن وجد)';
         }
       },180);
     }

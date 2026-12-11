@@ -2,8 +2,8 @@
 
 /* 1) الرأس الثابت: لا يمر أي محتوى فوقه عند التمرير */
 .community-contribution-modal{padding-top:0!important}
-.community-contribution-modal .modal-head{
-  top:0!important;
+.community-contribution-modal .modal-head,.smart-contribution-backdrop .modal-head{
+  position:sticky!important;top:0!important;z-index:2;
   margin:0 -16px 12px!important;
   padding:14px 16px!important;
   background:var(--surface,#0E241C)!important;
