@@ -2178,9 +2178,26 @@ try {
     }
     await page.waitForFunction(selector => {
       const form = document.querySelector(selector);
-      const note=form?.querySelector('p[aria-live="polite"]')?.textContent||'';
-      return note.includes('وصل طلبك')||note.includes('تم نشر الإعلان بعد فحص الحماية');
-    }, test.selector, { timeout: 10000 });
+      return Boolean(form?.querySelector('p[aria-live="polite"]')?.textContent?.trim());
+    }, test.selector, { timeout: 10000 }).catch(() => null);
+    const submissionFeedback = await form.locator('p[aria-live="polite"]').innerText().catch(() => '');
+    const submissionDebug = await page.evaluate(selector => {
+      const form = document.querySelector(selector);
+      return {
+        note: form?.querySelector('p[aria-live="polite"]')?.textContent || '',
+        formValid: form?.checkValidity() ?? false,
+        consentChecked: form?.querySelector('[name="publishConsent"]')?.checked ?? false,
+        submitDisabled: form?.querySelector('button[type="submit"]')?.disabled ?? null,
+        cloudReady: typeof window.HubaishCloud?.submitCommunitySubmission === 'function',
+        apiClientReady: typeof window.HubaishApi?.fetchJSON === 'function',
+        currentUrl: location.href
+      };
+    }, test.selector);
+    const lastMockedSubmission = mockedSubmissions[mockedSubmissions.length - 1] || null;
+    if (!submissionFeedback.includes('وصل طلبك') && !submissionFeedback.includes('تم نشر الإعلان بعد فحص الحماية')) {
+      throw new Error('Community submission did not return the expected review confirmation for ' + test.type + ': ' +
+        JSON.stringify({ ...submissionDebug, mockedSubmissionCount: mockedSubmissions.length, lastMockedSubmission }));
+    }
   }
   const submittedTypes = mockedSubmissions.map(item => item.type).sort();
   const expectedTypes = ['archive','author','family','figure','initiative','landmark','service'];
