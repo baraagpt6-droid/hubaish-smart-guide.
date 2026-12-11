@@ -1535,3 +1535,5 @@ html[data-theme="light"] .topbar{
   .brand-emblem{animation:none!important}
   .brand-emblem:after{animation:none!important}
 }
+
+#aiFabWrap.is-scroll-muted{opacity:.12!important;}
