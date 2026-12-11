@@ -2110,7 +2110,45 @@ try {
     if (!(await consentInput.isChecked())) {
       throw new Error('The visible publish-consent label did not toggle the checkbox for ' + test.type + '.');
     }
-    await form.locator('button[type="submit"]').click();
+    const submitButton = form.locator('button[type="submit"]');
+    await submitButton.evaluate(node => node.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' }));
+    await page.waitForTimeout(120);
+    const submitHitTest = await submitButton.evaluate(node => {
+      const rect = node.getBoundingClientRect();
+      const x = Math.max(0, Math.min(window.innerWidth - 1, rect.left + rect.width / 2));
+      const y = Math.max(0, Math.min(window.innerHeight - 1, rect.top + rect.height / 2));
+      const describe = target => target ? {
+        tag: target.tagName,
+        id: target.id || '',
+        className: typeof target.className === 'string' ? target.className : '',
+        pointerEvents: getComputedStyle(target).pointerEvents,
+        position: getComputedStyle(target).position,
+        zIndex: getComputedStyle(target).zIndex
+      } : null;
+      return {
+        viewport: { width: innerWidth, height: innerHeight },
+        scroll: { x: scrollX, y: scrollY },
+        buttonRect: { x: rect.x, y: rect.y, width: rect.width, height: rect.height, top: rect.top, bottom: rect.bottom },
+        buttonPointerEvents: getComputedStyle(node).pointerEvents,
+        topHit: describe(document.elementFromPoint(x, y)),
+        hitStack: document.elementsFromPoint(x, y).slice(0, 8).map(describe),
+        activeView: document.querySelector('.view-section.active')?.id || '',
+        activeMorePanel: document.querySelector('#view-more [data-more-panel].active')?.getAttribute('data-more-panel') || '',
+        openLegacyDisclosure: document.querySelector('.more-legacy-forms')?.open === true,
+        openModals: [...document.querySelectorAll('.modal-backdrop')].filter(modal => getComputedStyle(modal).display !== 'none').map(modal => ({
+          id: modal.id,
+          className: modal.className,
+          pointerEvents: getComputedStyle(modal).pointerEvents,
+          opacity: getComputedStyle(modal).opacity,
+          zIndex: getComputedStyle(modal).zIndex
+        }))
+      };
+    });
+    const hitButton = submitHitTest.hitStack.some(item => item?.id === submitButton.getAttribute('id'));
+    if (!submitHitTest.hitStack.some(item => item?.tag === 'BUTTON' && item?.className.includes('btn-primary'))) {
+      console.log('COMMUNITY_FORM_SUBMIT_HIT_TEST ' + JSON.stringify(submitHitTest));
+    }
+    await submitButton.click({ timeout: 10000 });
     await page.waitForFunction(selector => {
       const form = document.querySelector(selector);
       const note=form?.querySelector('p[aria-live="polite"]')?.textContent||'';
