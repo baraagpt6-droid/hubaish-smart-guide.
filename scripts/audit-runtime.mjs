@@ -1346,6 +1346,16 @@ try {
     throw new Error('District factbook must render the 22 reference sub-district names without asserting official approval: ' +
       JSON.stringify({ districtChipCount, diagnostic }));
   }
+  const districtChipMetrics = await page.locator('#districtAtlas .ha-subdistrict-chips').evaluate(node => ({
+    sourceCount: Number(node.dataset.sourceCount),
+    renderedCount: Number(node.dataset.renderedCount),
+    childCount: node.childElementCount
+  }));
+  if (districtChipMetrics.sourceCount !== 22 ||
+      districtChipMetrics.renderedCount !== 22 ||
+      districtChipMetrics.childCount !== 22) {
+    throw new Error('District factbook must insert all 22 reference names into the DOM: ' + JSON.stringify(districtChipMetrics));
+  }
   if (await page.locator('#districtAtlas .ha-record-card').count() < 3) throw new Error('District factbook overview must render sourced project records.');
   if (!(await page.locator('#districtAtlas').innerText()).includes('لا نقدمها كقائمة مصدقة')) throw new Error('District factbook must disclose the provisional administrative list.');
   await page.locator('#districtAtlas').screenshot({ path: resolve(root, 'district-atlas-preview.png') });
