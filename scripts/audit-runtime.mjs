@@ -2110,6 +2110,14 @@ try {
     if (!(await consentInput.isChecked())) {
       throw new Error('The visible publish-consent label did not toggle the checkbox for ' + test.type + '.');
     }
+    const submissionCooldownRemaining = await page.evaluate(() => {
+      const key = 'hubaish.submit-cooldown.v1:/public/community-submissions';
+      const lastSent = Number(localStorage.getItem(key)) || 0;
+      return Math.max(0, 4000 - (Date.now() - lastSent) + 100);
+    });
+    if (submissionCooldownRemaining > 0) {
+      await page.waitForTimeout(submissionCooldownRemaining);
+    }
     const submitButton = form.locator('button[type="submit"]');
     await page.evaluate(() => window.scrollTo({ left: 0, top: window.scrollY, behavior: 'instant' }));
     await submitButton.evaluate(node => node.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' }));
