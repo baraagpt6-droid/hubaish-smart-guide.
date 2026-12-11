@@ -116,7 +116,7 @@ try {
       if (!(node instanceof HTMLFormElement)) {
         return { submitted: false, reason: 'Expected a native HTML form.' };
       }
-      const consent = node.querySelector(consentSelector);
+      const consent = node.querySelector(selector);
       const submitter = node.querySelector('button[type="submit"]');
       const valid = node.checkValidity();
       const consentChecked = consent?.checked === true;
