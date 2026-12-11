@@ -177,7 +177,7 @@ const sourcesPage = await read('www/more-sources-references.html');
 const sourcesEditor = await read('www/sources-editor.html');
 const sourcesIndexHtml = await read('www/index.html');
 const sourcesServiceWorker = await read('www/sw.js');
-if(verifiedSources.items?.length!==13||verifiedSources.replacements?.length!==7||verifiedSources.sections?.length!==4||
+if(verifiedSources.items?.length!==13||verifiedSources.replacements?.length!==7||Object.keys(verifiedSources.sections||{}).length!==4||verifiedSources.meta?.registryStatus!==undefined||verifiedSources.meta?.originalRegistrySupplied!==undefined||
    !sourcesPage.includes('منهج التوثيق')||!sourcesPage.includes('طلب تصحيح أو بلاغ حقوق')||
    !sourcesEditor.includes('localStorage')||!sourcesIndexHtml.includes('contribution-form-fix.css')||
    !sourcesIndexHtml.includes('contribution-form-fix.js')||!sourcesServiceWorker.includes("'data/verified-sources.json'")||
