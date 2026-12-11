@@ -930,7 +930,7 @@ try {
     category: form.querySelector('[name="marketCategory"]')?.value,
     bookFieldsHidden: document.querySelector('#bookListingFields')?.hidden,
     consent: form.querySelector('[name="publishConsent"]')?.checked,
-    status: form.querySelector('[aria-live="polite"]')?.textContent || ''
+    status: form.querySelector('p[aria-live="polite"]')?.textContent || ''
   }));
   if (!secondBookFormState.valid) throw new Error('Book listing form is invalid before submission: ' + JSON.stringify(secondBookFormState));
   await page.locator('#marketListingForm button[type="submit"]').click();
@@ -949,7 +949,7 @@ try {
       consent: form.querySelector('[name="publishConsent"]')?.checked,
       submitting: form.dataset.submitting || '',
       submitDisabled: Boolean(form.querySelector('button[type="submit"]')?.disabled),
-      status: form.querySelector('[aria-live="polite"]')?.textContent || '',
+      status: form.querySelector('p[aria-live="polite"]')?.textContent || '',
       drawerOpen: Boolean(form.closest('dialog[open]')),
       marketplaceRequests: currentRequestCount
     }), requestCount);
@@ -2001,12 +2001,12 @@ try {
     }
     await form.locator('button[type="submit"]').click();
     await page.waitForFunction(selector =>
-      ((document.querySelector(selector)?.querySelector('[aria-live="polite"]')?.textContent || '').includes('وصلت مساهمتك') || (document.querySelector(selector)?.querySelector('[aria-live="polite"]')?.textContent || '').includes('وصل طلبك')),
+      ((document.querySelector(selector)?.querySelector('p[aria-live="polite"]')?.textContent || '').includes('وصلت مساهمتك') || (document.querySelector(selector)?.querySelector('p[aria-live="polite"]')?.textContent || '').includes('وصل طلبك')),
       test.selector, { timeout: 15000 }).catch(async error => {
         const diagnostic = await page.evaluate(selector => {
           const form = document.querySelector(selector);
           return {
-            note: form?.querySelector('[aria-live="polite"]')?.textContent || '',
+            note: form?.querySelector('p[aria-live="polite"]')?.textContent || '',
             toast: document.querySelector('#toast')?.textContent || '',
             modalOpen: document.querySelector('#contributionModal')?.classList.contains('open') === true,
             formVisible: !!form && getComputedStyle(form).display !== 'none',
@@ -2040,7 +2040,7 @@ try {
     buffer: Buffer.from('synthetic-video-upload-for-runtime-test')
   });
   await visitorVideoForm.locator('[name="videoUrl"]').fill('');
-  await visitorVideoForm.locator('[aria-live="polite"]').evaluate(node => { node.textContent = ''; });
+  await visitorVideoForm.locator('p[aria-live="polite"]').evaluate(node => { node.textContent = ''; });
   await visitorVideoForm.locator('[name="publishConsent"]').check();
   await visitorVideoForm.locator('button[type="submit"]').click();
   await page.waitForFunction(() => {
@@ -2073,7 +2073,7 @@ try {
     await form.locator('button[type="submit"]').click();
     await page.waitForFunction(selector => {
       const form = document.querySelector(selector);
-      const note=form?.querySelector('[aria-live="polite"]')?.textContent||'';
+      const note=form?.querySelector('p[aria-live="polite"]')?.textContent||'';
       return note.includes('وصل طلبك')||note.includes('تم نشر الإعلان بعد فحص الحماية');
     }, test.selector, { timeout: 10000 });
   }
@@ -2115,7 +2115,7 @@ try {
   });
   await galleryVisitorForm.locator('input[type="checkbox"]').check();
   await galleryVisitorForm.locator('button[type="submit"]').click();
-  await expect(galleryVisitorForm.locator('[aria-live="polite"]')).toContainText('وصلت الوسائط', { timeout: 10000 });
+  await expect(galleryVisitorForm.locator('p[aria-live="polite"]')).toContainText('وصلت الوسائط', { timeout: 10000 });
   const galleryVideoPayload = mockedVisitorMedia.find(item => item.title === 'فيديو الاختبار العام');
   if (!galleryVideoPayload || galleryVideoPayload.mediaType !== 'video' ||
       galleryVideoPayload.license !== 'CC BY 4.0' ||
