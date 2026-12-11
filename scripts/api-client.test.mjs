@@ -129,3 +129,25 @@ test('public direct-request reports use their own short submission cooldown', as
   );
   assert.equal(calls, 1);
 });
+
+
+test('cache: no-store bypasses and does not populate the shared local GET cache', async () => {
+  let calls = 0;
+  const url = 'https://hubaish-cms.baraag6.workers.dev/api/updates';
+  const key = 'hubaish.api-cache.v1:' + url;
+  const seed = {
+    [key]: JSON.stringify({ savedAt: Date.now(), value: { items: [0] } })
+  };
+  const { api, storage } = makeClient(async () => {
+    calls += 1;
+    return jsonResponse({ items: [calls] });
+  }, seed);
+
+  const first = await api.fetchJSON(url, { cache: 'no-store' });
+  const second = await api.fetchJSON(url, { cache: 'no-store' });
+
+  assert.equal(calls, 2);
+  assert.deepEqual(JSON.parse(JSON.stringify(first)), { items: [1] });
+  assert.deepEqual(JSON.parse(JSON.stringify(second)), { items: [2] });
+  assert.equal(storage.has(key), false, 'no-store responses must not enter the persistent local cache');
+});

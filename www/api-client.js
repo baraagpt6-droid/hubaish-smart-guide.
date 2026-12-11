@@ -141,8 +141,10 @@
 
     const promise = fetchOnce(url, options, timeoutMs)
       .then(payload => {
-        writeCache(key, payload);
-        retryAfter.delete(key);
+        if (inFlight.get(key) === promise) {
+          writeCache(key, payload);
+          retryAfter.delete(key);
+        }
         return clone(payload);
       })
       .catch(error => {
@@ -201,15 +203,23 @@
       return result;
     }
 
+    const cacheMode = String(options.cache || '').toLowerCase();
     const ttl = ttlFor(url, options.ttlMs);
     if (!ttl) return fetchOnce(url, options, timeoutMs);
 
     const key = cacheKeyFor(String(url));
+    if (cacheMode === 'no-store') {
+      // A no-store read must bypass stale local data and must not repopulate it.
+      inFlight.delete(key);
+      retryAfter.delete(key);
+      try { window.localStorage.removeItem(key); } catch {}
+      return fetchOnce(url, options, timeoutMs);
+    }
     const now = Date.now();
     const cached = readCache(key);
     const age = cached ? Math.max(0, now - cached.savedAt) : Infinity;
     const fresh = !!cached && age < ttl;
-    const forceRefresh = options.forceRefresh === true || options.cache === 'reload';
+    const forceRefresh = options.forceRefresh === true || cacheMode === 'reload' || cacheMode === 'no-cache';
 
     if (fresh && !forceRefresh) {
       metrics.cacheHits += 1;

@@ -127,7 +127,7 @@
 
 /* Focused administration, current weather, and mobile safe-area refinements. */
 #aiFab,.ai-fab-wrap{
-  left:14px!important;right:auto!important;bottom:calc(68px + env(safe-area-inset-bottom,0px))!important;
+  left:14px!important;right:auto!important;bottom:calc(96px + env(safe-area-inset-bottom,0px))!important;
   width:42px!important;min-width:42px!important;max-width:42px!important;
   height:42px!important;min-height:42px!important;max-height:42px!important;z-index:850!important;
 }
@@ -135,7 +135,7 @@
   width:42px!important;min-width:42px!important;max-width:42px!important;
   height:42px!important;min-height:42px!important;max-height:42px!important;
 }
-main.container,.view-section{padding-bottom:calc(88px + env(safe-area-inset-bottom,0px))!important}
+main.container,.view-section{padding-bottom:calc(112px + env(safe-area-inset-bottom,0px))!important}
 .home-feature-grid{align-items:stretch!important}
 .home-feature-grid>.spotlight-card,.home-feature-grid>.home-progress-card{
   display:flex;flex-direction:column;min-width:0;height:100%;min-height:100%;

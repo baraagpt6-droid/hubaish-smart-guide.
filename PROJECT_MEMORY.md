@@ -953,6 +953,19 @@ Version 1.0.408 / Android versionCode 426 for package com.hubaish.guide is compl
 
 
 
+## 2026-12-11 — Worker cache freshness, API no-store and PWA v17 hardening
+
+- Active implementation branch: `fix/worker-rates-d1-kv-cache-2026-12-11`; review PR: #34. Work remains in the PR branch until the latest Verify Build, Worker build and Chrome runtime checks pass.
+- Updated `www/api-client.js`: `cache: 'no-store'` now clears/bypasses any persisted local GET response and does not repopulate it. This protects manual market refreshes and the notifications refresh action from reusing an old response. Added `scripts/api-client.test.mjs` coverage for a seeded stale cache.
+- Advanced Service Worker identity to `hubaish-guide-v1.0.412-430-pages-community-offline-v17`; v17 carries the API no-store fix and removes the old `hubaish-guide-*` cache on activation. Android release identity remains `1.0.412 / versionCode 430`.
+- Worker rate freshness now derives from the oldest available buy/sell timestamps across every market/currency, not a recent partial-update timestamp. D1 `daily_market_rates.status` is `stale` when any required source quote is older than 24 hours. Added regression coverage preventing a fresh Sanaa update from making old Aden quotes appear live.
+- Read-only production D1 inspection confirmed `daily_market_rates`, its required columns, and `idx_daily_market_rates_fetched` already exist. The table had no stored rows during inspection. No D1 write/schema migration was needed for this source-only Worker change; do not run `d1 execute` without an actual schema change and a token with D1 Write permission.
+- Worker deployment workflow requires `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`, pins Wrangler `4.69.0`, deploys with `--keep-vars`, and requires the URL resolved from the actual deployment for health checks. The `[pages-only]` guard keeps Android/Google Play jobs skipped but does not suppress the dedicated path-scoped Worker workflow for Worker source/config changes.
+- Mobile layout correction: `www/assets/ux-compact.css` raises the assistant FAB to `96px` plus safe-area inset and reserves `112px` bottom content padding. Regression coverage guards against overlap with the bottom navigation.
+- Runtime audit corrections preserve product protections: marketplace tests respect the four-second local submit cooldown; expired 9/10 December job fixtures remain hidden; knowledge catalogue assertions match the 20 canonical landmark records; the live knowledge source is explicitly reloaded before its UI assertion.
+- District factbook still uses the 22-name project reference list and discloses that it is provisional, not an approved administrative decree. `www/district-atlas.js` now builds the 22 chips through a document fragment; `www/assets/district-atlas.js` is kept byte-identical for the Android duplicate-asset guard. The Chrome audit records source count, rendered count and child count.
+- Production status during this revision: local Worker tests, D1/KV/cache-policy tests and Verify Build passed on commit `e7122770853127b9308b0b9a97aaddab596b5d62`. Chrome 360px–1440px runtime audit and Workers Builds were still running at the time of this note. No Worker deployment, GitHub Pages deployment, APK/AAB build, Google Play upload, or Production console change has been performed by this revision.
+
 ## 2026-12-10 — follow-up after official print-endpoint retry
 
 - Replaced the daily report URL with the Central Bank's print view: `https://centralbank.gov.ye/Home/ExchangeRateReport?page=&print=1&tmpl=component`. The parser still validates the canonical Central Bank host and `/Home/ExchangeRateReport` path, requires dated USD and SAR bid/ask rows, and enforces the 48-hour source-age / 12-hour fetch-age limits.

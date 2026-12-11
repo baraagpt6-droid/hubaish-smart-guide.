@@ -39,12 +39,13 @@ test("accepts a current report only while both source date and sync age are vali
 });
 
 test("public daily rates API always includes schemaVersion and hides stale reports", async () => {
-  const current = parseOfficialCentralBankReport(report, "2026-12-10T06:00:00.000Z");
+  const fetchedAt = new Date().toISOString();
+  const current = parseOfficialCentralBankReport(report, fetchedAt);
   const env = { ADMINS: { get: async () => current } };
   const fresh = await buildPublicDailyRates(env);
   assert.equal(fresh.schemaVersion, 1);
   assert.ok(fresh.rates.some(row => row.name.includes("الدولار الأمريكي")));
-  const staleSnapshot = parseOfficialCentralBankReport(report.replace("10/12/2026", "02/12/2026"), "2026-12-10T06:00:00.000Z");
+  const staleSnapshot = parseOfficialCentralBankReport(report.replace("10/12/2026", "02/12/2026"), fetchedAt);
   const stale = await buildPublicDailyRates({ ADMINS: { get: async () => staleSnapshot } });
   assert.equal(stale.schemaVersion, 1);
   assert.deepEqual(stale.rates, []);

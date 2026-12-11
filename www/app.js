@@ -1087,6 +1087,9 @@ function navigateToRecord(id, preferredCategory = '', fallbackTitle = '') {
     }
     target.classList.add('navigation-highlight');
     target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    // A result button may keep focus inside its search form; reveal the return
+    // control explicitly once record navigation has resolved successfully.
+    document.querySelector('.ai-fab-wrap')?.classList.remove('is-form-focused');
     if (back) {
       back.textContent = state.lang === 'EN' ? 'Return to where you were' :
         state.lang === 'TR' ? 'Önceki konuma dön' :
@@ -2378,8 +2381,9 @@ function initFloatingAssistant() {
   restore.setAttribute('aria-label','Show assistant launcher');
   restore.textContent = '✦';
   wrap.append(launch,minimize,restore);
-  const navigationReturn = document.getElementById('navigationReturn');
-  if (navigationReturn) wrap.append(navigationReturn);
+  // Keep the return-to-origin control as a body-level fixed action.
+  // The compact assistant wrapper intentionally hides its own descendants while
+  // a form field is focused; nesting this control there would hide navigation.
   document.body.append(wrap);
   document.addEventListener('focusin', event => {
     const target = event.target;
@@ -2393,7 +2397,12 @@ function initFloatingAssistant() {
     if (!(target instanceof HTMLElement) || !target.closest('form')) return;
     window.requestAnimationFrame(() => {
       const active = document.activeElement;
-      if (!(active instanceof HTMLElement) || !active.closest('form')) {
+      const activeFormControl = active instanceof HTMLElement &&
+        !!active.closest('form') &&
+        active.matches('input,textarea,select,[contenteditable="true"]');
+      if (!activeFormControl) {
+        // Keep the launcher hidden only while the user is editing a form control.
+        // Buttons inside search/forms must be able to reveal the return-to-origin action.
         wrap.classList.remove('is-form-focused');
       }
     });

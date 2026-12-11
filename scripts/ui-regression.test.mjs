@@ -723,7 +723,7 @@ test("digital library is a first-class heritage pane with seven reader sections 
   assert.ok(libraryCss.includes(".library-author-card-official"));
   assert.ok(!library.includes("innerHTML"), "reader must render source text with safe DOM nodes");
   assert.ok(sw.includes("'library.js'") && sw.includes("'library.css'") && sw.includes("'reliefweb.js'"));
-  assert.ok(sw.includes("hubaish-guide-v1.0.412-430-pages-community-offline-v16"));
+  assert.ok(sw.includes("hubaish-guide-v1.0.412-430-pages-community-offline-v17"));
 });
 
 test("home shortcut opens the fourth library sub-tab and daily spotlight uses verified CC BY imagery", () => {
@@ -977,7 +977,7 @@ test("services page uses six sticky shortcuts with an isolated expatriate family
   assert.match(communityCss, /\.hubaish-expat-category\.is-active/);
   assert.match(communityCss, /\.hubaish-expat-category:focus-visible/);
 
-  assert.ok(serviceWorker.includes("hubaish-guide-v1.0.412-430-pages-community-offline-v16"));
+  assert.ok(serviceWorker.includes("hubaish-guide-v1.0.412-430-pages-community-offline-v17"));
   assert.equal(read("www/ux-polish.js"), read("www/assets/ux-polish.js"));
   assert.equal(read("www/ux-polish.css"), read("www/assets/ux-polish.css"));
 });
@@ -1142,7 +1142,7 @@ test("unified Hubaish community and Gulf portal stays inside the five-tab servic
   assert.match(portalCss, /@media print/);
   assert.deepEqual([...html.matchAll(/<button class="nav-btn(?: active)?" data-tab="([^"]+)"/g)].map(item=>item[1]),
     ["home","heritage","market","services","more"]);
-  assert.ok(sw.includes("hubaish-guide-v1.0.412-430-pages-community-offline-v16"));
+  assert.ok(sw.includes("hubaish-guide-v1.0.412-430-pages-community-offline-v17"));
 });
 
 test("community support motion respects reduced-motion, 35ms stagger and safe areas", () => {
@@ -1165,7 +1165,7 @@ test("community support motion respects reduced-motion, 35ms stagger and safe ar
   assert.ok(communityServices.includes("#districtAtlasPanel .ha-record-card[data-record-id]"));
   assert.ok(communityServices.includes("Math.min(index,9)*35+'ms'"));
 
-  assert.ok(sw.includes("hubaish-guide-v1.0.412-430-pages-community-offline-v16"));
+  assert.ok(sw.includes("hubaish-guide-v1.0.412-430-pages-community-offline-v17"));
   assert.ok(sw.includes("'assets/community-services.js'"));
   assert.ok(sw.includes("'assets/community-services.css'"));
   assert.ok(html.includes('./assets/community-services.js'));
@@ -1251,7 +1251,7 @@ test("admin, services, gallery, More and market-rate updates are wired to live c
   assert.ok(worker.includes("manualUpdatedAt"));
   assert.ok(life.includes("hubaish:daily-rates-updated"));
   assert.ok(life.includes("refreshLocalMarketRates(refreshKey"));
-  assert.ok(read("www/sw.js").includes("pages-community-offline-v16"));
+  assert.ok(read("www/sw.js").includes("pages-community-offline-v17"));
 });
 
 test("Open-Meteo uses source observation time, separate metric badges and a single weather card", () => {
@@ -1270,3 +1270,17 @@ test("Open-Meteo uses source observation time, separate metric badges and a sing
   assert.match(community,/document\.querySelectorAll\('\.community-weather'\)/);
 });
 
+
+
+test("mobile assistant and main content keep clearance above the bottom navigation", () => {
+  const compactCss = read("www/assets/ux-compact.css");
+  assert.match(compactCss, /#aiFab,\.ai-fab-wrap\s*\{[^}]*bottom:calc\(96px\s*\+\s*env\(safe-area-inset-bottom,0px\)\)!important/s);
+  assert.match(compactCss, /main\.container,\.view-section\s*\{padding-bottom:calc\(112px\s*\+\s*env\(safe-area-inset-bottom,0px\)\)!important/s);
+});
+
+test("district factbook fetches current profile JSON without the browser HTTP cache", () => {
+  const atlas = read("www/district-atlas.js");
+  assert.match(atlas, /fetch\(DATA_URL,\s*\{\s*cache:\s*'no-store'/);
+  assert.match(atlas, /'Cache-Control':\s*'no-cache'/);
+  assert.match(atlas, /chips\.dataset\.sourceCount\s*=\s*String\(subDistrictNames\.length\)/);
+});

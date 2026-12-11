@@ -36,6 +36,8 @@ jobs:
           node-version: '22'
       - name: Install project dependencies
         run: npm install --no-audit --no-fund
+      - name: Test Cloudflare Worker APIs, D1/KV persistence and cache policy
+        run: node --test cloudflare-worker/*.test.mjs
       - name: Run source, release-policy and syntax checks
         run: npm run build
 

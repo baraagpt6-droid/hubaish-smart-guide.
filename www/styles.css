@@ -1128,6 +1128,7 @@ html[dir=rtl] :is(h1,h2,h3,h4,h5,h6,.item-title,.section-title,.hero-title,.stor
 .ai-fab-wrap{pointer-events:none!important}
 .ai-fab-wrap>button{pointer-events:auto}
 .ai-fab-wrap.is-scroll-muted>button{pointer-events:none!important}
+#aiFabWrap.is-scroll-muted button,#aiFabWrap.is-scroll-muted [role="button"]{pointer-events:none!important}
 .ai-fab-wrap.is-form-focused{opacity:0!important;visibility:hidden!important;pointer-events:none!important;transform:translateY(10px);transition:opacity .12s ease,transform .12s ease,visibility .12s}
 .ai-fab-wrap.is-form-focused>button{pointer-events:none!important}
 
@@ -1534,3 +1535,5 @@ html[data-theme="light"] .topbar{
   .brand-emblem{animation:none!important}
   .brand-emblem:after{animation:none!important}
 }
+
+#aiFabWrap.is-scroll-muted{opacity:.12!important;}

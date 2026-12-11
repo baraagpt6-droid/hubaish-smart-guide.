@@ -67,7 +67,7 @@ if(!html.includes('assets/admin-command-center.js')||!sw.includes("'assets/admin
   throw new Error('Admin command center must be linked, offline-cached, and wired to protected moderation and price-refresh APIs.');
 }
 if(!html.includes('id="unifiedCommunityGulf"')||!html.includes('./assets/unified-community-gulf.js')||!html.includes('./assets/unified-community-gulf.css')||!html.includes('./assets/ux-compact.js')||!html.includes('./assets/ux-compact.css')||!compactUxJs.includes('ug-modal-backdrop')||!compactUxJs.includes('hb_unified_gulf_profile_v1')||!compactUxCss.includes('ai-fab-wrap')||
-   !sw.includes('hubaish-guide-v1.0.412-430-pages-community-offline-v16')||
+   !sw.includes('hubaish-guide-v1.0.412-430-pages-community-offline-v17')||
    !sw.includes("'assets/unified-community-gulf.js'")||!sw.includes("'assets/unified-community-gulf.css'")||
    !gulfPortalJs.includes('/public/gulf-community')||!gulfPortalJs.includes('/public/gulf-certificates')||
    !gulfPortalJs.includes('SpeechSynthesisUtterance')||!gulfPortalJs.includes('window.print')||
@@ -170,7 +170,7 @@ if(districtProfile.records.some(x=>x.phone||x.whatsapp||x.openNow||x.hours||x.bu
 if(!districtProfile.unknowns?.some(x=>x.includes('محلات'))||!districtProfile.geography?.boundaryNote)throw new Error('Factbook must disclose missing commercial data and geographic boundary limits.');
 if(!districtAtlasJs.includes("fetch(DATA_URL")||!districtAtlasJs.includes("renderError")||!districtAtlasJs.includes("setActiveTab")||!districtAtlasJs.includes("noopener noreferrer"))throw new Error('District atlas must use local fetch, error handling, navigation tabs and safe external links.');
 if(!html.includes('id="districtAtlas"')||!html.includes('id="districtAtlasPanel"')||!html.includes('id="districtAtlasSearch"')||!html.includes('id="openDistrictAtlasHome"'))throw new Error('District atlas interface or Home shortcut is incomplete.');
-if(!sw.includes("'flagship.css'")||!sw.includes("'jobs.js'")||!sw.includes("'smart-favorites.js'")||!sw.includes("'district-villages.js'")||!sw.includes("'assets/smart-favorites.js'")||!sw.includes("'assets/district-villages.js'")||!sw.includes("'assets/image-compressor.js'")||!sw.includes("'assets/smart-systems.js'")||!sw.includes("'assets/smart-systems.css'")||!sw.includes("'assets/unified-community-gulf.js'")||!sw.includes("'assets/unified-community-gulf.css'")||!sw.includes("hubaish-guide-v1.0.412-430-pages-community-offline-v16")||!sw.includes("'assets/images/library/book-memory-of-clouds.webp'")||!sw.includes("'assets/images/library/book-atlas-22.webp'")||!sw.includes("'assets/images/library/book-coffee-terraces.webp'")||!sw.includes("'assets/images/library/author-sadeq-alnahi.webp'")||!sw.includes("'library.css'")||!sw.includes("'library.js'")||!sw.includes("'reliefweb.js'")||!sw.includes("'life-hub.css'")||!sw.includes("'market.css'")||!sw.includes("'market.js'")||!sw.includes("'district-atlas.js'")||!sw.includes("'district-atlas.css'")||!sw.includes("'data/district-profile.json'")||!sw.includes("'services.js'")||!sw.includes("'services.css'")||!sw.includes("'data/services.json'")||!sw.includes("'data/hubaish-boundaries.geojson'")||!sw.includes("'smart-win-win-hub.js'")||!sw.includes("'smart-win-win-hub.css'")||!sw.includes("'assets/smart-win-win-hub.js'")||!sw.includes("'assets/smart-win-win-hub.css'")||!sw.includes("'ux-polish.js'")||!sw.includes("'ux-polish.css'")||!sw.includes("'assets/ux-polish.js'")||!sw.includes("'assets/ux-polish.css'"))throw new Error('Five-tab, marketplace, district atlas, services and smart win-win portal resources must be cached offline under the current cache identity.');
+if(!sw.includes("'flagship.css'")||!sw.includes("'jobs.js'")||!sw.includes("'smart-favorites.js'")||!sw.includes("'district-villages.js'")||!sw.includes("'assets/smart-favorites.js'")||!sw.includes("'assets/district-villages.js'")||!sw.includes("'assets/image-compressor.js'")||!sw.includes("'assets/smart-systems.js'")||!sw.includes("'assets/smart-systems.css'")||!sw.includes("'assets/unified-community-gulf.js'")||!sw.includes("'assets/unified-community-gulf.css'")||!sw.includes("hubaish-guide-v1.0.412-430-pages-community-offline-v17")||!sw.includes("'assets/images/library/book-memory-of-clouds.webp'")||!sw.includes("'assets/images/library/book-atlas-22.webp'")||!sw.includes("'assets/images/library/book-coffee-terraces.webp'")||!sw.includes("'assets/images/library/author-sadeq-alnahi.webp'")||!sw.includes("'library.css'")||!sw.includes("'library.js'")||!sw.includes("'reliefweb.js'")||!sw.includes("'life-hub.css'")||!sw.includes("'market.css'")||!sw.includes("'market.js'")||!sw.includes("'district-atlas.js'")||!sw.includes("'district-atlas.css'")||!sw.includes("'data/district-profile.json'")||!sw.includes("'services.js'")||!sw.includes("'services.css'")||!sw.includes("'data/services.json'")||!sw.includes("'data/hubaish-boundaries.geojson'")||!sw.includes("'smart-win-win-hub.js'")||!sw.includes("'smart-win-win-hub.css'")||!sw.includes("'assets/smart-win-win-hub.js'")||!sw.includes("'assets/smart-win-win-hub.css'")||!sw.includes("'ux-polish.js'")||!sw.includes("'ux-polish.css'")||!sw.includes("'assets/ux-polish.js'")||!sw.includes("'assets/ux-polish.css'"))throw new Error('Five-tab, marketplace, district atlas, services and smart win-win portal resources must be cached offline under the current cache identity.');
 
 const forbiddenExternalLabels=["صهبان","وادي بناء","جبل هران","المحويت","سفيان","سحار","مخلاف الحبيشية","ذو حبيش","بنو حبيش"];
 for(const label of forbiddenExternalLabels)if(geographyPayload.includes(label))throw new Error('Out-of-scope geographic label found in public guide data: '+label);
@@ -214,7 +214,7 @@ if (!html.includes('./assets/community-services.js') || !html.includes('./assets
 if (assets.app!==app || assets.smartFavorites!==smartFavoritesJs || assets.districtVillages!==districtVillagesJs || assets.catalog!==catalog || assets.features!==features || assets.styles!==css || assets.districtAtlas!==districtAtlasJs || assets.districtAtlasCss!==districtAtlasCss || assets.services!==servicesJs || assets.servicesCss!==servicesCss || assets.smartWinWin!==smartWinWinJs || assets.smartWinWinCss!==smartWinWinCss) {
   throw new Error('Android duplicate web assets do not match the current web sources.');
 }
-for (const file of ['www/api-client.js','www/lifecycle.js','www/app.js','www/smart-favorites.js','www/district-villages.js','www/market.js','www/catalog.js','www/features.js','www/district-atlas.js','www/services.js','www/smart-win-win-hub.js','www/ux-polish.js','www/jobs.js','scripts/smart-win-win-hub.playwright.mjs','www/assets/community-services.js','www/github-cms.js','www/gallery.js','www/knowledge.js','www/notifications.js','www/library.js','www/reliefweb.js','www/sw.js','www/upgrade-400.js','cloudflare-worker/worker.js','cloudflare-worker/smart-systems.js','www/assets/image-compressor.js','www/assets/smart-systems.js','www/assets/ux-compact.js','www/assets/unified-community-gulf.js','cloudflare-worker/gulf-community.js','cloudflare-worker/gulf-community.test.mjs','scripts/unified-community-gulf.test.mjs','cloudflare-worker/admin-index.test.mjs','cloudflare-worker/public-api-cache.test.mjs','cloudflare-worker/smart-systems.test.mjs','scripts/api-client.test.mjs','scripts/audit-runtime.mjs','scripts/resolve-cloudflare-worker-url.mjs','scripts/android-edge-to-edge.test.mjs','scripts/smart-favorites-villages.test.mjs']) {
+for (const file of ['www/api-client.js','www/lifecycle.js','www/app.js','www/smart-favorites.js','www/district-villages.js','www/market.js','www/catalog.js','www/features.js','www/district-atlas.js','www/services.js','www/smart-win-win-hub.js','www/ux-polish.js','www/jobs.js','scripts/smart-win-win-hub.playwright.mjs','www/assets/community-services.js','www/github-cms.js','www/gallery.js','www/knowledge.js','www/notifications.js','www/library.js','www/reliefweb.js','www/sw.js','www/upgrade-400.js','cloudflare-worker/worker.js','cloudflare-worker/smart-systems.js','www/assets/image-compressor.js','www/assets/smart-systems.js','www/assets/ux-compact.js','www/assets/unified-community-gulf.js','cloudflare-worker/gulf-community.js','cloudflare-worker/gulf-community.test.mjs','scripts/unified-community-gulf.test.mjs','cloudflare-worker/admin-index.test.mjs','cloudflare-worker/public-api-cache.test.mjs','cloudflare-worker/smart-systems.test.mjs','scripts/api-client.test.mjs','scripts/audit-runtime.mjs','scripts/audit-published-pages.mjs','scripts/resolve-cloudflare-worker-url.mjs','scripts/android-edge-to-edge.test.mjs','scripts/smart-favorites-villages.test.mjs']) {
   const result=spawnSync(process.execPath,['--check',resolve(root,file)],{encoding:'utf8'});
   if(result.status!==0)throw new Error('JavaScript syntax error in '+file+': '+(result.stderr||result.stdout));
 }
@@ -232,7 +232,7 @@ const smartHubMirror = smartWinWinJs === assets.smartWinWin && smartWinWinCss ==
 const districtList = JSON.parse(await read('www/data/district-profile.json')).subDistricts;
 if (!smartHubHtml || !smartHubJs || !smartHubWorker || !smartHubMirror || !worker.includes('path==="/admin/direct-requests"') ||
     !Array.isArray(districtList) || districtList.length !== 22 ||
-    !sw.includes("hubaish-guide-v1.0.412-430-pages-community-offline-v16") ||
+    !sw.includes("hubaish-guide-v1.0.412-430-pages-community-offline-v17") ||
     !sw.includes("'assets/smart-win-win-hub.js'") ||
     !sw.includes("'assets/smart-win-win-hub.css'") ||
     smartWinWinJs.includes("967770000000") || html.includes("967770000000") ||
@@ -245,7 +245,7 @@ if(!worker.startsWith('import { handleSmartSystemsRoute } from "./smart-systems.
    !worker.includes('["/api/alerts",20]')||!worker.includes('["/api/verified",30]')||
    !worker.includes('value.publicContact===true')||!worker.includes('value.contactPublic===true')||
    !html.includes('id="smartAdminAlertForm"')||!html.includes('id="smartAdminVerifiedForm"')||
-   !sw.includes("hubaish-guide-v1.0.412-430-pages-community-offline-v16")) {
+   !sw.includes("hubaish-guide-v1.0.412-430-pages-community-offline-v17")) {
   throw new Error('D1 smart routes, alert/verification admin controls, or Service Worker v9 integration is incomplete.');
 }
 
@@ -542,8 +542,19 @@ if(!wrangler.includes('workers_dev = true')||
    kvSetupScript.includes('writeFile')||kvSetupScript.includes('CLOUDFLARE_API_TOKEN')||
    !cloudflareDeployWorkflow.includes('Validate the fixed hubaish-admins ADMINS binding')||
    !cloudflareDeployWorkflow.includes('run: node scripts/configure-cloudflare-kv.mjs')||
-   !cloudflareDeployWorkflow.includes('wrangler-action@v3')||
-   !cloudflareDeployWorkflow.includes("env.CLOUDFLARE_API_TOKEN != ''")||
+   !cloudflareDeployWorkflow.includes('wrangler-action@v4')||
+   !cloudflareDeployWorkflow.includes('wranglerVersion: "4.69.0"')||
+   !cloudflareDeployWorkflow.includes('deploy --config cloudflare-worker/wrangler.toml --keep-vars')||
+   !cloudflareDeployWorkflow.includes('Require Cloudflare production deployment credentials')||
+   !cloudflareDeployWorkflow.includes('test -n "$CLOUDFLARE_API_TOKEN"')||
+   !cloudflareDeployWorkflow.includes('test -n "$CLOUDFLARE_ACCOUNT_ID"')||
+   !cloudflareDeployWorkflow.includes('Confirm production D1 schema prerequisite')||
+   cloudflareDeployWorkflow.includes('d1 execute hubaish-smart-guide')||
+   !cloudflareDeployWorkflow.includes("const base = process.env.CLOUDFLARE_WORKER_URL;")||
+   !cloudflareDeployWorkflow.includes("if (!base) throw new Error('Cloudflare Worker URL was not resolved by the deployment step.')")||
+   cloudflareDeployWorkflow.includes("const base = process.env.CLOUDFLARE_WORKER_URL ||")||
+   cloudflareDeployWorkflow.includes('wrangler-action@v3')||
+   cloudflareDeployWorkflow.includes('Skip deployment because Cloudflare credentials are not configured')||
    !cloudflareDeployWorkflow.includes("check('/health')")||
     !cloudflareDeployWorkflow.includes("setup.body.setupRequired !== false")||
     !cloudflareDeployWorkflow.includes("const safeIndexIssues = new Set(")||
@@ -552,7 +563,7 @@ if(!wrangler.includes('workers_dev = true')||
     cloudflareDeployWorkflow.includes("JSON.stringify(body, null, 2")||
     !cloudflareDeployWorkflow.includes("validateAdminIndex(setup.body, '/setup/status')")||
     cloudflareDeployWorkflow.indexOf("const setup = await check('/setup/status')") > cloudflareDeployWorkflow.indexOf("const health = await check('/health')")) {
-  throw new Error('The fixed ADMINS KV namespace, credential-independent validation, conditional deployment or production health check is incomplete.');
+  throw new Error('The fixed ADMINS KV namespace, mandatory production credentials, pinned Wrangler deployment or production health check is incomplete.');
 }
 if(!workflow.includes('actions/checkout@v7')||!workflow.includes('actions/setup-node@v7')||
    !workflow.includes('actions/setup-java@v6')||!workflow.includes('actions/configure-pages@v6')||

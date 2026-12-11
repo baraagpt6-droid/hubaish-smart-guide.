@@ -182,11 +182,23 @@
     );
     const note = create('p', 'ha-section-note', 'هذه قائمة مرجعية واردة في بيانات المشروع. لم نعثر على قرار إداري حديث منشور يحسم الاسم والتهجئة والحدود لكل عزلة؛ لذلك لا نقدمها كقائمة مصدقة.');
     const chips = create('div', 'ha-subdistrict-chips');
-    (data.subDistricts || []).forEach((name, index) => {
-      const chip = create('span', 'ha-subdistrict-chip');
-      chip.append(create('b', '', numberFormat.format(index + 1)), create('span', '', name));
-      chips.append(chip);
+    const subDistrictNames = Array.isArray(data?.subDistricts) ? Array.from(data.subDistricts) : [];
+    chips.dataset.sourceCount = String(subDistrictNames.length);
+    chips.dataset.profileVersion = safe(data?.profileVersion || data?.updatedAt || '');
+    const chipFragment = document.createDocumentFragment();
+    const chipNodes = subDistrictNames.map((name, index) => {
+      const chip = document.createElement('span');
+      chip.className = 'ha-subdistrict-chip';
+      const number = document.createElement('b');
+      number.textContent = numberFormat.format(index + 1);
+      const label = document.createElement('span');
+      label.textContent = safe(name);
+      chip.append(number, label);
+      return chip;
     });
+    chipFragment.append(...chipNodes);
+    chips.replaceChildren(chipFragment);
+    chips.dataset.renderedCount = String(chips.childElementCount);
     section.append(header, note, chips);
     return section;
   }
@@ -347,7 +359,10 @@
     renderLoading();
     setStatus('تحميل قاعدة حبيش...', 'loading');
     try {
-      const response = await fetch(DATA_URL, { cache: 'default', headers: { Accept: 'application/json' } });
+      const response = await fetch(DATA_URL, {
+        cache: 'no-store',
+        headers: { Accept: 'application/json', 'Cache-Control': 'no-cache' }
+      });
       if (!response.ok) throw new Error('HTTP ' + response.status);
       const payload = await response.json();
       if (payload.schemaVersion !== 1 || !Array.isArray(payload.records) || !Array.isArray(payload.statistics) || !Array.isArray(payload.sources)) {

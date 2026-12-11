@@ -625,7 +625,7 @@
     if(!Number.isFinite(sourceStamp)||Date.now()-sourceStamp<0||Date.now()-sourceStamp>24*60*60*1000)return false;
     return ['sanaa', 'aden'].every(market => ['USD', 'SAR'].every(currency => {
       const row = payload.markets?.[market]?.rates?.[currency];
-      const buyStamp=Date.parse(row?.buyUpdatedAt||row?.updatedAt||''),sellStamp=Date.parse(row?.sellUpdatedAt||row?.updatedAt||'');
+      const buyStamp=Date.parse(row?.buyVerifiedAt||row?.verifiedAt||row?.buyUpdatedAt||row?.updatedAt||''),sellStamp=Date.parse(row?.sellVerifiedAt||row?.verifiedAt||row?.sellUpdatedAt||row?.updatedAt||'');
       const fresh=stamp=>Number.isFinite(stamp)&&Date.now()-stamp>=0&&Date.now()-stamp<=24*60*60*1000;
       return row && Number.isFinite(Number(row.buy)) && Number.isFinite(Number(row.sell)) &&
         Number(row.buy)>0 && Number(row.sell)>0 && fresh(buyStamp) && fresh(sellStamp);
@@ -674,19 +674,26 @@
     });
     const sourceTimes = ['USD', 'SAR'].flatMap(currency => {
       const row=rows?.[currency];
-      return [row?.buyUpdatedAt||row?.updatedAt,row?.sellUpdatedAt||row?.updatedAt]
+      return [row?.buyVerifiedAt||row?.verifiedAt||row?.buyUpdatedAt||row?.updatedAt,row?.sellVerifiedAt||row?.verifiedAt||row?.sellUpdatedAt||row?.updatedAt]
         .map(value=>Date.parse(value||'')).filter(Number.isFinite);
     });
     const sourceTimestamp = sourceTimes.length ? Math.min(...sourceTimes) : Date.parse(localMarketRates?.sourceUpdatedAt || '');
+    const quoteTimes = ['USD', 'SAR'].flatMap(currency => {
+      const row=rows?.[currency];
+      return [row?.buyUpdatedAt||row?.updatedAt,row?.sellUpdatedAt||row?.updatedAt]
+        .map(value=>Date.parse(value||'')).filter(Number.isFinite);
+    });
+    const quoteTimestamp = quoteTimes.length ? Math.min(...quoteTimes) : NaN;
     const syncTimestamp = Date.parse(localMarketRates?.updatedAt || '');
     const sourceAgeHours = Number.isFinite(sourceTimestamp) ? Math.max(0, (Date.now() - sourceTimestamp) / 3600000) : NaN;
     const sourceStale = localMarketRates?.stale === true || !Number.isFinite(sourceAgeHours) || sourceAgeHours > 24;
-    const status = !rows ? 'لا توجد أسعار حديثة' : sourceStale ? 'مصدر الأسعار متأخر' : 'سعر مؤرخ';
+    const status = !rows ? 'لا توجد أسعار حديثة' : sourceStale ? 'مصدر الأسعار متأخر' : 'سعر تم التحقق منه';
     const sourceStamp = Number.isFinite(sourceTimestamp) ? new Date(sourceTimestamp).toLocaleString('ar-YE', { dateStyle: 'short', timeStyle: 'short' }) : 'تاريخ المصدر غير متاح';
+    const quoteStamp = Number.isFinite(quoteTimestamp) ? new Date(quoteTimestamp).toLocaleString('ar-YE', { dateStyle: 'short', timeStyle: 'short' }) : 'تاريخ تغير السعر غير متاح';
     const syncStamp = Number.isFinite(syncTimestamp) ? new Date(syncTimestamp).toLocaleString('ar-YE', { dateStyle: 'short', timeStyle: 'short' }) : 'وقت المزامنة غير متاح';
     $('exchangeUpdateLabel') && ($('exchangeUpdateLabel').textContent = status + ' · ' + (market?.name || 'السوق المحلي'));
     $('currencySourceNote') && ($('currencySourceNote').textContent = rows
-      ? 'أسعار سوق محلية استرشادية · ' + (localMarketRates?.source || 'المصدر') + ' · آخر تحديث لدى المصدر: ' + sourceStamp + ' · آخر مزامنة للخادم: ' + syncStamp
+      ? 'أسعار سوق محلية استرشادية · ' + (localMarketRates?.source || 'المصدر') + ' · آخر تحقق لدى المصدر: ' + sourceStamp + ' · آخر تغير مسجل للسعر: ' + quoteStamp + ' · آخر مزامنة للخادم: ' + syncStamp
       : 'لا توجد أسعار سوق حديثة موثقة. لا تُستخدم أي قيمة محفوظة قديمة.');
     convertCurrency();
   }
