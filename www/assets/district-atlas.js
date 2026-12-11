@@ -185,11 +185,18 @@
     const subDistrictNames = Array.isArray(data?.subDistricts) ? data.subDistricts : [];
     chips.dataset.sourceCount = String(subDistrictNames.length);
     chips.dataset.profileVersion = safe(data?.profileVersion || data?.updatedAt || '');
-    for (const [index, name] of subDistrictNames.entries()) {
+    let renderedCount = 0;
+    for (let index = 0; index < subDistrictNames.length; index += 1) {
+      const name = subDistrictNames[index];
       const chip = create('span', 'ha-subdistrict-chip');
-      chip.append(create('b', '', numberFormat.format(index + 1)), create('span', '', name));
+      chip.append(
+        create('b', '', numberFormat.format(index + 1)),
+        create('span', '', safe(name))
+      );
       chips.appendChild(chip);
+      renderedCount += 1;
     }
+    chips.dataset.renderedCount = String(renderedCount);
     section.append(header, note, chips);
     return section;
   }
