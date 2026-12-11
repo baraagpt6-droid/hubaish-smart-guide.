@@ -111,12 +111,12 @@ try {
     await expect(button).toHaveAttribute('aria-selected', 'true');
     await page.locator('#view-more [data-more-panel="' + panel + '"].active').waitFor({ state: 'visible', timeout: 5000 });
   };
-  const submitValidatedForm = async form => {
+  const submitValidatedForm = async (form, consentSelector = '[name="publishConsent"]') => {
     const result = await form.evaluate(node => {
       if (!(node instanceof HTMLFormElement)) {
         return { submitted: false, reason: 'Expected a native HTML form.' };
       }
-      const consent = node.querySelector('[name="publishConsent"]');
+      const consent = node.querySelector(consentSelector);
       const submitter = node.querySelector('button[type="submit"]');
       const valid = node.checkValidity();
       const consentChecked = consent?.checked === true;
@@ -2304,7 +2304,7 @@ try {
     buffer: Buffer.from('synthetic-public-gallery-video-upload')
   });
   await setRequiredConsent(galleryVisitorForm.locator('input[type="checkbox"]'));
-  await submitValidatedForm(galleryVisitorForm);
+  await submitValidatedForm(galleryVisitorForm, 'input[type="checkbox"]');
   await expect(galleryVisitorForm.locator('p[aria-live="polite"]')).toContainText('وصلت الوسائط', { timeout: 10000 });
   const galleryVideoPayload = mockedVisitorMedia.find(item => item.title === 'فيديو الاختبار العام');
   if (!galleryVideoPayload || galleryVideoPayload.mediaType !== 'video' ||
