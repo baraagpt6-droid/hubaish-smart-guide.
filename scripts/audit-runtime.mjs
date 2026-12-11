@@ -2329,7 +2329,50 @@ try {
         }));
         const overflow = Math.max(size.document, size.body) - size.viewport;
         layouts.push({ width, theme, tab, overflowPx: overflow });
-        if (overflow > 0) throw new Error('Horizontal overflow ' + overflow + 'px at viewport ' + width + 'px in ' + theme + '/' + tab + '.');
+        if (overflow > 0) {
+          const diagnostic = await page.evaluate(() => {
+            const viewport = document.documentElement.clientWidth;
+            const describe = element => {
+              const rect = element.getBoundingClientRect();
+              const style = getComputedStyle(element);
+              return {
+                tag: element.tagName,
+                id: element.id || '',
+                className: typeof element.className === 'string' ? element.className : '',
+                left: Math.round(rect.left),
+                right: Math.round(rect.right),
+                width: Math.round(rect.width),
+                scrollWidth: element.scrollWidth,
+                clientWidth: element.clientWidth,
+                position: style.position,
+                transform: style.transform,
+                overflowX: style.overflowX,
+                whiteSpace: style.whiteSpace
+              };
+            };
+            const candidates = [...document.querySelectorAll('body *')]
+              .map(describe)
+              .filter(item => item.width > viewport + 1 || item.right > viewport + 1 || item.left < -1)
+              .sort((left, right) => Math.max(right.width, right.right) - Math.max(left.width, left.right))
+              .slice(0, 24);
+            return {
+              viewport,
+              documentWidth: document.documentElement.scrollWidth,
+              bodyWidth: document.body.scrollWidth,
+              innerWidth,
+              outerWidth,
+              scrollX,
+              visualViewport: visualViewport ? {
+                width: visualViewport.width,
+                offsetLeft: visualViewport.offsetLeft,
+                pageLeft: visualViewport.pageLeft,
+                scale: visualViewport.scale
+              } : null,
+              candidates
+            };
+          });
+          throw new Error('Horizontal overflow ' + overflow + 'px at viewport ' + width + 'px in ' + theme + '/' + tab + '. ' + JSON.stringify(diagnostic));
+        }
         if (tab === 'more') {
           await selectMorePanel('gallery');
           await page.locator('#view-more [data-more-panel="gallery"].active').waitFor({ state: 'visible', timeout: 10000 });
