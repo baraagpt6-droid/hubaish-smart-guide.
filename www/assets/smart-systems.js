@@ -33,7 +33,7 @@
     const districtSelect=el('select');districtSelect.name='uzlahChoice';districtSelect.append(new Option('اختر العزلة',''));
     labelField(form,'العزلة', 'uzlahChoice',districtSelect);
     const district=labelField(form,'أو اكتب اسم العزلة','uzlahName',el('input'),false);district.maxLength=120;
-    const type=el('select');type.append(new Option('تصحيح معلومة','correction'),new Option('إضافة تفاصيل تاريخية أو معمارية','history'),new Option('تحديث موقع أو خدمة','service'),new Option('اقتراح صورة أو وثيقة','image'));
+    const type=el('select');type.append(new Option('تصحيح معلومة أو بلاغ حقوق / طلب نسبة لمؤلف','correction'),new Option('إضافة تفاصيل تاريخية أو معمارية','history'),new Option('تحديث موقع أو خدمة','service'),new Option('اقتراح صورة أو وثيقة','image'));
     labelField(form,'نوع المساهمة','type',type,true);
     const body=el('textarea');body.rows=4;body.minLength=12;body.maxLength=5000;labelField(form,'النص المقترح','body',body,true);
     const source=labelField(form,'المرجع أو المصدر','source',el('input'));source.maxLength=1000;source.placeholder='اسم كتاب أو رابط مصدر موثوق';
@@ -72,14 +72,14 @@
     if(!card||card.dataset.smartContributionReady==='true')return;
     const context=cardContext(card);if(!context.placeName)return;
     const actions=card.querySelector('.card-actions,.market-card-actions,.service-card-actions')||card;
-    const button=el('button','btn-sm smart-contribute-button','✎ ساهم بتصحيح أو إضافة معلومة');button.type='button';
+    const button=el('button','btn-sm smart-contribute-button','✎ تصحيح أو إضافة معلومة أو بلاغ حقوق');button.type='button';
     button.addEventListener('click',()=>openContribution(context.placeName,context.uzlahName));actions.append(button);card.dataset.smartContributionReady='true';
   }
   function attachContributionButtons(){
     document.querySelectorAll('#knowledgePublicPlacesList .knowledge-card,#placesList .item-card,#districtAtlas .item-card,#knowledgePublicPlacesList article').forEach(addContributionButton);
     const panel=$('communityContributePanel');
     if(panel&&!panel.querySelector('[data-smart-community-open]')){
-      const button=el('button','btn-secondary','✎ ساهم بتصحيح أو إضافة معلومة');button.type='button';button.dataset.smartCommunityOpen='true';
+      const button=el('button','btn-secondary','✎ تصحيح أو إضافة معلومة أو بلاغ حقوق');button.type='button';button.dataset.smartCommunityOpen='true';
       button.addEventListener('click',()=>openContribution());panel.querySelector('.community-share-actions')?.append(button);
     }
   }

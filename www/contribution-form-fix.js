@@ -1,1 +1,37 @@
-(function(){'use strict';function init(){var form=document.getElementById('photoContributionForm');if(!form||form.dataset.fixReady)return;form.dataset.fixReady='1';var type=form.querySelector('[name=mediaType]'),input=form.querySelector('.file-pick-input'),box=form.querySelector('.file-pick'),nameEl=form.querySelector('.file-pick-name'),btn=form.querySelector('.file-pick-btn');function syncType(){var isVideo=type&&type.value==='video';form.classList.toggle('is-video',isVideo);if(btn)btn.textContent=isVideo?'🎬 اختر فيديو من جهازك':'📷 اختر صورة من جهازك';if(input)input.accept=isVideo?'video/mp4,video/webm':'image/*'}function syncFile(){var f=input&&input.files&&input.files[0];if(box)box.classList.toggle('has-file',!!f);if(nameEl)nameEl.textContent=f?'✔ '+f.name:'لم تختر ملفاً بعد'}if(type)type.addEventListener('change',syncType);if(input)input.addEventListener('change',syncFile);form.addEventListener('reset',function(){setTimeout(function(){syncType();syncFile()},0)});syncType();syncFile()}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init()})();
+(function () {
+  'use strict';
+  function initPhotoContributionFix() {
+    const form = document.getElementById('photoContributionForm');
+    if (!form || form.dataset.fixReady === '1') return;
+    form.dataset.fixReady = '1';
+    const mediaType = form.querySelector('[name="mediaType"]');
+    const fileInput = form.querySelector('[name="attachment"]');
+    const videoUrl = form.querySelector('[name="videoUrl"]');
+    const fileLabel = form.querySelector('.file-pick');
+    const videoField = form.querySelector('.video-url-field');
+    function updateMode() {
+      const isVideo = mediaType?.value === 'video';
+      form.classList.toggle('is-video', isVideo);
+      if (fileInput) fileInput.accept = isVideo ? 'video/mp4,video/webm' : 'image/*';
+      if (videoField) videoField.hidden = !isVideo;
+      if (fileLabel) {
+        const button = fileLabel.querySelector('.file-pick-btn');
+        const hint = fileLabel.querySelector('.file-pick-name');
+        if (button) button.textContent = isVideo ? 'اختر فيديو من جهازك' : 'اختر صورة من جهازك';
+        if (hint && !fileInput?.files?.length) hint.textContent = 'لم يتم اختيار ملف بعد';
+      }
+      if (videoUrl && !isVideo) videoUrl.value = '';
+    }
+    if (mediaType) mediaType.addEventListener('change', updateMode);
+    if (fileInput) fileInput.addEventListener('change', () => {
+      const hint = fileLabel?.querySelector('.file-pick-name');
+      if (hint) hint.textContent = fileInput.files?.[0]?.name || 'لم يتم اختيار ملف بعد';
+    });
+    updateMode();
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initPhotoContributionFix);
+  } else {
+    initPhotoContributionFix();
+  }
+})();

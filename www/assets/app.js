@@ -2033,7 +2033,7 @@ function initMoreSmartTabs() {
   const titles={
     landmark:{AR:'إضافة معلم',EN:'Add a landmark',TR:'Yer ekle',FR:'Ajouter un lieu'},
     figure:{AR:'إضافة شخصية',EN:'Add a person',TR:'Kişi ekle',FR:'Ajouter une personnalité'},
-    photo:{AR:'إضافة صورة',EN:'Add a photo',TR:'Fotoğraf ekle',FR:'Ajouter une photo'},
+    photo:{AR:'إضافة صورة أو فيديو',EN:'Add a photo or video',TR:'Fotoğraf veya video ekle',FR:'Ajouter une photo ou vidéo'},
     initiative:{AR:'إضافة مبادرة',EN:'Add an initiative',TR:'Girişim ekle',FR:'Ajouter une initiative'}
   };
   document.addEventListener('click',event=>{
