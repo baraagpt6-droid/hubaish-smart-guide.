@@ -2507,11 +2507,36 @@ try {
   const fabAudit=await page.evaluate(()=>{
     const wrapper=document.getElementById('aiFabWrap'),back=document.getElementById('navigationReturn');
     if(back)back.hidden=false;
-    const style=wrapper?getComputedStyle(wrapper):null;
-    const navRect=back?.getBoundingClientRect();
-    return {exists:!!wrapper,hasReturn:!!back,parent:back?.parentElement?.id||null,direction:style?.flexDirection,gap:style?.gap,left:style?.left,bottom:style?.bottom,returnRect:navRect?{top:navRect.top,bottom:navRect.bottom}:null};
+    const wrapperStyle=wrapper?getComputedStyle(wrapper):null;
+    const backStyle=back?getComputedStyle(back):null;
+    const backRect=back?.getBoundingClientRect();
+    wrapper?.classList.add('is-form-focused');
+    const focusedWrapperStyle=wrapper?getComputedStyle(wrapper):null;
+    const focusedBackStyle=back?getComputedStyle(back):null;
+    const returnVisibleDuringFormFocus=!!back&&!back.hidden&&
+      focusedBackStyle?.display!=='none'&&focusedBackStyle?.visibility!=='hidden'&&Number(focusedBackStyle?.opacity||1)>.95;
+    const assistantHiddenDuringFormFocus=!!wrapper&&
+      (focusedWrapperStyle?.visibility==='hidden'||Number(focusedWrapperStyle?.opacity||1)<.01);
+    wrapper?.classList.remove('is-form-focused');
+    return {
+      exists:!!wrapper,
+      hasReturn:!!back,
+      returnParentTag:back?.parentElement?.tagName||null,
+      returnPosition:backStyle?.position||null,
+      returnRight:backStyle?.right||null,
+      returnBottom:backStyle?.bottom||null,
+      returnRect:backRect?{left:Math.round(backRect.left),right:Math.round(backRect.right),top:Math.round(backRect.top),bottom:Math.round(backRect.bottom)}:null,
+      assistantDirection:wrapperStyle?.flexDirection||null,
+      assistantGap:wrapperStyle?.gap||null,
+      returnVisibleDuringFormFocus,
+      assistantHiddenDuringFormFocus
+    };
   });
-  if(!fabAudit.exists||!fabAudit.hasReturn||fabAudit.parent!=='aiFabWrap'||fabAudit.direction!=='column'||fabAudit.gap!=='12px')throw new Error('Floating controls must share one 12px vertical stack: '+JSON.stringify(fabAudit));
+  if(!fabAudit.exists||!fabAudit.hasReturn||fabAudit.returnParentTag!=='BODY'||
+     fabAudit.returnPosition!=='fixed'||!fabAudit.returnVisibleDuringFormFocus||
+     !fabAudit.assistantHiddenDuringFormFocus) {
+    throw new Error('The return-to-origin action must remain independently fixed and visible while form focus hides the assistant launcher: '+JSON.stringify(fabAudit));
+  }
   intentionalMissingImage = true;
   const fallbackResult=await page.evaluate(async()=>{
     const host=document.querySelector('#view-home .hero-card')||document.body;
