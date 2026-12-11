@@ -948,7 +948,7 @@
       "description_tr": "Ziyaretçi medyası incelendi ve onaylandı.",
       "description_fr": "Média de visiteur vérifié et approuvé.",
       "source_text": "Visitor-submitted media, reviewed before publication.",
-      "image_credit": "اسم المصور غير متاح",
+      "image_credit": "مساهمة زائر — اسم المصوّر غير مسجّل",
       "image_license": "CC BY 4.0",
       "image_category": "heritage",
       "image_verified": true,
@@ -961,7 +961,8 @@
       "image_caption_tr": "Ziyaretçi medyası incelendi ve onaylandı.",
       "image_caption_fr": "Média de visiteur vérifié et approuvé.",
       "image_district_ar": "موقع آخر في حبيش",
-      "image_district_en": "موقع آخر في حبيش"
+      "image_district_en": "موقع آخر في حبيش",
+      "image_photographer": ""
     },
     {
       "id": "visitor-photo-538ad6b8616948c799",
@@ -986,7 +987,7 @@
       "description_tr": "Ziyaretçi medyası incelendi ve onaylandı.",
       "description_fr": "Média de visiteur vérifié et approuvé.",
       "source_text": "Visitor-submitted media, reviewed before publication.",
-      "image_credit": "اسم المصور غير متاح",
+      "image_credit": "مساهمة زائر — اسم المصوّر غير مسجّل",
       "image_license": "CC BY 4.0",
       "image_category": "heritage",
       "image_verified": true,
@@ -999,7 +1000,8 @@
       "image_caption_tr": "Ziyaretçi medyası incelendi ve onaylandı.",
       "image_caption_fr": "Média de visiteur vérifié et approuvé.",
       "image_district_ar": "موقع آخر في حبيش",
-      "image_district_en": "موقع آخر في حبيش"
+      "image_district_en": "موقع آخر في حبيش",
+      "image_photographer": ""
     },
     {
       "id": "visitor-photo-6be9b2cd7e154bdca7",
@@ -1024,7 +1026,7 @@
       "description_tr": "Ziyaretçi medyası incelendi ve onaylandı.",
       "description_fr": "Média de visiteur vérifié et approuvé.",
       "source_text": "Visitor-submitted media, reviewed before publication.",
-      "image_credit": "اسم المصور غير متاح",
+      "image_credit": "مساهمة زائر — اسم المصوّر غير مسجّل",
       "image_license": "CC BY 4.0",
       "image_category": "heritage",
       "image_verified": true,
@@ -1037,7 +1039,8 @@
       "image_caption_tr": "Ziyaretçi medyası incelendi ve onaylandı.",
       "image_caption_fr": "Média de visiteur vérifié et approuvé.",
       "image_district_ar": "موقع آخر في حبيش",
-      "image_district_en": "موقع آخر في حبيش"
+      "image_district_en": "موقع آخر في حبيش",
+      "image_photographer": ""
     }
   ],
   "historyEvents": [
@@ -1049,7 +1052,7 @@
       "title_en": "Wuhaza and Bani Wa'il in the sixth Hijri century",
       "period_ar": "القرن السادس الهجري • رواية تاريخية محلية",
       "period_en": "Sixth Hijri century • local historical account",
-      "body_ar": "تذكر مادة تاريخية محلية أن وحاظة في نطاق جبل حبيش كانت مركزاً علمياً وسياسياً لبني وائل في القرن السادس الهجري. تحفظ البطاقة هذا الخبر في نطاق وحاظة بمديرية حبيش، ولا تعتمد منه حدوداً تاريخية أوسع من نطاق الدليل.",
+      "body_ar": "تذكر مادة «حبيش» المنشورة في موقع ثور رأين، مع إحالات إلى كتب الهمداني وياقوت الحموي والمقحفي، أن وحاظة في نطاق جبل حبيش كانت مركزاً علمياً وسياسياً لبني وائل في القرن السادس الهجري. هذه إحالة ثانوية كما وردت في الموقع وليست بديلاً عن مقابلة النصوص الأصلية، ولا تعتمد منها حدود تاريخية أوسع من نطاق الدليل.",
       "body_en": "A local historical source describes Wuhaza around Mount Hubaish as a scholarly and political centre associated with Bani Wa'il in the sixth Hijri century. This card keeps the account within Wuhaza in Hubaish and does not extend the guide's geographic scope.",
       "source_text": "مادة «حبيش» في موقع ثور رأين، مع إحالات إلى كتب الهمداني وياقوت الحموي والمقحفي.",
       "source_url": "https://www.thu-raein.com/index.php/ar/makhaleef-ar/hubaish-district-ar?id=17&view=category"
@@ -1273,7 +1276,7 @@
       "id": "profile-koman-zawahi",
       "district_name_ar": "كومان",
       "place_name_ar": "قرية الزواحي ومدرستها الإسلامية",
-      "description_ar": "تذكر مادة تاريخية محلية أن قرية الزواحي تقع في عزلة كومان شمال غرب ظُلمة، وأن فيها مدرسة بناها الشيخ قاسم بن حمير الوائلي وأوقف عليها أوقافاً للعلماء والمتعلمين. لا يذكر المصدر تاريخ تأسيس المدرسة.",
+      "description_ar": "ينقل إسماعيل عبدالقادر الفلاحي في «نبذة تاريخية عن مديرية حبيش»، عن «المدارس الإسلامية في اليمن» و«هجر العلم ومعاقله»، أن قرية الزواحي تقع في عزلة كومان شمال غرب ظُلمة، وأن فيها مدرسة بناها الشيخ قاسم بن حمير الوائلي وأوقف عليها أوقافاً للعلماء والمتعلمين. لا يذكر النص تاريخ تأسيس المدرسة؛ وتبقى الإحالة بحاجة إلى مقابلة نسخ المرجعين الأصليين.",
       "source_text": "إسماعيل عبدالقادر الفلاحي، نبذة تاريخية عن مديرية حبيش، ناقلاً عن المدارس الإسلامية في اليمن وهجر العلم ومعاقله.",
       "source_url": "https://kenanaonline.com/users/esmaeilalflahi/posts/280884"
     },

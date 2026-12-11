@@ -161,6 +161,20 @@
     const form=$('smartAdminAlertForm'),preview=$('smartAdminAlertPreview');if(!form||!preview)return;
     preview.replaceChildren(node('strong','',form.elements.namedItem('title')?.value||'عنوان التنبيه'),node('p','',form.elements.namedItem('body')?.value||'ستظهر معاينة التنبيه هنا.'));
   }
+  function ensureSourcesEditorShortcut(){
+    const root=$('smartAdminSystems');
+    if(!root||root.querySelector('[data-admin-sources-editor]'))return;
+    const section=node('section','smart-admin-command-center');
+    const head=node('div','smart-admin-review-title');
+    const copy=node('div');
+    copy.append(node('strong','','إدارة المصادر والمراجع'),node('p','small muted','تحديث سجل الإسناد وقواعد الاستبدال وتوليد صفحة النشر.'));
+    const link=node('a','btn-primary','فتح محرر المصادر');
+    link.href='./sources-editor.html';
+    link.dataset.adminSourcesEditor='true';
+    link.style.textDecoration='none';
+    link.style.display='inline-flex';
+    head.append(copy,link);section.append(head);root.append(section);
+  }
   function bind(){
     const panel=$('cloudAdminPanel');if(!panel)return;
     $('smartAdminQueueFilter')?.addEventListener('change',reload);
@@ -170,7 +184,7 @@
     $('smartAdminRatesRefresh')?.addEventListener('click',refreshRates);
     $('smartAdminPushTest')?.addEventListener('click',pushTest);
     $('smartAdminAlertForm')?.addEventListener('input',previewAlert);previewAlert();
-    const sync=()=>{if(active()){void reload();void diagnostics()}};
+    const sync=()=>{if(active()){ensureSourcesEditorShortcut();void reload();void diagnostics()}};
     new MutationObserver(sync).observe(panel,{attributes:true,attributeFilter:['class']});sync();
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bind,{once:true});else bind();

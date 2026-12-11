@@ -33,7 +33,7 @@
     const districtSelect=el('select');districtSelect.name='uzlahChoice';districtSelect.append(new Option('اختر العزلة',''));
     labelField(form,'العزلة', 'uzlahChoice',districtSelect);
     const district=labelField(form,'أو اكتب اسم العزلة','uzlahName',el('input'),false);district.maxLength=120;
-    const type=el('select');type.append(new Option('تصحيح معلومة','correction'),new Option('إضافة تفاصيل تاريخية أو معمارية','history'),new Option('تحديث موقع أو خدمة','service'),new Option('اقتراح صورة أو وثيقة','image'));
+    const type=el('select');type.append(new Option('تصحيح معلومة أو بلاغ حقوق / طلب نسبة لمؤلف','correction'),new Option('إضافة تفاصيل تاريخية أو معمارية','history'),new Option('تحديث موقع أو خدمة','service'),new Option('اقتراح صورة أو وثيقة','image'));
     labelField(form,'نوع المساهمة','type',type,true);
     const body=el('textarea');body.rows=4;body.minLength=12;body.maxLength=5000;labelField(form,'النص المقترح','body',body,true);
     const source=labelField(form,'المرجع أو المصدر','source',el('input'));source.maxLength=1000;source.placeholder='اسم كتاب أو رابط مصدر موثوق';
@@ -72,14 +72,14 @@
     if(!card||card.dataset.smartContributionReady==='true')return;
     const context=cardContext(card);if(!context.placeName)return;
     const actions=card.querySelector('.card-actions,.market-card-actions,.service-card-actions')||card;
-    const button=el('button','btn-sm smart-contribute-button','✎ ساهم بتصحيح أو إضافة معلومة');button.type='button';
+    const button=el('button','btn-sm smart-contribute-button','✎ تصحيح أو إضافة معلومة أو بلاغ حقوق');button.type='button';
     button.addEventListener('click',()=>openContribution(context.placeName,context.uzlahName));actions.append(button);card.dataset.smartContributionReady='true';
   }
   function attachContributionButtons(){
     document.querySelectorAll('#knowledgePublicPlacesList .knowledge-card,#placesList .item-card,#districtAtlas .item-card,#knowledgePublicPlacesList article').forEach(addContributionButton);
     const panel=$('communityContributePanel');
     if(panel&&!panel.querySelector('[data-smart-community-open]')){
-      const button=el('button','btn-secondary','✎ ساهم بتصحيح أو إضافة معلومة');button.type='button';button.dataset.smartCommunityOpen='true';
+      const button=el('button','btn-secondary','✎ تصحيح أو إضافة معلومة أو بلاغ حقوق');button.type='button';button.dataset.smartCommunityOpen='true';
       button.addEventListener('click',()=>openContribution());panel.querySelector('.community-share-actions')?.append(button);
     }
   }
@@ -322,6 +322,27 @@
     window.addEventListener('online',flushQueue);window.addEventListener('online',refreshAlerts);window.addEventListener('online',refreshVerified);
     window.addEventListener('hubaish:knowledge-ready',attachContributionButtons);
     window.HubaishSmartSystems={subscribePush,refreshAlerts,refreshVerified,openContribution,openAlert,queuedCount:()=>readQueue().length};
+    const requestedContribution=new URLSearchParams(window.location.search);
+    if(requestedContribution.get('openContribution')==='rights'){
+      requestedContribution.delete('openContribution');
+      const rest=requestedContribution.toString();
+      window.history.replaceState(null,'',window.location.pathname+(rest?'?'+rest:'')+window.location.hash);
+      window.setTimeout(()=>{
+        openContribution('المصادر والمراجع','');
+        const form=$('smartHeritageContributionForm');
+        if(form){
+          const target=form.elements.namedItem('placeName');
+          if(target){target.value='المصادر والمراجع';target.placeholder='اسم المرجع أو المادة محل البلاغ';const label=target.closest('label');if(label?.firstChild)label.firstChild.textContent='اسم المرجع أو المادة محل البلاغ';}
+          for(const fieldName of ['uzlahChoice','uzlahName']){const field=form.elements.namedItem(fieldName);if(field?.closest('label'))field.closest('label').hidden=true;}
+          const type=form.elements.namedItem('type');
+          if(type)type.value='correction';
+          const body=form.elements.namedItem('body');
+          if(body)body.value='طلب تصحيح أو بلاغ حقوق ملكية. يرجى ذكر المرجع أو المادة محل البلاغ، وشرح التصحيح المطلوب، وإرفاق رابط أو مستند يوضح مصدر المعلومة أو حق الاستخدام.';
+          const source=form.elements.namedItem('source');
+          if(source)source.placeholder='رابط المرجع أو مستند إثبات الحق (إن وجد)';
+        }
+      },180);
+    }
     void flushQueue();
     const requestedAlert=new URLSearchParams(window.location.hash.slice(1)).get('alerts');
     if(requestedAlert)window.setTimeout(()=>void openAlert(requestedAlert),500);

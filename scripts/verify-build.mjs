@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 const root = resolve(fileURLToPath(new URL('../', import.meta.url)));
 const required = [
   'www/index.html','www/api-client.js','www/library.js','www/library.css','www/ux-polish.js','www/ux-polish.css','www/assets/ux-polish.js','www/assets/ux-polish.css','www/reliefweb.js','www/lifecycle.js','www/styles.css','www/flagship.css','www/life-hub.css','www/market.css','www/market.js','www/jobs.js','www/app.js','www/smart-favorites.js','www/district-villages.js','www/upgrade-400.js','www/catalog.js','www/features.js','www/district-atlas.js','www/district-atlas.css','www/services.js','www/services.css','www/smart-win-win-hub.js','www/smart-win-win-hub.css','www/data/services.json','www/data/hubaish-boundaries.geojson','www/data/district-profile.json',
-  'www/github-cms.js','www/gallery.js','www/library.js','www/library.css','www/reliefweb.js','www/knowledge.js','www/notifications.js','www/splash.js','www/data/live-content.json','www/data/heritage-knowledge.json','www/data/geography-review.json','www/sw.js',
+  'www/github-cms.js','www/gallery.js','www/library.js','www/library.css','www/reliefweb.js','www/knowledge.js','www/notifications.js','www/splash.js','www/data/live-content.json','www/data/heritage-knowledge.json','www/data/verified-sources.json','www/more-sources-references.html','www/sources-editor.html','www/athar_hobeish_book.html','www/hobeish_book.html','www/contribution-form-fix.css','www/contribution-form-fix.js','www/assets/images/library/book-athar-hobeish.svg','scripts/sources-library-regression.test.mjs','www/data/geography-review.json','www/sw.js',
   'www/manifest.json','www/manifest.webmanifest','www/icons/icon.svg',
   'www/icons/icon-192.png','www/icons/icon-512.png','www/icons/apple-touch-icon.png',
   'www/icons/favicon-32.png','www/icons/photo-fallback.svg','www/assets/app.js','www/assets/smart-favorites.js','www/assets/district-villages.js',
@@ -172,6 +172,18 @@ if(!districtAtlasJs.includes("fetch(DATA_URL")||!districtAtlasJs.includes("rende
 if(!html.includes('id="districtAtlas"')||!html.includes('id="districtAtlasPanel"')||!html.includes('id="districtAtlasSearch"')||!html.includes('id="openDistrictAtlasHome"'))throw new Error('District atlas interface or Home shortcut is incomplete.');
 if(!sw.includes("'flagship.css'")||!sw.includes("'jobs.js'")||!sw.includes("'smart-favorites.js'")||!sw.includes("'district-villages.js'")||!sw.includes("'assets/smart-favorites.js'")||!sw.includes("'assets/district-villages.js'")||!sw.includes("'assets/image-compressor.js'")||!sw.includes("'assets/smart-systems.js'")||!sw.includes("'assets/smart-systems.css'")||!sw.includes("'assets/unified-community-gulf.js'")||!sw.includes("'assets/unified-community-gulf.css'")||!sw.includes("hubaish-guide-v1.0.412-430-pages-community-offline-v18")||!sw.includes("'assets/images/library/book-memory-of-clouds.webp'")||!sw.includes("'assets/images/library/book-atlas-22.webp'")||!sw.includes("'assets/images/library/book-coffee-terraces.webp'")||!sw.includes("'assets/images/library/author-sadeq-alnahi.webp'")||!sw.includes("'library.css'")||!sw.includes("'library.js'")||!sw.includes("'reliefweb.js'")||!sw.includes("'life-hub.css'")||!sw.includes("'market.css'")||!sw.includes("'market.js'")||!sw.includes("'district-atlas.js'")||!sw.includes("'district-atlas.css'")||!sw.includes("'data/district-profile.json'")||!sw.includes("'services.js'")||!sw.includes("'services.css'")||!sw.includes("'data/services.json'")||!sw.includes("'data/hubaish-boundaries.geojson'")||!sw.includes("'smart-win-win-hub.js'")||!sw.includes("'smart-win-win-hub.css'")||!sw.includes("'assets/smart-win-win-hub.js'")||!sw.includes("'assets/smart-win-win-hub.css'")||!sw.includes("'ux-polish.js'")||!sw.includes("'ux-polish.css'")||!sw.includes("'assets/ux-polish.js'")||!sw.includes("'assets/ux-polish.css'"))throw new Error('Five-tab, marketplace, district atlas, services and smart win-win portal resources must be cached offline under the current cache identity.');
 
+const verifiedSources = JSON.parse(await read('www/data/verified-sources.json'));
+const sourcesPage = await read('www/more-sources-references.html');
+const sourcesEditor = await read('www/sources-editor.html');
+const sourcesIndexHtml = await read('www/index.html');
+const sourcesServiceWorker = await read('www/sw.js');
+if(verifiedSources.items?.length!==13||verifiedSources.replacements?.length!==7||Object.keys(verifiedSources.sections||{}).length!==4||verifiedSources.meta?.registryStatus!==undefined||verifiedSources.meta?.originalRegistrySupplied!==undefined||
+   !sourcesPage.includes('منهج التوثيق')||!sourcesPage.includes('طلب تصحيح أو بلاغ حقوق')||
+   !sourcesEditor.includes('localStorage')||!sourcesIndexHtml.includes('contribution-form-fix.css')||
+   !sourcesIndexHtml.includes('contribution-form-fix.js')||!sourcesServiceWorker.includes("'data/verified-sources.json'")||
+   !sourcesServiceWorker.includes("'athar_hobeish_book.html'")||!sourcesServiceWorker.includes("'sources-editor.html'")) {
+ throw new Error('Verified sources registry, editor or offline integration is incomplete.');
+}
 const forbiddenExternalLabels=["صهبان","وادي بناء","جبل هران","المحويت","سفيان","سحار","مخلاف الحبيشية","ذو حبيش","بنو حبيش"];
 for(const label of forbiddenExternalLabels)if(geographyPayload.includes(label))throw new Error('Out-of-scope geographic label found in public guide data: '+label);
 if(/(?:^|[\\s،؛/])دمت(?=$|[\\s،؛/])/u.test(geographyPayload)||/(?:^|[\\s،؛/])رداع(?=$|[\\s،؛/])/u.test(geographyPayload))throw new Error('Out-of-scope locality label found in public guide data.');
@@ -605,7 +617,7 @@ if(!app.includes('excludedLegacyIds')||!app.includes('excludedLegacyHistoryIds')
 if(!html.includes('id="unverifiedHistoricalRecordsList"')||html.includes('relatedHistoricalRegionsList')||!html.includes('id="knowledgeResearchNotesList"'))throw new Error('Unverified geography and source research sections must remain separated.');
 if(!html.includes('id="knowledgeLandmarksList"')||!html.includes('id="knowledgeSchoolsList"')||!html.includes('id="knowledgeWorksList"')||!html.includes('id="knowledgePeopleList"')||!html.includes('id="knowledgeFamiliesList"')||!html.includes('id="knowledgeArchiveList"')||!html.includes('id="knowledgeMarketList"'))throw new Error('Knowledge archive panels are incomplete.');
 if(!app.includes('bootReport.landmarks < 13'))throw new Error('Boot integrity threshold must match the 13 active core place cards.');
-if(knowledge.landmarkRecords?.length!==20||!Array.isArray(knowledge.additionalMosques)||!Array.isArray(knowledge.schools)||!Array.isArray(knowledge.people)||!Array.isArray(knowledge.families)||!Array.isArray(knowledge.archives))throw new Error('Knowledge content must include 15 in-district core landmarks, schools, people, families and archive records.');
+if(knowledge.landmarkRecords?.length!==26||!Array.isArray(knowledge.additionalMosques)||!Array.isArray(knowledge.schools)||!Array.isArray(knowledge.people)||!Array.isArray(knowledge.families)||!Array.isArray(knowledge.archives))throw new Error('Knowledge content must include all 26 heritage landmark records plus schools, people, families and archive records.');
 if(!html.includes('id="authorSubmissionForm"')||!html.includes('id="familyCvForm"')||!html.includes('id="archiveSubmissionForm"')||!html.includes('name="ownerName"')||!html.includes('id="marketListingForm"')||!html.includes('id="communitySubmissionReview"'))throw new Error('Community submission or admin review forms are incomplete.');
 if(!cms.includes('/public/community-submissions')||!cms.includes('/review/community-submissions')||!cms.includes('DEFAULT_WORKER_URL+item.attachmentUrl')||!worker.includes('/public/community-submissions')||!worker.includes('/review/community-submissions')||!worker.includes('ownerName:type==="archive"?ownerName:type==="photo"?(ownerName||name):""')||!worker.includes('actor.role!=="super_admin"'))throw new Error('Community submissions must use the Worker review queue.');
 if(!app.includes("window.HubaishKnowledge?.answer?.(question)")||!catalog.includes('window.HubaishKnowledge?.answer?.(question)')||!knowledgeJs.includes('archive-watermarked-canvas'))throw new Error('Knowledge assistant and document viewer are not integrated.');
@@ -1056,6 +1068,7 @@ if ((androidVerificationWorkflow.match(/api-level: 35/g)||[]).length !== 1 ||
 const regressionSuite = spawnSync(process.execPath, [
   '--test',
   'scripts/ui-regression.test.mjs',
+  'scripts/sources-library-regression.test.mjs',
   'scripts/api-client.test.mjs',
   'scripts/android-edge-to-edge.test.mjs',
   'scripts/smart-favorites-villages.test.mjs',

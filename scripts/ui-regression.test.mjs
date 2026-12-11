@@ -1025,7 +1025,7 @@ test("the expat request form and the 22 reference districts are present without 
 });
 
 test("heritage conservation notes attach to existing and newly added historic records", () => {
-  assert.equal(heritageKnowledge.landmarkRecords.length, 20);
+  assert.equal(heritageKnowledge.landmarkRecords.length, 26);
   const unverifiedFort = heritageKnowledge.landmarkRecords.find(item => item.id === "jabal-hubaish-sawd-fort");
   assert.equal(unverifiedFort?.cuzla, "غير محددة — بحاجة إلى تحقق ميداني");
   assert.match(unverifiedFort?.location || "", /بحاجة إلى تحقق ميداني/);

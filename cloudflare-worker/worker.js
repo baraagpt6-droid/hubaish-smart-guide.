@@ -1600,13 +1600,13 @@ if(req.method==="GET"&&(path==="/api/daily-rates"||path==="/api/prices")){
    location_ar:submission.location+" – مديرية حبيش",location_en:submission.location+" – Hubaish District",location_tr:submission.location+" – Hubaish",location_fr:submission.location+" – Hubaish",
    description_ar:submission.body||"مساهمة وسائط زائر راجعها واعتمدها مشرف الدليل.",description_en:submission.body||"Visitor media reviewed and approved by a Hubaish Guide moderator.",description_tr:submission.body||"Ziyaretçi medyası incelendi ve onaylandı.",description_fr:submission.body||"Média de visiteur vérifié et approuvé.",
    source_text:submission.source||"Visitor-submitted media, reviewed before publication.",source_url:/^https:\/\//i.test(String(submission.source||""))?submission.source:mediaUrl,
-   image_photographer:submission.name,image_credit:(submission.mediaType==="video"?"Video: ":"Photo: ")+submission.name,image_license:submission.license||"CC BY 4.0"};
+   image_photographer:submission.name||"",image_credit:submission.name?(submission.mediaType==="video"?"Video: ":"Photo: ")+submission.name:"مساهمة زائر — اسم المصوّر غير مسجّل",image_license:submission.license||"CC BY 4.0"};
   if(submission.mediaType==="video"){
    base.video_url=mediaUrl;base.video_mime_type=submission.attachment?.mimeType||"";
    base.video_poster_url="";base.image_alt_ar=submission.title;base.image_caption_ar=base.description_ar;
   }else{
    base.image_url=mediaUrl;base.image_category=category;base.image_verified=true;
-   base.image_photographer=submission.name;base.image_credit="Photo: "+submission.name;base.image_license=submission.license||"CC BY 4.0";
+   base.image_photographer=submission.name||"";base.image_credit=submission.name?"Photo: "+submission.name:"مساهمة زائر — اسم المصوّر غير مسجّل";base.image_license=submission.license||"CC BY 4.0";
    base.image_source_url=base.source_url;base.image_alt_ar=submission.title;base.image_alt_en=submission.title;base.image_alt_tr=submission.title;base.image_alt_fr=submission.title;
    base.image_caption_ar=base.description_ar;base.image_caption_en=base.description_en;base.image_caption_tr=base.description_tr;base.image_caption_fr=base.description_fr;
    base.image_district_ar=submission.location;base.image_district_en=submission.location;

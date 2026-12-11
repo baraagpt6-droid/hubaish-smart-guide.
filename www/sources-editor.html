@@ -1,0 +1,332 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0B1F17"><title>محرر المصادر والمراجع | دليل حبيش</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet"><style>
+:root{--bg:#0B1F17;--surface:#0E241C;--elevated:#132E24;--gold:#D4AF37;--gold-light:#E9C46A;--text:#F1F5F3;--sub:#A7BDB4;--line:rgba(212,175,55,.2)}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.8 "Cairo","Tajawal",sans-serif}button,input,select,textarea{font:inherit}header{position:sticky;top:0;z-index:10;background:rgba(11,31,23,.96);border-bottom:1px solid var(--line);padding:11px 14px}.head,main{max-width:1150px;margin:auto}.head{display:flex;justify-content:space-between;gap:10px;align-items:center}.head small,.note{display:block;color:var(--sub);font-size:11px}main{width:calc(100% - 24px);padding:18px 0 60px}.hero,.panel{background:var(--surface);border:1px solid var(--line);border-radius:17px;padding:16px;margin-bottom:13px}.hero h1{margin:0;font-size:23px}.hero p{color:var(--sub);margin:3px 0}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}.stat{padding:8px;background:var(--elevated);border-radius:11px;text-align:center}.stat b{display:block;color:var(--gold-light);font-size:20px}.stat span{font-size:11px;color:var(--sub)}.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.btn{background:var(--elevated);border:1px solid var(--line);border-radius:10px;padding:8px 12px;color:var(--text);font-size:12px;font-weight:700;cursor:pointer;text-decoration:none}.gold{background:var(--gold);color:#0B1F17}.grid{display:grid;grid-template-columns:minmax(220px,.8fr) minmax(0,1.5fr);gap:13px}.list{display:flex;flex-direction:column;gap:7px;max-height:650px;overflow:auto}.item,.rule{background:var(--elevated);border:1px solid var(--line);border-radius:11px;padding:10px;color:var(--text);text-align:right}.item{cursor:pointer}.item[aria-current=true]{border-color:var(--gold)}.item small{display:block;color:var(--sub)}h2{margin:0 0 10px;color:var(--gold-light);font-size:16px}.form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.field{display:flex;flex-direction:column;gap:4px;color:var(--sub);font-size:12px}.wide{grid-column:1/-1}.field input,.field textarea,.field select,.json{width:100%;padding:9px;background:#091b14;color:var(--text);border:1px solid var(--line);border-radius:9px;outline:0}.field textarea{min-height:75px}.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px}.rule strong,.rule small{display:block}.rule small,.rule p{color:var(--sub);font-size:11px}.json{min-height:230px;direction:ltr;text-align:left;font:12px/1.6 monospace}.status{background:var(--elevated);border:1px solid var(--line);border-radius:10px;padding:9px;color:var(--sub)}.status.error{color:#e8a7a0}@media(max-width:760px){.grid{grid-template-columns:1fr}.list{max-height:250px}.form{grid-template-columns:1fr}.wide{grid-column:auto}.head{align-items:flex-start}.btn{font-size:11px;padding:7px 9px}}
+</style></head><body><header><div class="head"><div><strong>محرر تحديث بيانات دليل حبيش</strong><small>المصادر والمراجع · حفظ محلي على هذا الجهاز</small></div><a class="btn" href="./index.html#view-more">العودة للتطبيق</a></div></header><main>
+<section class="hero"><h1>إدارة سجل المصادر والمراجع</h1><p>عدّل الإسناد وقواعد الاستبدال، ثم صدّر JSON وصفحة المصادر المطابقة لقالب النشر. لا يكتب المحرر إلى الخادم تلقائياً.</p><div class="stats"><div class="stat"><b id="itemCount">0</b><span>مرجع</span></div><div class="stat"><b id="ruleCount">0</b><span>قاعدة</span></div><div class="stat"><b id="sectionCount">4</b><span>تصنيفات</span></div></div></section>
+<div class="toolbar"><button class="btn gold" id="newItem">إضافة مرجع</button><button class="btn" id="saveAll">حفظ محلي</button><button class="btn" id="exportJson">تصدير JSON للتطبيق (verified-sources.json)</button><button class="btn" id="generatePage">توليد صفحة more-sources-references.html الجاهزة للنشر</button><button class="btn" id="importBtn">استيراد JSON</button><input id="importFile" type="file" accept=".json,application/json" hidden></div><p id="status" class="status" role="status" aria-live="polite">يجري تحميل البيانات…</p>
+<div class="grid"><section class="panel"><h2>المراجع</h2><div id="itemsList" class="list"></div></section><section class="panel"><h2 id="formTitle">بيانات المرجع</h2><form id="itemForm" class="form"><label class="field">المعرّف<input id="itemId" required></label><label class="field">التصنيف<select id="itemCategory"></select></label><label class="field wide">العنوان<input id="itemTitle" required></label><label class="field">المؤلف أو الجهة<input id="itemAuthor"></label><label class="field">العمل أو بيانات الجهة<input id="itemYear"></label><label class="field">رابط المصدر أو القراءة<input id="itemPublisher" dir="ltr"></label><label class="field wide">صيغة الإسناد<textarea id="itemCitation" required></textarea></label><label class="field wide">ملاحظات المرجع<textarea id="itemEvidence"></textarea></label><div class="toolbar wide"><button class="btn gold" type="submit">حفظ المرجع</button><button class="btn" type="button" id="deleteItem">حذف المرجع</button><button class="btn" type="reset" id="clearForm">مسح</button></div></form></section></div>
+<section class="panel"><h2>قواعد الاستبدال والتحرير</h2><p class="note">سبع قواعد استبدال معتمدة، مرتبطة بمصادرها داخل سجل الإحالات.</p><div id="replacements" class="rules"></div><h3>إضافة أو تعديل قاعدة</h3><form id="ruleForm" class="form"><label class="field">المعرّف<input id="ruleId" required></label><input id="ruleStatus" type="hidden" value="applied"><label class="field wide">العبارة الأصلية<input id="ruleFrom" required></label><label class="field wide">الاستبدال الآمن<textarea id="ruleTo" required></textarea></label><label class="field wide">مرجع المصدر<input id="ruleReason"></label><div class="toolbar wide"><button class="btn gold" type="submit">حفظ القاعدة</button><button class="btn" type="button" id="newRule">قاعدة جديدة</button></div></form></section>
+<section class="panel"><h2>تحرير JSON المتقدم</h2><p class="note">يجب أن يحتوي على items وreplacements وsections.</p><textarea id="jsonEditor" class="json" spellcheck="false"></textarea><div class="toolbar"><button class="btn" id="loadJsonEditor">تحميل JSON الحالي</button><button class="btn gold" id="applyJsonEditor">اعتماد JSON</button></div></section><section class="panel"><h2>مصدر البيانات</h2><p id="provenance" class="note"></p></section></main>
+<script>(function(){'use strict';const DEFAULT_DATA={
+  "meta": {
+    "app": "دليل حبيش",
+    "module": "المصادر والمراجع ومنهجية الإسناد",
+    "version": "v17",
+    "updatedAt": "2026-12-11",
+    "editorialPolicy": "كل معلومة في الدليل تُنسب إلى مصدرها الأصلي من كتب ودراسات ومقالات منشورة أو توثيق ميداني مُسند، وتُكتب بصياغة الدليل دون نسخ نصوص المؤلفين. وما لم يثبت بمصدر يوسم «قيد التوثيق» أو لا يُعرض."
+  },
+  "items": [
+    {
+      "id": "src-book-memory-of-clouds",
+      "type": "publication",
+      "title": "حبيش.. ذاكرة الغيم وحكاية المكان: من سفوح المدرجات إلى نبض الحاضر والتنمية",
+      "author": "م. صادق محمد محمد الناهي",
+      "work": "إصدارات منظومة «دليل حبيش الرقمي» — قرية حضار، عزلة جبل عميقة",
+      "url": "hobeish_book.html",
+      "attribution": "الناهي، م. صادق محمد محمد: «حبيش.. ذاكرة الغيم وحكاية المكان»، إصدارات منظومة دليل حبيش الرقمي.",
+      "note": "دليل تعريفي ميداني ومجتمعي يوثق الجغرافيا والمناخ والمدرجات والري التقليدي (السواقي والجوابي والمواجل)، ولمحة تاريخية، ومدينة ظُلمة والعزل الـ 22، والتعليم واغتراب أبناء حبيش والبن الحبيشي والموروث الشعبي."
+    },
+    {
+      "id": "src-book-forgotten-antiquities",
+      "type": "publication",
+      "title": "آثار حُبيش المنسية: دراسة تاريخية وميدانية في الموروث الحضاري ومنهجية الصون الوقائي وحماية المعالم الأثرية دون هدم أو تعديل أو استحداث",
+      "author": "وحدة التوثيق التراثي — مشروع دليل حُبيش للكتب",
+      "work": "سلسلة التوثيق التراثي والمعماري — إصدارات تطبيق «دليل حُبيش للكل»",
+      "url": "athar_hobeish_book.html",
+      "attribution": "وحدة التوثيق التراثي (مشروع دليل حُبيش للكتب): «آثار حُبيش المنسية»، سلسلة التوثيق التراثي والمعماري.",
+      "note": "مرجع ميداني ومنهجي يوثق الجغرافيا التاريخية لمخلاف الحبيشية، والعمارة الحجرية والقضاض والنجارة والنقوش الجصية، ومسح المعالم (قلعة خدد، حصن ومسجد العضادي، مسجد الدنوة، جبل نهرة، جبل خضراء، حصن شعب النجار، مساجد وادي السحول والمعقاب)، وبروتوكول الصون الوقائي واستمارة الجرد الميداني."
+    },
+    {
+      "id": "src-hamdani-sifa",
+      "type": "book",
+      "title": "صفة جزيرة العرب",
+      "author": "أبو محمد الحسن بن أحمد الهمداني (ت 334هـ)",
+      "work": "تحقيق: محمد بن علي الأكوع — مكتبة الإرشاد، صنعاء (1990م)",
+      "url": "",
+      "attribution": "الهمداني، الحسن بن أحمد: «صفة جزيرة العرب»، تحقيق محمد بن علي الأكوع، مكتبة الإرشاد، صنعاء، 1990م.",
+      "note": "مرجع جغرافي وتاريخي كلاسيكي يوثق مواضع مخلاف ذي الكلاع ومرتفعات اليمن الأوسط ومنها جبل نهرة وجبل خضراء ومعاقل الحبيشية."
+    },
+    {
+      "id": "src-hajri-majmu",
+      "type": "book",
+      "title": "مجموع بلدان اليمن وقبائلها",
+      "author": "القاضي محمد بن أحمد الحجري اليماني",
+      "work": "تحقيق: إسماعيل بن علي الأكوع — وزارة الإعلام والثقافة، صنعاء (1984م)",
+      "url": "",
+      "attribution": "الحجري، محمد بن أحمد: «مجموع بلدان اليمن وقبائلها»، تحقيق إسماعيل بن علي الأكوع، صنعاء، 1984م.",
+      "note": "مرجع بلدانيات يوثق تسمية «الحُبيشية» ونسبتها إلى حُبيش بطن من حمير الكبرى، وتقسيمات العزل والمواضع في محافظة إب."
+    },
+    {
+      "id": "src-janadi-suluk",
+      "type": "book",
+      "title": "السلوك في طبقات العلماء والملوك",
+      "author": "بهاء الدين محمد بن يوسف الجَندي (ت 732هـ)",
+      "work": "تحقيق: محمد بن علي الأكوع — مكتبة الإرشاد، صنعاء",
+      "url": "",
+      "attribution": "الجَندي، بهاء الدين: «السلوك في طبقات العلماء والملوك»، تحقيق محمد بن علي الأكوع، صنعاء.",
+      "note": "مصدر تاريخي لتراجم العلماء والفقهاء والأوقاف والمدارس في مخلاف ذي الكلاع ونواحي إب وحبيش."
+    },
+    {
+      "id": "src-maqhaifi-mujam",
+      "type": "book",
+      "title": "معجم البلدان والقبائل اليمنية",
+      "author": "إبراهيم بن أحمد المقحفي",
+      "work": "دار الكلمة / المؤسسة الجامعية للدراسات والنشر",
+      "url": "",
+      "attribution": "المقحفي، إبراهيم بن أحمد: «معجم البلدان والقبائل اليمنية».",
+      "note": "مرجع معجمي لضبط أسماء القرى والعزل والمعالم الجغرافية في مديرية حبيش."
+    },
+    {
+      "id": "src-siyaghi-maalim",
+      "type": "study",
+      "title": "معالم الآثار اليمنية",
+      "author": "حسين بن أحمد السياغي",
+      "work": "مركز الدراسات والبحوث اليمني، صنعاء (1980م)",
+      "url": "",
+      "attribution": "السياغي، حسين بن أحمد: «معالم الآثار اليمنية»، مركز الدراسات والبحوث اليمني، صنعاء، 1980م.",
+      "note": "دراسة أثرية توثق المعاقل والحصون التاريخية في اليمن الأوسط ومنها قلعة وحصن خدد التاريخي في عزلة العارضة."
+    },
+    {
+      "id": "src-akwa-madaris",
+      "type": "study",
+      "title": "المدارس الإسلامية في اليمن",
+      "author": "القاضي إسماعيل بن علي الأكوع",
+      "work": "منشورات جامعة صنعاء، صنعاء (1980م)",
+      "url": "",
+      "attribution": "الأكوع، إسماعيل بن علي: «المدارس الإسلامية في اليمن»، منشورات جامعة صنعاء، 1980م.",
+      "note": "دراسة علمية وتاريخية توثق المساجد الجامعة والمدارس العلمية والأوقاف في العصرين الرسولي والطاهري ومنها معالم الدنوة ووادي السحول والمعقاب."
+    },
+    {
+      "id": "src-cso-census",
+      "type": "publication",
+      "title": "نتائج التعداد العام للسكان والمساكن ودليل التقسيم الإداري لمحافظة إب",
+      "author": "الجهاز المركزي للإحصاء — الجمهورية اليمنية",
+      "work": "الإصدارات الإحصائية الرسمية لمحافظة إب — مديرية حبيش (22 عزلة)",
+      "url": "",
+      "attribution": "الجهاز المركزي للإحصاء (الجمهورية اليمنية): «نتائج التعداد العام للسكان والمساكن ودليل التقسيم الإداري لمحافظة إب».",
+      "note": "المرجع الإداري والإحصائي المعتمد لتقسيم مديرية حبيش إلى 22 عزلة ومركزها مدينة ظُلمة."
+    },
+    {
+      "id": "src-nic-directory",
+      "type": "publication",
+      "title": "الدليل الشامل — محافظة إب، مديرية حبيش",
+      "author": "المركز الوطني للمعلومات — الجمهورية اليمنية",
+      "work": "البوابة المعلوماتية الرسمية للجمهورية اليمنية",
+      "url": "",
+      "attribution": "المركز الوطني للمعلومات (الجمهورية اليمنية): «الدليل الشامل — محافظة إب، مديرية حبيش».",
+      "note": "بيانات تعريفية رسمية حول الحدود الإدارية والخدمات والخصائص العامة لمديرية حبيش."
+    },
+    {
+      "id": "src-yemen-antiquities-law",
+      "type": "publication",
+      "title": "قانون الآثار اليمني رقم (21) لسنة 1994م وتعديلاته بالقانون رقم (8) لسنة 1997م",
+      "author": "الجمهورية اليمنية — الجريدة الرسمية",
+      "work": "التشريعات الوطنية لحماية الآثار والمواقع التاريخية والهيئة العامة للآثار والمتاحف (1997م)",
+      "url": "",
+      "attribution": "الجمهورية اليمنية: «قانون الآثار رقم (21) لسنة 1994م وتعديلاته بالقانون رقم (8) لسنة 1997م»، الجريدة الرسمية، صنعاء.",
+      "note": "المرجع القانوني المُلزم بتجريم هدم المعالم الأثرية أو تشويهها أو إجراء أي تعديلات أو إضافات عليها دون إشراف الهيئة العامة للآثار والمتاحف."
+    },
+    {
+      "id": "src-venice-unesco",
+      "type": "study",
+      "title": "ميثاق البندقية لصون وترميم المعالم والمواقع (1964م) واتفاقية اليونسكو لحماية التراث العالمي الثقافي والطبيعي (1972م)",
+      "author": "المجلس الدولي للمعالم والمواقع (ICOMOS) ومنظمة اليونسكو",
+      "work": "المواثيق الدولية لصون التراث المعماري والحضاري",
+      "url": "",
+      "attribution": "ميثاق البندقية لصون وترميم المعالم والمواقع (ICOMOS، 1964م)؛ واتفاقية اليونسكو لحماية التراث العالمي (1972م).",
+      "note": "المرجعية الفنية الدولية التي يستند إليها بروتوكول الصون الوقائي في كتاب «آثار حُبيش المنسية» (التدخل بالحد الأدنى، التوافق المادي، وقابلية العكس)."
+    },
+    {
+      "id": "src-oral-field-hubaish",
+      "type": "oral",
+      "title": "سجل التوثيق الميداني والرواية الشفوية لأبناء مديرية حبيش",
+      "author": "فريق التوثيق الميداني — منظومة دليل حبيش (بمساهمة أهالي العزل)",
+      "work": "أرشيف المشاهدة الميدانية واستمارات الجرد في عزل مديرية حبيش",
+      "url": "",
+      "attribution": "التوثيق الميداني لمنظومة «دليل حبيش» (مشاهدة ميدانية ورواية شفوية مُسندة لأبناء المديرية).",
+      "note": "يُشترط فيه تسجيل اسم الراوي والعزلة وتاريخ المشاهدة الميدانية قبل الاعتماد، ولا يُنشر أي اسم أو نسب غير مؤكد."
+    }
+  ],
+  "replacements": [
+    {
+      "id": "rep-1",
+      "oldText": "تذكر مادة تاريخية محلية",
+      "newText": "ورد في كتاب «حبيش.. ذاكرة الغيم وحكاية المكان» (إعداد م. صادق محمد الناهي، ضمن منظومة دليل حبيش)",
+      "sourceRef": "src-book-memory-of-clouds",
+      "status": "applied"
+    },
+    {
+      "id": "rep-2",
+      "oldText": "تشير روايات محلية",
+      "newText": "وفق المأثور المحلي المدوّن في التوثيق الميداني لمنظومة «دليل حبيش»",
+      "sourceRef": "src-oral-field-hubaish",
+      "status": "applied"
+    },
+    {
+      "id": "rep-3",
+      "oldText": "تشير مصادر تاريخية إلى أن الحبيشية",
+      "newText": "تذكر المصادر التاريخية اليمنية، ومنها الحجري في «مجموع بلدان اليمن وقبائلها» (1984م) والهمداني في «صفة جزيرة العرب» (1990م)، أن الحُبيشية",
+      "sourceRef": "src-hajri-majmu",
+      "status": "applied"
+    },
+    {
+      "id": "rep-4",
+      "oldText": "يُقال إن قلعة خدد من أقدم الحصون",
+      "newText": "تُعد قلعة وحصن خدد التاريخي (عزلة العارضة) من أقدم معاقل اليمن الأوسط وفق ما أورده السياغي في «معالم الآثار اليمنية» (1980م) والمسح الميداني في «آثار حُبيش المنسية»",
+      "sourceRef": "src-siyaghi-maalim",
+      "status": "applied"
+    },
+    {
+      "id": "rep-5",
+      "oldText": "Photo: undefined",
+      "newText": "مساهمة زائر — اسم المصوّر غير مسجّل",
+      "sourceRef": "src-oral-field-hubaish",
+      "status": "applied"
+    },
+    {
+      "id": "rep-6",
+      "oldText": "صورة مرفقة ضمن أصول المكتبة",
+      "newText": "صورة توضيحية (ليست صورة فوتوغرافية حقيقية)",
+      "sourceRef": "src-book-memory-of-clouds",
+      "status": "applied"
+    },
+    {
+      "id": "rep-7",
+      "oldText": "تاريخ الترجمة غير محدد في الإحالة المتاحة",
+      "newText": "سنة النشر غير محددة",
+      "sourceRef": "src-janadi-suluk",
+      "status": "applied"
+    }
+  ],
+  "sections": {
+    "books": [
+      {
+        "title": "صفة جزيرة العرب",
+        "author": "أبو محمد الحسن بن أحمد الهمداني (تحقيق: محمد بن علي الأكوع)",
+        "year": "1990م",
+        "detail": "مكتبة الإرشاد، صنعاء — توثيق مخلاف ذي الكلاع وجبل نهرة وجبل خضراء ومواضع اليمن الأوسط.",
+        "url": ""
+      },
+      {
+        "title": "مجموع بلدان اليمن وقبائلها",
+        "author": "القاضي محمد بن أحمد الحجري (تحقيق: إسماعيل بن علي الأكوع)",
+        "year": "1984م",
+        "detail": "وزارة الإعلام والثقافة، صنعاء — توثيق الحُبيشية ونسبتها إلى حمير الكبرى وتقسيمات العزل.",
+        "url": ""
+      },
+      {
+        "title": "السلوك في طبقات العلماء والملوك",
+        "author": "بهاء الدين محمد بن يوسف الجَندي (تحقيق: محمد بن علي الأكوع)",
+        "year": "سنة النشر غير محددة",
+        "detail": "مكتبة الإرشاد، صنعاء — تراجم العلماء والأوقاف في نواحي إب وحبيش.",
+        "url": ""
+      },
+      {
+        "title": "معجم البلدان والقبائل اليمنية",
+        "author": "إبراهيم بن أحمد المقحفي",
+        "year": "2002م",
+        "detail": "مرجع معجمي لضبط أسماء العزل والقرى والمعالم الجغرافية في مديرية حبيش.",
+        "url": ""
+      }
+    ],
+    "studies": [
+      {
+        "title": "معالم الآثار اليمنية",
+        "author": "حسين بن أحمد السياغي",
+        "year": "1980م",
+        "detail": "مركز الدراسات والبحوث اليمني، صنعاء — دراسة أثرية توثق قلعة وحصن خدد التاريخي والمعاقل المجاورة.",
+        "url": ""
+      },
+      {
+        "title": "المدارس الإسلامية في اليمن",
+        "author": "القاضي إسماعيل بن علي الأكوع",
+        "year": "1980م",
+        "detail": "منشورات جامعة صنعاء — دراسة تاريخية حول المساجد الجامعة والمدارس العلمية والأوقاف في العصرين الرسولي والطاهري.",
+        "url": ""
+      },
+      {
+        "title": "ميثاق البندقية لصون وترميم المعالم والمواقع (1964م) واتفاقية اليونسكو للتراث العالمي (1972م)",
+        "author": "ICOMOS ومنظمة اليونسكو",
+        "year": "1964م / 1972م",
+        "detail": "المعايير الدولية للصون الوقائي للمباني الأثرية والتدخل بالحد الأدنى دون هدم أو تشويه.",
+        "url": ""
+      }
+    ],
+    "publications": [
+      {
+        "title": "حبيش.. ذاكرة الغيم وحكاية المكان",
+        "author": "م. صادق محمد محمد الناهي",
+        "year": "2026م",
+        "detail": "إصدارات منظومة «دليل حبيش الرقمي» — دليل تعريفي ميداني ومجتمعي يغطي الجغرافيا، العزل الـ 22، التنمية، والموروث الشعبي.",
+        "url": "hobeish_book.html"
+      },
+      {
+        "title": "آثار حُبيش المنسية: دراسة تاريخية وميدانية في الموروث الحضاري ومنهجية الصون الوقائي",
+        "author": "وحدة التوثيق التراثي — مشروع دليل حُبيش للكتب",
+        "year": "2026م",
+        "detail": "سلسلة التوثيق التراثي والمعماري — مسح شامل للمعالم الأثرية في حبيش وبروتوكول الصون الوقائي واستمارة الجرد الميداني.",
+        "url": "athar_hobeish_book.html"
+      },
+      {
+        "title": "نتائج التعداد العام للسكان والمساكن ودليل التقسيم الإداري لمحافظة إب",
+        "author": "الجهاز المركزي للإحصاء — الجمهورية اليمنية",
+        "year": "2004م",
+        "detail": "المرجع الرسمي للتقسيم الإداري لعزل مديرية حبيش (22 عزلة) ومركزها ظُلمة.",
+        "url": ""
+      },
+      {
+        "title": "الدليل الشامل — محافظة إب، مديرية حبيش",
+        "author": "المركز الوطني للمعلومات — الجمهورية اليمنية",
+        "year": "2014م",
+        "detail": "البيانات التعريفية الرسمية لمديرية حبيش وخصائصها الجغرافية والخدمية.",
+        "url": ""
+      },
+      {
+        "title": "قانون الآثار اليمني رقم (21) لسنة 1994م وتعديلاته بالقانون رقم (8) لسنة 1997م",
+        "author": "الجمهورية اليمنية — الجريدة الرسمية",
+        "year": "1997م",
+        "detail": "التشريع الوطني لحماية المواقع الأثرية وتجريم الهدم أو التعديل العشوائي.",
+        "url": ""
+      }
+    ],
+    "photographers": [
+      {
+        "title": "أرشيف التوثيق الميداني والصور المعتمدة — منظومة دليل حبيش",
+        "author": "فريق التوثيق الميداني ومساهمو المجتمع المحلي (المُراجعون)",
+        "year": "2026م",
+        "detail": "تُعتمد الصور الفوتوغرافية فقط بعد التحقق من اسم المصوّر وإذن النشر ومطابقة المعلم؛ وتُوسم الرسوم التوضيحية بوضوح بأنها صور توضيحية.",
+        "url": ""
+      }
+    ]
+  }
+};const KEY='hubaish.sources.editor.v1',$=id=>document.getElementById(id);
+const TYPES=[['publication','منشور'],['book','كتاب'],['study','دراسة'],['oral','توثيق ميداني/شفوي']];
+const TYPE_NAMES=Object.fromEntries(TYPES);
+let data=structuredClone(DEFAULT_DATA),selectedId=null,selectedRule=null;
+function el(t,c,v){const n=document.createElement(t);if(c)n.className=c;if(v!==undefined)n.textContent=String(v);return n}
+function msg(t,bad){$('status').textContent=t;$('status').className='status'+(bad?' error':'')}
+function valid(d){return !!d&&Array.isArray(d.items)&&Array.isArray(d.replacements)&&!!d.sections&&typeof d.sections==='object'&&!Array.isArray(d.sections)&&Object.keys(d.sections).join('|')==='books|studies|publications|photographers'&&d.items.every(x=>x.id&&x.title&&x.type&&x.attribution)&&d.replacements.every(x=>x.id&&x.oldText!==undefined&&x.newText!==undefined&&x.sourceRef&&x.status)}
+function dl(content,name,mime){const b=new Blob([content],{type:mime}),u=URL.createObjectURL(b),a=el('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1000)}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(data));msg('حُفظت التعديلات محلياً.')}catch{msg('تعذر الحفظ المحلي.',true)}stats()}
+function stats(){$('itemCount').textContent=data.items.length;$('ruleCount').textContent=data.replacements.length;$('sectionCount').textContent=Object.keys(data.sections).length}
+function cats(){const s=$('itemCategory');s.replaceChildren();TYPES.forEach(([value,label])=>s.add(new Option(label,value)))}
+function typeName(value){return TYPE_NAMES[value]||value||'مرجع'}
+function list(){const root=$('itemsList');root.replaceChildren();data.items.forEach(x=>{const b=el('button','item',x.title);b.type='button';b.setAttribute('aria-current',String(x.id===selectedId));b.append(el('small','',String(x.author||'')+' · '+typeName(x.type)));b.onclick=()=>edit(x.id);root.append(b)})}
+function edit(id){const x=data.items.find(y=>y.id===id);if(!x)return;selectedId=id;$('formTitle').textContent='تعديل المرجع';for(const [id,val] of Object.entries({itemId:x.id,itemCategory:x.type,itemTitle:x.title,itemAuthor:x.author||'',itemYear:x.work||'',itemPublisher:x.url||'',itemCitation:x.attribution||'',itemEvidence:x.note||''}))$(id).value=val;$('deleteItem').disabled=false;list()}
+function clear(){$('itemForm').reset();selectedId=null;$('formTitle').textContent='مرجع جديد';$('deleteItem').disabled=true;list()}
+function rules(){const root=$('replacements');root.replaceChildren();data.replacements.forEach(x=>{const c=el('article','rule');c.append(el('strong','',x.oldText),el('small','', 'معتمدة · '+x.sourceRef),el('p','',x.newText));const b=el('button','btn','تعديل');b.onclick=()=>{selectedRule=x.id;$('ruleId').value=x.id;$('ruleStatus').value=x.status;$('ruleFrom').value=x.oldText;$('ruleTo').value=x.newText;$('ruleReason').value=x.sourceRef};const d=el('button','btn','حذف');d.onclick=()=>{if(confirm('حذف القاعدة؟')){data.replacements=data.replacements.filter(y=>y.id!==x.id);save();rules()}};c.append(b,d);root.append(c)})}
+function render(){stats();cats();list();rules();$('jsonEditor').value=JSON.stringify(data,null,2);$('provenance').textContent=data.meta?.editorialPolicy||''}
+$('itemForm').onsubmit=e=>{e.preventDefault();const x={id:$('itemId').value.trim(),type:$('itemCategory').value,title:$('itemTitle').value.trim(),author:$('itemAuthor').value.trim(),work:$('itemYear').value.trim(),url:$('itemPublisher').value.trim(),attribution:$('itemCitation').value.trim(),note:$('itemEvidence').value.trim()};if(!x.id||!x.title||!x.attribution)return msg('المعرّف والعنوان والإسناد مطلوبة.',true);if(data.items.some(y=>y.id===x.id)&&selectedId!==x.id)return msg('المعرّف مستخدم.',true);data.items=selectedId?data.items.map(y=>y.id===selectedId?x:y):[...data.items,x];selectedId=x.id;save();render()};
+$('deleteItem').onclick=()=>{if(!selectedId||!confirm('حذف هذا المرجع؟'))return;data.items=data.items.filter(x=>x.id!==selectedId);clear();save();render()};
+$('newItem').onclick=()=>{clear();$('itemId').focus()};
+$('clearForm').onclick=()=>{selectedId=null;$('deleteItem').disabled=true;list()};
+$('ruleForm').onsubmit=e=>{e.preventDefault();const x={id:$('ruleId').value.trim(),oldText:$('ruleFrom').value.trim(),newText:$('ruleTo').value.trim(),sourceRef:$('ruleReason').value.trim(),status:'applied'};if(!x.id||!x.oldText||!x.newText||!x.sourceRef)return msg('أكمل حقول القاعدة ومرجع المصدر.',true);if(data.replacements.some(y=>y.id===x.id)&&selectedRule!==x.id)return msg('المعرّف مستخدم.',true);data.replacements=selectedRule?data.replacements.map(y=>y.id===selectedRule?x:y):[...data.replacements,x];selectedRule=x.id;save();rules()};
+$('newRule').onclick=()=>{selectedRule=null;$('ruleForm').reset();$('ruleId').value='';$('ruleStatus').value='applied'};
+$('saveAll').onclick=save;
+$('exportJson').onclick=()=>dl(JSON.stringify(data,null,2),'verified-sources.json','application/json;charset=utf-8');
+$('generatePage').onclick=async()=>{try{const r=await fetch('./more-sources-references.html',{cache:'no-store'});if(!r.ok)throw new Error('قالب الصفحة غير متاح.');let h=await r.text();h=h.replace('window.VERIFIED_SOURCES_INLINE=null;','window.VERIFIED_SOURCES_INLINE='+JSON.stringify(data).replace(/</g,'\\u003c')+';');dl(h,'more-sources-references.html','text/html;charset=utf-8');msg('تم توليد صفحة المصادر المطابقة للقالب.')}catch(e){msg(e.message,true)}};
+$('importBtn').onclick=()=>$('importFile').click();
+$('importFile').onchange=async e=>{const f=e.target.files?.[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!valid(d))throw new Error('بنية JSON غير مكتملة.');data=d;selectedId=null;save();render();msg('تم استيراد الملف.')}catch(err){msg('فشل الاستيراد: '+err.message,true)}e.target.value=''};
+$('loadJsonEditor').onclick=()=>$('jsonEditor').value=JSON.stringify(data,null,2);
+$('applyJsonEditor').onclick=()=>{try{const d=JSON.parse($('jsonEditor').value);if(!valid(d))throw new Error('بنية JSON غير مكتملة.');data=d;selectedId=null;save();render();msg('تم اعتماد JSON.')}catch(e){msg('JSON غير صالح: '+e.message,true)}};
+async function init(){try{const stored=localStorage.getItem(KEY);if(stored){const d=JSON.parse(stored);if(valid(d))data=d;else throw new Error('بيانات محلية قديمة — سيُحمّل السجل الأساسي.')}if(!stored||!valid(data)){const r=await fetch('./data/verified-sources.json',{cache:'no-store'});if(r.ok){const d=await r.json();if(valid(d))data=d}}}catch(e){msg(e.message,true)}render();$('deleteItem').disabled=true;msg('المحرر جاهز. التعديلات محلية حتى تصدّر الملفات وتنشرها.')}
+init();})();</script></body></html>
