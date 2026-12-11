@@ -981,3 +981,26 @@ Version 1.0.408 / Android versionCode 426 for package com.hubaish.guide is compl
 - The existing closed-testing automation is the supported signed-AAB route because the Play upload keystore remains in GitHub Actions secrets. Do not use the debug keystore or generate a replacement upload key.
 - Pages-only deployment may publish the web shell while leaving the Android and Google Play jobs skipped. The Play candidate must be built separately through the manual closed-testing workflow, which calculates the next version from live Play state and fails closed on an unexpected release state.
 - Do not claim the Google Play Data safety form, Crashes & ANRs, owner role, or Dashboard checklist was edited/read unless the live Console UI confirms it.
+
+
+## 2026-12-12 — Play Console application submitted; App content ready
+
+### Verified Console status
+- The Account owner `snahi2020@gmail.com` submitted the Production-access application (owner-reported). Read-only Console confirmation shown to the Admin account `baraagpt6@gmail.com`: "We have your application for production access", "We're reviewing your application form", and "Applied today, 12:52 AM." The Console says the review usually takes 7 days or less.
+- App content `Need attention` tab: "You're all caught up" (no declarations need attention).
+- App content `Actioned` tab: 11 declarations. `Data safety` is marked `In review`, last edited 11 Dec 2026. Ten other declarations are actioned: Privacy policy, Advertising ID, Health apps, Content ratings, App-level trader status and Terms of Service, Financial features, Government apps, Target audience and content, Ads, and Sign in details. Do not edit or resubmit any in-review declaration.
+- Store listings: Default listing card is present and showed 19 visitors. The Console provides both Edit default listing and View default listing links.
+- Production track: the page explicitly states "You don't have access to production yet." No draft can be created before Google grants Production access. No draft or release was created.
+
+### Current release constraint
+- Android remains at the tested stable `1.0.412 / versionCode 430`. Do not build, sign, upload or replace APK/AAB.
+- Do not change GitHub Pages, Worker, app source, testers/cohort, Play workflows, Data safety, or any declaration with status `In review`.
+
+### Next action after Google approval
+- Once Play Console confirms Production access, use the Admin account `baraagpt6@gmail.com` to select the already-uploaded, completed Closed Test artifact `1.0.412 (430)` and create/submit its Production rollout in the Console.
+- This is a promotion/release action using the existing artifact only. No new Android build, versionCode increment, or new AAB upload is required or authorized.
+- Before submitting, verify the selected artifact is exactly `1.0.412 (430)` and the destination is exactly `Production`; after submission, verify the Console's resulting rollout status.
+- Until Google's approval is received, the only remaining external gate is the Production-access decision.
+
+### Documentation sync
+- This status was recorded in `AGENTS.md` and `PROJECT_MEMORY.md` only, using `[pages-only]` documentation commits. No site, Worker, Android, release workflow, or Play Console state was changed by the documentation update.
