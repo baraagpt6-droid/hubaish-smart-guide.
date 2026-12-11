@@ -255,7 +255,8 @@ jobs:
               ['/admin/contributions', 'GET'],
               ['/admin/smart-listings', 'GET'],
               ['/admin/alerts', 'POST'],
-              ['/admin/verified', 'POST']
+              ['/admin/verified', 'POST'],
+              ['/admin/local-market-rates/refresh', 'POST']
             ];
             for (const [path, method] of smartAdminChecks) {
               const response = await fetch(base + path, {
@@ -336,6 +337,7 @@ jobs:
               { path: '/admin/smart-listings', method: 'GET', expectedStatus: 401 },
               { path: '/admin/alerts', method: 'POST', body: '{}', contentType: 'application/json', expectedStatus: 401 },
               { path: '/admin/verified', method: 'POST', body: '{}', contentType: 'application/json', expectedStatus: 401 },
+              { path: '/admin/local-market-rates/refresh', method: 'POST', body: '{}', contentType: 'application/json', expectedStatus: 401 },
               { path: '/api/interactions?targetType=service&targetId=wb-ehcp-hobeish-district-center-hc-2022', method: 'GET', expectedStatus: 200 },
               { path: '/admin/quick-add', method: 'POST', body: '{}', contentType: 'application/json', expectedStatus: 401 },
               { path: '/admin/gold-partner/requests', method: 'GET', expectedStatus: 401 },
