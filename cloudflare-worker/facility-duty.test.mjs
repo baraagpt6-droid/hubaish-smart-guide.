@@ -181,6 +181,10 @@ test("facility duty updates require an admin-created PIN and publish Yemeni numb
   }), env);
   assert.equal(unconfigured.status, 409);
 
+  const invalidAvailability = await worker.fetch(request("/admin/facility-duty", "POST", {
+    facilityId: FACILITY_ID, facilityName: "مركز السعيد الطبي", phone: "", dutyStatus: "available", pin: "4826"
+  }, token), env);
+  assert.equal(invalidAvailability.status, 400);
   const configure = await worker.fetch(request("/admin/facility-duty", "POST", {
     facilityId: FACILITY_ID, facilityName: "مركز السعيد الطبي", pin: "4826"
   }, token), env);

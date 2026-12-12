@@ -815,7 +815,8 @@ async function handleFacilityDutyAdminApi(req,env,path,actor){
   const dutyStatus=String(body.dutyStatus||"unknown");
   if(!FACILITY_ID_RE.test(facilityId)||!facilityName||WIN_WIN_UNSAFE.test(facilityName)||
      !["health","pharmacy"].includes(category)||!/^\d{4}$/.test(pin)||phone===null||
-     !["unknown","on_duty","available","closed"].includes(dutyStatus)){
+     !["unknown","on_duty","available","closed"].includes(dutyStatus)||
+     (!phone&&!["unknown","closed"].includes(dutyStatus))){
    return json({error:"تحقق من اسم المنشأة وتصنيفها ورقمها ورمز التحديث المكوّن من 4 أرقام."},400);
   }
   const now=new Date().toISOString(),pinHash=await facilityPinDigest(env,facilityId,pin);
