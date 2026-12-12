@@ -207,10 +207,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          [[ "$(tr -d '[:space:]' < release-version.txt)" == "1.0.412" ]]
-          grep -Fq '<meta name="application-release" content="1.0.412">' www/index.html
-          grep -Fq '<meta name="application-version-code" content="430">' www/index.html
-          grep -Fq 'v1.0.412 • Build 430' www/index.html
+          [[ "$(tr -d '[:space:]' < release-version.txt)" == "1.0.413" ]]
+          grep -Fq '<meta name="application-release" content="1.0.413">' www/index.html
+          grep -Fq '<meta name="application-version-code" content="431">' www/index.html
+          grep -Fq 'v1.0.413 • Build 431' www/index.html
           ! test -e .publish-430
           ! test -e .publish-429
           ! test -e .publish-428
@@ -218,4 +218,4 @@ jobs:
           ! test -e .publish-425
           ! test -e .publish-426
           ! test -e .publish-427
-          echo "PASS: release metadata is 1.0.412 / 430 and no publish marker was committed in the feature PR."
+          echo "PASS: release metadata is 1.0.413 / 431 and no publish marker was committed in the feature PR."

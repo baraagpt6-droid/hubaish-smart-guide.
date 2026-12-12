@@ -2366,6 +2366,17 @@ function initFloatingAssistant() {
   const wrap = document.createElement('div');
   wrap.id = 'aiFabWrap';
   wrap.className = 'ai-fab-wrap';
+  wrap.hidden = true;
+  const revealAssistant = () => {
+    if (document.body.classList.contains('is-splash-active')) return;
+    wrap.hidden = false;
+    document.removeEventListener('hubaish:splashhidden', revealAssistant);
+  };
+  if (document.body.classList.contains('is-splash-active')) {
+    document.addEventListener('hubaish:splashhidden', revealAssistant);
+  } else {
+    wrap.hidden = false;
+  }
   const launch = document.createElement('button');
   launch.type = 'button';
   launch.id = 'aiFabOpen';

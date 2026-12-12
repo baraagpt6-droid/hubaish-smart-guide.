@@ -1,6 +1,15 @@
 (() => {
   const splash = document.getElementById('appSplash');
-  if (!splash) return;
+  if (!splash) {
+    document.body.classList.remove('is-splash-active');
+    document.dispatchEvent(new CustomEvent('hubaish:splashhidden'));
+    return;
+  }
+  document.body.classList.add('is-splash-active');
+  const announceHidden = () => {
+    document.body.classList.remove('is-splash-active');
+    document.dispatchEvent(new CustomEvent('hubaish:splashhidden'));
+  };
 
   const logoEmblem = document.querySelector('.brand-emblem');
   const reducedMotion = window.matchMedia &&
@@ -40,8 +49,15 @@
     if (bar) bar.style.width = '100%';
     splash.classList.add('is-leaving');
     splash.setAttribute('aria-hidden', 'true');
-    if (instant) { splash.remove(); return; }
-    window.setTimeout(() => splash.remove(), 320);
+    if (instant) {
+      splash.remove();
+      announceHidden();
+      return;
+    }
+    window.setTimeout(() => {
+      splash.remove();
+      announceHidden();
+    }, 320);
   };
   const params = new URLSearchParams(location.search);
   if (!params.has('intro-test') && !params.has('e2e')) {
@@ -49,6 +65,7 @@
       if (sessionStorage.getItem(STORAGE_KEY) === '1') {
         splash.setAttribute('aria-hidden', 'true');
         splash.remove();
+        announceHidden();
         return;
       }
     } catch {

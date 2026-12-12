@@ -1,52 +1,83 @@
 #!/usr/bin/env python3
+"""Generate all web, PWA and Capacitor icon assets from the supplied Hubaish logo."""
 from pathlib import Path
 from io import BytesIO
+import base64
+
 from PIL import Image, ImageDraw
-import cairosvg
 
-root = Path(__file__).resolve().parents[1]
-source = root / "www/icons/icon.svg"
-out = root / "www/icons"
-png = cairosvg.svg2png(url=str(source), output_width=1024, output_height=1024)
-image = Image.open(BytesIO(png)).convert("RGB")
-for size, name in [(192, "icon-192.png"), (512, "icon-512.png"), (180, "apple-touch-icon.png"), (32, "favicon-32.png")]:
-    rendered = image.resize((size, size), Image.Resampling.LANCZOS).quantize(colors=96, method=Image.Quantize.MEDIANCUT)
-    rendered.save(out / name, format="PNG", optimize=True)
+ROOT = Path(__file__).resolve().parents[1]
+SOURCE = ROOT / "www/icons/hubaish-logo-source.webp"
+OUTPUT = ROOT / "www/icons"
 
-# Capacitor assets source images.
-assets = root / "assets"
+if not SOURCE.is_file():
+    raise SystemExit(f"Missing supplied logo source: {SOURCE}")
+
+logo = Image.open(SOURCE).convert("RGB")
+if logo.width != logo.height:
+    raise SystemExit("The Hubaish logo source must be square.")
+if logo.width < 160:
+    raise SystemExit("The Hubaish logo source must be at least 160px square.")
+
+BACKGROUND = (5, 45, 36)
+RESAMPLE = Image.Resampling.LANCZOS
+
+def square_icon(size: int, padding: float = 0.0) -> Image.Image:
+    canvas = Image.new("RGB", (size, size), BACKGROUND)
+    inner = max(1, round(size * (1 - padding * 2)))
+    mark = logo.resize((inner, inner), RESAMPLE)
+    canvas.paste(mark, ((size - inner) // 2, (size - inner) // 2))
+    return canvas
+
+# Standard web icons and Apple touch icon.
+for size, name in (
+    (32, "favicon-32.png"),
+    (180, "apple-touch-icon.png"),
+    (192, "icon-192.png"),
+    (512, "icon-512.png"),
+):
+    square_icon(size).save(OUTPUT / name, "PNG", optimize=True)
+
+# Maskable variant preserves the tower and circular frame inside the safe zone.
+square_icon(512, padding=0.08).save(
+    OUTPUT / "icon-512-maskable.png", "PNG", optimize=True
+)
+
+# Keep a current SVG representation for older clients which cached the SVG URL.
+source_data = base64.b64encode(SOURCE.read_bytes()).decode("ascii")
+svg = f'''<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+<image href="data:image/webp;base64,{source_data}" width="512" height="512" preserveAspectRatio="xMidYMid meet"/>
+</svg>'''
+(OUTPUT / "icon.svg").write_text(svg, encoding="utf-8")
+
+# Capacitor icon source files used by the existing Android icon preparation script.
+assets = ROOT / "assets"
 assets.mkdir(parents=True, exist_ok=True)
-image.save(assets / "icon-only.png", format="PNG", optimize=True)
-Image.new("RGB", (1024, 1024), "#071711").save(assets / "icon-background.png", optimize=True)
+square_icon(1024).save(assets / "icon-only.png", "PNG", optimize=True)
+Image.new("RGB", (1024, 1024), "#052d24").save(
+    assets / "icon-background.png", "PNG", optimize=True
+)
+# Retain the original composition as the adaptive foreground.
+square_icon(1024).save(assets / "icon-foreground.png", "PNG", optimize=True)
 
-svg = source.read_text(encoding="utf-8")
-background_rect = '<rect width="512" height="512" rx="112" fill="url(#emerald)"/>'
-if svg.count(background_rect) != 1 or 'viewBox="0 0 512 512"' not in svg or 'id="emerald"' not in svg:
-    raise SystemExit("The Hubaish SVG must contain one known deep-emerald canvas before deriving a transparent adaptive foreground.")
-foreground_svg = svg.replace(background_rect, "", 1)
-foreground_png = cairosvg.svg2png(bytestring=foreground_svg.encode("utf-8"), output_width=1024, output_height=1024)
-foreground = Image.open(BytesIO(foreground_png)).convert("RGBA")
-if foreground.getchannel("A").getextrema()[0] != 0:
-    raise SystemExit("Adaptive foreground must retain a transparent canvas after removing the emerald background.")
-foreground.save(assets / "icon-foreground.png", format="PNG", optimize=True)
-
-# Android 12+ uses a centered mark on a solid color. Older Android versions
-# use the full-canvas splash image generated from the same visual identity.
-def create_splash(path: Path):
+# Native launch screen artwork; this updates source assets only and does not build Android.
+def create_splash(path: Path) -> None:
     size = 2732
-    canvas = Image.new("RGB", (size, size), "#071711")
+    canvas = Image.new("RGB", (size, size), "#052d24")
     draw = ImageDraw.Draw(canvas)
-    # Quiet topographic rings keep the image restrained behind the emblem.
     for inset in range(180, 1120, 150):
-        draw.arc((inset, inset, size - inset, size - inset), 195, 345, fill="#0b4935", width=5)
-    mark = foreground.copy()
-    mark.thumbnail((1180, 1180), Image.Resampling.LANCZOS)
-    x = (size - mark.width) // 2
-    y = (size - mark.height) // 2 - 35
-    canvas_rgba = canvas.convert("RGBA")
-    canvas_rgba.alpha_composite(mark, (x, y))
-    canvas_rgba.convert("RGB").save(path, format="PNG", optimize=True)
+        draw.arc(
+            (inset, inset, size - inset, size - inset),
+            195,
+            345,
+            fill="#0b4935",
+            width=5,
+        )
+    mark = logo.resize((1180, 1180), RESAMPLE)
+    canvas.paste(mark, ((size - mark.width) // 2, (size - mark.height) // 2 - 35))
+    canvas.save(path, "PNG", optimize=True)
 
 create_splash(assets / "splash.png")
 create_splash(assets / "splash-dark.png")
-print("Generated PWA icons, Capacitor adaptive icon sources and 2732px splash images.")
+
+print("Generated favicon, PWA icons, maskable icon, Capacitor icon assets and splash images.")

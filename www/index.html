@@ -14,8 +14,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Reem+Kufi:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="manifest" href="./manifest.webmanifest">
-  <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
   <link rel="icon" href="./icons/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="icon" href="./icons/icon-192.png" sizes="192x192" type="image/png">
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
   <link rel="stylesheet" href="./styles.css">
   <link rel="stylesheet" href="./ux-polish.css">
@@ -37,6 +37,7 @@
   <link rel="stylesheet" href="./assets/unified-community-gulf.css">
   <link rel="stylesheet" href="./assets/ux-compact.css">
   <link rel="stylesheet" href="./contribution-form-fix.css">
+  <link rel="stylesheet" href="./mobile-shell.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/glightbox@3.3.1/dist/css/glightbox.min.css">
   <script src="./api-client.js" defer></script>
   <script src="./assets/image-compressor.js" defer></script>
@@ -72,24 +73,10 @@
   <script src="./assets/ux-compact.js" defer></script>
   <script src="./ux-polish.js" defer></script>
 </head>
-<body>
+<body class="is-splash-active">
   <div id="appSplash" class="app-splash" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle" aria-describedby="welcomeCopy">
     <div class="app-splash-inner">
-      <svg class="welcome-graphic" viewBox="0 0 420 280" role="img" aria-label="قوس معماري وزخرفة هندسية من تراث حبيش">
-        <defs>
-          <linearGradient id="welcomeGold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff0b0"/><stop offset=".48" stop-color="#d4af37"/><stop offset="1" stop-color="#9b6b1d"/></linearGradient>
-          <linearGradient id="welcomePeak" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#23704b"/><stop offset="1" stop-color="#0b281c"/></linearGradient>
-          <radialGradient id="welcomeHalo"><stop stop-color="#d4af37" stop-opacity=".3"/><stop offset="1" stop-color="#10b981" stop-opacity="0"/></radialGradient>
-        </defs>
-        <ellipse cx="210" cy="160" rx="184" ry="120" fill="url(#welcomeHalo)"/>
-        <path class="welcome-mountain" d="M18 214 92 124l38 42 56-94 58 92 48-56 112 106v38H18Z" fill="url(#welcomePeak)" stroke="#2b875c" stroke-width="2"/>
-        <path class="welcome-terrace" d="m42 218 86-34 57 18 72-35 58 35 60-25 27 17" fill="none" stroke="url(#welcomeGold)" stroke-width="3" opacity=".8"/>
-        <path class="welcome-arch" d="M142 214v-61a68 68 0 0 1 136 0v61" fill="none" stroke="url(#welcomeGold)" stroke-width="13" stroke-linecap="round"/>
-        <path class="welcome-arch-inner" d="M160 214v-60a50 50 0 0 1 100 0v60" fill="none" stroke="#e5c66b" stroke-width="2" opacity=".8"/>
-        <path class="welcome-finial" d="M210 91V59m0 0 20-10m-20 10-20-10" fill="none" stroke="url(#welcomeGold)" stroke-width="3" stroke-linecap="round"/>
-        <g class="welcome-ornament" fill="none" stroke="#d4af37" stroke-width="1.5" opacity=".75"><path d="M42 70h36m-18-18v36m-12-12 24-24m0 24L48 52"/><path d="M342 75h36m-18-18v36m-12-12 24-24m0 24-24-24"/><path d="M210 15v18m-18-9h36m-31-13 26 26m0-26-26 26"/></g>
-        <path class="welcome-baseline" d="M22 244Q105 223 210 244t188 0" fill="none" stroke="url(#welcomeGold)" stroke-width="2" opacity=".65"/>
-      </svg>
+      <img class="welcome-logo" src="./icons/icon-512.png" alt="شعار دليل حبيش الذكي" width="192" height="192">
       <div class="welcome-motes" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
       <span class="welcome-kicker">HUBAISH HERITAGE ARCHIVE</span>
       <strong id="welcomeTitle">دليل حبيش الذكي</strong>
@@ -103,41 +90,21 @@
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <button id="navigationReturn" class="navigation-return" type="button" hidden>العودة لمكانك</button>
   <div id="swUpdateBanner" class="sw-update-banner hidden" role="status" aria-live="polite"><span>يتوفر تحديث جديد</span><button id="swUpdateBtn" type="button" class="btn-secondary">اضغط للتحديث الفوري</button></div>
-  <header class="topbar">
-    <button class="brand-btn" id="homeLogoBtn" aria-label="العودة للرئيسية">
-      <span class="brand-emblem" aria-hidden="true">
-        <img class="brand-mark" src="./icons/icon.svg" alt="" aria-hidden="true">
-        <svg class="brand-mark-fallback hidden" viewBox="0 0 48 48" aria-hidden="true"><rect x="2" y="2" width="44" height="44" rx="12" fill="#09281c" stroke="#d4af37" stroke-width="1.5"/><path d="M10 39V25a14 14 0 0 1 28 0v14" fill="#0d3826" stroke="#e5c15c" stroke-width="2.4"/><path d="M17 39V25a7 7 0 0 1 14 0v14M24 11v8m-5 7h10m-10 6h10" fill="none" stroke="#f0d17a" stroke-width="1.5" stroke-linecap="round"/></svg>
-        <i class="emblem-pulse"></i>
-      </span>
-      <span class="brand-text"><strong data-i18n="appName">دليل حبيش الذكي</strong><small data-i18n="appSub">دليل رقمي لخدمات وتراث ومجتمع حبيش</small></span>
-    </button>
-    <div class="top-actions">
-      <div class="updates-center" id="updatesCenter">
-        <button class="icon-pill updates-bell" id="updatesBell" type="button" aria-label="إشعارات وتحديثات دليل حبيش" aria-haspopup="dialog" aria-expanded="false" aria-controls="updatesPanel">
-          <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>
-          <span class="updates-unread-badge" id="updatesUnreadCount" hidden>0</span>
-        </button>
-        <section class="updates-panel" id="updatesPanel" role="dialog" aria-label="آخر إضافات دليل حبيش" hidden>
-          <header class="updates-panel-head"><div><strong>تحديثات دليل حبيش</strong><span id="updatesPanelStatus" class="small muted">جارٍ تحميل آخر الإضافات...</span></div><button class="btn-sm" id="updatesPanelClose" type="button" aria-label="إغلاق الإشعارات">×</button></header>
-          <div class="updates-permission-row"><span id="updatesPermissionStatus" class="small muted">إشعارات الجهاز غير مفعّلة</span><button class="btn-sm" id="notificationsPermissionBtn" type="button">تفعيل الإشعارات</button><button class="btn-sm" id="notificationSettingsBtn" type="button" hidden>تفعيل إشعارات الهاتف</button></div>
-          <div class="card-actions updates-panel-actions"><button class="btn-sm" id="updatesRefreshBtn" type="button">فحص التحديثات الآن</button></div><div class="updates-list" id="updatesList" aria-live="polite"><p class="empty-state">جارٍ تحميل الإضافات المنشورة...</p></div>
-        </section>
-      </div>
-      <button class="icon-pill" id="favOpenBtn" aria-label="المحفوظات"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h12v17l-6-4-6 4v-17Z"/></svg><span id="favCount" class="badge-count">0</span></button>
-      <div class="language-picker"><button class="language-picker-trigger" id="languagePickerButton" type="button" aria-haspopup="listbox" aria-expanded="false" aria-label="اختر اللغة"><span id="languageCurrentCode">AR</span><span aria-hidden="true">▾</span></button><div id="languagePickerMenu" class="language-picker-menu" role="listbox" aria-label="لغة التطبيق" hidden><button class="language-picker-option" type="button" data-language="AR" role="option" aria-selected="true">العربية <span>AR</span></button><button class="language-picker-option" type="button" data-language="EN" role="option" aria-selected="false">English <span>EN</span></button><button class="language-picker-option" type="button" data-language="TR" role="option" aria-selected="false">Türkçe <span>TR</span></button><button class="language-picker-option" type="button" data-language="FR" role="option" aria-selected="false">Français <span>FR</span></button></div><select id="langSelect" class="language-sync-select" aria-hidden="true" tabindex="-1"><option value="AR">AR</option><option value="EN">EN</option><option value="TR">TR</option><option value="FR">FR</option></select></div>
-      <button class="icon-pill" id="themeToggleBtn" aria-label="تبديل المظهر"><svg class="ui-icon theme-toggle-icon" viewBox="0 0 24 24" aria-hidden="true"><path id="themeGlyph" d="M12 3v2m0 14v2M3 12h2m14 0h2M5.64 5.64l1.42 1.42m9.88 9.88 1.42 1.42m0-12.72-1.42 1.42m-9.88 9.88-1.42 1.42M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z"/></svg></button>
-    </div>
-  </header>
-
   <main class="container">
     <section id="view-home" class="view-section active">
+      <header class="home-brand-heading" aria-label="دليل حبيش الذكي">
+          <button id="homeLogoBtn" class="home-brand-logo-button" type="button" aria-label="العودة إلى الرئيسية"><img class="home-brand-logo" src="./icons/icon-512.png" alt="شعار دليل حبيش الذكي" width="112" height="112"></button>
+          <div class="home-brand-copy">
+            <h1 class="hero-title" data-i18n="appName">دليل حبيش الذكي</h1>
+            <p class="home-brand-subtitle" data-i18n="appSub">دليل شامل لخدمات وتراث ومجتمع حبيش</p>
+          </div>
+        </header>
+
       <div class="hero-card smart-hero">
         <svg class="topographic" viewBox="0 0 900 520" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.2"><path d="M-40 440Q130 210 270 320T570 270 950 70"/><path d="M-40 470Q130 240 270 350T570 300 950 100"/><path d="M-40 500Q130 270 270 380T570 330 950 130"/><path d="M-40 410Q130 180 270 290T570 240 950 40"/><path d="M-40 380Q130 150 270 260T570 210 950 10"/><path d="M-40 350Q130 120 270 230T570 180 950 -20"/><path d="M-40 320Q130 90 270 200T570 150 950 -50"/></g></svg>
         <div class="mist mist-one"></div><div class="mist mist-two"></div>
         <div class="hero-chips"><span class="chip"><i class="dot-live"></i><span data-i18n="govBadge">محافظة إب • الجمهورية اليمنية</span></span><span class="chip" id="greetingChip">صباح الخير</span><span class="chip" id="saveStatusChip">محفوظ على هذا الجهاز</span></div>
-        <h1 class="hero-title" data-i18n="heroTitle">دليل حبيش</h1>
-        <p class="hero-desc" data-i18n="heroDesc">موسوعة جغرافية وتاريخية لعزل حبيش وقراها ومعالمها ومجتمعها.</p>
+
         <div class="terrain-strip"><span class="terrain-icon"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m2 20 7-12 4 7 3-5 6 10H2ZM9 8l2-4 3 5"/></svg></span><div><strong data-i18n="westIbbMountains">جبال إب الغربية</strong><small>إحداثيات تقريبية 14°07′N · 44°05′E</small></div><b>1,550–2,450 م</b></div>
         <label class="search-box"><span aria-hidden="true">⌕</span><input id="globalSearchInput" class="search-input" type="search" placeholder="ابحث عن عزلة أو قرية أو حصن أو حدث..." data-i18n-placeholder="searchPlaceholder"><button class="mic-btn" id="globalMicBtn" type="button" aria-label="بحث صوتي"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3m-4 0h8"/></svg></button></label>
         <div id="globalSearchResults" class="search-results-dock" aria-live="polite"></div>
@@ -266,7 +233,7 @@
           <button type="button" class="community-refresh" id="communityRefresh" aria-label="تحديث بيانات المجتمع">تحديث</button>
         </div>
         <div class="community-live-grid">
-          
+
           <article class="community-rates" aria-labelledby="communityRatesTitle">
             <div class="community-panel-head"><h3 id="communityRatesTitle">أسعار حبيش اليومية</h3><span class="community-live-dot">محدّث بالمصدر</span></div>
             <div id="communityRatesList" class="community-data-list" aria-live="polite"><p class="community-empty">لا توجد أسعار موثقة منشورة حالياً.</p></div>
@@ -616,6 +583,25 @@
 
     <section id="view-more" class="view-section">
       <div class="section-header"><h2 class="section-title" data-i18n="navMore">المزيد</h2><p class="section-sub">مجتمع حبيش، الأعلام، المراجع، الاختبار والمساهمات</p></div>
+      <section id="appQuickSettings" class="item-card more-quick-controls" aria-label="إعدادات التطبيق">
+        <header class="more-quick-controls-head"><h3>إعدادات التطبيق</h3><p class="small muted">اللغة والمظهر والمحفوظات والإشعارات</p></header>
+<div class="top-actions more-quick-actions">
+      <div class="updates-center" id="updatesCenter">
+        <button class="icon-pill updates-bell" id="updatesBell" type="button" aria-label="إشعارات وتحديثات دليل حبيش" aria-haspopup="dialog" aria-expanded="false" aria-controls="updatesPanel">
+          <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>
+          <span class="updates-unread-badge" id="updatesUnreadCount" hidden>0</span>
+        </button>
+        <section class="updates-panel" id="updatesPanel" role="dialog" aria-label="آخر إضافات دليل حبيش" hidden>
+          <header class="updates-panel-head"><div><strong>تحديثات دليل حبيش</strong><span id="updatesPanelStatus" class="small muted">جارٍ تحميل آخر الإضافات...</span></div><button class="btn-sm" id="updatesPanelClose" type="button" aria-label="إغلاق الإشعارات">×</button></header>
+          <div class="updates-permission-row"><span id="updatesPermissionStatus" class="small muted">إشعارات الجهاز غير مفعّلة</span><button class="btn-sm" id="notificationsPermissionBtn" type="button">تفعيل الإشعارات</button><button class="btn-sm" id="notificationSettingsBtn" type="button" hidden>تفعيل إشعارات الهاتف</button></div>
+          <div class="card-actions updates-panel-actions"><button class="btn-sm" id="updatesRefreshBtn" type="button">فحص التحديثات الآن</button></div><div class="updates-list" id="updatesList" aria-live="polite"><p class="empty-state">جارٍ تحميل الإضافات المنشورة...</p></div>
+        </section>
+      </div>
+      <button class="icon-pill" id="favOpenBtn" aria-label="المحفوظات"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h12v17l-6-4-6 4v-17Z"/></svg><span id="favCount" class="badge-count">0</span></button>
+      <div class="language-picker"><button class="language-picker-trigger" id="languagePickerButton" type="button" aria-haspopup="listbox" aria-expanded="false" aria-label="اختر اللغة"><span id="languageCurrentCode">AR</span><span aria-hidden="true">▾</span></button><div id="languagePickerMenu" class="language-picker-menu" role="listbox" aria-label="لغة التطبيق" hidden><button class="language-picker-option" type="button" data-language="AR" role="option" aria-selected="true">العربية <span>AR</span></button><button class="language-picker-option" type="button" data-language="EN" role="option" aria-selected="false">English <span>EN</span></button><button class="language-picker-option" type="button" data-language="TR" role="option" aria-selected="false">Türkçe <span>TR</span></button><button class="language-picker-option" type="button" data-language="FR" role="option" aria-selected="false">Français <span>FR</span></button></div><select id="langSelect" class="language-sync-select" aria-hidden="true" tabindex="-1"><option value="AR">AR</option><option value="EN">EN</option><option value="TR">TR</option><option value="FR">FR</option></select></div>
+      <button class="icon-pill" id="themeToggleBtn" aria-label="تبديل المظهر"><svg class="ui-icon theme-toggle-icon" viewBox="0 0 24 24" aria-hidden="true"><path id="themeGlyph" d="M12 3v2m0 14v2M3 12h2m14 0h2M5.64 5.64l1.42 1.42m9.88 9.88 1.42 1.42m0-12.72-1.42 1.42m-9.88 9.88-1.42 1.42M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z"/></svg></button>
+    </div>
+      </section>
       <section class="item-card sources-more-shortcut" aria-label="المصادر والمراجع">
         <div><span class="tag tag-gold">VERIFIED SOURCES</span><h3>المصادر والمراجع ومنهج التوثيق</h3><p class="small muted">الكتب والدراسات والإحالات المسجلة وقواعد توثيق الرواية الشفوية.</p></div>
         <a class="btn-primary" href="./more-sources-references.html">فتح المصادر والمراجع</a>
@@ -877,14 +863,14 @@
       <section id="hubaishGallery" class="heritage-gallery item-card" aria-labelledby="heritageGalleryTitle"></section>
       <div class="smart-tool-grid"><article class="smart-tool-card"><h3 id="itineraryTitle">مسارات حبيش المقترحة</h3><p id="itineraryDesc">مسارات موضوعية من العناصر المنشورة في الموسوعة، وليست تعليمات ملاحة ميدانية.</p><div id="itineraryList" class="itinerary-list"></div></article><article class="smart-tool-card"><h3 id="compareTitle">المقارن الذكي</h3><p id="compareDesc">قارن بين حصنين أو معلمين وفق البيانات المتاحة في الدليل.</p><div class="compare-controls"><label>المعلم الأول<select id="comparePlaceA" class="input-field"></select></label><label>المعلم الثاني<select id="comparePlaceB" class="input-field"></select></label><button id="comparePlacesBtn" type="button" class="btn-secondary">قارن المعلمين</button></div><div id="compareResult" aria-live="polite"></div></article></div>
       <article class="item-card hub-panel"><h3 class="item-title" id="assistantMoreTitle">المساعد الذكي</h3><p class="item-body" id="assistantMoreDesc">اسأل عن المعالم والعزل والتاريخ والمصادر.</p>  <button class="btn-primary" id="openAiBtn" aria-label="فتح مساعد دليل حبيش"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4L12 2Z"/></svg></button></article>
-      
+
       <details class="community-links-accordion"><summary>مجتمع حبيش والروابط</summary>
 <article class="community-card hub-community"><div class="community-icon"><svg viewBox="0 0 24 24" role="img" aria-label="Facebook official logo" focusable="false"><title>Facebook</title><circle cx="12" cy="12" r="12" fill="#176447"/><path fill="#FFFFFF" d="M13.4 21v-8.2h2.8l.4-3.2h-3.2V7.5c0-.9.3-1.6 1.6-1.6h1.7V3.1c-.3 0-1.4-.1-2.6-.1-2.6 0-4.4 1.6-4.4 4.6v2H6.8v3.2h2.9V21h3.7Z"/></svg></div><div class="community-copy">
         <span class="tag tag-gold" id="communityTag">مجتمع حبيش • +11,068 عضو وفق بيانات المشروع</span><h3 id="communityTitle">مديرية حبيش HUBAISH DISTRICT</h3><p id="communityDesc">مساحة لأبناء حبيش لمشاركة الأخبار والصور والذاكرة المحلية.</p>
         <div class="card-actions"><a class="btn-primary community-join" id="communityJoinLink" href="https://www.facebook.com/share/g/1JMCzDUsdZ/" target="_blank" rel="noopener noreferrer">انضم إلى المجموعة</a><button class="btn-sm" id="copyCommunityBtn">مشاركة الرابط</button></div>
       </div></article>
 </details>
-      
+
       <article class="item-card hub-panel"><h3 class="item-title" id="peopleSectionTitle">أعلام وشخصيات مرتبطة بحبيش ومخلاف وحاظة</h3><div id="peopleList" class="people-grid"></div></article>
       <section id="heritageKnowledgePanel" class="knowledge-panel">
 <header class="knowledge-header"><span class="tag tag-gold">HUBAISH KNOWLEDGE ARCHIVE</span><h3 class="item-title">موسوعة حبيش التاريخية والمجتمعية</h3><p class="item-body">المعلومات التالية من التقارير والمراجع المرفقة. تظهر درجة الدليل والموقع واسم المصدر في كل بطاقة، وتبقى المواضع المختلف عليها أو غير المعاينة موسومة بذلك.</p><p class="knowledge-status">قائمة العزل الـ22 تتبع قائمة التقرير المرجعي المؤرخ 27 نوفمبر 2026، وهي بانتظار اعتماد مديرية حبيش وتصويبها.</p></header>

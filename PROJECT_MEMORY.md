@@ -2,7 +2,7 @@
 
 Persistent project reference for future maintenance. It records project identity, architecture, integrations, and the Google Play release contract. Keep it aligned with AGENTS.md whenever durable rules change.
 
-## Current release and Google Play authorization — 2026-12-11
+## Current release and Google Play authorization — 2026-12-13
 
 - The owner explicitly lifted the former freeze on 1.0.412 / versionCode 430 and authorized candidate 1.0.413 / versionCode 431.
 - The owner reports the Closed Test eligibility checklist is complete: closed testing published, 12 testers, and 14 consecutive days. Treat this as owner-confirmed but not independently verified unless the live Console checklist is read.
@@ -10,7 +10,7 @@ Persistent project reference for future maintenance. It records project identity
 - Build and release path: google-play-closed-testing.yml manual preview_draft, read-back of exact candidate 431, then publish_approved_release with expected_version_code=431. Only the Hubaish Closed Test track is writable. Preserve tester membership and the active 14-day cohort.
 - The preflight must prove completed 430 is the sole completed target-track release, there are no versioned drafts or in-progress rollouts, versionCode 431 is unused, and Production remains empty.
 - Production and the Apply for production application remain owner-only. snahi2020@gmail.com must personally submit the production-access application after reviewing the final checklist. Never submit, impersonate, or modify Production on the owner's behalf.
-- Current web/app metadata: 1.0.413 / versionCode 431; verified reference catalog metadata is v19; Service Worker cache is hubaish-guide-v1.0.413-431-pages-community-offline-v20.
+- Current web/app metadata: 1.0.413 / versionCode 431; verified reference catalog metadata is v19; Service Worker cache is hubaish-guide-v1.0.413-431-pages-community-offline-v21.
 - Privacy policy contact address is baraagpt6@gmail.com. Approximate/precise location access is opt-in after the user taps Sort by my location; coordinates are used transiently for on-device distance sorting and are not stored or transmitted by the app.
 - Historical notes below that state the release is frozen at 430 describe the previous state and are superseded by this section.
 
@@ -1029,3 +1029,16 @@ Version 1.0.408 / Android versionCode 426 for package com.hubaish.guide is compl
 - App Content `Need attention` showed `You're all caught up`; `Actioned` contained 11 declarations. Data safety remained `In review` (last edited 11 Dec 2026); it was not modified or resubmitted in this release operation.
 - Two non-blocking Play warnings: 8 devices lose support (2 phones and 6 tablets), all with 0 current installs, due to `android.hardware.location` being treated as required; and no deobfuscation file is attached (R8/ProGuard obfuscation is not enabled). Phone models shown: DSIC DS50 / DSIC Mobilebase DS50 and vivo PD1718 / Vivo vivo Y75A. The app requests geolocation only after an explicit location-sorting action. Any future optional-location fix requires a new, higher versionCode; do not replace uploaded code 431.
 - Next checkpoint: verify automated quick checks finish and then await the actual Google review/rollout state. Do not claim 1.0.413 is public before Play Console confirms rollout.
+
+
+## Web-only mobile shell and castle identity update — 2026-12-13
+
+- Web/PWA shell updated on `main`; app release metadata remains `1.0.413 / versionCode 431`. No Android AAB build, signing, upload, or new Production release was performed.
+- Removed the duplicate global top bar. The home view now starts with one responsive brand heading and the owner-supplied castle logo. The former language, theme, favorites, and notification controls were relocated into an app settings card in the More tab; preserve their existing DOM IDs and event wiring.
+- Floating assistant visibility depends only on the splash lifecycle. It is hidden during `HUBAISH HERITAGE ARCHIVE` and becomes visible to all visitors after the splash is removed. It must never depend on admin login, `/auth/me`, or an authenticated session.
+- Splash uses the castle logo and emits `hubaish:splashhidden` only after removing the overlay. `www/mobile-shell.css` provides phone breakpoints, `object-fit: contain`, and top/bottom safe-area handling; main content uses a compact 16px bottom pad.
+- New logo source: `www/icons/hubaish-logo-source.webp`. Run `python scripts/generate-icons.py` to regenerate the PWA favicon, 192/512, maskable, Apple touch, Capacitor, and splash artwork. `scripts/apply-android-icons.py` writes future Android mipmap/adaptive resources but does not build an APK/AAB.
+- Service Worker cache is `hubaish-guide-v1.0.413-431-pages-community-offline-v21`. Keep offline shell, version guard, build verifier, and test expectations in sync when updating it.
+- Locally prepared Google Play icon (512x512) and feature graphic (1024x500) in the Arabic and English Fastlane listing asset folders. Five Arabic phone screenshots were captured at 1080x2400: Home, Heritage, Digital Library, Market, and Assistant. The Play Store asset validator accepts these five Arabic screenshots.
+- Google Play Console Main store listing has not been updated or submitted as part of this local preparation. Do not claim old screenshots were deleted or new assets saved/published until the authenticated Console workflow is completed.
+- Build verification: `npm run build` passed on 2026-12-13. Focused `scripts/mobile-shell.test.mjs` passed 6/6; `scripts/ui-regression.test.mjs` passed 78/78; Play Store metadata/icon/feature/screenshot checks passed.

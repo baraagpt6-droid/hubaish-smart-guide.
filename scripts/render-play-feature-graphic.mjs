@@ -1,17 +1,22 @@
-import { chromium } from 'playwright';
-import { resolve } from 'node:path';
+import { resolve, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { dirname } from 'node:path';
+import { openChromiumPage } from './chrome-cdp.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const svg = resolve(root, 'play-store/feature-graphic.svg');
 const output = resolve(root, 'play-store/feature-graphic.png');
-const browser = await chromium.launch({ headless: true, args: ['--no-sandbox'] });
+const page = await openChromiumPage({
+  url: pathToFileURL(svg).href,
+  width: 1024,
+  height: 500,
+  deviceScaleFactor: 1,
+  mobile: false
+});
 try {
-  const page = await browser.newPage({ viewport: { width: 1024, height: 500 }, deviceScaleFactor: 1 });
-  await page.goto(pathToFileURL(svg).href, { waitUntil: 'load', timeout: 15000 });
-  await page.evaluate(() => document.fonts.ready);
-  await page.screenshot({ path: output, type: 'png', fullPage: false, animations: 'disabled' });
+  await page.waitFor('document.readyState === "complete" && document.documentElement.clientWidth >= 1024', 10000);
+  await page.evaluate('document.fonts.ready.then(() => true)');
+  await page.screenshot(output);
 } finally {
-  await browser.close();
+  await page.close();
 }
+console.log('Rendered Google Play feature graphic at 1024x500.');

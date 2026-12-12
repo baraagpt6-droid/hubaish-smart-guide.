@@ -1,52 +1,122 @@
 import { spawn } from 'node:child_process';
-import { setTimeout as delay } from 'node:timers/promises';
 import { mkdir } from 'node:fs/promises';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { chromium } from 'playwright';
+import { setTimeout as delay } from 'node:timers/promises';
+import { openChromiumPage } from './chrome-cdp.mjs';
+
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const useExistingServer = Boolean(process.env.PLAY_SCREENSHOT_URL);
 const baseUrl = process.env.PLAY_SCREENSHOT_URL || 'http://127.0.0.1:4173';
-const server = spawn(process.execPath, [resolve(root, 'scripts/serve.mjs')], { cwd: root, env: { ...process.env, PORT: '4173' }, stdio: ['ignore', 'pipe', 'pipe'] });
+const server = useExistingServer ? null : spawn(process.execPath, [resolve(root, 'scripts/serve.mjs')], {
+  cwd: root,
+  env: { ...process.env, PORT: '4173' },
+  stdio: ['ignore', 'pipe', 'pipe'],
+  windowsHide: true
+});
 let serverOutput = '';
-server.stdout.on('data', chunk => { serverOutput += chunk.toString(); });
-server.stderr.on('data', chunk => { serverOutput += chunk.toString(); });
+server?.stdout.on('data', chunk => { serverOutput += chunk.toString(); });
+server?.stderr.on('data', chunk => { serverOutput += chunk.toString(); });
+
 async function waitForServer() {
   for (let attempt = 0; attempt < 40; attempt++) {
-    try { const response = await fetch(baseUrl, { signal: AbortSignal.timeout(1500) }); if (response.ok) return; } catch {}
+    try {
+      const response = await fetch(baseUrl, { signal: AbortSignal.timeout(1500) });
+      if (response.ok) return;
+    } catch {}
     await delay(500);
   }
   throw new Error('Local preview server did not start. ' + serverOutput);
 }
-const tabs = [{ id: 'home', file: '01-home.png' }, { id: 'history', file: '02-history.png' }, { id: 'places', file: '03-landmarks.png' }, { id: 'uzal', file: '04-sub-districts.png' }];
+
+const screens = [
+  { name: '01-home.png', tab: 'home' },
+  { name: '02-heritage.png', tab: 'heritage' },
+  { name: '03-digital-library.png', tab: 'library' },
+  { name: '04-market.png', tab: 'market' },
+  { name: '05-assistant.png', tab: 'assistant' }
+];
+
 try {
   await waitForServer();
-  const browser = await chromium.launch({ headless: true, args: ['--no-sandbox'] });
-  try {
-    for (const locale of ['ar', 'en-US']) {
-      const lang = locale === 'ar' ? 'AR' : 'EN';
-      const outputDir = resolve(root, `fastlane/metadata/android/${locale}/images/phoneScreenshots`);
-      await mkdir(outputDir, { recursive: true });
-      const context = await browser.newContext({ viewport: { width: 432, height: 768 }, deviceScaleFactor: 2.5, isMobile: true, hasTouch: true, reducedMotion: 'reduce' });
-      const page = await context.newPage();
-      await page.goto(baseUrl, { waitUntil: 'domcontentloaded', timeout: 45000 });
-      await page.locator('#view-home').waitFor({ state: 'visible', timeout: 15000 });
-      // Avoid evaluating font readiness across a possible PWA/service-worker navigation.
-      // The home view's visibility plus a short settle delay gives Chromium time to paint the UI.
-      await page.waitForTimeout(600);
+  console.log(`Preview ready: ${baseUrl}`);
+  for (const locale of ['ar', 'en-US']) {
+    const lang = locale === 'ar' ? 'AR' : 'EN';
+    const outputDir = resolve(root, `fastlane/metadata/android/${locale}/images/phoneScreenshots`);
+    await mkdir(outputDir, { recursive: true });
+    console.log(`Opening ${locale} mobile preview`);
+    const page = await openChromiumPage({
+      url: baseUrl,
+      width: 432,
+      height: 960,
+      deviceScaleFactor: 2.5,
+      mobile: true
+    });
+    try {
+      await page.waitFor('!!document.querySelector("#view-home") && !document.getElementById("appSplash")', 20000);
+      await page.waitFor('document.querySelector("#view-home").classList.contains("active")', 10000);
+      await delay(600);
+
       if (lang === 'EN') {
-        await page.locator('#languagePickerButton').click();
-        await page.locator('[data-language="EN"]').click();
-        await page.waitForFunction(() => document.documentElement.lang.toLowerCase() === 'en');
+        const changed = await page.evaluate(`(() => {
+          const select = document.getElementById('langSelect');
+          if (!select) return false;
+          select.value = 'EN';
+          select.dispatchEvent(new Event('change', { bubbles: true }));
+          return true;
+        })()`);
+        if (!changed) throw new Error('The relocated language selector is missing.');
+        await page.waitFor('document.documentElement.lang.toLowerCase() === "en"', 12000);
       }
-      for (const tab of tabs) {
-        if (tab.id !== 'home') {
-          await page.locator(`.nav-btn[data-tab="${tab.id}"]`).click();
-          await page.locator(`#view-${tab.id}.active`).waitFor({ state: 'visible', timeout: 10000 });
-        }
-        await page.waitForTimeout(350);
-        await page.screenshot({ path: resolve(outputDir, tab.file), type: 'png', scale: 'device', fullPage: false, animations: 'disabled' });
-      }
-      await context.close();
+
+      await page.evaluate(`
+        (() => {
+          const style = document.createElement('style');
+          style.id = 'playCaptureClean';
+          style.textContent = '#aiFabWrap,#toast,#offlineIndicator,#swUpdateBanner,#navigationReturn{display:none!important}';
+          document.head.append(style);
+        })()
+      `);
+      await page.screenshot(resolve(outputDir, screens[0].name));
+      console.log(`Captured ${locale} home`);
+
+      await page.evaluate('document.querySelector(".nav-btn[data-tab=heritage]")?.click()');
+      await page.waitFor('document.querySelector("#view-heritage")?.classList.contains("active")', 10000);
+      await delay(400);
+      await page.screenshot(resolve(outputDir, screens[1].name));
+      console.log(`Captured ${locale} heritage`);
+
+      await page.evaluate('document.querySelector("[data-heritage-pane=library]")?.click()');
+      await page.waitFor('document.querySelector("#heritageLibraryContent") && !document.querySelector("#heritageLibraryContent").hidden', 10000);
+      await page.waitFor('document.querySelector("#libraryCoverGrid")?.children.length > 0', 10000);
+      await delay(500);
+      await page.screenshot(resolve(outputDir, screens[2].name));
+      console.log(`Captured ${locale} digital library`);
+
+      await page.evaluate('document.querySelector(".nav-btn[data-tab=market]")?.click()');
+      await page.waitFor('document.querySelector("#view-market")?.classList.contains("active")', 10000);
+      await delay(450);
+      await page.screenshot(resolve(outputDir, screens[3].name));
+      console.log(`Captured ${locale} market`);
+
+      const assistantVisible = await page.evaluate(`
+        (() => {
+          const wrap = document.querySelector('#aiFabWrap');
+          document.querySelector('#playCaptureClean')?.remove();
+          return !!wrap && !wrap.hidden && getComputedStyle(wrap).display !== 'none';
+        })()
+      `);
+      if (!assistantVisible) throw new Error('The visitor assistant must be visible after the splash for all users.');
+      await page.evaluate('document.querySelector("#aiFabOpen")?.click()');
+      await page.waitFor('document.querySelector("#aiModal")?.classList.contains("open")', 5000);
+      await delay(300);
+      await page.screenshot(resolve(outputDir, screens[4].name));
+      console.log(`Captured ${locale} assistant`);
+    } finally {
+      await page.close();
     }
-  } finally { await browser.close(); }
-} finally { server.kill('SIGTERM'); }
+  }
+} finally {
+  try { server?.kill(); } catch {}
+}
+console.log('Captured ten clean 1080x2400 phone screenshots for the five current screens in Arabic and English.');

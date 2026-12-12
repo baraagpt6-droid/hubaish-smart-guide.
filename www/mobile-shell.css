@@ -1,0 +1,236 @@
+/* Hubaish Smart Guide — unified mobile shell and safe-area layer */
+:root {
+  --app-safe-top: env(safe-area-inset-top, 0px);
+  --app-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --app-nav-height: 68px;
+}
+html, body {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: clip;
+}
+body {
+  padding-top: 0 !important;
+  padding-bottom: calc(var(--app-nav-height) + var(--app-safe-bottom)) !important;
+}
+body.is-splash-active .container,
+body.is-splash-active .offline-indicator,
+body.is-splash-active .toast,
+body.is-splash-active .bottom-nav,
+body.is-splash-active .site-footer,
+body.is-splash-active .topbar,
+body.is-splash-active #aiFabWrap,
+body.is-splash-active #navigationReturn,
+body.is-splash-active #swUpdateBanner {
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+.container {
+  width: min(100%, 800px);
+  min-width: 0;
+  padding: calc(12px + var(--app-safe-top)) clamp(10px, 3.2vw, 16px) 16px !important;
+  padding-bottom: 16px !important;
+  margin-inline: auto;
+}
+.view-section,
+.view-section > *,
+.item-card,
+.prayer-card,
+.library-section,
+.life-hub-heading,
+.heritage-pane,
+#view-home,
+#view-heritage,
+#view-market,
+#view-services,
+#view-more {
+  min-width: 0;
+  max-width: 100%;
+}
+.home-brand-heading {
+  display: flex;
+  align-items: center;
+  gap: clamp(12px, 4vw, 20px);
+  width: 100%;
+  min-width: 0;
+  margin: 0 0 14px;
+  direction: rtl;
+}
+.home-brand-logo-button {
+  display: block;
+  flex: 0 0 clamp(64px, 19vw, 88px);
+  width: clamp(64px, 19vw, 88px);
+  height: clamp(64px, 19vw, 88px);
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 22%;
+  background: transparent;
+  cursor: pointer;
+}
+.home-brand-logo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  aspect-ratio: 1 / 1;
+  object-fit: contain;
+  object-position: center;
+}
+.home-brand-copy {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.home-brand-copy .hero-title {
+  margin: 0;
+  font-size: clamp(21px, 5.7vw, 30px);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.home-brand-subtitle {
+  margin: 0;
+  max-width: 100%;
+  color: var(--sub);
+  font-size: clamp(11px, 3.1vw, 13px);
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.smart-hero {
+  min-height: 0 !important;
+  padding: clamp(14px, 4vw, 20px) !important;
+}
+img, picture, video, canvas {
+  max-width: 100%;
+}
+img {
+  height: auto;
+  object-fit: contain;
+}
+.ui-icon, .nav-icon, .hero-shortcut-svg, .heritage-icon, .welcome-logo {
+  flex: none;
+  object-fit: contain;
+}
+.bottom-nav {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 50;
+  min-height: var(--app-nav-height);
+  padding: 7px 6px calc(7px + var(--app-safe-bottom)) !important;
+  padding-bottom: max(7px, calc(7px + var(--app-safe-bottom))) !important;
+}
+.nav-btn {
+  min-width: 0;
+  min-height: 48px;
+  justify-content: center;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.site-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: min(100%, 800px);
+  margin: 8px auto 16px !important;
+  padding: 0 14px !important;
+  min-height: 18px;
+}
+.ai-fab-wrap {
+  bottom: calc(var(--app-nav-height) + 12px + var(--app-safe-bottom)) !important;
+}
+.ai-fab-wrap[hidden] {
+  display: none !important;
+}
+.app-splash {
+  padding-top: max(18px, var(--app-safe-top));
+  padding-bottom: max(18px, var(--app-safe-bottom));
+}
+.app-splash-inner {
+  width: min(100%, 460px);
+  padding-inline: clamp(16px, 5vw, 28px);
+}
+.welcome-logo {
+  display: block;
+  width: clamp(148px, 45vw, 208px);
+  height: clamp(148px, 45vw, 208px);
+  margin: 0 auto 10px;
+  border-radius: 26px;
+}
+@media (max-width: 380px) {
+  :root { --app-nav-height: 64px; }
+  .container {
+    padding-inline: 9px !important;
+  }
+  .home-brand-heading { gap: 10px; }
+  .home-brand-logo-button {
+    width: 62px;
+    height: 62px;
+    flex-basis: 62px;
+  }
+  .home-brand-copy .hero-title { font-size: 21px; }
+  .home-brand-subtitle { font-size: 10.5px; }
+  .nav-btn { font-size: 9px; padding-inline: 1px; }
+  .nav-btn .nav-icon { width: 18px; height: 18px; }
+  .smart-hero { padding: 12px !important; }
+}
+@media (min-width: 431px) {
+  .home-brand-heading { gap: 20px; }
+  .home-brand-logo-button { width: 88px; height: 88px; flex-basis: 88px; }
+}
+@media (min-width: 650px) {
+  .container { padding-inline: 20px !important; }
+  .site-footer { margin-bottom: 20px !important; }
+}
+.more-quick-controls {
+  display: grid;
+  gap: 10px;
+  margin: 0 0 12px;
+  padding: 12px;
+}
+.more-quick-controls-head h3 {
+  margin: 0;
+  font-size: 14px;
+}
+.more-quick-controls-head p {
+  margin: 3px 0 0;
+}
+.more-quick-actions {
+  display: flex !important;
+  align-items: center;
+  justify-content: flex-start !important;
+  flex-wrap: wrap;
+  gap: 8px !important;
+  width: 100%;
+  min-width: 0;
+}
+.more-quick-actions .updates-center {
+  position: relative;
+}
+.more-quick-actions .updates-panel {
+  top: calc(100% + 8px);
+  inset-inline-start: 0;
+  inset-inline-end: auto;
+  width: min(88vw, 360px);
+  max-height: min(62vh, 520px);
+  overflow: auto;
+  z-index: 140;
+}
+.more-quick-actions .language-picker-menu {
+  top: calc(100% + 8px);
+  inset-inline-start: auto;
+  inset-inline-end: 0;
+  z-index: 140;
+}
+.more-quick-actions .icon-pill,
+.more-quick-actions .language-picker-trigger {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-brand-logo, .welcome-logo { animation: none !important; }
+}
