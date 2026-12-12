@@ -78,6 +78,22 @@ def ensure_maven_central_mirror(android_dir: Path):
         "modified_files": modified_files,
     }
 
+def ensure_android_gradle_mirrors(android_dir: Path, capacitor_android_dir: Path):
+    """Patch both the generated Android shell and Capacitor's source project.
+
+    Capacitor's Android library is included from node_modules and is outside
+    the generated android/ tree. Its own buildscript repositories resolve AGP
+    transitive dependencies, so it needs the same Maven Central mirror.
+    """
+    generated = ensure_maven_central_mirror(android_dir)
+    capacitor = ensure_maven_central_mirror(capacitor_android_dir)
+    return {
+        "declarations": generated["declarations"] + capacitor["declarations"],
+        "inserted": generated["inserted"] + capacitor["inserted"],
+        "modified_files": generated["modified_files"] + capacitor["modified_files"],
+    }
+
+
 def main():
     import argparse
 
@@ -90,8 +106,17 @@ def main():
         default="android",
         help="Generated Android project directory (default: android).",
     )
+    parser.add_argument(
+        "capacitor_android_dir",
+        nargs="?",
+        default="node_modules/@capacitor/android/capacitor",
+        help="Capacitor Android source directory (default: node_modules/@capacitor/android/capacitor).",
+    )
     args = parser.parse_args()
-    result = ensure_maven_central_mirror(Path(args.android_dir))
+    result = ensure_android_gradle_mirrors(
+        Path(args.android_dir),
+        Path(args.capacitor_android_dir),
+    )
     print(
         "PASS: Maven Central mirror configured "
         f"({result['declarations']} declarations, "

@@ -2,7 +2,7 @@
 from pathlib import Path
 import re
 
-from android_gradle_repositories import ensure_maven_central_mirror
+from android_gradle_repositories import ensure_android_gradle_mirrors
 import xml.etree.ElementTree as ET
 
 ANDROID_NS = "http://schemas.android.com/apk/res/android"
@@ -11,7 +11,10 @@ ROOT = Path("android/app/src/main")
 if not ROOT.exists():
     raise SystemExit("Capacitor Android project was not generated.")
 
-mirror_result = ensure_maven_central_mirror(Path("android"))
+mirror_result = ensure_android_gradle_mirrors(
+    Path("android"),
+    Path("node_modules/@capacitor/android/capacitor"),
+)
 print(
     "Android Gradle repositories: "
     f"{mirror_result['inserted']} mirror(s) inserted across "

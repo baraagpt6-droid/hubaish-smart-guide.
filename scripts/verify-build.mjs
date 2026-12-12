@@ -452,7 +452,7 @@ if(!css.includes('padding-top:max(9px,env(safe-area-inset-top')||
   throw new Error('Android 15/16 top and bottom safe-area padding is missing.');
 }
 if(app.includes('innerHTML'))throw new Error('The app must build DOM nodes with textContent instead of innerHTML.');
-if(!androidRepositories.includes('maven-central.storage-download.googleapis.com/maven2/')||!androidRepositories.includes('mavenCentral')||!androidRepositories.includes('.gradle.kts')||!prepareAndroid.includes('ensure_maven_central_mirror')||!androidPatch.includes('ensure_maven_central_mirror')||!androidPatch.includes('"android:windowSplashScreenBackground": "#081C15"')||!androidPatch.includes('"android:windowBackground": "#081C15"'))throw new Error('Both Android verification and release builds must place the GCS Maven mirror before every Maven Central fallback.');
+if(!androidRepositories.includes('maven-central.storage-download.googleapis.com/maven2/')||!androidRepositories.includes('mavenCentral')||!androidRepositories.includes('.gradle.kts')||!prepareAndroid.includes('ensure_android_gradle_mirrors')||!androidPatch.includes('ensure_android_gradle_mirrors')||!androidPatch.includes('"android:windowSplashScreenBackground": "#081C15"')||!androidPatch.includes('"android:windowBackground": "#081C15"'))throw new Error('Both Android verification and release builds must place the GCS Maven mirror before every Maven Central fallback.');
 if(!sw.includes('hubaish-guide-v1.0.413-431')||!sw.includes('self.skipWaiting()')||!sw.includes('self.clients.claim()')||sw.includes("1183-wood-inscription.webp")||!sw.includes("'splash.js'")||
    !sw.includes("'github-cms.js'")||!sw.includes("'gallery.js'")||!sw.includes("'notifications.js'")||!sw.includes("'data/live-content.json'")||!sw.includes("'data/geography-review.json'")) {
   throw new Error('The service-worker cache does not include the updated app shell.');
@@ -1071,6 +1071,8 @@ const androidVerificationWorkflow = await read('.github/workflows/verify-pr-buil
 if(!androidVerificationWorkflow.includes('python3 scripts/verify-android-web-assets.py'))throw new Error('Generated Android web assets must be compared with canonical www sources after Capacitor sync.');
 const gradleMirrorCommand = 'python3 scripts/android_gradle_repositories.py android';
 if (!androidRepositories.includes('https://maven-central.storage-download.googleapis.com/maven2/') ||
+    !androidRepositories.includes('ensure_android_gradle_mirrors') ||
+    !androidRepositories.includes('node_modules/@capacitor/android/capacitor') ||
     !androidRepositories.includes('def main():') ||
     !androidVerificationWorkflow.includes(gradleMirrorCommand) ||
     !workflow.includes(gradleMirrorCommand)) {

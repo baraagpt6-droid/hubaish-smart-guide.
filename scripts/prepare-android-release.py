@@ -3,7 +3,7 @@ import os
 import re
 from pathlib import Path
 
-from android_gradle_repositories import ensure_maven_central_mirror
+from android_gradle_repositories import ensure_android_gradle_mirrors
 
 gradle = Path("android/app/build.gradle")
 if not gradle.is_file():
@@ -11,7 +11,10 @@ if not gradle.is_file():
 
 # Use the same repository patch as the non-release Android verification build.
 android_dir = Path("android")
-mirror_result = ensure_maven_central_mirror(android_dir)
+mirror_result = ensure_android_gradle_mirrors(
+    android_dir,
+    Path("node_modules/@capacitor/android/capacitor"),
+)
 print(
     "Android Gradle repositories: "
     f"{mirror_result['inserted']} mirror(s) inserted across "
