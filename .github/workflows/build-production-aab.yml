@@ -12,7 +12,6 @@ concurrency:
 
 jobs:
   build-production-aab:
-    if: github.ref == 'refs/heads/main' && github.repository == 'baraagpt6-droid/hubaish-smart-guide.'
     runs-on: ubuntu-24.04
     timeout-minutes: 75
     env:
@@ -30,6 +29,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          [[ "$GITHUB_REF" == "refs/heads/main" ]]
+          [[ "$GITHUB_REPOSITORY" == "baraagpt6-droid/hubaish-smart-guide." ]]
           [[ "$(tr -d '[:space:]' < release-version.txt)" == "1.0.413" ]]
           if [[ -f android/app/build.gradle ]]; then
             echo "::error::A generated Android project must not be committed or reused."
