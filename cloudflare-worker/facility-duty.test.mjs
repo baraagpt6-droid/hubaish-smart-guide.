@@ -305,3 +305,22 @@ test("official administration WhatsApp can be configured securely from the admin
   const publicAfterRejectedClear = await worker.fetch(request("/api/gold-partner/config"), env);
   assert.equal((await publicAfterRejectedClear.json()).adminWhatsapp, "60183762776");
 });
+
+test("facility duty updates accept Yemeni fixed-line numbers in local and international format", async () => {
+  for (const phone of ["04123456", "+967 4 123 456"]) {
+    const env = makeEnv();
+    const token = await makeToken();
+    const configured = await worker.fetch(request("/admin/facility-duty", "POST", {
+      facilityId: FACILITY_ID, facilityName: "مركز السعيد الطبي", pin: "4826"
+    }, token), env);
+    assert.equal(configured.status, 200);
+
+    const response = await worker.fetch(request("/api/facility-duty/update", "POST", {
+      facilityId: FACILITY_ID, phone, dutyStatus: "available", pin: "4826"
+    }), env);
+    const body = await response.json();
+    assert.equal(response.status, 200);
+    assert.equal(body.facility.phone, "9674123456");
+    assert.equal(body.facility.dutyStatus, "available");
+  }
+});

@@ -707,7 +707,7 @@ async function verifyFacilityPin(env,id,pin,stored){
  try{return !!stored&&await crypto.subtle.verify("HMAC",await hkey(env.SESSION_SECRET),un64(stored),enc("hubaish-facility-pin:"+id+":"+pin))}
  catch{return false}
 }
-function normalizeYemenMobile(value){
+function normalizeYemenPhone(value){
  let raw=String(value??"").trim();
  if(!raw)return "";
  raw=raw.replace(/[٠-٩۰-۹]/g,d=>String("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹".indexOf(d)%10));
@@ -716,8 +716,9 @@ function normalizeYemenMobile(value){
  if(digits.startsWith("00"))digits=digits.slice(2);
  if(digits.startsWith("967"))digits=digits.slice(3);
  if(digits.length===10&&digits.startsWith("0"))digits=digits.slice(1);
- if(digits.length===9&&digits.startsWith("7"))return "967"+digits;
- if(digits.length===8&&/^0[1-7]\d{6}$/.test(digits))return "967"+digits;
+ if(digits.length===9&&/^7[01378]\d{7}$/.test(digits))return "967"+digits;
+ if(digits.length===8&&digits.startsWith("0"))digits=digits.slice(1);
+ if(digits.length===7&&/^[1-7]\d{6}$/.test(digits))return "967"+digits;
  return null;
 }
 async function takeFacilityLimit(env,scopeKey,maxCount,windowSeconds){
@@ -761,7 +762,7 @@ async function handleFacilityDutyPublicApi(req,env,path){
   const body=await readJson(req,4096),facilityId=String(body.facilityId||"");
   const pin=String(body.pin||"").trim(),dutyStatus=String(body.dutyStatus||"");
   const rawPhone=String(body.phone??"").trim();
-  const phone=normalizeYemenMobile(rawPhone);
+  const phone=normalizeYemenPhone(rawPhone);
   if(!FACILITY_ID_RE.test(facilityId)||!/^\d{4}$/.test(pin)||!FACILITY_STATUSES.has(dutyStatus)||phone===null||(dutyStatus!=="closed"&&!phone)){
    return json({error:"أدخل رقم جوال يمني صحيحاً، ورمز المنشأة المكوّن من 4 أرقام، وحالة مناوبة صحيحة."},400);
   }
@@ -811,7 +812,7 @@ async function handleFacilityDutyAdminApi(req,env,path,actor){
   const body=await readJson(req,4096),facilityId=String(body.facilityId||"").trim();
   const facilityName=winWinText(body.facilityName,120),category=String(body.facilityCategory||"health");
   const location=winWinText(body.facilityLocation,160),pin=String(body.pin||"").trim();
-  const rawPhone=String(body.phone??"").trim(),phone=rawPhone?normalizeYemenMobile(rawPhone):"";
+  const rawPhone=String(body.phone??"").trim(),phone=rawPhone?normalizeYemenPhone(rawPhone):"";
   const dutyStatus=String(body.dutyStatus||"unknown");
   if(!FACILITY_ID_RE.test(facilityId)||!facilityName||WIN_WIN_UNSAFE.test(facilityName)||
      !["health","pharmacy"].includes(category)||!/^\d{4}$/.test(pin)||phone===null||
