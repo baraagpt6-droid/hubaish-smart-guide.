@@ -1094,7 +1094,7 @@ if (!html.includes('id="facilityDutyAdminForm"') ||
     !html.includes('id="facilityDutyReportsList"') ||
     !facilityDutyClient.includes('/api/facility-duty/update') ||
     !facilityDutyClient.includes('/api/facility-duty/report') ||
-    !facilityDutyClient.includes('اختر الحالة الحالية') ||
+    !facilityDutyClient.includes("status.value = ['on_duty','available','closed'].includes(current?.dutyStatus) ? current.dutyStatus : 'available'") ||
     !worker.includes('function handleFacilityDutyPublicApi') ||
     !worker.includes('function handleFacilityDutyAdminApi') ||
     !worker.includes('DEFAULT_ADMIN_WHATSAPP="905365648731"') ||

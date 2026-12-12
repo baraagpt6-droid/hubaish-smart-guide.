@@ -368,14 +368,11 @@
     phone.placeholder = '+967 7XXXXXXXX'; phone.maxLength = 28;
     phone.value = current?.phone ? '+' + current.phone : '';
     const status = make('select', 'hubaish-facility-control');
-    const chooseStatus = make('option', '', 'اختر الحالة الحالية');
-    chooseStatus.value = ''; chooseStatus.disabled = true; chooseStatus.selected = true;
-    status.append(chooseStatus);
     [['on_duty', 'مناوب الآن'], ['available', 'متاح'], ['closed', 'مغلق']].forEach(([value, label]) => {
       const option = make('option', '', label); option.value = value; status.append(option);
     });
     status.required = true;
-    status.value = ['on_duty','available','closed'].includes(current?.dutyStatus) ? current.dutyStatus : '';
+    status.value = ['on_duty','available','closed'].includes(current?.dutyStatus) ? current.dutyStatus : 'available';
     const pin = make('input', 'hubaish-facility-control');
     pin.type = 'password'; pin.inputMode = 'numeric'; pin.autocomplete = 'one-time-code';
     pin.maxLength = 4; pin.minLength = 4; pin.pattern = '[0-9]{4}'; pin.placeholder = '••••'; pin.required = true;

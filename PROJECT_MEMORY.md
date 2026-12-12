@@ -1057,3 +1057,14 @@ Version 1.0.408 / Android versionCode 426 for package com.hubaish.guide is compl
 - Captured seven Arabic store screenshots at 1080x2400, including Home, Heritage, Digital Library, Market, Assistant, Services/Facilities, and Gold Partner. Play listing assets passed local verification: 512x512 RGBA icon, 1024x500 feature graphic, and all seven phone screenshots.
 - Google Play Console Main store listing has not yet been changed or submitted. The available remote browser tab is signed out; only claim screenshots were uploaded or changes sent after confirmation in the authenticated Console session.
 - No `.github/workflows` file was modified. No AAB was built or uploaded. No Data Safety form or Production release was changed.
+
+
+## Google Play Store listing assets submitted — 2026-12-13
+
+- Updated the authenticated Google Play Console Default store listing (Arabic) under the owner Chrome session. Replaced the Main store listing app icon with the current castle logo (512x512), replaced the feature graphic (1024x500), and added the new facility-duty and Gold Partner screenshots (1080x1920 each) to Phone screenshots while retaining the existing screenshots.
+- The two new phone screenshots were regenerated at the accepted 9:16 ratio after checking the Play Console requirement. Facility screenshot has an empty phone and PIN and shows the default duty state as “available” only inside the owner update form; no facility number or real availability was invented. Gold Partner screenshot displays the verified administration channel +90 536 564 87 31.
+- Saved the Default store listing and submitted exactly 2 store-listing changes from Publishing overview. Console now displays “Changes in review”. This records submission only, not approval or publication.
+- The submission was for Store listings only. No Production rollout, release artifact, Play App Content, or Data safety form was changed in this step. Existing app release identity remains 1.0.413 / versionCode 431.
+- Worker production endpoints remained healthy (HTTP 200). Production D1 has the four facility-duty/settings tables and seven facility records with empty public phone/PIN values and `unknown` duty status. No real facility contacts were invented.
+- Final local validation: `npm run build` passed (163 verification tests); facility/community focused tests passed 26/26. The current form defaults to `available` only as an initial selectable form value when no persisted duty state exists; the public record remains `unknown` until the facility owner submits a verified update using the admin-issued PIN.
+- Current pending checkpoint: wait for the Store listing review result in Publishing overview. Do not report that the new listing assets are live/approved until the Console status confirms it. Do not initiate an Android build or Production rollout without a separate explicit request.
