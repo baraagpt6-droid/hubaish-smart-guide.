@@ -96,8 +96,11 @@ jobs:
       - name: Apply Android project configuration
         run: python3 scripts/patch-android-config.py
 
+      - name: Verify system Pillow for Android icon output
+        run: /usr/bin/python3 -c "from PIL import Image; print(f'Pillow {Image.__version__} available to system Python')"
+
       - name: Apply generated launcher icons
-        run: python3 scripts/apply-android-icons.py
+        run: /usr/bin/python3 scripts/apply-android-icons.py
 
       - name: Confirm official upload-signing secrets are present
         shell: bash
