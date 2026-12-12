@@ -1,2 +1,1 @@
-Cinematic welcome intro and improved instant search.
-Expand Hubaish heritage index and voice assistant.
+Updates to facility services and duty status, refreshed castle branding and splash screen, plus performance and compatibility improvements for modern Android versions.

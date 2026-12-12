@@ -1,8 +1,8 @@
 'use strict';
 
-const CACHE_NAME = 'hubaish-guide-v1.0.413-431-pages-community-offline-v22';
-// v22 refreshes live facility duty controls and the gold-partner administration contact.
-// The app release identity remains 1.0.413 / 431; this is a web-only cache update.
+const CACHE_NAME = 'hubaish-guide-v1.0.414-432-pages-community-offline-v23';
+// v23 ships the 1.0.414 / 432 app identity, castle assets, and updated mobile release shell.
+// Preserve live facility duty controls, visitor assistant access, and gold-partner administration contact.
 const BASE_URL = new URL('./', self.registration.scope);
 const INDEX_URL = new URL('index.html', BASE_URL).href;
 const REMOTE_IMAGE_HOSTS = new Set(['upload.wikimedia.org', 'al-jandprovince.com', 'hekmahyemanya.com', 'hubaish-cms.baraagpt6.workers.dev']);

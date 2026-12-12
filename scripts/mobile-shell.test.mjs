@@ -62,14 +62,14 @@ test('PWA and generated icon sources point to the new square artwork', async () 
   assert.ok(manifest.icons.some(item => item.src.endsWith('icon-192.png')));
   assert.ok(manifest.icons.some(item => item.src.endsWith('icon-512.png')));
   assert.match(generator, /hubaish-logo-source\.webp/);
-  assert.match(sw, /pages-community-offline-v22/);
+  assert.match(sw, /pages-community-offline-v23/);
   assert.match(sw, /'mobile-shell\.css'/);
 });
 
 test('the web-only refresh preserves the shipped Android release identity', async () => {
   const html = await read('www/index.html');
   const version = (await read('release-version.txt')).trim();
-  assert.equal(version, '1.0.413');
-  assert.match(html, /application-version-code" content="431"/);
-  assert.match(html, /data-build="431" data-version-name="1\.0.413"/);
+  assert.equal(version, '1.0.414');
+  assert.match(html, /application-version-code" content="432"/);
+  assert.match(html, /data-build="432" data-version-name="1\.0.414"/);
 });

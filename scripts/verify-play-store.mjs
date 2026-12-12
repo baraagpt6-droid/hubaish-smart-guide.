@@ -42,22 +42,25 @@ const screenshots = [
   '02-heritage.png',
   '03-digital-library.png',
   '04-market.png',
-  '05-assistant.png'
+  '05-assistant.png',
+  '06-services-facilities.png',
+  '07-facility-duty.png',
+  '08-gold-partner.png'
 ];
 for (const locale of ['ar', 'en-US']) {
   const base = `fastlane/metadata/android/${locale}/images`;
   await checkPng(`${base}/icon.png`, 512, 512, 6);
   await checkPng(`${base}/featureGraphic.png`, 1024, 500, 2);
-  if (process.argv.includes('--require-screenshots') && locale === 'ar') {
+  if (process.argv.includes('--require-screenshots')) {
     const dir = `${base}/phoneScreenshots`;
     for (const name of screenshots) {
       const path = `${dir}/${name}`;
       await stat(resolve(root, path));
-      await checkPng(path, 1080, 2400, 2);
+      await checkPng(path, 1080, 1920, 2);
     }
   }
 }
 console.log(
   'PASS: bilingual listing limits, 512x512 RGBA icon, 1024x500 RGB feature graphic' +
-  (process.argv.includes('--require-screenshots') ? ', and seven Arabic 1080x2400 phone screenshots.' : '.')
+  (process.argv.includes('--require-screenshots') ? ', and eight Arabic/English 1080x1920 phone screenshots.' : '.')
 );

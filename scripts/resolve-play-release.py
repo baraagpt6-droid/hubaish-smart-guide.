@@ -450,6 +450,10 @@ def discover_release():
             fail(f"VersionName 1.0.413 is reserved for versionCode 431; Play resolved {version_code}.")
         if version_code == 431 and version_name != "1.0.413":
             fail(f"VersionCode 431 is reserved for versionName 1.0.413; received {version_name}.")
+        if version_name == "1.0.414" and version_code != 432:
+            fail(f"VersionName 1.0.414 is reserved for versionCode 432; Play resolved {version_code}.")
+        if version_code == 432 and version_name != "1.0.414":
+            fail(f"VersionCode 432 is reserved for versionName 1.0.414; received {version_name}.")
         if version_name == "1.0.413":
             completed_target_releases = [
                 release
@@ -474,6 +478,30 @@ def discover_release():
                 fail("An in-progress Hubaish Closed Test release exists. Refusing to overlap the 431 candidate.")
             if production_codes:
                 fail(f"Production must remain empty before the 431 Closed Test candidate; found {production_codes}.")
+        if version_name == "1.0.414":
+            completed_target_releases = [
+                release
+                for row in selected_rows
+                for release in (row.get("releases") or [])
+                if str(release.get("status", "")).strip().casefold() == "completed"
+            ]
+            if draft_records:
+                fail(
+                    "The 1.0.414 / 432 candidate requires zero versioned Hubaish Closed Test drafts; "
+                    f"found {[codes_for_release([item]) for item in draft_records]}."
+                )
+            if len(completed_target_releases) != 1 or codes_for_release([completed_target_releases[0]]) != [431]:
+                fail(
+                    "The 1.0.414 / 432 candidate may follow only the sole completed Hubaish Closed Test 431; "
+                    f"found {[codes_for_release([item]) for item in completed_target_releases]}."
+                )
+            if any(
+                str(release.get("status", "")).strip().casefold() == "inprogress"
+                for row in selected_rows for release in (row.get("releases") or [])
+            ):
+                fail("An in-progress Hubaish Closed Test release exists. Refusing to overlap the 432 candidate.")
+            if production_codes:
+                fail(f"Production must remain empty before the 432 Closed Test candidate; found {production_codes}.")
         if release_mode == "publish_426_release" and version_name != "1.0.408":
             fail(f"The one-shot 426 release is locked to versionName 1.0.408; received {version_name}.")
         if release_mode == "publish_427_release" and version_name != "1.0.409":

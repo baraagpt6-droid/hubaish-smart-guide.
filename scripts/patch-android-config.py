@@ -808,6 +808,27 @@ if not any(item.get(android_name) == "android.permission.ACCESS_COARSE_LOCATION"
 if not any(item.get(android_name) == "android.permission.ACCESS_FINE_LOCATION" for item in manifest_root.findall("uses-permission")):
     manifest_root.insert(application_index, ET.Element("uses-permission", {android_name: "android.permission.ACCESS_FINE_LOCATION"}))
     application_index += 1
+
+# Location permissions must not force Play filtering on devices without GPS/location hardware.
+android_required = "{" + ANDROID_NS + "}required"
+for feature_name in (
+    "android.hardware.location",
+    "android.hardware.location.gps",
+    "android.hardware.location.network",
+):
+    feature = next(
+        (item for item in manifest_root.findall("uses-feature") if item.get(android_name) == feature_name),
+        None,
+    )
+    if feature is None:
+        manifest_root.insert(application_index, ET.Element("uses-feature", {
+            android_name: feature_name,
+            android_required: "false",
+        }))
+        application_index += 1
+    else:
+        feature.set(android_required, "false")
+
 if not any(item.get(android_name) == "android.permission.RECEIVE_BOOT_COMPLETED" for item in manifest_root.findall("uses-permission")):
     manifest_root.insert(application_index, ET.Element("uses-permission", {android_name: "android.permission.RECEIVE_BOOT_COMPLETED"}))
     application_index += 1

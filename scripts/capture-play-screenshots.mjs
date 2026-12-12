@@ -18,6 +18,36 @@ let serverOutput = '';
 server?.stdout.on('data', chunk => { serverOutput += chunk.toString(); });
 server?.stderr.on('data', chunk => { serverOutput += chunk.toString(); });
 
+const mockWorkerData = [
+  '(() => {',
+  ' const nativeFetch = window.fetch.bind(window);',
+  ' const updatedAt = new Date().toISOString();',
+  ' const facilities = [',
+  "  { id: 'wb-ehcp-hobeish-district-center-hc-2022', name: 'مركز المديرية الصحي', phone: '', dutyStatus: 'unknown', updatedAt: null },",
+  "  { id: 'geonames-7447548-markaz-sihhi-hubaysh', name: 'المركز الصحي حبيش', phone: '', dutyStatus: 'unknown', updatedAt: null },",
+  "  { id: 'geonames-7448590-wahdah-sihhiyah-suq-ar-rubu', name: 'الوحدة الصحية سوق الربوع', phone: '', dutyStatus: 'unknown', updatedAt: null },",
+  "  { id: 'geonames-7448587-wahdah-sihhiyah-milkan', name: 'الوحدة الصحية ملكان', phone: '', dutyStatus: 'unknown', updatedAt: null },",
+  "  { id: 'health-jaafara-2025', name: 'المركز الصحي في الجعافرة', phone: '', dutyStatus: 'unknown', updatedAt: null },",
+  "  { id: 'saeed-medical-2024', name: 'مركز السعيد الطبي', phone: '', dutyStatus: 'unknown', updatedAt: null },",
+  "  { id: 'dhulmah-health-2026', name: 'المركز الصحي بظُلمة', phone: '', dutyStatus: 'unknown', updatedAt: null }",
+  ' ];',
+  ' const json = value => new Response(JSON.stringify(value), { status: 200, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });',
+  ' window.fetch = async (input, init) => {',
+  '  let url; try { url = new URL(typeof input === "string" ? input : input.url, location.href); } catch {}',
+  '  if (url?.hostname === "hubaish-cms.baraagpt6.workers.dev") {',
+  '   if (url.pathname === "/api/facility-duty") return json({ schemaVersion: 1, facilities, updatedAt });',
+  '   if (url.pathname === "/api/gold-partner/config") return json({ adminWhatsapp: "905365648731" });',
+  '   if (url.pathname === "/api/direct-requests") return json({ schemaVersion: 1, requests: [], updatedAt });',
+  '   if (url.pathname === "/api/status") return json({ ok: true, status: "connected" });',
+  '   if (url.pathname === "/api/updates") return json({ items: [], latestUpdateId: "", updatedAt });',
+  '   if (url.pathname.startsWith("/api/")) return json({ schemaVersion: 1, submissions: [], items: [], entities: [], rates: [], counts: {} });',
+  '  }',
+  '  return nativeFetch(input, init);',
+  ' };',
+  ' try { Object.defineProperty(navigator, "serviceWorker", { configurable: true, get: () => undefined }); } catch {}',
+  '})();'
+].join('\n');
+
 async function waitForServer() {
   for (let attempt = 0; attempt < 40; attempt++) {
     try {
@@ -36,28 +66,31 @@ const screens = [
   { name: '04-market.png', tab: 'market' },
   { name: '05-assistant.png', tab: 'assistant' },
   { name: '06-services-facilities.png', tab: 'facilities' },
-  { name: '07-gold-partner.png', tab: 'gold-partner' }
+  { name: '07-facility-duty.png', tab: 'facility-duty' },
+  { name: '08-gold-partner.png', tab: 'gold-partner' }
 ];
 
 try {
   await waitForServer();
   console.log(`Preview ready: ${baseUrl}`);
-  for (const locale of ['ar']) {
-    const lang = 'AR';
+  for (const [locale, lang] of [['ar', 'AR'], ['en-US', 'EN']]) {
     const outputDir = resolve(root, `fastlane/metadata/android/${locale}/images/phoneScreenshots`);
     await mkdir(outputDir, { recursive: true });
     console.log(`Opening ${locale} mobile preview`);
     const page = await openChromiumPage({
       url: baseUrl,
       width: 432,
-      height: 960,
+      height: 768,
       deviceScaleFactor: 2.5,
-      mobile: true
+      mobile: true,
+      initScript: mockWorkerData
     });
     try {
-      await page.waitFor('!!document.querySelector("#view-home") && !document.getElementById("appSplash")', 20000);
+      await page.waitFor('document.readyState === "complete" && !!document.querySelector("#view-home")', 20000);
+      await delay(1800);
+      await page.evaluate('document.querySelector("#appSplash")?.remove(); document.body.classList.remove("is-splash-active"); true');
       await page.waitFor('document.querySelector("#view-home").classList.contains("active")', 10000);
-      await delay(600);
+      await delay(500);
 
       if (lang === 'EN') {
         const changed = await page.evaluate(`(() => {
@@ -75,7 +108,7 @@ try {
         (() => {
           const style = document.createElement('style');
           style.id = 'playCaptureClean';
-          style.textContent = '#aiFabWrap,#toast,#offlineIndicator,#swUpdateBanner,#navigationReturn{display:none!important}';
+          style.textContent = '#aiFabWrap,#toast,#offlineIndicator,#swUpdateBanner,#navigationReturn,.ux-services-tabs{display:none!important}';
           document.head.append(style);
         })()
       `);
@@ -119,7 +152,7 @@ try {
         (() => {
           const style = document.createElement('style');
           style.id = 'playCaptureClean';
-          style.textContent = '#aiFabWrap,#toast,#offlineIndicator,#swUpdateBanner,#navigationReturn{display:none!important}';
+          style.textContent = '#aiFabWrap,#toast,#offlineIndicator,#swUpdateBanner,#navigationReturn,.ux-services-tabs{display:none!important}';
           document.head.append(style);
         })()
       `);
@@ -127,18 +160,27 @@ try {
       await page.evaluate('document.querySelector(".nav-btn[data-tab=services]")?.click()');
       await page.waitFor('document.querySelector("#view-services")?.classList.contains("active")', 10000);
       await page.evaluate("window.HubaishUXOpenServices?.('facilities')");
-      await page.waitFor('document.querySelector("#hubaishEmergencyList")?.children.length > 0', 15000);
+      await page.waitFor('document.querySelector("#hubaishEmergencyList .hubaish-health-row .hubaish-facility-update")', 15000);
       await page.evaluate("document.querySelector('#hubaishFieldServices')?.scrollIntoView({block:'start'})");
       await delay(500);
       await page.screenshot(resolve(outputDir, screens[5].name));
       console.log(`Captured ${locale} live facility-duty directory`);
 
-      await page.evaluate("window.HubaishWinWinHub?.open?.('ambassadors')");
-      await page.waitFor('document.querySelector("#wwhPanelAmbassadors") && !document.querySelector("#wwhPanelAmbassadors").hidden', 10000);
-      await page.waitFor('document.querySelector("#wwhGoldAction")', 5000);
-      await page.evaluate("document.querySelector('#wwhGoldAction')?.scrollIntoView({block:'center'})");
-      await delay(500);
+      await page.evaluate("document.querySelector('#hubaishEmergencyList .hubaish-facility-update')?.click()");
+      await page.waitFor('document.querySelector(".hubaish-facility-dialog[open]")', 8000);
+      await delay(350);
       await page.screenshot(resolve(outputDir, screens[6].name));
+      await page.evaluate('document.querySelector(".hubaish-facility-dialog[open]")?.close()');
+      console.log(`Captured ${locale} facility owner PIN update`);
+
+      await page.evaluate("document.querySelector('.hubaish-facility-dialog[open]')?.close(); window.HubaishWinWinHub?.open?.('ambassadors')");
+      await page.waitFor('document.querySelector("#wwhPanelAmbassadors") && !document.querySelector("#wwhPanelAmbassadors").hidden', 10000);
+      await page.waitFor('document.querySelector("#wwhGoldAdminWhatsapp")?.textContent.trim() === "+90 536 564 87 31"', 10000);
+      await page.evaluate("document.querySelector('.ux-services-tabs')?.remove(); document.querySelector('#wwhTabs')?.remove(); document.querySelector('.wwh-gold-card')?.scrollIntoView({block:'start'})");
+      await delay(500);
+      const goldState = await page.evaluate("(() => { const card=document.querySelector('#wwhPanelAmbassadors:not([hidden]) .wwh-gold-card'); return {ok:!!card && !!card.querySelector('#wwhCopyGoldAdminWhatsapp') && !!card.querySelector('#wwhGoldAction') && !!card.querySelector('#wwhGoldFormOpen'), phone:card?.querySelector('#wwhGoldAdminWhatsapp')?.textContent.trim()}; })()");
+      if (!goldState?.ok || goldState.phone !== '+90 536 564 87 31') throw new Error('Gold Partner card, official WhatsApp copy action, or request form is not ready.');
+      await page.screenshot(resolve(outputDir, screens[7].name));
       console.log(`Captured ${locale} Gold Partner package`);
     } finally {
       await page.close();
@@ -147,4 +189,4 @@ try {
 } finally {
   try { server?.kill(); } catch {}
 }
-console.log('Captured seven clean 1080x2400 Arabic phone screenshots including live facilities and the Gold Partner package.');
+console.log('Captured eight clean 1080x1920 phone screenshots for Arabic and English, including the visitor assistant, owner PIN modal and Gold Partner package.');

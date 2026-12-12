@@ -4,15 +4,15 @@ Persistent project reference for future maintenance. It records project identity
 
 ## Current release and Google Play authorization — 2026-12-13
 
-- The owner explicitly lifted the former freeze on 1.0.412 / versionCode 430 and authorized candidate 1.0.413 / versionCode 431.
+- The owner has superseded the earlier 1.0.413 / versionCode 431 candidate and authorized Hubaish 1.0.414 / versionCode 432.
 - The owner reports the Closed Test eligibility checklist is complete: closed testing published, 12 testers, and 14 consecutive days. Treat this as owner-confirmed but not independently verified unless the live Console checklist is read.
 - Owner-reported Google Play roles: baraagpt6@gmail.com has Admin access; snahi2020@gmail.com is the sole Account owner. Confirm via Users and permissions before relying on them operationally.
-- Build and release path: google-play-closed-testing.yml manual preview_draft, read-back of exact candidate 431, then publish_approved_release with expected_version_code=431. Only the Hubaish Closed Test track is writable. Preserve tester membership and the active 14-day cohort.
-- The preflight must prove completed 430 is the sole completed target-track release, there are no versioned drafts or in-progress rollouts, versionCode 431 is unused, and Production remains empty.
+- Build and release path: google-play-closed-testing.yml manual preview_draft, read-back of exact draft 432, then publish_approved_release with expected_version_code=432. Only the Hubaish Closed Test track is writable. Preserve tester membership and the active 14-day cohort.
+- The preflight must prove completed 431 is the sole completed target-track release, there are no versioned drafts or in-progress rollouts, uploaded bundle history ends at 431, versionCode 432 is unused, and Production remains empty.
 - Production and the Apply for production application remain owner-only. snahi2020@gmail.com must personally submit the production-access application after reviewing the final checklist. Never submit, impersonate, or modify Production on the owner's behalf.
-- Current web/app metadata: 1.0.413 / versionCode 431; verified reference catalog metadata is v19; Service Worker cache is hubaish-guide-v1.0.413-431-pages-community-offline-v21.
+- Current web/app metadata: 1.0.414 / versionCode 432; verified reference catalog metadata is v19; Service Worker cache is hubaish-guide-v1.0.414-432-pages-community-offline-v23.
 - Privacy policy contact address is baraagpt6@gmail.com. Approximate/precise location access is opt-in after the user taps Sort by my location; coordinates are used transiently for on-device distance sorting and are not stored or transmitted by the app.
-- Historical notes below that state the release is frozen at 430 describe the previous state and are superseded by this section.
+- The preceding 1.0.413 / 431 candidate and older notes that describe a freeze at 430 are historical and are superseded by this section.
 
 
 ## Project identity
