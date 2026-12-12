@@ -150,3 +150,64 @@ CREATE TABLE IF NOT EXISTS daily_market_rates (
   data_json TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_daily_market_rates_fetched ON daily_market_rates(fetched_at DESC);
+
+
+-- Live facility duty contacts, rate-limit counters, public reports and app-wide contacts.
+CREATE TABLE IF NOT EXISTS facility_duty (
+  facility_id TEXT PRIMARY KEY,
+  facility_name TEXT NOT NULL,
+  facility_category TEXT NOT NULL DEFAULT 'health' CHECK (facility_category IN ('health', 'pharmacy')),
+  facility_location TEXT NOT NULL DEFAULT '',
+  phone TEXT NOT NULL DEFAULT '',
+  duty_status TEXT NOT NULL DEFAULT 'unknown'
+    CHECK (duty_status IN ('unknown', 'on_duty', 'available', 'closed')),
+  pin_hash TEXT NOT NULL DEFAULT '',
+  updated_at TEXT,
+  updated_by TEXT NOT NULL DEFAULT '',
+  pin_updated_at TEXT NOT NULL DEFAULT '',
+  pin_updated_by TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_facility_duty_updated ON facility_duty(updated_at DESC);
+
+CREATE TABLE IF NOT EXISTS facility_duty_attempts (
+  scope_key TEXT PRIMARY KEY,
+  window_start INTEGER NOT NULL,
+  hit_count INTEGER NOT NULL DEFAULT 0 CHECK (hit_count >= 0)
+);
+
+CREATE TABLE IF NOT EXISTS facility_duty_reports (
+  id TEXT PRIMARY KEY,
+  facility_id TEXT NOT NULL,
+  facility_name TEXT NOT NULL,
+  reason TEXT NOT NULL,
+  reported_phone TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'reviewed')),
+  reviewed_at TEXT,
+  reviewed_by TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_facility_duty_reports_status
+  ON facility_duty_reports(status, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS app_settings (
+  setting_key TEXT PRIMARY KEY,
+  setting_value TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  updated_by TEXT NOT NULL
+);
+
+INSERT OR IGNORE INTO app_settings (setting_key, setting_value, updated_at, updated_by)
+VALUES ('adminWhatsapp', '905365648731', '2026-12-13T00:00:00.000Z', 'system-default');
+
+-- Seed existing health facilities. Their duty state remains unknown until a facility owner updates it.
+INSERT OR IGNORE INTO facility_duty
+  (facility_id, facility_name, facility_category, facility_location, phone, duty_status, pin_hash, created_at)
+VALUES
+  ('wb-ehcp-hobeish-district-center-hc-2022', 'مركز المديرية الصحي', 'health', 'مديرية حبيش، محافظة إب', '', 'unknown', '', '2026-12-13T00:00:00.000Z'),
+  ('geonames-7447548-markaz-sihhi-hubaysh', 'المركز الصحي حبيش', 'health', 'حبيش، مديرية حبيش، محافظة إب', '', 'unknown', '', '2026-12-13T00:00:00.000Z'),
+  ('geonames-7448590-wahdah-sihhiyah-suq-ar-rubu', 'الوحدة الصحية سوق الربوع', 'health', 'سوق الربوع، مديرية حبيش، محافظة إب', '', 'unknown', '', '2026-12-13T00:00:00.000Z'),
+  ('geonames-7448587-wahdah-sihhiyah-milkan', 'الوحدة الصحية ملكان', 'health', 'ملكان، مديرية حبيش، محافظة إب', '', 'unknown', '', '2026-12-13T00:00:00.000Z'),
+  ('health-jaafara-2025', 'المركز الصحي في الجعافرة', 'health', 'عزلة الجعافرة، مديرية حبيش، محافظة إب', '', 'unknown', '', '2026-12-13T00:00:00.000Z'),
+  ('saeed-medical-2024', 'مركز السعيد الطبي', 'health', 'سوق العودي، خط مفرق حبيش/ظُلمة، مديرية حبيش، محافظة إب', '', 'unknown', '', '2026-12-13T00:00:00.000Z'),
+  ('dhulmah-health-2026', 'المركز الصحي بظُلمة', 'health', 'ظُلمة، مركز مديرية حبيش، محافظة إب', '', 'unknown', '', '2026-12-13T00:00:00.000Z');

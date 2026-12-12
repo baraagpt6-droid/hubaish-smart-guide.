@@ -685,6 +685,175 @@ function winWinPhone(value){
  if(digits.length<8||digits.length>15)return null;
  return digits;
 }
+const DEFAULT_ADMIN_WHATSAPP="905365648731";
+
+const FACILITY_ID_RE=/^[A-Za-z0-9][A-Za-z0-9._:-]{1,119}$/;
+const FACILITY_STATUSES = new Set(["on_duty","available","closed"]);
+const FACILITY_STATUS_LABELS = Object.freeze({
+ on_duty:"مناوب الآن",available:"متاح",closed:"مغلق",unknown:"لم تُحدّد الحالة بعد"
+});
+const FACILITY_SELECT_SQL = "SELECT facility_id, facility_name, facility_category, facility_location, phone, duty_status, pin_hash, updated_at, updated_by, pin_updated_at, pin_updated_by FROM facility_duty WHERE facility_id = ?";
+function facilityDb(env){
+ if(!env.DB||typeof env.DB.prepare!=="function")throw requestError(503,"خدمة تحديث المرافق غير متاحة حالياً.");
+ return typeof env.DB.withSession==="function"?env.DB.withSession("first-primary"):env.DB;
+}
+async function facilityRecord(env,id){
+ return facilityDb(env).prepare(FACILITY_SELECT_SQL).bind(id).first();
+}
+async function facilityPinDigest(env,id,pin){
+ return b64u(await crypto.subtle.sign("HMAC",await hkey(env.SESSION_SECRET),enc("hubaish-facility-pin:"+id+":"+pin)));
+}
+async function verifyFacilityPin(env,id,pin,stored){
+ try{return !!stored&&await crypto.subtle.verify("HMAC",await hkey(env.SESSION_SECRET),un64(stored),enc("hubaish-facility-pin:"+id+":"+pin))}
+ catch{return false}
+}
+function normalizeYemenMobile(value){
+ let raw=String(value??"").trim();
+ if(!raw)return "";
+ raw=raw.replace(/[٠-٩۰-۹]/g,d=>String("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹".indexOf(d)%10));
+ if(!/^\+?[0-9\s().-]{7,28}$/.test(raw))return null;
+ let digits=raw.replace(/\D/g,"");
+ if(digits.startsWith("00"))digits=digits.slice(2);
+ if(digits.startsWith("967"))digits=digits.slice(3);
+ if(digits.length===10&&digits.startsWith("0"))digits=digits.slice(1);
+ if(digits.length===9&&digits.startsWith("7"))return "967"+digits;
+ if(digits.length===8&&/^0[1-7]\d{6}$/.test(digits))return "967"+digits;
+ return null;
+}
+async function takeFacilityLimit(env,scopeKey,maxCount,windowSeconds){
+ const now=Math.floor(Date.now()/1000),windowStart=Math.floor(now/windowSeconds)*windowSeconds;
+ const row=await facilityDb(env).prepare(
+  "INSERT INTO facility_duty_attempts (scope_key, window_start, hit_count) VALUES (?, ?, 1) ON CONFLICT(scope_key) DO UPDATE SET window_start = excluded.window_start, hit_count = CASE WHEN facility_duty_attempts.window_start = excluded.window_start THEN facility_duty_attempts.hit_count + 1 ELSE 1 END WHERE facility_duty_attempts.window_start <> excluded.window_start OR facility_duty_attempts.hit_count < ? RETURNING hit_count"
+ ).bind(scopeKey,windowStart,maxCount).first();
+ return row?Number(row.hit_count):maxCount+1;
+}
+async function clearFacilityLimit(env,scopeKey){
+ await facilityDb(env).prepare("DELETE FROM facility_duty_attempts WHERE scope_key = ?").bind(scopeKey).run();
+}
+async function facilityIpHash(req){
+ const ip=String(req.headers.get("CF-Connecting-IP")||"unknown");
+ return b64u(await crypto.subtle.digest("SHA-256",enc(ip)));
+}
+function facilityPublicView(row){
+ return {
+  id:String(row.facility_id),name:String(row.facility_name),
+  category:String(row.facility_category||"health"),
+  location:String(row.facility_location||""),
+  phone:String(row.phone||""),dutyStatus:String(row.duty_status||"unknown"),
+  updatedAt:row.updated_at||null
+ };
+}
+async function readOfficialAdminWhatsapp(env){
+ try{
+  if(env.DB?.prepare){
+   const row=await facilityDb(env).prepare("SELECT setting_value FROM app_settings WHERE setting_key = ?").bind("adminWhatsapp").first();
+   if(row)return winWinPhone(row.setting_value)||winWinPhone(env.ADMIN_WHATSAPP)||DEFAULT_ADMIN_WHATSAPP;
+  }
+ }catch{}
+ return winWinPhone(env.ADMIN_WHATSAPP)||DEFAULT_ADMIN_WHATSAPP;
+}
+async function handleFacilityDutyPublicApi(req,env,path){
+ if(path==="/api/facility-duty"&&req.method==="GET"){
+  const result=await facilityDb(env).prepare("SELECT facility_id, facility_name, facility_category, facility_location, phone, duty_status, updated_at FROM facility_duty ORDER BY facility_name").all();
+  return json({schemaVersion:1,facilities:(result.results||[]).map(facilityPublicView)},200,{"Cache-Control":"no-store"});
+ }
+ if(path==="/api/facility-duty/update"&&req.method==="POST"){
+  const body=await readJson(req,4096),facilityId=String(body.facilityId||"");
+  const pin=String(body.pin||"").trim(),dutyStatus=String(body.dutyStatus||"");
+  const rawPhone=String(body.phone??"").trim();
+  const phone=normalizeYemenMobile(rawPhone);
+  if(!FACILITY_ID_RE.test(facilityId)||!/^\d{4}$/.test(pin)||!FACILITY_STATUSES.has(dutyStatus)||phone===null||(dutyStatus!=="closed"&&!phone)){
+   return json({error:"أدخل رقم جوال يمني صحيحاً، ورمز المنشأة المكوّن من 4 أرقام، وحالة مناوبة صحيحة."},400);
+  }
+  const ipHash=await facilityIpHash(req),ipScope="facility-pin-ip:"+ipHash+":"+facilityId,facilityScope="facility-pin-global:"+facilityId;
+  const ipAttempts=await takeFacilityLimit(env,ipScope,5,900);
+  if(ipAttempts>5)return json({error:"تجاوزت محاولات التحقق. أعد المحاولة بعد 15 دقيقة."},429,{"Retry-After":"900"});
+  const facilityAttempts=await takeFacilityLimit(env,facilityScope,20,900);
+  if(facilityAttempts>20)return json({error:"توقّف تحديث هذه المنشأة مؤقتاً لحماية رمزها. حاول بعد 15 دقيقة."},429,{"Retry-After":"900"});
+  const record=await facilityRecord(env,facilityId);
+  if(!record?.pin_hash)return json({error:"لم تُجهّز الإدارة رمز تحديث هذه المنشأة بعد."},409);
+  if(!await verifyFacilityPin(env,facilityId,pin,record.pin_hash))return json({error:"رمز التحديث غير صحيح."},401);
+  const now=new Date().toISOString();
+  await facilityDb(env).prepare("UPDATE facility_duty SET phone = ?, duty_status = ?, updated_at = ?, updated_by = ? WHERE facility_id = ?")
+   .bind(phone,dutyStatus,now,"facility-owner",facilityId).run();
+  await Promise.all([clearFacilityLimit(env,ipScope),clearFacilityLimit(env,facilityScope)]);
+  const updated=await facilityRecord(env,facilityId);
+  return json({ok:true,facility:facilityPublicView(updated)},200,{"Cache-Control":"no-store"});
+ }
+ if(path==="/api/facility-duty/report"&&req.method==="POST"){
+  const body=await readJson(req,4096),facilityId=String(body.facilityId||"");
+  const facilityName=winWinText(body.facilityName,120);
+  const reason=winWinText(body.reason,240),reportedPhone=String(body.reportedPhone||"").replace(/[^0-9+().\s-]/g,"").slice(0,28);
+  if(!FACILITY_ID_RE.test(facilityId)||!facilityName||WIN_WIN_UNSAFE.test(facilityName)||reason.length<4||WIN_WIN_UNSAFE.test(reason))return json({error:"حدد المنشأة واكتب سبباً واضحاً للإبلاغ."},400);
+  const ipHash=await facilityIpHash(req);
+  if(await takeFacilityLimit(env,"facility-report:"+ipHash,3,86400)>3)return json({error:"وصلت إلى حد الإبلاغات اليومية من هذا الاتصال."},429);
+  const id=crypto.randomUUID(),createdAt=new Date().toISOString();
+  await facilityDb(env).prepare("INSERT INTO facility_duty_reports (id, facility_id, facility_name, reason, reported_phone, created_at, status) VALUES (?, ?, ?, ?, ?, ?, 'open')")
+   .bind(id,facilityId,facilityName,reason,reportedPhone,createdAt).run();
+  return json({ok:true,id,status:"received"},201);
+ }
+ return null;
+}
+async function handleFacilityDutyAdminApi(req,env,path,actor){
+ if(!["/admin/facility-duty","/admin/facility-duty/reports","/admin/app-settings"].includes(path))return null;
+ if(actor.role!=="super_admin")return json({error:"يتطلب هذا الإجراء صلاحية المشرف العام."},403);
+ if(path==="/admin/facility-duty"&&req.method==="GET"){
+  const result=await facilityDb(env).prepare("SELECT facility_id, facility_name, facility_category, facility_location, phone, duty_status, updated_at, pin_hash, pin_updated_at FROM facility_duty ORDER BY facility_name").all();
+  const facilities=(result.results||[]).map(row=>({
+   id:String(row.facility_id),name:String(row.facility_name),category:String(row.facility_category||"health"),
+   location:String(row.facility_location||""),phone:String(row.phone||""),
+   dutyStatus:String(row.duty_status||"unknown"),updatedAt:row.updated_at||null,
+   pinConfigured:!!row.pin_hash,pinUpdatedAt:row.pin_updated_at||null
+  }));
+  return json({facilities},200);
+ }
+ if(path==="/admin/facility-duty"&&req.method==="POST"){
+  const body=await readJson(req,4096),facilityId=String(body.facilityId||"").trim();
+  const facilityName=winWinText(body.facilityName,120),category=String(body.facilityCategory||"health");
+  const location=winWinText(body.facilityLocation,160),pin=String(body.pin||"").trim();
+  const rawPhone=String(body.phone??"").trim(),phone=rawPhone?normalizeYemenMobile(rawPhone):"";
+  const dutyStatus=String(body.dutyStatus||"unknown");
+  if(!FACILITY_ID_RE.test(facilityId)||!facilityName||WIN_WIN_UNSAFE.test(facilityName)||
+     !["health","pharmacy"].includes(category)||!/^\d{4}$/.test(pin)||phone===null||
+     !["unknown","on_duty","available","closed"].includes(dutyStatus)){
+   return json({error:"تحقق من اسم المنشأة وتصنيفها ورقمها ورمز التحديث المكوّن من 4 أرقام."},400);
+  }
+  const now=new Date().toISOString(),pinHash=await facilityPinDigest(env,facilityId,pin);
+  await facilityDb(env).prepare("INSERT INTO facility_duty (facility_id, facility_name, facility_category, facility_location, phone, duty_status, pin_hash, pin_updated_at, pin_updated_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(facility_id) DO UPDATE SET facility_name = excluded.facility_name, facility_category = excluded.facility_category, facility_location = excluded.facility_location, phone = CASE WHEN excluded.phone <> '' THEN excluded.phone ELSE facility_duty.phone END, duty_status = CASE WHEN excluded.duty_status <> 'unknown' THEN excluded.duty_status ELSE facility_duty.duty_status END, pin_hash = excluded.pin_hash, pin_updated_at = excluded.pin_updated_at, pin_updated_by = excluded.pin_updated_by")
+   .bind(facilityId,facilityName,category,location,phone,dutyStatus,pinHash,now,actor.username,now).run();
+  await log(env,{actor:actor.username,action:"set_facility_duty_pin",target:facilityId,category});
+  return json({ok:true,facilityId,pinConfigured:true,updatedAt:now},200);
+ }
+ if(path==="/admin/facility-duty/reports"&&req.method==="GET"){
+  const result=await facilityDb(env).prepare("SELECT id, facility_id AS facilityId, facility_name AS facilityName, reason, reported_phone AS reportedPhone, created_at AS createdAt, status FROM facility_duty_reports WHERE status = 'open' ORDER BY created_at DESC LIMIT 200").all();
+  return json({reports:result.results||[]},200);
+ }
+ if(path==="/admin/facility-duty/reports"&&req.method==="PATCH"){
+  const body=await readJson(req,4096),id=String(body.id||"");
+  if(!/^[0-9a-f-]{36}$/i.test(id)||body.action!=="review")return json({error:"حدد بلاغاً صالحاً لإغلاقه."},400);
+  const report=await facilityDb(env).prepare("SELECT id FROM facility_duty_reports WHERE id = ?").bind(id).first();
+  if(!report)return json({error:"البلاغ غير موجود."},404);
+  const now=new Date().toISOString();
+  await facilityDb(env).prepare("UPDATE facility_duty_reports SET status = 'reviewed', reviewed_at = ?, reviewed_by = ? WHERE id = ?").bind(now,actor.username,id).run();
+  await log(env,{actor:actor.username,action:"review_facility_duty_report",target:id});
+  return json({ok:true,id,status:"reviewed",updatedAt:now});
+ }
+ if(path==="/admin/app-settings"&&req.method==="GET"){
+  return json({adminWhatsapp:await readOfficialAdminWhatsapp(env)});
+ }
+ if(path==="/admin/app-settings"&&req.method==="POST"){
+  const body=await readJson(req,4096),raw=String(body.adminWhatsapp??"").trim();
+  const number=raw?winWinPhone(raw):null;
+  if(!number)return json({error:"أدخل رقم واتساب دولياً مع مفتاح الدولة ولا تترك الحقل فارغاً."},400);
+  const now=new Date().toISOString();
+  await facilityDb(env).prepare("INSERT INTO app_settings (setting_key, setting_value, updated_at, updated_by) VALUES (?, ?, ?, ?) ON CONFLICT(setting_key) DO UPDATE SET setting_value = excluded.setting_value, updated_at = excluded.updated_at, updated_by = excluded.updated_by")
+   .bind("adminWhatsapp",number||"",now,actor.username).run();
+  await log(env,{actor:actor.username,action:"update_admin_whatsapp",configured:!!number});
+  return json({ok:true,adminWhatsapp:number,updatedAt:now},200);
+ }
+ return null;
+}
+
 function winWinWalletId(value){
  const id=String(value||"").trim();
  return WIN_WIN_UUID.test(id)?id:"";
@@ -848,7 +1017,7 @@ async function handleWinWinApi(req,env,url,path){
   return json({ok:true,request:{...nextRecord,pinned:true},wallet:winWinWalletView(walletId,nextWallet)},201);
  }
  if(req.method==="GET"&&path==="/api/gold-partner/config"){
-  return json({adminWhatsapp:winWinPhone(env.ADMIN_WHATSAPP)||null});
+  return json({adminWhatsapp:await readOfficialAdminWhatsapp(env)});
  }
  if(req.method==="POST"&&path==="/api/gold-partner/requests"){
   const body=await readJson(req,8192);
@@ -875,6 +1044,14 @@ async function route(req,env){
  const publicType=publicRouteTypes[requestedPath]||"";
  const path=publicType?"/public/community-submissions":requestedPath;
  if(req.method==="OPTIONS")return new Response(null,{status:204});
+ const facilityDutyPublicResponse=await handleFacilityDutyPublicApi(req,env,requestedPath);
+ if(facilityDutyPublicResponse)return facilityDutyPublicResponse;
+ if(requestedPath==="/admin/facility-duty"||requestedPath==="/admin/facility-duty/reports"||requestedPath==="/admin/app-settings"){
+  const facilityAdminActor=await auth(req,env);
+  if(!facilityAdminActor)return json({error:"انتهت الجلسة أو بيانات الدخول غير صالحة."},401);
+  const facilityDutyAdminResponse=await handleFacilityDutyAdminApi(req,env,requestedPath,facilityAdminActor);
+  if(facilityDutyAdminResponse)return facilityDutyAdminResponse;
+ }
  const smartSystemsResponse=await handleSmartSystemsRoute(req,env,u,()=>auth(req,env),async type=>{
   if(!env.ADMINS)return [];
   const indexed=await indexedRecords(env,SUBMISSIONS_INDEX_KEY,submissionPrefixes,["community-published:"],value=>value.status==="approved"&&value.type===type);
@@ -1694,7 +1871,6 @@ const PUBLIC_EDGE_CACHE_TTL = new Map([
  ["/api/verified",30],
  ["/api/live-content",900],
  ["/api/direct-requests",30],
- ["/api/gold-partner/config",1800]
 ]);
 
 function publicEdgeCacheTtl(req){

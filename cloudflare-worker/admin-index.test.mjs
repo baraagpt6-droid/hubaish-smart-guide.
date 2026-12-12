@@ -1552,13 +1552,13 @@ test("pinning a direct request spends five free points and expires after 24 hour
   assert.equal((await kv.get("direct-wallet:" + walletId, "json")).earnedPoints, 8);
 });
 
-test("gold partner requests remain private and use ADMIN_WHATSAPP only when configured", async () => {
+test("gold partner requests remain private and expose the documented administration WhatsApp default", async () => {
   const kv = new MemoryKV();
   const env = makeEnv(kv);
   const config = await worker.fetch(makeRequest("/api/gold-partner/config"), env);
   const configBody = await config.json();
   assert.equal(config.status, 200);
-  assert.equal(configBody.adminWhatsapp, null);
+  assert.equal(configBody.adminWhatsapp, "905365648731");
 
   const submitted = await worker.fetch(makeRequest("/api/gold-partner/requests", "POST", {
     traderName: "تاجر تجريبي",
