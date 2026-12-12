@@ -375,7 +375,7 @@
       const option = make('option', '', label); option.value = value; status.append(option);
     });
     status.required = true;
-    status.value = ['on_duty','available','closed'].includes(current?.dutyStatus) ? current.dutyStatus : 'available';
+    status.value = ['on_duty','available','closed'].includes(current?.dutyStatus) ? current.dutyStatus : '';
     const pin = make('input', 'hubaish-facility-control');
     pin.type = 'password'; pin.inputMode = 'numeric'; pin.autocomplete = 'one-time-code';
     pin.maxLength = 4; pin.minLength = 4; pin.pattern = '[0-9]{4}'; pin.placeholder = '••••'; pin.required = true;
