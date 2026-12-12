@@ -619,3 +619,13 @@ This section is the latest owner-approved release state and supersedes older Pla
 - The closed-test eligibility checklist is complete. Keep the tested Android release at versionName `1.0.412`, versionCode `430`. Do not build, sign, upload, or replace any APK/AAB.
 - After Google approves Production access, the authorized Admin account `baraagpt6@gmail.com` will use the existing tested `1.0.412 (430)` bundle from the completed Hubaish Closed Test release and create/submit its Production rollout in Play Console. This is a Console promotion/release action only: no new Android build, no new versionCode, and no new AAB upload. Verify the exact selected artifact and Production track before submitting.
 - Until the approval arrives, the only outstanding external gate is Google's Production-access decision. Keep Data safety and every other in-review declaration untouched. No GitHub Pages, Worker, app source, Android, tester cohort, or Play workflow changes are authorized by this note.
+
+
+## Latest Production rollout status — 2026-12-13 (supersedes earlier pre-approval status)
+- Google Play granted Production access. The Admin account `baraagpt6@gmail.com` configured the Production track for 178 countries/regions (177 individually selected plus `Rest of World`).
+- Production release `1.0.412` / versionCode `430` was created using the already-existing App Bundle from the Play Console library. No new APK/AAB was built or uploaded.
+- The Production release and country targeting changes were submitted to Google for final review. Play Console now shows the Production track as `Active`, with `Release 430 (1.0.412) in review`, `178 countries / regions`, and `14 installs`.
+- Publishing overview shows `Changes in review`. The submitted changes were the Production rollout (Start full rollout), 177 country/region additions, and `Rest of World`. The previously reviewed Data safety declaration was not edited or resubmitted as part of this batch.
+- `Managed publishing` is `off`. Therefore the configured full rollout is expected to publish automatically after Google approves the Production release review. Do not claim the app is already publicly available while the status remains `In review`.
+- A single non-blocking warning was shown: no deobfuscation file is associated with App Bundle 430. Do not rebuild or upload another bundle to address this warning.
+- Keep Android at `1.0.412 (430)`. No new build, upload, versionCode change, source-code change, website/Cloudflare change, or workflow change is authorized by this release record.
