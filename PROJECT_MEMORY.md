@@ -1018,3 +1018,14 @@ Version 1.0.408 / Android versionCode 426 for package com.hubaish.guide is compl
 - Data safety was not changed or resubmitted during the Production release submission.
 - One non-blocking warning remains: no deobfuscation file is associated with the existing bundle. Preserve the bundle; do not make a replacement build or upload.
 - Keep versionName `1.0.412` and versionCode `430`. No new Android build/upload or app/site/Worker/CI changes are part of this status update.
+
+
+## 2026-12-13 — Production 1.0.413 / 431 submitted to Google Play review
+- Owner-authorized Production candidate: `com.hubaish.guide`, versionName `1.0.413`, versionCode `431`, target SDK 36, minimum SDK 24.
+- Artifact-only signed build succeeded in GitHub Actions run `49015582484` from commit `92606c65a328c884521adba007c516d044759b43`: https://github.com/baraagpt6-droid/hubaish-smart-guide./actions/runs/49015582484 . AAB size 9,245,809 bytes; SHA-256 `1112957e985c90a2966eb848485574fda5e53c648967fc9899e679281abea1cd`. CI and local signer checks matched the existing Play upload certificate.
+- Verified local file: `C:\Users\baraa\Downloads\app-release.aab`.
+- Play Console accepted the Production upload as `431 (1.0.413)`; supplied Arabic release notes were entered. Release was saved and `Send changes for review` was confirmed.
+- Last verified Console status: Publishing overview = `Changes in review`; Production row shows `431 (1.0.413)`; `Managed publishing off`. Automated quick checks still displayed `Running quick checks for commonly found issues` at last read. Do not state that Google approval, public rollout, or release completion has occurred.
+- App Content `Need attention` showed `You're all caught up`; `Actioned` contained 11 declarations. Data safety remained `In review` (last edited 11 Dec 2026); it was not modified or resubmitted in this release operation.
+- Two non-blocking Play warnings: 8 devices lose support (2 phones and 6 tablets), all with 0 current installs, due to `android.hardware.location` being treated as required; and no deobfuscation file is attached (R8/ProGuard obfuscation is not enabled). Phone models shown: DSIC DS50 / DSIC Mobilebase DS50 and vivo PD1718 / Vivo vivo Y75A. The app requests geolocation only after an explicit location-sorting action. Any future optional-location fix requires a new, higher versionCode; do not replace uploaded code 431.
+- Next checkpoint: verify automated quick checks finish and then await the actual Google review/rollout state. Do not claim 1.0.413 is public before Play Console confirms rollout.
