@@ -166,6 +166,8 @@ test('facility duty, protected PIN updates, reports and gold partner WhatsApp ar
   assert.match(community, /facilityRequest\('\/api\/facility-duty\/report'/);
   assert.match(community, /تحديث رقم المناوبة أو التواصل مباشرة/);
   assert.match(community, /إبلاغ عن رقم غير صحيح/);
+  assert.match(community, /status\.value = \['on_duty','available','closed'\]\.includes\(current\?\.dutyStatus\) \? current\.dutyStatus : ''/);
+  assert.match(community, /\^\[1-7\]\\d\{6\}\$/);
   assert.match(worker, /env\.DB\.withSession\("first-primary"\)/);
   assert.match(worker, /function handleFacilityDutyPublicApi/);
   assert.match(worker, /function handleFacilityDutyAdminApi/);
