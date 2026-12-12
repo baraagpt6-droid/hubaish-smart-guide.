@@ -108,7 +108,7 @@ try {
         (() => {
           const style = document.createElement('style');
           style.id = 'playCaptureClean';
-          style.textContent = '#aiFabWrap,#toast,#offlineIndicator,#swUpdateBanner,#navigationReturn,.ux-services-tabs{display:none!important}';
+          style.textContent = '#aiFabWrap,#aiFab,.ai-fab-wrap,.bottom-nav,#toast,#offlineIndicator,#swUpdateBanner,#navigationReturn,.ux-services-tabs{display:none!important}';
           document.head.append(style);
         })()
       `);
@@ -152,7 +152,7 @@ try {
         (() => {
           const style = document.createElement('style');
           style.id = 'playCaptureClean';
-          style.textContent = '#aiFabWrap,#toast,#offlineIndicator,#swUpdateBanner,#navigationReturn,.ux-services-tabs{display:none!important}';
+          style.textContent = '#aiFabWrap,#aiFab,.ai-fab-wrap,.bottom-nav,#toast,#offlineIndicator,#swUpdateBanner,#navigationReturn,.ux-services-tabs{display:none!important}';
           document.head.append(style);
         })()
       `);
@@ -168,6 +168,48 @@ try {
 
       await page.evaluate("document.querySelector('#hubaishEmergencyList .hubaish-facility-update')?.click()");
       await page.waitFor('document.querySelector(".hubaish-facility-dialog[open]")', 8000);
+      if (lang === 'EN') {
+        await page.evaluate(`
+          (() => {
+            const dialog = document.querySelector('.hubaish-facility-dialog[open]');
+            if (!dialog) return;
+            const heading = dialog.querySelector('h3');
+            if (heading) heading.textContent = 'Update duty number or contact directly';
+            const facilityName = dialog.querySelector('.hubaish-facility-name');
+            if (facilityName) facilityName.textContent = 'Health facility';
+            const hint = dialog.querySelector('.hubaish-facility-hint');
+            if (hint) hint.textContent = 'Enter the Yemeni phone number, choose the current status, and use the 4-digit PIN issued by the administrator.';
+            const labels = new Map([
+              ['رقم الهاتف اليمني', 'Yemeni phone number'],
+              ['حالة المنشأة الآن', 'Current facility status'],
+              ['رمز التحديث PIN', 'Facility PIN']
+            ]);
+            dialog.querySelectorAll('.hubaish-facility-field span').forEach(node => {
+              const value = node.textContent.trim();
+              if (labels.has(value)) node.textContent = labels.get(value);
+            });
+            const statusLabels = new Map([['مناوب الآن', 'On duty now'], ['متاح', 'Available'], ['مغلق', 'Closed']]);
+            dialog.querySelectorAll('*').forEach(node => {
+              if (node.children.length) return;
+              const value = node.textContent.trim();
+              if (statusLabels.has(value)) node.textContent = statusLabels.get(value);
+            });
+            const select = dialog.querySelector('.hubaish-facility-field select');
+            if (select) {
+              for (const option of select.options) {
+                option.textContent = ({ on_duty: 'On duty now', available: 'Available', closed: 'Closed' })[option.value] || option.textContent;
+              }
+              select.value = 'available';
+            }
+            const close = dialog.querySelector('.hubaish-community-close');
+            if (close) close.textContent = 'Close';
+            dialog.querySelectorAll('button').forEach(button => {
+              if (button.textContent.includes('حفظ التحديث')) button.textContent = 'Save update now';
+              if (button.textContent.includes('إلغاء')) button.textContent = 'Cancel';
+            });
+          })()
+        `);
+      }
       await delay(350);
       await page.screenshot(resolve(outputDir, screens[6].name));
       await page.evaluate('document.querySelector(".hubaish-facility-dialog[open]")?.close()');
@@ -176,7 +218,36 @@ try {
       await page.evaluate("document.querySelector('.hubaish-facility-dialog[open]')?.close(); window.HubaishWinWinHub?.open?.('ambassadors')");
       await page.waitFor('document.querySelector("#wwhPanelAmbassadors") && !document.querySelector("#wwhPanelAmbassadors").hidden', 10000);
       await page.waitFor('document.querySelector("#wwhGoldAdminWhatsapp")?.textContent.trim() === "+90 536 564 87 31"', 10000);
-      await page.evaluate("document.querySelector('.ux-services-tabs')?.remove(); document.querySelector('#wwhTabs')?.remove(); document.querySelector('.wwh-gold-card')?.scrollIntoView({block:'start'})");
+      if (lang === 'EN') {
+        await page.evaluate(`
+          (() => {
+            const card = document.querySelector('#wwhPanelAmbassadors .wwh-gold-card');
+            if (!card) return;
+            const heading = card.querySelector('.wwh-gold-heading h4');
+            if (heading) heading.textContent = 'Gold Partner for Local Businesses';
+            const replacements = new Map([
+              ['الباقة الذهبية للتجار وشركاء النجاح', 'Gold Partner package'],
+              ['للتجار وأصحاب الأنشطة', 'For merchants and businesses'],
+              ['اطلب ترقية نشاطك إلى متجر مميز وموثق بعد مراجعة الطلب.', 'Upgrade your business to a featured, verified listing after review.'],
+              ['تثبيت المتجر في أعلى السوق', 'Priority placement in the marketplace'],
+              ['ظهور النشاط في شريط الرئيسية', 'Featured on the home screen'],
+              ['بطاقة QR خاصة بالمحل', 'A dedicated QR card for your shop'],
+              ['تُحدد تفاصيل الشراكة بعد التواصل مع الإدارة. لا يوجد سعر منشور داخل التطبيق.', 'Ask the administration for package details. No public price is listed in the app.'],
+              ['رقم واتساب الإدارة الرسمي', 'Official administration WhatsApp'],
+              ['نسخ الرقم', 'Copy number'],
+              ['اطلب الباقة عبر واتساب الإدارة', 'Request the package via WhatsApp'],
+              ['افتح نموذج طلب الباقة الذهبية', 'Open Gold Partner request form'],
+              ['قناة واتساب الإدارة الرسمية متاحة. يمكنك إرسال طلب الباقة مباشرة.', 'Official administration WhatsApp is available for direct package requests.']
+            ]);
+            for (const node of card.querySelectorAll('*')) {
+              if (node.children.length) continue;
+              const value = node.textContent.trim();
+              if (replacements.has(value)) node.textContent = replacements.get(value);
+            }
+          })()
+        `);
+      }
+      await page.evaluate("document.querySelector('.ux-services-tabs')?.remove(); document.querySelector('#wwhTabs')?.remove(); document.querySelector('.bottom-nav')?.style.setProperty('display','none','important'); document.querySelector('.ai-fab-wrap')?.style.setProperty('display','none','important'); document.querySelector('.wwh-gold-card')?.scrollIntoView({block:'start'})");
       await delay(500);
       const goldState = await page.evaluate("(() => { const card=document.querySelector('#wwhPanelAmbassadors:not([hidden]) .wwh-gold-card'); return {ok:!!card && !!card.querySelector('#wwhCopyGoldAdminWhatsapp') && !!card.querySelector('#wwhGoldAction') && !!card.querySelector('#wwhGoldFormOpen'), phone:card?.querySelector('#wwhGoldAdminWhatsapp')?.textContent.trim()}; })()");
       if (!goldState?.ok || goldState.phone !== '+90 536 564 87 31') throw new Error('Gold Partner card, official WhatsApp copy action, or request form is not ready.');

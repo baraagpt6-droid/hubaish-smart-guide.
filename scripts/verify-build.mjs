@@ -1013,7 +1013,9 @@ if(!playResolver.includes('version_name == "1.0.413"')||
    !playResolver.includes('codes_for_release([completed_target_releases[0]]) != [430]')||
    !playResolver.includes('if production_codes:')||
    !playResolver.includes('version_name == "1.0.414"')||
-   !playResolver.includes('codes_for_release([completed_target_releases[0]]) != [431]')||
+   !playResolver.includes('codes_for_release([completed_target_releases[0]]) != [430]')||
+   !playResolver.includes('requires exactly one completed Production release at versionCode 431')||
+   !playResolver.includes('requires bundle history to end at 431 with no existing 432 bundle')||
    !playResolver.includes('An in-progress Hubaish Closed Test release exists. Refusing to overlap the 432 candidate.')||
    !playPromoter.includes('expected == 431')||
    !playPromoter.includes('prior_completed_codes != [430]')||
@@ -1021,7 +1023,7 @@ if(!playResolver.includes('version_name == "1.0.413"')||
    !prepareAndroid.includes('version_name != "1.0.413"')||
    !prepareAndroid.includes('version_code != "432"')||
    !prepareAndroid.includes('version_name != "1.0.414"')) {
-  throw new Error('The 1.0.414 / 432 candidate must be locked to the sole completed 431 Closed Test, zero drafts, no in-progress rollout and empty Production; the historical 1.0.413 / 431 lock must remain intact.');
+  throw new Error('The 1.0.414 / 432 candidate must follow the sole completed 430 Closed Test and exactly one completed Production 431, with zero Closed Test drafts, no in-progress rollout and no existing 432 bundle; the historical 1.0.413 / 431 lock must remain intact.');
 }
 if(!app.includes("'مدرسه'")||!app.includes("'قريه'")||!app.includes("'حصن'")||!app.includes("'مسجد'")||!app.includes("'عزله'")||!knowledgeJs.includes("kind==='school'"))throw new Error('Generic Arabic search must restore complete district, landmark, school, mosque and fort catalogues.');
 if(!html.includes('id="globalSearchResults"')||!html.includes('aria-live="polite"'))throw new Error('Live search result region is missing.');

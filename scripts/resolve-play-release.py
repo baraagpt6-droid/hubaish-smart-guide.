@@ -334,6 +334,7 @@ def discover_release():
         all_codes = set()
         has_reviewed_release = False
         production_codes = []
+        production_releases = []
         summaries = []
         for row in tracks:
             name = str(row.get("track", "")).strip()
@@ -346,6 +347,7 @@ def discover_release():
             # closed/public review. A released closed or production track is.
             if name.casefold() == "production":
                 production_codes = release_codes
+                production_releases = releases
             if name.casefold() != "internal" and any(status.casefold() in RELEASED_STATUSES for status in statuses):
                 has_reviewed_release = True
 
@@ -490,18 +492,36 @@ def discover_release():
                     "The 1.0.414 / 432 candidate requires zero versioned Hubaish Closed Test drafts; "
                     f"found {[codes_for_release([item]) for item in draft_records]}."
                 )
-            if len(completed_target_releases) != 1 or codes_for_release([completed_target_releases[0]]) != [431]:
+            if len(completed_target_releases) != 1 or codes_for_release([completed_target_releases[0]]) != [430]:
                 fail(
-                    "The 1.0.414 / 432 candidate may follow only the sole completed Hubaish Closed Test 431; "
+                    "The 1.0.414 / 432 candidate may follow only the sole completed Hubaish Closed Test 430; "
                     f"found {[codes_for_release([item]) for item in completed_target_releases]}."
+                )
+            if (
+                len(production_releases) != 1
+                or codes_for_release(production_releases) != [431]
+                or str(production_releases[0].get("status", "")).strip().casefold() != "completed"
+            ):
+                fail(
+                    "The 1.0.414 / 432 candidate requires exactly one completed Production release at versionCode 431; "
+                    f"found codes={production_codes}, statuses="
+                    f"{[str(item.get('status', '')).strip() for item in production_releases]}."
                 )
             if any(
                 str(release.get("status", "")).strip().casefold() == "inprogress"
                 for row in selected_rows for release in (row.get("releases") or [])
             ):
                 fail("An in-progress Hubaish Closed Test release exists. Refusing to overlap the 432 candidate.")
-            if production_codes:
-                fail(f"Production must remain empty before the 432 Closed Test candidate; found {production_codes}.")
+            if any(
+                str(release.get("status", "")).strip().casefold() == "inprogress"
+                for release in production_releases
+            ):
+                fail("Production has an in-progress release. Refusing to prepare a 432 Closed Test candidate.")
+            if highest_code != 431 or 432 in all_codes:
+                fail(
+                    "The 1.0.414 / 432 candidate requires bundle history to end at 431 with no existing 432 bundle; "
+                    f"highest={highest_code}, 432Present={432 in all_codes}."
+                )
         if release_mode == "publish_426_release" and version_name != "1.0.408":
             fail(f"The one-shot 426 release is locked to versionName 1.0.408; received {version_name}.")
         if release_mode == "publish_427_release" and version_name != "1.0.409":
