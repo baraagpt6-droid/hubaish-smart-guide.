@@ -580,18 +580,25 @@
     if (!shareWindow) await copyText(invite.message);
   }
 
+  function formatAdminWhatsapp(value) {
+    const digits = escapePhone(value);
+    if (digits === '905365648731') return '+90 536 564 87 31';
+    if (digits === '60183762776') return '+60 18-376 2776';
+    return digits ? '+' + digits : 'غير متاح';
+  }
   async function loadGoldConfig() {
+    const defaultAdminWhatsapp = '905365648731';
     try {
       const config = await api('/api/gold-partner/config');
-      adminWhatsapp = validPhone(config.adminWhatsapp) ? escapePhone(config.adminWhatsapp) : null;
-      setStatus('#wwhGoldRouteStatus', adminWhatsapp
-        ? 'قناة التواصل الإدارية متاحة. افتح واتساب لإرسال طلب الشراكة.'
-        : 'لم تُفعّل الإدارة رقم واتساب بعد. استخدم نموذج الطلب الخاص داخل التطبيق.', 'success');
-      $('#wwhGoldAction').textContent = adminWhatsapp ? 'اطلب الباقة الذهبية عبر واتساب' : 'افتح نموذج طلب الباقة الذهبية';
+      adminWhatsapp = validPhone(config.adminWhatsapp) ? escapePhone(config.adminWhatsapp) : defaultAdminWhatsapp;
+      $('#wwhGoldAdminWhatsapp').textContent = formatAdminWhatsapp(adminWhatsapp);
+      $('#wwhGoldAction').disabled = false;
+      setStatus('#wwhGoldRouteStatus', 'قناة واتساب الإدارة الرسمية متاحة. يمكنك إرسال طلب الباقة مباشرة.', 'success');
     } catch {
-      adminWhatsapp = null;
-      setStatus('#wwhGoldRouteStatus', 'تعذر التحقق من قناة واتساب الإدارية. يمكنك استخدام نموذج الطلب الخاص.', 'warning');
-      $('#wwhGoldAction').textContent = 'افتح نموذج طلب الباقة الذهبية';
+      adminWhatsapp = defaultAdminWhatsapp;
+      $('#wwhGoldAdminWhatsapp').textContent = formatAdminWhatsapp(adminWhatsapp);
+      $('#wwhGoldAction').disabled = false;
+      setStatus('#wwhGoldRouteStatus', 'تعذر تحديث إعداد الرقم من الخادم الآن. يعرض التطبيق رقم الإدارة المسجل في قنوات التواصل.', 'warning');
     }
   }
 
@@ -738,17 +745,25 @@
   $('#wwhCopyCode').addEventListener('click', () => copyText(wallet.referralCode));
   $('#wwhOpenExistingMarket').addEventListener('click', routeToExistingMarketForm);
   $('#wwhGoldAction').addEventListener('click', () => {
-    if (adminWhatsapp) {
-      const message = 'السلام عليكم، أرغب في معرفة تفاصيل الباقة الذهبية للتجار وشركاء النجاح في دليل حبيش الذكي.';
-      if (window.HubaishAdminContact?.open) {
-        window.HubaishAdminContact.open('استفسار الباقة الذهبية والسفراء', message);
-      } else {
-        setStatus('#wwhGoldRouteStatus', 'قنوات التواصل الرسمية غير متاحة في هذه اللحظة. أعد المحاولة بعد تحميل الصفحة.');
-      }
-    } else {
-      $('#wwhGoldForm').hidden = false;
-      $('#wwhGoldForm').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    if (!adminWhatsapp) {
+      setStatus('#wwhGoldRouteStatus', 'رقم واتساب الإدارة غير متاح حالياً. استخدم نموذج الطلب الداخلي.', 'warning');
+      return;
     }
+    const message = [
+      'السلام عليكم ورحمة الله وبركاته،',
+      'أرغب في طلب الباقة الذهبية للتجار وشركاء النجاح في دليل حبيش الذكي.',
+      'أرجو إرسال تفاصيل المزايا وآلية الاشتراك.',
+      'اسم النشاط:'
+    ].join('\n');
+    openWhatsapp(adminWhatsapp, message);
+  });
+  $('#wwhGoldFormOpen').addEventListener('click', () => {
+    $('#wwhGoldForm').hidden = false;
+    $('#wwhGoldForm').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  });
+  $('#wwhCopyGoldAdminWhatsapp').addEventListener('click', () => {
+    if (adminWhatsapp) copyText(formatAdminWhatsapp(adminWhatsapp));
+    else toast('رقم واتساب الإدارة غير متاح حالياً.');
   });
   $('#wwhGoldForm').addEventListener('submit', submitGoldRequest);
   $('#wwhCopyGoldMessage').addEventListener('click', () => copyText(goldCopyMessage || readStore(STORAGE.goldMessage, '')));

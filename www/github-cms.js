@@ -664,8 +664,49 @@
   }
   async function loadWorkerAdminData(){
     if(workerUser?.role!=='super_admin')return;
-    const [usersResponse,auditResponse]=await Promise.all([workerRequest('/admin/users'),workerRequest('/admin/audit')]);
-    const users=await readWorkerJson(usersResponse,'تعذر تحميل حسابات المشرفين.'),audit=await readWorkerJson(auditResponse,'تعذر تحميل سجل التدقيق.');
+    const [usersResponse,auditResponse,settingsResponse,facilitiesResponse,reportsResponse]=await Promise.all([
+      workerRequest('/admin/users'),workerRequest('/admin/audit'),workerRequest('/admin/app-settings'),
+      workerRequest('/admin/facility-duty'),workerRequest('/admin/facility-duty/reports')
+    ]);
+    const [users,audit,settings,facilityData,reportData]=await Promise.all([
+      readWorkerJson(usersResponse,'تعذر تحميل حسابات المشرفين.'),
+      readWorkerJson(auditResponse,'تعذر تحميل سجل التدقيق.'),
+      readWorkerJson(settingsResponse,'تعذر تحميل إعدادات الإدارة.'),
+      readWorkerJson(facilitiesResponse,'تعذر تحميل المرافق.'),
+      readWorkerJson(reportsResponse,'تعذر تحميل بلاغات المرافق.')
+    ]);
+    const adminWhatsapp=$('adminWhatsappNumber');
+    if(adminWhatsapp)adminWhatsapp.value=settings.adminWhatsapp?'+'+String(settings.adminWhatsapp).replace(/\D/g,''):'';
+    const whatsappStatus=$('adminWhatsappStatus');
+    if(whatsappStatus)whatsappStatus.textContent=settings.adminWhatsapp?'الرقم الحالي: +'+String(settings.adminWhatsapp).replace(/\D/g,''):'لم يُحفظ رقم إداري بعد.';
+    const facilityList=$('facilityDutyAdminList');
+    if(facilityList){
+      facilityList.replaceChildren();
+      for(const facility of facilityData.facilities||[]){
+        const row=document.createElement('div'),name=document.createElement('strong'),meta=document.createElement('span'),actions=document.createElement('div'),edit=document.createElement('button');
+        row.className='cloud-admin-row';name.textContent=facility.name||facility.id;
+        const category=facility.category==='pharmacy'?'صيدلية':'منشأة صحية';
+        const status=({on_duty:'مناوب الآن',available:'متاح',closed:'مغلق',unknown:'غير مؤكدة'})[facility.dutyStatus]||'غير مؤكدة';
+        const updated=facility.updatedAt?' · آخر تحديث '+new Date(facility.updatedAt).toLocaleString('ar-YE',{timeZone:'Asia/Aden',dateStyle:'short',timeStyle:'short'}):'';
+        meta.textContent=category+' · '+(facility.location||'الموقع غير محدد')+' · '+status+(facility.phone?' · +'+facility.phone:' · بلا رقم')+(facility.pinConfigured?' · PIN مفعّل':' · PIN غير مفعّل')+updated;
+        actions.className='cloud-row-actions';edit.className='btn-sm';edit.type='button';edit.dataset.facilityEdit=facility.id;edit.textContent='تعديل البيانات وPIN';
+        actions.append(edit);row.append(name,meta,actions);facilityList.append(row);
+      }
+      if(!facilityData.facilities?.length){const empty=document.createElement('p');empty.className='muted';empty.textContent='لا توجد منشآت مهيأة بعد.';facilityList.append(empty)}
+    }
+    const reportList=$('facilityDutyReportsList'),reportStatus=$('facilityDutyReportsStatus');
+    if(reportStatus)reportStatus.textContent='بلاغات مفتوحة: '+(reportData.reports||[]).length;
+    if(reportList){
+      reportList.replaceChildren();
+      for(const report of reportData.reports||[]){
+        const row=document.createElement('div'),name=document.createElement('strong'),meta=document.createElement('span'),actions=document.createElement('div'),review=document.createElement('button');
+        row.className='cloud-admin-row';name.textContent=report.facilityName||report.facilityId;
+        meta.textContent=(report.reason||'')+(report.reportedPhone?' · الرقم المبلّغ عنه: '+report.reportedPhone:'')+' · '+(report.createdAt||'');
+        actions.className='cloud-row-actions';review.className='btn-sm';review.type='button';review.dataset.facilityReportReview=report.id;review.textContent='تمت المراجعة';
+        actions.append(review);row.append(name,meta,actions);reportList.append(row);
+      }
+      if(!reportData.reports?.length){const empty=document.createElement('p');empty.className='muted';empty.textContent='لا توجد بلاغات مفتوحة.';reportList.append(empty)}
+    }
     const list=$('cloudAdminUsersList');
     if(list){
       list.replaceChildren();
@@ -691,6 +732,66 @@
         row.className='cloud-admin-row';name.textContent=(event.actor||'')+(event.displayName?' · '+event.displayName:'');meta.textContent=(event.action||'')+' · '+(event.at||'')+(changes?' · '+changes:'');row.append(name,meta);log.append(row);
       }
       if(!audit.events?.length){const empty=document.createElement('p');empty.className='muted';empty.textContent='لا توجد تعديلات مسجلة.';log.append(empty)}
+    }
+  }
+  async function saveOfficialAdminWhatsapp(event){
+    event.preventDefault();
+    const input=$('adminWhatsappNumber'),status=$('adminWhatsappStatus');
+    if(!input)return;
+    const button=event.currentTarget.querySelector('button[type="submit"]');
+    if(button){button.disabled=true;button.textContent='جارٍ الحفظ...'}
+    try{
+      const response=await workerRequest('/admin/app-settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({adminWhatsapp:input.value.trim()})});
+      const result=await readWorkerJson(response,'تعذر حفظ رقم واتساب الإدارة.');
+      input.value=result.adminWhatsapp?'+'+result.adminWhatsapp:'';
+      if(status)status.textContent='تم حفظ رقم الإدارة الرسمي.';
+      window.HubaishApi?.invalidate?.('/api/gold-partner/config');
+      toast('تم تحديث رقم واتساب الإدارة.');
+    }catch(error){if(status)status.textContent=error.message;toast(error.message)}
+    finally{if(button){button.disabled=false;button.textContent='حفظ رقم واتساب الإدارة'}}
+  }
+  async function saveFacilityDutyAdmin(event){
+    event.preventDefault();
+    const status=$('facilityDutyAdminStatus'),form=$('facilityDutyAdminForm');
+    const button=form?.querySelector('button[type="submit"]');
+    if(button){button.disabled=true;button.textContent='جارٍ الحفظ...'}
+    const body={
+      facilityId:val('facilityDutyId'),facilityName:val('facilityDutyName'),
+      facilityCategory:val('facilityDutyCategory'),facilityLocation:val('facilityDutyLocation'),
+      phone:val('facilityDutyPhone'),dutyStatus:val('facilityDutyStatus'),pin:val('facilityDutyPin')
+    };
+    try{
+      const response=await workerRequest('/admin/facility-duty',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+      await readWorkerJson(response,'تعذر حفظ بيانات المنشأة.');
+      form.reset();if(status)status.textContent='تم حفظ المنشأة وتعيين PIN.';
+      await loadWorkerAdminData();toast('تم تحديث بيانات المنشأة.');
+    }catch(error){if(status)status.textContent=error.message;toast(error.message)}
+    finally{if(button){button.disabled=false;button.textContent='حفظ المنشأة وتعيين PIN'}}
+  }
+  async function handleFacilityDutyAdminAction(event){
+    const edit=event.target.closest('[data-facility-edit]');
+    if(edit){
+      const list=$('facilityDutyAdminList');
+      const response=await workerRequest('/admin/facility-duty');
+      const result=await readWorkerJson(response,'تعذر قراءة المنشآت.');
+      const item=(result.facilities||[]).find(row=>row.id===edit.dataset.facilityEdit);
+      if(!item)return;
+      put('facilityDutyId',item.id);put('facilityDutyName',item.name);
+      put('facilityDutyCategory',item.category||'health');put('facilityDutyLocation',item.location||'');
+      put('facilityDutyPhone',item.phone?'+'+item.phone:'');put('facilityDutyStatus',item.dutyStatus||'unknown');
+      put('facilityDutyPin','');$('facilityDutyAdminStatus').textContent='اكتب PIN جديداً من 4 أرقام لحفظ البيانات أو تدوير الرمز.';
+      $('facilityDutyAdminForm')?.scrollIntoView?.({behavior:'smooth',block:'center'});
+      $('facilityDutyPin')?.focus();
+      return;
+    }
+    const review=event.target.closest('[data-facility-report-review]');
+    if(review){
+      review.disabled=true;
+      try{
+        const response=await workerRequest('/admin/facility-duty/reports',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:review.dataset.facilityReportReview,action:'review'})});
+        await readWorkerJson(response,'تعذر إغلاق البلاغ.');
+        await loadWorkerAdminData();toast('تم إغلاق البلاغ بعد المراجعة.');
+      }catch(error){review.disabled=false;toast(error.message)}
     }
   }
   async function createWorkerAdmin(event){
@@ -1321,6 +1422,12 @@ async function readQuickImageDataUrl(file){
     $('workerLoginForm')?.addEventListener('submit',workerLogin);
     $('workerHealthRefresh')?.addEventListener('click',refreshAdminConnection);
     $('workerSetupForm')?.addEventListener('submit',firstAdminSetup);
+    $('adminWhatsappForm')?.addEventListener('submit',saveOfficialAdminWhatsapp);
+    $('facilityDutyAdminForm')?.addEventListener('submit',saveFacilityDutyAdmin);
+    $('facilityDutyAdminRefresh')?.addEventListener('click',loadWorkerAdminData);
+    $('facilityDutyReportsRefresh')?.addEventListener('click',loadWorkerAdminData);
+    $('facilityDutyAdminList')?.addEventListener('click',handleFacilityDutyAdminAction);
+    $('facilityDutyReportsList')?.addEventListener('click',handleFacilityDutyAdminAction);
     $('cloudCreateAdminForm')?.addEventListener('submit',createWorkerAdmin);
     $('cloudAdminUsersList')?.addEventListener('click',event=>{toggleWorkerAdmin(event);handleAdminUserAction(event)});
     $('cloudAdminUsersList')?.addEventListener('change',changeWorkerAdminRole);

@@ -262,6 +262,14 @@
     directory: 'hubaish_community_directory_v1',
     services: 'hubaish_community_services_v1'
   });
+  const FACILITY_WORKER_URL = 'https://hubaish-cms.baraagpt6.workers.dev';
+  const DUTY_LABELS = Object.freeze({
+    on_duty: 'مناوب الآن',
+    available: 'متاح',
+    closed: 'مغلق',
+    unknown: 'المناوبة غير مؤكدة حالياً'
+  });
+  let facilityDutyById = Object.create(null);
   let sheet = null;
   let legalDialog = null;
   let serviceSnapshot = null;
@@ -294,6 +302,162 @@
       localStorage.setItem(key, JSON.stringify(value));
       return true;
     } catch { return false; }
+  }
+  async function facilityRequest(path, body) {
+    const response = await fetch(FACILITY_WORKER_URL + path, {
+      method: body ? 'POST' : 'GET',
+      headers: body ? { 'Content-Type': 'application/json', Accept: 'application/json' } : { Accept: 'application/json' },
+      ...(body ? { body: JSON.stringify(body) } : {}),
+      cache: 'no-store'
+    });
+    let payload = {};
+    try { payload = await response.json(); } catch { throw new Error('استجابة الخادم غير صالحة.'); }
+    if (!response.ok) throw new Error(payload.error || 'تعذر تنفيذ الطلب.');
+    return payload;
+  }
+  async function refreshFacilityDutyData() {
+    try {
+      const payload = await facilityRequest('/api/facility-duty');
+      const rows = Array.isArray(payload.facilities) ? payload.facilities : [];
+      facilityDutyById = Object.create(null);
+      rows.forEach(item => {
+        if (item?.id) facilityDutyById[String(item.id)] = item;
+      });
+      if (serviceSnapshot?.services) renderEmergencyList(serviceSnapshot.services);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  function closeFacilityDialog(dialog) {
+    if (!dialog) return;
+    if (dialog.open) dialog.close();
+    dialog.remove();
+  }
+  function createFacilityDialog(item, heading) {
+    const dialog = make('dialog', 'hubaish-facility-dialog');
+    const panel = make('div', 'hubaish-facility-panel');
+    const head = make('header', 'hubaish-contact-sheet-head');
+    const title = make('h3', '', heading);
+    const close = make('button', 'hubaish-community-close', 'إغلاق');
+    close.type = 'button';
+    close.addEventListener('click', () => closeFacilityDialog(dialog));
+    head.append(title, close);
+    panel.append(head, make('p', 'hubaish-facility-name', item.title || item.name || 'مرفق صحي'));
+    dialog.append(panel);
+    dialog.addEventListener('click', event => {
+      if (event.target === dialog) closeFacilityDialog(dialog);
+    });
+    dialog.addEventListener('cancel', () => dialog.remove(), { once: true });
+    document.body.append(dialog);
+    if (typeof dialog.showModal === 'function') dialog.showModal();
+    else dialog.setAttribute('open', '');
+    return { dialog, panel };
+  }
+  function facilityField(labelText, control) {
+    const label = make('label', 'hubaish-facility-field');
+    label.append(make('span', '', labelText), control);
+    return label;
+  }
+  function showFacilityDutyDialog(item, current) {
+    const { dialog, panel } = createFacilityDialog(item, 'تحديث رقم المناوبة أو التواصل مباشرة');
+    const intro = make('p', 'hubaish-facility-hint', 'أدخل الرقم اليمني والحالة الحالية. يحمي رمز المنشأة المكوّن من 4 أرقام التعديل من التغييرات غير المصرّح بها.');
+    const form = make('form', 'hubaish-facility-form');
+    const phone = make('input', 'hubaish-facility-control');
+    phone.type = 'tel'; phone.inputMode = 'tel'; phone.dir = 'ltr'; phone.autocomplete = 'tel';
+    phone.placeholder = '+967 7XXXXXXXX'; phone.maxLength = 28;
+    phone.value = current?.phone ? '+' + current.phone : '';
+    const status = make('select', 'hubaish-facility-control');
+    const chooseStatus = make('option', '', 'اختر الحالة الحالية');
+    chooseStatus.value = ''; chooseStatus.disabled = true; chooseStatus.selected = true;
+    status.append(chooseStatus);
+    [['on_duty', 'مناوب الآن'], ['available', 'متاح'], ['closed', 'مغلق']].forEach(([value, label]) => {
+      const option = make('option', '', label); option.value = value; status.append(option);
+    });
+    status.required = true;
+    status.value = ['on_duty','available','closed'].includes(current?.dutyStatus) ? current.dutyStatus : 'available';
+    const pin = make('input', 'hubaish-facility-control');
+    pin.type = 'password'; pin.inputMode = 'numeric'; pin.autocomplete = 'one-time-code';
+    pin.maxLength = 4; pin.minLength = 4; pin.pattern = '[0-9]{4}'; pin.placeholder = '••••'; pin.required = true;
+    const feedback = make('p', 'hubaish-facility-feedback');
+    feedback.setAttribute('role', 'status'); feedback.setAttribute('aria-live', 'polite');
+    const submit = make('button', 'hubaish-community-primary', 'حفظ التحديث فوراً');
+    submit.type = 'submit';
+    const cancel = make('button', 'hubaish-community-secondary', 'إلغاء');
+    cancel.type = 'button'; cancel.addEventListener('click', () => closeFacilityDialog(dialog));
+    form.append(
+      facilityField('رقم الهاتف اليمني', phone),
+      facilityField('حالة المنشأة الآن', status),
+      facilityField('رمز التحديث PIN', pin),
+      submit, cancel, feedback
+    );
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      const raw = phone.value.trim();
+      const digits = raw.replace(/[٠-٩۰-۹]/g, digit => String('٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹'.indexOf(digit) % 10));
+      const normalizedDigits=digits.replace(/\D/g,'').replace(/^00/,'');
+      const national=normalizedDigits.startsWith('967')?normalizedDigits.slice(3):(normalizedDigits.length===10&&normalizedDigits.startsWith('0')?normalizedDigits.slice(1):normalizedDigits);
+      const yemeniMobile=/^7[01378]\d{7}$/.test(national);
+      const yemeniLandline=/^0[1-7]\d{6}$/.test(national)||/^[1-7]\d{6}$/.test(national);
+      if ((digits && !yemeniMobile && !yemeniLandline) || (!digits && status.value!=='closed')) {
+        feedback.textContent = 'أدخل رقم هاتف يمنياً صحيحاً مع مفتاح اليمن +967. يمكن ترك الرقم فارغاً عند اختيار «مغلق».';
+        return;
+      }
+      submit.disabled = true; submit.textContent = 'جارٍ الحفظ...';
+      try {
+        await facilityRequest('/api/facility-duty/update', {
+          facilityId: item.id, phone: raw, dutyStatus: status.value, pin: pin.value.trim()
+        });
+        feedback.textContent = 'تم حفظ الرقم والحالة.';
+        await refreshFacilityDutyData();
+        toast('تم تحديث بيانات المنشأة.');
+        closeFacilityDialog(dialog);
+      } catch (error) {
+        feedback.textContent = error.message;
+        submit.disabled = false; submit.textContent = 'حفظ التحديث فوراً';
+      }
+    });
+    panel.append(intro, form);
+    phone.focus();
+  }
+  function showFacilityReportDialog(item, current) {
+    const { dialog, panel } = createFacilityDialog(item, 'إبلاغ عن رقم غير صحيح');
+    const form = make('form', 'hubaish-facility-form');
+    const phone = make('input', 'hubaish-facility-control');
+    phone.type = 'tel'; phone.inputMode = 'tel'; phone.dir = 'ltr'; phone.maxLength = 28;
+    phone.value = current?.phone ? '+' + current.phone : '';
+    phone.placeholder = 'الرقم الذي يحتاج إلى مراجعة';
+    const reason = make('textarea', 'hubaish-facility-control');
+    reason.rows = 3; reason.maxLength = 240; reason.required = true;
+    reason.placeholder = 'اكتب سبب الإبلاغ باختصار';
+    const feedback = make('p', 'hubaish-facility-feedback');
+    feedback.setAttribute('role', 'status'); feedback.setAttribute('aria-live', 'polite');
+    const submit = make('button', 'hubaish-community-primary', 'إرسال البلاغ');
+    submit.type = 'submit';
+    const cancel = make('button', 'hubaish-community-secondary', 'إلغاء');
+    cancel.type = 'button'; cancel.addEventListener('click', () => closeFacilityDialog(dialog));
+    form.append(
+      facilityField('الرقم الذي أبلغت عنه (اختياري)', phone),
+      facilityField('سبب الإبلاغ', reason), submit, cancel, feedback
+    );
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      submit.disabled = true; submit.textContent = 'جارٍ الإرسال...';
+      try {
+        await facilityRequest('/api/facility-duty/report', {
+          facilityId: item.id,
+          facilityName: item.title || item.name || 'مرفق صحي',
+          reportedPhone: phone.value.trim(),
+          reason: reason.value.trim()
+        });
+        toast('تم استلام بلاغك لمراجعته.');
+        closeFacilityDialog(dialog);
+      } catch (error) {
+        feedback.textContent = error.message;
+        submit.disabled = false; submit.textContent = 'إرسال البلاغ';
+      }
+    });
+    panel.append(make('p', 'hubaish-facility-hint', 'يصل البلاغ إلى لوحة المشرف العام لمراجعة الرقم.'), form);
   }
   function toast(message) {
     if (typeof window.showToast === 'function') window.showToast(message);
@@ -765,10 +929,6 @@
     emergency.append(emergencyNumbers,make('h4','','مراكز صحية وصيدليات مناوبة'),make('p','hubaish-data-note','تُعرض هنا المنشآت التي لها سجل محفوظ. حالة المناوبة غير مؤكدة ما لم تُرفق جهة النشر بتاريخ ووقت سريان.' ));
     const list=make('div','hubaish-emergency-list');list.id='hubaishEmergencyList';
     emergency.append(list);
-    const dutyButton=make('button','hubaish-community-primary','إرسال رقم مناوبة جديد عبر واتساب الإدارة');
-    dutyButton.type='button';
-    dutyButton.addEventListener('click',()=>open('تحديث رقم مناوبة صحية أو صيدلية','اسم المركز الصحي أو الصيدلية:\nالعزلة والقرية:\nرقم الهاتف المناوب مع مفتاح الدولة:\nتاريخ ووقت بداية المناوبة ونهايتها:\nمصدر التأكيد أو اسم الجهة الناشرة:\nملاحظات إضافية:'));
-    emergency.append(dutyButton);
     const routes=make('section','hubaish-routes-panel');
     routes.append(make('h4','','دليل الفرزات وخطوط السير'));
     const routeRows=[
@@ -786,22 +946,61 @@
   function renderEmergencyList(rows) {
     const root=$('#hubaishEmergencyList');if(!root)return;
     root.replaceChildren();
-    const facilities=(rows||[]).filter(item=>['health','pharmacy'].includes(item.serviceCategory||item.category))
+    const byId=new Map();
+    (rows||[]).filter(item=>['health','pharmacy'].includes(item.serviceCategory||item.category))
+      .forEach(item=>byId.set(String(item.id),item));
+    Object.values(facilityDutyById).forEach(item=>{
+      const id=String(item.id||'');
+      if(!id||byId.has(id))return;
+      byId.set(id,{
+        id,title:item.name||'منشأة صحية',name:item.name||'منشأة صحية',
+        serviceCategory:item.category||'health',location:item.location||'حبيش، محافظة إب',
+        source:'سجل منشآت مباشر من قاعدة بيانات الدليل.'
+      });
+    });
+    const facilities=[...byId.values()]
       .sort((a,b)=>(a.id==='dhulmah-health-2026'?-1:0)-(b.id==='dhulmah-health-2026'?-1:0));
     if(!facilities.length){root.append(make('p','hubaish-village-empty','لا توجد سجلات صحية أو صيدليات محفوظة بعد. أرسل مساهمة موثقة لإضافتها.'));return;}
     facilities.forEach(item=>{
       const row=make('article','hubaish-health-row');
-      const copy=make('div','');
-      const dutyVerified=Boolean(item.dutyStatus && item.dutySource && item.dutyUpdatedAt);
-      const dutyLabel=dutyVerified?String(item.dutyStatus):'المناوبة غير مؤكدة حالياً';
-      copy.append(make('strong','',item.title||item.name||'مرفق صحي'),make('p','',item.location||'الموقع بحاجة إلى مطابقة'),make('small','',item.source||'مرجع محفوظ في دليل الخدمات.'),make('small','hubaish-duty-state',dutyLabel));
-      row.append(copy);
-      const phone=String(item.phone||item.telephone||'').replace(/[^\d+]/g,'');
-      if(/^\+?[1-9]\d{7,14}$/.test(phone)){
-        const call=make('a','hubaish-call-link','اتصال مباشر');call.href='tel:'+phone;row.append(call);
+      const copy=make('div','hubaish-health-copy');
+      const current=facilityDutyById[String(item.id)]||null;
+      const statusKey=current?.dutyStatus||'unknown';
+      const dutyLabel=DUTY_LABELS[statusKey]||DUTY_LABELS.unknown;
+      const source=make('small','',item.source||'مرجع محفوظ في دليل الخدمات.');
+      const statusNode=make('small','hubaish-duty-state',dutyLabel);
+      const timestamp=make('small','hubaish-duty-updated');
+      if(current?.updatedAt){
+        const parsed=new Date(current.updatedAt);
+        timestamp.textContent=Number.isNaN(parsed.getTime())?'وقت التحديث غير متاح':'آخر تحديث تلقائي: '+parsed.toLocaleString('ar-YE',{timeZone:'Asia/Aden',dateStyle:'short',timeStyle:'short'});
       }else{
-        row.append(make('span','hubaish-phone-unverified','رقم اتصال غير منشور'));
+        timestamp.textContent='لم يُسجل تحديث مناوبة مباشر بعد';
       }
+      const category=current?.category||item.serviceCategory||item.category||'health';
+      const categoryLabel=category==='pharmacy'?'صيدلية':'منشأة صحية';
+      copy.append(
+        make('strong','',item.title||item.name||'مرفق صحي'),
+        make('p','',item.location||current?.location||'الموقع بحاجة إلى مطابقة'),
+        make('small','hubaish-facility-category',categoryLabel),
+        source,statusNode,timestamp
+      );
+      row.append(copy);
+      const actions=make('div','hubaish-health-actions');
+      const phone=String(current?.phone||item.phone||item.telephone||'').replace(/[^\d+]/g,'');
+      if(/^\+?[1-9]\d{7,14}$/.test(phone)){
+        const call=make('a','hubaish-call-link','اتصال مباشر');
+        call.href='tel:'+(phone.startsWith('+')?phone:'+'+phone);
+        call.setAttribute('aria-label','اتصال بـ '+(item.title||item.name||'المرفق الصحي'));
+        actions.append(call);
+      }else{
+        actions.append(make('span','hubaish-phone-unverified','رقم اتصال غير منشور'));
+      }
+      const update=make('button','hubaish-facility-update','تحديث رقم المناوبة أو التواصل مباشرة');
+      update.type='button';update.addEventListener('click',()=>showFacilityDutyDialog(item,current));
+      const report=make('button','hubaish-facility-report','إبلاغ عن رقم غير صحيح');
+      report.type='button';report.addEventListener('click',()=>showFacilityReportDialog(item,current));
+      actions.append(update,report);
+      row.append(actions);
       root.append(row);
     });
   }
@@ -819,6 +1018,7 @@
     }catch{
       if(!serviceSnapshot)renderEmergencyList([]);
     }
+    if(navigator.onLine)await refreshFacilityDutyData();
     updateOfflineStatus();
   }
   function updateOfflineStatus() {

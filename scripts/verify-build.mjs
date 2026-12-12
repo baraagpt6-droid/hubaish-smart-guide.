@@ -12,7 +12,7 @@ const required = [
   'www/icons/favicon-32.png','www/icons/hubaish-logo-source.webp','www/icons/photo-fallback.svg','www/assets/app.js','www/assets/smart-favorites.js','www/assets/district-villages.js',
   'www/assets/catalog.js','www/assets/features.js','www/assets/styles.css','www/assets/district-atlas.js','www/assets/district-atlas.css','www/assets/services.js','www/assets/services.css','www/assets/smart-win-win-hub.js','www/assets/smart-win-win-hub.css','www/assets/community-services.js','www/assets/community-services.css',
   'www/assets/image-compressor.js','www/assets/smart-systems.js','www/assets/smart-systems.css','www/assets/unified-community-gulf.js','www/assets/unified-community-gulf.css','www/assets/ux-compact.js','www/assets/ux-compact.css',
-  'cloudflare-worker/worker.js','cloudflare-worker/official-rates.js','cloudflare-worker/official-rates.test.mjs','cloudflare-worker/smart-systems.js','cloudflare-worker/gulf-community.js','cloudflare-worker/gulf-community.test.mjs','cloudflare-worker/schema.sql','cloudflare-worker/smart-systems.test.mjs','cloudflare-worker/admin-index.test.mjs','cloudflare-worker/public-api-cache.test.mjs','cloudflare-worker/wrangler.toml',
+  'cloudflare-worker/worker.js','cloudflare-worker/facility-duty.test.mjs','cloudflare-worker/official-rates.js','cloudflare-worker/official-rates.test.mjs','cloudflare-worker/smart-systems.js','cloudflare-worker/gulf-community.js','cloudflare-worker/gulf-community.test.mjs','cloudflare-worker/schema.sql','cloudflare-worker/smart-systems.test.mjs','cloudflare-worker/admin-index.test.mjs','cloudflare-worker/public-api-cache.test.mjs','cloudflare-worker/wrangler.toml',
   'capacitor.config.json','package.json','scripts/generate-icons.py',
   'scripts/apply-android-icons.py','scripts/patch-android-config.py','scripts/android_gradle_repositories.py','scripts/test-android-gradle-repositories.py',
   'scripts/serve.mjs','scripts/mobile-shell.test.mjs','scripts/chrome-cdp.mjs','scripts/ui-regression.test.mjs','scripts/unified-community-gulf.test.mjs','scripts/api-client.test.mjs','scripts/android-edge-to-edge.test.mjs','scripts/smart-favorites-villages.test.mjs','scripts/smart-win-win-hub.playwright.mjs','scripts/verify-android-web-assets.py','scripts/configure-cloudflare-kv.mjs','scripts/resolve-cloudflare-worker-url.mjs','.github/workflows/deploy-cloudflare-worker.yml','.github/workflows/build-and-deploy.yml',
@@ -67,7 +67,7 @@ if(!html.includes('assets/admin-command-center.js')||!sw.includes("'assets/admin
   throw new Error('Admin command center must be linked, offline-cached, and wired to protected moderation and price-refresh APIs.');
 }
 if(!html.includes('id="unifiedCommunityGulf"')||!html.includes('./assets/unified-community-gulf.js')||!html.includes('./assets/unified-community-gulf.css')||!html.includes('./assets/ux-compact.js')||!html.includes('./assets/ux-compact.css')||!compactUxJs.includes('ug-modal-backdrop')||!compactUxJs.includes('hb_unified_gulf_profile_v1')||!compactUxCss.includes('ai-fab-wrap')||
-   !sw.includes('hubaish-guide-v1.0.413-431-pages-community-offline-v21')||
+   !sw.includes('hubaish-guide-v1.0.413-431-pages-community-offline-v22')||
    !sw.includes("'assets/unified-community-gulf.js'")||!sw.includes("'assets/unified-community-gulf.css'")||
    !gulfPortalJs.includes('/public/gulf-community')||!gulfPortalJs.includes('/public/gulf-certificates')||
    !gulfPortalJs.includes('SpeechSynthesisUtterance')||!gulfPortalJs.includes('window.print')||
@@ -170,7 +170,7 @@ if(districtProfile.records.some(x=>x.phone||x.whatsapp||x.openNow||x.hours||x.bu
 if(!districtProfile.unknowns?.some(x=>x.includes('محلات'))||!districtProfile.geography?.boundaryNote)throw new Error('Factbook must disclose missing commercial data and geographic boundary limits.');
 if(!districtAtlasJs.includes("fetch(DATA_URL")||!districtAtlasJs.includes("renderError")||!districtAtlasJs.includes("setActiveTab")||!districtAtlasJs.includes("noopener noreferrer"))throw new Error('District atlas must use local fetch, error handling, navigation tabs and safe external links.');
 if(!html.includes('id="districtAtlas"')||!html.includes('id="districtAtlasPanel"')||!html.includes('id="districtAtlasSearch"')||!html.includes('id="openDistrictAtlasHome"'))throw new Error('District atlas interface or Home shortcut is incomplete.');
-if(!sw.includes("'flagship.css'")||!sw.includes("'jobs.js'")||!sw.includes("'smart-favorites.js'")||!sw.includes("'district-villages.js'")||!sw.includes("'assets/smart-favorites.js'")||!sw.includes("'assets/district-villages.js'")||!sw.includes("'assets/image-compressor.js'")||!sw.includes("'assets/smart-systems.js'")||!sw.includes("'assets/smart-systems.css'")||!sw.includes("'assets/unified-community-gulf.js'")||!sw.includes("'assets/unified-community-gulf.css'")||!sw.includes("hubaish-guide-v1.0.413-431-pages-community-offline-v21")||!sw.includes("'assets/images/library/book-memory-of-clouds.webp'")||!sw.includes("'assets/images/library/book-atlas-22.webp'")||!sw.includes("'assets/images/library/book-coffee-terraces.webp'")||!sw.includes("'assets/images/library/author-sadeq-alnahi.webp'")||!sw.includes("'library.css'")||!sw.includes("'library.js'")||!sw.includes("'reliefweb.js'")||!sw.includes("'life-hub.css'")||!sw.includes("'market.css'")||!sw.includes("'market.js'")||!sw.includes("'district-atlas.js'")||!sw.includes("'district-atlas.css'")||!sw.includes("'data/district-profile.json'")||!sw.includes("'services.js'")||!sw.includes("'services.css'")||!sw.includes("'data/services.json'")||!sw.includes("'data/hubaish-boundaries.geojson'")||!sw.includes("'smart-win-win-hub.js'")||!sw.includes("'smart-win-win-hub.css'")||!sw.includes("'assets/smart-win-win-hub.js'")||!sw.includes("'assets/smart-win-win-hub.css'")||!sw.includes("'ux-polish.js'")||!sw.includes("'ux-polish.css'")||!sw.includes("'assets/ux-polish.js'")||!sw.includes("'assets/ux-polish.css'"))throw new Error('Five-tab, marketplace, district atlas, services and smart win-win portal resources must be cached offline under the current cache identity.');
+if(!sw.includes("'flagship.css'")||!sw.includes("'jobs.js'")||!sw.includes("'smart-favorites.js'")||!sw.includes("'district-villages.js'")||!sw.includes("'assets/smart-favorites.js'")||!sw.includes("'assets/district-villages.js'")||!sw.includes("'assets/image-compressor.js'")||!sw.includes("'assets/smart-systems.js'")||!sw.includes("'assets/smart-systems.css'")||!sw.includes("'assets/unified-community-gulf.js'")||!sw.includes("'assets/unified-community-gulf.css'")||!sw.includes("hubaish-guide-v1.0.413-431-pages-community-offline-v22")||!sw.includes("'assets/images/library/book-memory-of-clouds.webp'")||!sw.includes("'assets/images/library/book-atlas-22.webp'")||!sw.includes("'assets/images/library/book-coffee-terraces.webp'")||!sw.includes("'assets/images/library/author-sadeq-alnahi.webp'")||!sw.includes("'library.css'")||!sw.includes("'library.js'")||!sw.includes("'reliefweb.js'")||!sw.includes("'life-hub.css'")||!sw.includes("'market.css'")||!sw.includes("'market.js'")||!sw.includes("'district-atlas.js'")||!sw.includes("'district-atlas.css'")||!sw.includes("'data/district-profile.json'")||!sw.includes("'services.js'")||!sw.includes("'services.css'")||!sw.includes("'data/services.json'")||!sw.includes("'data/hubaish-boundaries.geojson'")||!sw.includes("'smart-win-win-hub.js'")||!sw.includes("'smart-win-win-hub.css'")||!sw.includes("'assets/smart-win-win-hub.js'")||!sw.includes("'assets/smart-win-win-hub.css'")||!sw.includes("'ux-polish.js'")||!sw.includes("'ux-polish.css'")||!sw.includes("'assets/ux-polish.js'")||!sw.includes("'assets/ux-polish.css'"))throw new Error('Five-tab, marketplace, district atlas, services and smart win-win portal resources must be cached offline under the current cache identity.');
 
 const dataDeletionPage = await read('www/data-deletion.html');
 if(!dataDeletionPage.includes('mailto:baraagpt6@gmail.com')||
@@ -253,7 +253,7 @@ const smartHubMirror = smartWinWinJs === assets.smartWinWin && smartWinWinCss ==
 const districtList = JSON.parse(await read('www/data/district-profile.json')).subDistricts;
 if (!smartHubHtml || !smartHubJs || !smartHubWorker || !smartHubMirror || !worker.includes('path==="/admin/direct-requests"') ||
     !Array.isArray(districtList) || districtList.length !== 22 ||
-    !sw.includes("hubaish-guide-v1.0.413-431-pages-community-offline-v21") ||
+    !sw.includes("hubaish-guide-v1.0.413-431-pages-community-offline-v22") ||
     !sw.includes("'assets/smart-win-win-hub.js'") ||
     !sw.includes("'assets/smart-win-win-hub.css'") ||
     smartWinWinJs.includes("967770000000") || html.includes("967770000000") ||
@@ -266,11 +266,11 @@ if(!worker.startsWith('import { handleSmartSystemsRoute } from "./smart-systems.
    !worker.includes('["/api/alerts",20]')||!worker.includes('["/api/verified",30]')||
    !worker.includes('value.publicContact===true')||!worker.includes('value.contactPublic===true')||
    !html.includes('id="smartAdminAlertForm"')||!html.includes('id="smartAdminVerifiedForm"')||
-   !sw.includes("hubaish-guide-v1.0.413-431-pages-community-offline-v21")) {
+   !sw.includes("hubaish-guide-v1.0.413-431-pages-community-offline-v22")) {
   throw new Error('D1 smart routes, alert/verification admin controls, or Service Worker v9 integration is incomplete.');
 }
 
-const workerUnitTests=spawnSync(process.execPath,['--test',resolve(root,'cloudflare-worker/official-rates.test.mjs'),resolve(root,'cloudflare-worker/admin-index.test.mjs'),resolve(root,'cloudflare-worker/public-api-cache.test.mjs'),resolve(root,'cloudflare-worker/smart-systems.test.mjs'),resolve(root,'cloudflare-worker/gulf-community.test.mjs')],{encoding:'utf8'});
+const workerUnitTests=spawnSync(process.execPath,['--test',resolve(root,'cloudflare-worker/official-rates.test.mjs'),resolve(root,'cloudflare-worker/admin-index.test.mjs'),resolve(root,'cloudflare-worker/public-api-cache.test.mjs'),resolve(root,'cloudflare-worker/smart-systems.test.mjs'),resolve(root,'cloudflare-worker/gulf-community.test.mjs'),resolve(root,'cloudflare-worker/facility-duty.test.mjs')],{encoding:'utf8'});
 if(workerUnitTests.status!==0)throw new Error('Cloudflare Worker administrator-index and public API cache tests failed: '+(workerUnitTests.stdout||'')+(workerUnitTests.stderr||''));
 console.log(workerUnitTests.stdout.trim());
 const smartSystemsClientTests=spawnSync(process.execPath,['--test',resolve(root,'scripts/smart-systems-client.test.mjs')],{encoding:'utf8'});
@@ -1085,6 +1085,25 @@ if ((androidVerificationWorkflow.match(/api-level: 35/g)||[]).length !== 1 ||
     (androidVerificationWorkflow.match(/api-level: 34/g)||[]).length !== 1 ||
     (androidVerificationWorkflow.match(/emulator-boot-timeout: 1200/g)||[]).length !== 2) {
   throw new Error('The comprehensive Android verification workflow must launch both API 34 and API 35 emulators with the extended boot timeout.');
+}
+const facilityDutyClient = await read('www/assets/community-services.js');
+const goldPartnerClient = await read('www/smart-win-win-hub.js');
+const facilityDutySchema = await read('cloudflare-worker/schema.sql');
+if (!html.includes('id="facilityDutyAdminForm"') ||
+    !html.includes('id="adminWhatsappForm"') ||
+    !html.includes('id="facilityDutyReportsList"') ||
+    !facilityDutyClient.includes('/api/facility-duty/update') ||
+    !facilityDutyClient.includes('/api/facility-duty/report') ||
+    !facilityDutyClient.includes('اختر الحالة الحالية') ||
+    !worker.includes('function handleFacilityDutyPublicApi') ||
+    !worker.includes('function handleFacilityDutyAdminApi') ||
+    !worker.includes('DEFAULT_ADMIN_WHATSAPP="905365648731"') ||
+    !facilityDutySchema.includes('CREATE TABLE IF NOT EXISTS facility_duty') ||
+    !facilityDutySchema.includes('CREATE TABLE IF NOT EXISTS facility_duty_reports') ||
+    !facilityDutySchema.includes("'adminWhatsapp', '905365648731'") ||
+    !goldPartnerClient.includes('openWhatsapp(adminWhatsapp, message)') ||
+    !goldPartnerClient.includes('905365648731')) {
+  throw new Error('Live facility duty, owner PIN, visitor reports, official admin WhatsApp or gold partner CTAs are incomplete.');
 }
 const mobileShellCss = await read('www/mobile-shell.css');
 const splashRuntime = await read('www/splash.js');

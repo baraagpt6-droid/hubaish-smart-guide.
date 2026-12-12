@@ -34,14 +34,16 @@ const screens = [
   { name: '02-heritage.png', tab: 'heritage' },
   { name: '03-digital-library.png', tab: 'library' },
   { name: '04-market.png', tab: 'market' },
-  { name: '05-assistant.png', tab: 'assistant' }
+  { name: '05-assistant.png', tab: 'assistant' },
+  { name: '06-services-facilities.png', tab: 'facilities' },
+  { name: '07-gold-partner.png', tab: 'gold-partner' }
 ];
 
 try {
   await waitForServer();
   console.log(`Preview ready: ${baseUrl}`);
-  for (const locale of ['ar', 'en-US']) {
-    const lang = locale === 'ar' ? 'AR' : 'EN';
+  for (const locale of ['ar']) {
+    const lang = 'AR';
     const outputDir = resolve(root, `fastlane/metadata/android/${locale}/images/phoneScreenshots`);
     await mkdir(outputDir, { recursive: true });
     console.log(`Opening ${locale} mobile preview`);
@@ -112,6 +114,32 @@ try {
       await delay(300);
       await page.screenshot(resolve(outputDir, screens[4].name));
       console.log(`Captured ${locale} assistant`);
+      await page.evaluate('document.querySelector("#aiModal [data-close=aiModal]")?.click()');
+      await page.evaluate(`
+        (() => {
+          const style = document.createElement('style');
+          style.id = 'playCaptureClean';
+          style.textContent = '#aiFabWrap,#toast,#offlineIndicator,#swUpdateBanner,#navigationReturn{display:none!important}';
+          document.head.append(style);
+        })()
+      `);
+
+      await page.evaluate('document.querySelector(".nav-btn[data-tab=services]")?.click()');
+      await page.waitFor('document.querySelector("#view-services")?.classList.contains("active")', 10000);
+      await page.evaluate("window.HubaishUXOpenServices?.('facilities')");
+      await page.waitFor('document.querySelector("#hubaishEmergencyList")?.children.length > 0', 15000);
+      await page.evaluate("document.querySelector('#hubaishFieldServices')?.scrollIntoView({block:'start'})");
+      await delay(500);
+      await page.screenshot(resolve(outputDir, screens[5].name));
+      console.log(`Captured ${locale} live facility-duty directory`);
+
+      await page.evaluate("window.HubaishWinWinHub?.open?.('ambassadors')");
+      await page.waitFor('document.querySelector("#wwhPanelAmbassadors") && !document.querySelector("#wwhPanelAmbassadors").hidden', 10000);
+      await page.waitFor('document.querySelector("#wwhGoldAction")', 5000);
+      await page.evaluate("document.querySelector('#wwhGoldAction')?.scrollIntoView({block:'center'})");
+      await delay(500);
+      await page.screenshot(resolve(outputDir, screens[6].name));
+      console.log(`Captured ${locale} Gold Partner package`);
     } finally {
       await page.close();
     }
@@ -119,4 +147,4 @@ try {
 } finally {
   try { server?.kill(); } catch {}
 }
-console.log('Captured ten clean 1080x2400 phone screenshots for the five current screens in Arabic and English.');
+console.log('Captured seven clean 1080x2400 Arabic phone screenshots including live facilities and the Gold Partner package.');

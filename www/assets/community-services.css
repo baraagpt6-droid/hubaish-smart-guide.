@@ -112,3 +112,27 @@
 @media(prefers-reduced-motion:reduce){.hubaish-contact-sheet,.hubaish-legal-dialog,.hubaish-community-card{scroll-behavior:auto;animation:none;transition:none;}
 
 }
+
+
+/* Live facility duty and owner update dialogs */
+.hubaish-health-row{display:grid;gap:10px;align-items:stretch}
+.hubaish-health-copy{display:grid;gap:5px;min-width:0}
+.hubaish-duty-state{color:var(--hubaish-community-gold);font-weight:900}
+.hubaish-duty-updated{font-size:.68rem;color:var(--hubaish-community-muted)}
+.hubaish-health-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.hubaish-facility-update,.hubaish-facility-report{display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:8px 11px;border:1px solid var(--hubaish-community-line);border-radius:11px;background:var(--hubaish-community-surface);color:var(--hubaish-community-text);font:inherit;font-size:.74rem;font-weight:850;line-height:1.45;text-align:center;cursor:pointer;overflow-wrap:anywhere}
+.hubaish-facility-update{border-color:var(--hubaish-community-gold);background:color-mix(in srgb,var(--hubaish-community-gold) 14%,var(--hubaish-community-surface));}
+.hubaish-facility-report{background:transparent;color:var(--hubaish-community-muted)}
+.hubaish-facility-dialog{width:min(calc(100vw - 24px),520px);max-width:520px;max-height:min(88dvh,740px);margin:auto;padding:0;overflow:auto;border:1px solid var(--hubaish-community-gold);border-radius:20px;background:var(--hubaish-community-surface);color:var(--hubaish-community-text);box-shadow:0 24px 72px rgba(0,0,0,.4);animation:hubaish-sheet-in .28s cubic-bezier(.22,1,.36,1) both}
+.hubaish-facility-dialog::backdrop{background:rgba(3,12,8,.7);backdrop-filter:blur(6px)}
+.hubaish-facility-panel{display:grid;gap:14px;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px))}
+.hubaish-facility-name{margin:0;color:var(--hubaish-community-gold);font-weight:900}
+.hubaish-facility-hint{margin:0;color:var(--hubaish-community-muted);font-size:.78rem;line-height:1.8}
+.hubaish-facility-form{display:grid;gap:11px}
+.hubaish-facility-field{display:grid;gap:6px;min-width:0;font-size:.8rem;font-weight:850}
+.hubaish-facility-control{width:100%;min-width:0;min-height:44px;padding:10px 12px;border:1px solid var(--hubaish-community-line);border-radius:12px;background:var(--hubaish-community-surface);color:var(--hubaish-community-text);font:inherit;font-size:.9rem}
+.hubaish-facility-control:focus-visible{outline:2px solid var(--hubaish-community-gold);outline-offset:2px}
+.hubaish-facility-feedback{min-height:1.3em;margin:0;color:var(--hubaish-community-muted);font-size:.76rem;line-height:1.6}
+.hubaish-facility-form button:disabled{opacity:.55;cursor:wait}
+@media(max-width:520px){.hubaish-health-actions>*{flex:1 1 100%;}.hubaish-facility-dialog{width:calc(100vw - 20px);max-width:calc(100vw - 20px)}}
+@media(prefers-reduced-motion:reduce){.hubaish-facility-dialog{animation:none}}

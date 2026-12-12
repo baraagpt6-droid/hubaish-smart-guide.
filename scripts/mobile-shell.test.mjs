@@ -62,7 +62,7 @@ test('PWA and generated icon sources point to the new square artwork', async () 
   assert.ok(manifest.icons.some(item => item.src.endsWith('icon-192.png')));
   assert.ok(manifest.icons.some(item => item.src.endsWith('icon-512.png')));
   assert.match(generator, /hubaish-logo-source\.webp/);
-  assert.match(sw, /pages-community-offline-v21/);
+  assert.match(sw, /pages-community-offline-v22/);
   assert.match(sw, /'mobile-shell\.css'/);
 });
 

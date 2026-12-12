@@ -149,8 +149,39 @@ test('the expatriate and emergency cards are placed above the jobs portal in ser
   assert.match(source, /hubaishJobsPanel/);
   assert.match(source, /191/);
   assert.match(source, /199/);
-  assert.match(source, /إرسال رقم مناوبة جديد عبر واتساب الإدارة/);
+  assert.match(source, /تحديث رقم المناوبة أو التواصل مباشرة/);
+  assert.match(source, /إبلاغ عن رقم غير صحيح/);
+  assert.match(source, /\/api\/facility-duty\/update/);
   assert.match(source, /مراكز صحية وصيدليات مناوبة/);
+});
+
+test('facility duty, protected PIN updates, reports and gold partner WhatsApp are connected end to end', async () => {
+  const community = await read('www/assets/community-services.js');
+  const worker = await read('cloudflare-worker/worker.js');
+  const schema = await read('cloudflare-worker/schema.sql');
+  const html = await read('www/index.html');
+  const cms = await read('www/github-cms.js');
+  const gold = await read('www/smart-win-win-hub.js');
+  assert.match(community, /facilityRequest\('\/api\/facility-duty\/update'/);
+  assert.match(community, /facilityRequest\('\/api\/facility-duty\/report'/);
+  assert.match(community, /تحديث رقم المناوبة أو التواصل مباشرة/);
+  assert.match(community, /إبلاغ عن رقم غير صحيح/);
+  assert.match(worker, /env\.DB\.withSession\("first-primary"\)/);
+  assert.match(worker, /function handleFacilityDutyPublicApi/);
+  assert.match(worker, /function handleFacilityDutyAdminApi/);
+  assert.match(worker, /DEFAULT_ADMIN_WHATSAPP="905365648731"/);
+  assert.match(worker, /actor\.role!=="super_admin"/);
+  assert.match(schema, /CREATE TABLE IF NOT EXISTS facility_duty/);
+  assert.match(schema, /CREATE TABLE IF NOT EXISTS facility_duty_reports/);
+  assert.match(schema, /'adminWhatsapp', '905365648731'/);
+  for (const id of ['adminWhatsappForm','facilityDutyAdminForm','facilityDutyAdminList','facilityDutyReportsList']) {
+    assert.match(html, new RegExp('id="' + id + '"'));
+  }
+  assert.match(cms, /workerRequest\('\/admin\/facility-duty'/);
+  assert.match(cms, /workerRequest\('\/admin\/app-settings'/);
+  assert.match(gold, /openWhatsapp\(adminWhatsapp, message\)/);
+  assert.match(gold, /905365648731/);
+  assert.doesNotMatch(html, /لم تُفعّل الإدارة رقم واتساب بعد/);
 });
 
 test('an empty expatriate placeholder is replaced by the complete order form', async () => {
@@ -160,13 +191,15 @@ test('an empty expatriate placeholder is replaced by the complete order form', a
   assert.match(community, /expat\?\.querySelector\(['"]#expatOrderForm['"]\)/);
   assert.match(community, /replacement=createExpatCard\(\);\s*if\(expat\)expat\.replaceWith\(replacement\);\s*expat=replacement;/);
   assert.match(community, /const stage=view\.querySelector\(['"]:scope > \.ux-services-hub['"]\)/);
-  assert.match(community, /view\.insertBefore\(expat,insertionPoint\);\s*view\.insertBefore\(field,expat\.nextSibling\);/);
+  assert.match(community, /if\(expatPanel\)expatPanel\.prepend\(expat\);/);
+  assert.match(community, /if\(facilitiesPanel\)facilitiesPanel\.prepend\(field\);/);
   assert.match(community, /function ensureServicesCardOrder\(\)[\s\S]*?expatBeforeField=\(expat\.compareDocumentPosition\(field\)&4\)!==0[\s\S]*?fieldBeforeStage=\(field\.compareDocumentPosition\(stage\)&4\)!==0[\s\S]*?if\(expatBeforeField&&fieldBeforeStage\)return[\s\S]*?view\.insertBefore\(expat,stage\);\s*view\.insertBefore\(field,stage\);/);
   const ux = await read('www/ux-polish.js');
   const uxAsset = await read('www/assets/ux-polish.js');
   assert.equal(uxAsset, ux, 'root and offline UX copies must stay identical');
-  assert.match(ux, /const leadCards = \['#expatHub', '#hubaishFieldServices'\]/);
-  assert.match(ux, /const insertionPoint = lastLeadCard\?\.nextSibling \|\| header\?\.nextSibling/);
+  assert.match(ux, /move\('#expatHub', 'expat'\)/);
+  assert.match(ux, /move\('#hubaishFieldServices', 'facilities'\)/);
+  assert.match(ux, /move\('#smartWinWinHub', 'requests'\)/);
 });
 
 test('book quick-add opens the book listing form and exposes book fields', async () => {
@@ -252,7 +285,7 @@ test('atlas village cards reorder only when needed so the body observer cannot l
 
 test('pages-only commits skip Cloudflare Worker production deployment while manual dispatch stays available', async () => {
   const workflow = await read('.github/workflows/deploy-cloudflare-worker.yml');
-  assert.match(workflow, /github\.event_name\s*!==?\s*['\"]push['\"]\s*\|\|\s*!contains\(github\.event\.head_commit\.message,\s*['\"]\[pages-only\]['\"]\)/);
+  assert.match(workflow, /github\.event_name\s*==\s*['\"]workflow_dispatch['\"]\s*\|\|\s*!contains\(github\.event\.head_commit\.message,\s*['\"]\[pages-only\]['\"]\)/);
   assert.match(workflow, /workflow_dispatch:/);
 });
 
@@ -261,8 +294,8 @@ test('service worker cache revision and Android web asset mirrors match the 1.0.
   const verifier = await read('scripts/verify-build.mjs');
   const app = await read('www/app.js');
   const appAssets = await read('www/assets/app.js');
-  assert.match(sw, /pages-community-offline-v21/);
-  assert.match(verifier, /pages-community-offline-v21/);
+  assert.match(sw, /pages-community-offline-v22/);
+  assert.match(verifier, /pages-community-offline-v22/);
   assert.equal(appAssets, app);
   assert.match(await read('release-version.txt'), /1\.0\.413/);
 });

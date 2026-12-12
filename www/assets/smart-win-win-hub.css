@@ -119,3 +119,13 @@
 @media(prefers-reduced-motion:reduce){.wwh-hub *, .wwh-hub *:before,.wwh-hub *:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
 
 .wwh-pinned-tag{display:inline-flex;align-items:center;gap:5px}.wwh-pin-icon{width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
+
+
+.wwh-gold-contact{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0;padding:11px 12px;border:1px solid color-mix(in srgb,var(--gold) 55%,var(--border));border-radius:13px;background:var(--gold-soft)}
+.wwh-gold-contact-copy{display:grid;gap:4px;min-width:0}
+.wwh-gold-contact-copy span{color:var(--sub);font-size:10px}
+.wwh-gold-contact-copy strong{direction:ltr;unicode-bidi:isolate;text-align:start;font-size:14px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.wwh-gold-contact .wwh-secondary-button{flex:none}
+.wwh-gold-actions{display:grid;grid-template-columns:1fr;gap:8px}
+.wwh-gold-actions>*{width:100%}
+@media(min-width:620px){.wwh-gold-actions{grid-template-columns:1fr 1fr}}

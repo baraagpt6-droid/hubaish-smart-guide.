@@ -410,8 +410,8 @@ async function runTheme(browser, theme) {
   assert.match(await whatsapp.getAttribute('href'), /^https:\/\/wa\.me\//);
 
   await page.locator('[data-wwh-tab="ambassadors"]').click();
-  assert.match(await page.locator('#wwhGoldAction').innerText(), /نموذج طلب الباقة الذهبية/);
-  await page.locator('#wwhGoldAction').click();
+  assert.match(await page.locator('#wwhGoldAction').innerText(), /واتساب الإدارة/);
+  await page.locator('#wwhGoldFormOpen').click();
   await page.locator('#wwhGoldForm').waitFor({ state: 'visible' });
   await page.locator('#wwhTraderName').fill('تاجر اختبار');
   await page.locator('#wwhStoreName').fill('متجر اختبار حبيش');

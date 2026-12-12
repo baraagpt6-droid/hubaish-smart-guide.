@@ -1,7 +1,7 @@
 'use strict';
 
-const CACHE_NAME = 'hubaish-guide-v1.0.413-431-pages-community-offline-v21';
-// v21 refreshes the responsive safe-area shell, splash transition and new Hubaish logo.
+const CACHE_NAME = 'hubaish-guide-v1.0.413-431-pages-community-offline-v22';
+// v22 refreshes live facility duty controls and the gold-partner administration contact.
 // The app release identity remains 1.0.413 / 431; this is a web-only cache update.
 const BASE_URL = new URL('./', self.registration.scope);
 const INDEX_URL = new URL('index.html', BASE_URL).href;

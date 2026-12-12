@@ -506,7 +506,14 @@
               <li>بطاقة QR خاصة بالمحل</li>
             </ul>
             <p class="wwh-no-price">تُحدد تفاصيل الشراكة بعد التواصل مع الإدارة. لا يوجد سعر منشور داخل التطبيق.</p>
-            <button id="wwhGoldAction" type="button" class="wwh-gold-button">اطلب الباقة الذهبية</button>
+            <div class="wwh-gold-contact" aria-live="polite">
+              <div class="wwh-gold-contact-copy"><span>رقم واتساب الإدارة الرسمي</span><strong id="wwhGoldAdminWhatsapp" dir="ltr">+90 536 564 87 31</strong></div>
+              <button id="wwhCopyGoldAdminWhatsapp" type="button" class="wwh-secondary-button">نسخ الرقم</button>
+            </div>
+            <div class="wwh-gold-actions">
+              <button id="wwhGoldAction" type="button" class="wwh-gold-button">اطلب الباقة عبر واتساب الإدارة</button>
+              <button id="wwhGoldFormOpen" type="button" class="wwh-secondary-button">افتح نموذج طلب الباقة الذهبية</button>
+            </div>
             <form id="wwhGoldForm" class="wwh-form wwh-gold-form" hidden novalidate>
               <label class="wwh-field"><span>اسم التاجر</span><input class="wwh-control" id="wwhTraderName" maxlength="100" required></label>
               <label class="wwh-field"><span>اسم المحل</span><input class="wwh-control" id="wwhStoreName" maxlength="120" required></label>
@@ -957,6 +964,35 @@
             <div id="cloudPhotoReviewList" class="cloud-list" aria-live="polite"></div>
           </section>
           <section id="cloudSuperAdminPanel" class="cloud-editor hidden"><h4 class="item-title">إدارة حسابات المشرفين</h4>
+            <section id="officialAdminWhatsappSettings" class="cloud-editor" aria-labelledby="officialAdminWhatsappTitle">
+              <h4 class="item-title" id="officialAdminWhatsappTitle">رقم واتساب الإدارة الرسمي</h4>
+              <p class="small muted">يُستخدم للتواصل بشأن الباقة الذهبية وطلبات الشراكة. احفظ الرقم بصيغة دولية مع مفتاح الدولة.</p>
+              <form id="adminWhatsappForm" class="cloud-fields-grid" novalidate>
+                <label>رقم واتساب الإدارة الرسمي<input id="adminWhatsappNumber" class="input-field" type="tel" dir="ltr" inputmode="tel" maxlength="24" placeholder="+90 536 564 87 31" required></label>
+                <button class="btn-primary" type="submit">حفظ رقم واتساب الإدارة</button>
+                <p id="adminWhatsappStatus" class="small muted" role="status" aria-live="polite"></p>
+              </form>
+            </section>
+            <section id="facilityDutyAdmin" class="cloud-editor" aria-labelledby="facilityDutyAdminTitle">
+              <h4 class="item-title" id="facilityDutyAdminTitle">إدارة المرافق وأرقام المناوبة</h4>
+              <p class="small muted">أضف مركزاً صحياً أو صيدلية، وحدد PIN من 4 أرقام تسلّمه لصاحب المنشأة عبر قناة موثوقة. لا تظهر المناوبة «مؤكدة» إلا بعد تحديث صاحب المنشأة بنفسه.</p>
+              <form id="facilityDutyAdminForm" class="cloud-fields-grid" novalidate>
+                <label>معرّف المنشأة<input id="facilityDutyId" class="input-field" maxlength="120" dir="ltr" required placeholder="clinic-or-pharmacy-id"></label>
+                <label>اسم المنشأة<input id="facilityDutyName" class="input-field" maxlength="120" required></label>
+                <label>التصنيف<select id="facilityDutyCategory" class="input-field" required><option value="health">مركز أو منشأة صحية</option><option value="pharmacy">صيدلية</option></select></label>
+                <label>الموقع داخل حبيش<input id="facilityDutyLocation" class="input-field" maxlength="160" required></label>
+                <label>رقم الهاتف الأولي (اختياري)<input id="facilityDutyPhone" class="input-field" type="tel" dir="ltr" inputmode="tel" maxlength="28" placeholder="+967 77 123 4567"></label>
+                <label>الحالة الأولية<select id="facilityDutyStatus" class="input-field"><option value="unknown">غير مؤكدة</option><option value="on_duty">مناوب الآن</option><option value="available">متاح</option><option value="closed">مغلق</option></select></label>
+                <label>PIN صاحب المنشأة (4 أرقام)<input id="facilityDutyPin" class="input-field" type="password" inputmode="numeric" pattern="[0-9]{4}" minlength="4" maxlength="4" autocomplete="new-password" required placeholder="••••"></label>
+                <button class="btn-primary" type="submit">حفظ المنشأة وتعيين PIN</button>
+                <p id="facilityDutyAdminStatus" class="small muted" role="status" aria-live="polite"></p>
+              </form>
+              <div class="card-actions"><button class="btn-secondary" id="facilityDutyAdminRefresh" type="button">تحديث المنشآت</button></div>
+              <div id="facilityDutyAdminList" class="cloud-list" aria-live="polite"></div>
+              <h4 class="item-title">بلاغات أرقام غير صحيحة</h4>
+              <div class="card-actions"><button class="btn-secondary" id="facilityDutyReportsRefresh" type="button">تحديث البلاغات</button><span id="facilityDutyReportsStatus" class="small muted" role="status" aria-live="polite"></span></div>
+              <div id="facilityDutyReportsList" class="cloud-list" aria-live="polite"></div>
+            </section>
             <form id="cloudCreateAdminForm" class="cloud-fields-grid">
               <input id="newAdminUsername" class="input-field" placeholder="اسم المستخدم" required>
               <input id="newAdminDisplayName" class="input-field" placeholder="الاسم الظاهر">

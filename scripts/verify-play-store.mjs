@@ -59,5 +59,5 @@ for (const locale of ['ar', 'en-US']) {
 }
 console.log(
   'PASS: bilingual listing limits, 512x512 RGBA icon, 1024x500 RGB feature graphic' +
-  (process.argv.includes('--require-screenshots') ? ', and five Arabic 1080x2400 phone screenshots.' : '.')
+  (process.argv.includes('--require-screenshots') ? ', and seven Arabic 1080x2400 phone screenshots.' : '.')
 );
