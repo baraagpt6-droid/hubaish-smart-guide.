@@ -1004,3 +1004,17 @@ Version 1.0.408 / Android versionCode 426 for package com.hubaish.guide is compl
 
 ### Documentation sync
 - This status was recorded in `AGENTS.md` and `PROJECT_MEMORY.md` only, using `[pages-only]` documentation commits. No site, Worker, Android, release workflow, or Play Console state was changed by the documentation update.
+
+
+## 2026-12-13 — Production release 1.0.412 (430) submitted for final review
+
+- Google granted Production access.
+- Production country targeting was saved as 178 countries/regions (177 selected country/region rows plus `Rest of World`).
+- Created the Production release using the existing Play Console library App Bundle `1.0.412` / versionCode `430`. This reused the tested bundle; no APK/AAB was built or uploaded.
+- Added the supplied Arabic release notes and submitted the Production rollout for Google's final review.
+- Verified Console status: Production track `Active`; `Release 430 (1.0.412) in review`; `178 countries / regions`; `14 installs`. Publishing overview shows `Changes in review`.
+- The submitted batch contained three changes: Production release `430 (1.0.412)` with `Start full rollout`, addition of 177 countries/regions, and addition of `Rest of World`.
+- `Managed publishing` is `off`, so the release is configured to publish automatically after Google approves the Production release review. Until approval and rollout completion are confirmed, do not describe the app as publicly released.
+- Data safety was not changed or resubmitted during the Production release submission.
+- One non-blocking warning remains: no deobfuscation file is associated with the existing bundle. Preserve the bundle; do not make a replacement build or upload.
+- Keep versionName `1.0.412` and versionCode `430`. No new Android build/upload or app/site/Worker/CI changes are part of this status update.
