@@ -238,6 +238,3 @@ jobs:
             release-out/SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 30
-
-
-[exit=0]
