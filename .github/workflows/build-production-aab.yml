@@ -7,7 +7,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: hubaish-production-aab-431
+  group: hubaish-production-aab-432
   cancel-in-progress: false
 
 jobs:
@@ -15,8 +15,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 75
     env:
-      ANDROID_VERSION_CODE: '431'
-      ANDROID_VERSION_NAME: '1.0.413'
+      ANDROID_VERSION_CODE: '432'
+      ANDROID_VERSION_NAME: '1.0.414'
 
     steps:
       - name: Checkout the approved main source
@@ -31,14 +31,14 @@ jobs:
           set -euo pipefail
           [[ "$GITHUB_REF" == "refs/heads/main" ]]
           [[ "$GITHUB_REPOSITORY" == "baraagpt6-droid/hubaish-smart-guide." ]]
-          [[ "$(tr -d '[:space:]' < release-version.txt)" == "1.0.413" ]]
+          [[ "$(tr -d '[:space:]' < release-version.txt)" == "1.0.414" ]]
           if [[ -f android/app/build.gradle ]]; then
             echo "::error::A generated Android project must not be committed or reused."
             exit 1
           fi
-          [[ "$ANDROID_VERSION_CODE" == "431" && "$ANDROID_VERSION_NAME" == "1.0.413" ]]
+          [[ "$ANDROID_VERSION_CODE" == "432" && "$ANDROID_VERSION_NAME" == "1.0.414" ]]
           [[ "$GITHUB_REPOSITORY" == "baraagpt6-droid/hubaish-smart-guide." ]]
-          echo "PASS: package=com.hubaish.guide versionName=1.0.413 versionCode=431"
+          echo "PASS: package=com.hubaish.guide versionName=1.0.414 versionCode=432"
 
       - name: Set up Node.js 22
         uses: actions/setup-node@v7
@@ -119,7 +119,7 @@ jobs:
           done
           echo "PASS: the existing Play upload-signing secrets are configured."
 
-      - name: Configure version 431 and the existing Play upload key
+      - name: Configure version 432 and the existing Play upload key
         shell: bash
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
@@ -164,7 +164,7 @@ jobs:
           gradle = Path("android/app/build.gradle").read_text(encoding="utf-8")
           checks = [
               (r'applicationId\s+["\']com\.hubaish\.guide["\']', "applicationId"),
-              (r'(?m)^\s*versionCode\s+431\s*$', "versionCode"),
+              (r'(?m)^\s*versionCode\s+432\s*$', "versionCode"),
               (r'(?m)^\s*versionName\s+["\']1\.0\.413["\']\s*$', "versionName"),
               (r'signingConfig\s+signingConfigs\.hubaishPlayRelease', "release signing config"),
           ]
@@ -228,16 +228,16 @@ jobs:
           print("PASS: bundle is signed with the existing Play upload certificate.")
           PY
           mkdir -p release-out
-          cp "$AAB_SOURCE" release-out/hubaish-smart-guide-1.0.413-431.aab
-          sha256sum release-out/hubaish-smart-guide-1.0.413-431.aab | tee release-out/SHA256SUMS.txt
-          stat -c 'AAB size: %s bytes' release-out/hubaish-smart-guide-1.0.413-431.aab
+          cp "$AAB_SOURCE" release-out/hubaish-smart-guide-1.0.414-432.aab
+          sha256sum release-out/hubaish-smart-guide-1.0.414-432.aab | tee release-out/SHA256SUMS.txt
+          stat -c 'AAB size: %s bytes' release-out/hubaish-smart-guide-1.0.414-432.aab
 
       - name: Upload signed AAB artifact (no Play publishing)
         uses: actions/upload-artifact@v7
         with:
-          name: hubaish-production-1.0.413-431
+          name: hubaish-production-1.0.414-432
           path: |
-            release-out/hubaish-smart-guide-1.0.413-431.aab
+            release-out/hubaish-smart-guide-1.0.414-432.aab
             release-out/SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 30
