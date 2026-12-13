@@ -52,17 +52,24 @@ test("accepts a current report only while both source date and sync age are vali
 });
 
 test("public daily rates API returns dated official prices and marks a stale D1 snapshot as fallback", async () => {
-  const current = parseOfficialCentralBankReport(report, new Date().toISOString());
+  const now = new Date();
+  const formatReportDate = value => {
+    const day = String(value.getUTCDate()).padStart(2, "0");
+    const month = String(value.getUTCMonth() + 1).padStart(2, "0");
+    return `${day}/${month}/${value.getUTCFullYear()}`;
+  };
+  const currentReportDate = formatReportDate(now);
+  const currentReport = report.replace("10/12/2026", currentReportDate);
+  const current = parseOfficialCentralBankReport(currentReport, new Date().toISOString());
   const fresh = await buildPublicDailyRates({ ADMINS: { get: async () => current } });
   assert.equal(fresh.schemaVersion, 1);
   assert.equal(fresh.marketRates.status, "fresh");
   assert.equal(fresh.marketRates.fallback, false);
-  assert.ok(fresh.rates.some(row => row.name.includes("الدولار الأمريكي")));
+  assert.ok(fresh.rates.some(row => row.name.includes("Ø§Ù„Ø¯ÙˆÙ„Ø§Ø± ØØ£Ù„Ø£Ù…Ø±ÙŠÙƒÙŠ")));
 
-  const staleSnapshot = parseOfficialCentralBankReport(
-    report.replace("10/12/2026", "02/12/2026"),
-    new Date().toISOString()
-  );
+  const staleReportDate = formatReportDate(new Date(now.getTime() - 8 * 24 * 60 * 60 * 1000));
+  const staleReport = currentReport.replace(currentReportDate, staleReportDate);
+  const staleSnapshot = parseOfficialCentralBankReport(staleReport, new Date().toISOString());
   const env = {
     DB: {
       prepare() {
@@ -84,10 +91,9 @@ test("public daily rates API returns dated official prices and marks a stale D1 
   assert.equal(stale.marketRates.status, "stale_fallback");
   assert.equal(stale.marketRates.fallback, true);
   assert.equal(stale.marketRates.fallbackType, "official_snapshot");
-  assert.equal(stale.marketRates.sourceDate, "2026-12-02");
-  assert.ok(stale.rates.some(row => row.value === 250.5 && row.sourceDate === "2026-12-02"));
+  assert.equal(stale.marketRates.sourceDate, staleSnapshot.sourceDate);
+  assert.ok(stale.rates.some(row => row.value === 250.5 && row.sourceDate === staleSnapshot.sourceDate));
 });
-
 test("public daily rates API falls back to dated /api/rates market snapshots when no official D1 record exists", async () => {
   const sourceTime = new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString();
   const localMarketSnapshot = {
