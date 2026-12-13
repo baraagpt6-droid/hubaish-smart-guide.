@@ -31,6 +31,9 @@ if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version_name):
     raise SystemExit("ANDROID_VERSION_NAME must be x.y.z.")
 if not keystore_path:
     raise SystemExit("ANDROID_KEYSTORE_PATH is missing.")
+if os.environ.get("PLAY_RELEASE_MODE", "").strip() == "build_only_production_435":
+    if version_code != "435" or version_name != "1.0.417":
+        raise SystemExit("The artifact-only Production build is locked to versionCode 435 and versionName 1.0.417.")
 if os.environ.get("PLAY_RELEASE_MODE", "").strip() == "publish_427_release":
     if version_code != "427" or version_name != "1.0.409":
         raise SystemExit("The authorized 427 build is locked to versionCode 427 and versionName 1.0.409.")
@@ -52,6 +55,18 @@ if os.environ.get("PLAY_RELEASE_MODE", "").strip() == "preview_draft":
         raise SystemExit("The 1.0.414 preview build is locked to versionCode 432.")
     if version_code == "432" and version_name != "1.0.414":
         raise SystemExit("The 432 preview build is locked to versionName 1.0.414.")
+    if version_name == "1.0.415" and version_code != "433":
+        raise SystemExit("The 1.0.415 preview build is locked to versionCode 433.")
+    if version_code == "433" and version_name != "1.0.415":
+        raise SystemExit("The 433 preview build is locked to versionName 1.0.415.")
+    if version_name == "1.0.416" and version_code != "434":
+        raise SystemExit("The 1.0.416 preview build is locked to versionCode 434.")
+    if version_code == "434" and version_name != "1.0.416":
+        raise SystemExit("The 434 preview build is locked to versionName 1.0.416.")
+    if version_name == "1.0.417" and version_code != "435":
+        raise SystemExit("The 1.0.417 preview build is locked to versionCode 435.")
+    if version_code == "435" and version_name != "1.0.417":
+        raise SystemExit("The 435 preview build is locked to versionName 1.0.417.")
 
 source, code_count = re.subn(
     r"(?m)^(\s*versionCode\s*(?:=\s*)?).+$",

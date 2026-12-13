@@ -5,9 +5,10 @@ on:
 
 permissions:
   contents: read
+  id-token: write
 
 concurrency:
-  group: hubaish-production-aab-432
+  group: hubaish-production-aab-435
   cancel-in-progress: false
 
 jobs:
@@ -15,8 +16,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 75
     env:
-      ANDROID_VERSION_CODE: '432'
-      ANDROID_VERSION_NAME: '1.0.414'
+      ANDROID_VERSION_CODE: '435'
+      ANDROID_VERSION_NAME: '1.0.417'
 
     steps:
       - name: Checkout the approved main source
@@ -31,14 +32,45 @@ jobs:
           set -euo pipefail
           [[ "$GITHUB_REF" == "refs/heads/main" ]]
           [[ "$GITHUB_REPOSITORY" == "baraagpt6-droid/hubaish-smart-guide." ]]
-          [[ "$(tr -d '[:space:]' < release-version.txt)" == "1.0.414" ]]
+          [[ "$(tr -d '[:space:]' < release-version.txt)" == "1.0.417" ]]
           if [[ -f android/app/build.gradle ]]; then
             echo "::error::A generated Android project must not be committed or reused."
             exit 1
           fi
-          [[ "$ANDROID_VERSION_CODE" == "432" && "$ANDROID_VERSION_NAME" == "1.0.414" ]]
+          [[ "$ANDROID_VERSION_CODE" == "435" && "$ANDROID_VERSION_NAME" == "1.0.417" ]]
           [[ "$GITHUB_REPOSITORY" == "baraagpt6-droid/hubaish-smart-guide." ]]
-          echo "PASS: package=com.hubaish.guide versionName=1.0.414 versionCode=432"
+          echo "PASS: package=com.hubaish.guide versionName=1.0.417 versionCode=435"
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: Validate the read-only Production resolver
+        run: python3 -m py_compile scripts/resolve-play-release.py
+
+      - name: Authenticate to Google Cloud using GitHub OIDC and WIF
+        uses: google-github-actions/auth@v3
+        with:
+          project_id: dalilna-play-automation-516000
+          workload_identity_provider: projects/28058491662/locations/global/workloadIdentityPools/github-pool/providers/github-provider
+          service_account: dalilna-play-automation@dalilna-play-automation-516000.iam.gserviceaccount.com
+          create_credentials_file: true
+          export_environment_variables: true
+          access_token_scopes: https://www.googleapis.com/auth/androidpublisher
+
+      - name: Install Google Play API client dependencies
+        run: python3 -m pip install --disable-pip-version-check --no-warn-script-location "google-auth>=2.40,<3" "requests>=2.32,<3"
+
+      - name: Verify Production 435 eligibility without modifying Google Play
+        shell: bash
+        env:
+          PLAY_PACKAGE_NAME: com.hubaish.guide
+          PLAY_TRACK: Hubaish Closed Test
+          PLAY_RELEASE_MODE: preflight_production_435
+        run: |
+          set -euo pipefail
+          python3 scripts/resolve-play-release.py
 
       - name: Set up Node.js 22
         uses: actions/setup-node@v7
@@ -119,7 +151,7 @@ jobs:
           done
           echo "PASS: the existing Play upload-signing secrets are configured."
 
-      - name: Configure version 432 and the existing Play upload key
+      - name: Configure version 435 and the existing Play upload key
         shell: bash
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
@@ -156,7 +188,7 @@ jobs:
           path.write_bytes(data)
           PY
           keytool -list -keystore "$ANDROID_KEYSTORE_PATH" -storetype JKS -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" >/dev/null
-          export PLAY_RELEASE_MODE=build_only_production
+          export PLAY_RELEASE_MODE=build_only_production_435
           python3 scripts/prepare-android-release.py
           python3 - <<'PY'
           from pathlib import Path
@@ -164,8 +196,8 @@ jobs:
           gradle = Path("android/app/build.gradle").read_text(encoding="utf-8")
           checks = [
               (r'applicationId\s+["\']com\.hubaish\.guide["\']', "applicationId"),
-              (r'(?m)^\s*versionCode\s+432\s*$', "versionCode"),
-              (r'(?m)^\s*versionName\s*(?:=\s*)?["\']1\.0\.414["\']\s*$', "versionName"),
+              (r'(?m)^\s*versionCode\s+435\s*$', "versionCode"),
+              (r'(?m)^\s*versionName\s*(?:=\s*)?["\']1\.0\.417["\']\s*$', "versionName"),
               (r'signingConfig\s+signingConfigs\.hubaishPlayRelease', "release signing config"),
           ]
           for pattern, label in checks:
@@ -228,16 +260,16 @@ jobs:
           print("PASS: bundle is signed with the existing Play upload certificate.")
           PY
           mkdir -p release-out
-          cp "$AAB_SOURCE" release-out/hubaish-smart-guide-1.0.414-432.aab
-          sha256sum release-out/hubaish-smart-guide-1.0.414-432.aab | tee release-out/SHA256SUMS.txt
-          stat -c 'AAB size: %s bytes' release-out/hubaish-smart-guide-1.0.414-432.aab
+          cp "$AAB_SOURCE" release-out/hubaish-smart-guide-1.0.417-435.aab
+          sha256sum release-out/hubaish-smart-guide-1.0.417-435.aab | tee release-out/SHA256SUMS.txt
+          stat -c 'AAB size: %s bytes' release-out/hubaish-smart-guide-1.0.417-435.aab
 
       - name: Upload signed AAB artifact (no Play publishing)
         uses: actions/upload-artifact@v7
         with:
-          name: hubaish-production-1.0.414-432
+          name: hubaish-production-1.0.417-435
           path: |
-            release-out/hubaish-smart-guide-1.0.414-432.aab
+            release-out/hubaish-smart-guide-1.0.417-435.aab
             release-out/SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 30

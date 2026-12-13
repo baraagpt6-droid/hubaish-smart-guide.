@@ -1,7 +1,7 @@
 'use strict';
 
-const CACHE_NAME = 'hubaish-guide-v1.0.414-432-pages-community-offline-v23';
-// v23 ships the 1.0.414 / 432 app identity, castle assets, and updated mobile release shell.
+const CACHE_NAME = 'hubaish-guide-v1.0.417-435-pages-community-offline-v27';
+// v27 ships the 1.0.417 / 435 app identity, castle assets, and updated mobile release shell.
 // Preserve live facility duty controls, visitor assistant access, and gold-partner administration contact.
 const BASE_URL = new URL('./', self.registration.scope);
 const INDEX_URL = new URL('index.html', BASE_URL).href;

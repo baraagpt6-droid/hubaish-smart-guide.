@@ -253,11 +253,11 @@ test("seeded health facilities have source URLs, coordinates and a verified Huba
   assert.match(read("www/services.js"), /service-map-facility-point/);
 });
 
-test("the public app release identity is 1.0.414 / versionCode 432", () => {
-  assert.equal(release, "1.0.414");
-  assert.match(html, /application-release" content="1\.0\.414"/);
-  assert.match(html, /application-version-code" content="432"/);
-  assert.match(html, /data-build="432" data-version-name="1\.0\.414"/);
+test("the public app release identity is 1.0.417 / versionCode 435", () => {
+  assert.equal(release, "1.0.417");
+  assert.match(html, /application-release" content="1\.0\.417"/);
+  assert.match(html, /application-version-code" content="435"/);
+  assert.match(html, /data-build="435" data-version-name="1\.0\.417"/);
 });
 
 
@@ -444,15 +444,22 @@ test("nearest health shortcut stays inside the app and never redirects to extern
 });
 
 
-test("mobile home branding uses the castle logo and removes the duplicated top bar", () => {
+test("mobile home branding uses one global castle header and removes duplicate controls", () => {
   const mobileShell = read("www/mobile-shell.css");
+  const headerStart = html.indexOf('<header id="appHeader" class="app-header"');
+  const headerEnd = html.indexOf("</header>", headerStart);
   assert.doesNotMatch(html, /<header class="topbar">/);
-  assert.match(html, /class="home-brand-heading"/);
-  assert.match(html, /data-i18n="appName">دليل حبيش الذكي<\/h1>/);
-  assert.match(html, /data-i18n="appSub">دليل شامل لخدمات وتراث ومجتمع حبيش<\/p>/);
-  assert.match(html, /class="home-brand-logo"[^>]+src="\.\/icons\/icon-512\.png"/);
-  assert.match(mobileShell, /\.home-brand-logo\s*\{[^}]*object-fit:\s*contain/);
-  assert.match(html, /id="appQuickSettings"/);
+  assert.ok(headerStart >= 0 && headerEnd > headerStart);
+  const header = html.slice(headerStart, headerEnd);
+  assert.match(header, /data-i18n="appName">دليل حبيش الذكي<\/h1>/);
+  assert.match(header, /data-i18n="appSub">دليل شامل لخدمات وتراث ومجتمع حبيش<\/p>/);
+  assert.match(header, /class="app-header-logo"[^>]+src="\.\/icons\/icon-512\.png"/);
+  assert.match(mobileShell, /\.app-header-logo\s*\{[^}]*object-fit:\s*contain/);
+  assert.doesNotMatch(html, /class="home-brand-heading"/);
+  assert.doesNotMatch(html, /id="appQuickSettings"/);
+  for (const id of ["updatesBell","favOpenBtn","languagePickerButton","themeToggleBtn"]) {
+    assert.ok(header.includes(`id="${id}"`), `global header must contain ${id}`);
+  }
   assert.match(read("www/splash.js"), /hubaish:splashhidden/);
 });
 
@@ -726,7 +733,7 @@ test("digital library is a first-class heritage pane with seven reader sections 
   assert.ok(libraryCss.includes(".library-author-card-official"));
   assert.ok(!library.includes("innerHTML"), "reader must render source text with safe DOM nodes");
   assert.ok(sw.includes("'library.js'") && sw.includes("'library.css'") && sw.includes("'reliefweb.js'"));
-  assert.ok(sw.includes("hubaish-guide-v1.0.414-432-pages-community-offline-v23"));
+  assert.ok(sw.includes("hubaish-guide-v1.0.417-435-pages-community-offline-v27"));
 });
 
 test("home shortcut opens the fourth library sub-tab and daily spotlight uses verified CC BY imagery", () => {
@@ -758,14 +765,14 @@ test("market shows official covers, one-touch sale and exchange filters, and wor
   assert.ok(library.includes("addBook({"));
 });
 
-test("splash screen appears once per session and the current 1.0.414 / 432 identity remains unchanged", () => {
+test("splash screen appears once per session and the current 1.0.417 / 435 identity remains unchanged", () => {
   const splash = read("www/splash.js");
   assert.ok(splash.includes("sessionStorage.getItem(STORAGE_KEY) === '1'"));
   assert.ok(splash.includes("sessionStorage.setItem(STORAGE_KEY, '1')"));
   assert.ok(splash.includes("!params.has('intro-test')"));
-  assert.equal(release, "1.0.414");
-  assert.match(html, /application-version-code" content="432"/);
-  assert.ok(!html.includes('versionCode="433"'));
+  assert.equal(release, "1.0.417");
+  assert.match(html, /application-version-code" content="435"/);
+  assert.ok(!html.includes('versionCode="435"'));
   for (const path of [".publish-418", ".publish-420"]) {
     const marker = read(path);
     assert.ok(marker.length > 0, "protected existing publish marker remains present");
@@ -980,7 +987,7 @@ test("services page uses six sticky shortcuts with an isolated expatriate family
   assert.match(communityCss, /\.hubaish-expat-category\.is-active/);
   assert.match(communityCss, /\.hubaish-expat-category:focus-visible/);
 
-  assert.ok(serviceWorker.includes("hubaish-guide-v1.0.414-432-pages-community-offline-v23"));
+  assert.ok(serviceWorker.includes("hubaish-guide-v1.0.417-435-pages-community-offline-v27"));
   assert.equal(read("www/ux-polish.js"), read("www/assets/ux-polish.js"));
   assert.equal(read("www/ux-polish.css"), read("www/assets/ux-polish.css"));
 });
@@ -1146,7 +1153,7 @@ test("unified Hubaish community and Gulf portal stays inside the five-tab servic
   assert.match(portalCss, /@media print/);
   assert.deepEqual([...html.matchAll(/<button class="nav-btn(?: active)?" data-tab="([^"]+)"/g)].map(item=>item[1]),
     ["home","heritage","market","services","more"]);
-  assert.ok(sw.includes("hubaish-guide-v1.0.414-432-pages-community-offline-v23"));
+  assert.ok(sw.includes("hubaish-guide-v1.0.417-435-pages-community-offline-v27"));
 });
 
 test("community support motion respects reduced-motion, 35ms stagger and safe areas", () => {
@@ -1169,7 +1176,7 @@ test("community support motion respects reduced-motion, 35ms stagger and safe ar
   assert.ok(communityServices.includes("#districtAtlasPanel .ha-record-card[data-record-id]"));
   assert.ok(communityServices.includes("Math.min(index,9)*35+'ms'"));
 
-  assert.ok(sw.includes("hubaish-guide-v1.0.414-432-pages-community-offline-v23"));
+  assert.ok(sw.includes("hubaish-guide-v1.0.417-435-pages-community-offline-v27"));
   assert.ok(sw.includes("'assets/community-services.js'"));
   assert.ok(sw.includes("'assets/community-services.css'"));
   assert.ok(html.includes('./assets/community-services.js'));
@@ -1255,13 +1262,13 @@ test("admin, services, gallery, More and market-rate updates are wired to live c
   assert.ok(worker.includes("manualUpdatedAt"));
   assert.ok(life.includes("hubaish:daily-rates-updated"));
   assert.ok(life.includes("refreshLocalMarketRates(refreshKey"));
-  assert.ok(read("www/sw.js").includes("pages-community-offline-v23"));
+  assert.ok(read("www/sw.js").includes("pages-community-offline-v27"));
 });
 
-test("privacy policy matches 1.0.414 and describes optional local-only location use", () => {
+test("privacy policy matches 1.0.417 and describes optional local-only location use", () => {
   const policy = read("www/privacy-policy.html");
   const community = read("www/community.js");
-  assert.ok(policy.includes("v1.0.414"));
+  assert.ok(policy.includes("v1.0.417"));
   assert.ok(policy.includes("13 December 2026"));
   assert.ok(policy.includes("الموقع التقريبي"));
   assert.ok(policy.includes("رتّب حسب موقعي"));
@@ -1310,4 +1317,3 @@ test("Open-Meteo uses source observation time, separate metric badges and a sing
   assert.doesNotMatch(community,/خدمة الطقس مؤجلة حتى اعتماد مصدر موثق/);
   assert.match(community,/document\.querySelectorAll\('\.community-weather'\)/);
 });
-

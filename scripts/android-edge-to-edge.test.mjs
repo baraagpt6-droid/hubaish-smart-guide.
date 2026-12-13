@@ -11,6 +11,7 @@ test('Android manifest declares runtime location permissions but keeps location 
   const patch = await read('scripts/patch-android-config.py');
   assert.match(patch, /android\.permission\.ACCESS_COARSE_LOCATION/);
   assert.match(patch, /android\.permission\.ACCESS_FINE_LOCATION/);
+  assert.match(patch, /android\.permission\.ACCESS_NETWORK_STATE/);
   for (const feature of ['android.hardware.location', 'android.hardware.location.gps', 'android.hardware.location.network']) {
     assert.ok(patch.includes(feature), 'Missing optional hardware declaration: ' + feature);
   }
@@ -26,6 +27,8 @@ test('Android generation uses the current WindowCompat edge-to-edge API', async 
   const systemItems = patch.match(/system_items\s*=\s*\{([\s\S]*?)\n\}/)?.[1] ?? '';
 
   assert.match(method, /WindowCompat\.enableEdgeToEdge\(getWindow\(\)\)/);
+  assert.match(method, /FLAG_DEBUGGABLE/);
+  assert.match(method, /WebView\.setWebContentsDebuggingEnabled\(true\)/);
   assert.match(method, /WindowCompat\.getInsetsController/);
   assert.match(method, /setAppearanceLightStatusBars\(false\)/);
   assert.match(method, /setAppearanceLightNavigationBars\(false\)/);
@@ -83,6 +86,65 @@ test('web viewport and both safe areas are prepared for edge-to-edge', async () 
   assert.match(sourceCss, /\.bottom-nav[^}]*--hubaish-safe-area-bottom/s);
 });
 
+
+
+
+test('Android native splash and app theme both suppress the generated ActionBar', async () => {
+  const patch = await read('scripts/patch-android-config.py');
+  const capacitor = JSON.parse(await read('capacitor.config.json'));
+  assert.match(patch, /Theme\.AppCompat\.DayNight\.NoActionBar/);
+  assert.match(patch, /windowActionBar/);
+  assert.match(patch, /windowNoTitle/);
+  assert.match(patch, /postSplashScreenTheme/);
+  assert.match(patch, /SplashScreen\.installSplashScreen\(this\)/);
+  assert.match(patch, /androidx\.core\.splashscreen\.SplashScreen/);
+  assert.ok(patch.includes('(?=^\\s*@Override\\s+public\\s+void\\s+onStart\\s*\\()'), 'onCreate replacement must stop at the next method boundary, not the first nested brace');
+  assert.match(patch, /core-splashscreen:\$coreSplashScreenVersion/);
+  assert.match(patch, /main_activity_node\.set\("\{" \+ ANDROID_NS \+ "\}theme", "@style\/AppTheme\.NoActionBar"\)/);
+  assert.match(patch, /AppTheme\.NoActionBar/);
+  assert.equal(capacitor.plugins.SplashScreen.backgroundColor, '#072017');
+  assert.equal(capacitor.plugins.SplashScreen.launchAutoHide, false);
+  assert.equal(capacitor.plugins.SplashScreen.launchFadeOutDuration, 220);
+  assert.match(patch, /AtomicBoolean hubaishStartupReady/);
+  assert.match(patch, /hubaishStartupReady\.get\(\)/);
+  assert.match(patch, /setOnExitAnimationListener/);
+  assert.match(patch, /getView\(\)\.animate\(\)/);
+  assert.match(patch, /setDuration\(220L\)/);
+  assert.match(patch, /withEndAction\(splashView::remove\)/);
+  assert.match(patch, /HubaishStartupBridge/);
+  assert.match(patch, /addJavascriptInterface\(new HubaishStartupBridge\(\), "HubaishStartup"\)/);
+  assert.match(patch, /SystemClock\.elapsedRealtime\(\) \+ 15000L/);
+  const splash = await read('www/splash.js');
+  assert.match(splash, /window\.HubaishStartup\?\.ready\?\.\(\)/);
+  assert.match(splash, /Android owns the launch-splash lifetime/);
+  assert.doesNotMatch(splash, /SplashScreen\.hide|nativeSplash\.hide/);
+  assert.match(splash, /event\.animationName !== 'introEmblemIn'/);
+  assert.match(splash, /nativeStartupReadyTimer = window\.setTimeout\(releaseNativeSplashAfterPaint, 1400\)/);
+  assert.match(splash, /document\.addEventListener\('DOMContentLoaded', beginWhenVisible/);
+  assert.match(patch, /hubaish_splash_heritage_mark/);
+  assert.match(patch, /android:width=\"144dp\"/);
+  assert.match(patch, /android:strokeColor=\"#D8B552\"/);
+  assert.match(patch, /android:strokeColor=\"#43A889\"/);
+  assert.doesNotMatch(patch, /android:width=\"1dp\"/);
+  assert.match(patch, /windowSplashScreenAnimatedIcon/);
+  assert.doesNotMatch(patch, /copy2\(splash_icon_source/);
+  assert.match(patch, /#072017/);
+});
+
+test('notification permission prompt is deferred until the user opens notifications', async () => {
+  const patch = await read('scripts/patch-android-config.py');
+  const mainActivity = await read('android/app/src/main/java/com/hubaish/guide/MainActivity.java');
+  const notificationBridge = await read('android/app/src/main/java/com/hubaish/guide/HubaishNotificationBridge.java');
+  const notifications = await read('www/notifications.js');
+
+  assert.doesNotMatch(patch, /requestPermissionIfNeeded/);
+  assert.doesNotMatch(mainActivity, /requestPermissionIfNeeded|Notification permission init/);
+  assert.doesNotMatch(notificationBridge, /requestPermissionIfNeeded/);
+  assert.doesNotMatch(notificationBridge, /permission\.equals\("not-requested"\)\) requestPermissionOnUiThread\(\)/);
+  assert.match(notificationBridge, /@JavascriptInterface\s+public void requestPermission\(\)/);
+  assert.ok(notifications.includes("$('notificationsPermissionBtn')?.addEventListener('click',requestPermission);"));
+  assert.ok(notifications.includes('async function requestPermission()'));
+});
 
 test('community overlays preserve safe-area padding and reduced-motion behavior on Android 15', async () => {
   const communityCss = await read('www/assets/community-services.css');

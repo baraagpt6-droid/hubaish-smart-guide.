@@ -34,23 +34,94 @@ for path in string_files:
     item.text = "دليل حبيش"
     tree.write(path, encoding="utf-8", xml_declaration=True)
 
-# Use transparent system bars with icon contrast; edge-to-edge is managed by WindowCompat.
+# Android 12+ holds this small heritage mark while the WebView warms up.
+# It is deliberately not the launcher logo: it repeats the welcome screen's
+# gold arch, mountain ridge and star motif so no blank interstitial is shown.
+heritage_splash_icon = ROOT / "res/drawable/hubaish_splash_heritage_mark.xml"
+heritage_splash_icon.parent.mkdir(parents=True, exist_ok=True)
+heritage_splash_icon.write_text(
+    """<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="144dp"
+    android:height="144dp"
+    android:viewportWidth="144"
+    android:viewportHeight="144">
+    <path
+        android:fillColor="@android:color/transparent"
+        android:strokeColor="#D8B552"
+        android:strokeWidth="4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M31,112 L31,70 C31,42 52,25 72,25 C92,25 113,42 113,70 L113,112" />
+    <path
+        android:fillColor="@android:color/transparent"
+        android:strokeColor="#F1D27B"
+        android:strokeWidth="2"
+        android:strokeLineCap="round"
+        android:pathData="M43,112 L43,73 C43,52 56,40 72,40 C88,40 101,52 101,73 L101,112" />
+    <path
+        android:fillColor="@android:color/transparent"
+        android:strokeColor="#43A889"
+        android:strokeWidth="3"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M12,105 L38,80 L52,92 L74,64 L91,83 L107,72 L132,105" />
+    <path
+        android:fillColor="@android:color/transparent"
+        android:strokeColor="#D8B552"
+        android:strokeWidth="2"
+        android:strokeLineCap="round"
+        android:pathData="M16,118 Q45,108 72,118 T128,118" />
+    <path
+        android:fillColor="@android:color/transparent"
+        android:strokeColor="#D8B552"
+        android:strokeWidth="2"
+        android:strokeLineCap="round"
+        android:pathData="M72,8 V20 M66,14 H78 M24,31 L30,37 M30,31 L24,37 M114,31 L120,37 M120,31 L114,37" />
+    <path
+        android:fillColor="#F1D27B"
+        android:pathData="M17,57a2,2 0,1 0,4 0a2,2 0,1 0,-4 0 M123,54a2,2 0,1 0,4 0a2,2 0,1 0,-4 0 M72,128a2,2 0,1 0,4 0a2,2 0,1 0,-4 0" />
+</vector>
+""",
+    encoding="utf-8",
+)
+legacy_blank_splash_icon = ROOT / "res/drawable/hubaish_splash_blank.xml"
+if legacy_blank_splash_icon.is_file():
+    legacy_blank_splash_icon.unlink()
+legacy_splash_icon = ROOT / "res/drawable-nodpi/hubaish_splash_logo.png"
+if legacy_splash_icon.is_file():
+    legacy_splash_icon.unlink()
+
+# A single no-ActionBar theme is used before and after the Android 12+ splash.
+# The previous Launch theme restored AppTheme's DarkActionBar and rendered a
+# 283px native title bar above the WebView.
 style_files = list((ROOT / "res").glob("values*/styles.xml"))
 if not style_files:
     raise SystemExit("Android styles.xml files were not generated.")
 system_items = {
     "android:windowLightStatusBar": "false",
     "android:windowLightNavigationBar": "false",
-    "android:windowSplashScreenBackground": "#081C15",
-    "android:windowBackground": "#081C15",
+    "android:windowSplashScreenBackground": "#072017",
+    "android:windowBackground": "#072017",
+    "android:windowSplashScreenAnimatedIcon": "@drawable/hubaish_splash_heritage_mark",
+    "android:windowSplashScreenIconBackgroundColor": "#072017",
+}
+no_action_bar_items = {
+    "windowActionBar": "false",
+    "windowNoTitle": "true",
 }
 legacy_system_bar_items = ("android:statusBarColor", "android:navigationBarColor")
 for path in style_files:
     tree = ET.parse(path)
     resources = tree.getroot()
     for style in resources.findall("style"):
-        if "NoActionBar" not in style.get("name", "") and style.get("name") != "AppTheme":
+        style_name = style.get("name", "")
+        if style_name not in ("AppTheme", "AppTheme.NoActionBar", "AppTheme.NoActionBarLaunch"):
             continue
+        if style_name in ("AppTheme", "AppTheme.NoActionBar"):
+            style.set("parent", "Theme.AppCompat.DayNight.NoActionBar")
+        elif style_name == "AppTheme.NoActionBarLaunch":
+            style.set("parent", "Theme.SplashScreen")
         for item in list(style.findall("item")):
             if item.get("name") in legacy_system_bar_items:
                 style.remove(item)
@@ -59,6 +130,20 @@ for path in style_files:
             if item is None:
                 item = ET.SubElement(style, "item", {"name": name})
             item.text = value
+        for name, value in no_action_bar_items.items():
+            item = next((x for x in style.findall("item") if x.get("name") == name), None)
+            if item is None:
+                item = ET.SubElement(style, "item", {"name": name})
+            item.text = value
+        if style_name == "AppTheme.NoActionBarLaunch":
+            post_splash = next((x for x in style.findall("item") if x.get("name") == "postSplashScreenTheme"), None)
+            if post_splash is None:
+                post_splash = ET.SubElement(style, "item", {"name": "postSplashScreenTheme"})
+            post_splash.text = "@style/AppTheme.NoActionBar"
+            background = next((x for x in style.findall("item") if x.get("name") == "android:background"), None)
+            if background is None:
+                background = ET.SubElement(style, "item", {"name": "android:background"})
+            background.text = "#072017"
     tree.write(path, encoding="utf-8", xml_declaration=True)
 
 # Enable edge-to-edge before Capacitor creates the WebView content.
@@ -73,9 +158,13 @@ for import_line in (
     "import android.webkit.RenderProcessGoneDetail;\n",
     "import com.getcapacitor.WebViewListener;\n",
     "import android.os.Bundle;\n",
+    "import android.os.SystemClock;\n",
+    "import android.webkit.JavascriptInterface;\n",
+    "import java.util.concurrent.atomic.AtomicBoolean;\n",
     "import android.content.Intent;\n",
     "import androidx.core.view.WindowCompat;\n",
     "import androidx.core.view.WindowInsetsControllerCompat;\n",
+    "import androidx.core.splashscreen.SplashScreen;\n",
 ):
     if import_line.strip() not in source:
         package_match = re.search(r"(?m)^package [^;]+;\s*\n", source)
@@ -87,24 +176,49 @@ for import_line in (
 method = """
     @Override
     public void onCreate(Bundle savedInstanceState) {
+        hubaishStartupDeadline = SystemClock.elapsedRealtime() + 15000L;
+        androidx.core.splashscreen.SplashScreen splashScreen =
+            SplashScreen.installSplashScreen(this);
+        splashScreen.setKeepOnScreenCondition(() ->
+            !hubaishStartupReady.get()
+                && SystemClock.elapsedRealtime() < hubaishStartupDeadline
+        );
+        splashScreen.setOnExitAnimationListener(splashView -> {
+            splashView.getView().animate()
+                .alpha(0f)
+                .setDuration(220L)
+                .withEndAction(splashView::remove)
+                .start();
+        });
         WindowCompat.enableEdgeToEdge(getWindow());
         super.onCreate(savedInstanceState);
+        if ((getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
+            WebView.setWebContentsDebuggingEnabled(true);
+        }
         WindowInsetsControllerCompat insetsController =
             WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
         insetsController.setAppearanceLightStatusBars(false);
         insetsController.setAppearanceLightNavigationBars(false);
     }
 """
+# Replace the full onCreate block using the next method boundary. A
+# non-greedy match to the first closing brace truncates nested try/catch and
+# lambda blocks, leaving invalid Java after repeated Capacitor syncs.
 on_create_pattern = re.compile(
-    r"(?ms)^\s*@Override\s+public\s+void\s+onCreate\s*\(Bundle\s+savedInstanceState\)\s*\{.*?^\s*\}"
+    r"(?ms)^\s*@Override\s+public\s+void\s+onCreate\s*\(Bundle\s+savedInstanceState\)\s*\{.*?(?=^\s*@Override\s+public\s+void\s+onStart\s*\()"
 )
 if on_create_pattern.search(source):
-    source = on_create_pattern.sub(method.strip(), source, count=1)
+    source = on_create_pattern.sub(method.strip() + "\n\n", source, count=1)
 else:
-    class_match = re.search(r"(public\s+class\s+MainActivity\s+extends\s+BridgeActivity\s*\{)", source)
-    if not class_match:
-        raise SystemExit("Unable to locate MainActivity BridgeActivity declaration.")
-    source = source[:class_match.end()] + "\n" + method + source[class_match.end():]
+    on_start_pattern = re.compile(r"(?m)^\s*@Override\s+public\s+void\s+onStart\s*\(")
+    on_start_match = on_start_pattern.search(source)
+    if on_start_match:
+        source = source[:on_start_match.start()] + method.strip() + "\n\n    " + source[on_start_match.start():]
+    else:
+        class_match = re.search(r"(public\s+class\s+MainActivity\s+extends\s+BridgeActivity\s*\{)", source)
+        if not class_match:
+            raise SystemExit("Unable to locate MainActivity BridgeActivity declaration.")
+        source = source[:class_match.end()] + "\n" + method + source[class_match.end():]
 main_activity.write_text(source, encoding="utf-8")
 
 # Generate a small native Android speech bridge without adding a Capacitor
@@ -322,19 +436,6 @@ public final class HubaishNotificationBridge {
         });
     }
 
-    public void requestPermissionIfNeeded() {
-        activity.runOnUiThread(() -> {
-            try {
-                if (Build.VERSION.SDK_INT >= 33
-                        && !preferences().getBoolean(REQUESTED, false)
-                        && ContextCompat.checkSelfPermission(activity, Manifest.permission.POST_NOTIFICATIONS)
-                            != PackageManager.PERMISSION_GRANTED) requestPermissionOnUiThread();
-            } catch (Throwable t) {
-                android.util.Log.e("HubaishNotify", "Initial notification permission request failed", t);
-            }
-        });
-    }
-
     private void requestPermissionOnUiThread() {
         if (Build.VERSION.SDK_INT < 33
                 || ContextCompat.checkSelfPermission(activity, Manifest.permission.POST_NOTIFICATIONS)
@@ -384,10 +485,9 @@ public final class HubaishNotificationBridge {
 
     private void showOnUiThread(String title, String body, String targetId) {
         String permission = permissionStatus();
-        if (!permission.equals("granted")) {
-            if (permission.equals("not-requested")) requestPermissionOnUiThread();
-            return;
-        }
+        // Never trigger a system permission prompt from background delivery.
+        // The user requests permission explicitly from the notifications panel.
+        if (!permission.equals("granted")) return;
         createNotificationChannel();
         Intent intent = new Intent(activity, activity.getClass());
         intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
@@ -461,6 +561,16 @@ else:
     )
     if dependency_count != 1:
         raise SystemExit("Could not locate generated Gradle dependencies block for AndroidX Core.")
+
+splash_dependency = 'implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"'
+if splash_dependency not in gradle_source:
+    if core_dependency not in gradle_source:
+        raise SystemExit("AndroidX Core dependency must exist before adding the native SplashScreen dependency.")
+    gradle_source = gradle_source.replace(
+        core_dependency,
+        core_dependency + "\n    " + splash_dependency,
+        1,
+    )
 app_gradle.write_text(gradle_source, encoding="utf-8")
 updates_job_path = main_activity.parent / "HubaishUpdatesJobService.java"
 updates_job_source = r"""__PACKAGE__
@@ -649,6 +759,21 @@ if "private HubaishNotificationBridge hubaishNotificationBridge;" not in source:
     if not class_match:
         raise SystemExit("Unable to locate MainActivity for notification bridge field.")
     source = source[:class_match.end()] + "\n    private HubaishNotificationBridge hubaishNotificationBridge;\n" + source[class_match.end():]
+startup_fields_pattern = re.compile(
+    r"(?m)^    private final AtomicBoolean hubaishStartupReady = new AtomicBoolean\(false\);\n"
+    r"    private long hubaishStartupDeadline;\n"
+    r"    private WebView hubaishStartupRegisteredWebView;\n"
+)
+source = startup_fields_pattern.sub("", source)
+class_match = re.search(r"(public\s+class\s+MainActivity\s+extends\s+BridgeActivity\s*\{)", source)
+if not class_match:
+    raise SystemExit("Unable to locate MainActivity for startup readiness fields.")
+startup_fields = """
+    private final AtomicBoolean hubaishStartupReady = new AtomicBoolean(false);
+    private long hubaishStartupDeadline;
+    private WebView hubaishStartupRegisteredWebView;
+"""
+source = source[:class_match.end()] + startup_fields + source[class_match.end():]
 if "private WebView hubaishSpeechRegisteredWebView;" not in source:
     class_match = re.search(r"(public\s+class\s+MainActivity\s+extends\s+BridgeActivity\s*\{)", source)
     if not class_match:
@@ -757,8 +882,6 @@ if "hubaishSpeechBridge.onRequestPermissionsResult" not in source:
         catch (Throwable t) { Log.e("HubaishNative", "Notification bridge creation error", t); }
         try { if (hubaishNotificationBridge != null) hubaishNotificationBridge.createNotificationChannel(); }
         catch (Throwable t) { Log.e("HubaishNative", "Notification channel init error", t); }
-        try { if (hubaishNotificationBridge != null) hubaishNotificationBridge.requestPermissionIfNeeded(); }
-        catch (Throwable t) { Log.e("HubaishNative", "Notification permission init error", t); }
         try { HubaishUpdatesJobService.schedule(this); }
         catch (Throwable t) { Log.e("HubaishNative", "Background update job scheduling error", t); }
         try {
@@ -784,6 +907,73 @@ if "hubaishSpeechBridge.onRequestPermissionsResult" not in source:
     }
 """
     source = source[:close_index] + callback + source[close_index:]
+# Existing generated MainActivity files may already contain the native
+# lifecycle callback from an older build. Refresh the initializer by method
+# boundary so an automatic POST_NOTIFICATIONS prompt cannot run before Splash.
+initialize_pattern = re.compile(
+    r"(?ms)^    private void initializeHubaishNativeFeatures\(\)\s*\{.*?(?=^})"
+)
+initialize_method = """    private void initializeHubaishNativeFeatures() {
+        try {
+            if (getBridge() != null) {
+                WebView webView = getBridge().getWebView();
+                if (webView != null && webView != hubaishStartupRegisteredWebView) {
+                    webView.addJavascriptInterface(new HubaishStartupBridge(), "HubaishStartup");
+                    hubaishStartupRegisteredWebView = webView;
+                }
+            }
+        } catch (Throwable t) { Log.e("HubaishNative", "Startup bridge registration error", t); }
+        try { registerHubaishWebViewRecoveryListener(); }
+        catch (Throwable error) { Log.e("HubaishWebView", "Could not register renderer recovery listener", error); }
+        try { if (hubaishNotificationBridge == null) hubaishNotificationBridge = new HubaishNotificationBridge(this); }
+        catch (Throwable t) { Log.e("HubaishNative", "Notification bridge creation error", t); }
+        try { if (hubaishNotificationBridge != null) hubaishNotificationBridge.createNotificationChannel(); }
+        catch (Throwable t) { Log.e("HubaishNative", "Notification channel init error", t); }
+        try { HubaishUpdatesJobService.schedule(this); }
+        catch (Throwable t) { Log.e("HubaishNative", "Background update job scheduling error", t); }
+        try {
+            if (getBridge() != null) {
+                WebView webView = getBridge().getWebView();
+                if (webView != null && webView != hubaishSpeechRegisteredWebView) {
+                    if (hubaishSpeechBridge == null) hubaishSpeechBridge = new HubaishSpeechBridge(this, webView);
+                    webView.addJavascriptInterface(hubaishSpeechBridge, "HubaishNativeSpeech");
+                    hubaishSpeechRegisteredWebView = webView;
+                }
+            }
+        } catch (Throwable t) { Log.e("HubaishNative", "Speech bridge registration error", t); }
+        try {
+            if (getBridge() != null) {
+                WebView webView = getBridge().getWebView();
+                if (webView != null && webView != hubaishNotificationRegisteredWebView) {
+                    if (hubaishNotificationBridge == null) hubaishNotificationBridge = new HubaishNotificationBridge(this);
+                    webView.addJavascriptInterface(hubaishNotificationBridge, "HubaishNativeNotify");
+                    hubaishNotificationRegisteredWebView = webView;
+                }
+            }
+        } catch (Throwable t) { Log.e("HubaishNative", "Notification bridge registration error", t); }
+    }
+"""
+source, initialize_count = initialize_pattern.subn(initialize_method, source, count=1)
+if initialize_count != 1:
+    raise SystemExit("Could not safely refresh MainActivity native initialization method.")
+
+# Keep the startup bridge after the initializer replacement, which intentionally
+# refreshes the final MainActivity method block up to the class closing brace.
+if "private final class HubaishStartupBridge" not in source:
+    close_index = source.rfind("}")
+    if close_index < 0:
+        raise SystemExit("Unable to locate MainActivity closing brace for startup bridge.")
+    startup_bridge = """
+    private final class HubaishStartupBridge {
+        @JavascriptInterface
+        public void ready() {
+            hubaishStartupReady.set(true);
+        }
+    }
+
+"""
+    source = source[:close_index] + startup_bridge + source[close_index:]
+
 main_activity.write_text(source, encoding="utf-8")
 
 manifest = ROOT / "AndroidManifest.xml"
@@ -793,12 +983,27 @@ android_name = "{" + ANDROID_NS + "}name"
 application_node = manifest_root.find("application")
 if application_node is None:
     raise SystemExit("Android application node is missing.")
+# MainActivity must use a concrete no-ActionBar theme. The generated launch
+# theme is not sufficient on this Capacitor BridgeActivity because its
+# postSplashScreenTheme handoff is not invoked by MainActivity.
+main_activity_node = next(
+    (item for item in application_node.findall("activity")
+     if item.get(android_name) == ".MainActivity"),
+    None,
+)
+if main_activity_node is None:
+    raise SystemExit("Android MainActivity manifest declaration is missing.")
+main_activity_node.set("{" + ANDROID_NS + "}theme", "@style/AppTheme.NoActionBar")
 application_index = list(manifest_root).index(application_node)
 if not any(item.get(android_name) == "android.permission.RECORD_AUDIO" for item in manifest_root.findall("uses-permission")):
     manifest_root.insert(application_index, ET.Element("uses-permission", {android_name: "android.permission.RECORD_AUDIO"}))
     application_index += 1
 if not any(item.get(android_name) == "android.permission.POST_NOTIFICATIONS" for item in manifest_root.findall("uses-permission")):
     manifest_root.insert(application_index, ET.Element("uses-permission", {android_name: "android.permission.POST_NOTIFICATIONS"}))
+    application_index += 1
+# JobScheduler's network connectivity constraint requires this normal permission.
+if not any(item.get(android_name) == "android.permission.ACCESS_NETWORK_STATE" for item in manifest_root.findall("uses-permission")):
+    manifest_root.insert(application_index, ET.Element("uses-permission", {android_name: "android.permission.ACCESS_NETWORK_STATE"}))
     application_index += 1
 # Location is requested at runtime only after the user taps "Sort by my location".
 # Include both precision levels so Android can honour approximate or precise access.
@@ -863,4 +1068,3 @@ for component_tag in ("service", "receiver"):
         component.set(exported_attr, "false")
 tree.write(manifest, encoding="utf-8", xml_declaration=True)
 print("Android app label, system bars, RECORD_AUDIO, POST_NOTIFICATIONS and RECEIVE_BOOT_COMPLETED permissions, native notification bridge, channel and persistent 15-minute update job configured.")
-

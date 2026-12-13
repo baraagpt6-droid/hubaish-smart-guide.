@@ -658,7 +658,7 @@ html{background:var(--hubaish-emerald)}
 .hero-shortcut:active{transform:scale(.96)}
 .app-splash{background:radial-gradient(ellipse at 50% 35%,#16452f 0%,#081C15 68%);padding:calc(18px + env(safe-area-inset-top,0px)) 18px calc(18px + env(safe-area-inset-bottom,0px))}
 .app-splash-inner{width:min(100%,470px);gap:9px;animation:splashRise .65s cubic-bezier(.22,1,.36,1) both}
-.welcome-graphic{display:block;width:min(100%,330px);height:auto;max-height:235px;filter:drop-shadow(0 12px 24px rgba(0,0,0,.24));animation:welcomeFloat 1.1s ease-in-out both}
+.welcome-visual{display:block;width:min(100%,330px);height:auto;max-height:235px;filter:drop-shadow(0 12px 24px rgba(0,0,0,.24));animation:welcomeFloat 1.1s ease-in-out both}
 .welcome-kicker{color:#e7c86b;font-size:9px;letter-spacing:.2em;font-weight:900}
 #welcomeTitle{font-family:'Reem Kufi','IBM Plex Sans Arabic',sans-serif;font-size:clamp(18px,5vw,25px);line-height:1.6;color:#fff6d8}
 #welcomeCopy{margin:0;color:#c6d9cd;font-size:13px;line-height:1.7}
@@ -776,7 +776,7 @@ html{background:var(--hubaish-emerald)}
   .heritage-lightbox-sheet{max-height:calc(96dvh - env(safe-area-inset-bottom,0px));padding:9px}
 }
 @media(prefers-reduced-motion:reduce){
-  .welcome-graphic,.app-splash-inner,.app-splash,.modal-sheet,.archive-viewer-panel,.heritage-lightbox-sheet{animation:none!important;transition:none!important}
+  .welcome-visual,.app-splash-inner,.app-splash,.modal-sheet,.archive-viewer-panel,.heritage-lightbox-sheet{animation:none!important;transition:none!important}
   .modal-backdrop,.archive-viewer,.heritage-lightbox{animation:none!important}
   .hero-shortcut,.item-card,.smart-tool-card,.btn-primary,.btn-secondary,.btn-sm,.quick-chip,.nav-btn{transition:none!important}
 }
@@ -809,9 +809,9 @@ html{background:var(--hubaish-emerald)}
 :root{--hubaish-emerald:#081C15;--hubaish-gold:#d4af37}
 .app-splash{background:radial-gradient(ellipse at 50% 38%,rgba(21,94,62,.72),transparent 48%),radial-gradient(ellipse at 50% 90%,rgba(212,175,55,.09),transparent 54%),#081C15}
 .app-splash-inner{position:relative;width:min(100%,480px);gap:8px;overflow:hidden}
-.welcome-graphic{position:relative;z-index:1;width:min(100%,340px);max-height:248px;filter:drop-shadow(0 14px 30px rgba(0,0,0,.28));transform:scale(.88);animation:introEmblemIn .72s cubic-bezier(.16,1,.3,1) .02s both}
-.welcome-graphic .welcome-arch,.welcome-graphic .welcome-arch-inner,.welcome-graphic .welcome-finial,.welcome-graphic .welcome-ornament path,.welcome-graphic .welcome-baseline,.welcome-graphic .welcome-terrace{stroke-dasharray:520;stroke-dashoffset:520;animation:introStroke 1.08s cubic-bezier(.22,.8,.2,1) .08s forwards}
-.welcome-graphic .welcome-mountain{opacity:0;animation:introMountainIn .8s ease .25s forwards}
+.welcome-visual{position:relative;z-index:1;width:min(100%,340px);max-height:248px;filter:drop-shadow(0 14px 30px rgba(0,0,0,.28));transform:scale(.88);animation:introEmblemIn .72s cubic-bezier(.16,1,.3,1) .02s both}
+.welcome-visual .welcome-arch,.welcome-visual .welcome-arch-inner,.welcome-visual .welcome-finial,.welcome-visual .welcome-ornament path,.welcome-visual .welcome-baseline,.welcome-visual .welcome-terrace{stroke-dasharray:520;stroke-dashoffset:520;animation:introStroke 1.08s cubic-bezier(.22,.8,.2,1) .08s forwards}
+.welcome-visual .welcome-mountain{opacity:0;animation:introMountainIn .8s ease .25s forwards}
 .welcome-kicker{position:relative;z-index:2;color:#e7c86b;font-size:9px;letter-spacing:.2em;font-weight:900;animation:introTextIn .48s ease .38s both}
 #welcomeTitle{position:relative;z-index:2;font-family:'Reem Kufi','IBM Plex Sans Arabic',Tahoma,sans-serif;font-size:clamp(23px,6vw,30px);line-height:1.5;color:#fff5d5;animation:introTextIn .52s cubic-bezier(.2,.9,.2,1) .48s both}
 #welcomeCopy{position:relative;z-index:2;max-width:340px;margin:0;color:#c9ddd0;font-size:12px;line-height:1.8;animation:introTextIn .5s ease .68s both}
@@ -841,8 +841,8 @@ html{background:var(--hubaish-emerald)}
 @keyframes welcomeGoldShimmer{from{background-position:100% 50%}to{background-position:-120% 50%}}
 .welcome-skip{opacity:1;animation:introTextIn .38s ease .22s both}
 .build-version-label{margin:18px 0 4px;padding:8px 12px;border-top:1px solid rgba(212,175,55,.2);color:#d8c27d;font-size:11px;font-weight:800;letter-spacing:.04em;text-align:center;direction:ltr;font-variant-numeric:tabular-nums}
-@media(max-width:430px){.welcome-graphic{width:min(100%,300px);max-height:220px}.welcome-motes{inset:8% 3% 29%}.search-results-dock{max-height:38vh}}
-@media(prefers-reduced-motion:reduce){.welcome-graphic,.welcome-kicker,#welcomeTitle,#welcomeCopy,.welcome-greeting,.welcome-skip,.welcome-motes i,.welcome-graphic *{animation:none!important}.welcome-progress span{transition:none}.app-splash:not(.is-ready) *{animation-play-state:running!important}}
+@media(max-width:430px){.welcome-visual{width:min(100%,300px);max-height:220px}.welcome-motes{inset:8% 3% 29%}.search-results-dock{max-height:38vh}}
+@media(prefers-reduced-motion:reduce){.welcome-visual,.welcome-kicker,#welcomeTitle,#welcomeCopy,.welcome-greeting,.welcome-skip,.welcome-motes i,.welcome-visual *{animation:none!important}.welcome-progress span{transition:none}.app-splash:not(.is-ready) *{animation-play-state:running!important}}
 
 
 /* Hubaish 1.0.406 — exclusive More panels and safe mobile actions */
@@ -1534,3 +1534,44 @@ html[data-theme="light"] .topbar{
   .brand-emblem{animation:none!important}
   .brand-emblem:after{animation:none!important}
 }
+
+/* Hubaish 1.0.417 — matched Android/Web launch surface and refined welcome motion */
+:root{--hubaish-emerald:#072017}
+html,body{background-color:#072017}
+body.is-splash-active{background:#072017!important}
+body.is-splash-active #appSplash.app-splash{background:#072017!important;background-image:none!important}
+.app-splash{background:#072017!important;background-image:none!important;transition:opacity .26s cubic-bezier(.22,1,.36,1),visibility .26s linear}
+.app-splash.is-leaving{opacity:0!important;visibility:hidden!important;pointer-events:none!important}
+.app-splash-inner{animation:none!important;transform:none!important}
+.app-splash .welcome-visual{display:block;width:min(100%,320px);height:auto;max-height:150px;object-fit:contain;margin:0 auto 2px;opacity:1;filter:drop-shadow(0 10px 25px rgba(0,0,0,.24)) drop-shadow(0 0 16px rgba(212,175,55,.13));transform:none;animation:introEmblemIn .72s cubic-bezier(.16,1,.3,1) .04s both}
+.app-splash.is-ready .welcome-kicker{animation:introTextIn .42s cubic-bezier(.22,1,.36,1) .27s both}
+.app-splash.is-ready #welcomeTitle{animation:introTextIn .48s cubic-bezier(.22,1,.36,1) .43s both,welcomeGoldShimmer 1.7s ease .72s 1 both}
+.app-splash.is-ready #welcomeCopy{animation:introTextIn .46s cubic-bezier(.22,1,.36,1) .6s both}
+.app-splash.is-ready .welcome-greeting{animation:introTextIn .45s cubic-bezier(.22,1,.36,1) .76s both}
+.app-splash .welcome-skip{opacity:1;animation:none!important;transition:background .12s,border-color .12s,transform .12s;touch-action:manipulation}
+.app-splash .welcome-skip:active{transform:scale(.98)}
+@keyframes introTerrainIn{0%{opacity:0;transform:translateY(12px) scale(.9)}70%{opacity:1;transform:translateY(-2px) scale(1.015)}100%{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes welcomeGoldSheen{0%,100%{filter:drop-shadow(0 10px 25px rgba(0,0,0,.28)) drop-shadow(0 0 13px rgba(212,175,55,.18))}45%{filter:drop-shadow(0 10px 25px rgba(0,0,0,.28)) drop-shadow(0 0 22px rgba(246,223,147,.35))}}
+.app-header,#aiFabWrap{opacity:1;visibility:visible;transform:translateY(0);transition:opacity .24s cubic-bezier(.22,1,.36,1),transform .24s cubic-bezier(.22,1,.36,1),visibility .24s}
+body.is-splash-active #appHeader{opacity:0!important;visibility:hidden!important;pointer-events:none!important;transform:translateY(-8px)!important}
+body.is-splash-active #aiFabWrap{opacity:0!important;visibility:hidden!important;pointer-events:none!important;transform:translateY(10px)!important}
+@media(prefers-reduced-motion:reduce){.app-splash,.app-header,#aiFabWrap{transition:none!important}#appSplash .welcome-visual,#appSplash .welcome-kicker,#welcomeTitle,#welcomeCopy,.welcome-greeting,.welcome-skip{animation:none!important;opacity:1!important;transform:none!important}}
+/* Hubaish 1.0.417 — logo-free heritage terrain welcome */
+.app-splash .welcome-visual svg{display:block;width:100%;height:auto;max-height:150px;overflow:visible}
+.welcome-visual .welcome-arch,.welcome-visual .welcome-arch-inner{fill:none;stroke:url(#welcomeGoldLine);stroke-width:1.35}
+.welcome-visual .welcome-finial{fill:none;stroke:#f0d78f;stroke-width:1.4;stroke-linecap:round}
+.welcome-visual .welcome-ornament{fill:none;stroke:#d2ae58;stroke-width:1.35;stroke-linejoin:round;stroke-linecap:round}
+.welcome-visual .welcome-terrace{fill:none;stroke:url(#welcomeGoldLine);stroke-width:1.2;stroke-linecap:round;opacity:.78}
+.welcome-visual .welcome-baseline{fill:none;stroke:rgba(231,200,107,.58);stroke-width:1}
+.welcome-visual .welcome-sun-glow{transform-box:fill-box;transform-origin:center;animation:welcomeSunBreath 2.6s ease-in-out .4s infinite}
+.welcome-visual .welcome-star{fill:#f6df93;filter:drop-shadow(0 0 4px rgba(246,223,147,.75));animation:goldMoteFloat 2.4s ease-in-out infinite}
+.welcome-visual .welcome-star:nth-of-type(2){animation-delay:.45s}
+.welcome-visual .welcome-star:nth-of-type(3){animation-delay:.8s}
+.app-splash.is-ready .welcome-visual{animation:introEmblemIn .72s cubic-bezier(.16,1,.3,1) .04s both}
+.app-splash.is-ready .welcome-kicker{animation:introTextIn .42s cubic-bezier(.22,1,.36,1) .34s both}
+.app-splash.is-ready #welcomeTitle{animation:introTextIn .48s cubic-bezier(.22,1,.36,1) .48s both,welcomeGoldShimmer 1.7s ease .72s 1 both}
+.app-splash.is-ready #welcomeCopy{animation:introTextIn .46s cubic-bezier(.22,1,.36,1) .64s both}
+.app-splash.is-ready .welcome-greeting{animation:introTextIn .45s cubic-bezier(.22,1,.36,1) .8s both}
+@keyframes welcomeSunBreath{0%,100%{opacity:.48;transform:scale(.92)}50%{opacity:.9;transform:scale(1.08)}}
+@media(max-width:430px){.app-splash .welcome-visual{width:min(100%,292px);max-height:142px}}
+@media(prefers-reduced-motion:reduce){.welcome-visual,.welcome-visual *{animation:none!important;transform:none!important}.welcome-visual .welcome-arch,.welcome-visual .welcome-arch-inner,.welcome-visual .welcome-finial,.welcome-visual .welcome-ornament,.welcome-visual .welcome-baseline,.welcome-visual .welcome-terrace{stroke-dashoffset:0!important}.welcome-visual .welcome-mountain{opacity:1!important}}

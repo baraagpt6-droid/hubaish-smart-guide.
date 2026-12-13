@@ -1,6 +1,15 @@
 (() => {
+  let nativeStartupReadySignaled = false;
+  const signalNativeStartupReady = () => {
+    if (nativeStartupReadySignaled) return;
+    nativeStartupReadySignaled = true;
+    // Android owns the launch-splash lifetime. Releasing it through this
+    // readiness bridge avoids hiding the icon before the WebView paints.
+    try { window.HubaishStartup?.ready?.(); } catch {}
+  };
   const splash = document.getElementById('appSplash');
   if (!splash) {
+    signalNativeStartupReady();
     document.body.classList.remove('is-splash-active');
     document.dispatchEvent(new CustomEvent('hubaish:splashhidden'));
     return;
@@ -28,7 +37,7 @@
   const progress = splash.querySelector('.welcome-progress');
   const bar = splash.querySelector('#welcomeProgressBar');
   const greeting = splash.querySelector('#welcomeGreeting');
-  const duration = 1800;
+  const duration = 2000;
   let finished = false;
   let started = false;
   let frame = 0;
@@ -50,19 +59,22 @@
     splash.classList.add('is-leaving');
     splash.setAttribute('aria-hidden', 'true');
     if (instant) {
+      signalNativeStartupReady();
       splash.remove();
       announceHidden();
       return;
     }
+    // Reveal the app under the fading welcome overlay for a true cross-fade.
+    announceHidden();
     window.setTimeout(() => {
       splash.remove();
-      announceHidden();
-    }, 320);
+    }, 260);
   };
   const params = new URLSearchParams(location.search);
   if (!params.has('intro-test') && !params.has('e2e')) {
     try {
       if (sessionStorage.getItem(STORAGE_KEY) === '1') {
+        signalNativeStartupReady();
         splash.setAttribute('aria-hidden', 'true');
         splash.remove();
         announceHidden();
@@ -84,6 +96,22 @@
     if (value >= 1) finish(false);
     else frame = window.requestAnimationFrame(update);
   };
+  let nativeStartupReadyTimer = 0;
+  const welcomeVisual = splash.querySelector('.welcome-visual');
+  const releaseNativeSplashAfterPaint = () => {
+    if (nativeStartupReadyTimer) window.clearTimeout(nativeStartupReadyTimer);
+    signalNativeStartupReady();
+  };
+  if (welcomeVisual && !reducedMotion) {
+    const onWelcomeVisualAnimationEnd = event => {
+      if (event.animationName !== 'introEmblemIn') return;
+      welcomeVisual.removeEventListener('animationend', onWelcomeVisualAnimationEnd);
+      releaseNativeSplashAfterPaint();
+    };
+    welcomeVisual.addEventListener('animationend', onWelcomeVisualAnimationEnd);
+    // Safety release for reduced/overridden CSS animations or slow renderers.
+    nativeStartupReadyTimer = window.setTimeout(releaseNativeSplashAfterPaint, 1400);
+  }
   const beginWhenVisible = () => {
     if (finished || started || document.visibilityState !== 'visible') return;
     const rect = splash.getBoundingClientRect();
@@ -91,8 +119,10 @@
     started = true;
     splash.classList.add('is-ready');
     frame = window.requestAnimationFrame(() => {
+      // Let the first HTML welcome frame reach the compositor.
       frame = window.requestAnimationFrame(now => {
         if (finished) return;
+        if (reducedMotion || !welcomeVisual) releaseNativeSplashAfterPaint();
         started = performance.now();
         update(now);
       });
@@ -101,7 +131,12 @@
   const onVisible = () => {
     if (document.visibilityState === 'visible') beginWhenVisible();
   };
-  if (document.readyState === 'complete') beginWhenVisible();
-  else window.addEventListener('load', beginWhenVisible, { once: true });
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', beginWhenVisible, { once: true });
+  } else {
+    // This file is deferred, so the DOM and render-blocking CSS are already ready.
+    // Do not wait for slow external images or third-party scripts before showing the welcome.
+    beginWhenVisible();
+  }
   document.addEventListener('visibilitychange', onVisible);
 })();

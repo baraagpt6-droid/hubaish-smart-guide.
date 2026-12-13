@@ -2,6 +2,25 @@
 
 Persistent project reference for future maintenance. It records project identity, architecture, integrations, and the Google Play release contract. Keep it aligned with AGENTS.md whenever durable rules change.
 
+## Production 1.0.417 / versionCode 435 authorization — 2026-12-13
+
+- User instruction explicitly authorizes preparing 1.0.417 / versionCode 435 as the next Production release candidate. This supersedes the earlier 1.0.414 / 432 preparation target for this release task.
+- The user reports 431 and 432 were previously uploaded to Production. Treat that as reported history until a fresh read-only Google Play preflight confirms exactly one completed Production release at 432, zero versioned Production drafts, no in-progress Production rollout, and no existing bundle 435.
+- Read-only preflight also requires every uploaded versionCode to be below 435. It checks the exact com.hubaish.guide package and the Hubaish Closed Test inventory. Any mismatch blocks the build; do not bypass the guard.
+- The revised .github/workflows/build-production-aab.yml is workflow_dispatch-only, uses GitHub OIDC/WIF for the read-only preflight, verifies the existing upload-key secrets, and builds an artifact-only signed AAB. It must never upload or promote Production through the Play API.
+- A repository secret-name check confirmed KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS and KEY_PASSWORD are configured. Local search found only Android Debug keystores (and a Flutter sample test keystore), no official local Release JKS. Do not use a Debug key.
+- No new 435 AAB has been built or uploaded yet. The local generated Android project was synchronized with Capacitor, but it is excluded from Git. Production UI upload and review submission remain pending a connected visible Chrome session and exact Console read-back.
+- Preserve all existing store listing content/assets, country targeting, Data safety declarations, and Closed Test tester cohort. The requested rollout is 100% using the existing country/region selection.
+
+## Local UI test candidate — 2026-12-13 (not published)
+
+- Owner-reported Google Play Production remains at 1.0.414 / versionCode 432. The 1.0.415 / versionCode 433 build created in this work is a local Debug APK for owner review only.
+- Desktop test APK: C:\\Users\\baraa\\OneDrive\\Desktop\\Hubaish-Smart-Guide-1.0.415-433-test.apk
+- APK package ID: com.hubaish.guide; target SDK: 36; signing: Android Debug certificate. It is not a Play-signed release package.
+- UI changes: one global RTL header with the existing app icon and the four primary controls; old duplicate home heading and More-menu controls removed; header and floating assistant hidden while Splash is active; assistant revealed by the existing splash-exit event; page bottom space increased to 176px plus safe-area inset; service-worker cache identity v24.
+- The animated Splash source and Play Store icon artwork were not changed. Confirm the visual layout on a physical phone before any release build.
+- No AAB was built, no APK/AAB was uploaded to Google Play, and no Git push was made for this test candidate. Do not treat 433 as published or replace the current Production record until the owner approves the next release stage.
+
 ## Current release and Google Play authorization — 2026-12-13
 
 - The owner has superseded the earlier 1.0.413 / versionCode 431 candidate and authorized Hubaish 1.0.414 / versionCode 432.

@@ -6,17 +6,19 @@ Read this file before changing the repository. Keep its durable release rules al
 
 This directive is the current owner-approved operating contract. It supersedes conflicting historical release examples, old one-shot marker instructions, and any older permission to publish a Play release.
 
-### Google Play release state — 2026-12-13 (supersedes the 2026-12-11 candidate)
+### Google Play Production release state — 2026-12-13 (supersedes earlier 432 / Closed-Test-only candidate rules)
 
-- Owner instruction on 2026-12-13 authorizes the next Hubaish candidate 1.0.414 / versionCode 432, superseding the earlier 1.0.413 / 431 candidate.
-- The owner previously confirmed that the Closed Test eligibility checklist was complete: the closed test was published, at least 12 testers joined, and 14 consecutive days elapsed. This remains owner-reported unless a fresh Console read-back is available; do not describe it as independently verified when Console access is unavailable.
-- Prepare and sign only the exact 1.0.414 / versionCode 432 candidate. A fresh Play API preflight must confirm the current Hubaish Closed Test has exactly one completed release at 430, Production has exactly one completed release at 431, zero versioned Closed Test drafts, no in-progress rollout on either track, and uploaded bundle history ending at 431 (so 432 is unused) before creating the draft.
-- The permitted Play release path is the existing google-play-closed-testing.yml manual preview_draft followed, only after a fresh read-back confirms the exact 432 draft, by publish_approved_release with expected_version_code=432. It must upload/promote only on Hubaish Closed Test. Never target Production or another testing track.
-- Do not add, recreate, edit, or consume legacy .publish-* / .promote-* markers as part of this manual path. Existing historical markers are not authorization.
-- Preserve the current tester list, opt-in URL/configuration, and the 14-day cohort; do not reset or modify the testing cohort while preparing 432.
-- The owner reports baraagpt6@gmail.com has Admin access to the app and developer account. The owner reports snahi2020@gmail.com is the sole Account owner. These role/email details are owner-supplied until confirmed in the live Users and permissions page.
-- Only the Account owner (snahi2020@gmail.com) may submit Apply for production. The assistant must not impersonate the owner, submit the production-access application, or publish to the Production track.
-- If Play Console UI access is unavailable, report Dashboard/Data safety/Crashes & ANRs, Managed publishing, and Publishing overview as unverified. Do not infer them from a GitHub workflow or Play API track response.
+- User instruction on 2026-12-13 explicitly authorizes preparing Hubaish 1.0.417 / versionCode 435 for the Production track. This is the current release candidate; prior 1.0.414 / 432 preparation notes remain historical.
+- Treat the user's statement that 431 and 432 were previously uploaded to Production as owner-reported until the live Play API preflight confirms the current Production state.
+- Before any signed build, the read-only preflight_production_435 mode must confirm exactly one completed Production release at versionCode 432, zero versioned Production drafts, no in-progress Production rollout, versionCode 435 unused across every track and uploaded bundle, and every existing uploaded versionCode below 435. Any mismatch is a hard stop; never bypass or weaken this preflight.
+- The preflight also requires package com.hubaish.guide, release name 1.0.417, the exact Hubaish Closed Test track for the read-only track inventory, and zero versioned Closed Test drafts. It performs no Play track write, bundle upload, or promotion.
+- Build only through .github/workflows/build-production-aab.yml. It uses GitHub OIDC / WIF for the read-only Play preflight, the existing KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS, and KEY_PASSWORD secrets, and emits a signed AAB artifact only. It does not upload or publish to Google Play.
+- Never use either local Debug keystore, generate a replacement upload key, rotate the Play upload key, or expose signing material. Verify the AAB certificate fingerprint against the existing upload key before use.
+- Production upload and submission are manual actions in the owner's authenticated Chrome window. The explicitly requested rollout is 100% using the already selected country/region set; preserve the existing country targeting and do not change the store icon, screenshots, listing metadata, Data safety, or tester cohort.
+- Submit only after the exact 1.0.417 / 435 AAB is confirmed in the Production draft and Publishing overview contains only the intended Production release changes. If unrelated changes are pending, do not submit them as part of this release.
+- The user reports baraagpt6@gmail.com has Admin access and snahi2020@gmail.com is the Account owner. Use only the account actually signed in and its granted Console permissions; never impersonate another account or bypass a permission denial. If the Admin role cannot submit the release, stop and leave the draft for the Account owner.
+- A connected, visible Chrome session is mandatory for Production UI changes. If that browser connection is unavailable, finish local/CI preparation only and report the Console state as unverified. Never infer review status from GitHub Actions.
+- Keep the Closed Test cohort, tester list, opt-in URL, and 14-day eligibility state unchanged. The automated Google Play release workflow remains Closed-Test-only; no GitHub workflow may upload to or promote a Production release.
 
 ### Project isolation — Hubaish Smart Guide only (non-negotiable)
 
@@ -60,14 +62,14 @@ This directive is the current owner-approved operating contract. It supersedes c
 
 - `www/` — the complete web/PWA client: HTML entry page, JavaScript modules, CSS, icons, assets, offline Service Worker, manifests, and JSON data. Main entry points include `www/index.html`, `www/app.js`, `www/catalog.js`, and `www/features.js`.
 - `cloudflare-worker/` — server-side Cloudflare Worker implementation, Wrangler configuration, API tests, and the Worker-specific README.
-- `.github/workflows/` — GitHub Actions automation for validation, Pages, Worker deployment, Android CI, and guarded Google Play workflows. Do not edit or dispatch Play workflows during the hard freeze.
+- `.github/workflows/` — GitHub Actions automation for validation, Pages, Worker deployment, Android CI, and guarded Google Play workflows. Keep the automated Closed Test workflow track-pinned; the authorized 435 Production artifact workflow is read-only for Play preflight and never publishes.
 - `scripts/` — build verification, data export, Android generation/patch helpers, runtime audits, tests, and deployment support scripts.
 - `android/` — generated local Capacitor Android project. It is intentionally excluded by `.gitignore`; the canonical tracked source is the Capacitor configuration plus `scripts/` and `www/`. Generate it with `npm run android:add`, then apply the project-native patches with `python scripts/patch-android-config.py`. Never force-add this generated folder to Git.
 - `docs/` — project and service setup guides.
 - `fastlane/` — Android listing metadata and the Fastlane upload configuration; signing secrets and keystores must remain outside Git.
 - `play-store/` — source artwork and listing assets, not Play Console state.
 - Root files such as `package.json`, `capacitor.config.json`, `.gitignore`, `README.md`, `AGENTS.md`, `PROJECT_MEMORY.md`, and `release-version.txt` define dependencies, app identity, repository policy, and version source.
-- For the current 1.0.414 candidate, `applicationId` remains `com.hubaish.guide`, `versionName` is `1.0.414`, and `versionCode` is `432`. Use the exact Hubaish Closed Test preflight and promotion path documented above; Production remains owner-only.
+- For the current Production candidate, `applicationId` remains `com.hubaish.guide`, `versionName` is `1.0.417`, and `versionCode` is `435`. Use the read-only Production preflight and artifact-only build workflow documented above; submit only through the authenticated Chrome UI when Console permissions allow.
 
 ## Google Cloud authentication — fixed WIF/OIDC configuration
 Use GitHub OIDC with Workload Identity Federation only. Do not use a service-account JSON key.
@@ -97,8 +99,8 @@ Do not generate or rotate an upload key without an explicit migration plan. Vali
 
 ## Google Play policy — Hubaish only
 - Package: com.hubaish.guide.
-- The only permitted Google Play track is exactly Hubaish Closed Test.
-- PLAY_TRACK is pinned in the workflow. Do not replace it with a repository variable or add a fallback to alpha, beta, internal, open, QA, form-factor, or Production tracks.
+- The automated google-play-closed-testing.yml workflow is pinned to exactly Hubaish Closed Test. Do not redirect its PLAY_TRACK or add automated Production publishing.
+- A separately authorized 1.0.417 / 435 Production release may be uploaded manually through the authenticated Chrome Console UI only after the read-only Production preflight and signed artifact checks pass.
 - Push-triggered Google Play workflow runs ignore `.github/**`, `cloudflare-worker/**`, `scripts/**`, `*.md`, and `docs/**`. This excludes Worker-only PRs and repository workflow/docs maintenance from Google Play automation.
 - Any other automatic push to main defaults to `verify_only`. It does not authenticate with Google Cloud, call the Google Play API, build an uploadable release AAB, upload to Play, or create/edit a Play draft. It performs local validation and may upload only a disposable verification artifact to GitHub Actions.
 - Automatic Google Play publication is permitted only for a newly added, validated, supported `.publish-*` one-shot marker absent from the push parent commit. Manual `workflow_dispatch` mode selection is separate and explicit.
@@ -114,7 +116,7 @@ Do not generate or rotate an upload key without an explicit migration plan. Vali
 - Promotion requires exactly one target-track draft whose complete versionCodes list equals the explicit expected code. It fails closed on draft count, duplicate code, package, repository, ref or track mismatch.
 - Google permits one completed release per track. Promotion replaces the previous completed track assignment with the requested newer versionCode as the single completed release. The older bundle remains in Play's uploaded-bundle history, but its lower code is no longer assigned to the active target track. The promoter verifies the exact state after commit and never builds or uploads an AAB.
 - Fastlane's automated upload lane must reject every release status other than draft.
-- Production is prohibited. No workflow, Fastlane lane, or helper may upload to, promote, modify, or publish on Production. A read-only Production versionCode snapshot is permitted only to prove that a Closed-testing upload did not alter Production.
+- Production mutations remain prohibited to workflows, Fastlane lanes, and helpers. The sole current exception is a manually operated Console UI release of the explicitly authorized 1.0.417 / 435 candidate; automated code may only inspect Production read-only and build an artifact. Preserve the existing 100% country targeting and do not alter unrelated Play settings.
 - Never infer Google Play review completion from a successful GitHub Actions run or API commit. Report the state returned by Google Play.
 
 ## Release workflow and implementation

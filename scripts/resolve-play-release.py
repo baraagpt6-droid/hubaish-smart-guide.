@@ -402,6 +402,13 @@ def discover_release():
             if highest_code != 429 or 430 in all_codes:
                 fail(f"The one-shot 430 release requires bundle history to end at completed 429, with no existing 430 bundle; highest={highest_code}.")
             version_code = 430
+        elif release_mode == "preflight_production_435":
+            if highest_code >= 435 or 435 in all_codes:
+                fail(
+                    "The 1.0.417 / 435 Production candidate requires versionCode 435 to be unused and higher than every uploaded bundle; "
+                    f"highest={highest_code}, 435Present={435 in all_codes}."
+                )
+            version_code = 435
         else:
             version_code = highest_code + 1
         if version_code <= 0 or version_code > 2_100_000_000:
@@ -446,6 +453,8 @@ def discover_release():
             fail(f"The one-shot release is locked to versionCode 430; Play resolved {version_code}.")
         if release_mode in {"publish_430_release", "preflight_430"} and production_codes:
             fail(f"Production must remain empty before the 430 release; found {production_codes}.")
+        if release_mode == "preflight_production_435" and version_code != 435:
+            fail(f"The read-only Production preflight is locked to versionCode 435; Play resolved {version_code}.")
 
         version_name = read_release_version()
         if version_name == "1.0.413" and version_code != 431:
@@ -456,6 +465,10 @@ def discover_release():
             fail(f"VersionName 1.0.414 is reserved for versionCode 432; Play resolved {version_code}.")
         if version_code == 432 and version_name != "1.0.414":
             fail(f"VersionCode 432 is reserved for versionName 1.0.414; received {version_name}.")
+        if version_name == "1.0.417" and version_code != 435:
+            fail(f"VersionName 1.0.417 is reserved for versionCode 435; Play resolved {version_code}.")
+        if version_code == 435 and version_name != "1.0.417":
+            fail(f"VersionCode 435 is reserved for versionName 1.0.417; received {version_name}.")
         if version_name == "1.0.413":
             completed_target_releases = [
                 release
@@ -522,6 +535,46 @@ def discover_release():
                     "The 1.0.414 / 432 candidate requires bundle history to end at 431 with no existing 432 bundle; "
                     f"highest={highest_code}, 432Present={432 in all_codes}."
                 )
+        if release_mode == "preflight_production_435":
+            if version_name != "1.0.417":
+                fail(f"The read-only Production preflight is locked to versionName 1.0.417; received {version_name}.")
+            production_drafts = [
+                release
+                for release in production_releases
+                if str(release.get("status", "")).strip().casefold() == "draft"
+                and codes_for_release([release])
+            ]
+            if production_drafts:
+                fail(
+                    "Production must have zero versioned drafts before the 1.0.417 / 435 candidate; "
+                    f"found {[codes_for_release([item]) for item in production_drafts]}."
+                )
+            completed_production_releases = [
+                release
+                for release in production_releases
+                if str(release.get("status", "")).strip().casefold() == "completed"
+            ]
+            if (
+                len(production_releases) != 1
+                or len(completed_production_releases) != 1
+                or codes_for_release([completed_production_releases[0]]) != [432]
+            ):
+                fail(
+                    "The 1.0.417 / 435 candidate requires exactly one completed Production release at versionCode 432; "
+                    f"found codes={production_codes}, statuses="
+                    f"{[str(item.get('status', '')).strip() for item in production_releases]}."
+                )
+            if any(
+                str(release.get("status", "")).strip().casefold() == "inprogress"
+                for release in production_releases
+            ):
+                fail("Production has an in-progress rollout. Refusing to prepare the 435 candidate.")
+            if highest_code >= 435 or 435 in all_codes:
+                fail(
+                    "The 1.0.417 / 435 candidate requires every uploaded bundle to be below 435 and versionCode 435 unused; "
+                    f"highest={highest_code}, 435Present={435 in all_codes}."
+                )
+
         if release_mode == "publish_426_release" and version_name != "1.0.408":
             fail(f"The one-shot 426 release is locked to versionName 1.0.408; received {version_name}.")
         if release_mode == "publish_427_release" and version_name != "1.0.409":
@@ -532,7 +585,7 @@ def discover_release():
             fail(f"The one-shot 429 release is locked to versionName 1.0.411; received {version_name}.")
         if release_mode in {"publish_430_release", "preflight_430"} and version_name != "1.0.412":
             fail(f"The one-shot 430 release is locked to versionName 1.0.412; received {version_name}.")
-        release_status = "preflight_only" if release_mode in {"preflight_429", "preflight_430"} else "draft"
+        release_status = "preflight_only" if release_mode in {"preflight_429", "preflight_430", "preflight_production_435"} else "draft"
         output_path = os.environ.get("GITHUB_OUTPUT")
         if not output_path:
             fail("GITHUB_OUTPUT is missing; cannot pass the resolved Play release to subsequent steps.")
@@ -554,7 +607,7 @@ def discover_release():
             "versionName": version_name,
             "hasPriorReviewedNonInternalRelease": has_reviewed_release,
             "releaseStatus": release_status,
-            "preflightOnly": release_mode in {"preflight_429", "preflight_430"},
+            "preflightOnly": release_mode in {"preflight_429", "preflight_430", "preflight_production_435"},
             "playTrackWritePerformed": False,
             "bundleUploadPerformed": False,
             "promotionPerformed": False,

@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#081C15">
-  <meta name="application-release" content="1.0.414">
-  <meta name="application-version-code" content="432">
+  <meta name="application-release" content="1.0.417">
+  <meta name="application-version-code" content="435">
   <meta name="description" content="دليل مديرية حبيش، موسوعة جغرافية وتاريخية للعزل والمعالم والتاريخ والمجتمع ومواقيت الصلاة ومعرض الصور الموثقة والأرشيف الوثائقي.">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src 'self' https://fonts.gstatic.com https://cdn.jsdelivr.net data:; img-src 'self' data: blob: https://upload.wikimedia.org https://al-jandprovince.com https://hekmahyemanya.com; connect-src 'self' https://api.mymemory.translated.net https://api.github.com https://raw.githubusercontent.com https://*.workers.dev https://cdn.jsdelivr.net; media-src 'self' blob: https:; worker-src 'self'; manifest-src 'self'; upgrade-insecure-requests">
@@ -76,7 +76,38 @@
 <body class="is-splash-active">
   <div id="appSplash" class="app-splash" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle" aria-describedby="welcomeCopy">
     <div class="app-splash-inner">
-      <img class="welcome-logo" src="./icons/icon-512.png" alt="شعار دليل حبيش الذكي" width="192" height="192">
+      <div class="welcome-visual" aria-hidden="true">
+        <svg viewBox="0 0 320 150" role="presentation" focusable="false">
+          <defs>
+            <linearGradient id="welcomeGoldLine" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#a77b29"/>
+              <stop offset=".48" stop-color="#f6df93"/>
+              <stop offset="1" stop-color="#c39a42"/>
+            </linearGradient>
+            <linearGradient id="welcomeTerraceFill" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#1a6a4b" stop-opacity=".34"/>
+              <stop offset="1" stop-color="#082b20" stop-opacity=".02"/>
+            </linearGradient>
+            <radialGradient id="welcomeSunGlow">
+              <stop offset="0" stop-color="#f6df93" stop-opacity=".2"/>
+              <stop offset="1" stop-color="#f6df93" stop-opacity="0"/>
+            </radialGradient>
+          </defs>
+          <circle class="welcome-sun-glow" cx="160" cy="59" r="55" fill="url(#welcomeSunGlow)"/>
+          <path class="welcome-arch" d="M42 105 C63 48 112 18 160 18 C210 18 257 49 278 105"/>
+          <path class="welcome-arch-inner" d="M62 105 C82 61 119 37 160 37 C202 37 239 61 258 105"/>
+          <path class="welcome-finial" d="M160 10 V24 M153 17 H167"/>
+          <path class="welcome-mountain" d="M19 111 L58 89 L82 98 L119 64 L143 81 L166 57 L194 85 L224 69 L259 97 L301 78 L311 111 Z" fill="url(#welcomeTerraceFill)"/>
+          <path class="welcome-ornament" d="M19 111 L58 89 L82 98 L119 64 L143 81 L166 57 L194 85 L224 69 L259 97 L301 78 L311 111"/>
+          <path class="welcome-terrace" d="M29 116 C82 103 121 106 160 116 C205 127 250 115 292 104"/>
+          <path class="welcome-terrace" d="M45 125 C93 114 127 118 160 126 C204 136 243 127 276 118"/>
+          <path class="welcome-terrace" d="M76 134 C112 127 137 131 160 136 C190 142 219 137 246 130"/>
+          <path class="welcome-baseline" d="M34 143 H286"/>
+          <circle class="welcome-star" cx="43" cy="71" r="2"/>
+          <circle class="welcome-star" cx="278" cy="62" r="2"/>
+          <circle class="welcome-star" cx="235" cy="31" r="1.6"/>
+        </svg>
+      </div>
       <div class="welcome-motes" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
       <span class="welcome-kicker">HUBAISH HERITAGE ARCHIVE</span>
       <strong id="welcomeTitle">دليل حبيش الذكي</strong>
@@ -86,20 +117,53 @@
       <button id="welcomeSkipBtn" class="welcome-skip" type="button" aria-label="Tap to Skip" title="Tap to Skip">تخطي باللمس · Tap to Skip</button>
     </div>
   </div>
+  <header id="appHeader" class="app-header" aria-label="رأس تطبيق دليل حبيش الذكي">
+    <div class="app-header-brand" dir="rtl">
+      <button id="homeLogoBtn" class="app-header-logo-button" type="button" aria-label="العودة إلى الرئيسية">
+        <img class="app-header-logo" src="./icons/icon-512.png" alt="شعار دليل حبيش الذكي" width="72" height="72">
+      </button>
+      <div class="app-header-copy">
+        <h1 class="app-header-title" data-i18n="appName">دليل حبيش الذكي</h1>
+        <p class="app-header-subtitle" data-i18n="appSub">دليل شامل لخدمات وتراث ومجتمع حبيش</p>
+      </div>
+    </div>
+    <div class="top-actions app-header-actions" dir="rtl" aria-label="أدوات التطبيق">
+      <div class="updates-center" id="updatesCenter">
+        <button class="icon-pill updates-bell app-header-control" id="updatesBell" type="button" aria-label="إشعارات وتحديثات دليل حبيش" aria-haspopup="dialog" aria-expanded="false" aria-controls="updatesPanel">
+          <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-3-3-9M10 21h4"/></svg>
+          <span class="updates-unread-badge" id="updatesUnreadCount" hidden>0</span>
+        </button>
+        <section class="updates-panel" id="updatesPanel" role="dialog" aria-label="آخر إضافات دليل حبيش" hidden>
+          <div class="updates-panel-head"><div><strong>تحديثات دليل حبيش</strong><span id="updatesPanelStatus" class="small muted">جارٍ تحميل آخر الإضافات...</span></div><button class="btn-sm" id="updatesPanelClose" type="button" aria-label="إغلاق الإشعارات">×</button></div>
+          <div class="updates-permission-row"><span id="updatesPermissionStatus" class="small muted">إشعارات الجهاز غير مفعّلة</span><button class="btn-sm" id="notificationsPermissionBtn" type="button">تفعيل الإشعارات</button><button class="btn-sm" id="notificationSettingsBtn" type="button" hidden>تفعيل إشعارات الهاتف</button></div>
+          <div class="card-actions updates-panel-actions"><button class="btn-sm" id="updatesRefreshBtn" type="button">فحص التحديثات الآن</button></div><div class="updates-list" id="updatesList" aria-live="polite"><p class="empty-state">جارٍ تحميل الإضافات المنشورة...</p></div>
+        </section>
+      </div>
+      <button class="icon-pill app-header-control app-header-favorites" id="favOpenBtn" type="button" aria-label="المحفوظات">
+        <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h12v17l-6-4-6 4v-17Z"/></svg>
+        <span id="favCount" class="badge-count">0</span>
+      </button>
+      <div class="language-picker app-header-language">
+        <button class="language-picker-trigger app-header-control" id="languagePickerButton" type="button" aria-haspopup="listbox" aria-expanded="false" aria-label="اختر اللغة"><span id="languageCurrentCode">AR</span><span aria-hidden="true">▾</span></button>
+        <div id="languagePickerMenu" class="language-picker-menu" role="listbox" aria-label="لغة التطبيق" hidden>
+          <button class="language-picker-option" type="button" data-language="AR" role="option" aria-selected="true">العربية <span>AR</span></button>
+          <button class="language-picker-option" type="button" data-language="EN" role="option" aria-selected="false">English <span>EN</span></button>
+          <button class="language-picker-option" type="button" data-language="TR" role="option" aria-selected="false">Türkçe <span>TR</span></button>
+          <button class="language-picker-option" type="button" data-language="FR" role="option" aria-selected="false">Français <span>FR</span></button>
+        </div>
+        <select id="langSelect" class="language-sync-select" aria-hidden="true" tabindex="-1"><option value="AR">AR</option><option value="EN">EN</option><option value="TR">TR</option><option value="FR">FR</option></select>
+      </div>
+      <button class="icon-pill app-header-control app-header-theme" id="themeToggleBtn" type="button" aria-label="تبديل المظهر">
+        <svg class="ui-icon theme-toggle-icon" viewBox="0 0 24 24" aria-hidden="true"><path id="themeGlyph" d="M12 3v2m0 14v2M3 12h2m14 0h2M5.64 5.64l1.42 1.42m9.88 9.88 1.42 1.42m0-12.72-1.42 1.42m-9.88 9.88-1.42 1.42M12 8a4 4 0 1 0 0 8 4 4 0 0 0-8 0Z"/></svg>
+      </button>
+    </div>
+  </header>
   <div id="offlineIndicator" class="offline-indicator" role="status" hidden>أنت دون اتصال. المحتوى المحفوظ متاح.</div>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <button id="navigationReturn" class="navigation-return" type="button" hidden>العودة لمكانك</button>
   <div id="swUpdateBanner" class="sw-update-banner hidden" role="status" aria-live="polite"><span>يتوفر تحديث جديد</span><button id="swUpdateBtn" type="button" class="btn-secondary">اضغط للتحديث الفوري</button></div>
   <main class="container">
     <section id="view-home" class="view-section active">
-      <header class="home-brand-heading" aria-label="دليل حبيش الذكي">
-          <button id="homeLogoBtn" class="home-brand-logo-button" type="button" aria-label="العودة إلى الرئيسية"><img class="home-brand-logo" src="./icons/icon-512.png" alt="شعار دليل حبيش الذكي" width="112" height="112"></button>
-          <div class="home-brand-copy">
-            <h1 class="hero-title" data-i18n="appName">دليل حبيش الذكي</h1>
-            <p class="home-brand-subtitle" data-i18n="appSub">دليل شامل لخدمات وتراث ومجتمع حبيش</p>
-          </div>
-        </header>
-
       <div class="hero-card smart-hero">
         <svg class="topographic" viewBox="0 0 900 520" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.2"><path d="M-40 440Q130 210 270 320T570 270 950 70"/><path d="M-40 470Q130 240 270 350T570 300 950 100"/><path d="M-40 500Q130 270 270 380T570 330 950 130"/><path d="M-40 410Q130 180 270 290T570 240 950 40"/><path d="M-40 380Q130 150 270 260T570 210 950 10"/><path d="M-40 350Q130 120 270 230T570 180 950 -20"/><path d="M-40 320Q130 90 270 200T570 150 950 -50"/></g></svg>
         <div class="mist mist-one"></div><div class="mist mist-two"></div>
@@ -590,25 +654,6 @@
 
     <section id="view-more" class="view-section">
       <div class="section-header"><h2 class="section-title" data-i18n="navMore">المزيد</h2><p class="section-sub">مجتمع حبيش، الأعلام، المراجع، الاختبار والمساهمات</p></div>
-      <section id="appQuickSettings" class="item-card more-quick-controls" aria-label="إعدادات التطبيق">
-        <header class="more-quick-controls-head"><h3>إعدادات التطبيق</h3><p class="small muted">اللغة والمظهر والمحفوظات والإشعارات</p></header>
-<div class="top-actions more-quick-actions">
-      <div class="updates-center" id="updatesCenter">
-        <button class="icon-pill updates-bell" id="updatesBell" type="button" aria-label="إشعارات وتحديثات دليل حبيش" aria-haspopup="dialog" aria-expanded="false" aria-controls="updatesPanel">
-          <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>
-          <span class="updates-unread-badge" id="updatesUnreadCount" hidden>0</span>
-        </button>
-        <section class="updates-panel" id="updatesPanel" role="dialog" aria-label="آخر إضافات دليل حبيش" hidden>
-          <header class="updates-panel-head"><div><strong>تحديثات دليل حبيش</strong><span id="updatesPanelStatus" class="small muted">جارٍ تحميل آخر الإضافات...</span></div><button class="btn-sm" id="updatesPanelClose" type="button" aria-label="إغلاق الإشعارات">×</button></header>
-          <div class="updates-permission-row"><span id="updatesPermissionStatus" class="small muted">إشعارات الجهاز غير مفعّلة</span><button class="btn-sm" id="notificationsPermissionBtn" type="button">تفعيل الإشعارات</button><button class="btn-sm" id="notificationSettingsBtn" type="button" hidden>تفعيل إشعارات الهاتف</button></div>
-          <div class="card-actions updates-panel-actions"><button class="btn-sm" id="updatesRefreshBtn" type="button">فحص التحديثات الآن</button></div><div class="updates-list" id="updatesList" aria-live="polite"><p class="empty-state">جارٍ تحميل الإضافات المنشورة...</p></div>
-        </section>
-      </div>
-      <button class="icon-pill" id="favOpenBtn" aria-label="المحفوظات"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h12v17l-6-4-6 4v-17Z"/></svg><span id="favCount" class="badge-count">0</span></button>
-      <div class="language-picker"><button class="language-picker-trigger" id="languagePickerButton" type="button" aria-haspopup="listbox" aria-expanded="false" aria-label="اختر اللغة"><span id="languageCurrentCode">AR</span><span aria-hidden="true">▾</span></button><div id="languagePickerMenu" class="language-picker-menu" role="listbox" aria-label="لغة التطبيق" hidden><button class="language-picker-option" type="button" data-language="AR" role="option" aria-selected="true">العربية <span>AR</span></button><button class="language-picker-option" type="button" data-language="EN" role="option" aria-selected="false">English <span>EN</span></button><button class="language-picker-option" type="button" data-language="TR" role="option" aria-selected="false">Türkçe <span>TR</span></button><button class="language-picker-option" type="button" data-language="FR" role="option" aria-selected="false">Français <span>FR</span></button></div><select id="langSelect" class="language-sync-select" aria-hidden="true" tabindex="-1"><option value="AR">AR</option><option value="EN">EN</option><option value="TR">TR</option><option value="FR">FR</option></select></div>
-      <button class="icon-pill" id="themeToggleBtn" aria-label="تبديل المظهر"><svg class="ui-icon theme-toggle-icon" viewBox="0 0 24 24" aria-hidden="true"><path id="themeGlyph" d="M12 3v2m0 14v2M3 12h2m14 0h2M5.64 5.64l1.42 1.42m9.88 9.88 1.42 1.42m0-12.72-1.42 1.42m-9.88 9.88-1.42 1.42M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z"/></svg></button>
-    </div>
-      </section>
       <section class="item-card sources-more-shortcut" aria-label="المصادر والمراجع">
         <div><span class="tag tag-gold">VERIFIED SOURCES</span><h3>المصادر والمراجع ومنهج التوثيق</h3><p class="small muted">الكتب والدراسات والإحالات المسجلة وقواعد توثيق الرواية الشفوية.</p></div>
         <a class="btn-primary" href="./more-sources-references.html">فتح المصادر والمراجع</a>
@@ -1183,7 +1228,7 @@
             <section class="cloud-manager-section"><h4 class="item-title">إدارة المحتوى المنشور</h4><div id="cloudContentList" class="cloud-list"><p class="empty-state">يجري تحميل القائمة...</p></div></section>
         </div>
         <p class="cloud-security-note">جلسات المشرفين تمر عبر Cloudflare Worker. لا يُحفظ GitHub Token في التطبيق ولا تظهر أدوات الإدارة للزوار.</p>
-        <p class="build-version-label" data-build="432" data-version-name="1.0.414" aria-label="إصدار التطبيق">v1.0.414 • Build 432</p>
+        <p class="build-version-label" data-build="435" data-version-name="1.0.417" aria-label="إصدار التطبيق">v1.0.417 • Build 435</p>
       </article>
     </section>
   </main>
@@ -1210,7 +1255,7 @@
   </div><div id="aiChatLog" class="chat-log"><div class="item-card">مرحباً بك. أبحث في بيانات حبيش المحلية والمحتوى المنشور في الموسوعة، وأوضح مصدر كل معلومة وحدود توثيقها.</div></div><form id="aiForm" class="chat-form"><input id="aiInput" class="search-input" type="text" maxlength="500" placeholder="اسأل عن عزلة أو معلم أو مدرسة أو شخصية أو سوق..."><button class="mic-btn" id="aiMicBtn" type="button" aria-label="إملاء صوتي"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3m-4 0h8"/></svg></button><button class="btn-primary" type="submit">إرسال</button></form></section></div>
   <div class="modal-backdrop" id="favModal" aria-hidden="true"><section class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="favTitle"><div class="modal-head"><strong id="favTitle">المحفوظات والمفضلة</strong><button class="btn-sm" data-close="favModal" aria-label="إغلاق"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div class="search-box"><input id="favSearch" class="search-input" placeholder="تصفية المحفوظات"><select id="favTypeFilter" class="fav-select"><option value="all">الكل</option><option value="place">المعالم</option><option value="history">التاريخ</option><option value="district">العزل</option><option value="service">الخدمات</option><option value="heritage">مواد التراث</option><option value="library">المكتبة</option></select><button class="btn-sm" id="favExportBtn">تصدير</button></div><div id="favListContainer"></div></section></div>
   <div class="modal-backdrop" id="detailModal" aria-hidden="true"><section class="modal-sheet detail-sheet" role="dialog" aria-modal="true" aria-labelledby="detailTitle"><div class="modal-head"><strong id="detailTitle">تفاصيل العنصر</strong><button class="btn-sm" data-close="detailModal" aria-label="إغلاق"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div id="detailContent"></div></section></div>
-  <footer class="site-footer"><span>دليل مديرية حبيش</span><span id="appVersion" data-build="432" data-version-name="1.0.414">v1.0.414 • Build 432</span></footer>
+  <footer class="site-footer"><span>دليل مديرية حبيش</span><span id="appVersion" data-build="435" data-version-name="1.0.417">v1.0.417 • Build 435</span></footer>
 <div class="modal-backdrop" id="contributionModal" aria-hidden="true">
   <section class="modal-sheet community-contribution-modal" role="dialog" aria-modal="true" aria-labelledby="contributionModalTitle">
     <header class="modal-head"><div><strong id="contributionModalTitle">شارك بمعرفتك</strong><p class="small muted">يراجع المشرف المساهمة قبل نشرها.</p></div><button class="btn-sm" id="contributionModalClose" type="button">إغلاق</button></header>

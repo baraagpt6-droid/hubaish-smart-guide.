@@ -440,6 +440,32 @@
     form.append(details);
   }
 
+  function setupFooterAssistantVisibility() {
+    const footer = $('.site-footer');
+    const assistant = $('#aiFabWrap');
+    if (!footer || !assistant || footer.dataset.uxAssistantObserver === 'true') return;
+    footer.dataset.uxAssistantObserver = 'true';
+    const setFooterVisible = visible => {
+      document.body.classList.toggle('is-footer-visible', Boolean(visible));
+    };
+    if ('IntersectionObserver' in window) {
+      const observer = new IntersectionObserver(entries => {
+        entries.forEach(entry => {
+          if (entry.target === footer) setFooterVisible(entry.isIntersecting && entry.intersectionRatio > 0);
+        });
+      }, { threshold: [0, 0.01], rootMargin: '0px' });
+      observer.observe(footer);
+      return;
+    }
+    const update = () => {
+      const rect = footer.getBoundingClientRect();
+      setFooterVisible(rect.top < window.innerHeight && rect.bottom > 0);
+    };
+    window.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update, { passive: true });
+    update();
+  }
+
   function setupMotion() {
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return;
     const elements = [...document.querySelectorAll('.item-card, .life-tool-card, .library-record-card, .cloud-editor, .wwh-request-card, .book-cover-card')]
@@ -463,6 +489,7 @@
     setupDrawers();
     setupCurrencyPresets();
     setupAdminAdvancedFields();
+    setupFooterAssistantVisibility();
     setupMotion();
   }
   // Base app.js re-parents the legacy panels during DOMContentLoaded.

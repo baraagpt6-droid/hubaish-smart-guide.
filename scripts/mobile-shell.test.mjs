@@ -6,28 +6,137 @@ import { resolve } from 'node:path';
 const root = resolve(import.meta.dirname ?? new URL('.', import.meta.url).pathname, '..');
 const read = path => readFile(resolve(root, path), 'utf8');
 
-test('mobile shell removes the duplicate top bar and owns one branded home heading', async () => {
+test('one global RTL header contains the official brand and four primary controls', async () => {
   const html = await read('www/index.html');
-  assert.doesNotMatch(html, /<header class="topbar">/);
-  assert.match(html, /class="home-brand-heading"/);
-  assert.ok(html.indexOf('class="home-brand-heading"') < html.indexOf('class="hero-card smart-hero"'));
-  assert.match(html, /id="appQuickSettings"/);
-  const more = html.indexOf('<section id="view-more"');
-  for (const id of ['updatesBell','updatesPanel','favOpenBtn','langSelect','languagePickerButton','themeToggleBtn']) {
-    assert.ok(html.indexOf(`id="${id}"`) > more, `${id} must remain accessible under More settings`);
+  const headerStart = html.indexOf('<header id="appHeader" class="app-header"');
+  const headerEnd = html.indexOf('</header>', headerStart);
+  const mainStart = html.indexOf('<main class="container">');
+  assert.ok(headerStart >= 0 && headerEnd > headerStart, 'the app must render one complete global header');
+  assert.ok(headerStart < mainStart, 'the header must sit above every page, outside the content container');
+  const header = html.slice(headerStart, headerEnd + '</header>'.length);
+  const controlIds = ['updatesBell','favOpenBtn','languagePickerButton','themeToggleBtn'];
+  let previous = -1;
+  for (const id of controlIds) {
+    const position = header.indexOf(`id="${id}"`);
+    assert.ok(position > previous, `${id} must follow the requested right-to-left control order`);
+    previous = position;
   }
-  assert.match(html, /class="home-brand-logo"[^>]+src="\.\/icons\/icon-512\.png"/);
-  assert.match(html, /دليل حبيش الذكي/);
-  assert.match(html, /دليل شامل لخدمات وتراث ومجتمع حبيش/);
+  assert.match(header, /id="homeLogoBtn"[^>]*class="app-header-logo-button"/);
+  assert.match(header, /class="app-header-title"[^>]*data-i18n="appName"/);
+  assert.match(header, /class="app-header-subtitle"[^>]*data-i18n="appSub"/);
+  assert.match(header, /id="favCount"/);
+  assert.doesNotMatch(html, /class="home-brand-heading"/, 'the old panoramic home heading must be removed');
+  assert.doesNotMatch(html, /id="appQuickSettings"/, 'the controls must not be duplicated in More settings');
+  assert.doesNotMatch(html, /<header class="topbar">/);
 });
 
-test('splash uses the new icon and announces a completed exit before UI controls mount', async () => {
+test('splash hides the global header and floating assistant until the splash exit event', async () => {
   const html = await read('www/index.html');
+  const css = await read('www/mobile-shell.css');
+  const sourceCss = await read('www/styles.css');
+  const app = await read('www/app.js');
   const splash = await read('www/splash.js');
-  assert.match(html, /class="welcome-logo"[^>]+src="\.\/icons\/icon-512\.png"/);
+  const splashStart = html.indexOf('<div id="appSplash"');
+  const splashEnd = html.indexOf('<header id="appHeader"', splashStart);
+  const splashMarkup = splashStart >= 0 && splashEnd > splashStart ? html.slice(splashStart, splashEnd) : '';
+  assert.match(splashMarkup, /class="welcome-visual"/);
+  assert.match(splashMarkup, /<svg viewBox="0 0 320 150"/);
+  assert.doesNotMatch(splashMarkup, /welcome-logo|icon-512\.png/);
+  assert.match(html, /class="app-header-logo"[^>]+src="\.\/icons\/icon-512\.png"/);
   assert.match(splash, /is-splash-active/);
   assert.match(splash, /hubaish:splashhidden/);
   assert.match(splash, /splash\.remove\(\)/);
+  assert.match(css, /body\.is-splash-active\s+#appHeader\s*\{[^}]*opacity:\s*0\s*!important/i);
+  assert.match(css, /body\.is-splash-active\s+#aiFabWrap\s*\{[^}]*opacity:\s*0\s*!important/i);
+  assert.doesNotMatch(css, /body\.is-splash-active\s+#appHeader\s*\{[^}]*display:\s*none/i);
+  assert.ok(sourceCss.includes('.app-header,#aiFabWrap{') && sourceCss.includes('transition:opacity .24s'));
+  assert.match(app, /wrap\.hidden\s*=\s*true/);
+  assert.match(app, /hubaish:splashhidden/);
+  assert.match(app, /wrap\.hidden\s*=\s*false/);
+});
+
+test('splash presentation uses the native launch background, custom heritage artwork and short cross-fade', async () => {
+  const html = await read('www/index.html');
+  const css = await read('www/styles.css');
+  const mobile = await read('www/mobile-shell.css');
+  const splash = await read('www/splash.js');
+  const patch = await read('scripts/patch-android-config.py');
+  const splashStart = html.indexOf('<div id="appSplash"');
+  const splashEnd = html.indexOf('<header id="appHeader"', splashStart);
+  const splashMarkup = splashStart >= 0 && splashEnd > splashStart ? html.slice(splashStart, splashEnd) : '';
+  assert.match(splashMarkup, /class="welcome-visual"/);
+  assert.match(splashMarkup, /<svg viewBox="0 0 320 150"/);
+  assert.doesNotMatch(splashMarkup, /welcome-logo|icon-512\.png/);
+  assert.match(html, /class="app-header-logo"[^>]+src="\.\/icons\/icon-512\.png"/);
+  assert.match(css, /#072017/);
+  assert.match(css, /\.welcome-visual \.welcome-terrace/);
+  assert.match(css, /welcomeGoldShimmer/);
+  assert.match(css, /\.app-splash\.is-leaving\s*\{[^}]*opacity:\s*0/s);
+  assert.match(splash, /const duration = 2000/);
+  assert.match(splash, /window\.HubaishStartup\?\.ready\?\.\(\)/);
+  assert.doesNotMatch(splash, /SplashScreen\.hide|nativeSplash\.hide/);
+  assert.match(splash, /event\.animationName !== 'introEmblemIn'/);
+  assert.match(splash, /nativeStartupReadyTimer = window\.setTimeout\(releaseNativeSplashAfterPaint, 1400\)/);
+  assert.match(splash, /document\.addEventListener\('DOMContentLoaded', beginWhenVisible/);
+  assert.doesNotMatch(splash, /window\.addEventListener\('load', beginWhenVisible/);
+  assert.match(splash, /splash\.classList\.add\('is-leaving'\)/);
+  assert.match(splash, /setTimeout\([\s\S]*?260/);
+  assert.match(patch, /#072017/);
+  assert.match(patch, /windowSplashScreenAnimatedIcon/);
+  assert.match(patch, /hubaish_splash_heritage_mark/);
+  assert.match(patch, /android:width=\"144dp\"/);
+  assert.match(patch, /android:strokeColor=\"#43A889\"/);
+  assert.match(mobile, /body\.is-splash-active\s+#appHeader/);
+  assert.match(mobile, /body\.is-splash-active\s+#aiFabWrap/);
+});
+
+test('all pages keep the footer close to content and reserve the navigation safe area after it', async () => {
+  const css = await read('www/mobile-shell.css');
+  assert.match(css, /\.container\s*\{[^}]*padding-bottom:\s*16px\s*!important/i);
+  assert.ok(css.includes('html body main.container{padding-bottom:16px!important}'));
+  assert.ok(css.includes('html body main.container>.view-section.active{padding-bottom:12px!important}'));
+  assert.ok(css.includes('.site-footer{margin:8px auto 12px!important}'));
+  assert.match(css, /padding-bottom:\s*calc\(var\(--app-nav-height\)\s*\+\s*var\(--app-safe-bottom\)\)\s*!important/i);
+});
+
+test('family request remains the first and emphasized action in the RTL services shortcut row', async () => {
+  const source = await read('www/ux-polish.js');
+  const css = await read('www/mobile-shell.css');
+  const start = source.indexOf('const tabs = buildTabs(stage, [');
+  const end = source.indexOf("], 'ux-services-tabs')", start);
+  assert.ok(start >= 0 && end > start);
+  const definitions = source.slice(start, end);
+  assert.ok(definitions.indexOf("id: 'expat'") < definitions.indexOf("id: 'facilities'"));
+  assert.ok(definitions.indexOf("id: 'facilities'") < definitions.indexOf("id: 'requests'"));
+  assert.ok(definitions.includes("label: 'اطلب لعائلتك'"));
+  assert.ok(source.includes("tabs.select('facilities')"), 'general services stay the default landing panel');
+  assert.ok(css.includes('.ux-services-tabs [data-ux-tab="expat"]:not(.is-active)'));
+});
+
+test('splash uses logo-free heritage artwork and announces a completed exit before UI controls mount', async () => {
+  const html = await read('www/index.html');
+  const splash = await read('www/splash.js');
+  const splashStart = html.indexOf('<div id="appSplash"');
+  const splashEnd = html.indexOf('<header id="appHeader"', splashStart);
+  const splashMarkup = splashStart >= 0 && splashEnd > splashStart ? html.slice(splashStart, splashEnd) : '';
+  assert.match(splashMarkup, /class="welcome-visual"/);
+  assert.match(splashMarkup, /<svg viewBox="0 0 320 150"/);
+  assert.doesNotMatch(splashMarkup, /welcome-logo|icon-512\.png/);
+  assert.match(html, /class="app-header-logo"[^>]+src="\.\/icons\/icon-512\.png"/);
+  assert.match(splash, /is-splash-active/);
+  assert.match(splash, /hubaish:splashhidden/);
+  assert.match(splash, /splash\.remove\(\)/);
+});
+
+test('floating assistant hides only while the legal footer is visible and returns afterward', async () => {
+  const source = await read('www/ux-polish.js');
+  const css = await read('www/mobile-shell.css');
+  assert.ok(source.includes('function setupFooterAssistantVisibility()'));
+  assert.ok(source.includes('new IntersectionObserver'));
+  assert.ok(source.includes('is-footer-visible'));
+  assert.ok(source.includes('setupFooterAssistantVisibility();'));
+  assert.ok(css.includes('body.is-footer-visible #aiFabWrap{'));
+  assert.ok(css.includes('visibility:hidden!important'));
 });
 
 test('floating assistant is available to all visitors immediately after the splash closes', async () => {
@@ -48,7 +157,7 @@ test('mobile shell CSS handles safe areas, responsive images, and compact bottom
   assert.match(css, /env\(safe-area-inset-top,\s*0px\)/);
   assert.match(css, /env\(safe-area-inset-bottom,\s*0px\)/);
   assert.match(css, /object-fit:\s*contain/);
-  assert.match(css, /padding-bottom:\s*16px/);
+  assert.ok(css.includes('html body main.container>.view-section.active{padding-bottom:12px!important}'));
   assert.match(css, /@media\s*\(max-width:\s*380px\)/);
   assert.match(css, /@media\s*\(min-width:\s*431px\)/);
 });
@@ -62,14 +171,14 @@ test('PWA and generated icon sources point to the new square artwork', async () 
   assert.ok(manifest.icons.some(item => item.src.endsWith('icon-192.png')));
   assert.ok(manifest.icons.some(item => item.src.endsWith('icon-512.png')));
   assert.match(generator, /hubaish-logo-source\.webp/);
-  assert.match(sw, /pages-community-offline-v23/);
+  assert.match(sw, /pages-community-offline-v27/);
   assert.match(sw, /'mobile-shell\.css'/);
 });
 
 test('the web-only refresh preserves the shipped Android release identity', async () => {
   const html = await read('www/index.html');
   const version = (await read('release-version.txt')).trim();
-  assert.equal(version, '1.0.414');
-  assert.match(html, /application-version-code" content="432"/);
-  assert.match(html, /data-build="432" data-version-name="1\.0.414"/);
+  assert.equal(version, '1.0.417');
+  assert.match(html, /application-version-code" content="435"/);
+  assert.match(html, /data-build="435" data-version-name="1\.0.417"/);
 });

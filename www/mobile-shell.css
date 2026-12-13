@@ -108,7 +108,7 @@ img {
   height: auto;
   object-fit: contain;
 }
-.ui-icon, .nav-icon, .hero-shortcut-svg, .heritage-icon, .welcome-logo {
+.ui-icon, .nav-icon, .hero-shortcut-svg, .heritage-icon, .welcome-visual {
   flex: none;
   object-fit: contain;
 }
@@ -153,12 +153,12 @@ img {
   width: min(100%, 460px);
   padding-inline: clamp(16px, 5vw, 28px);
 }
-.welcome-logo {
+.welcome-visual {
   display: block;
-  width: clamp(148px, 45vw, 208px);
-  height: clamp(148px, 45vw, 208px);
-  margin: 0 auto 10px;
-  border-radius: 26px;
+  width: min(100%, 320px);
+  height: auto;
+  max-height: 150px;
+  margin: 0 auto 2px;
 }
 @media (max-width: 380px) {
   :root { --app-nav-height: 64px; }
@@ -234,7 +234,7 @@ img {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .home-brand-logo, .welcome-logo { animation: none !important; }
+  .home-brand-logo, .welcome-visual { animation: none !important; }
 }
 
 /* Mobile overlays must escape the translated More tab and quick-settings entrance. */
@@ -264,3 +264,339 @@ img {
   from { opacity: 0; }
   to { opacity: 1; }
 }
+
+/* v1.0.417 — the native ActionBar is removed by the Android theme.
+   Keep the web header and assistant underneath the fading welcome screen. */
+body.is-splash-active #appHeader {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+  transform: translateY(-8px);
+}
+
+body.is-splash-active #aiFabWrap {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+  transform: translateY(10px);
+}
+
+.app-header {
+  position: sticky;
+  top: 0;
+  z-index: 85;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: nowrap;
+  gap: clamp(5px, 1.2vw, 16px);
+  width: 100%;
+  min-width: 0;
+  min-height: 80px;
+  padding: calc(7px + var(--app-safe-top)) clamp(8px, 2vw, 22px) 7px;
+  border-bottom: 1px solid rgba(212, 175, 55, .28);
+  background: linear-gradient(105deg, #061810 0%, #0a261b 52%, #071a13 100%);
+  box-shadow: 0 7px 24px rgba(0, 0, 0, .23);
+  color: #f1f5f3;
+  direction: rtl;
+}
+
+.app-header-brand {
+  display: flex;
+  align-items: center;
+  gap: clamp(6px, 1.2vw, 14px);
+  flex: 1 1 auto;
+  min-width: 0;
+  direction: rtl;
+}
+
+.app-header-logo-button {
+  display: grid;
+  place-items: center;
+  flex: 0 0 clamp(46px, 5.2vw, 76px);
+  width: clamp(46px, 5.2vw, 76px);
+  height: clamp(46px, 5.2vw, 76px);
+  min-width: 0;
+  padding: 3px;
+  border: 1.5px solid rgba(212, 175, 55, .76);
+  border-radius: 19px;
+  background: linear-gradient(145deg, #0e3b29, #071a13);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, .25), 0 0 15px rgba(212, 175, 55, .08);
+}
+
+.app-header-logo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  aspect-ratio: 1;
+  border-radius: 14px;
+  object-fit: contain;
+}
+
+.app-header-copy {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  max-width: 420px;
+}
+
+.app-header-title {
+  margin: 0;
+  color: #f4f7f4;
+  font-family: 'Reem Kufi', Tahoma, Arial, sans-serif;
+  font-size: clamp(14px, 1.7vw, 24px);
+  font-weight: 900;
+  line-height: 1.36;
+  overflow-wrap: anywhere;
+}
+
+.app-header-subtitle {
+  margin: 0;
+  max-width: 100%;
+  color: #d9bd58;
+  font-size: clamp(9px, 1.05vw, 14px);
+  font-weight: 700;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.app-header-actions {
+  display: flex !important;
+  align-items: center;
+  justify-content: flex-start !important;
+  flex: 0 0 auto;
+  flex-wrap: nowrap;
+  gap: clamp(3px, .65vw, 9px) !important;
+  width: auto !important;
+  min-width: 0;
+  direction: rtl;
+}
+
+.app-header-actions .updates-center {
+  position: relative;
+  z-index: 140;
+  flex: 0 0 auto;
+}
+
+.app-header-actions .app-header-control {
+  display: grid;
+  place-items: center;
+  width: clamp(42px, 5.1vw, 70px);
+  height: clamp(42px, 5.1vw, 70px);
+  min-width: clamp(42px, 5.1vw, 70px);
+  min-height: clamp(42px, 5.1vw, 70px);
+  padding: 5px;
+  border: 1px solid rgba(212, 175, 55, .26);
+  border-radius: 16px;
+  background: rgba(9, 34, 24, .82);
+  color: #f2f5f2;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .018), 0 4px 14px rgba(0, 0, 0, .13);
+}
+
+.app-header-actions .app-header-control:focus-visible,
+.app-header-logo-button:focus-visible {
+  outline: 2px solid #e4c35a;
+  outline-offset: 3px;
+}
+
+.app-header-actions .app-header-control .ui-icon {
+  width: clamp(19px, 2vw, 27px);
+  height: clamp(19px, 2vw, 27px);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+}
+
+.app-header-actions #updatesBell .ui-icon {
+  color: #f4f7f4;
+}
+
+.app-header-actions #favOpenBtn .ui-icon {
+  color: #ddbd4f;
+}
+
+.app-header-actions #themeToggleBtn .ui-icon {
+  color: #e4c65b;
+}
+
+.app-header-actions .app-header-favorites {
+  position: relative;
+}
+
+.app-header-actions #favCount {
+  position: absolute;
+  top: 4px;
+  inset-inline-start: 4px;
+  display: grid !important;
+  place-items: center;
+  min-width: 20px;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 1px solid #071a13;
+  border-radius: 50%;
+  background: #e0bd43;
+  color: #142015;
+  font-size: 10px;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.app-header-language {
+  position: relative;
+  flex: 0 0 auto;
+}
+
+.app-header-actions #languagePickerButton {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  color: #f2f5f2;
+  font-size: clamp(10px, 1.3vw, 16px);
+  font-weight: 900;
+  direction: ltr;
+  white-space: nowrap;
+}
+
+.app-header .language-picker-menu {
+  top: calc(100% + 8px);
+  inset-inline-start: auto;
+  inset-inline-end: 0;
+  z-index: 160;
+}
+
+.app-header .updates-panel {
+  top: calc(100% + 8px);
+  inset-inline-start: 0;
+  inset-inline-end: auto;
+  width: min(88vw, 370px);
+  max-height: min(68vh, 540px);
+  overflow: auto;
+  z-index: 160;
+}
+
+@media (max-width: 480px) {
+  .app-header {
+    min-height: 60px;
+    gap: 4px;
+    padding: calc(5px + var(--app-safe-top)) 7px 5px;
+  }
+  .app-header-brand {
+    flex: 1 1 0;
+    gap: 5px;
+  }
+  .app-header-logo-button {
+    flex-basis: 42px;
+    width: 42px;
+    height: 42px;
+    padding: 2px;
+    border-radius: 12px;
+  }
+  .app-header-logo {
+    border-radius: 9px;
+  }
+  .app-header-copy {
+    gap: 2px;
+  }
+  .app-header-title {
+    font-size: clamp(11px, 3.25vw, 14px);
+    line-height: 1.35;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .app-header-subtitle {
+    max-width: 145px;
+    font-size: clamp(8px, 2.25vw, 10px);
+    line-height: 1.35;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+  }
+  .app-header-actions {
+    gap: 3px !important;
+  }
+  .app-header-actions .app-header-control {
+    width: clamp(34px, 9.3vw, 40px);
+    height: clamp(34px, 9.3vw, 40px);
+    min-width: clamp(34px, 9.3vw, 40px);
+    min-height: clamp(34px, 9.3vw, 40px);
+    padding: 3px;
+    border-radius: 12px;
+  }
+  .app-header-actions .app-header-control .ui-icon {
+    width: 18px;
+    height: 18px;
+  }
+  .app-header-actions #favCount {
+    top: 2px;
+    inset-inline-start: 2px;
+    width: 16px;
+    min-width: 16px;
+    height: 16px;
+    font-size: 8px;
+  }
+  .app-header-actions #languagePickerButton {
+    gap: 2px;
+    font-size: 10px;
+  }
+  .app-header .updates-panel {
+    position: fixed;
+    top: calc(64px + var(--app-safe-top));
+    inset-inline: 8px;
+    width: auto;
+    max-height: calc(78vh - var(--app-safe-top));
+  }
+}
+
+@media (max-width: 359px) {
+  .app-header {
+    gap: 2px;
+    padding-inline: 5px;
+  }
+  .app-header-logo-button {
+    flex-basis: 36px;
+    width: 36px;
+    height: 36px;
+  }
+  .app-header-actions {
+    gap: 2px !important;
+  }
+  .app-header-actions .app-header-control {
+    width: 32px;
+    height: 32px;
+    min-width: 32px;
+    min-height: 32px;
+    border-radius: 10px;
+  }
+  .app-header-actions .app-header-control .ui-icon {
+    width: 16px;
+    height: 16px;
+  }
+}
+
+@media (min-width: 700px) {
+  .app-header {
+    padding-inline: clamp(18px, 2.4vw, 36px);
+  }
+  .app-header-logo-button {
+    width: 76px;
+    height: 76px;
+    flex-basis: 76px;
+  }
+}
+
+/* Hide the floating assistant only while the legal footer is in view. */
+body.is-footer-visible #aiFabWrap{opacity:0!important;visibility:hidden!important;pointer-events:none!important;transform:translateY(10px)!important}
+
+/* v1.0.417 compact page tails: keep safe space after the footer, not before it. */
+html body main.container{padding-bottom:16px!important}
+html body main.container>.view-section.active{padding-bottom:12px!important}
+.site-footer{margin:8px auto 12px!important}
+/* Keep the family-request action first on the RTL right edge and clearly discoverable. */
+.ux-services-tabs [data-ux-tab="expat"]:not(.is-active){border-color:rgba(184,146,58,.78)!important;background:rgba(184,146,58,.12)!important;color:var(--gold,#d5ad4b)!important;font-weight:900!important}
+.ux-services-tabs [data-ux-tab="expat"] .ux-tab-icon{color:inherit}
