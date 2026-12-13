@@ -645,6 +645,10 @@ try {
     { timeout: 10000 }
   );
   if(await page.locator('#notificationsPermissionBtn').count()!==1)throw new Error('The notification permission control is missing.');
+  // The updates bell lives in More > App quick settings, not in the Home viewport.
+  // Open its owning tab before asserting that the control is visible/clickable.
+  await page.locator('.nav-btn[data-tab="more"]').click();
+  await page.locator('#appQuickSettings').waitFor({state:'visible',timeout:5000});
   const permissionRequestsBeforeBell = await page.evaluate(() => window.__notificationPermissionRequests);
   await page.locator('#updatesBell').click();
   await page.locator('#updatesPanel').waitFor({state:'visible',timeout:5000});

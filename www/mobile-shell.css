@@ -211,6 +211,8 @@ img {
   position: relative;
 }
 .more-quick-actions .updates-panel {
+  /* Wide layouts keep the updates popup beside its bell. */
+  position: absolute;
   top: calc(100% + 8px);
   inset-inline-start: 0;
   inset-inline-end: auto;
@@ -233,4 +235,32 @@ img {
 
 @media (prefers-reduced-motion: reduce) {
   .home-brand-logo, .welcome-logo { animation: none !important; }
+}
+
+/* Mobile overlays must escape the translated More tab and quick-settings entrance. */
+@media (max-width: 420px) {
+  #view-more .more-tab-panel.active,
+  #view-more #appQuickSettings.ux-entered {
+    transform: none !important;
+  }
+  #view-more .more-tab-panel.active {
+    animation: hubaish-mobile-safe-fade .22s ease both !important;
+  }
+  #view-more #appQuickSettings.ux-entered {
+    animation: hubaish-mobile-safe-fade .48s ease var(--ux-stagger, 0ms) both !important;
+  }
+  #view-more .more-quick-actions .updates-center {
+    z-index: 260 !important;
+  }
+  #view-more .more-quick-actions .updates-panel {
+    position: fixed;
+    top: calc(64px + env(safe-area-inset-top));
+    inset-inline: 8px;
+    width: auto;
+    max-height: calc(78vh - env(safe-area-inset-top));
+  }
+}
+@keyframes hubaish-mobile-safe-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }

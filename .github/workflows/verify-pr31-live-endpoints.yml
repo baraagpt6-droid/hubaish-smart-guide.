@@ -51,10 +51,10 @@ jobs:
           }
 
           const page = await request(pagesUrl, { Accept: 'text/html' });
-          if (!page.body.includes('application-version-code" content="431"') ||
-              !page.body.includes('data-version-name="1.0.413"') ||
+          if (!page.body.includes('application-version-code" content="432"') ||
+              !page.body.includes('data-version-name="1.0.414"') ||
               !page.body.includes('id="appVersion"')) {
-            throw new Error('Pages returned HTTP 200 but did not serve the expected Hubaish 1.0.413 / Build 431 application shell.');
+            throw new Error('Pages returned HTTP 200 but did not serve the expected Hubaish 1.0.414 / Build 432 application shell.');
           }
           console.log('PASS GitHub Pages HTTP ' + page.response.status + ' — ' + pagesUrl + ' (attempt ' + page.attempt + ')');
 
