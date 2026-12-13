@@ -65,7 +65,7 @@ test("public daily rates API returns dated official prices and marks a stale D1 
   assert.equal(fresh.schemaVersion, 1);
   assert.equal(fresh.marketRates.status, "fresh");
   assert.equal(fresh.marketRates.fallback, false);
-  assert.ok(fresh.rates.some(row => row.name.includes("Ø§Ù„Ø¯ÙˆÙ„Ø§Ø± ØØ£Ù„Ø£Ù…Ø±ÙŠÙƒÙŠ")));
+  assert.ok(fresh.rates.some(row => row.name.includes("Ø§Ù„Ø¯ÙˆÙ„Ø§Ø± Ø§Ù„Ø£Ù…Ø±ÙŠÙƒÙŠ")));
 
   const staleReportDate = formatReportDate(new Date(now.getTime() - 8 * 24 * 60 * 60 * 1000));
   const staleReport = currentReport.replace(currentReportDate, staleReportDate);
