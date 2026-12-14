@@ -30,6 +30,20 @@ test('one global RTL header contains the official brand and four primary control
   assert.doesNotMatch(html, /<header class="topbar">/);
 });
 
+test('mobile header gives the complete brand its own row and distributes all controls on a second RTL rail', async () => {
+  const css = await read('www/mobile-shell.css');
+  assert.match(css, /@media\s*\(max-width:\s*640px\)[\s\S]*?\.app-header\s*\{[^}]*display:\s*grid/s);
+  assert.match(css, /\.app-header\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)/s);
+  assert.match(css, /\.app-header-brand\s*\{[^}]*width:\s*100%/s);
+  assert.match(css, /\.app-header-title\s*\{[^}]*white-space:\s*normal/);
+  assert.match(css, /\.app-header-title\s*\{[^}]*-webkit-line-clamp:\s*2/);
+  assert.match(css, /\.app-header-actions\s*\{[^}]*width:\s*100%\s*!important/s);
+  assert.match(css, /\.app-header-actions\s*>\s*\*\s*\{[^}]*flex:\s*1\s+1\s+0/s);
+  assert.match(css, /hubaishHeaderBrandIn/);
+  assert.match(css, /hubaishHeaderItemIn/);
+  assert.match(css, /prefers-reduced-motion:\s*reduce/);
+});
+
 test('splash hides the global header and floating assistant until the splash exit event', async () => {
   const html = await read('www/index.html');
   const css = await read('www/mobile-shell.css');
@@ -41,7 +55,7 @@ test('splash hides the global header and floating assistant until the splash exi
   const splashMarkup = splashStart >= 0 && splashEnd > splashStart ? html.slice(splashStart, splashEnd) : '';
   assert.match(splashMarkup, /class="welcome-visual"/);
   assert.match(splashMarkup, /<svg viewBox="0 0 320 150"/);
-  assert.doesNotMatch(splashMarkup, /welcome-logo|icon-512\.png/);
+  assert.doesNotMatch(splashMarkup, /welcome-current-logo|<img[^>]+icon-512\.png/);
   assert.match(html, /class="app-header-logo"[^>]+src="\.\/icons\/icon-512\.png"/);
   assert.match(splash, /is-splash-active/);
   assert.match(splash, /hubaish:splashhidden/);
@@ -66,15 +80,16 @@ test('splash presentation uses the native launch background, custom heritage art
   const splashMarkup = splashStart >= 0 && splashEnd > splashStart ? html.slice(splashStart, splashEnd) : '';
   assert.match(splashMarkup, /class="welcome-visual"/);
   assert.match(splashMarkup, /<svg viewBox="0 0 320 150"/);
-  assert.doesNotMatch(splashMarkup, /welcome-logo|icon-512\.png/);
+  assert.doesNotMatch(splashMarkup, /welcome-current-logo|<img[^>]+icon-512\.png/);
   assert.match(html, /class="app-header-logo"[^>]+src="\.\/icons\/icon-512\.png"/);
+  assert.doesNotMatch(css, /welcome-current-logo/);
   assert.match(css, /#072017/);
   assert.match(css, /\.welcome-visual \.welcome-terrace/);
   assert.match(css, /welcomeGoldShimmer/);
   assert.match(css, /\.app-splash\.is-leaving\s*\{[^}]*opacity:\s*0/s);
   assert.match(splash, /const duration = 2000/);
-  assert.match(splash, /window\.HubaishStartup\?\.ready\?\.\(\)/);
-  assert.doesNotMatch(splash, /SplashScreen\.hide|nativeSplash\.hide/);
+  assert.ok(splash.includes('window.HubaishStartup.ready();'));
+  assert.ok(splash.includes('window.Capacitor?.Plugins?.SplashScreen?.hide'));
   assert.match(splash, /event\.animationName !== 'introEmblemIn'/);
   assert.match(splash, /nativeStartupReadyTimer = window\.setTimeout\(releaseNativeSplashAfterPaint, 1400\)/);
   assert.match(splash, /document\.addEventListener\('DOMContentLoaded', beginWhenVisible/);
@@ -113,7 +128,7 @@ test('family request remains the first and emphasized action in the RTL services
   assert.ok(css.includes('.ux-services-tabs [data-ux-tab="expat"]:not(.is-active)'));
 });
 
-test('splash uses logo-free heritage artwork and announces a completed exit before UI controls mount', async () => {
+test('splash preserves the heritage artwork without a logo image and announces a completed exit before UI controls mount', async () => {
   const html = await read('www/index.html');
   const splash = await read('www/splash.js');
   const splashStart = html.indexOf('<div id="appSplash"');
@@ -121,7 +136,7 @@ test('splash uses logo-free heritage artwork and announces a completed exit befo
   const splashMarkup = splashStart >= 0 && splashEnd > splashStart ? html.slice(splashStart, splashEnd) : '';
   assert.match(splashMarkup, /class="welcome-visual"/);
   assert.match(splashMarkup, /<svg viewBox="0 0 320 150"/);
-  assert.doesNotMatch(splashMarkup, /welcome-logo|icon-512\.png/);
+  assert.doesNotMatch(splashMarkup, /welcome-current-logo|<img[^>]+icon-512\.png/);
   assert.match(html, /class="app-header-logo"[^>]+src="\.\/icons\/icon-512\.png"/);
   assert.match(splash, /is-splash-active/);
   assert.match(splash, /hubaish:splashhidden/);
@@ -150,6 +165,13 @@ test('floating assistant is available to all visitors immediately after the spla
   assert.doesNotMatch(splash, /HubaishAuth|authchange|authenticatedSession/i);
 });
 
+test('mobile home content starts close below the sticky header without duplicating its top safe area', async () => {
+  const css = await read('www/mobile-shell.css');
+  assert.match(css, /\.app-header\s*\{[\s\S]*?top:\s*0/);
+  assert.match(css, /\.container\s*\{[^}]*padding:\s*6px\s+clamp\(/s);
+  assert.doesNotMatch(css, /\.container\s*\{[^}]*padding:\s*calc\(12px\s*\+\s*var\(--app-safe-top\)\)/s);
+});
+
 test('mobile shell CSS handles safe areas, responsive images, and compact bottom spacing', async () => {
   const html = await read('www/index.html');
   const css = await read('www/mobile-shell.css');
@@ -171,7 +193,7 @@ test('Android launcher icon source remains separate from internal app artwork', 
   assert.ok(manifest.icons.some(item => item.src.endsWith('icon-192.png')));
   assert.ok(manifest.icons.some(item => item.src.endsWith('icon-512.png')));
   assert.match(generator, /hubaish-logo-source\.webp/);
-  assert.match(sw, /pages-community-offline-v28/);
+  assert.match(sw, /pages-community-offline-v41/);
   assert.match(sw, /'mobile-shell\.css'/);
 });
 

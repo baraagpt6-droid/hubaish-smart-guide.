@@ -160,3 +160,9 @@
 #view-services .ux-services-tabs{position:static;top:auto;transform:none;z-index:auto;margin-block:12px}
 #view-services .ux-tab-panel[hidden]{display:none!important}
 @media(min-width:640px){.community-lost-reports-list{grid-template-columns:repeat(2,minmax(0,1fr))}.community-lost-report-card{min-width:0}}
+
+
+/* Gold transfer-sharing action remains readable on ivory surfaces. */
+html[data-theme=light] .hubaish-community-primary{
+  color:#062C1E!important;
+}

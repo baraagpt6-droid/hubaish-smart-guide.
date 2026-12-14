@@ -1917,6 +1917,18 @@ function init() {
 
 function localizeHomeStaticContent() {
   const t = I18N[state.lang] || I18N.AR;
+  const NAV_LABELS = {
+    AR: {home:'الرئيسية',heritage:'التراث والعزل',market:'سوق حبيش',services:'الخدمات والوظائف',more:'المزيد'},
+    EN: {home:'Home',heritage:'Heritage & Districts',market:'Hubaish Market',services:'Services & Jobs',more:'More'},
+    TR: {home:'Ana Sayfa',heritage:'Miras ve Bölgeler',market:'Hubaish Pazarı',services:'Hizmetler ve İşler',more:'Daha Fazla'},
+    FR: {home:'Accueil',heritage:'Patrimoine et sous-districts',market:'Marché de Hubaish',services:'Services et emplois',more:'Plus'}
+  };
+  const labels = NAV_LABELS[state.lang] || NAV_LABELS.AR;
+  document.querySelectorAll('.nav-btn[data-tab]').forEach(button => {
+    const label = labels[button.dataset.tab];
+    const text = button.querySelector('span');
+    if (label && text) text.textContent = label;
+  });
   document.querySelectorAll('[data-i18n-placeholder]').forEach(node => {
     const key = node.dataset.i18nPlaceholder;
     if (t[key]) node.setAttribute('placeholder', t[key]);

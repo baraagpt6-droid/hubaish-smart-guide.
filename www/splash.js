@@ -3,9 +3,22 @@
   const signalNativeStartupReady = () => {
     if (nativeStartupReadySignaled) return;
     nativeStartupReadySignaled = true;
-    // Android owns the launch-splash lifetime. Releasing it through this
-    // readiness bridge avoids hiding the icon before the WebView paints.
-    try { window.HubaishStartup?.ready?.(); } catch {}
+    // Release Android's native splash only after the first welcome frame is ready.
+    // Use the host bridge first and the official Capacitor plugin as a fallback.
+    let nativeHideRequested = false;
+    try {
+      if (typeof window.HubaishStartup?.ready === 'function') {
+        window.HubaishStartup.ready();
+        nativeHideRequested = true;
+      }
+    } catch {}
+    try {
+      const hide = window.Capacitor?.Plugins?.SplashScreen?.hide;
+      if (!nativeHideRequested && typeof hide === 'function') {
+        const result = hide.call(window.Capacitor.Plugins.SplashScreen, { fadeOutDuration: 220 });
+        result?.catch?.(() => {});
+      }
+    } catch {}
   };
   const splash = document.getElementById('appSplash');
   if (!splash) {

@@ -131,14 +131,14 @@
     if(overlay)return;
     overlay=el('div','heritage-lightbox');overlay.hidden=true;overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');overlay.setAttribute('aria-label',t().title);
     const sheet=el('div','heritage-lightbox-sheet');
-    const top=el('header','heritage-lightbox-top');top.append(el('span','heritage-gallery-kicker','HUBAISH • PHOTO'));
+    const top=el('header','heritage-lightbox-top');top.append(el('span','heritage-gallery-kicker','حبيش • صورة'));
     const close=el('button','heritage-lightbox-close','×');close.type='button';close.setAttribute('aria-label',t().close);close.addEventListener('click',closeOverlay);top.append(close);
     const stage=el('div','heritage-lightbox-stage');
     const prev=el('button','heritage-lightbox-arrow previous','‹');prev.type='button';prev.setAttribute('aria-label',t().prev);prev.addEventListener('click',()=>move(-1));
     const img=el('img','heritage-lightbox-image');img.alt='';img.draggable=false;
     const video=el('video','heritage-lightbox-video');video.controls=true;video.playsInline=true;video.preload='metadata';video.setAttribute('playsinline','');
     const watermark=el('div','heritage-lightbox-watermark');watermark.setAttribute('aria-hidden','true');
-    watermark.append(el('span','heritage-lightbox-watermark-primary','أرشيف دليل حبيش الذكي'),el('span','heritage-lightbox-watermark-secondary','HUBAISH HERITAGE ARCHIVE'));
+    watermark.append(el('span','heritage-lightbox-watermark-primary','أرشيف دليل حبيش الذكي'),el('span','heritage-lightbox-watermark-secondary','ذاكرة وتراث حبيش'));
     const next=el('button','heritage-lightbox-arrow next','›');next.type='button';next.setAttribute('aria-label',t().next);next.addEventListener('click',()=>move(1));stage.append(prev,img,video,watermark,next);
     const zoomControls=el('div','heritage-lightbox-zoom');
     const minus=el('button','','−'),reset=el('button','',t().reset),plus=el('button','', '+');[minus,reset,plus].forEach(b=>b.type='button');

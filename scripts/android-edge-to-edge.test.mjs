@@ -113,11 +113,15 @@ test('Android native splash and app theme both suppress the generated ActionBar'
   assert.match(patch, /withEndAction\(splashView::remove\)/);
   assert.match(patch, /HubaishStartupBridge/);
   assert.match(patch, /addJavascriptInterface\(new HubaishStartupBridge\(\), "HubaishStartup"\)/);
+  assert.match(patch, /onPageLoaded\(WebView loadedWebView\)/);
+  assert.match(patch, /postVisualStateCallback\(/);
+  assert.match(patch, /Startup splash released after first WebView frame/);
   assert.match(patch, /SystemClock\.elapsedRealtime\(\) \+ 15000L/);
   const splash = await read('www/splash.js');
-  assert.match(splash, /window\.HubaishStartup\?\.ready\?\.\(\)/);
-  assert.match(splash, /Android owns the launch-splash lifetime/);
-  assert.doesNotMatch(splash, /SplashScreen\.hide|nativeSplash\.hide/);
+  assert.ok(splash.includes('window.HubaishStartup.ready();'));
+  assert.ok(splash.includes('Release Android\'s native splash only after the first welcome frame is ready'));
+  assert.ok(splash.includes('window.Capacitor?.Plugins?.SplashScreen?.hide'));
+  assert.doesNotMatch(splash, /nativeSplash\.hide/);
   assert.match(splash, /event\.animationName !== 'introEmblemIn'/);
   assert.match(splash, /nativeStartupReadyTimer = window\.setTimeout\(releaseNativeSplashAfterPaint, 1400\)/);
   assert.match(splash, /document\.addEventListener\('DOMContentLoaded', beginWhenVisible/);
@@ -169,4 +173,30 @@ test('community overlays preserve safe-area padding and reduced-motion behavior 
     hidden: false
   });
   assert.equal(capacitor.plugins.StatusBar, undefined);
+});
+
+test('Android QR poster downloads use the native MediaStore bridge and keep files in Downloads', async () => {
+  const patch = await read('scripts/patch-android-config.py');
+  assert.match(patch, /public final class HubaishDownloadBridge/);
+  assert.match(patch, /MediaStore\.Downloads\.EXTERNAL_CONTENT_URI/);
+  assert.match(patch, /MediaStore\.MediaColumns\.RELATIVE_PATH/);
+  assert.match(patch, /HubaishNativeFiles/);
+  assert.match(patch, /addJavascriptInterface\(hubaishDownloadBridge, "HubaishNativeFiles"\)/);
+  assert.match(patch, /Build\.VERSION_CODES\.Q/);
+  assert.match(patch, /public synchronized String sharePoster\(/);
+  assert.match(patch, /Intent\.ACTION_SEND/);
+  assert.match(patch, /Intent\.createChooser/);
+  assert.match(patch, /PrintManager/);
+  assert.match(patch, /PosterPrintAdapter/);
+  assert.match(patch, /PdfDocument/);
+  assert.match(patch, /BitmapFactory\.decodeByteArray/);
+  assert.match(patch, /PrintDocumentInfo/);
+});
+
+test('Android generation restores the required launcher activity from a QA hold without overwriting an active activity', async () => {
+  const patch = await read('scripts/patch-android-config.py');
+  assert.match(patch, /MainActivity\.java\.qa-hold/);
+  assert.match(patch, /if\s+main_activity\s+is\s+None:/);
+  assert.match(patch, /shutil\.copy2\(main_activity_hold,\s*main_activity\)/);
+  assert.match(patch, /if\s+main_activity\s+is\s+None\s+or\s+not\s+main_activity\.is_file\(\):\s*\n\s*raise SystemExit\("Capacitor MainActivity\.java was not generated and no safe QA-held copy was available\."\)/);
 });

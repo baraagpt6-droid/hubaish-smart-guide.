@@ -179,3 +179,10 @@ html[data-theme="dark"] .ux-admin-shortcut{background:#102219;color:#e9dfc7;bord
 #view-services .ux-services-hub>.ux-services-page-heading .small{margin:5px 0 0}
 
 .ux-tab-icon .ux-inline-icon{display:block;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.ux-admin-quick-icon .ux-inline-icon{display:block;width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+
+/* Gold-selected UX tabs use dark emerald text in light mode. */
+html[data-theme=light] .ux-tab-button.is-active,
+html[data-theme=light] .ux-currency-presets button.is-active{
+  color:#062C1E!important;
+}

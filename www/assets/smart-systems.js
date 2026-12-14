@@ -133,7 +133,7 @@
     return !!(record?.isVerified||record?.is_verified||card.querySelector('.market-card-verified,.service-card-verified,[data-verified="true"]')||/موثّق\s*✓/.test(card.textContent));
   }
   function createFilter(root,kind){
-    if(!root||root.querySelector('[data-verified-only]'))return;
+    if(kind==='market'||!root||root.querySelector('[data-verified-only]'))return;
     const button=el('button','market-filter smart-verified-filter','الموثّقون فقط ★');button.type='button';button.dataset.verifiedOnly=kind;button.setAttribute('aria-pressed','false');
     button.addEventListener('click',()=>{verifiedOnly[kind]=!verifiedOnly[kind];button.setAttribute('aria-pressed',String(verifiedOnly[kind]));button.classList.toggle('active',verifiedOnly[kind]);applyVerifiedUi()});
     root.append(button);
@@ -312,9 +312,13 @@
     document.addEventListener('click',event=>{if(event.target.closest('[data-smart-community-open]'))openContribution()});
     const heritage=$('knowledgePublicPlacesList');if(heritage)new MutationObserver(attachContributionButtons).observe(heritage,{childList:true,subtree:true});
     const market=$('marketDirectory'),services=$('hubaishServicesList'),marketFilters=$('marketCategoryFilters'),serviceFilters=$('serviceCategoryFilters');
-    if(market)new MutationObserver(()=>{createFilter(marketFilters,'market');applyVerifiedUi()}).observe(market,{childList:true,subtree:true});
+    document.addEventListener('hubaish:market-verified-filter-change',event=>{
+      verifiedOnly.market=event.detail?.enabled===true;
+      applyVerifiedUi();
+    });
+    if(market)new MutationObserver(()=>{applyVerifiedUi()}).observe(market,{childList:true,subtree:true});
     if(services)new MutationObserver(()=>{createFilter(serviceFilters,'services');applyVerifiedUi()}).observe(services,{childList:true,subtree:true});
-    if(marketFilters)new MutationObserver(()=>createFilter(marketFilters,'market')).observe(marketFilters,{childList:true});
+    if(marketFilters)new MutationObserver(()=>applyVerifiedUi()).observe(marketFilters,{childList:true});
     if(serviceFilters)new MutationObserver(()=>createFilter(serviceFilters,'services')).observe(serviceFilters,{childList:true});
     $('updatesBell')?.addEventListener('click',()=>window.setTimeout(renderAlerts,0));
     $('updatesRefreshBtn')?.addEventListener('click',refreshAlerts);

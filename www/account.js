@@ -1,0 +1,851 @@
+'use strict';
+(() => {
+  const WORKER = 'https://hubaish-cms.baraagpt6.workers.dev';
+  const SESSION_KEY = 'hubaish_identity_session_v1';
+  const USER_KEY = 'hubaish_identity_user_v1';
+  const $ = (selector, root=document) => root.querySelector(selector);
+  const make = (tag, cls, value) => {
+    const el=document.createElement(tag);
+    if(cls) el.className=cls;
+    if(value!==undefined) el.textContent=String(value);
+    return el;
+  };
+  const COPY = {
+    AR: {
+      account:'الحساب',signIn:'تسجيل الدخول',register:'إنشاء حساب',forgot:'استعادة كلمة المرور',
+      google:'المتابعة بحساب Google',googleOff:'Google غير مهيأ على الخادم',
+      email:'البريد الإلكتروني',name:'الاسم',role:'نوع الحساب',buyer:'مشتري',seller:'بائع',
+      sendCode:'إرسال رمز التحقق',verify:'التحقق والمتابعة',code:'رمز التحقق المكون من 6 أرقام',
+      password:'كلمة المرور الجديدة',passwordLogin:'الدخول بكلمة المرور',reset:'تعيين كلمة المرور',
+      resend:'إعادة إرسال الرمز',back:'رجوع',close:'إغلاق',logout:'تسجيل الخروج',
+      guest:'أنت تتصفح كزائر',guestCopy:'يمكنك استخدام الدليل دون إنشاء حساب.',
+      accountReady:'الحساب متصل',favorites:'مزامنة المفضلة',applyJob:'التقديم على وظيفة',
+      jobId:'معرّف الوظيفة المنشورة',message:'رسالة التقديم',uploadTourism:'رفع صورة لمعلم سياحي',
+      choosePhoto:'اختيار صورة',chooseProduct:'اختر المنتج',discountUntil:'نهاية العرض',upload:'رفع الصورة للمراجعة',shop:'إدارة متجري',shopName:'اسم المتجر',
+      uzlah:'العزلة',maps:'رابط خرائط Google',contact:'رقم التواصل أو واتساب',shopCategory:'تصنيف المتجر',shopDescription:'نبذة عن المتجر',chooseShopCategory:'اختر تصنيف المتجر',saveShop:'إرسال المتجر للمراجعة',
+      product:'إضافة منتج',productName:'اسم المنتج',description:'الوصف',price:'السعر',currency:'العملة',
+      productSave:'إرسال المنتج للمراجعة',discount:'إضافة تخفيض',discountTitle:'اسم التخفيض',percent:'نسبة التخفيض %',
+      discountSave:'إرسال التخفيض للمراجعة',preview:'معاينة متجري كزائر',returnDashboard:'العودة إلى لوحة البائع',
+      pending:'بانتظار موافقة الإدارة',previewNote:'هذه معاينة خاصة بحسابك. لن يظهر المتجر للعامة قبل الموافقة.',
+      status:'حالة الحساب',sellerPanel:'لوحة البائع',buyerPanel:'خدمات المشتري',
+      localCode:'رمز تجريبي محلي',emailOff:'خدمة البريد غير مهيأة. على الإدارة إضافة مفتاح Resend أو Brevo.',
+      wait:'انتظر',minutes:'ثانية قبل طلب رمز جديد.',passwordHint:'كلمة المرور 12 حرفاً على الأقل.',
+      loginFirst:'سجّل الدخول أولاً.',success:'تم تحديث الحساب.',googleUnavailable:'لم يتم تفعيل تسجيل Google بعد.',
+      mapsHint:'رابط Google Maps اختياري ويجب أن يبدأ بـ HTTPS.',imageLimit:'سيتم ضغط الصورة تلقائياً إلى أقل من 180 كيلوبايت.',whatsapp:'واتساب',noProducts:'لم يضف المتجر منتجات معتمدة بعد.',verifiedBadge:'موثّق',
+      admin:'لوحة الإدارة',openAdmin:'فتح بوابة المشرفين',shareKnowledge:'شارك بمعرفتك',contributionType:'نوع المساهمة',landmark:'إضافة معلم',figure:'إضافة شخصية',initiative:'إضافة مبادرة'
+    },
+    EN: {
+      account:'Account',signIn:'Sign in',register:'Create account',forgot:'Reset password',
+      google:'Continue with Google',googleOff:'Google is not configured',
+      email:'Email address',name:'Name',role:'Account type',buyer:'Buyer',seller:'Seller',
+      sendCode:'Send verification code',verify:'Verify and continue',code:'Six-digit verification code',
+      password:'New password',passwordLogin:'Sign in with password',reset:'Set password',
+      resend:'Resend code',back:'Back',close:'Close',logout:'Sign out',
+      guest:'Browsing as a visitor',guestCopy:'The guide is available without an account.',
+      accountReady:'Account connected',favorites:'Sync favorites',applyJob:'Apply for a job',
+      jobId:'Published job ID',message:'Application message',uploadTourism:'Upload a landmark photo',
+      choosePhoto:'Choose photo',chooseProduct:'Choose a product',discountUntil:'Offer ends',upload:'Upload for review',shop:'Manage my shop',shopName:'Shop name',
+      uzlah:'Sub-district',maps:'Google Maps link',contact:'Phone or WhatsApp',shopCategory:'Shop category',shopDescription:'About this shop',chooseShopCategory:'Choose a shop category',saveShop:'Submit shop for review',
+      product:'Add product',productName:'Product name',description:'Description',price:'Price',currency:'Currency',
+      productSave:'Submit product for review',discount:'Add discount',discountTitle:'Discount title',percent:'Discount percent',
+      discountSave:'Submit discount for review',preview:'Preview my shop as a visitor',returnDashboard:'Return to seller dashboard',
+      pending:'Awaiting administrator approval',previewNote:'This is a private preview. The shop remains hidden until approval.',
+      status:'Account status',sellerPanel:'Seller dashboard',buyerPanel:'Buyer tools',
+      localCode:'Local test code',emailOff:'Email delivery is not configured. Add a Resend or Brevo key.',
+      wait:'Wait',minutes:'seconds before requesting another code.',passwordHint:'Use at least 12 characters.',
+      loginFirst:'Sign in first.',success:'Account updated.',googleUnavailable:'Google Sign-In has not been enabled.',
+      mapsHint:'Google Maps HTTPS link is optional.',imageLimit:'The image will be compressed below 180 KB.',whatsapp:'WhatsApp',noProducts:'No approved products have been added yet.',verifiedBadge:'Verified',
+      admin:'Administration',openAdmin:'Open admin gateway',shareKnowledge:'Share your knowledge',contributionType:'Contribution type',landmark:'Add a landmark',figure:'Add a person',initiative:'Add an initiative'
+    },
+    TR: {
+      account:'Hesap',signIn:'Giriş yap',register:'Hesap oluştur',forgot:'Şifreyi sıfırla',
+      google:'Google ile devam et',googleOff:'Google yapılandırılmadı',
+      email:'E-posta',name:'Ad',role:'Hesap türü',buyer:'Alıcı',seller:'Satıcı',
+      sendCode:'Doğrulama kodu gönder',verify:'Doğrula ve devam et',code:'6 haneli doğrulama kodu',
+      password:'Yeni parola',passwordLogin:'Parola ile giriş',reset:'Parolayı ayarla',
+      resend:'Kodu yeniden gönder',back:'Geri',close:'Kapat',logout:'Çıkış yap',
+      guest:'Ziyaretçi olarak kullanıyorsunuz',guestCopy:'Rehberi hesap açmadan kullanabilirsiniz.',
+      accountReady:'Hesap bağlı',favorites:'Favorileri eşitle',applyJob:'İşe başvur',
+      jobId:'Yayınlanmış iş kimliği',message:'Başvuru mesajı',uploadTourism:'Tarihi yer fotoğrafı yükle',
+      choosePhoto:'Fotoğraf seç',chooseProduct:'Ürün seçin',discountUntil:'İndirim bitişi',upload:'İncelemeye gönder',shop:'Mağazamı yönet',shopName:'Mağaza adı',
+      uzlah:'Alt bölge',maps:'Google Haritalar bağlantısı',contact:'Telefon veya WhatsApp',shopCategory:'Mağaza kategorisi',shopDescription:'Mağaza hakkında',chooseShopCategory:'Mağaza kategorisi seçin',saveShop:'Mağazayı incelemeye gönder',
+      product:'Ürün ekle',productName:'Ürün adı',description:'Açıklama',price:'Fiyat',currency:'Para birimi',
+      productSave:'Ürünü incelemeye gönder',discount:'İndirim ekle',discountTitle:'İndirim başlığı',percent:'İndirim yüzdesi',
+      discountSave:'İndirimi incelemeye gönder',preview:'Mağazamı ziyaretçi olarak önizle',returnDashboard:'Satıcı paneline dön',
+      pending:'Yönetici onayı bekleniyor',previewNote:'Bu özel bir önizlemedir. Onaylanana kadar mağaza herkese kapalıdır.',
+      status:'Hesap durumu',sellerPanel:'Satıcı paneli',buyerPanel:'Alıcı araçları',
+      localCode:'Yerel test kodu',emailOff:'E-posta gönderimi yapılandırılmadı.',
+      wait:'Bekleyin',minutes:'saniye sonra tekrar kod isteyin.',passwordHint:'En az 12 karakter kullanın.',
+      loginFirst:'Önce giriş yapın.',success:'Hesap güncellendi.',googleUnavailable:'Google ile giriş etkin değil.',
+      mapsHint:'Google Maps bağlantısı HTTPS olmalıdır.',imageLimit:'Fotoğraf 180 KB altına sıkıştırılır.',whatsapp:'WhatsApp',noProducts:'Henüz onaylanmış ürün eklenmedi.',verifiedBadge:'Doğrulandı',
+      admin:'Yönetim',openAdmin:'Yönetim panelini aç',shareKnowledge:'Bilginizi paylaşın',contributionType:'Katkı türü',landmark:'Yer ekle',figure:'Kişi ekle',initiative:'Girişim ekle'
+    },
+    FR: {
+      account:'Compte',signIn:'Connexion',register:'Créer un compte',forgot:'Réinitialiser le mot de passe',
+      google:'Continuer avec Google',googleOff:'Google non configuré',
+      email:'Adresse e-mail',name:'Nom',role:'Type de compte',buyer:'Acheteur',seller:'Vendeur',
+      sendCode:'Envoyer le code',verify:'Vérifier et continuer',code:'Code de vérification à 6 chiffres',
+      password:'Nouveau mot de passe',passwordLogin:'Connexion avec mot de passe',reset:'Définir le mot de passe',
+      resend:'Renvoyer le code',back:'Retour',close:'Fermer',logout:'Déconnexion',
+      guest:'Navigation en visiteur',guestCopy:'Le guide est disponible sans compte.',
+      accountReady:'Compte connecté',favorites:'Synchroniser les favoris',applyJob:'Postuler à un emploi',
+      jobId:'Identifiant de l’offre publiée',message:'Message de candidature',uploadTourism:'Ajouter une photo touristique',
+      choosePhoto:'Choisir une photo',chooseProduct:'Choisir un produit',discountUntil:'Fin de l’offre',upload:'Envoyer pour examen',shop:'Gérer ma boutique',shopName:'Nom de la boutique',
+      uzlah:'Sous-district',maps:'Lien Google Maps',contact:'Téléphone ou WhatsApp',shopCategory:'Catégorie de boutique',shopDescription:'À propos de la boutique',chooseShopCategory:'Choisir une catégorie',saveShop:'Envoyer la boutique pour examen',
+      product:'Ajouter un produit',productName:'Nom du produit',description:'Description',price:'Prix',currency:'Devise',
+      productSave:'Envoyer le produit pour examen',discount:'Ajouter une remise',discountTitle:'Titre de la remise',percent:'Pourcentage de remise',
+      discountSave:'Envoyer la remise pour examen',preview:'Prévisualiser ma boutique comme visiteur',returnDashboard:'Retour au tableau vendeur',
+      pending:'En attente de validation administrative',previewNote:'Aperçu privé. La boutique reste masquée avant validation.',
+      status:'État du compte',sellerPanel:'Espace vendeur',buyerPanel:'Outils acheteur',
+      localCode:'Code de test local',emailOff:'Envoi e-mail non configuré. Ajoutez une clé Resend ou Brevo.',
+      wait:'Patientez',minutes:'secondes avant de demander un autre code.',passwordHint:'12 caractères minimum.',
+      loginFirst:'Connectez-vous d’abord.',success:'Compte mis à jour.',googleUnavailable:'Google n’est pas encore activé.',
+      mapsHint:'Le lien Google Maps doit utiliser HTTPS.',imageLimit:'La photo sera compressée sous 180 Ko.',whatsapp:'WhatsApp',noProducts:'Aucun produit approuvé pour le moment.',verifiedBadge:'Vérifié',
+      admin:'Administration',openAdmin:'Ouvrir le portail administrateur',shareKnowledge:'Partager vos connaissances',contributionType:'Type de contribution',landmark:'Ajouter un lieu',figure:'Ajouter une personne',initiative:'Ajouter une initiative'
+    }
+  };
+  let config={emailEnabled:false,googleEnabled:false,googleClientId:''};
+  let session=localStorage.getItem(SESSION_KEY)||'';
+  let otpContext={email:'',purpose:'login',role:'buyer',displayName:''};
+  let currentUser=null, adminUser=null, mode='login', resetToken='', resendAt=0, resendTimer=0, googleReady=false;
+  let dialog=null, panel=null, statusNode=null, otpInputs=[], otpStage=false, passwordMode=false, sellerPreview=false;
+  const lang=()=>String(document.documentElement.lang||'ar').toLowerCase().startsWith('en')?'EN':String(document.documentElement.lang||'ar').toLowerCase().startsWith('tr')?'TR':String(document.documentElement.lang||'ar').toLowerCase().startsWith('fr')?'FR':'AR';
+  const t=key=>(COPY[lang()]||COPY.AR)[key]||COPY.AR[key]||key;
+  async function api(path,method='GET',body){
+    const response=await fetch(WORKER+path,{method,cache:'no-store',headers:{Accept:'application/json',...(body?{'Content-Type':'application/json'}:{}),...(session?{Authorization:'Bearer '+session}:{})},...(body?{body:JSON.stringify(body)}:{})});
+    const data=await response.json().catch(()=>({error:'Invalid server response.'}));
+    if(!response.ok)throw new Error(data.error||('HTTP '+response.status));
+    return data;
+  }
+  function status(message,error=false){
+    if(!statusNode)return;
+    statusNode.textContent=message||'';
+    statusNode.classList.toggle('is-error',!!error);
+    statusNode.classList.toggle('is-success',!error&&!!message);
+  }
+  function field(label,type='text',name='field',value=''){
+    const wrap=make('label','account-field');
+    wrap.append(make('span','',label));
+    const input=make('input','account-input');
+    input.type=type;input.name=name;input.value=value;
+    input.autocomplete=type==='email'?'email':type==='password'?'new-password':'off';
+    wrap.append(input);
+    return {wrap,input};
+  }
+  function button(label,className='account-action',onClick){
+    const b=make('button',className,label);b.type='button';if(onClick)b.addEventListener('click',onClick);return b;
+  }
+  function setMode(next){
+    mode=next;otpStage=false;resetToken='';passwordMode=false;clearInterval(resendTimer);
+    render();
+  }
+  function sixDigitControl(){
+    const row=make('div','account-otp-grid');
+    otpInputs=[];
+    for(let i=0;i<6;i++){
+      const input=make('input','account-otp-cell');input.type='text';input.inputMode='numeric';input.autocomplete=i===0?'one-time-code':'off';input.maxLength=1;input.setAttribute('aria-label',t('code')+' '+(i+1));
+      input.addEventListener('input',()=>{input.value=input.value.replace(/\D/g,'').slice(-1);if(input.value&&otpInputs[i+1])otpInputs[i+1].focus();});
+      input.addEventListener('keydown',event=>{if(event.key==='Backspace'&&!input.value&&otpInputs[i-1])otpInputs[i-1].focus();if(event.key==='ArrowLeft'&&otpInputs[i-1])otpInputs[i-1].focus();if(event.key==='ArrowRight'&&otpInputs[i+1])otpInputs[i+1].focus();});
+      input.addEventListener('paste',event=>{event.preventDefault();const digits=(event.clipboardData?.getData('text')||'').replace(/\D/g,'').slice(0,6);digits.split('').forEach((digit,index)=>{if(otpInputs[index])otpInputs[index].value=digit;});otpInputs[Math.min(digits.length,5)]?.focus();});
+      otpInputs.push(input);row.append(input);
+    }
+    return row;
+  }
+  function getCode(){return otpInputs.map(input=>input.value).join('');}
+  function startResendTimer(seconds=60){
+    resendAt=Date.now()+seconds*1000;
+    clearInterval(resendTimer);
+    const update=()=>{
+      const left=Math.max(0,Math.ceil((resendAt-Date.now())/1000));
+      const label=$('#accountResendLabel',dialog);
+      if(label)label.textContent=left? t('wait')+' '+left+' '+t('minutes'):t('resend');
+      const resend=$('#accountResend',dialog);
+      if(resend)resend.disabled=left>0;
+      if(!left)clearInterval(resendTimer);
+    };
+    update();resendTimer=setInterval(update,1000);
+  }
+  function addHeaderControls(){
+    const actions=$('#appHeader .app-header-actions');
+    if(!actions||$('#accountHeaderButton'))return;
+    const account=button(t('account'),'icon-pill app-header-control account-header-button',openDialog);
+    account.id='accountHeaderButton';account.setAttribute('aria-label',t('account')+' / '+t('signIn'));
+    account.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.3"></circle><path d="M4.5 20c.6-4 3.1-6 7.5-6s6.9 2 7.5 6"></path></svg><span class="account-header-dot" hidden></span>';
+    const updates=$('#updatesCenter',actions);
+    if(updates)updates.insertAdjacentElement('afterend',account);else actions.prepend(account);
+    const facebook=make('a','icon-pill app-header-control app-header-social');
+    facebook.id='hubaishFacebookHeader';facebook.href='https://www.facebook.com/share/g/1JMCzDUsdZ/';facebook.target='_blank';facebook.rel='noopener noreferrer';facebook.setAttribute('aria-label','Facebook Hubaish community');facebook.title='Facebook Hubaish community';
+    const oldIcon=$('.hub-community .community-icon svg');
+    if(oldIcon)facebook.append(oldIcon);
+    else facebook.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 21v-8h2.8l.4-3.1h-3.2V7.8c0-.9.3-1.5 1.6-1.5h1.7V3.5c-.3 0-1.3-.1-2.5-.1-2.6 0-4.3 1.5-4.3 4.4v2.1H7.2V13h2.8v8z"></path></svg>';
+    if(oldIcon?.parentElement)oldIcon.parentElement.remove();
+    account.insertAdjacentElement('afterend',facebook);
+  }
+  function createDialog(){
+    if(dialog)return dialog;
+    dialog=make('dialog','account-dialog');dialog.id='hubaishAccountDialog';
+    panel=make('section','account-dialog-panel');
+    const head=make('header','account-dialog-head');
+    const brand=make('div','account-dialog-brand');
+    const emblem=make('span','account-emblem');
+    emblem.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3"></circle><path d="M4 20c1-4 3.6-6 8-6s7 2 8 6"></path></svg>';
+    brand.append(emblem,make('div','',t('account')));
+    const close=button('×','account-close',()=>dialog.close());close.setAttribute('aria-label',t('close'));
+    head.append(brand,close);
+    statusNode=make('p','account-status');statusNode.setAttribute('role','status');statusNode.setAttribute('aria-live','polite');
+    panel.append(head,statusNode);
+    dialog.append(panel);
+    dialog.addEventListener('click',event=>{if(event.target===dialog)dialog.close();});
+    dialog.addEventListener('close',()=>{clearInterval(resendTimer);});
+    document.body.append(dialog);
+    return dialog;
+  }
+  function render(){
+    createDialog();
+    panel.querySelectorAll('.account-content').forEach(node=>node.remove());
+    status('');
+    const content=make('div','account-content');
+    panel.append(content);
+    if(currentUser){renderDashboard(content);return;}
+    if(adminUser){renderAdminDashboard(content);return;}
+    const tabs=make('div','account-tabs');
+    [['login','signIn'],['register','register'],['reset','forgot']].forEach(([value,key])=>{
+      const b=button(t(key),'account-tab'+(mode===value?' is-active':''),()=>setMode(value));b.setAttribute('aria-pressed',String(mode===value));tabs.append(b);
+    });
+    content.append(tabs);
+    if(!config.emailEnabled){
+      const note=make('p','account-provider-note',t('emailOff'));
+      note.append(make('small','account-provider-small','RESEND_API_KEY / BREVO_API_KEY + AUTH_EMAIL_FROM'));
+      content.append(note);
+    }
+    const googleRow=make('div','account-google-slot');googleRow.id='accountGoogleSlot';
+    const google=button(config.googleEnabled?t('google'):t('googleOff'),'account-google',()=>{
+      if(config.googleEnabled)loadGoogle();
+    });
+    google.disabled=!config.googleEnabled;googleRow.append(google);content.append(googleRow);
+    content.append(button(t('openAdmin'),'account-admin-access',openAdminPortal));
+    if(mode==='register'){
+      const name=field(t('name'),'text','displayName');
+      content.append(name.wrap);
+      const roleWrap=make('label','account-field');roleWrap.append(make('span','',t('role')));
+      const role=make('select','account-input');role.name='role';
+      [['buyer','buyer'],['seller','seller']].forEach(([value,key])=>{const option=make('option','',t(key));option.value=value;role.append(option);});
+      roleWrap.append(role);content.append(roleWrap);
+    }
+    const email=field(t('email'),'email','email');email.input.required=true;email.input.autocomplete='email';content.append(email.wrap);
+    if(mode==='login'&&passwordMode){
+      const pass=field(t('password'),'password','password');pass.input.autocomplete='current-password';content.append(pass.wrap);
+      content.append(button(t('passwordLogin'),'account-action account-action-primary',async()=>{
+        try{const result=await api('/identity/auth/password/login','POST',{email:email.input.value,password:pass.input.value});acceptSession(result);}
+        catch(error){status(error.message,true);}
+      }));
+      content.append(button(t('back'),'account-link',()=>{passwordMode=false;render();}));
+      return;
+    }
+    if(!otpStage){
+      const send=button(t('sendCode'),'account-action account-action-primary',async()=>{
+        const value=email.input.value.trim();
+        if(!value){status(t('email'),true);email.input.focus();return;}
+        const payload={email:value,purpose:mode==='reset'?'reset':mode,role:mode==='register'?content.querySelector('select[name=role]')?.value||'buyer':'buyer',displayName:content.querySelector('input[name=displayName]')?.value||''};
+        try{
+          send.disabled=true;const result=await api('/identity/auth/otp/start','POST',payload);
+          otpContext=payload;otpStage=true;renderOtpStep(content,value,payload,result);
+        }catch(error){send.disabled=false;status(error.message,true);}
+      });
+      content.append(send);
+      if(mode==='login')content.append(button(t('passwordLogin'),'account-link',()=>{passwordMode=true;render();}));
+    }else{
+      renderOtpStep(content,otpContext.email||email.input.value,otpContext,null);
+    }
+  }
+  function renderOtpStep(content,email,payload,result){
+    otpContext={...otpContext,...payload,email};
+    content.replaceChildren();
+    if(mode==='reset'&&resetToken){
+      content.append(make('p','account-otp-email',email),make('p','account-otp-title',t('passwordHint')));
+      const password=field(t('password'),'password','newPassword');password.input.minLength=12;content.append(password.wrap);
+      content.append(button(t('reset'),'account-action account-action-primary',async()=>{
+        try{if(password.input.value.length<12)throw new Error(t('passwordHint'));await api('/identity/auth/password/reset','POST',{resetToken,password:password.input.value});resetToken='';otpStage=false;otpContext={email:'',purpose:'login',role:'buyer',displayName:''};setMode('login');status(t('success'));}
+        catch(error){status(error.message,true);}
+      }));
+      return;
+    }
+    content.append(make('p','account-otp-email',email));
+    content.append(make('p','account-otp-title',t('code')));
+    content.append(sixDigitControl());
+    if(result?.debugCode){
+      const debug=make('div','account-local-code');
+      debug.append(make('strong','',t('localCode')),make('code','',result.debugCode));
+      content.append(debug);
+    }
+    content.append(button(t('verify'),'account-action account-action-primary',async()=>{
+      try{
+        const code=getCode();if(code.length!==6)throw new Error(t('code'));
+        const purpose=mode==='reset'?'reset':mode;
+        const result=await api('/identity/auth/otp/verify','POST',{email,purpose,code});
+        if(purpose==='reset'){resetToken=result.resetToken;render();status(t('success'));}
+        else acceptSession(result);
+      }catch(error){status(error.message,true);}
+    }));
+    const footer=make('div','account-resend-row');
+    const resend=button(t('resend'),'account-link',async()=>{
+      try{
+        const purpose=mode==='reset'?'reset':mode;
+        const result=await api('/identity/auth/otp/start','POST',{...otpContext,email,purpose});
+        content.querySelector('.account-local-code')?.remove();
+        if(result.debugCode){const debug=make('div','account-local-code');debug.append(make('strong','',t('localCode')),make('code','',result.debugCode));content.insertBefore(debug,footer);}
+        startResendTimer(result.resendAfter||60);
+      }catch(error){status(error.message,true);}
+    });
+    resend.id='accountResend';
+    const label=make('span','account-resend-label',t('resend'));label.id='accountResendLabel';
+    footer.append(resend,label);content.append(footer);
+    content.append(button(t('back'),'account-link',()=>{otpStage=false;render();}));
+    startResendTimer(result?.resendAfter||60);
+  }
+  async function acceptSession(result){
+    if(!result?.token||!result?.user)throw new Error('Account session could not be verified.');
+    session=result.token;currentUser=result.user;
+    localStorage.setItem(SESSION_KEY,session);localStorage.setItem(USER_KEY,JSON.stringify(currentUser));
+    updateHeader();render();status(t('accountReady'));
+  }
+  function updateHeader(){
+    const account=$('#accountHeaderButton');
+    if(!account)return;
+    const dot=$('.account-header-dot',account);
+    const active=currentUser||adminUser;
+    if(active){account.setAttribute('aria-label',active.displayName||active.email||active.username);account.title=(active.displayName||active.email||active.username)+' · '+active.role;if(dot)dot.hidden=false;}
+    else{account.setAttribute('aria-label',t('account')+' / '+t('signIn'));account.title=t('account');if(dot)dot.hidden=true;}
+    account.classList.toggle('is-authenticated',!!(currentUser||adminUser));
+  }
+  async function adminApi(path,method='GET',body){
+    const token=localStorage.getItem('hubaish_worker_session')||sessionStorage.getItem('hubaish_worker_session')||'';
+    const response=await fetch(WORKER+path,{method,cache:'no-store',headers:{Accept:'application/json',...(body?{'Content-Type':'application/json'}:{}),...(token?{Authorization:'Bearer '+token}:{})},...(body?{body:JSON.stringify(body)}:{})});
+    const data=await response.json().catch(()=>({error:'Invalid server response.'}));
+    if(!response.ok)throw new Error(data.error||('HTTP '+response.status));
+    return data;
+  }
+  function renderAdminDashboard(content){
+    const userCard=make('div','account-user-card');
+    const initial=make('span','account-user-initial',(adminUser.displayName||adminUser.username||'A').slice(0,1).toUpperCase());
+    const info=make('div','account-user-copy');info.append(make('strong','',adminUser.displayName||adminUser.username),make('small','',adminUser.username||''));
+    const role=make('span','account-role-chip',adminUser.role);
+    userCard.append(initial,info,role);content.append(userCard);
+    const heading=make('p','account-dashboard-heading','مراجعة طلبات المتاجر والمنتجات والصور');
+    content.append(heading);
+    const reviewRoot=make('section','account-tools-section');
+    const refresh=button('تحديث قوائم المراجعة','account-action',()=>loadAdminReview(reviewRoot));
+    reviewRoot.append(refresh);
+    const queue=make('div','account-admin-queue');reviewRoot.append(queue);
+    content.append(reviewRoot);
+    const accountsRoot=make('section','account-tools-section');
+    accountsRoot.append(make('h3','account-dashboard-heading','حسابات المشترين والبائعين'));
+    const accountList=make('div','account-admin-queue');accountsRoot.append(accountList);
+    content.append(accountsRoot);
+    loadAdminReview(reviewRoot);
+    loadAdminAccounts(accountList);
+    content.append(button(t('logout'),'account-action account-action-danger',logout));
+  }
+  async function loadAdminReview(root){
+    const queue=$('.account-admin-queue',root);if(!queue)return;
+    queue.replaceChildren(make('p','account-provider-small','جارٍ تحميل الطلبات المعلقة...'));
+    try{
+      const result=await adminApi('/identity/admin/review');
+      queue.replaceChildren();
+      if(!result.items?.length){queue.append(make('p','account-provider-note','لا توجد طلبات معلقة حالياً.'));return;}
+      result.items.forEach(item=>{
+        const card=make('article','account-admin-item');
+        const title=item.title||item.name||item.metadata?.title||item.type;
+        card.append(make('strong','',title),make('small','account-provider-small',String(item.type)+' · '+(item.location||item.uzlah_name||'')+' · '+item.id));
+        if(item.type==='media'){
+          const preview=make('img','account-admin-image');preview.alt=title;preview.loading='lazy';card.append(preview);
+          adminApi('/identity/media?id='+encodeURIComponent(item.id)).then(image=>{preview.src=image.dataUrl;}).catch(()=>{preview.remove();});
+        }
+        const actions=make('div','account-admin-actions');
+        const approve=button('اعتماد ونشر','account-action account-action-primary',async()=>{
+          try{await adminApi('/identity/admin/review','PATCH',{id:item.id,type:item.type,action:'approve',verified:true});await loadAdminReview(root);status('تم الاعتماد.');}
+          catch(error){status(error.message,true);}
+        });
+        const reject=button('رفض','account-action account-action-danger',async()=>{
+          try{await adminApi('/identity/admin/review','PATCH',{id:item.id,type:item.type,action:'reject'});await loadAdminReview(root);status('تم الرفض.');}
+          catch(error){status(error.message,true);}
+        });
+        actions.append(approve,reject);card.append(actions);queue.append(card);
+      });
+    }catch(error){queue.replaceChildren(make('p','account-provider-note',error.message));}
+  }
+  async function loadAdminAccounts(root){
+    try{
+      const result=await adminApi('/identity/admin/accounts');
+      root.replaceChildren();
+      if(!result.users?.length){root.append(make('p','account-provider-note','لا توجد حسابات مسجلة بعد.'));return;}
+      result.users.forEach(user=>{
+        const row=make('article','account-admin-item');
+        row.append(make('strong','',user.display_name||user.email),make('small','account-provider-small',user.email+' · '+user.role+' · '+user.status));
+        if(adminUser.role==='super_admin'){
+          row.append(button(user.status==='active'?'حظر الحساب':'إعادة تفعيل الحساب','account-action',async()=>{
+            try{const status=user.status==='active'?'suspended':'active';await adminApi('/identity/admin/accounts','PATCH',{id:user.id,status});await loadAdminAccounts(root);}
+            catch(error){statusNode.textContent=error.message;statusNode.classList.add('is-error');}
+          }));
+        }
+        root.append(row);
+      });
+    }catch(error){root.replaceChildren(make('p','account-provider-note',error.message));}
+  }
+  function renderDashboard(content){
+    const userCard=make('div','account-user-card');
+    const initial=make('span','account-user-initial',(currentUser.displayName||currentUser.email||'U').slice(0,1).toUpperCase());
+    const info=make('div','account-user-copy');info.append(make('strong','',currentUser.displayName||currentUser.email),make('small','',currentUser.email));
+    const role=make('span','account-role-chip',currentUser.role==='seller'?t('seller'):t('buyer'));
+    userCard.append(initial,info,role);content.append(userCard);
+    content.append(make('p','account-dashboard-heading',currentUser.role==='seller'?t('sellerPanel'):t('buyerPanel')));
+    if(currentUser.role==='seller')renderSellerTools(content);else renderBuyerTools(content);
+    content.append(button(t('logout'),'account-action account-action-danger',logout));
+  }
+  function makeFieldGroup(parent,labelText,type,name,placeholder=''){
+    const item=field(labelText,type,name);item.input.placeholder=placeholder;parent.append(item.wrap);return item.input;
+  }
+  function renderBuyerTools(content){
+    const panel=make('section','account-tools-section');panel.append(make('h3','',t('buyerPanel')));
+    panel.append(button(t('favorites'),'account-action',syncFavorites));
+    const knowledge=make('section','account-tool-form');
+    const kindLabel=make('label','account-field');kindLabel.append(make('span','',t('contributionType')));
+    const kind=make('select','account-input');
+    [['landmark','landmark'],['figure','figure'],['initiative','initiative']].forEach(([value,key])=>{const option=make('option','',t(key));option.value=value;kind.append(option);});
+    kindLabel.append(kind);knowledge.append(kindLabel);
+    knowledge.append(button(t('shareKnowledge'),'account-action account-action-primary',()=>{
+      const trigger=make('button','');trigger.type='button';trigger.dataset.contributionOpen=kind.value;trigger.style.display='none';document.body.append(trigger);trigger.click();trigger.remove();dialog.close();
+    }));
+    panel.append(knowledge);
+    const job=make('form','account-tool-form');
+    const jobId=makeFieldGroup(job,t('jobId'),'text','jobId');
+    const message=makeFieldGroup(job,t('message'),'text','message');message.maxLength=1500;
+    job.append(button(t('applyJob'),'account-action account-action-primary',async()=>{
+      try{await api('/identity/buyer/job-applications','POST',{jobId:jobId.value,message:message.value});status(t('success'));}
+      catch(error){status(error.message,true);}
+    }));
+    panel.append(job);
+    const tourism=make('form','account-tool-form');
+    tourism.append(make('h3','',t('uploadTourism')));
+    const file=make('input','account-input');file.type='file';file.accept='image/jpeg,image/png,image/webp';tourism.append(file,make('small','account-provider-small',t('imageLimit')));
+    const district=makeFieldGroup(tourism,t('uzlah'),'text','uzlahName');
+    tourism.append(button(t('upload'),'account-action account-action-primary',async()=>{
+      try{if(!file.files?.[0])throw new Error(t('choosePhoto'));const image=await compressImage(file.files[0]);const result=await api('/identity/media','POST',{mimeType:image.mimeType,dataUrl:image.dataUrl,mediaType:'tourism',uzlahName:district.value});status(t('pending')+' · '+result.id);}
+      catch(error){status(error.message,true);}
+    }));
+    panel.append(tourism);content.append(panel);
+  }
+  async function syncFavorites(){
+    try{
+      const saved=JSON.parse(localStorage.getItem('hubaish.smart-favorites.v1')||'[]');
+      let count=0;
+      for(const item of saved.slice(0,500)){
+        if(!item?.id||!item?.title)continue;
+        await api('/identity/buyer/favorites','POST',{id:item.id,type:item.kind||'heritage',item:{title:item.title,savedAt:item.savedAt||Date.now()}});
+        count++;
+      }
+      status(t('favorites')+': '+count);
+    }catch(error){status(error.message,true);}
+  }
+  let districtOptionsPromise=null;
+  async function loadDistrictOptions(select){
+    if(!districtOptionsPromise){districtOptionsPromise=fetch('./data/district-profile.json',{cache:'force-cache'}).then(response=>{if(!response.ok)throw new Error('District reference is unavailable.');return response.json();}).then(data=>Array.isArray(data.subDistricts)?data.subDistricts.map(name=>clean(name,80)).filter(Boolean):[]).catch(()=>[]);}
+    const names=await districtOptionsPromise;
+    if(!select||!names.length)return;
+    const selected=select.value;select.replaceChildren();
+    const placeholder=make('option','',t('uzlah'));placeholder.value='';select.append(placeholder);
+    names.forEach(name=>{const option=make('option','',name);option.value=name;select.append(option);});
+    if(selected&&names.includes(selected))select.value=selected;
+  }
+  function sellerCategoryOptions(){
+    const labels={
+      AR:{coffee:'البن',honey:'العسل',food:'المحلات والأسر',craft:'الحرف والمنتجات المحلية',service:'الخدمات',books:'الكتب والمراجع'},
+      EN:{coffee:'Coffee',honey:'Honey',food:'Shops and family businesses',craft:'Crafts and local products',service:'Services',books:'Books and references'},
+      TR:{coffee:'Kahve',honey:'Bal',food:'Dükkânlar ve aile işletmeleri',craft:'El sanatları ve yerel ürünler',service:'Hizmetler',books:'Kitaplar ve kaynaklar'},
+      FR:{coffee:'Café',honey:'Miel',food:'Commerces et familles',craft:'Artisanat et produits locaux',service:'Services',books:'Livres et références'}
+    };
+    const copy=labels[lang()]||labels.AR;
+    return Object.entries(copy);
+  }
+  function appendSelect(parent,labelText,name,options){
+    const wrap=make('label','account-field');
+    wrap.append(make('span','',labelText));
+    const select=make('select','account-input');select.name=name;
+    options.forEach(([value,label])=>{
+      const option=make('option','',label);option.value=value;select.append(option);
+    });
+    wrap.append(select);parent.append(wrap);return select;
+  }
+  async function loadSellerProducts(select,preferredId=''){
+    if(!select)return;
+    try{
+      const result=await api('/identity/seller/products');
+      const products=Array.isArray(result.products)?result.products:[];
+      select.replaceChildren();
+      const placeholder=make('option','',t('chooseProduct'));placeholder.value='';select.append(placeholder);
+      products.forEach(item=>{
+        const option=make('option','',(item.title||t('product'))+' · '+(item.status||'pending'));
+        option.value=item.id;select.append(option);
+      });
+      if(preferredId&&products.some(item=>item.id===preferredId))select.value=preferredId;
+    }catch(error){status(error.message,true);}
+  }
+  function renderSellerTools(content){
+    const section=make('section','account-tools-section');
+    const shopForm=make('form','account-tool-form');shopForm.append(make('h3','',t('shop')));
+    const shopName=makeFieldGroup(shopForm,t('shopName'),'text','name');
+    shopName.maxLength=100;shopName.required=true;
+    const shopCategory=appendSelect(shopForm,t('shopCategory'),'category',sellerCategoryOptions());
+    const shopDescriptionWrap=make('label','account-field');
+    shopDescriptionWrap.append(make('span','',t('shopDescription')));
+    const shopDescription=make('textarea','account-input');
+    shopDescription.name='description';shopDescription.rows=3;shopDescription.maxLength=1000;
+    shopDescriptionWrap.append(shopDescription);shopForm.append(shopDescriptionWrap);
+    const uzlah=appendSelect(shopForm,t('uzlah'),'uzlahName',[['',t('uzlah')]]);
+    loadDistrictOptions(uzlah);
+    const maps=makeFieldGroup(shopForm,t('maps'),'url','mapsUrl');
+    maps.placeholder='https://maps.google.com/...';
+    const contact=makeFieldGroup(shopForm,t('contact'),'tel','contact');
+    contact.dir='ltr';contact.inputMode='tel';contact.maxLength=40;
+    const shopPhoto=make('input','account-input');shopPhoto.type='file';shopPhoto.accept='image/jpeg,image/png,image/webp';
+    const shopPhotoWrap=make('label','account-field');shopPhotoWrap.append(make('span','',t('choosePhoto')),shopPhoto);shopForm.append(shopPhotoWrap);
+    const shopSave=button(t('saveShop'),'account-action account-action-primary',async()=>{
+      try{
+        if(!shopName.value.trim()||!uzlah.value)throw new Error(t('shopName')+' · '+t('uzlah'));
+        const images=shopPhoto.files?.[0]?[await uploadMediaFile(shopPhoto.files[0],'shop',uzlah.value)]:[];
+        const result=await api('/identity/seller/shop','POST',{
+          name:shopName.value.trim(),category:shopCategory.value,description:shopDescription.value,
+          uzlahName:uzlah.value,mapsUrl:maps.value.trim(),contact:contact.value.trim(),images
+        });
+        shopId=result.id;status(t('pending')+' · '+result.id);
+      }catch(error){status(error.message,true);}
+    });
+    shopForm.append(shopSave);
+    section.append(shopForm);
+
+    const productForm=make('form','account-tool-form');productForm.append(make('h3','',t('product')));
+    const title=makeFieldGroup(productForm,t('productName'),'text','title');title.maxLength=120;
+    const productDescriptionWrap=make('label','account-field');
+    productDescriptionWrap.append(make('span','',t('description')));
+    const productDescription=make('textarea','account-input');
+    productDescription.name='description';productDescription.rows=3;productDescription.maxLength=1000;
+    productDescriptionWrap.append(productDescription);productForm.append(productDescriptionWrap);
+    const productCategory=appendSelect(productForm,t('shopCategory'),'category',sellerCategoryOptions().filter(([value])=>value!=='books'));
+    const price=makeFieldGroup(productForm,t('price'),'number','price');price.min='0.01';price.step='0.01';price.required=true;
+    const currency=appendSelect(productForm,t('currency'),'currency',[['YER','YER'],['SAR','SAR'],['MYR','MYR']]);
+    const productPhoto=make('input','account-input');productPhoto.type='file';productPhoto.accept='image/jpeg,image/png,image/webp';
+    const productPhotoWrap=make('label','account-field');productPhotoWrap.append(make('span','',t('choosePhoto')),productPhoto);productForm.append(productPhotoWrap);
+    const discountProductSelectHolder={value:''};
+    productForm.append(button(t('productSave'),'account-action account-action-primary',async()=>{
+      try{
+        if(!shopId)throw new Error(t('shop')+': '+t('loginFirst'));
+        if(!title.value.trim()||!Number.isFinite(Number(price.value))||Number(price.value)<=0)throw new Error(t('product')+' · '+t('price'));
+        const imageIds=productPhoto.files?.[0]?[await uploadMediaFile(productPhoto.files[0],'product',uzlah.value)]:[];
+        const result=await api('/identity/seller/products','POST',{
+          shopId,title:title.value.trim(),description:productDescription.value,
+          category:productCategory.value,price:Number(price.value),currency:currency.value,imageIds
+        });
+        discountProductSelectHolder.value=result.id;
+        status(t('pending')+' · '+result.id);
+        await loadSellerProducts(discountProductSelect,result.id);
+      }catch(error){status(error.message,true);}
+    }));
+    section.append(productForm);
+
+    const discountForm=make('form','account-tool-form');discountForm.append(make('h3','',t('discount')));
+    const discountProductSelect=appendSelect(discountForm,t('product'),'productId',[['','...']]);
+    const discountTitle=makeFieldGroup(discountForm,t('discountTitle'),'text','title');discountTitle.maxLength=120;
+    const percent=makeFieldGroup(discountForm,t('percent'),'number','percent');percent.min='1';percent.max='89';percent.step='1';
+    const validUntil=makeFieldGroup(discountForm,t('discountUntil'),'date','validUntil');
+    discountForm.append(button(t('discountSave'),'account-action account-action-primary',async()=>{
+      try{
+        if(!discountProductSelect.value)throw new Error(t('chooseProduct'));
+        const result=await api('/identity/seller/discounts','POST',{
+          productId:discountProductSelect.value,title:discountTitle.value.trim(),
+          percent:Number(percent.value),validUntil:validUntil.value||''
+        });
+        status(t('pending')+' · '+result.id);
+      }catch(error){status(error.message,true);}
+    }));
+    section.append(discountForm);
+    section.append(button(t('preview'),'account-action',previewShop));
+    api('/identity/seller/shop').then(result=>{
+      if(!result.shop)return;
+      const shop=result.shop;
+      shopId=shop.id||'';
+      shopName.value=shop.name||'';
+      shopCategory.value=shop.category||'coffee';
+      shopDescription.value=shop.description||'';
+      maps.value=shop.maps_url||shop.mapsUrl||'';
+      contact.value=shop.contact||'';
+      Promise.resolve(loadDistrictOptions(uzlah)).then(()=>{uzlah.value=shop.uzlah_name||shop.uzlahName||'';});
+    }).catch(()=>{});
+    loadSellerProducts(discountProductSelect,discountProductSelectHolder.value);
+    content.append(section);
+  }
+  let shopId='';
+  const QUICK_SEARCH_COPY={AR:{fort:'حصن بريس',uzlah:'عزلة شباع',mosque:'مسجد بين الدور',village:'مصنعة وحاظة'},EN:{fort:'Hisn Brays Fort',uzlah:'Shaba Sub-district',mosque:'Bayn al-Dur Mosque',village:'Musanna’a Wuhaza'},TR:{fort:'Hisn Brays Kalesi',uzlah:'Shaba Alt Bölgesi',mosque:'Bayn al-Dur Camii',village:'Musanna’a Wuhaza'},FR:{fort:'Fort de Brays',uzlah:'Sous-district de Shaba',mosque:'Mosquée de Bayn al-Dur',village:'Musanna’a Wuhaza'}};
+  const QUICK_ACTION_COPY={AR:{fab:'الاختصارات السريعة',weather:'الطقس',rates:'أسعار الصرف',prayer:'مواقيت الصلاة',qibla:'بوصلة القبلة'},EN:{fab:'Quick shortcuts',weather:'Weather',rates:'Exchange rates',prayer:'Prayer times',qibla:'Qibla compass'},TR:{fab:'Hızlı kısayollar',weather:'Hava durumu',rates:'Döviz kurları',prayer:'Namaz vakitleri',qibla:'Kıble pusulası'},FR:{fab:'Raccourcis rapides',weather:'Météo',rates:'Taux de change',prayer:'Heures de prière',qibla:'Boussole de la qibla'}};
+  function applyQuickFabLabels(){const labels=QUICK_ACTION_COPY[lang()]||QUICK_ACTION_COPY.AR;const toggle=$('#hubaishQuickFabToggle');if(toggle){toggle.setAttribute('aria-label',labels.fab);toggle.title=labels.fab;}document.querySelectorAll('[data-quick-target]').forEach(node=>{const key=node.dataset.quickTarget;if(!labels[key])return;const label=$('span',node);if(label)label.textContent=labels[key];else node.textContent=labels[key];});}
+  function localizeQuickSearches(){const labels=QUICK_SEARCH_COPY[lang()]||QUICK_SEARCH_COPY.AR;document.querySelectorAll('[data-hubaish-quick]').forEach(node=>{const key=node.dataset.hubaishQuick;if(labels[key])node.textContent=labels[key];});applyQuickFabLabels();}
+  async function previewShop(){
+    try{
+      const result=await api('/identity/seller/shop');
+      const shop=result.shop;
+      if(!shop){status(t('shop')+': '+t('loginFirst'),true);return;}
+      const ownProducts=await api('/identity/seller/products');
+      let discounts=[];
+      if(shop.status==='approved'){
+        const publicResult=await api('/identity/public/shop?id='+encodeURIComponent(shop.id));
+        showVisitorPreview(publicResult.shop,publicResult.products,publicResult.discounts,false);
+      }else{
+        const ownDiscounts=await api('/identity/seller/discounts').catch(()=>({discounts:[]}));
+        discounts=ownDiscounts.discounts||[];
+        showVisitorPreview({
+          ...shop,name:shop.name,category:shop.category,description:shop.description,
+          uzlahName:shop.uzlah_name,mapsUrl:shop.maps_url,images:shop.images||[]
+        },ownProducts.products||[],discounts,true);
+      }
+    }catch(error){status(error.message,true);}
+  }
+  function addPreviewLink(parent,label,url,className='account-preview-action'){
+    try{
+      const safe=new URL(url);
+      if(safe.protocol!=='https:'&&safe.protocol!=='tel:')return null;
+      const link=make('a',className,label);link.href=safe.href;
+      if(safe.protocol==='https:'){link.target='_blank';link.rel='noopener noreferrer';}
+      parent.append(link);return link;
+    }catch{return null;}
+  }
+  async function loadPreviewImage(id,parent,alt,cover=false){
+    if(!id||!parent)return;
+    try{
+      const result=await api('/identity/media?id='+encodeURIComponent(id));
+      if(!result.dataUrl)return;
+      const image=make('img',cover?'account-preview-cover':'account-preview-product-image');
+      image.alt=alt||'';image.loading='lazy';image.decoding='async';image.src=result.dataUrl;
+      parent.prepend(image);
+    }catch{}
+  }
+  function mediaIdList(value){
+    if(Array.isArray(value))return value.filter(id=>typeof id==='string').slice(0,5);
+    if(typeof value==='string'){try{return mediaIdList(JSON.parse(value));}catch{return [];}}
+    return [];
+  }
+  function showVisitorPreview(shop,products,discounts,pending){
+    const content=$('.account-content',dialog);if(!content)return;
+    content.replaceChildren();
+    const card=make('section','account-visitor-preview');
+    const heading=make('header','account-preview-heading');
+    heading.append(make('span','account-role-chip',pending?t('pending'):t('accountReady')));
+    if(shop.verified===true||shop.is_verified===1)heading.append(make('span','account-role-chip account-preview-verified',t('verifiedBadge')+' ✓'));
+    heading.append(make('h2','',shop.name||''),make('p','account-preview-location',shop.uzlahName||shop.uzlah_name||''));
+    card.append(heading);
+    const shopImageIds=mediaIdList(shop.images||shop.images_json);
+    if(shopImageIds.length){
+      const gallery=make('div','account-preview-shop-gallery');
+      card.append(gallery);
+      shopImageIds.forEach((id,index)=>loadPreviewImage(id,gallery,(shop.name||'')+' · '+(index+1),index===0));
+    }
+    if(shop.category)card.append(make('span','account-role-chip account-preview-category',shop.category));
+    if(shop.description)card.append(make('p','account-preview-description',shop.description));
+    const actions=make('div','account-preview-contact-actions');
+    const mapsUrl=shop.mapsUrl||shop.maps_url||'';
+    if(mapsUrl&&/^https:\/\/(www\.)?(google\.com|maps\.google\.com|maps\.app\.goo\.gl)\//i.test(mapsUrl)){
+      addPreviewLink(actions,t('maps'),mapsUrl);
+    }
+    const phone=String(shop.contact||'').trim();
+    const digits=phone.replace(/[^\d]/g,'');
+    if(/^\+?[0-9\s().-]{7,24}$/.test(phone)&&digits.length>=7&&digits.length<=15){
+      addPreviewLink(actions,t('contact'),'tel:+'+digits);
+      const whatsapp=make('a','account-preview-action account-preview-whatsapp',t('whatsapp'));
+      whatsapp.href='https://wa.me/'+digits;whatsapp.target='_blank';whatsapp.rel='noopener noreferrer';actions.append(whatsapp);
+    }
+    if(actions.childElementCount)card.append(actions);
+    const productHeading=make('h3','account-preview-section-title',t('product'));
+    card.append(productHeading);
+    if(!(products||[]).length)card.append(make('p','account-provider-note',t('noProducts')));
+    (products||[]).forEach(product=>{
+      const item=make('article','account-preview-product');
+      const title=make('h4','',product.title||t('product'));
+      const priceLabel=(Number(product.price)||0).toLocaleString(undefined,{maximumFractionDigits:2})+' '+(product.currency||'YER');
+      item.append(title,make('strong','account-preview-price',priceLabel));
+      if(product.description)item.append(make('p','',product.description));
+      const ids=mediaIdList(product.imageIds||product.image_ids_json);
+      ids.forEach((id,index)=>loadPreviewImage(id,item,(product.title||'')+' · '+(index+1)));
+      card.append(item);
+    });
+    if((discounts||[]).length){
+      const discountHeading=make('h3','account-preview-section-title',t('discount'));
+      card.append(discountHeading);
+      (discounts||[]).forEach(discount=>{
+        const active=discount.status==='approved'||!discount.status;
+        const badge=make('span','account-role-chip account-preview-discount',discount.title+' · '+discount.percent+'%');
+        if(!active)badge.append(make('small','', ' · '+t('pending')));
+        card.append(badge);
+      });
+    }
+    if(pending)card.append(make('p','account-provider-note',t('previewNote')));
+    content.append(card,button(t('returnDashboard'),'account-action account-action-primary',()=>render()));
+  }
+  async function uploadMediaFile(file,mediaType,uzlahName=''){
+    const image=await compressImage(file);
+    const result=await api('/identity/media','POST',{mimeType:image.mimeType,dataUrl:image.dataUrl,mediaType,uzlahName});
+    return result.id;
+  }
+  async function compressImage(file){
+    if(!file.type.startsWith('image/'))throw new Error(t('choosePhoto'));
+    const bitmap=await createImageBitmap(file);
+    const scale=Math.min(1,1600/Math.max(bitmap.width,bitmap.height));
+    const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+    const context=canvas.getContext('2d',{alpha:false});context.drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close?.();
+    let blob;
+    for(const quality of [.82,.72,.62,.52,.42]){
+      blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',quality));
+      if(blob&&blob.size<=180*1024)break;
+    }
+    if(!blob||blob.size>180*1024)throw new Error(t('imageLimit'));
+    const dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(new Error('Image read failed'));reader.readAsDataURL(blob);});
+    return {mimeType:'image/webp',dataUrl};
+  }
+  async function loadGoogle(){
+    if(googleReady)return;
+    if(!config.googleClientId){status(t('googleUnavailable'),true);return;}
+    const script=make('script');script.src='https://accounts.google.com/gsi/client';script.async=true;script.defer=true;
+    script.onload=()=>{
+      try{
+        if(!window.google?.accounts?.id)throw new Error(t('googleUnavailable'));
+        window.google.accounts.id.initialize({client_id:config.googleClientId,callback:async response=>{
+          try{acceptSession(await api('/identity/auth/google','POST',{idToken:response.credential}));}
+          catch(error){status(error.message,true);}
+        }});
+        const slot=$('#accountGoogleSlot',dialog);
+        slot.replaceChildren();window.google.accounts.id.renderButton(slot,{theme:'outline',size:'large',shape:'pill',text:'continue_with',width:260,locale:lang().toLowerCase()});
+        googleReady=true;
+      }catch(error){status(error.message,true);}
+    };
+    script.onerror=()=>status(t('googleUnavailable'),true);
+    document.head.append(script);
+  }
+  async function logout(){
+    if(adminUser){adminUser=null;localStorage.removeItem('hubaish_worker_session');localStorage.removeItem('hubaish_worker_user');sessionStorage.removeItem('hubaish_worker_session');sessionStorage.removeItem('hubaish_worker_user');updateHeader();render();status(t('guestCopy'));return;}
+    try{await api('/identity/logout','POST',{});}catch{}
+    session='';currentUser=null;shopId='';localStorage.removeItem(SESSION_KEY);localStorage.removeItem(USER_KEY);updateHeader();render();status(t('guestCopy'));
+  }
+  async function restoreSession(){
+    if(session){
+      try{const result=await api('/identity/me');currentUser=result.user;updateHeader();return;}
+      catch{session='';localStorage.removeItem(SESSION_KEY);localStorage.removeItem(USER_KEY);}
+    }
+    const token=localStorage.getItem('hubaish_worker_session')||sessionStorage.getItem('hubaish_worker_session')||'';
+    if(!token)return;
+    try{
+      const response=await fetch(WORKER+'/auth/me',{headers:{Accept:'application/json',Authorization:'Bearer '+token},cache:'no-store'});
+      const data=await response.json();if(response.ok&&data.user&&['super_admin','editor'].includes(data.user.role)){adminUser=data.user;updateHeader();}
+    }catch{}
+  }
+  function openAdminPortal(){
+    dialog?.close();
+    document.querySelector('[data-tab="more"]')?.click();
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{
+      if(typeof window.switchMoreTab==='function')window.switchMoreTab('admin');
+      else document.querySelector('[data-more-tab="admin"]')?.click();
+      const card=$('#cloudAdminCard');
+      card?.scrollIntoView({behavior:'smooth',block:'start'});
+      const username=$('#workerUsername');
+      if(username&&card?.contains(username))username.focus({preventScroll:true});
+    }));
+  }
+  function addQuickFab(){
+    if($('#hubaishQuickFabWrap'))return;
+    const wrap=make('div','hubaish-quick-fab-wrap');wrap.id='hubaishQuickFabWrap';
+    const toggle=button('⌘','hubaish-quick-fab-toggle',()=>{
+      const opened=wrap.classList.toggle('is-open');toggle.setAttribute('aria-expanded',String(opened));
+    });
+    toggle.id='hubaishQuickFabToggle';toggle.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6 5.6 18.4"/></svg>';toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-controls','hubaishQuickFabMenu');toggle.setAttribute('aria-label',(QUICK_ACTION_COPY[lang()]||QUICK_ACTION_COPY.AR).fab);
+    const menu=make('div','hubaish-quick-fab-menu');menu.id='hubaishQuickFabMenu';menu.setAttribute('role','group');menu.setAttribute('aria-label','الطقس والصرف والصلاة والقبلة');
+    const paths={
+      weather:'M6 18h11a4 4 0 0 0 .4-8A5.5 5.5 0 0 0 7 9a4.5 4.5 0 0 0-1 9Z',
+      rates:'M4 7h15m0 0-4-4m4 4-4 4M20 17H5m0 0 4-4m-4 4 4 4',
+      prayer:'M4 20h16M6 20V9l6-5 6 5v11m-9-5h6',
+      qibla:'M12 2.8 14.7 9l6.5 3-6.5 3-2.7 6.2L9.3 15 2.8 12l6.5-3 2.7-6.2Z'
+    };
+    [['weather','الطقس'],['rates','أسعار الصرف'],['prayer','مواقيت الصلاة'],['qibla','بوصلة القبلة']].forEach(([key,label])=>{
+      const item=button(label,'hubaish-quick-fab-item',()=>{
+        wrap.classList.remove('is-open');
+        toggle.setAttribute('aria-expanded','false');
+        const target=key==='rates'?'exchange':key;
+        if(typeof window.HubaishOpenDailyTool==='function'){
+          window.HubaishOpenDailyTool(target);
+        }else{
+          window.showToast?.('الأداة غير جاهزة حالياً. أعد فتح التطبيق.');
+        }
+      });
+      const icon=document.createElementNS('http://www.w3.org/2000/svg','svg');
+      icon.setAttribute('viewBox','0 0 24 24');icon.setAttribute('aria-hidden','true');icon.setAttribute('focusable','false');
+      const path=document.createElementNS('http://www.w3.org/2000/svg','path');path.setAttribute('d',paths[key]);icon.append(path);
+      item.replaceChildren(icon,make('span','',label));item.dataset.quickTarget=key;menu.append(item);
+    });
+    wrap.append(menu,toggle);document.body.append(wrap);applyQuickFabLabels();
+    document.addEventListener('click',event=>{if(!wrap.contains(event.target)){wrap.classList.remove('is-open');toggle.setAttribute('aria-expanded','false');}});
+    document.addEventListener('keydown',event=>{if(event.key==='Escape'){wrap.classList.remove('is-open');toggle.setAttribute('aria-expanded','false');toggle.focus();}});
+  }
+  function setupFloatingControlsAutoHide(){
+    if(window.__hubaishFloatingControlsAutoHide)return;
+    window.__hubaishFloatingControlsAutoHide=true;
+    let revealTimer=0,scrollFrame=0;
+    const controls=()=>[$('#hubaishQuickFabWrap'),$('#aiFabWrap')].filter(Boolean);
+    const revealFloatingControls=()=>{
+      window.clearTimeout(revealTimer);revealTimer=0;
+      controls().forEach(node=>node.classList.remove('is-scroll-hidden'));
+    };
+    const hideFloatingControls=()=>{
+      const quick=$('#hubaishQuickFabWrap');
+      if(quick?.classList.contains('is-open')){
+        quick.classList.remove('is-open');
+        $('#hubaishQuickFabToggle')?.setAttribute('aria-expanded','false');
+      }
+      controls().forEach(node=>node.classList.add('is-scroll-hidden'));
+    };
+    const onScroll=()=>{
+      if(document.body.classList.contains('is-splash-active'))return;
+      if(scrollFrame)return;
+      scrollFrame=window.requestAnimationFrame(()=>{
+        scrollFrame=0;
+        hideFloatingControls();
+        window.clearTimeout(revealTimer);
+        revealTimer=window.setTimeout(revealFloatingControls,760);
+      });
+    };
+    window.addEventListener('scroll',onScroll,{passive:true});
+    document.addEventListener('scroll',onScroll,{passive:true,capture:true});
+    document.addEventListener('touchmove',onScroll,{passive:true,capture:true});
+    document.addEventListener('wheel',onScroll,{passive:true,capture:true});
+    window.addEventListener('scrollend',()=>{
+      if(document.body.classList.contains('is-splash-active'))return;
+      window.clearTimeout(revealTimer);
+      revealTimer=window.setTimeout(revealFloatingControls,420);
+    },{passive:true});
+    window.addEventListener('pageshow',revealFloatingControls,{passive:true});
+  }
+  function openDialog(){
+    createDialog();render();
+    if(typeof dialog.showModal==='function'){if(!dialog.open)dialog.showModal();}else dialog.setAttribute('open','');
+  }
+  async function init(){
+    addHeaderControls();addQuickFab();setupFloatingControlsAutoHide();localizeQuickSearches();
+    try{config=await api('/identity/config');}catch{}
+    await restoreSession();updateHeader();
+    window.addEventListener('hubaish:languagechange',()=>{
+      updateHeader();localizeQuickSearches();
+      if(dialog?.open)render();
+    });
+    document.addEventListener('hubaish:smart-favorites-change',async event=>{
+      if(currentUser?.role!=='buyer'||!event.detail?.id)return;
+      try{await api('/identity/buyer/favorites','POST',{id:event.detail.id,type:event.detail.kind||'heritage',item:{title:event.detail.title||'',savedAt:Date.now()},remove:!event.detail.saved});}
+      catch(error){window.showToast?.(error.message||'تعذر مزامنة المفضلة.');}
+    });
+    if(currentUser?.role==='buyer')syncFavorites();
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+})();

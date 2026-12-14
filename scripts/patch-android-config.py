@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 from pathlib import Path
 import re
+import shutil
 
 from android_gradle_repositories import ensure_android_gradle_mirrors
 import xml.etree.ElementTree as ET
@@ -147,9 +148,20 @@ for path in style_files:
     tree.write(path, encoding="utf-8", xml_declaration=True)
 
 # Enable edge-to-edge before Capacitor creates the WebView content.
-main_activity = next(iter((ROOT / "java").rglob("MainActivity.java")), None)
+java_source_root = ROOT / "java"
+main_activity = next(iter(java_source_root.rglob("MainActivity.java")), None)
 if main_activity is None:
-    raise SystemExit("Capacitor MainActivity.java was not generated.")
+    # A previous local native QA pass may quarantine the generated launcher
+    # while testing notification or lifecycle changes. The manifest still
+    # requires .MainActivity, so restore the exact held source without
+    # overwriting an already-active MainActivity.java.
+    main_activity_hold = next(iter(java_source_root.rglob("MainActivity.java.qa-hold")), None)
+    if main_activity_hold is not None:
+        main_activity = main_activity_hold.with_name("MainActivity.java")
+        if not main_activity.exists():
+            shutil.copy2(main_activity_hold, main_activity)
+if main_activity is None or not main_activity.is_file():
+    raise SystemExit("Capacitor MainActivity.java was not generated and no safe QA-held copy was available.")
 source = main_activity.read_text(encoding="utf-8")
 source = source.replace("import android.graphics.Color;\n", "")
 for import_line in (
@@ -748,6 +760,311 @@ public final class HubaishUpdatesJobService extends JobService {
 updates_job_source = updates_job_source.replace("__PACKAGE__", "package " + package_name + ";")
 updates_job_path.write_text(updates_job_source, encoding="utf-8")
 
+# Save QR posters directly into the shared Android Downloads collection.
+download_bridge_path = main_activity.parent / "HubaishDownloadBridge.java"
+download_bridge_source = r"""__PACKAGE__
+
+import android.app.Activity;
+import android.content.ClipData;
+import android.content.ContentValues;
+import android.content.Context;
+import android.content.Intent;
+import android.net.Uri;
+import android.print.PageRange;
+import android.print.PrintAttributes;
+import android.print.PrintDocumentAdapter;
+import android.print.PrintDocumentInfo;
+import android.print.PrintManager;
+import android.os.Build;
+import android.os.Environment;
+import android.provider.MediaStore;
+import android.util.Base64;
+import android.util.Log;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebView;
+import androidx.core.content.FileProvider;
+import org.json.JSONObject;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.OutputStream;
+import java.io.IOException;
+import java.util.Locale;
+
+public final class HubaishDownloadBridge {
+    private static final int MAX_PNG_BYTES = 18 * 1024 * 1024;
+    private static final byte[] PNG_SIGNATURE = new byte[]{
+        (byte)0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A
+    };
+    private final Activity activity;
+    private final WebView webView;
+    private Uri lastSavedUri;
+    private String lastSavedFileName = "";
+
+    public HubaishDownloadBridge(Activity activity, WebView webView) {
+        this.activity = activity;
+        this.webView = webView;
+    }
+
+    @JavascriptInterface
+    public synchronized String savePoster(String fileName, String dataUrl) {
+        JSONObject result = new JSONObject();
+        Uri pendingUri = null;
+        try {
+            String safeName = safeFileName(fileName);
+            if (dataUrl == null || dataUrl.isEmpty() || dataUrl.length() > 25_500_000) {
+                return failure("invalid-image");
+            }
+            int comma = dataUrl.indexOf(',');
+            String encoded = comma >= 0 ? dataUrl.substring(comma + 1) : dataUrl;
+            if (comma >= 0 && !dataUrl.substring(0, comma).startsWith("data:image/png;base64")) {
+                return failure("unsupported-image");
+            }
+            byte[] bytes = Base64.decode(encoded, Base64.DEFAULT);
+            if (bytes.length < PNG_SIGNATURE.length || bytes.length > MAX_PNG_BYTES) {
+                return failure("invalid-image-size");
+            }
+            for (int i = 0; i < PNG_SIGNATURE.length; i++) {
+                if (bytes[i] != PNG_SIGNATURE[i]) return failure("invalid-png");
+            }
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                ContentValues values = new ContentValues();
+                values.put(MediaStore.MediaColumns.DISPLAY_NAME, safeName);
+                values.put(MediaStore.MediaColumns.MIME_TYPE, "image/png");
+                values.put(MediaStore.MediaColumns.RELATIVE_PATH,
+                    Environment.DIRECTORY_DOWNLOADS + "/Hubaish Guide");
+                values.put(MediaStore.MediaColumns.IS_PENDING, 1);
+                pendingUri = activity.getContentResolver().insert(
+                    MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+                if (pendingUri == null) throw new IOException("Downloads provider did not create a file.");
+                try (OutputStream output = activity.getContentResolver().openOutputStream(pendingUri, "w")) {
+                    if (output == null) throw new IOException("Downloads output stream is unavailable.");
+                    output.write(bytes);
+                    output.flush();
+                }
+                ContentValues published = new ContentValues();
+                published.put(MediaStore.MediaColumns.IS_PENDING, 0);
+                activity.getContentResolver().update(pendingUri, published, null, null);
+                lastSavedUri = pendingUri;
+                lastSavedFileName = safeName;
+                result.put("ok", true);
+                result.put("fileName", safeName);
+                result.put("location", "Downloads/Hubaish Guide");
+                result.put("uri", pendingUri.toString());
+                return result.toString();
+            }
+
+            File downloads = activity.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
+            if (downloads == null) downloads = activity.getFilesDir();
+            File folder = new File(downloads, "Hubaish Guide");
+            if (!folder.exists() && !folder.mkdirs()) throw new IOException("App Downloads folder is unavailable.");
+            File destination = new File(folder, safeName);
+            try (FileOutputStream output = new FileOutputStream(destination, false)) {
+                output.write(bytes);
+                output.flush();
+            }
+            lastSavedUri = FileProvider.getUriForFile(activity,
+                activity.getPackageName() + ".fileprovider", destination);
+            lastSavedFileName = safeName;
+            result.put("ok", true);
+            result.put("fileName", safeName);
+            result.put("location", "app-private Downloads/Hubaish Guide");
+            result.put("path", destination.getAbsolutePath());
+            return result.toString();
+        } catch (Throwable error) {
+            if (pendingUri != null) {
+                try { activity.getContentResolver().delete(pendingUri, null, null); }
+                catch (Throwable ignored) { }
+            }
+            Log.e("HubaishNativeFiles", "Poster download failed", error);
+            return failure("save-failed");
+        }
+    }
+
+    @JavascriptInterface
+    public synchronized String sharePoster(String fileName, String dataUrl, String shareText) {
+        try {
+            if (lastSavedUri == null) {
+                JSONObject saved = new JSONObject(savePoster(fileName, dataUrl));
+                if (!saved.optBoolean("ok", false)) return saved.toString();
+            }
+            final Uri uri = lastSavedUri;
+            final String text = shareText == null ? "" : shareText;
+            activity.runOnUiThread(() -> {
+                try {
+                    Intent send = new Intent(Intent.ACTION_SEND);
+                    send.setType("image/png");
+                    send.putExtra(Intent.EXTRA_STREAM, uri);
+                    if (!text.isEmpty()) send.putExtra(Intent.EXTRA_TEXT, text);
+                    send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    send.setClipData(ClipData.newUri(activity.getContentResolver(),
+                        "Hubaish QR poster", uri));
+                    activity.startActivity(Intent.createChooser(send, "Share Hubaish poster"));
+                } catch (Throwable error) {
+                    Log.e("HubaishNativeFiles", "Poster share chooser failed", error);
+                }
+            });
+            JSONObject result = new JSONObject();
+            result.put("ok", true);
+            result.put("fileName", lastSavedFileName);
+            result.put("action", "share-opened");
+            return result.toString();
+        } catch (Throwable error) {
+            Log.e("HubaishNativeFiles", "Poster sharing failed", error);
+            return failure("share-failed");
+        }
+    }
+
+    @JavascriptInterface
+    public String printPoster(String format, String dataUrl) {
+        try {
+            byte[] pngBytes = decodePng(dataUrl);
+            boolean useA5 = "A5".equalsIgnoreCase(format);
+            PrintAttributes.MediaSize mediaSize = useA5
+                ? PrintAttributes.MediaSize.ISO_A5 : PrintAttributes.MediaSize.ISO_A4;
+            PrintAttributes attributes = new PrintAttributes.Builder()
+                .setMediaSize(mediaSize)
+                .setResolution(new PrintAttributes.Resolution("hubaish-qr-print", "Hubaish QR", 300, 300))
+                .setMinMargins(PrintAttributes.Margins.NO_MARGINS)
+                .setColorMode(PrintAttributes.COLOR_MODE_COLOR)
+                .build();
+            PosterPrintAdapter adapter = new PosterPrintAdapter(
+                pngBytes, mediaSize.getWidthMils(), mediaSize.getHeightMils(),
+                "hubaish-guide-poster-" + (useA5 ? "a5" : "a4") + ".pdf");
+            activity.runOnUiThread(() -> {
+                try {
+                    PrintManager manager = (PrintManager) activity.getSystemService(Context.PRINT_SERVICE);
+                    if (manager == null) throw new IllegalStateException("Android print service is unavailable.");
+                    manager.print("Hubaish QR poster " + (useA5 ? "A5" : "A4"), adapter, attributes);
+                } catch (Throwable error) {
+                    Log.e("HubaishNativeFiles", "Poster print dialog failed", error);
+                }
+            });
+            JSONObject result = new JSONObject();
+            result.put("ok", true);
+            result.put("action", "print-opened");
+            result.put("format", useA5 ? "A5" : "A4");
+            return result.toString();
+        } catch (Throwable error) {
+            Log.e("HubaishNativeFiles", "Poster print preparation failed", error);
+            return failure("print-failed");
+        }
+    }
+
+    private static byte[] decodePng(String dataUrl) throws IOException {
+        if (dataUrl == null || dataUrl.isEmpty() || dataUrl.length() > 25_500_000) {
+            throw new IOException("Invalid poster image data.");
+        }
+        int comma = dataUrl.indexOf(',');
+        if (comma < 0 || !dataUrl.substring(0, comma).startsWith("data:image/png;base64")) {
+            throw new IOException("Only PNG poster images are supported.");
+        }
+        byte[] bytes = Base64.decode(dataUrl.substring(comma + 1), Base64.DEFAULT);
+        if (bytes.length < PNG_SIGNATURE.length || bytes.length > MAX_PNG_BYTES) {
+            throw new IOException("Poster image size is invalid.");
+        }
+        for (int i = 0; i < PNG_SIGNATURE.length; i++) {
+            if (bytes[i] != PNG_SIGNATURE[i]) throw new IOException("Invalid PNG signature.");
+        }
+        return bytes;
+    }
+
+    private static final class PosterPrintAdapter extends PrintDocumentAdapter {
+        private final byte[] pngBytes;
+        private final int widthPoints;
+        private final int heightPoints;
+        private final String fileName;
+
+        PosterPrintAdapter(byte[] pngBytes, int widthMils, int heightMils, String fileName) {
+            this.pngBytes = pngBytes;
+            this.widthPoints = Math.max(1, Math.round(widthMils * 72f / 1000f));
+            this.heightPoints = Math.max(1, Math.round(heightMils * 72f / 1000f));
+            this.fileName = fileName;
+        }
+
+        @Override
+        public void onLayout(PrintAttributes oldAttributes, PrintAttributes newAttributes,
+                android.os.CancellationSignal cancellationSignal,
+                LayoutResultCallback callback, android.os.Bundle extras) {
+            if (cancellationSignal.isCanceled()) {
+                callback.onLayoutCancelled();
+                return;
+            }
+            PrintDocumentInfo info = new PrintDocumentInfo.Builder(fileName)
+                .setContentType(PrintDocumentInfo.CONTENT_TYPE_DOCUMENT)
+                .setPageCount(1)
+                .build();
+            callback.onLayoutFinished(info, true);
+        }
+
+        @Override
+        public void onWrite(PageRange[] pages, android.os.ParcelFileDescriptor destination,
+                android.os.CancellationSignal cancellationSignal, WriteResultCallback callback) {
+            if (cancellationSignal.isCanceled()) {
+                callback.onWriteCancelled();
+                return;
+            }
+            if (pages == null || pages.length == 0 || pages[0].getStart() > 0 || pages[0].getEnd() < 0) {
+                callback.onWriteFinished(new PageRange[0]);
+                return;
+            }
+            android.graphics.Bitmap bitmap = null;
+            android.graphics.pdf.PdfDocument document = null;
+            try {
+                bitmap = android.graphics.BitmapFactory.decodeByteArray(pngBytes, 0, pngBytes.length);
+                if (bitmap == null) throw new IOException("Poster PNG could not be decoded.");
+                document = new android.graphics.pdf.PdfDocument();
+                android.graphics.pdf.PdfDocument.PageInfo pageInfo =
+                    new android.graphics.pdf.PdfDocument.PageInfo.Builder(widthPoints, heightPoints, 1).create();
+                android.graphics.pdf.PdfDocument.Page page = document.startPage(pageInfo);
+                android.graphics.Canvas canvas = page.getCanvas();
+                canvas.drawColor(android.graphics.Color.WHITE);
+                float scale = Math.min((float) widthPoints / bitmap.getWidth(),
+                    (float) heightPoints / bitmap.getHeight());
+                float drawWidth = bitmap.getWidth() * scale;
+                float drawHeight = bitmap.getHeight() * scale;
+                float left = (widthPoints - drawWidth) / 2f;
+                float top = (heightPoints - drawHeight) / 2f;
+                android.graphics.Paint paint = new android.graphics.Paint(
+                    android.graphics.Paint.ANTI_ALIAS_FLAG | android.graphics.Paint.FILTER_BITMAP_FLAG);
+                canvas.drawBitmap(bitmap, null,
+                    new android.graphics.RectF(left, top, left + drawWidth, top + drawHeight), paint);
+                document.finishPage(page);
+                try (FileOutputStream output = new FileOutputStream(destination.getFileDescriptor())) {
+                    document.writeTo(output);
+                    output.flush();
+                }
+                callback.onWriteFinished(new PageRange[]{new PageRange(0, 0)});
+            } catch (Throwable error) {
+                Log.e("HubaishNativeFiles", "Poster PDF generation failed", error);
+                callback.onWriteFailed(error.getMessage());
+            } finally {
+                if (document != null) document.close();
+                if (bitmap != null && !bitmap.isRecycled()) bitmap.recycle();
+                try { destination.close(); } catch (Throwable ignored) { }
+            }
+        }
+    }
+
+    private static String safeFileName(String requested) {
+        String value = requested == null ? "hubaish-guide-poster.png" : requested;
+        value = value.replaceAll("[^A-Za-z0-9._-]", "-");
+        if (value.isEmpty()) value = "hubaish-guide-poster.png";
+        if (!value.toLowerCase(Locale.ROOT).endsWith(".png")) value += ".png";
+        return value.length() > 100 ? value.substring(0, 96) + ".png" : value;
+    }
+
+    private static String failure(String code) {
+        JSONObject result = new JSONObject();
+        try { result.put("ok", false); result.put("code", code); }
+        catch (Exception ignored) { return "{\"ok\":false,\"code\":\"save-failed\"}"; }
+        return result.toString();
+    }
+}
+"""
+download_bridge_source = download_bridge_source.replace("__PACKAGE__", "package " + package_name + ";")
+download_bridge_path.write_text(download_bridge_source, encoding="utf-8")
+
 # Native bridges are registered after Capacitor creates its WebView.
 if "private HubaishSpeechBridge hubaishSpeechBridge;" not in source:
     class_match = re.search(r"(public\s+class\s+MainActivity\s+extends\s+BridgeActivity\s*\{)", source)
@@ -759,6 +1076,16 @@ if "private HubaishNotificationBridge hubaishNotificationBridge;" not in source:
     if not class_match:
         raise SystemExit("Unable to locate MainActivity for notification bridge field.")
     source = source[:class_match.end()] + "\n    private HubaishNotificationBridge hubaishNotificationBridge;\n" + source[class_match.end():]
+if "private HubaishDownloadBridge hubaishDownloadBridge;" not in source:
+    class_match = re.search(r"(public\s+class\s+MainActivity\s+extends\s+BridgeActivity\s*\{)", source)
+    if not class_match:
+        raise SystemExit("Unable to locate MainActivity for download bridge field.")
+    source = source[:class_match.end()] + "\n    private HubaishDownloadBridge hubaishDownloadBridge;\n" + source[class_match.end():]
+if "private WebView hubaishDownloadRegisteredWebView;" not in source:
+    class_match = re.search(r"(public\s+class\s+MainActivity\s+extends\s+BridgeActivity\s*\{)", source)
+    if not class_match:
+        raise SystemExit("Unable to locate MainActivity for download WebView field.")
+    source = source[:class_match.end()] + "\n    private WebView hubaishDownloadRegisteredWebView;\n" + source[class_match.end():]
 startup_fields_pattern = re.compile(
     r"(?m)^    private final AtomicBoolean hubaishStartupReady = new AtomicBoolean\(false\);\n"
     r"    private long hubaishStartupDeadline;\n"
@@ -851,6 +1178,23 @@ if "hubaishSpeechBridge.onRequestPermissionsResult" not in source:
         if (hubaishWebViewListenerRegistered || getBridge() == null) return;
         getBridge().addWebViewListener(new WebViewListener() {
             @Override
+            public void onPageLoaded(WebView loadedWebView) {
+                if (hubaishStartupReady.get()) return;
+                loadedWebView.postVisualStateCallback(
+                    SystemClock.uptimeMillis(),
+                    new WebView.VisualStateCallback() {
+                        @Override
+                        public void onComplete(long requestId) {
+                            if (!isFinishing()) {
+                                hubaishStartupReady.set(true);
+                                Log.i("HubaishNative", "Startup splash released after first WebView frame.");
+                            }
+                        }
+                    }
+                );
+            }
+
+            @Override
             public boolean onRenderProcessGone(WebView crashedView, RenderProcessGoneDetail detail) {
                 if (hubaishRendererRecoveryScheduled) return true;
                 hubaishRendererRecoveryScheduled = true;
@@ -904,6 +1248,16 @@ if "hubaishSpeechBridge.onRequestPermissionsResult" not in source:
                 }
             }
         } catch (Throwable t) { Log.e("HubaishNative", "Notification bridge registration error", t); }
+        try {
+            if (getBridge() != null) {
+                WebView webView = getBridge().getWebView();
+                if (webView != null && webView != hubaishDownloadRegisteredWebView) {
+                    if (hubaishDownloadBridge == null) hubaishDownloadBridge = new HubaishDownloadBridge(this, webView);
+                    webView.addJavascriptInterface(hubaishDownloadBridge, "HubaishNativeFiles");
+                    hubaishDownloadRegisteredWebView = webView;
+                }
+            }
+        } catch (Throwable t) { Log.e("HubaishNative", "Poster download bridge registration error", t); }
     }
 """
     source = source[:close_index] + callback + source[close_index:]
@@ -951,6 +1305,16 @@ initialize_method = """    private void initializeHubaishNativeFeatures() {
                 }
             }
         } catch (Throwable t) { Log.e("HubaishNative", "Notification bridge registration error", t); }
+        try {
+            if (getBridge() != null) {
+                WebView webView = getBridge().getWebView();
+                if (webView != null && webView != hubaishDownloadRegisteredWebView) {
+                    if (hubaishDownloadBridge == null) hubaishDownloadBridge = new HubaishDownloadBridge(this, webView);
+                    webView.addJavascriptInterface(hubaishDownloadBridge, "HubaishNativeFiles");
+                    hubaishDownloadRegisteredWebView = webView;
+                }
+            }
+        } catch (Throwable t) { Log.e("HubaishNative", "Poster download bridge registration error", t); }
     }
 """
 source, initialize_count = initialize_pattern.subn(initialize_method, source, count=1)

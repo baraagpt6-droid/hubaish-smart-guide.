@@ -86,6 +86,17 @@ test("light and dark themes use the approved contrast-safe tokens for cards and 
   assert.match(styles, /background:var\(--surface-modal\)!important/);
 });
 
+test("light mode keeps the page canvas ivory and active gold controls use dark emerald text", () => {
+  assert.match(styles, /html,body\{background-color:var\(--bg,#072017\)\}/);
+  assert.match(styles, /html\[data-theme="light"\],html\[data-theme="light"\] body\{background-color:#F6F8F7!important\}/);
+  assert.match(styles, /body\.is-splash-active\{background:#072017!important\}/);
+  assert.match(assetStyles, /html\[data-theme=light\] \.exchange-market-switch button\.active[\s\S]*?color:#062C1E!important/);
+  assert.match(assetStyles, /html\[data-theme=light\] \.hubaish-community-primary[\s\S]*?color:#062C1E!important/);
+  const ux = read("www/assets/ux-polish.css");
+  assert.match(ux, /html\[data-theme=light\] \.ux-tab-button\.is-active[\s\S]*?color:#062C1E!important/);
+  const communityCss = read("www/assets/community-services.css");
+  assert.match(communityCss, /html\[data-theme=light\] \.hubaish-community-primary[\s\S]*?color:#062C1E!important/);
+});
 test("UX theme aliases follow the app surface and readable text tokens", () => {
   const ux = read("www/ux-polish.css");
   assert.match(ux, /--ux-ink:var\(--text-primary,var\(--text,#202a37\)\)/);
@@ -733,7 +744,7 @@ test("digital library is a first-class heritage pane with seven reader sections 
   assert.ok(libraryCss.includes(".library-author-card-official"));
   assert.ok(!library.includes("innerHTML"), "reader must render source text with safe DOM nodes");
   assert.ok(sw.includes("'library.js'") && sw.includes("'library.css'") && sw.includes("'reliefweb.js'"));
-  assert.ok(sw.includes("hubaish-guide-v1.0.418-436-pages-community-offline-v28"));
+  assert.ok(sw.includes("hubaish-guide-v1.0.418-436-pages-community-offline-v41"));
 });
 
 test("home shortcut opens the fourth library sub-tab and daily spotlight uses verified CC BY imagery", () => {
@@ -988,7 +999,7 @@ test("services page uses seven shortcuts including Lost & Found and an isolated 
   assert.match(communityCss, /\.hubaish-expat-category\.is-active/);
   assert.match(communityCss, /\.hubaish-expat-category:focus-visible/);
 
-  assert.ok(serviceWorker.includes("hubaish-guide-v1.0.418-436-pages-community-offline-v28"));
+  assert.ok(serviceWorker.includes("hubaish-guide-v1.0.418-436-pages-community-offline-v41"));
   assert.equal(read("www/ux-polish.js"), read("www/assets/ux-polish.js"));
   assert.equal(read("www/ux-polish.css"), read("www/assets/ux-polish.css"));
 });
@@ -1076,10 +1087,13 @@ test("commercial listings preserve seller contact and add a separate dual-admin 
   const end = market.indexOf("function render()", start);
   const source = market.slice(start, end);
   assert.ok(source.includes("market-contact-link"));
-  assert.ok(source.includes("link.href = 'tel:' + contact.replace"));
+  assert.ok(source.includes("link.href = 'tel:+' + digits"));
+  assert.ok(source.includes("market-whatsapp-link"));
+  assert.ok(source.includes("https://wa.me/' + digits"));
   assert.ok(source.includes("market-report-button market-admin-contact-button"));
-  assert.ok(source.includes("HubaishAdminContact?.open('إدارة إعلانات سوق حبيش', details)"));
-  assert.ok(source.includes("رقم المعلن المنشور: "));
+  assert.ok(source.includes("window.HubaishAdminContact?.open(copy.admin, details)"));
+  assert.ok(source.includes("copy.published"));
+  assert.ok(source.includes("const categoryLabels = FILTER_LABELS[marketLanguage()]"));
 });
 test("marketplace and book actions share the existing open-form handlers", () => {
   const emptyStart = market.indexOf("if (!results.length)");
@@ -1154,7 +1168,7 @@ test("unified Hubaish community and Gulf portal stays inside the five-tab servic
   assert.match(portalCss, /@media print/);
   assert.deepEqual([...html.matchAll(/<button class="nav-btn(?: active)?" data-tab="([^"]+)"/g)].map(item=>item[1]),
     ["home","heritage","market","services","more"]);
-  assert.ok(sw.includes("hubaish-guide-v1.0.418-436-pages-community-offline-v28"));
+  assert.ok(sw.includes("hubaish-guide-v1.0.418-436-pages-community-offline-v41"));
 });
 
 test("community support motion respects reduced-motion, 35ms stagger and safe areas", () => {
@@ -1177,7 +1191,7 @@ test("community support motion respects reduced-motion, 35ms stagger and safe ar
   assert.ok(communityServices.includes("#districtAtlasPanel .ha-record-card[data-record-id]"));
   assert.ok(communityServices.includes("Math.min(index,9)*35+'ms'"));
 
-  assert.ok(sw.includes("hubaish-guide-v1.0.418-436-pages-community-offline-v28"));
+  assert.ok(sw.includes("hubaish-guide-v1.0.418-436-pages-community-offline-v41"));
   assert.ok(sw.includes("'assets/community-services.js'"));
   assert.ok(sw.includes("'assets/community-services.css'"));
   assert.ok(html.includes('./assets/community-services.js'));
@@ -1263,7 +1277,7 @@ test("admin, services, gallery, More and market-rate updates are wired to live c
   assert.ok(worker.includes("manualUpdatedAt"));
   assert.ok(life.includes("hubaish:daily-rates-updated"));
   assert.ok(life.includes("refreshLocalMarketRates(refreshKey"));
-  assert.ok(read("www/sw.js").includes("pages-community-offline-v28"));
+  assert.ok(read("www/sw.js").includes("pages-community-offline-v41"));
 });
 
 test("privacy policy matches 1.0.418 and describes optional local-only location use", () => {

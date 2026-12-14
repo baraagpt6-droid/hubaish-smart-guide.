@@ -1,4 +1,5 @@
 import { handleSmartSystemsRoute } from "./smart-systems.js";
+import { handleIdentityRoute } from "./account-identity.js";
 import { buildPublicDailyRates, getOfficialRateDiagnostics, getOfficialRateSnapshot, refreshOfficialDailyRates, officialRateSnapshotStatus } from "./official-rates.js";
 import { handleGulfCommunityRoute } from "./gulf-community.js";
 // Worker deployment now follows an additive schema update for the unified community and Gulf portal.
@@ -1046,6 +1047,8 @@ async function route(req,env){
  const publicType=publicRouteTypes[requestedPath]||"";
  const path=publicType?"/public/community-submissions":requestedPath;
  if(req.method==="OPTIONS")return new Response(null,{status:204});
+ const identityResponse=await handleIdentityRoute(req,env,u,()=>auth(req,env));
+ if(identityResponse)return identityResponse;
  const facilityDutyPublicResponse=await handleFacilityDutyPublicApi(req,env,requestedPath);
  if(facilityDutyPublicResponse)return facilityDutyPublicResponse;
  if(requestedPath==="/admin/facility-duty"||requestedPath==="/admin/facility-duty/reports"||requestedPath==="/admin/app-settings"){

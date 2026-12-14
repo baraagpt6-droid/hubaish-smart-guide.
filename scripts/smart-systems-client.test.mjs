@@ -61,6 +61,10 @@ test("verified badges and filters target marketplace and services", async () => 
   const market=await read("www/market.js");
   const services=await read("www/services.js");
   assert.match(client,/smart-verified-gold/);assert.match(client,/الموثّقون فقط/);
+  assert.match(client,/if\(kind==='market'\|\|!root/);
+  assert.match(client,/hubaish:market-verified-filter-change/);
+  assert.match(market,/hubaish:market-verified-filter-change/);
+  assert.match(market,/data-market-verified/);
   assert.match(client,/\/api\/verified/);assert.match(client,/\/admin\/verified/);
   assert.match(client,/#knowledgePublicPlacesList \[data-knowledge-id\]/);
   assert.match(worker,/"service","heritage"\]/);
@@ -90,10 +94,10 @@ test("queued contributions reuse the client ID so retries are idempotent", async
   assert.match(worker,/ON CONFLICT\(id\) DO NOTHING/);
 });
 
-test("web cache advances to v28 for the 1.0.418 / 436 release", async () => {
+test("web cache advances to v41 for the 1.0.418 / 436 live daily utility panel routing", async () => {
   const sw=await read("www/sw.js"),html=await read("www/index.html");
   const workflow=await read(".github/workflows/build-and-deploy.yml");
-  assert.match(sw,/hubaish-guide-v1\.0\.418-436-pages-community-offline-v28/);
+  assert.match(sw,/hubaish-guide-v1\.0\.418-436-pages-community-offline-v41/);
   assert.match(sw,/assets\/unified-community-gulf\.js/);
   assert.match(html,/data-build="436"/);assert.match(html,/data-version-name="1\.0\.418"/);
   assert.match(workflow,/build-android:[\s\S]{0,150}contains\(github\.event\.head_commit\.message, '\[pages-only\]'\)/);

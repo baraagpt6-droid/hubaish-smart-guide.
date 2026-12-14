@@ -1,0 +1,499 @@
+const ACCOUNT_ROLES = new Set(["buyer","seller"]);
+const ADMIN_ROLES = new Set(["super_admin","editor"]);
+const encoder = new TextEncoder();
+const decoder = new TextDecoder();
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const OTP_KEY = "identity:otp:v1:";
+const OTP_RATE_KEY = "identity:otp-rate:v1:";
+const MEDIA_KEY = "identity:media:v1:";
+const SESSION_TTL = 30 * 86400;
+
+const json = (value, status = 200, headers = {}) => new Response(JSON.stringify(value), {
+  status,
+  headers: {
+    "Content-Type": "application/json; charset=utf-8",
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "no-referrer",
+    ...headers
+  }
+});
+
+function clean(value, max = 180) {
+  return String(value ?? "").replace(/[\u0000-\u001f\u007f]/g, " ")
+    .replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
+}
+function normalizeEmail(value) { return String(value || "").trim().toLowerCase().slice(0, 254); }
+function randomBytes(size) { return crypto.getRandomValues(new Uint8Array(size)); }
+function randomHex(size) { return [...randomBytes(size)].map(x => x.toString(16).padStart(2, "0")).join(""); }
+function b64u(bytes) {
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, Math.min(i + 0x8000, bytes.length)));
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+function unb64u(value) {
+  const raw = String(value || "").replace(/-/g, "+").replace(/_/g, "/");
+  return Uint8Array.from(atob(raw + "===".slice((raw.length + 3) % 4)), ch => ch.charCodeAt(0));
+}
+async function digest(value) { return b64u(new Uint8Array(await crypto.subtle.digest("SHA-256", encoder.encode(value)))); }
+async function hmac(value, secret) {
+  const key = await crypto.subtle.importKey("raw", encoder.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return b64u(new Uint8Array(await crypto.subtle.sign("HMAC", key, encoder.encode(value))));
+}
+async function sign(payload, secret) {
+  const body = b64u(encoder.encode(JSON.stringify(payload)));
+  return body + "." + await hmac(body, secret);
+}
+async function verifySigned(token, secret) {
+  try {
+    const parts = String(token || "").split(".");
+    if (parts.length !== 2) return null;
+    const expected = await hmac(parts[0], secret);
+    const left = encoder.encode(expected), right = encoder.encode(parts[1]);
+    if (left.length !== right.length) return null;
+    let diff = 0; for (let i = 0; i < left.length; i++) diff |= left[i] ^ right[i];
+    if (diff !== 0) return null;
+    const payload = JSON.parse(decoder.decode(unb64u(parts[0])));
+    return Number(payload.exp) > Date.now() ? payload : null;
+  } catch { return null; }
+}
+async function passwordHash(password, salt, iterations = 120000) {
+  const key = await crypto.subtle.importKey("raw", encoder.encode(password), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt, iterations, hash: "SHA-256" }, key, 256);
+  return b64u(new Uint8Array(bits));
+}
+async function readBody(request, max = 16384) {
+  const type = (request.headers.get("Content-Type") || "").toLowerCase();
+  if (!type.startsWith("application/json")) throw Object.assign(new Error("Content-Type must be application/json."), { status: 415 });
+  const length = Number(request.headers.get("Content-Length") || 0);
+  if (length > max) throw Object.assign(new Error("Request body is too large."), { status: 413 });
+  if (!request.body) throw Object.assign(new Error("JSON body required."), { status: 400 });
+  const reader = request.body.getReader(), chunks = []; let size = 0;
+  try {
+    while (true) {
+      const item = await reader.read(); if (item.done) break;
+      size += item.value.byteLength;
+      if (size > max) { await reader.cancel().catch(() => {}); throw Object.assign(new Error("Request body is too large."), { status: 413 }); }
+      chunks.push(item.value);
+    }
+  } finally { try { reader.releaseLock(); } catch {} }
+  const bytes = new Uint8Array(size); let offset = 0;
+  for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.length; }
+  try { return JSON.parse(decoder.decode(bytes)); }
+  catch { throw Object.assign(new Error("Invalid UTF-8 JSON body."), { status: 400 }); }
+}
+function d1(env) { return env.DB && typeof env.DB.prepare === "function" ? env.DB : null; }
+async function first(env, sql, params = []) {
+  const db = d1(env); if (!db) throw Object.assign(new Error("Account database is not configured."), { status: 503 });
+  return db.prepare(sql).bind(...params).first();
+}
+async function all(env, sql, params = []) {
+  const db = d1(env); if (!db) throw Object.assign(new Error("Account database is not configured."), { status: 503 });
+  const result = await db.prepare(sql).bind(...params).all();
+  return Array.isArray(result?.results) ? result.results : [];
+}
+async function run(env, sql, params = []) {
+  const db = d1(env); if (!db) throw Object.assign(new Error("Account database is not configured."), { status: 503 });
+  return db.prepare(sql).bind(...params).run();
+}
+async function kvGet(env, key) {
+  if (!env.ADMINS?.get) throw Object.assign(new Error("Identity KV storage is not configured."), { status: 503 });
+  return env.ADMINS.get(key, "json");
+}
+async function kvPut(env, key, value, ttl) {
+  if (!env.ADMINS?.put) throw Object.assign(new Error("Identity KV storage is not configured."), { status: 503 });
+  return env.ADMINS.put(key, JSON.stringify(value), { expirationTtl: ttl });
+}
+function emailReady(env) {
+  return Boolean((env.RESEND_API_KEY || env.BREVO_API_KEY) && env.AUTH_EMAIL_FROM);
+}
+function localTestAllowed(request, env) {
+  if (String(env.AUTH_LOCAL_TEST_MODE || "").toLowerCase() !== "true") return false;
+  const origin = request.headers.get("Origin") || "";
+  try { const url = new URL(origin); return ["localhost", "127.0.0.1", "::1"].includes(url.hostname); }
+  catch { return false; }
+}
+function publicUser(user) {
+  return {
+    id: user.id, email: user.email, displayName: user.display_name,
+    role: user.role, emailVerified: Boolean(user.email_verified),
+    status: user.status, createdAt: user.created_at
+  };
+}
+async function loadUserByEmail(env, email) {
+  return first(env, "SELECT * FROM account_users WHERE email = ? LIMIT 1", [email]);
+}
+async function loadUserById(env, id) {
+  return first(env, "SELECT * FROM account_users WHERE id = ? LIMIT 1", [id]);
+}
+async function issueSession(env, user) {
+  const id = crypto.randomUUID(), now = new Date().toISOString();
+  const expiresAt = new Date(Date.now() + SESSION_TTL * 1000).toISOString();
+  const token = await sign({ typ: "hubaish-account", sub: user.id, role: user.role, sid: id, exp: Date.now() + SESSION_TTL * 1000 }, env.SESSION_SECRET);
+  await run(env, "INSERT INTO account_sessions(id,user_id,token_hash,created_at,expires_at,revoked_at) VALUES(?,?,?,?,?,NULL)", [id, user.id, await digest(token), now, expiresAt]);
+  return { token, expiresAt, user: publicUser(user) };
+}
+async function accountActor(request, env) {
+  const token = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
+  const payload = await verifySigned(token, env.SESSION_SECRET || "");
+  if (!payload || payload.typ !== "hubaish-account" || !UUID.test(String(payload.sub || "")) || !UUID.test(String(payload.sid || ""))) return null;
+  const session = await first(env, "SELECT s.id, s.token_hash, s.expires_at, s.revoked_at, u.* FROM account_sessions s JOIN account_users u ON u.id=s.user_id WHERE s.id=? AND s.user_id=? LIMIT 1", [payload.sid, payload.sub]).catch(() => null);
+  if (!session || session.revoked_at || session.status !== "active" || Date.parse(session.expires_at) <= Date.now()) return null;
+  if (session.role !== payload.role || await digest(token) !== session.token_hash) return null;
+  return { ...publicUser(session), token, sessionId: payload.sid };
+}
+function isAdmin(actor) { return Boolean(actor && ADMIN_ROLES.has(actor.role)); }
+async function adminActor(request, resolveAdmin) {
+  try { const actor = await resolveAdmin?.(request); return isAdmin(actor) ? actor : null; } catch { return null; }
+}
+async function sendOtpEmail(env, email, code, purpose) {
+  const subject = purpose === "reset" ? "Reset your Hubaish Guide password" : purpose === "register" ? "Verify your Hubaish Guide account" : "Your Hubaish Guide sign-in code";
+  const html = "<div style=\"font-family:Arial,sans-serif;max-width:520px;margin:auto;padding:24px;color:#062C1E\"><h2>Hubaish Smart Guide</h2><p>Your verification code is:</p><p style=\"font-size:32px;font-weight:700;letter-spacing:8px\">" + code + "</p><p>This code expires in 10 minutes. Do not share it.</p></div>";
+  if (env.RESEND_API_KEY) {
+    const response = await fetch("https://api.resend.com/emails", {
+      method: "POST", headers: { Authorization: "Bearer " + env.RESEND_API_KEY, "Content-Type": "application/json" },
+      body: JSON.stringify({ from: env.AUTH_EMAIL_FROM, to: [email], subject, html })
+    });
+    if (!response.ok) throw Object.assign(new Error("Email provider rejected the OTP message."), { status: 502 });
+    return;
+  }
+  if (env.BREVO_API_KEY) {
+    const response = await fetch("https://api.brevo.com/v3/smtp/email", {
+      method: "POST", headers: { "api-key": env.BREVO_API_KEY, "Content-Type": "application/json" },
+      body: JSON.stringify({ sender: { email: env.AUTH_EMAIL_FROM }, to: [{ email }], subject, htmlContent: html })
+    });
+    if (!response.ok) throw Object.assign(new Error("Email provider rejected the OTP message."), { status: 502 });
+    return;
+  }
+  throw Object.assign(new Error("Email OTP is not configured on this Worker."), { status: 503 });
+}
+async function startOtp(request, env) {
+  const body = await readBody(request), email = normalizeEmail(body.email);
+  const purpose = String(body.purpose || "login");
+  if (!EMAIL.test(email)) return json({ error: "Enter a valid email address." }, 400);
+  if (!["login", "register", "reset"].includes(purpose)) return json({ error: "Invalid OTP purpose." }, 400);
+  if (purpose === "register" && !ACCOUNT_ROLES.has(String(body.role || "buyer"))) return json({ error: "Invalid account role." }, 400);
+  if (purpose === "register" && !clean(body.displayName, 80)) return json({ error: "Name is required." }, 400);
+  const user = await loadUserByEmail(env, email);
+  if (purpose === "register" && user) return json({ error: "An account already exists for this email." }, 409);
+  if (purpose !== "register" && (!user || user.status !== "active")) {
+    return json({ ok: true, message: "If the account is eligible, a code will be sent." });
+  }
+  const localTest = localTestAllowed(request, env);
+  if (!emailReady(env) && !localTest) return json({ error: "Email verification is not configured yet. The administrator must configure RESEND_API_KEY or BREVO_API_KEY and AUTH_EMAIL_FROM." }, 503);
+  const rateHash = await digest(email), rateKey = OTP_RATE_KEY + purpose + ":" + rateHash;
+  const rate = await kvGet(env, rateKey).catch(() => null);
+  if (rate && Date.now() - Number(rate.lastSent || 0) < 60_000) return json({ error: "Wait one minute before requesting another code." }, 429, { "Retry-After": "60" });
+  if (Number(rate?.count || 0) >= 5 && Date.now() - Number(rate.windowStart || 0) < 86400_000) return json({ error: "Daily email-code limit reached." }, 429, { "Retry-After": "3600" });
+  const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1_000_000).padStart(6, "0");
+  const record = { email, purpose, role: purpose === "register" ? String(body.role || "buyer") : user?.role, displayName: clean(body.displayName, 80), codeHash: await hmac(email + ":" + purpose + ":" + code, env.SESSION_SECRET), attempts: 0, expiresAt: Date.now() + 600_000 };
+  if (emailReady(env)) await sendOtpEmail(env, email, code, purpose);
+  await kvPut(env, OTP_KEY + purpose + ":" + rateHash, record, 600);
+  const nextRate = { count: rate && Date.now() - Number(rate.windowStart || 0) < 86400_000 ? Number(rate.count || 0) + 1 : 1, windowStart: rate && Date.now() - Number(rate.windowStart || 0) < 86400_000 ? Number(rate.windowStart) : Date.now(), lastSent: Date.now() };
+  await kvPut(env, rateKey, nextRate, 86400);
+  return json({
+    ok: true, expiresIn: 600, resendAfter: 60,
+    message: localTest ? "Local test code only. Do not use this mode in production." : "Verification code sent.",
+    ...(localTest ? { debugCode: code, debugLabel: "رمز تجريبي محلي" } : {})
+  }, 200);
+}
+async function verifyOtp(request, env) {
+  const body = await readBody(request), email = normalizeEmail(body.email), purpose = String(body.purpose || "login"), code = String(body.code || "").trim();
+  if (!EMAIL.test(email) || !["login", "register", "reset"].includes(purpose) || !/^\d{6}$/.test(code)) return json({ error: "Enter the email address and six-digit code." }, 400);
+  const key = OTP_KEY + purpose + ":" + await digest(email), record = await kvGet(env, key);
+  if (!record || record.expiresAt < Date.now()) { await env.ADMINS?.delete(key); return json({ error: "The code expired. Request a new one." }, 410); }
+  if (record.attempts >= 5) { await env.ADMINS?.delete(key); return json({ error: "Too many incorrect attempts. Request a new code." }, 429); }
+  const actual = await hmac(email + ":" + purpose + ":" + code, env.SESSION_SECRET);
+  if (actual !== record.codeHash) {
+    record.attempts += 1; await kvPut(env, key, record, Math.max(60, Math.ceil((record.expiresAt - Date.now()) / 1000)));
+    return json({ error: "The verification code is incorrect." }, 401);
+  }
+  await env.ADMINS?.delete(key);
+  if (purpose === "reset") {
+    const resetToken = await sign({ typ: "hubaish-password-reset", email, exp: Date.now() + 600_000 }, env.SESSION_SECRET);
+    return json({ ok: true, resetToken, expiresIn: 600 });
+  }
+  let user = await loadUserByEmail(env, email);
+  if (purpose === "register") {
+    if (user) return json({ error: "An account already exists for this email." }, 409);
+    const id = crypto.randomUUID(), now = new Date().toISOString();
+    user = { id, email, display_name: record.displayName || email.split("@")[0], role: record.role, email_verified: 1, status: "active", password_salt: null, password_hash: null, hash_iterations: 120000, created_at: now, updated_at: now };
+    try {
+      await run(env, "INSERT INTO account_users(id,email,display_name,role,email_verified,status,password_salt,password_hash,hash_iterations,created_at,updated_at) VALUES(?,?,?,?,1,'active',NULL,NULL,120000,?,?)", [id, email, user.display_name, user.role, now, now]);
+    } catch { return json({ error: "Account creation failed. The email may already be registered." }, 409); }
+    user = await loadUserById(env, id);
+  } else if (!user || user.status !== "active") {
+    return json({ error: "Account is not available." }, 403);
+  }
+  const session = await issueSession(env, user);
+  return json({ ok: true, ...session });
+}
+async function resetPassword(request, env) {
+  const body = await readBody(request), token = await verifySigned(body.resetToken, env.SESSION_SECRET || "");
+  const password = String(body.password || "");
+  if (!token || token.typ !== "hubaish-password-reset" || !EMAIL.test(token.email || "")) return json({ error: "Password-reset verification expired. Request a new code." }, 401);
+  if (password.length < 12) return json({ error: "Password must contain at least 12 characters." }, 400);
+  const salt = randomBytes(16), iterations = 120000, hash = await passwordHash(password, salt, iterations);
+  const result = await run(env, "UPDATE account_users SET password_salt=?, password_hash=?, hash_iterations=?, updated_at=? WHERE email=? AND status='active'", [b64u(salt), hash, iterations, new Date().toISOString(), token.email]);
+  if (!Number(result?.meta?.changes || 0)) return json({ error: "Account not found." }, 404);
+  return json({ ok: true, message: "Password updated. Sign in with a new email code or password." });
+}
+async function passwordLogin(request, env) {
+  const body = await readBody(request), email = normalizeEmail(body.email), password = String(body.password || "");
+  if (!EMAIL.test(email) || password.length < 1) return json({ error: "Enter email and password." }, 400);
+  const user = await loadUserByEmail(env, email);
+  if (!user || user.status !== "active" || !user.password_hash || !user.password_salt) return json({ error: "Email or password is incorrect." }, 401);
+  const hash = await passwordHash(password, unb64(user.password_salt), Number(user.hash_iterations || 120000));
+  if (hash !== user.password_hash) return json({ error: "Email or password is incorrect." }, 401);
+  return json({ ok: true, ...await issueSession(env, user) });
+}
+function unb64(value) { return Uint8Array.from(atob(String(value || "").replace(/-/g, "+").replace(/_/g, "/") + "===".slice((String(value || "").length + 3) % 4)), ch => ch.charCodeAt(0)); }
+async function googleLogin(request, env) {
+  if (!env.GOOGLE_CLIENT_ID) return json({ error: "Google Sign-In is not configured on this Worker." }, 503);
+  const body = await readBody(request), idToken = String(body.idToken || "");
+  if (!idToken || idToken.length > 12000) return json({ error: "Google ID token is required." }, 400);
+  const response = await fetch("https://oauth2.googleapis.com/tokeninfo?id_token=" + encodeURIComponent(idToken));
+  if (!response.ok) return json({ error: "Google token verification failed." }, 401);
+  const claims = await response.json(), email = normalizeEmail(claims.email);
+  if (claims.aud !== env.GOOGLE_CLIENT_ID || claims.email_verified !== "true" || !EMAIL.test(email) || !claims.sub) return json({ error: "Google account verification failed." }, 401);
+  let user = await loadUserByEmail(env, email);
+  if (!user) {
+    const now = new Date().toISOString(), id = crypto.randomUUID();
+    await run(env, "INSERT INTO account_users(id,email,display_name,role,email_verified,status,google_subject,password_salt,password_hash,hash_iterations,created_at,updated_at) VALUES(?,?,?,'buyer',1,'active',?,NULL,NULL,120000,?,?)", [id, email, clean(claims.name || email.split("@")[0], 80), String(claims.sub), now, now]);
+    user = await loadUserById(env, id);
+  } else {
+    if (user.status !== "active") return json({ error: "Account is not available." }, 403);
+    if (user.google_subject && user.google_subject !== claims.sub) return json({ error: "Google account does not match this profile." }, 403);
+    if (!user.google_subject) await run(env, "UPDATE account_users SET google_subject=?, email_verified=1, updated_at=? WHERE id=?", [String(claims.sub), new Date().toISOString(), user.id]);
+    user = await loadUserById(env, user.id);
+  }
+  return json({ ok: true, ...await issueSession(env, user) });
+}
+async function requireAccount(request, env, allowed) {
+  const actor = await accountActor(request, env);
+  if (!actor) throw Object.assign(new Error("Account session expired. Sign in again."), { status: 401 });
+  if (allowed && !allowed.includes(actor.role)) throw Object.assign(new Error("This feature is not available for this account role."), { status: 403 });
+  return actor;
+}
+async function favoriteRoutes(request, env, path, actor) {
+  if (path === "/identity/buyer/favorites" && request.method === "GET") {
+    const rows = await all(env, "SELECT item_id,item_type,item_json,created_at FROM account_favorites WHERE user_id=? ORDER BY created_at DESC LIMIT 1000", [actor.id]);
+    return json({ favorites: rows.map(row => ({ id: row.item_id, type: row.item_type, item: safeJson(row.item_json), createdAt: row.created_at })) });
+  }
+  if (path === "/identity/buyer/favorites" && request.method === "POST") {
+    const body = await readBody(request, 64000), id = clean(body.id, 120), type = clean(body.type || "place", 40);
+    if (!id) return json({ error: "Favorite item id is required." }, 400);
+    if (body.remove === true) {
+      await run(env, "DELETE FROM account_favorites WHERE user_id=? AND item_id=? AND item_type=?", [actor.id, id, type]);
+      return json({ ok: true, removed: true });
+    }
+    const now = new Date().toISOString(), item = JSON.stringify(body.item && typeof body.item === "object" ? body.item : {});
+    await run(env, "INSERT INTO account_favorites(user_id,item_id,item_type,item_json,created_at,updated_at) VALUES(?,?,?,?,?,?) ON CONFLICT(user_id,item_id,item_type) DO UPDATE SET item_json=excluded.item_json,updated_at=excluded.updated_at", [actor.id, id, type, item, now, now]);
+    return json({ ok: true });
+  }
+  return null;
+}
+function safeJson(value) { try { return JSON.parse(value || "{}"); } catch { return {}; } }
+async function sellerRoutes(request, env, path, actor) {
+  if (path === "/identity/seller/shop" && request.method === "GET") {
+    const shop = await first(env, "SELECT * FROM seller_shops WHERE seller_id=? LIMIT 1", [actor.id]);
+    return json({ shop: shop ? { ...shop, images: safeJson(shop.images_json), mapsUrl: shop.maps_url } : null });
+  }
+  if (path === "/identity/seller/shop" && request.method === "POST") {
+    const body = await readBody(request), name = clean(body.name, 100), uzlah = clean(body.uzlahName, 80), mapsUrl = String(body.mapsUrl || "");
+    if (!name || !uzlah) return json({ error: "Shop name and sub-district are required." }, 400);
+    if (mapsUrl && !validMapsUrl(mapsUrl)) return json({ error: "Use a valid Google Maps HTTPS link." }, 400);
+    const now = new Date().toISOString(), existing = await first(env, "SELECT id FROM seller_shops WHERE seller_id=? LIMIT 1", [actor.id]);
+    const id = existing?.id || crypto.randomUUID();
+    await run(env, "INSERT INTO seller_shops(id,seller_id,name,category,description,uzlah_name,maps_url,contact,images_json,status,is_verified,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,'pending',0,?,?) ON CONFLICT(id) DO UPDATE SET name=excluded.name,category=excluded.category,description=excluded.description,uzlah_name=excluded.uzlah_name,maps_url=excluded.maps_url,contact=excluded.contact,images_json=excluded.images_json,status='pending',updated_at=excluded.updated_at", [id, actor.id, name, clean(body.category, 60), clean(body.description, 1000), uzlah, mapsUrl, clean(body.contact, 40), JSON.stringify(Array.isArray(body.images) ? body.images.slice(0, 5) : []), now, now]);
+    return json({ ok: true, id, status: "pending" }, 201);
+  }
+  if (path === "/identity/seller/products" && request.method === "GET") {
+    const products = await all(env, "SELECT id,shop_id,title,description,category,price,currency,image_ids_json,status,created_at,updated_at FROM seller_products WHERE seller_id=? ORDER BY created_at DESC LIMIT 300", [actor.id]);
+    return json({ products: products.map(item => ({ ...item, imageIds: safeJson(item.image_ids_json) })) });
+  }
+  if (path === "/identity/seller/products" && request.method === "POST") {
+    const body = await readBody(request), title = clean(body.title, 120), description = clean(body.description, 1000), price = Number(body.price), shopId = String(body.shopId || "");
+    if (!title || !Number.isFinite(price) || price < 0 || price > 100000000 || !UUID.test(shopId)) return json({ error: "Product details are invalid." }, 400);
+    const shop = await first(env, "SELECT id FROM seller_shops WHERE id=? AND seller_id=?", [shopId, actor.id]);
+    if (!shop) return json({ error: "Create your shop before adding products." }, 409);
+    const id = crypto.randomUUID(), now = new Date().toISOString();
+    await run(env, "INSERT INTO seller_products(id,shop_id,seller_id,title,description,category,price,currency,image_ids_json,status,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,'pending',?,?)", [id, shopId, actor.id, title, description, clean(body.category, 60), price, String(body.currency || "YER"), JSON.stringify(Array.isArray(body.imageIds) ? body.imageIds.slice(0, 5) : []), now, now]);
+    return json({ ok: true, id, status: "pending" }, 201);
+  }
+  if (path === "/identity/seller/discounts" && request.method === "GET") {
+    const discounts = await all(env, "SELECT id,product_id,title,percent,valid_from,valid_until,status,created_at,updated_at FROM seller_discounts WHERE seller_id=? ORDER BY created_at DESC LIMIT 300", [actor.id]);
+    return json({ discounts });
+  }
+  if (path === "/identity/seller/discounts" && request.method === "POST") {
+    const body = await readBody(request), productId = String(body.productId || ""), title = clean(body.title, 120), percent = Number(body.percent);
+    if (!UUID.test(productId) || !title || !Number.isFinite(percent) || percent <= 0 || percent >= 90) return json({ error: "Discount details are invalid." }, 400);
+    const product = await first(env, "SELECT id FROM seller_products WHERE id=? AND seller_id=?", [productId, actor.id]);
+    if (!product) return json({ error: "Product was not found." }, 404);
+    const id = crypto.randomUUID(), now = new Date().toISOString();
+    await run(env, "INSERT INTO seller_discounts(id,product_id,seller_id,title,percent,valid_from,valid_until,status,created_at,updated_at) VALUES(?,?,?,?,?,?,?,'pending',?,?)", [id, productId, actor.id, title, percent, clean(body.validFrom, 40), clean(body.validUntil, 40), now, now]);
+    return json({ ok: true, id, status: "pending" }, 201);
+  }
+  return null;
+}
+function validMapsUrl(value) {
+  try { const url = new URL(value); return url.protocol === "https:" && ["google.com", "www.google.com", "maps.google.com", "maps.app.goo.gl"].includes(url.hostname); }
+  catch { return false; }
+}
+async function publicRoutes(request, env, path) {
+  if (path === "/identity/public/shops" && request.method === "GET") {
+    const rows = await all(env, "SELECT id,name,category,description,uzlah_name,maps_url,contact,images_json,is_verified FROM seller_shops WHERE status='approved' ORDER BY created_at DESC LIMIT 200");
+    const products = await all(env, "SELECT p.id,p.shop_id,p.title,p.description,p.category,p.price,p.currency,p.image_ids_json FROM seller_products p INNER JOIN seller_shops s ON s.id=p.shop_id WHERE s.status='approved' AND p.status='approved' ORDER BY p.created_at DESC LIMIT 1000");
+    const discounts = await all(env, "SELECT d.id,d.product_id,d.title,d.percent,d.valid_from,d.valid_until FROM seller_discounts d INNER JOIN seller_shops s ON s.seller_id=d.seller_id WHERE s.status='approved' AND d.status='approved' ORDER BY d.created_at DESC LIMIT 1000");
+    const productsByShop = new Map(), discountsByProduct = new Map();
+    for (const item of products) {
+      const group = productsByShop.get(item.shop_id) || [];
+      group.push({ ...item, imageIds: safeJson(item.image_ids_json) });
+      productsByShop.set(item.shop_id, group);
+    }
+    for (const item of discounts) {
+      const group = discountsByProduct.get(item.product_id) || [];
+      group.push(item); discountsByProduct.set(item.product_id, group);
+    }
+    return json({ shops: rows.map(row => ({
+      id: row.id, name: row.name, category: row.category, description: row.description,
+      uzlahName: row.uzlah_name, mapsUrl: row.maps_url, contact: row.contact,
+      images: safeJson(row.images_json), verified: Boolean(row.is_verified),
+      products: productsByShop.get(row.id) || [],
+      discounts: (productsByShop.get(row.id) || []).flatMap(item => discountsByProduct.get(item.id) || [])
+    })) });
+  }
+  if (path === "/identity/public/shop" && request.method === "GET") {
+    const id = new URL(request.url).searchParams.get("id") || "";
+    if (!UUID.test(id)) return json({ error: "Shop id is invalid." }, 400);
+    const shop = await first(env, "SELECT id,name,category,description,uzlah_name,maps_url,contact,images_json,is_verified FROM seller_shops WHERE id=? AND status='approved'", [id]);
+    if (!shop) return json({ error: "Shop not found." }, 404);
+    const products = await all(env, "SELECT id,title,description,category,price,currency,image_ids_json FROM seller_products WHERE shop_id=? AND status='approved' ORDER BY created_at DESC LIMIT 200", [id]);
+    const discounts = await all(env, "SELECT id,product_id,title,percent,valid_from,valid_until FROM seller_discounts WHERE seller_id=(SELECT seller_id FROM seller_shops WHERE id=?) AND status='approved'", [id]);
+    return json({ shop: { id: shop.id, name: shop.name, category: shop.category, description: shop.description, uzlahName: shop.uzlah_name, mapsUrl: shop.maps_url, contact: shop.contact, images: safeJson(shop.images_json), verified: Boolean(shop.is_verified) }, products: products.map(item => ({ ...item, imageIds: safeJson(item.image_ids_json) })), discounts });
+  }
+  return null;
+}
+async function mediaRoute(request, env, path, actor, admin = null) {
+  if (path === "/identity/media" && request.method === "GET") {
+    const id = new URL(request.url).searchParams.get("id") || "";
+    if (!UUID.test(id)) return json({ error: "Media id is invalid." }, 400);
+    const row = await first(env, "SELECT owner_id,status,kv_key,mime_type FROM account_media WHERE id=? LIMIT 1", [id]);
+    if (!row) return json({ error: "Media not found." }, 404);
+    if (row.status !== "approved" && (!actor || actor.id !== row.owner_id) && !isAdmin(admin)) return json({ error: "Media is awaiting review." }, 403);
+    const stored = await kvGet(env, row.kv_key);
+    if (!stored?.dataUrl) return json({ error: "Media storage is unavailable." }, 404);
+    return json({ id, mimeType: row.mime_type, dataUrl: stored.dataUrl, status: row.status });
+  }
+  if (path === "/identity/media" && request.method === "POST") {
+    if (!actor) return json({ error: "Sign in before uploading photos." }, 401);
+    const body = await readBody(request, 300000), mime = String(body.mimeType || ""), data = String(body.dataUrl || "");
+    if (!["image/jpeg", "image/png", "image/webp"].includes(mime) || !data.startsWith("data:" + mime + ";base64,")) return json({ error: "Only JPEG, PNG and WebP images are supported." }, 400);
+    const base64 = data.slice(data.indexOf(",") + 1), approxBytes = Math.floor(base64.length * 3 / 4);
+    if (!approxBytes || approxBytes > 180 * 1024 || !/^[A-Za-z0-9+/]+=*$/.test(base64)) return json({ error: "Compress the image below 180 KB before upload." }, 413);
+    let binary; try { binary = atob(base64); } catch { return json({ error: "Image data is invalid." }, 400); }
+    const bytes = Uint8Array.from(binary, ch => ch.charCodeAt(0));
+    const png = mime === "image/png" && bytes.length >= 8 && [137,80,78,71,13,10,26,10].every((value,index) => bytes[index] === value);
+    const jpeg = mime === "image/jpeg" && bytes.length >= 3 && bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255;
+    const webp = mime === "image/webp" && bytes.length >= 12 && decoder.decode(bytes.slice(0,4)) === "RIFF" && decoder.decode(bytes.slice(8,12)) === "WEBP";
+    if (!png && !jpeg && !webp) return json({ error: "Image content does not match its MIME type." }, 400);
+    const id = crypto.randomUUID(), now = new Date().toISOString(), type = ["tourism", "shop", "product", "memory", "contribution"].includes(body.mediaType) ? body.mediaType : "contribution";
+    await kvPut(env, MEDIA_KEY + id, { mimeType: mime, dataUrl: data, ownerId: actor.id, createdAt: now }, 180 * 86400);
+    await run(env, "INSERT INTO account_media(id,owner_id,media_type,mime_type,byte_size,status,kv_key,metadata_json,created_at) VALUES(?,?,?,?,?,'pending',?,?,?)", [id, actor.id, type, mime, approxBytes, MEDIA_KEY + id, JSON.stringify({ title: clean(body.title, 120), uzlahName: clean(body.uzlahName, 80), attribution: clean(body.attribution, 180), sourceUrl: clean(body.sourceUrl, 500) }), now]);
+    return json({ ok: true, id, status: "pending", message: "Photo uploaded and held for administrator review." }, 201);
+  }
+  return null;
+}
+async function moderationRoutes(request, env, path, resolveAdmin) {
+  if (path !== "/identity/admin/review" && path !== "/identity/admin/accounts") return null;
+  const admin = await adminActor(request, resolveAdmin);
+  if (!admin) return json({ error: "Admin session required." }, 401);
+  if (path === "/identity/admin/review" && request.method === "GET") {
+    const [shops, products, discounts, media] = await Promise.all([
+      all(env, "SELECT id,name AS title,uzlah_name AS location,status,created_at,'shop' AS type FROM seller_shops WHERE status='pending' ORDER BY created_at LIMIT 150"),
+      all(env, "SELECT id,title,category,status,created_at,'product' AS type FROM seller_products WHERE status='pending' ORDER BY created_at LIMIT 150"),
+      all(env, "SELECT id,title,product_id AS target,status,created_at,'discount' AS type FROM seller_discounts WHERE status='pending' ORDER BY created_at LIMIT 150"),
+      all(env, "SELECT id,media_type AS type,status,created_at,metadata_json FROM account_media WHERE status='pending' ORDER BY created_at LIMIT 150")
+    ]);
+    return json({ items: [...shops, ...products, ...discounts, ...media.map(item => ({ ...item, metadata: safeJson(item.metadata_json) }))] });
+  }
+  if (path === "/identity/admin/review" && request.method === "PATCH") {
+    const body = await readBody(request), id = String(body.id || ""), type = String(body.type || ""), action = String(body.action || "");
+    if (!UUID.test(id) || !["shop", "product", "discount", "media"].includes(type) || !["approve", "reject"].includes(action)) return json({ error: "Review action is invalid." }, 400);
+    const table = { shop: "seller_shops", product: "seller_products", discount: "seller_discounts", media: "account_media" }[type];
+    const status = action === "approve" ? "approved" : "rejected";
+    const verified = body.verified === true ? 1 : 0;
+    if (type === "media") await run(env, "UPDATE account_media SET status=?,reviewed_at=?,reviewed_by=? WHERE id=?", [status, new Date().toISOString(), admin.username, id]);
+    else await run(env, "UPDATE " + table + " SET status=?, updated_at=?" + (type === "shop" ? ", is_verified=?" : "") + " WHERE id=?", type === "shop" ? [status, new Date().toISOString(), verified, id] : [status, new Date().toISOString(), id]);
+    const row = await first(env, "SELECT id FROM " + table + " WHERE id=?", [id]);
+    if (!row) return json({ error: "Review item not found." }, 404);
+    return json({ ok: true, id, status });
+  }
+  if (path === "/identity/admin/accounts" && request.method === "GET") {
+    const users = await all(env, "SELECT id,email,display_name,role,status,email_verified,created_at FROM account_users ORDER BY created_at DESC LIMIT 500");
+    return json({ users });
+  }
+  if (path === "/identity/admin/accounts" && request.method === "PATCH") {
+    if (admin.role !== "super_admin") return json({ error: "Only the super administrator may block accounts." }, 403);
+    const body = await readBody(request), id = String(body.id || ""), status = String(body.status || "");
+    if (!UUID.test(id) || !["active", "suspended"].includes(status)) return json({ error: "Account status is invalid." }, 400);
+    const result = await run(env, "UPDATE account_users SET status=?,updated_at=? WHERE id=?", [status, new Date().toISOString(), id]);
+    if (!Number(result?.meta?.changes || 0)) return json({ error: "Account not found." }, 404);
+    return json({ ok: true, id, status });
+  }
+  return null;
+}
+async function handleAccount(request, env, path, resolveAdmin) {
+  const actor = await accountActor(request, env);
+  if (path === "/identity/me" && request.method === "GET") return actor ? json({ user: publicUser(await loadUserById(env, actor.id)) }) : json({ error: "Account session expired." }, 401);
+  if (path === "/identity/logout" && request.method === "POST") {
+    if (!actor) return json({ ok: true });
+    await run(env, "UPDATE account_sessions SET revoked_at=? WHERE id=?", [new Date().toISOString(), actor.sessionId]);
+    return json({ ok: true });
+  }
+  if (path.startsWith("/identity/buyer/")) {
+    if (!actor) return json({ error: "Account session expired." }, 401);
+    if (actor.role !== "buyer") return json({ error: "Buyer account required." }, 403);
+    const favorite = await favoriteRoutes(request, env, path, actor);
+    if (favorite) return favorite;
+    if (path === "/identity/buyer/job-applications" && request.method === "POST") {
+      const body = await readBody(request), jobId = clean(body.jobId, 100), message = clean(body.message, 1500);
+      if (!jobId) return json({ error: "Job id is required." }, 400);
+      const job = await first(env, "SELECT id FROM jobs WHERE id=? AND status='approved'", [jobId]);
+      if (!job) return json({ error: "Only a published job can receive applications." }, 404);
+      const id = crypto.randomUUID();
+      await run(env, "INSERT INTO account_job_applications(id,user_id,job_id,message,status,created_at) VALUES(?,?,?,?,'submitted',?)", [id, actor.id, jobId, message, new Date().toISOString()]);
+      return json({ ok: true, id }, 201);
+    }
+    return json({ error: "Identity route not found." }, 404);
+  }
+  if (path.startsWith("/identity/seller/")) {
+    if (!actor) return json({ error: "Account session expired." }, 401);
+    if (actor.role !== "seller") return json({ error: "Seller account required." }, 403);
+    const result = await sellerRoutes(request, env, path, actor);
+    return result || json({ error: "Identity route not found." }, 404);
+  }
+  if (path === "/identity/media" && (request.method === "GET" || request.method === "POST")) return mediaRoute(request, env, path, actor, await adminActor(request, resolveAdmin));
+  return null;
+}
+export async function handleIdentityRoute(request, env, url, resolveAdmin) {
+  const path = url.pathname;
+  if (!path.startsWith("/identity/")) return null;
+  try {
+    if (path === "/identity/config" && request.method === "GET") {
+      return json({ emailEnabled: emailReady(env), googleEnabled: Boolean(env.GOOGLE_CLIENT_ID), googleClientId: env.GOOGLE_CLIENT_ID ? String(env.GOOGLE_CLIENT_ID) : "", localTestModeAvailable: localTestAllowed(request, env), roles: ["visitor", "buyer", "seller", "super_admin", "editor"] });
+    }
+    if (path === "/identity/auth/otp/start" && request.method === "POST") return await startOtp(request, env);
+    if (path === "/identity/auth/otp/verify" && request.method === "POST") return await verifyOtp(request, env);
+    if (path === "/identity/auth/password/login" && request.method === "POST") return await passwordLogin(request, env);
+    if (path === "/identity/auth/password/reset" && request.method === "POST") return await resetPassword(request, env);
+    if (path === "/identity/auth/google" && request.method === "POST") return await googleLogin(request, env);
+    if (path.startsWith("/identity/public/")) return await publicRoutes(request, env, path);
+    if (path === "/identity/admin/review" || path === "/identity/admin/accounts") return await moderationRoutes(request, env, path, resolveAdmin);
+    return await handleAccount(request, env, path, resolveAdmin);
+  } catch (error) {
+    const status = Number(error?.status) || 500;
+    return json({ error: status < 500 ? clean(error.message, 180) : "Identity service temporarily unavailable." }, status);
+  }
+}

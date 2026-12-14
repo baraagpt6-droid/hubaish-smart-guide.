@@ -274,14 +274,41 @@
     if (className) image.className = className;
     return image;
   }
+  function libraryLanguage(){
+    const value=String(document.documentElement.lang||'ar').toLowerCase();
+    return value.startsWith('en')?'EN':value.startsWith('tr')?'TR':value.startsWith('fr')?'FR':'AR';
+  }
+  function requestOfficialBook(item){
+    const language=libraryLanguage();
+    const labels={
+      AR:{title:'طلب الكتاب عبر واتساب الإدارة',request:'السلام عليكم، أود طلب نسخة من الكتاب التالي:',description:'النبذة:',rights:'يرجى تأكيد التوفر وحقوق النسخة وطريقة التسليم.'},
+      EN:{title:'Request a book via admin WhatsApp',request:'Hello, I would like to request a copy of this book:',description:'Description:',rights:'Please confirm availability, copy rights and delivery method.'},
+      TR:{title:'Yönetim WhatsApp üzerinden kitap talebi',request:'Merhaba, aşağıdaki kitabın bir nüshasını talep ediyorum:',description:'Açıklama:',rights:'Lütfen bulunabilirliği ve teslimat yöntemini doğrulayın.'},
+      FR:{title:'Demander un livre via WhatsApp administratif',request:'Bonjour, je souhaite demander un exemplaire de ce livre :',description:'Description :',rights:'Merci de confirmer la disponibilité, les droits et la livraison.'}
+    }[language];
+    const details=[labels.request,item.title,labels.description,item.subtitle||'',labels.rights].filter(Boolean).join('\\n');
+    if(window.HubaishAdminContact?.open){
+      window.HubaishAdminContact.open(labels.title,details);
+      return;
+    }
+    const status=$('libraryStatus')||$('libraryReaderStatus')||$('bookBasketStatus');
+    if(status)status.textContent=language==='EN'?'The official administration contact is unavailable.':language==='TR'?'Resmî yönetim iletişim kanalı şu anda kullanılamıyor.':language==='FR'?'Le contact officiel de l’administration est indisponible.':'قناة واتساب الإدارة الرسمية غير متاحة حالياً.';
+  }
   function addCoverActions(card, item, options = {}) {
     const actions = el('div', 'library-cover-actions');
-    const english=/^en(?:-|$)/i.test(document.documentElement.lang||'');
-    const lockTitle=english?'Currently locked':'مقفلة حالياً';
-    const read=button(english?'🔒 Read now — locked':'🔒 اقرأ الآن — مقفلة حالياً','btn-primary');
-    const preview=button(english?'🔒 Cover preview — locked':'🔒 معاينة الغلاف — مقفلة حالياً','btn-sm');
-    [read,preview].forEach(control=>{control.disabled=true;control.setAttribute('aria-disabled','true');control.title=lockTitle;});
-    actions.append(read,preview);
+    const language=libraryLanguage();
+    const copy={
+      AR:{locked:'🔒 مقفلة حالياً',read:'🔒 اقرأ الآن — مقفلة حالياً',preview:'🔒 معاينة الغلاف — مقفلة حالياً',request:'اطلب الكتاب عبر واتساب الإدارة'},
+      EN:{locked:'🔒 Currently locked',read:'🔒 Read now — locked',preview:'🔒 Cover preview — locked',request:'Request via admin WhatsApp'},
+      TR:{locked:'🔒 Şu anda kilitli',read:'🔒 Şimdi oku — kilitli',preview:'🔒 Kapak önizlemesi — kilitli',request:'Yönetim WhatsApp üzerinden isteyin'},
+      FR:{locked:'🔒 Actuellement verrouillé',read:'🔒 Lire — verrouillé',preview:'🔒 Aperçu — verrouillé',request:'Demander via WhatsApp administratif'}
+    }[language];
+    const read=button(copy.read,'btn-primary');
+    const preview=button(copy.preview,'btn-sm');
+    [read,preview].forEach(control=>{control.disabled=true;control.setAttribute('aria-disabled','true');control.title=copy.locked;});
+    const request=button(copy.request,'btn-secondary',()=>requestOfficialBook(item));
+    request.classList.add('library-admin-request');
+    actions.append(read,preview,request);
     card.append(actions);
     return actions;
   }
@@ -334,13 +361,16 @@
       card.dataset.bookId = item.id;
       card.append(makeCoverImage(item));
       const copy = el('div', 'official-book-copy');
-      copy.append(el('h4', '', item.title), el('small', '', item.type));
+      copy.append(el('h4', '', item.title), el('small', '', item.type),el('p','official-book-summary',item.subtitle));
       card.append(copy);
       if (window.HubaishSmartFavorites?.createButton) card.append(window.HubaishSmartFavorites.createButton('library:' + item.id, item.title, 'library'));
       const english=/^en(?:-|$)/i.test(document.documentElement.lang||'');
       const locked=button(english?'🔒 Currently locked':'🔒 مقفلة حالياً','btn-secondary');
       locked.disabled=true;locked.setAttribute('aria-disabled','true');
-      card.append(locked);
+      const requestLabels={AR:'اطلب الكتاب عبر واتساب الإدارة',EN:'Request via admin WhatsApp',TR:'Yönetim WhatsApp üzerinden isteyin',FR:'Demander via WhatsApp administratif'};
+      const request=button(requestLabels[libraryLanguage()],'btn-primary',()=>requestOfficialBook(item));
+      request.classList.add('library-admin-request');
+      card.append(locked,request);
       grid.append(card);
     });
     root.append(grid);
@@ -676,6 +706,7 @@
     });
     document.addEventListener('hubaish:marketplace-loaded', refreshBooks);
     document.addEventListener('hubaish:marketplace-loaded', renderOfficialShelf);
+    window.addEventListener('hubaish:languagechange',()=>{renderCovers();renderOfficialShelf();});
     document.addEventListener('hubaish:marketplace-updated', renderOfficialShelf);
     window.addEventListener('hubaish:knowledge-ready', () => {
       renderReader();

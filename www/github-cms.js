@@ -1249,7 +1249,7 @@ async function readQuickImageDataUrl(file){
           for(let y=-canvas.height*1.5;y<canvas.height*1.5;y+=Math.max(145,canvas.width*.28)){
             for(let x=-canvas.width*1.5;x<canvas.width*1.5;x+=Math.max(210,canvas.width*.55)){
               ctx.fillStyle='rgba(212,175,55,.28)';ctx.fillText('أرشيف دليل حبيش الذكي',x,y);
-              ctx.fillStyle='rgba(255,255,255,.30)';ctx.fillText('HUBAISH HERITAGE ARCHIVE',x,y+Math.max(24,canvas.width*.045));
+              ctx.fillStyle='rgba(255,255,255,.30)';ctx.fillText('ذاكرة وتراث حبيش',x,y+Math.max(24,canvas.width*.045));
               if(ownerName){ctx.font='bold '+Math.max(12,canvas.width*.022)+'px sans-serif';ctx.fillStyle='rgba(255,255,255,.26)';ctx.fillText(ownerName,x,y+Math.max(45,canvas.width*.075));ctx.font='bold '+Math.max(16,canvas.width*.034)+'px sans-serif'}
             }
           }

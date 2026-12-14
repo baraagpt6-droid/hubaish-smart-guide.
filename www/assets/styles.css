@@ -1537,7 +1537,9 @@ html[data-theme="light"] .topbar{
 
 /* Hubaish 1.0.417 — matched Android/Web launch surface and refined welcome motion */
 :root{--hubaish-emerald:#072017}
-html,body{background-color:#072017}
+html,body{background-color:var(--bg,#072017)}
+html[data-theme="light"],html[data-theme="light"] body{background-color:#F6F8F7!important}
+html[data-theme="light"] body.is-splash-active{background:#072017!important}
 body.is-splash-active{background:#072017!important}
 body.is-splash-active #appSplash.app-splash{background:#072017!important;background-image:none!important}
 .app-splash{background:#072017!important;background-image:none!important;transition:opacity .26s cubic-bezier(.22,1,.36,1),visibility .26s linear}
@@ -1556,7 +1558,6 @@ body.is-splash-active #appSplash.app-splash{background:#072017!important;backgro
 body.is-splash-active #appHeader{opacity:0!important;visibility:hidden!important;pointer-events:none!important;transform:translateY(-8px)!important}
 body.is-splash-active #aiFabWrap{opacity:0!important;visibility:hidden!important;pointer-events:none!important;transform:translateY(10px)!important}
 @media(prefers-reduced-motion:reduce){.app-splash,.app-header,#aiFabWrap{transition:none!important}#appSplash .welcome-visual,#appSplash .welcome-kicker,#welcomeTitle,#welcomeCopy,.welcome-greeting,.welcome-skip{animation:none!important;opacity:1!important;transform:none!important}}
-/* Hubaish 1.0.417 — logo-free heritage terrain welcome */
 .app-splash .welcome-visual svg{display:block;width:100%;height:auto;max-height:150px;overflow:visible}
 .welcome-visual .welcome-arch,.welcome-visual .welcome-arch-inner{fill:none;stroke:url(#welcomeGoldLine);stroke-width:1.35}
 .welcome-visual .welcome-finial{fill:none;stroke:#f0d78f;stroke-width:1.4;stroke-linecap:round}
@@ -1575,3 +1576,16 @@ body.is-splash-active #aiFabWrap{opacity:0!important;visibility:hidden!important
 @keyframes welcomeSunBreath{0%,100%{opacity:.48;transform:scale(.92)}50%{opacity:.9;transform:scale(1.08)}}
 @media(max-width:430px){.app-splash .welcome-visual{width:min(100%,292px);max-height:142px}}
 @media(prefers-reduced-motion:reduce){.welcome-visual,.welcome-visual *{animation:none!important;transform:none!important}.welcome-visual .welcome-arch,.welcome-visual .welcome-arch-inner,.welcome-visual .welcome-finial,.welcome-visual .welcome-ornament,.welcome-visual .welcome-baseline,.welcome-visual .welcome-terrace{stroke-dashoffset:0!important}.welcome-visual .welcome-mountain{opacity:1!important}}
+
+/* Light mode: the ivory canvas and gold active controls keep readable contrast. */
+html[data-theme=light],
+html[data-theme=light] body{
+  background-color:#F6F8F7!important;
+}
+html[data-theme=light] .exchange-market-switch button.active,
+html[data-theme=light] .ux-tab-button.is-active,
+html[data-theme=light] .ux-currency-presets button.is-active,
+html[data-theme=light] .hubaish-community-primary,
+html[data-theme=light] #currencyTransferShare{
+  color:#062C1E!important;
+}

@@ -813,7 +813,7 @@ try {
   await emptyStateDrawer.locator('.ux-drawer-close').click();
   await emptyStateDrawer.waitFor({ state: 'hidden', timeout: 5000 });
   await page.locator('#marketSearchInput').fill('');
-  await page.locator('#marketCategoryFilters [data-market-filter="shop"]').click();
+  await page.locator('#marketCategoryFilters [data-market-filter="family_shop"]').click();
   await expect(page.locator('#marketDirectory .market-card')).toHaveCount(1);
   await expect(page.locator('#marketDirectory .market-card').first()).toContainText('بقالة تجريبية');
   await page.locator('#marketAddButton').click();

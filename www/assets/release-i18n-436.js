@@ -299,10 +299,31 @@
   Object.assign(TEXT, {"Dardaa Cistern في Musanna’a Wuhaza":"Dardaa Cistern in Musanna’a Wuhaza","Ukthub Village – عزلة Wadi al-Muqab":"Ukthub Village – Wadi al-Muqab Sub-district","Wadi al-Muqab – عزلة Wadi al-Muqab":"Wadi al-Muqab – Wadi al-Muqab Sub-district","Azan Fort – قرية عزان":"Azan Fort – Azan Village","Wuhaza Learning Centre – مركز علمي":"Wuhaza Learning Centre"});
   const PHRASES=Object.entries(TEXT).filter(([arabic])=>arabic.length>=5).sort((a,b)=>b[0].length-a[0].length);
   const ATTRS=['placeholder','aria-label','title','alt'];
+  const originalTextNodes=new WeakMap();
+  const trackedTextNodes=new Set();
+  const originalAttributes=new WeakMap();
+  const trackedAttributeNodes=new Set();
+  const originalValues=new WeakMap();
+  const trackedValueNodes=new Set();
+  const originalElementText=new WeakMap();
   let busy=false,scheduled=false;
   function isEnglish(){return /^en(?:-|$)/i.test(document.documentElement.lang||'')}
+  function translateValue(raw){
+    const source=String(raw??''),trimmed=source.trim();
+    if(!trimmed)return source;
+    let translated=TEXT[trimmed]||trimmed;
+    if(translated===trimmed){
+      for(const [arabic,english] of PHRASES){
+        if(translated.includes(arabic))translated=translated.split(arabic).join(english);
+      }
+    }
+    if(translated===trimmed)return source;
+    const start=source.indexOf(trimmed);
+    return source.slice(0,start)+translated+source.slice(start+trimmed.length);
+  }
   function translateTree(root=document){
-    if(!isEnglish()||busy)return;
+    if(busy)return;
+    const english=isEnglish();
     busy=true;
     try{
       const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
@@ -310,32 +331,59 @@
       for(const node of nodes){
         const parent=node.parentElement;
         if(!parent||['SCRIPT','STYLE','NOSCRIPT'].includes(parent.tagName))continue;
-        const raw=node.nodeValue||'',trimmed=raw.trim();
-        if(!trimmed)continue;
-        let translated=TEXT[trimmed]||trimmed;
-        if(translated===trimmed){
-          for(const [arabic,english] of PHRASES){
-            if(translated.includes(arabic))translated=translated.split(arabic).join(english);
-          }
+        let original=originalTextNodes.get(node);
+        if(original===undefined){
+          original=node.nodeValue||'';
+          originalTextNodes.set(node,original);
+          trackedTextNodes.add(node);
         }
-        if(translated===trimmed)continue;
-        const start=raw.indexOf(trimmed);
-        node.nodeValue=raw.slice(0,start)+translated+raw.slice(start+trimmed.length);
+        const next=english?translateValue(original):original;
+        if(node.nodeValue!==next)node.nodeValue=next;
       }
       const elements=root.querySelectorAll?root.querySelectorAll('*'):[];
       for(const element of elements){
-        if(element.tagName==='OPTION'&&TEXT[element.textContent.trim()])element.textContent=TEXT[element.textContent.trim()];
-        for(const attr of ATTRS){const value=element.getAttribute(attr);if(value&&TEXT[value.trim()])element.setAttribute(attr,TEXT[value.trim()])}
-        if(element.matches?.('input[type="submit"],button')&&element.value&&TEXT[element.value.trim()])element.value=TEXT[element.value.trim()];
+        let savedAttributes=originalAttributes.get(element);
+        if(!savedAttributes){
+          savedAttributes=new Map();
+          originalAttributes.set(element,savedAttributes);
+          trackedAttributeNodes.add(element);
+        }
+        for(const attr of ATTRS){
+          const current=element.getAttribute(attr);
+          if(current===null)continue;
+          if(!savedAttributes.has(attr))savedAttributes.set(attr,current);
+          const original=savedAttributes.get(attr);
+          const next=english?translateValue(original):original;
+          if(current!==next)element.setAttribute(attr,next);
+        }
+        if(element.matches?.('input[type="submit"],button')&&element.value){
+          if(!originalValues.has(element)){
+            originalValues.set(element,element.value);
+            trackedValueNodes.add(element);
+          }
+          const original=originalValues.get(element);
+          const next=english?translateValue(original):original;
+          if(element.value!==next)element.value=next;
+        }
       }
+      for(const node of trackedTextNodes)if(!node.isConnected)trackedTextNodes.delete(node);
+      for(const node of trackedAttributeNodes)if(!node.isConnected)trackedAttributeNodes.delete(node);
+      for(const node of trackedValueNodes)if(!node.isConnected)trackedValueNodes.delete(node);
     }finally{busy=false}
   }
   function apply(){
-    if(!isEnglish())return;
+    const english=isEnglish();
     translateTree(document);
     const labels=document.querySelectorAll('[data-lost-i18n]');
-    labels.forEach(node=>{const key=node.dataset.lostI18n;const map={title:'Lost & Found',intro:'Report a lost or found item. Contact details remain private.',reporter:'Your name',itemName:'Item name or report title',kind:'Item type',status:'Status',location:'Sub-district or village',date:'Date lost or found',description:'Item description without identity numbers',contact:'Private contact method for the administrator only',consent:'I confirm this report is accurate and agree to its review before publication.',submit:'Submit for review',reports:'Published reports',reportsNote:'Reports appear after security checks. Private contact details are never shown.',all:'All',lost:'Lost',found:'Found'};if(map[key])node.textContent=map[key]});
-    document.documentElement.dir='ltr';
+    const map={title:'Lost & Found',intro:'Report a lost or found item. Contact details remain private.',reporter:'Your name',itemName:'Item name or report title',kind:'Item type',status:'Status',location:'Sub-district or village',date:'Date lost or found',description:'Item description without identity numbers',contact:'Private contact method for the administrator only',consent:'I confirm this report is accurate and agree to its review before publication.',submit:'Submit for review',reports:'Published reports',reportsNote:'Reports appear after security checks. Private contact details are never shown.',all:'All',lost:'Lost',found:'Found'};
+    labels.forEach(node=>{
+      if(!originalElementText.has(node))originalElementText.set(node,node.textContent);
+      const key=node.dataset.lostI18n;
+      const original=originalElementText.get(node);
+      const next=english?(map[key]||original):original;
+      if(node.textContent!==next)node.textContent=next;
+    });
+    if(english)document.documentElement.dir='ltr';
   }
   window.addEventListener('hubaish:languagechange',apply);
   document.addEventListener('hubaish:languagechange',apply);
