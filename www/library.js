@@ -55,9 +55,10 @@
   ];
   const AUTHOR = {
     name: 'م. صادق محمد محمد الناهي',
-    role: 'مهندس بترول ومؤسس مبادرة مديرية حبيش الطبيعة والإنسان',
-    bio: 'من أبناء قرية حضار في جبل عميقة. يذكر الملف التعريفي المقدم من صاحب السيرة عمله في قطاع هندسة البترول منذ عام 2000، ويؤيد تقرير صحفي منشور عام 2020 إطلاق مبادرة مديرية حبيش الطبيعة والإنسان.',
-    caveat: 'بيانات العمل من إفادة صاحب السيرة. لا تثبت هذه البطاقة نسباً عائلياً ولا تدّعي تأسيسه لتطبيق دليل حبيش البرمجي.',
+    role: 'يعمل في قطاع النفط والغاز، وأطلق مبادرة مديرية حبيش الطبيعة والإنسان',
+    role_en: 'Oil and gas professional and founder of the Hubaish Nature and People initiative',
+    bio: 'من أبناء قرية حضار في عزلة جبل عميقة بمديرية حبيش. يعمل في قطاع النفط والغاز منذ عام 2000، وأطلق في أكتوبر 2020 مبادرة «مديرية حبيش الطبيعة والإنسان» لتوثيق التراث وخدمة المجتمع المحلي عبر الحلول الرقمية والمعرفية.',
+    bio_en: 'From Hadhar village in Jabal Amiqa sub-district, Hubaish District. He has worked in the oil and gas sector since 2000. In October 2020, he launched the “Hubaish District: Nature and People” initiative to document heritage and serve the local community through digital and knowledge-based solutions.',
     source: 'https://www.adngad.net/articles/499738'
   };
   const SECTION_INDEX = new Map(SECTIONS.map((section, index) => [section.id, index]));
@@ -158,7 +159,7 @@
     archives: new Set(['approved', 'approved_community', 'verified', 'documented', 'original_verified', 'documented_original', 'archive_verified']),
     honorRoll: new Set(['attributed_in_report', 'contribution_confirmed', 'approved', 'approved_community', 'verified'])
   });
-  const METHODOLOGY_COPY = 'منهج التوثيق: يعتمد الدليل على المراجع المنشورة والوثائق الأصلية والإحالات القابلة للتحقق، ويميّز بين المعلومة المثبتة والرواية المحلية وما ينتظر المراجعة. للمؤلفين وأصحاب الحقوق طلب تصحيح بيانات المادة أو طلب نسبة المعلومات إلى أصحابها عبر زر «طلب تصحيح أو بلاغ حقوق»؛ وتُراجع الطلبات قبل تحديث المحتوى العام.';
+  const METHODOLOGY_COPY = /^en(?:-|$)/i.test(document.documentElement.lang||'') ? 'Documentation is based on published references, original documents and verifiable citations. It distinguishes established facts from local accounts and records awaiting review.' : 'منهج التوثيق: يعتمد الدليل على المراجع المنشورة والوثائق الأصلية والإحالات القابلة للتحقق، ويميّز بين المعلومة المثبتة والرواية المحلية وما ينتظر المراجعة.';
   function isPubliclyApprovedRecord(record, collection) {
     const status = txt(record?.status, 60).toLowerCase();
     return PUBLIC_STATUS_ALLOWLIST[collection]?.has(status) === true;
@@ -211,16 +212,16 @@
       image.replaceWith(fallback);
     }, { once: true });
     const copy = el('div', 'library-author-copy');
+    const english=/^en(?:-|$)/i.test(document.documentElement.lang||'');
     copy.append(
-      el('span', 'library-eyebrow', 'بطاقة المؤلف'),
+      el('span', 'library-eyebrow', english?'Author profile':'بطاقة المؤلف'),
       el('strong', '', AUTHOR.name),
-      el('p', '', person?.role || AUTHOR.role),
-      el('p', '', person?.bio || AUTHOR.bio),
-      el('p', 'library-author-caveat', person?.lineage_caveat_ar || AUTHOR.caveat)
+      el('p', '', english?(person?.role_en||AUTHOR.role_en):(person?.role||AUTHOR.role)),
+      el('p', '', english?(person?.bio_en||AUTHOR.bio_en):(person?.bio||AUTHOR.bio))
     );
     const sourceUrl = safeUrl(person?.sourceUrl || AUTHOR.source);
     if (sourceUrl) {
-      const source = el('a', 'library-source-link', 'مصدر السيرة');
+      const source = el('a', 'library-source-link', english?'Biography source':'مصدر السيرة');
       source.href = sourceUrl;
       source.target = '_blank';
       source.rel = 'noopener noreferrer';
@@ -275,20 +276,12 @@
   }
   function addCoverActions(card, item, options = {}) {
     const actions = el('div', 'library-cover-actions');
-    const read = button(item.fileUrl ? 'قراءة الكتاب' : 'اقرأ الآن', 'btn-primary', () => { if (item.fileUrl) window.location.href = './' + item.fileUrl; else openReader(item.sectionId, item.id); });
-    const preview = button('معاينة الغلاف', 'btn-sm', () => previewCover(item));
-    const paper = button('اطلب نسخة ورقية', 'btn-sm', () => requestPaperCopy(item));
-    const add = button(options.compact ? '+ أضف للسلة' : 'اطلب النسخة (أضف للسلة)', 'btn-secondary', () => {
-      addBook({
-        id: 'official-' + item.id,
-        title: item.title,
-        bookMode: 'request',
-        bookPrice: 0,
-        bookCurrency: 'YER',
-        location: 'مكتبة دليل حبيش الرسمية'
-      });
-    });
-    actions.append(read, preview, paper, add);
+    const english=/^en(?:-|$)/i.test(document.documentElement.lang||'');
+    const lockTitle=english?'Currently locked':'مقفلة حالياً';
+    const read=button(english?'🔒 Read now — locked':'🔒 اقرأ الآن — مقفلة حالياً','btn-primary');
+    const preview=button(english?'🔒 Cover preview — locked':'🔒 معاينة الغلاف — مقفلة حالياً','btn-sm');
+    [read,preview].forEach(control=>{control.disabled=true;control.setAttribute('aria-disabled','true');control.title=lockTitle;});
+    actions.append(read,preview);
     card.append(actions);
     return actions;
   }
@@ -332,7 +325,7 @@
     head.append(
       el('span', 'library-eyebrow', 'إصدارات حبيش'),
       el('h3', '', 'رف إصدارات مكتبة دليل حبيش الرسمية'),
-      el('p', '', 'إصدارات المكتبة الرقمية والمواد المرجعية. اقرأ الكتاب الرقمي مباشرة أو أضف الإصدار إلى سجل الطلبات.')
+      el('p', '', 'إصدارات المكتبة الرقمية والمواد المرجعية. الكتب مقفلة حالياً.')
     );
     root.append(head);
     const grid = el('div', 'official-book-shelf-grid');
@@ -344,11 +337,10 @@
       copy.append(el('h4', '', item.title), el('small', '', item.type));
       card.append(copy);
       if (window.HubaishSmartFavorites?.createButton) card.append(window.HubaishSmartFavorites.createButton('library:' + item.id, item.title, 'library'));
-      if (item.fileUrl) card.append(button('قراءة الكتاب', 'btn-secondary', () => { window.location.href = './' + item.fileUrl; }));
-      const addToBasket = button('+ أضف للسلة', 'btn-primary');
-      addToBasket.dataset.officialBookAdd = item.id;
-      card.append(addToBasket);
-      card.append(button('اطلب نسخة ورقية', 'btn-secondary', () => requestPaperCopy(item)));
+      const english=/^en(?:-|$)/i.test(document.documentElement.lang||'');
+      const locked=button(english?'🔒 Currently locked':'🔒 مقفلة حالياً','btn-secondary');
+      locked.disabled=true;locked.setAttribute('aria-disabled','true');
+      card.append(locked);
       grid.append(card);
     });
     root.append(grid);
@@ -430,10 +422,11 @@
       if (location) meta.append(el('span', '', location));
       meta.append(el('span', '', source));
       card.append(meta);
-      if (record.section.id === 'works') card.append(button('اطلب نسخة ورقية', 'btn-sm', () => requestPaperCopy(record)));
-      card.append(button('طلب تصحيح أو بلاغ حقوق', 'btn-sm library-record-rights-button', () => {
-        window.HubaishLifeTools?.reportRecord('library', record.id || title(record));
-      }));
+      if (record.section.id === 'works') {
+        const locked=el('span','library-locked-badge',/^en(?:-|$)/i.test(document.documentElement.lang||'')?'🔒 Currently locked':'🔒 مقفلة حالياً');
+        locked.setAttribute('aria-label',/^en(?:-|$)/i.test(document.documentElement.lang||'')?'Book currently locked':'الكتاب مقفل حالياً');
+        card.append(locked);
+      }
       root.append(card);
     });
     const count = $('libraryResultCount');
@@ -466,18 +459,6 @@
     add('السابق', () => { readerShowAll = false; readerPage = Math.max(0, readerPage - 1); renderReader(); }, readerShowAll || readerPage === 0, false);
     add(readerShowAll ? 'عرض 6 سجلات' : 'عرض الكل', () => { readerShowAll = !readerShowAll; readerPage = 0; renderReader(); }, false, readerShowAll);
     add('التالي', () => { readerShowAll = false; readerPage = Math.min(pageCount - 1, readerPage + 1); renderReader(); }, readerShowAll || readerPage >= pageCount - 1, false);
-  }
-  function requestPaperCopy(record) {
-    const bookTitle = title(record);
-    window.HubaishWinWinHub?.open?.('submit');
-    window.setTimeout(() => {
-      const titleField = document.getElementById('wwhRequestTitle');
-      const categoryField = document.getElementById('wwhRequestCategory');
-      if (titleField) { titleField.value = 'طلب نسخة ورقية: ' + bookTitle; titleField.dispatchEvent(new Event('input', { bubbles: true })); }
-      if (categoryField) { categoryField.value = 'book'; categoryField.dispatchEvent(new Event('change', { bubbles: true })); }
-      document.getElementById('wwhRequestForm')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      titleField?.focus({ preventScroll: true });
-    }, 220);
   }
   function renderDistricts() {
     const root = $('libraryDistrictGrid');

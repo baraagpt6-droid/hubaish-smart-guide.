@@ -136,3 +136,27 @@
 .hubaish-facility-form button:disabled{opacity:.55;cursor:wait}
 @media(max-width:520px){.hubaish-health-actions>*{flex:1 1 100%;}.hubaish-facility-dialog{width:calc(100vw - 20px);max-width:calc(100vw - 20px)}}
 @media(prefers-reduced-motion:reduce){.hubaish-facility-dialog{animation:none}}
+
+[data-open-legal]{color:#F5E6C8!important;border-color:rgba(212,175,55,.6)!important;opacity:1!important}
+.community-lost-hub{display:grid;gap:14px;min-width:0;position:static;top:auto;transform:none;z-index:auto}
+.community-lost-reports{display:grid;gap:12px;margin-top:8px;padding-top:16px;border-top:1px solid var(--border,#d7e0da)}
+.community-lost-reports-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.community-lost-reports-head h3{margin:0;font-size:1rem}
+.community-lost-filterbar{display:flex;flex-wrap:wrap;gap:8px}
+.community-lost-filter{min-height:38px;padding:8px 14px;border:1px solid rgba(212,175,55,.45);border-radius:999px;background:var(--surface,#fff);color:var(--text,#17271f);font:inherit;font-weight:800}
+.community-lost-filter.is-active{background:#123f30;color:#F5E6C8;border-color:#D4AF37}
+.community-lost-reports-list{display:grid;gap:10px}
+.community-lost-report-card{display:grid;gap:7px;padding:13px;border:1px solid var(--border,#d7e0da);border-radius:15px;background:var(--surface,#fff);color:var(--text,#17271f)}
+.community-lost-report-card h4,.community-lost-report-card p{margin:0}
+.community-lost-report-card p{line-height:1.7;overflow-wrap:anywhere}
+.community-lost-report-status{justify-self:start;padding:4px 10px;border-radius:999px;font-size:.75rem;font-weight:900}
+.community-lost-report-status.lost{background:rgba(170,94,55,.12);color:#9a4f2f}
+.community-lost-report-status.found{background:rgba(30,110,75,.13);color:#236a4b}
+.community-lost-report-card small{line-height:1.6;color:var(--muted,#647568)}
+.heritage-gallery-invitation{display:grid;gap:12px;margin:14px 0;padding:16px;border:1px solid rgba(212,175,55,.45);border-radius:18px;background:linear-gradient(135deg,rgba(18,63,48,.08),rgba(212,175,55,.08))}
+.heritage-gallery-invitation-copy{margin:0;line-height:1.9;color:var(--text,#17271f)}
+.heritage-gallery-add-media{justify-self:start;min-height:42px}
+#view-services .ux-services-page-heading,#view-services .ux-services-hub{position:static;top:auto;transform:none;z-index:auto}
+#view-services .ux-services-tabs{position:static;top:auto;transform:none;z-index:auto;margin-block:12px}
+#view-services .ux-tab-panel[hidden]{display:none!important}
+@media(min-width:640px){.community-lost-reports-list{grid-template-columns:repeat(2,minmax(0,1fr))}.community-lost-report-card{min-width:0}}

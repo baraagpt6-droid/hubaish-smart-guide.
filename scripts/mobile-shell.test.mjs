@@ -162,7 +162,7 @@ test('mobile shell CSS handles safe areas, responsive images, and compact bottom
   assert.match(css, /@media\s*\(min-width:\s*431px\)/);
 });
 
-test('PWA and generated icon sources point to the new square artwork', async () => {
+test('Android launcher icon source remains separate from internal app artwork', async () => {
   const manifest = JSON.parse(await read('www/manifest.webmanifest'));
   const sw = await read('www/sw.js');
   const generator = await read('scripts/generate-icons.py');
@@ -171,14 +171,14 @@ test('PWA and generated icon sources point to the new square artwork', async () 
   assert.ok(manifest.icons.some(item => item.src.endsWith('icon-192.png')));
   assert.ok(manifest.icons.some(item => item.src.endsWith('icon-512.png')));
   assert.match(generator, /hubaish-logo-source\.webp/);
-  assert.match(sw, /pages-community-offline-v27/);
+  assert.match(sw, /pages-community-offline-v28/);
   assert.match(sw, /'mobile-shell\.css'/);
 });
 
-test('the web-only refresh preserves the shipped Android release identity', async () => {
+test('the 1.0.418 release refresh exposes the app identity', async () => {
   const html = await read('www/index.html');
   const version = (await read('release-version.txt')).trim();
-  assert.equal(version, '1.0.417');
-  assert.match(html, /application-version-code" content="435"/);
-  assert.match(html, /data-build="435" data-version-name="1\.0.417"/);
+  assert.equal(version, '1.0.418');
+  assert.match(html, /application-version-code" content="436"/);
+  assert.match(html, /data-build="436" data-version-name="1\.0.418"/);
 });

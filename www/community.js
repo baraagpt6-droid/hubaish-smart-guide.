@@ -4,6 +4,8 @@
   const $=id=>document.getElementById(id);
   const CACHE_KEYS={weather:'hubaish.community.weather.v1',rates:'hubaish.community.rates.v1',bulletins:'hubaish.community.bulletins.v1',services:'hubaish.community.services.v1',market:'hubaish.community.market.v1',lost:'hubaish.community.lost.v1'};
   let ratesBackgroundRetries=0;
+  let lostFoundFilter='all';
+  let latestLostFound=[];
   const weatherLabels={0:['سماء صافية','sun'],1:['غائم غالباً بشكل خفيف','partly'],2:['غائم جزئياً','partly'],3:['غائم','cloud'],45:['ضباب','fog'],48:['ضباب كثيف','fog'],51:['رذاذ خفيف','drizzle'],53:['رذاذ','drizzle'],55:['رذاذ كثيف','rain'],61:['مطر خفيف','rain'],63:['مطر','rain'],65:['مطر غزير','rain'],80:['زخات مطر','drizzle'],81:['زخات مطر','rain'],82:['زخات غزيرة','rain'],95:['عواصف رعدية','storm']};
   const cacheRead=key=>{try{return JSON.parse(localStorage.getItem(key)||'null')}catch{return null}};
   const cacheWrite=(key,value)=>{try{localStorage.setItem(key,JSON.stringify(value))}catch{}};
@@ -160,9 +162,44 @@
       box.append(card);
     });
   }
+  function lostText(key){
+    const english=/^en(?:-|$)/i.test(document.documentElement.lang||'');
+    const ar={title:'المفقودات والموجودات',intro:'رقم التواصل للعامة لا يظهر. أبلغ عن غرض مفقود أو موجود. رقم التواصل لا يظهر للعامة وتبقى وسيلة الاتصال خاصة.',reporter:'اسم المبلّغ',itemName:'اسم الغرض أو عنوان البلاغ',kind:'نوع الغرض',status:'الحالة',location:'العزلة أو القرية',date:'تاريخ الفقد أو العثور',description:'وصف الغرض دون أرقام وثائق',contact:'وسيلة تواصل خاصة للمشرف فقط',consent:'أقر بصحة البلاغ وأوافق على مراجعته قبل نشره.',submit:'إرسال البلاغ للمراجعة',reports:'البلاغات المنشورة',reportsNote:'تظهر البلاغات بعد فحص الحماية. لا تُعرض وسائل التواصل الخاصة.',all:'الكل',lost:'مفقود',found:'موجود',empty:'لا توجد بلاغات منشورة في هذا التصنيف حالياً.',kindIdentity:'بطاقة أو وثيقة',kindPhone:'جوال',kindKeys:'مفاتيح',kindPersonal:'غرض شخصي',kindOther:'شيء آخر',dateLabel:'تاريخ البلاغ',itemLabel:'الغرض',locationLabel:'الموقع',sent:'تم استلام البلاغ. سيُراجع قبل عرضه، ولن تظهر وسيلة التواصل للعامة.',sending:'يجري إرسال البلاغ إلى مراجعة المشرف…',complete:'أكمل الحقول المطلوبة والموافقة.',failed:'تعذر إرسال البلاغ. تحقق من الاتصال وحاول مجدداً.'};
+    const en={title:'Lost & Found',intro:'Report a lost or found item. Contact details remain private.',reporter:'Your name',itemName:'Item name or report title',kind:'Item type',status:'Status',location:'Sub-district or village',date:'Date lost or found',description:'Item description',contact:'Private contact method for the administrator only',consent:'I confirm this report is accurate and agree to its review before publication.',submit:'Submit for review',reports:'Published reports',reportsNote:'Reports appear after security checks. Private contact details are never shown.',all:'All',lost:'Lost',found:'Found',empty:'There are no published reports in this category yet.',kindIdentity:'Identity document',kindPhone:'Phone',kindKeys:'Keys',kindPersonal:'Personal item',kindOther:'Other',dateLabel:'Report date',itemLabel:'Item',locationLabel:'Location',sent:'Your report was received. It will be reviewed before display. Your contact details will remain private.',sending:'Submitting the report for administrator review…',complete:'Complete the required fields and consent.',failed:'The report could not be submitted. Check your connection and try again.'};
+    return (english?en:ar)[key]||key;
+  }
+  function localizeLostFound(){
+    const hub=$('communityLostHub');if(!hub)return;
+    hub.querySelectorAll('[data-lost-i18n]').forEach(node=>{node.textContent=lostText(node.dataset.lostI18n)});
+    hub.querySelectorAll('[data-lost-found-filter]').forEach(button=>{
+      button.textContent=lostText(button.dataset.lostFoundFilter);
+      button.setAttribute('aria-pressed',String(button.dataset.lostFoundFilter===lostFoundFilter));
+    });
+  }
+  function renderLostFound(rows){
+    const root=$('communityLostReports');if(!root)return;
+    latestLostFound=Array.isArray(rows)?rows.slice():[];
+    const visible=latestLostFound.filter(item=>lostFoundFilter==='all'||item.lostFoundStatus===lostFoundFilter)
+      .sort((a,b)=>String(b.occurredAt||b.createdAt||'').localeCompare(String(a.occurredAt||a.createdAt||'')));
+    root.replaceChildren();
+    if(!visible.length){root.append(make('p','community-empty',lostText('empty')));return}
+    visible.forEach(item=>{
+      const card=make('article','community-lost-report-card');
+      const state=item.lostFoundStatus==='found'?'found':'lost';
+      card.append(make('span','community-lost-report-status '+state,lostText(state)));
+      card.append(make('h4','',item.title||item.name||lostText('itemLabel')));
+      const description=String(item.body||'').slice(0,320);if(description)card.append(make('p','',description));
+      const kinds={identity_document:'kindIdentity',phone:'kindPhone',keys:'kindKeys',personal_item:'kindPersonal',other:'kindOther'};
+      const meta=[lostText(kinds[item.lostFoundKind]||'kindOther'),item.location?lostText('locationLabel')+': '+item.location:'',item.occurredAt?lostText('dateLabel')+': '+String(item.occurredAt).slice(0,10):''].filter(Boolean).join(' · ');
+      if(meta)card.append(make('small','community-muted',meta));
+      // The public view intentionally excludes contact and owner-private fields.
+      root.append(card);
+    });
+  }
   async function loadActivity(){
     const cached={services:cacheRead(CACHE_KEYS.services),market:cacheRead(CACHE_KEYS.market),lost:cacheRead(CACHE_KEYS.lost)};
     renderActivity(cached.services?.submissions,cached.market?.submissions,cached.lost?.submissions);
+    renderLostFound(cached.lost?.submissions);
     const [services,market,lost]=await Promise.all([
       fetchJson('/api/services').catch(()=>cached.services||{submissions:[]}),
       fetchJson('/api/marketplace').catch(()=>cached.market||{submissions:[]}),
@@ -170,6 +207,7 @@
     ]);
     cacheWrite(CACHE_KEYS.services,services);cacheWrite(CACHE_KEYS.market,market);cacheWrite(CACHE_KEYS.lost,lost);
     renderActivity(services.submissions,market.submissions,lost.submissions);
+    renderLostFound(lost.submissions);
     $('communityActivityUpdated').textContent='تُعرض الخدمات المعتمدة والإعلانات المنشورة بعد فحص الحماية';
   }
   async function updateInteraction(button){
@@ -285,6 +323,7 @@
       target?.querySelector('input,select,textarea,button,summary')?.focus({preventScroll:true});
     },110));
   }
+  window.HubaishOpenPhotoContribution=()=>openMoreTarget('photoContributionForm','contribute');
   function openServiceContribution(category){
     window.HubaishNavigateToTab?.('services');
     window.setTimeout(()=>{
@@ -321,7 +360,7 @@
     if(name==='jobs'){window.HubaishNavigateToTab?.('services');$('hubaishJobsPanel')?.scrollIntoView({behavior:'smooth',block:'start'});return}
     if(name==='families'){openMoreTarget('familyCvForm','contribute');return}
     if(name==='market'){window.HubaishNavigateToTab?.('market');window.setTimeout(()=>window.HubaishMarket?.openSubmissionForm?.(),100);return}
-    if(name==='lost'){window.HubaishNavigateToTab?.('services');$('communityLostFormCard')?.scrollIntoView({behavior:'smooth',block:'start'});return}
+    if(name==='lost'){window.HubaishNavigateToTab?.('services');window.setTimeout(()=>{window.HubaishUXOpenServices?.('lost');$('communityLostHub')?.scrollIntoView({behavior:'smooth',block:'start'});},110);return}
     if(name==='shops'){openServiceCategory('shopping');return}
     if(name==='districts'){window.HubaishNavigateToTab?.('heritage');window.HubaishSetHeritagePane?.('districts');return}
     if(name==='map'){openHubaishMap();return}
@@ -335,13 +374,13 @@
     event.preventDefault();
     const form=event.currentTarget,data=new FormData(form),value=name=>String(data.get(name)||'').trim();
     if(!form.reportValidity())return;
-    const payload={type:'lost_found',website:value('website'),name:value('name'),title:value('title'),body:value('body'),location:value('location'),contact:value('contact'),lostFoundKind:value('lostFoundKind'),lostFoundStatus:value('lostFoundStatus'),publicContact:false,publishConsent:data.get('publishConsent')==='on'};
-    if(!payload.name||!payload.title||!payload.body||!payload.location||!payload.publishConsent){setStatus('أكمل الحقول المطلوبة والموافقة.','error');return}
-    const submit=form.querySelector('button[type=submit]');submit.disabled=true;setStatus('يجري إرسال البلاغ إلى مراجعة المشرف…');
+    const payload={type:'lost_found',website:value('website'),name:value('name'),title:value('title'),body:value('body'),location:value('location'),contact:value('contact'),occurredAt:value('occurredAt'),lostFoundKind:value('lostFoundKind'),lostFoundStatus:value('lostFoundStatus'),publicContact:false,publishConsent:data.get('publishConsent')==='on'};
+    if(!payload.name||!payload.title||!payload.body||!payload.location||!payload.occurredAt||!payload.publishConsent){setStatus(lostText('complete'),'error');return}
+    const submit=form.querySelector('button[type=submit]');submit.disabled=true;setStatus(lostText('sending'));
     try{
       const response=await fetchJson('/api/lost-found',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
-      form.reset();setStatus('تم استلام البلاغ. سيُراجع قبل عرضه، ولن يظهر رقم التواصل للعامة.','success');
-    }catch(error){setStatus(error.message||'تعذر إرسال البلاغ. تحقق من الاتصال وحاول مجدداً.','error')}
+      form.reset();setStatus(lostText('sent'),'success');await loadActivity();
+    }catch(error){setStatus(error.message||lostText('failed'),'error')}
     finally{submit.disabled=false}
   }
   async function refresh(){
@@ -353,6 +392,9 @@
   function init(){
     $('communityRefresh')?.addEventListener('click',refresh);
     $('communityLostForm')?.addEventListener('submit',submitLostFound);
+    $('communityLostHub')?.querySelectorAll('[data-lost-found-filter]').forEach(button=>button.addEventListener('click',()=>{lostFoundFilter=button.dataset.lostFoundFilter||'all';localizeLostFound();renderLostFound(latestLostFound)}));
+    localizeLostFound();
+    document.addEventListener('hubaish:languagechange',()=>{localizeLostFound();renderLostFound(latestLostFound)});
     $('communityNearbyClose')?.addEventListener('click',()=>{$('communityNearbyPanel').hidden=true;document.body.classList.remove('nearby-sheet-open')});
     $('communityNearbyUseLocation')?.addEventListener('click',sortNearbyByLocation);
     $('communityNearbyOpenMap')?.addEventListener('click',openHubaishMap);

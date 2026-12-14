@@ -953,7 +953,7 @@ test("bulletins require a future expiry and publish moderator notices only", asy
 
 test("lost-found public alias auto-publishes after PII masking and keeps phone contact private", async () => {
  const kv=new MemoryKV({"user:root":rootUser()}),env=makeEnv(kv),token=await makeToken("root","super_admin","root-v1");
- const safe={type:"lost_found",name:"بلاغ تجريبي",title:"مفتاح مفقود",body:"مجموعة مفاتيح قرب السوق.",location:"مركز ظلمة",lostFoundKind:"keys",lostFoundStatus:"lost",contact:"700000000",publicContact:false,publishConsent:true};
+ const safe={type:"lost_found",name:"بلاغ تجريبي",title:"مفتاح مفقود",body:"مجموعة مفاتيح قرب السوق.",location:"مركز ظلمة",occurredAt:"2026-12-14",lostFoundKind:"keys",lostFoundStatus:"lost",contact:"700000000",publicContact:false,publishConsent:true};
  const mismatch=await worker.fetch(makeRequest("/api/services","POST",safe),env);
  assert.equal(mismatch.status,400);
  const sensitive=await worker.fetch(makeRequest("/api/lost-found","POST",{...safe,body:"رقم البطاقة 12345678"}),env),masked=await sensitive.json();
@@ -967,6 +967,10 @@ test("lost-found public alias auto-publishes after PII masking and keeps phone c
  assert.doesNotMatch(publicBody.submissions[0].body, /12345678/);
  assert.equal(publicBody.submissions[0].contactPublic,false);
  assert.equal(publicBody.submissions[0].contactPublicValue,"");
+ assert.equal(publicBody.submissions[0].occurredAt,safe.occurredAt);
+ assert.equal(Object.hasOwn(publicBody.submissions[0],"contact"),false,"public feed must never expose private contact data");
+ const storedRecord=JSON.parse(await kv.get("community-published:"+masked.id));
+ assert.equal(storedRecord.contact,safe.contact,"the administrator record retains the contact method privately");
  const duplicate=await worker.fetch(makeRequest("/api/lost-found","POST",{...safe,body:"رقم البطاقة 12345678"}),env);
  assert.equal(duplicate.status,409);
  const pending=await worker.fetch(makeRequest("/review/community-submissions","GET",undefined,token),env);

@@ -407,7 +407,7 @@
         for (let i = 0; i < 3; i++) skeleton.append(element('span', 'market-skeleton-card'));
         root.append(skeleton);
       }
-      setStatus('يجري تحميل الإعلانات المعتمدة…');
+      setStatus(/^en(?:-|$)/i.test(document.documentElement.lang||'')?'Loading approved listings…':'يجري تحميل الإعلانات المعتمدة…');
     }
 
     let timer = 0;
@@ -435,18 +435,18 @@
       window.HubaishLibrary?.refresh?.();
       setStatus(
         payload.listDegraded
-          ? 'قائمة السوق جزئية مؤقتاً. أعد المحاولة لاحقاً.'
-          : 'تم تحديث الإعلانات المعتمدة الآن.',
+          ? (/^en(?:-|$)/i.test(document.documentElement.lang||'')?'The market list is temporarily partial. Try again later.':'قائمة السوق جزئية مؤقتاً. أعد المحاولة لاحقاً.')
+          : (/^en(?:-|$)/i.test(document.documentElement.lang||'')?'Approved listings updated.':'تم تحديث الإعلانات المعتمدة الآن.'),
         payload.listDegraded ? 'warning' : 'success'
       );
       window.dispatchEvent(new CustomEvent('hubaish:marketplace-updated'));
     } catch (error) {
       if (records.length) {
         render();
-        setStatus('الاتصال غير متاح. تعرض القائمة المحفوظة على هذا الجهاز.', 'stale');
+        setStatus(/^en(?:-|$)/i.test(document.documentElement.lang||'')?'Connection unavailable. Showing listings saved on this device.':'الاتصال غير متاح. تعرض القائمة المحفوظة على هذا الجهاز.', 'stale');
       } else {
         render();
-        setStatus(error?.name === 'AbortError' ? 'انتهت مهلة الاتصال. حاول التحديث.' : 'تعذر الوصول إلى السوق الآن.', 'error');
+        setStatus(/^en(?:-|$)/i.test(document.documentElement.lang||'')?(error?.name==='AbortError'?'The request timed out. Try refreshing.':'The market is temporarily unavailable.'):(error?.name==='AbortError'?'انتهت مهلة الاتصال. حاول التحديث.':'تعذر الوصول إلى السوق الآن.'),'error');
       }
     } finally {
       window.clearTimeout(timer);

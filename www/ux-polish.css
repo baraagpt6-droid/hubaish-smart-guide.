@@ -115,7 +115,7 @@ html[data-theme="dark"] .ux-admin-shortcut{background:#102219;color:#e9dfc7;bord
 /* Services navigation: five sticky shortcuts, horizontal on phones and wrapping on desktop. */
 .ux-services-hub{position:relative;min-width:0}
 .ux-services-tabs{
-  position:sticky!important;
+  position:static!important;
   top:calc(68px + env(safe-area-inset-top,0px));
   z-index:28;
   display:flex!important;

@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#081C15">
-  <meta name="application-release" content="1.0.417">
-  <meta name="application-version-code" content="435">
+  <meta name="application-release" content="1.0.418">
+  <meta name="application-version-code" content="436">
   <meta name="description" content="دليل مديرية حبيش، موسوعة جغرافية وتاريخية للعزل والمعالم والتاريخ والمجتمع ومواقيت الصلاة ومعرض الصور الموثقة والأرشيف الوثائقي.">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src 'self' https://fonts.gstatic.com https://cdn.jsdelivr.net data:; img-src 'self' data: blob: https://upload.wikimedia.org https://al-jandprovince.com https://hekmahyemanya.com; connect-src 'self' https://api.mymemory.translated.net https://api.github.com https://raw.githubusercontent.com https://*.workers.dev https://cdn.jsdelivr.net; media-src 'self' blob: https:; worker-src 'self'; manifest-src 'self'; upgrade-insecure-requests">
@@ -72,6 +72,7 @@
   <script src="./assets/unified-community-gulf.js" defer></script>
   <script src="./assets/ux-compact.js" defer></script>
   <script src="./ux-polish.js" defer></script>
+  <script src="./assets/release-i18n-436.js" defer></script>
 </head>
 <body class="is-splash-active">
   <div id="appSplash" class="app-splash" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle" aria-describedby="welcomeCopy">
@@ -327,23 +328,35 @@
         <div id="communityNearbyResults" aria-live="polite"></div>
       </section>
 
+      <section id="communityLostHub" class="community-lost-hub" aria-label="المفقودات والموجودات">
       <section class="community-lost-form-card" id="communityLostFormCard" aria-labelledby="communityLostTitle">
-        <div class="community-panel-head"><div><span class="tag tag-gold">مساعدة الأهالي</span><h2 id="communityLostTitle">المفقودات والمعثورات</h2></div><span class="community-muted">مراجعة المشرف أولاً</span></div>
-        <p class="community-muted">أبلغ عن وثيقة أو جوال أو غرض مفقود. لا تكتب رقم الهوية أو البطاقة أو الجواز. رقم التواصل يبقى خاصاً ولا يظهر للعامة.</p>
+        <div class="community-panel-head"><div><span class="tag tag-gold">مساعدة الأهالي</span><h2 id="communityLostTitle" data-lost-i18n="title">المفقودات والموجودات</h2></div><span class="community-muted">مراجعة المشرف أولاً</span></div>
+        <p class="community-muted" data-lost-i18n="intro">أبلغ عن غرض مفقود أو موجود. لا تكتب أرقام الهوية أو الوثائق. وسيلة التواصل تبقى خاصة ولا تظهر للعامة.</p>
         <form id="communityLostForm" class="community-form" novalidate>
-          <label>اسم للتواصل مع المشرف<input name="name" maxlength="120" required autocomplete="name"></label>
-          <label>عنوان البلاغ<input name="title" maxlength="180" required placeholder="مثال: مفتاح مفقود قرب السوق"></label>
+          <label><span data-lost-i18n="reporter">اسم للتواصل مع المشرف</span><input name="name" maxlength="120" required autocomplete="name"></label>
+          <label><span data-lost-i18n="itemName">اسم الغرض أو عنوان البلاغ</span><input name="title" maxlength="180" required placeholder="مثال: مفتاح مفقود قرب السوق"></label>
           <div class="community-form-grid">
-            <label>نوع البلاغ<select name="lostFoundKind" required><option value="identity_document">بطاقة أو وثيقة</option><option value="phone">جوال</option><option value="keys">مفاتيح</option><option value="personal_item">غرض شخصي</option><option value="other">شيء آخر</option></select></label>
-            <label>الحالة<select name="lostFoundStatus" required><option value="lost">مفقود</option><option value="found">تم العثور عليه</option></select></label>
+            <label><span data-lost-i18n="date">تاريخ الفقد أو العثور</span><input name="occurredAt" type="date" required></label>
+          <label><span data-lost-i18n="kind">نوع الغرض</span><select name="lostFoundKind" required><option value="identity_document">بطاقة أو وثيقة</option><option value="phone">جوال</option><option value="keys">مفاتيح</option><option value="personal_item">غرض شخصي</option><option value="other">شيء آخر</option></select></label>
+            <label><span data-lost-i18n="status">الحالة</span><select name="lostFoundStatus" required><option value="lost">مفقود</option><option value="found">تم العثور عليه</option></select></label>
           </div>
-          <label>الموقع داخل حبيش<input name="location" maxlength="120" required placeholder="العزلة أو القرية أو أقرب معلم"></label>
-          <label>وصف عام دون أرقام وثائق<textarea name="body" rows="3" maxlength="2000" required></textarea></label>
-          <label>رقم للتواصل مع المشرف فقط<input name="contact" type="tel" dir="ltr" inputmode="tel" maxlength="40" placeholder="+967 أو +966"></label>
-          <label class="community-check"><input type="checkbox" name="publishConsent" required><span>أقر بصحة البلاغ وأوافق على مراجعته قبل نشره.</span></label>
+          <label><span data-lost-i18n="location">العزلة أو القرية</span><input name="location" maxlength="120" required placeholder="العزلة أو القرية أو أقرب معلم"></label>
+          <label><span data-lost-i18n="description">وصف الغرض دون أرقام وثائق</span><textarea name="body" rows="3" maxlength="2000" required></textarea></label>
+          <label><span data-lost-i18n="contact">وسيلة تواصل خاصة للمشرف فقط</span><input name="contact" type="tel" dir="ltr" inputmode="tel" maxlength="40" placeholder="+967 أو +966"></label>
+          <label class="community-check"><input type="checkbox" name="publishConsent" required><span data-lost-i18n="consent">أقر بصحة البلاغ وأوافق على مراجعته قبل نشره.</span></label>
           <p class="community-form-status" id="communityLostStatus" role="status" aria-live="polite"></p>
-          <button type="submit" class="btn-primary">إرسال البلاغ للمراجعة</button>
+          <button type="submit" class="btn-primary" data-lost-i18n="submit">إرسال البلاغ للمراجعة</button>
         </form>
+        <section class="community-lost-reports" aria-labelledby="communityLostReportsTitle">
+          <div class="community-lost-reports-head"><div><h3 id="communityLostReportsTitle" data-lost-i18n="reports">البلاغات المنشورة</h3><p class="small muted" data-lost-i18n="reportsNote">تظهر البلاغات بعد فحص الحماية. لا تُعرض وسائل التواصل الخاصة.</p></div></div>
+          <div class="community-lost-filterbar" role="group" aria-label="تصفية البلاغات">
+            <button type="button" class="community-lost-filter is-active" data-lost-found-filter="all" aria-pressed="true" data-lost-i18n="all">الكل</button>
+            <button type="button" class="community-lost-filter" data-lost-found-filter="lost" aria-pressed="false" data-lost-i18n="lost">مفقود</button>
+            <button type="button" class="community-lost-filter" data-lost-found-filter="found" aria-pressed="false" data-lost-i18n="found">موجود</button>
+          </div>
+          <div id="communityLostReports" class="community-lost-reports-list" aria-live="polite"></div>
+        </section>
+      </section>
       </section>
 
       <section class="two-feature-grid home-feature-grid">
@@ -1255,7 +1268,7 @@
   </div><div id="aiChatLog" class="chat-log"><div class="item-card">مرحباً بك. أبحث في بيانات حبيش المحلية والمحتوى المنشور في الموسوعة، وأوضح مصدر كل معلومة وحدود توثيقها.</div></div><form id="aiForm" class="chat-form"><input id="aiInput" class="search-input" type="text" maxlength="500" placeholder="اسأل عن عزلة أو معلم أو مدرسة أو شخصية أو سوق..."><button class="mic-btn" id="aiMicBtn" type="button" aria-label="إملاء صوتي"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3m-4 0h8"/></svg></button><button class="btn-primary" type="submit">إرسال</button></form></section></div>
   <div class="modal-backdrop" id="favModal" aria-hidden="true"><section class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="favTitle"><div class="modal-head"><strong id="favTitle">المحفوظات والمفضلة</strong><button class="btn-sm" data-close="favModal" aria-label="إغلاق"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div class="search-box"><input id="favSearch" class="search-input" placeholder="تصفية المحفوظات"><select id="favTypeFilter" class="fav-select"><option value="all">الكل</option><option value="place">المعالم</option><option value="history">التاريخ</option><option value="district">العزل</option><option value="service">الخدمات</option><option value="heritage">مواد التراث</option><option value="library">المكتبة</option></select><button class="btn-sm" id="favExportBtn">تصدير</button></div><div id="favListContainer"></div></section></div>
   <div class="modal-backdrop" id="detailModal" aria-hidden="true"><section class="modal-sheet detail-sheet" role="dialog" aria-modal="true" aria-labelledby="detailTitle"><div class="modal-head"><strong id="detailTitle">تفاصيل العنصر</strong><button class="btn-sm" data-close="detailModal" aria-label="إغلاق"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div id="detailContent"></div></section></div>
-  <footer class="site-footer"><span>دليل مديرية حبيش</span><span id="appVersion" data-build="435" data-version-name="1.0.417">v1.0.417 • Build 435</span></footer>
+  <footer class="site-footer"><span>دليل مديرية حبيش</span><span id="appVersion" data-build="436" data-version-name="1.0.418">v1.0.418 • Build 436</span></footer>
 <div class="modal-backdrop" id="contributionModal" aria-hidden="true">
   <section class="modal-sheet community-contribution-modal" role="dialog" aria-modal="true" aria-labelledby="contributionModalTitle">
     <header class="modal-head"><div><strong id="contributionModalTitle">شارك بمعرفتك</strong><p class="small muted">يراجع المشرف المساهمة قبل نشرها.</p></div><button class="btn-sm" id="contributionModalClose" type="button">إغلاق</button></header>

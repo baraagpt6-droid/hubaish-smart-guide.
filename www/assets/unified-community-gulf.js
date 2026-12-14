@@ -182,16 +182,17 @@
     root.dataset.ready='true';root.dir='rtl';root.className='ug-portal';
     const shell=make('div','ug-shell');
     const hero=make('header','ug-hero');
-    hero.append(make('span','ug-eyebrow','HUBAISH COMMUNITY • GULF PATH'),make('h2','','المنظومة الموحّدة — المجتمع ومسار الخليج'),
-      make('p','','مساحة للبلاغات، منتجات حبيش، التأهيل المهني، التجار، والرعاة، وحفظ حقوق المبدعين.'));
+    const english = /^en(?:-|$)/i.test(document.documentElement.lang || '');
+    hero.append(make('span','ug-eyebrow','HUBAISH COMMUNITY • GULF PATH'),make('h2','',english?'Unified Community — Gulf Career Path':'المنظومة الموحّدة — المجتمع ومسار الخليج'),
+      make('p','',english?'A space for community notices, Hubaish products, career training, traders, sponsors and creator recognition.':'مساحة للبلاغات، منتجات حبيش، التأهيل المهني، التجار، والرعاة، وحفظ حقوق المبدعين.'));
     const tabs=make('nav','ug-tabs');tabs.setAttribute('role','tablist');tabs.setAttribute('aria-label','أقسام المنظومة الموحدة');
     const specs=[
-      ['fazaa','droplet','الفزعة والمناسبات'],
-      ['harvest','sprout','خيرات حبيش والنقل'],
-      ['career','briefcase','مسار الخليج المهني'],
-      ['certificate','certificate','التقييم والشهادة'],
-      ['traders','store','التجار والرعاة'],
-      ['creators','award','شرف المبدعين']
+      ['fazaa','droplet',english?'Community Support & Events':'الفزعة والمناسبات'],
+      ['harvest','sprout',english?'Hubaish Products & Transport':'خيرات حبيش والنقل'],
+      ['career','briefcase',english?'Gulf Career Path':'مسار الخليج المهني'],
+      ['certificate','certificate',english?'Assessment & Certificate':'التقييم والشهادة'],
+      ['traders','store',english?'Traders & Sponsors':'التجار والرعاة'],
+      ['creators','award',english?'Creator Recognition':'شرف المبدعين']
     ];
     specs.forEach(([id,icon,label],index)=>{
       const tab=button('','ug-tab'+(index===0?' is-active':''));

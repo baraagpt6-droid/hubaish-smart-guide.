@@ -911,6 +911,8 @@
     }catch{if(status)status.textContent='تعذر تحميل أسعار السلع. لا تُعرض بيانات غير موثقة.';}
   }
   const weatherDescriptions={0:'سماء صافية',1:'غالباً صافٍ',2:'غائم جزئياً',3:'غائم',45:'ضباب',48:'ضباب متجمد',51:'رذاذ خفيف',53:'رذاذ متوسط',55:'رذاذ كثيف',61:'مطر خفيف',63:'مطر متوسط',65:'مطر غزير',71:'ثلوج خفيفة',73:'ثلوج متوسطة',75:'ثلوج كثيفة',80:'زخات مطر خفيفة',81:'زخات مطر',82:'زخات غزيرة',95:'عاصفة رعدية',96:'عاصفة رعدية وبَرَد',99:'عاصفة رعدية وبَرَد كثيف'};
+  const weatherDescriptionsEn={0:'Clear sky',1:'Mainly clear',2:'Partly cloudy',3:'Overcast',45:'Fog',48:'Freezing fog',51:'Light drizzle',53:'Moderate drizzle',55:'Dense drizzle',61:'Slight rain',63:'Moderate rain',65:'Heavy rain',71:'Slight snow',73:'Moderate snow',75:'Heavy snow',80:'Slight rain showers',81:'Rain showers',82:'Violent rain showers',95:'Thunderstorm',96:'Thunderstorm with hail',99:'Severe thunderstorm with hail'};
+  const weatherEnglish=()=>/^en(?:-|$)/i.test(document.documentElement.lang||'');
   const CACHE_WEATHER = 'hubaish.weather.open-meteo.v1';
   function renderWeatherSnapshot(payload, cached = false) {
     if (!payload?.current || !payload?.daily) return false;
@@ -925,19 +927,19 @@
       // Keep their wall-clock value so devices in other timezones do not shift sunrise.
       if (wallClock.length === 5 && wallClock[2] === ':' && !hasExplicitTimezone) return wallClock;
       const parsed = new Date(raw);
-      return Number.isFinite(parsed.getTime()) ? parsed.toLocaleTimeString('ar-YE', { timeZone: 'Asia/Aden', hour: '2-digit', minute: '2-digit' }) : raw.slice(11, 16);
+      return Number.isFinite(parsed.getTime()) ? parsed.toLocaleTimeString(weatherEnglish()?'en-MY':'ar-YE', { timeZone: 'Asia/Aden', hour: '2-digit', minute: '2-digit' }) : raw.slice(11, 16);
     };
     $('weatherTemperature') && ($('weatherTemperature').textContent = Math.round(Number(payload.current.temperature_2m)) + '°');
-    $('weatherDescription') && ($('weatherDescription').textContent = weatherDescriptions[Number(payload.current.weather_code)] || 'حالة جوية متغيرة');
+    $('weatherDescription') && ($('weatherDescription').textContent = weatherEnglish()?(weatherDescriptionsEn[Number(payload.current.weather_code)]||'Variable conditions'):(weatherDescriptions[Number(payload.current.weather_code)]||'حالة جوية متغيرة'));
     const sourceTime = payload.current.time || payload.updatedAt || '';
-    const updated = sourceTime ? time(sourceTime) : 'وقت المصدر غير متاح';
-    $('weatherUpdatedAt') && ($('weatherUpdatedAt').textContent = 'آخر تحديث ' + updated + (cached || payload.sourceStatus === 'stale_cache' ? ' · نسخة محفوظة' : ''));
-    $('weatherHigh') && ($('weatherHigh').textContent = 'العظمى ' + Math.round(Number(payload.daily.temperature_2m_max?.[0] ?? 0)) + '°');
-    $('weatherLow') && ($('weatherLow').textContent = 'الصغرى ' + Math.round(Number(payload.daily.temperature_2m_min?.[0] ?? 0)) + '°');
-    $('weatherRainChance') && ($('weatherRainChance').textContent = 'احتمال المطر ' + (payload.daily.precipitation_probability_max?.[0] ?? '—') + '%');
-    $('weatherHumidity') && ($('weatherHumidity').textContent = 'الرطوبة ' + (payload.current.relative_humidity_2m ?? '—') + '%');
-    $('weatherSunrise') && ($('weatherSunrise').textContent = 'الشروق ' + time(payload.daily.sunrise?.[0]));
-    $('weatherSunset') && ($('weatherSunset').textContent = 'الغروب ' + time(payload.daily.sunset?.[0]));
+    const updated = sourceTime ? time(sourceTime) : (weatherEnglish()?'Source time unavailable':'وقت المصدر غير متاح');
+    $('weatherUpdatedAt') && ($('weatherUpdatedAt').textContent = weatherEnglish()?'Last updated '+updated+(cached||payload.sourceStatus==='stale_cache'?' · Cached copy':''):'آخر تحديث '+updated+(cached||payload.sourceStatus==='stale_cache'?' · نسخة محفوظة':''));
+    $('weatherHigh') && ($('weatherHigh').textContent = (weatherEnglish()?'High ':'العظمى ') + Math.round(Number(payload.daily.temperature_2m_max?.[0] ?? 0)) + '°');
+    $('weatherLow') && ($('weatherLow').textContent = (weatherEnglish()?'Low ':'الصغرى ') + Math.round(Number(payload.daily.temperature_2m_min?.[0] ?? 0)) + '°');
+    $('weatherRainChance') && ($('weatherRainChance').textContent = (weatherEnglish()?'Rain chance ':'احتمال المطر ') + (payload.daily.precipitation_probability_max?.[0] ?? '—') + '%');
+    $('weatherHumidity') && ($('weatherHumidity').textContent = (weatherEnglish()?'Humidity ':'الرطوبة ') + (payload.current.relative_humidity_2m ?? '—') + '%');
+    $('weatherSunrise') && ($('weatherSunrise').textContent = (weatherEnglish()?'Sunrise ':'الشروق ') + time(payload.daily.sunrise?.[0]));
+    $('weatherSunset') && ($('weatherSunset').textContent = (weatherEnglish()?'Sunset ':'الغروب ') + time(payload.daily.sunset?.[0]));
     return true;
   }
   async function initWeather() {
@@ -957,8 +959,8 @@
       localStorage.setItem(CACHE_WEATHER, JSON.stringify(payload));
     } catch {
       if (!cached || !renderWeatherSnapshot(cached, true)) {
-        $('weatherDescription') && ($('weatherDescription').textContent = 'لا توجد قراءة طقس محفوظة بعد');
-        $('weatherUpdatedAt') && ($('weatherUpdatedAt').textContent = 'بانتظار أول تحديث مجدول');
+        $('weatherDescription') && ($('weatherDescription').textContent = weatherEnglish()?'No cached weather reading yet':'لا توجد قراءة طقس محفوظة بعد');
+        $('weatherUpdatedAt') && ($('weatherUpdatedAt').textContent = weatherEnglish()?'Waiting for the first scheduled update':'بانتظار أول تحديث مجدول');
       }
     }
   }

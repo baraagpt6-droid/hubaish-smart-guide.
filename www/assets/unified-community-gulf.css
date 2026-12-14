@@ -92,3 +92,10 @@
 .ug-profile-sheet h3,.ug-profile-sheet p{margin:0;line-height:1.8}.ug-profile-sheet h3{font-size:19px}.ug-profile-name{font-size:15px;color:var(--gold)}.ug-profile-role,.ug-profile-district{color:var(--muted);font-size:11px}.ug-profile-body{color:var(--sub);font-size:12px;white-space:pre-wrap}
 
 /* Web deployment trigger for v10 unified portal assets */
+
+/* Keep the unified community introduction in normal document flow. */
+#unifiedCommunityGulf .ug-shell{position:static;top:auto;transform:none;z-index:auto}
+#unifiedCommunityGulf .ug-hero{position:relative;top:auto;transform:none;z-index:0;display:grid;gap:8px;height:auto;min-height:0;margin:0 0 14px;overflow:visible}
+#unifiedCommunityGulf .ug-hero h2,#unifiedCommunityGulf .ug-hero p{position:static;top:auto;transform:none;z-index:auto;margin:0;white-space:normal;overflow-wrap:anywhere}
+#unifiedCommunityGulf .ug-tabs,#unifiedCommunityGulf .ug-panels{position:static;inset:auto;top:auto;transform:none;z-index:auto;min-height:0}
+#unifiedCommunityGulf .ug-panel[hidden]{display:none!important}

@@ -137,21 +137,36 @@
       card.append(heading,copy,list);root.append(card);
     });
   }
+  function localizedComparePlace(place,lang=state.lang||'AR'){
+    if(!place)return place;
+    const translated=window.HubaishCatalog?.localizeItem?.(place,lang)||place;
+    const releaseText=value=>lang==='EN'?(window.HubaishReleaseI18n?.text?.(value)||value):value;
+    return {...place,...translated,
+      title:releaseText(translated.title||place.title||place.id),
+      loc:releaseText(translated.loc||place.loc||''),
+      body:releaseText(translated.body||place.body||''),
+      elevation:releaseText(translated.elevation||place.elevation||''),
+      cat:releaseText(translated.cat||place.cat||'')
+    };
+  }
   function renderSmartCompare(){
     const first=document.getElementById('comparePlaceA'),second=document.getElementById('comparePlaceB');if(!first||!second)return;
+    const lang=state.lang||'AR';
     const places=(Array.isArray(state.places)?state.places:[]).filter(place=>place.scope==='hubaish_district'),oldA=first.value,oldB=second.value;
-    [first,second].forEach(select=>{select.replaceChildren();places.forEach(place=>{const option=document.createElement('option');option.value=String(place.id);option.textContent=String(place.title||place.id);select.append(option)})});
+    [first,second].forEach(select=>{select.replaceChildren();places.forEach(place=>{const localized=localizedComparePlace(place,lang);const option=document.createElement('option');option.value=String(place.id);option.textContent=String(localized.title||place.id);select.append(option)})});
     if(places.some(place=>String(place.id)===oldA))first.value=oldA;
     if(places.some(place=>String(place.id)===oldB))second.value=oldB;
     if(places.length>1&&first.value===second.value)second.selectedIndex=1;
   }
   function compareSelectedPlaces(){
     const places=(Array.isArray(state.places)?state.places:[]).filter(place=>place.scope==='hubaish_district');
-    const a=places.find(place=>String(place.id)===document.getElementById('comparePlaceA')?.value);
-    const b=places.find(place=>String(place.id)===document.getElementById('comparePlaceB')?.value);
+    const rawA=places.find(place=>String(place.id)===document.getElementById('comparePlaceA')?.value);
+    const rawB=places.find(place=>String(place.id)===document.getElementById('comparePlaceB')?.value);
+    const lang=state.lang||'AR';
+    const a=localizedComparePlace(rawA,lang),b=localizedComparePlace(rawB,lang);
     const root=document.getElementById('compareResult');if(!root)return;root.replaceChildren();
-    if(!a||!b||a.id===b.id){root.textContent=state.lang==='EN'?'Choose two different landmarks.':state.lang==='TR'?'İki farklı yer seçin.':state.lang==='FR'?'Choisissez deux lieux différents.':'اختر معلمين مختلفين للمقارنة.';return}
-    const headings=({AR:['البيان','التصنيف','الموقع','الارتفاع','الوصف'],EN:['Field','Type','Location','Elevation','Description'],TR:['Alan','Tür','Konum','Yükseklik','Açıklama'],FR:['Champ','Type','Lieu','Altitude','Description']})[state.lang]||['البيان','التصنيف','الموقع','الارتفاع','الوصف'];
+    if(!a||!b||a.id===b.id){root.textContent=lang==='EN'?'Choose two different landmarks.':lang==='TR'?'İki farklı yer seçin.':lang==='FR'?'Choisissez deux lieux différents.':'اختر معلمين مختلفين للمقارنة.';return}
+    const headings=({AR:['البيان','التصنيف','الموقع','الارتفاع','الوصف'],EN:['Field','Type','Location','Elevation','Description'],TR:['Alan','Tür','Konum','Yükseklik','Açıklama'],FR:['Champ','Type','Lieu','Altitude','Description']})[lang]||['البيان','التصنيف','الموقع','الارتفاع','الوصف'];
     const values=[[a.title,b.title],[a.cat||'—',b.cat||'—'],[a.loc||'—',b.loc||'—'],[a.elevation||'—',b.elevation||'—'],[a.body||'—',b.body||'—']];
     const table=document.createElement('table');table.className='compare-table';
     const header=document.createElement('tr');[headings[0],a.title,b.title].forEach(text=>{const cell=document.createElement('th');cell.textContent=String(text);header.append(cell)});table.append(header);

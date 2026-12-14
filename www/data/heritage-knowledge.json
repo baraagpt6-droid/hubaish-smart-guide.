@@ -421,7 +421,13 @@
       "category": "مركز علم أو مدرسة تاريخية",
       "cuzla": "شباع",
       "era_year_ar": "القرنان الخامس والسادس الهجريان",
-      "conservation_rule": "ميثاق توجيهي للصون: توثيق الحالة أولاً، ثم صيانة وقائية بمواد متوافقة مع الأصل مثل النورة والقضاض المنفذ للرطوبة بعد تقييم مختص. يمنع الهدم أو إدخال الإسمنت الحديث قبل دراسة أثره على المبنى."
+      "conservation_rule": "ميثاق توجيهي للصون: توثيق الحالة أولاً، ثم صيانة وقائية بمواد متوافقة مع الأصل مثل النورة والقضاض المنفذ للرطوبة بعد تقييم مختص. يمنع الهدم أو إدخال الإسمنت الحديث قبل دراسة أثره على المبنى.",
+      "title_en": "Wuhaza Learning Centre",
+      "location_en": "Shaba Sub-district, Jabal Hubaish",
+      "period_en": "Fifth and sixth Hijri centuries",
+      "summary_en": "A regional centre of administration and learning. Al-Akwa‘ records biographies of seven scholars associated with Wuhaza.",
+      "source_en": "Al-Akwa‘, Hujr al-‘Ilm wa Ma‘aqiluhu, vol. 4, pp. 2329–2331; al-Jundi, al-Suluk; al-Afdal al-Abbas, al-‘Ataya al-Saniyya.",
+      "cuzla_en": "Shaba"
     },
     {
       "id": "al-zawahi-school",
@@ -442,7 +448,13 @@
       "category": "مركز علم أو مدرسة تاريخية",
       "cuzla": "كومان",
       "era_year_ar": "كانت قائمة قبل وفاة يوسف بن علي سنة 687هـ بحسب الجندي؛ سنة التأسيس غير محددة",
-      "conservation_rule": "ميثاق توجيهي للصون: توثيق الحالة أولاً، ثم صيانة وقائية بمواد متوافقة مع الأصل مثل النورة والقضاض المنفذ للرطوبة بعد تقييم مختص. يمنع الهدم أو إدخال الإسمنت الحديث قبل دراسة أثره على المبنى."
+      "conservation_rule": "ميثاق توجيهي للصون: توثيق الحالة أولاً، ثم صيانة وقائية بمواد متوافقة مع الأصل مثل النورة والقضاض المنفذ للرطوبة بعد تقييم مختص. يمنع الهدم أو إدخال الإسمنت الحديث قبل دراسة أثره على المبنى.",
+      "title_en": "Al-Zawahi School",
+      "location_en": "Al-Zawahi village, Kuman Sub-district, northwest of Dhulmah",
+      "period_en": "The school existed before Yusuf bin Ali’s death in 687 AH according to al-Jundi; its founding year is unknown",
+      "summary_en": "Al-Jundi reports that Yusuf bin Ali ibn Ubayd Allah ibn al-Haytham studied at the school and names his student Abd al-Rahman ibn Imran. Al-Akwa‘ attributes the school’s construction and endowment to Qasim bin Humayr al-Wa’ili, while al-Jundi attributes it to unnamed Bani Wa’il sheikhs. The accounts are kept separate.",
+      "source_en": "Al-Jundi, al-Suluk, p. 431; al-Akwa‘, Islamic Schools in Yemen and Centres of Learning; Geography Report, p. 2.",
+      "cuzla_en": "Kuman"
     },
     {
       "id": "al-kh-reading",
@@ -455,7 +467,13 @@
       "category": "مركز علم أو مدرسة تاريخية",
       "cuzla": "المشيرق",
       "era_year_ar": "561–562هـ",
-      "conservation_rule": "ميثاق توجيهي للصون: توثيق الحالة أولاً، ثم صيانة وقائية بمواد متوافقة مع الأصل مثل النورة والقضاض المنفذ للرطوبة بعد تقييم مختص. يمنع الهدم أو إدخال الإسمنت الحديث قبل دراسة أثره على المبنى."
+      "conservation_rule": "ميثاق توجيهي للصون: توثيق الحالة أولاً، ثم صيانة وقائية بمواد متوافقة مع الأصل مثل النورة والقضاض المنفذ للرطوبة بعد تقييم مختص. يمنع الهدم أو إدخال الإسمنت الحديث قبل دراسة أثره على المبنى.",
+      "title_en": "Al-Kh Mosque — Copying and Reading",
+      "location_en": "Al-Kh village, Al-Mushriq area",
+      "period_en": "561–562 AH",
+      "summary_en": "An account records the copying of Imam Yahya’s book al-Intisar and mentions jurists from Al-Kh and Al-Mushriq.",
+      "source_en": "Al-Jundi, al-Suluk, p. 352; Geography Report, p. 2.",
+      "cuzla_en": "Al-Mushriq"
     },
     {
       "id": "dhi-ashraq-hadith",
@@ -468,7 +486,13 @@
       "category": "مركز علم أو مدرسة تاريخية",
       "cuzla": "المشيرق",
       "era_year_ar": "570هـ",
-      "conservation_rule": "ميثاق توجيهي للصون: توثيق الحالة أولاً، ثم صيانة وقائية بمواد متوافقة مع الأصل مثل النورة والقضاض المنفذ للرطوبة بعد تقييم مختص. يمنع الهدم أو إدخال الإسمنت الحديث قبل دراسة أثره على المبنى."
+      "conservation_rule": "ميثاق توجيهي للصون: توثيق الحالة أولاً، ثم صيانة وقائية بمواد متوافقة مع الأصل مثل النورة والقضاض المنفذ للرطوبة بعد تقييم مختص. يمنع الهدم أو إدخال الإسمنت الحديث قبل دراسة أثره على المبنى.",
+      "title_en": "Hadith Reading in Dhi Ashraq",
+      "location_en": "Dhi Ashraq village, Al-Mushriq area",
+      "period_en": "570 AH",
+      "summary_en": "Al-Jundi reports a reading of Sunan al-Tirmidhi. This does not establish that a separate formal school existed.",
+      "source_en": "Al-Jundi, al-Suluk, p. 352; Geography Report, p. 2.",
+      "cuzla_en": "Al-Mushriq"
     },
     {
       "id": "historical-school-al-muqab",
@@ -481,7 +505,13 @@
       "status": "community_reference_needs_verification",
       "cuzla": "وادي المعقاب",
       "period": "التاريخ غير مثبت في المصادر المتاحة",
-      "conservation_rule": "ميثاق الصون التراثي: توثيق الحالة بالصور والقياسات أولاً، ثم تنفيذ صيانة وقائية بمواد متوافقة مع الأصل مثل النورة والقضاض المنفذ للرطوبة بعد تقييم مختص. تُمنع أعمال الهدم أو استبدال العناصر التاريخية بالإسمنت الحديث، ولا تُجرى معالجة قبل تشخيص سبب التلف ومراجعة مختص في صون المباني التراثية."
+      "conservation_rule": "ميثاق الصون التراثي: توثيق الحالة بالصور والقياسات أولاً، ثم تنفيذ صيانة وقائية بمواد متوافقة مع الأصل مثل النورة والقضاض المنفذ للرطوبة بعد تقييم مختص. تُمنع أعمال الهدم أو استبدال العناصر التاريخية بالإسمنت الحديث، ولا تُجرى معالجة قبل تشخيص سبب التلف ومراجعة مختص في صون المباني التراثية.",
+      "title_en": "Al-Muqab School",
+      "location_en": "Wadi al-Muqab Sub-district, Hubaish District",
+      "period_en": "Date not established in available sources",
+      "summary_en": "A community reference to a historical learning centre in this area. No founding text, endowment record or independent building description is available in the project files. No dates, founders or curriculum are attributed until local documents and sources are reviewed.",
+      "source_en": "Updated Hubaish Guide community reference list; independent documentation is required.",
+      "cuzla_en": "Wadi al-Muqab"
     },
     {
       "id": "historical-school-bani-shabib",
@@ -494,7 +524,13 @@
       "status": "community_reference_needs_verification",
       "cuzla": "بني شبيب",
       "period": "التاريخ غير مثبت في المصادر المتاحة",
-      "conservation_rule": "ميثاق الصون التراثي: توثيق الحالة بالصور والقياسات أولاً، ثم تنفيذ صيانة وقائية بمواد متوافقة مع الأصل مثل النورة والقضاض المنفذ للرطوبة بعد تقييم مختص. تُمنع أعمال الهدم أو استبدال العناصر التاريخية بالإسمنت الحديث، ولا تُجرى معالجة قبل تشخيص سبب التلف ومراجعة مختص في صون المباني التراثية."
+      "conservation_rule": "ميثاق الصون التراثي: توثيق الحالة بالصور والقياسات أولاً، ثم تنفيذ صيانة وقائية بمواد متوافقة مع الأصل مثل النورة والقضاض المنفذ للرطوبة بعد تقييم مختص. تُمنع أعمال الهدم أو استبدال العناصر التاريخية بالإسمنت الحديث، ولا تُجرى معالجة قبل تشخيص سبب التلف ومراجعة مختص في صون المباني التراثية.",
+      "title_en": "Bani Shabib School",
+      "location_en": "Bani Shabib Sub-district, Hubaish District",
+      "period_en": "Date not established in available sources",
+      "summary_en": "A community reference to a historical learning centre in this area. No founding text, endowment record or independent building description is available in the project files. No dates, founders or curriculum are attributed until local documents and sources are reviewed.",
+      "source_en": "Updated Hubaish Guide community reference list; independent documentation is required.",
+      "cuzla_en": "Bani Shabib"
     },
     {
       "id": "historical-school-al-suhul",
@@ -507,7 +543,13 @@
       "status": "community_reference_needs_verification",
       "cuzla": "غير محددة — بحاجة إلى تحقق ميداني",
       "period": "التاريخ غير مثبت في المصادر المتاحة",
-      "conservation_rule": "ميثاق الصون التراثي: توثيق الحالة بالصور والقياسات أولاً، ثم تنفيذ صيانة وقائية بمواد متوافقة مع الأصل مثل النورة والقضاض المنفذ للرطوبة بعد تقييم مختص. تُمنع أعمال الهدم أو استبدال العناصر التاريخية بالإسمنت الحديث، ولا تُجرى معالجة قبل تشخيص سبب التلف ومراجعة مختص في صون المباني التراثية."
+      "conservation_rule": "ميثاق الصون التراثي: توثيق الحالة بالصور والقياسات أولاً، ثم تنفيذ صيانة وقائية بمواد متوافقة مع الأصل مثل النورة والقضاض المنفذ للرطوبة بعد تقييم مختص. تُمنع أعمال الهدم أو استبدال العناصر التاريخية بالإسمنت الحديث، ولا تُجرى معالجة قبل تشخيص سبب التلف ومراجعة مختص في صون المباني التراثية.",
+      "title_en": "Al-Sahul School",
+      "location_en": "Hubaish District; exact locality and sub-district require field verification",
+      "period_en": "Date not established in available sources",
+      "summary_en": "A community reference to a historical learning centre in this area. No founding text, endowment record or independent building description is available in the project files. No dates, founders or curriculum are attributed until local documents and sources are reviewed.",
+      "source_en": "Updated Hubaish Guide community reference list; independent documentation is required.",
+      "cuzla_en": "Not confirmed — field verification required"
     },
     {
       "id": "historical-school-dhi-shuayriyah",
@@ -520,7 +562,13 @@
       "status": "community_reference_needs_verification",
       "cuzla": "غير محددة — بحاجة إلى تحقق ميداني",
       "period": "التاريخ غير مثبت في المصادر المتاحة",
-      "conservation_rule": "ميثاق الصون التراثي: توثيق الحالة بالصور والقياسات أولاً، ثم تنفيذ صيانة وقائية بمواد متوافقة مع الأصل مثل النورة والقضاض المنفذ للرطوبة بعد تقييم مختص. تُمنع أعمال الهدم أو استبدال العناصر التاريخية بالإسمنت الحديث، ولا تُجرى معالجة قبل تشخيص سبب التلف ومراجعة مختص في صون المباني التراثية."
+      "conservation_rule": "ميثاق الصون التراثي: توثيق الحالة بالصور والقياسات أولاً، ثم تنفيذ صيانة وقائية بمواد متوافقة مع الأصل مثل النورة والقضاض المنفذ للرطوبة بعد تقييم مختص. تُمنع أعمال الهدم أو استبدال العناصر التاريخية بالإسمنت الحديث، ولا تُجرى معالجة قبل تشخيص سبب التلف ومراجعة مختص في صون المباني التراثية.",
+      "title_en": "Dhi Shu’ayriyah School",
+      "location_en": "Hubaish District; exact locality and sub-district require field verification",
+      "period_en": "Date not established in available sources",
+      "summary_en": "A community reference to a historical learning centre in this area. No founding text, endowment record or independent building description is available in the project files. No dates, founders or curriculum are attributed until local documents and sources are reviewed.",
+      "source_en": "Updated Hubaish Guide community reference list; independent documentation is required.",
+      "cuzla_en": "Not confirmed — field verification required"
     }
   ],
   "works": [
@@ -609,8 +657,8 @@
     },
     {
       "name": "المهندس صادق محمد محمد الناهي",
-      "role": "مهندس بترول ومؤسس مبادرة مديرية حبيش الطبيعة والإنسان",
-      "bio": "من أبناء قرية حضار في جبل عميقة. يذكر الملف التعريفي المقدم من صاحب السيرة عمله في شركة شلمبرجر منذ 2000، ويؤيد تقرير عدن الغد المنشور في 23 أكتوبر 2020 إطلاق مبادرة مديرية حبيش الطبيعة والإنسان. معلومات العمل قدمها صاحب السيرة؛ تفاصيل النسب العائلي غير مثبتة ولا تُستنتج من تشابه الألقاب. ويُميّز هذا السجل بين آل الناهي في حضار حبيش وبيت الناهي السعيدي في ريمة، دون إثبات صلة نسب بينهما.",
+      "role": "يعمل في قطاع النفط والغاز، وأطلق مبادرة مديرية حبيش الطبيعة والإنسان",
+      "bio": "من أبناء قرية حضار في عزلة جبل عميقة بمديرية حبيش. يعمل في قطاع النفط والغاز منذ عام 2000، وأطلق في أكتوبر 2020 مبادرة «مديرية حبيش الطبيعة والإنسان» لتوثيق التراث وخدمة المجتمع المحلي عبر الحلول الرقمية والمعرفية.",
       "source": "إفادة شخصية مؤرخة 27 نوفمبر 2026؛ شرف الكبسي، عدن الغد، 23 أكتوبر 2020.",
       "sourceUrl": "https://www.adngad.net/articles/499738",
       "status": "self_supplied_profile_and_published_initiative",
@@ -619,7 +667,8 @@
       "period": "شخصية معاصرة؛ مبادرة مديرية حبيش الطبيعة والإنسان موثقة صحفياً سنة 2020م",
       "cuzla": "جبل عميقة",
       "era_year_ar": "شخصية معاصرة؛ مبادرة مديرية حبيش الطبيعة والإنسان موثقة صحفياً سنة 2020م",
-      "lineage_caveat_ar": "لا توجد شجرة نسب موثقة تربط آل الناهي في حضار حبيش ببيت الناهي السعيدي في ريمة؛ لا يُستنتج نسب من تشابه الاسم."
+      "bio_en": "From Hadhar village in Jabal Amiqa sub-district, Hubaish District. He has worked in the oil and gas sector since 2000. In October 2020, he launched the “Hubaish District: Nature and People” initiative to document heritage and serve the local community through digital and knowledge-based solutions.",
+      "role_en": "Oil and gas professional and founder of the Hubaish Nature and People initiative"
     },
     {
       "name": "الشيخ محمد عايض العقاب",
@@ -767,14 +816,6 @@
       "source": "محمد بن أحمد الحجري، مجموع بلدان اليمن وقبائلها، ج1، ص33؛ ج2، ص228؛ تقرير مديرية حبيش، 27 نوفمبر 2026م.",
       "source_url": "https://ablibrary.net/book_content/b/9989/33",
       "status": "reference_context_only"
-    },
-    {
-      "id": "al-nahi-family-disambiguation",
-      "title": "تمييز آل الناهي في حضار عن بيت الناهي السعيدي",
-      "body": "تُحفظ نسبة المهندس صادق محمد محمد الناهي إلى قرية حضار في جبل عميقة بمديرية حبيش وفق الإفادة المقدمة. ويذكر المرجع الأسري المرفق بيت الناهي السعيدي في ريمة في سياق مستقل. لا يدمج الدليل الأسرتين ولا يستنتج شجرة نسب أو صلة قرابة من تشابه اللقب.",
-      "source": "إفادة شخصية مؤرخة 27 نوفمبر 2026م؛ شرف الكبسي، عدن الغد، 23 أكتوبر 2020م؛ تقرير الجغرافيا 2026م.",
-      "source_url": "https://www.adngad.net/articles/499738",
-      "status": "family_name_disambiguation"
     },
     {
       "id": "hubaish-geographic-exclusions",

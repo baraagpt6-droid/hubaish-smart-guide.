@@ -1,11 +1,12 @@
 'use strict';
 (() => {
   const T={
-    AR:{title:'أرشيف صور وفيديوهات حبيش التراثي',sub:'صور موثقة من حصون حبيش وقراها ووديانها',all:'الكل',forts:'الحصون والقلاع',valleys:'الوديان والمدرجات',villages:'القرى والعزل',heritage:'الآثار والمساجد',count:'وسيط موثق',photos:'الصور',videos:'الفيديوهات',empty:'جاري توثيق وإضافة الصور الحصرية لمديرية حبيش عبر فريق الإشراف',emptyFilter:'لا توجد صور في هذا التصنيف حتى الآن.',add:'إضافة أول صورة',place:'المعلم',district:'العزلة / الموقع',height:'الارتفاع',photographer:'المصور',source:'المصدر والرخصة',license:'الرخصة',share:'مشاركة الصورة',close:'إغلاق',prev:'السابق',next:'التالي',zoom:'تكبير',reset:'إعادة الحجم',copied:'تم نسخ رابط المصدر',unknown:'غير موثق في المصدر',sourceLabel:'فتح صفحة الصورة والرخصة'},
-    EN:{title:'Hubaish Heritage Photo & Video Archive',sub:'Attributed photographs of Hubaish forts, villages and wadis',all:'All',forts:'Forts and castles',valleys:'Wadis and terraces',villages:'Villages and sub-districts',heritage:'Heritage and mosques',count:'verified media items',photos:'Photos',videos:'Videos',empty:'Exclusive photographs of Hubaish District are being documented and added by the editorial team',emptyFilter:'There are no photos in this category yet.',add:'Add the first photo',place:'Landmark',district:'Sub-district / location',height:'Elevation',photographer:'Photographer',source:'Source and licence',license:'Licence',share:'Share photo',close:'Close',prev:'Previous',next:'Next',zoom:'Zoom in',reset:'Reset zoom',copied:'Source link copied',unknown:'Not documented by the source',sourceLabel:'Open image source and licence'},
+    AR:{title:'أرشيف صور وفيديوهات حبيش التراثي',sub:'صور موثقة من حصون حبيش وقراها ووديانها',all:'الكل',forts:'الحصون والقلاع',valleys:'الوديان والمدرجات',villages:'القرى والعزل',heritage:'الآثار والمساجد',count:'وسيط موثق',photos:'الصور',videos:'الفيديوهات',empty:'جاري توثيق وإضافة الصور الحصرية لمديرية حبيش عبر فريق الإشراف',emptyFilter:'لا توجد صور في هذا التصنيف حتى الآن.',add:'إضافة أول صورة',place:'المعلم',district:'العزلة / الموقع',height:'الارتفاع',photographer:'المصور',source:'المصدر والرخصة',license:'الرخصة',share:'مشاركة الصورة',close:'إغلاق',prev:'السابق',next:'التالي',zoom:'تكبير',reset:'إعادة الحجم',copied:'تم نسخ رابط المصدر',unknown:'غير موثق في المصدر',sourceLabel:'فتح صفحة الصورة والرخصة',invitation:'شاركنا صورك الخاصة من معالم وقُرى مديرية حبيش؛ تُنشر الصور بعد مراجعتها واعتمادها من الإدارة.',addMedia:'أضف صورتك أو فيديوك من حبيش'},
+    EN:{title:'Hubaish Heritage Photo & Video Archive',sub:'Attributed photographs of Hubaish forts, villages and wadis',all:'All',forts:'Forts and castles',valleys:'Wadis and terraces',villages:'Villages and sub-districts',heritage:'Heritage and mosques',count:'verified media items',photos:'Photos',videos:'Videos',empty:'Exclusive photographs of Hubaish District are being documented and added by the editorial team',emptyFilter:'There are no photos in this category yet.',add:'Add the first photo',place:'Landmark',district:'Sub-district / location',height:'Elevation',photographer:'Photographer',source:'Source and licence',license:'Licence',share:'Share photo',close:'Close',prev:'Previous',next:'Next',zoom:'Zoom in',reset:'Reset zoom',copied:'Source link copied',unknown:'Not documented by the source',sourceLabel:'Open image source and licence',invitation:'Share your own photos of Hubaish District’s landmarks and villages. Photos are published after administrative review and approval.',addMedia:'Add your photo or video from Hubaish'},
     TR:{title:'Hubaish Fotoğraf ve Video Miras Arşivi',sub:'Hubaish kaleleri, köyleri ve vadilerinden kaynaklı fotoğraflar',all:'Tümü',forts:'Kaleler',valleys:'Vadiler ve teraslar',villages:'Köyler ve bucaklar',heritage:'Miras ve camiler',count:'doğrulanmış medya',photos:'Fotoğraflar',videos:'Videolar',empty:'Hubaish ilçesine ait özel fotoğraflar editör ekibi tarafından belgelenip ekleniyor',emptyFilter:'Bu kategoride henüz fotoğraf yok.',add:'İlk fotoğrafı ekle',place:'Yer',district:'Bucak / konum',height:'Yükseklik',photographer:'Fotoğrafçı',source:'Kaynak ve lisans',license:'Lisans',share:'Fotoğrafı paylaş',close:'Kapat',prev:'Önceki',next:'Sonraki',zoom:'Yakınlaştır',reset:'Boyutu sıfırla',copied:'Kaynak bağlantısı kopyalandı',unknown:'Kaynakta belirtilmemiş',sourceLabel:'Fotoğraf kaynağını ve lisansını aç'},
     FR:{title:'Archives photo et vidéo patrimoniales de Hubaish',sub:'Photos attribuées des forts, villages et vallées de Hubaish',all:'Tout',forts:'Forts et châteaux',valleys:'Vallées et terrasses',villages:'Villages et sous-districts',heritage:'Patrimoine et mosquées',count:'médias vérifiés',photos:'Photos',videos:'Vidéos',empty:'Les photos exclusives du district de Hubaish sont en cours de documentation par l’équipe éditoriale',emptyFilter:'Aucune photo dans cette catégorie pour le moment.',add:'Ajouter la première photo',place:'Monument',district:'Sous-district / lieu',height:'Altitude',photographer:'Photographe',source:'Source et licence',license:'Licence',share:'Partager la photo',close:'Fermer',prev:'Précédent',next:'Suivant',zoom:'Agrandir',reset:'Réinitialiser',copied:'Lien source copié',unknown:'Non indiqué par la source',sourceLabel:'Ouvrir la source et la licence'}
   };
+  const REMOVED_GALLERY_IMAGE_IDS=new Set(['akthab-wadi-muqabab','hisn-azan-salq','jabal-dihran','wadi-al-maqab']);
   const categories=['all','photos','videos'];
   let active='all',items=[],index=0,overlay=null,overlayCloseTimer=null,zoom=1,x=0,y=0,pointers=new Map(),gesture=null,pinch=null,clickSuppressed=false;
   const lang=()=>String(document.documentElement.lang||'ar').toUpperCase();
@@ -28,7 +29,7 @@
   function galleryRows(){
     const rows=window.HubaishCloud?.exportData?.()?.landmarks;
     if(!Array.isArray(rows))return [];
-    return rows.filter(r=>r&&!isWithdrawnMarwahaInscription(r)&&source(r)&&String(r.title_ar||'').trim()&&(isVideo(r)?safeVideo(r.video_url):r.image_verified===true&&safeImage(r.image_url)))
+    return rows.filter(r=>r&&!REMOVED_GALLERY_IMAGE_IDS.has(String(r.id||''))&&!isWithdrawnMarwahaInscription(r)&&source(r)&&String(r.title_ar||'').trim()&&(isVideo(r)?safeVideo(r.video_url):r.image_verified===true&&safeImage(r.image_url)))
       .map(r=>({...r,_source:source(r)}))
       .sort((a,b)=>galleryTitle(a).localeCompare(galleryTitle(b),'ar'));
   }
@@ -47,6 +48,8 @@
     const subtitleNode=heading?.querySelector('.section-sub');
     if(titleNode)titleNode.textContent=t().title;
     if(subtitleNode)subtitleNode.textContent=t().sub;
+    const invitation=root.querySelector('.heritage-gallery-invitation-copy');if(invitation)invitation.textContent=t().invitation;
+    const addMedia=root.querySelector('[data-gallery-add-media]');if(addMedia)addMedia.textContent=t().addMedia;
     const filters=root.querySelector('.heritage-gallery-filters');
     if(filters){
       filters.setAttribute('aria-label',t().title);
@@ -105,12 +108,16 @@
     text.append(el('span','heritage-gallery-kicker','HUBAISH • HERITAGE ARCHIVE'),el('h2','section-title',t().title),el('p','section-sub',t().sub));
     const wrap=el('div','heritage-gallery-count-wrap'),count=el('strong','heritage-gallery-count','0');count.id='heritageGalleryCount';wrap.append(count,el('small','',t().count));header.append(text,wrap);
     ['galleryHomeOpen','galleryFromPlaces'].forEach(id=>document.getElementById(id)?.addEventListener('click',open));
+    const invitation=el('section','heritage-gallery-invitation');invitation.append(el('p','heritage-gallery-invitation-copy',t().invitation));
+    const contribute=el('button','btn-primary heritage-gallery-add-media',t().addMedia);contribute.type='button';contribute.dataset.galleryAddMedia='true';
+    contribute.addEventListener('click',()=>{if(window.HubaishOpenPhotoContribution){window.HubaishOpenPhotoContribution();return}document.getElementById('photoContributionForm')?.scrollIntoView({behavior:'smooth',block:'center'})});
+    invitation.append(contribute);
     const filters=el('div','heritage-gallery-filters');filters.setAttribute('role','group');filters.setAttribute('aria-label',t().title);
     const labels={all:t().all,photos:t().photos,videos:t().videos};
     categories.forEach(key=>{const b=el('button','heritage-gallery-filter'+(key===active?' active':''),labels[key]);b.type='button';b.dataset.galleryFilter=key;b.setAttribute('aria-pressed',String(key===active));filters.append(b)});
     filters.addEventListener('click',event=>{const b=event.target.closest('[data-gallery-filter]');if(b){active=b.dataset.galleryFilter;render()}});
     const grid=el('div','heritage-gallery-grid');grid.id='heritageGalleryGrid';
-    root.replaceChildren(header,filters,grid);
+    root.replaceChildren(header,invitation,filters,grid);
   }
   function openEditor(){
     if(!window.HubaishCloud?.isAdmin?.())return;

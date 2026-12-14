@@ -253,11 +253,11 @@ test("seeded health facilities have source URLs, coordinates and a verified Huba
   assert.match(read("www/services.js"), /service-map-facility-point/);
 });
 
-test("the public app release identity is 1.0.417 / versionCode 435", () => {
-  assert.equal(release, "1.0.417");
-  assert.match(html, /application-release" content="1\.0\.417"/);
-  assert.match(html, /application-version-code" content="435"/);
-  assert.match(html, /data-build="435" data-version-name="1\.0\.417"/);
+test("the public app release identity is 1.0.418 / versionCode 436", () => {
+  assert.equal(release, "1.0.418");
+  assert.match(html, /application-release" content="1\.0\.418"/);
+  assert.match(html, /application-version-code" content="436"/);
+  assert.match(html, /data-build="436" data-version-name="1\.0\.418"/);
 });
 
 
@@ -733,7 +733,7 @@ test("digital library is a first-class heritage pane with seven reader sections 
   assert.ok(libraryCss.includes(".library-author-card-official"));
   assert.ok(!library.includes("innerHTML"), "reader must render source text with safe DOM nodes");
   assert.ok(sw.includes("'library.js'") && sw.includes("'library.css'") && sw.includes("'reliefweb.js'"));
-  assert.ok(sw.includes("hubaish-guide-v1.0.417-435-pages-community-offline-v27"));
+  assert.ok(sw.includes("hubaish-guide-v1.0.418-436-pages-community-offline-v28"));
 });
 
 test("home shortcut opens the fourth library sub-tab and daily spotlight uses verified CC BY imagery", () => {
@@ -765,13 +765,13 @@ test("market shows official covers, one-touch sale and exchange filters, and wor
   assert.ok(library.includes("addBook({"));
 });
 
-test("splash screen appears once per session and the current 1.0.417 / 435 identity remains unchanged", () => {
+test("splash screen appears once per session and the current 1.0.418 / 436 identity is exposed", () => {
   const splash = read("www/splash.js");
   assert.ok(splash.includes("sessionStorage.getItem(STORAGE_KEY) === '1'"));
   assert.ok(splash.includes("sessionStorage.setItem(STORAGE_KEY, '1')"));
   assert.ok(splash.includes("!params.has('intro-test')"));
-  assert.equal(release, "1.0.417");
-  assert.match(html, /application-version-code" content="435"/);
+  assert.equal(release, "1.0.418");
+  assert.match(html, /application-version-code" content="436"/);
   assert.ok(!html.includes('versionCode="435"'));
   for (const path of [".publish-418", ".publish-420"]) {
     const marker = read(path);
@@ -919,7 +919,7 @@ test("interactive UX polish exposes focused admin hubs, services, daily tools, r
   assert.ok(library.includes("renderPagination(all.length, pageCount)"));
   assert.ok(library.includes("readerShowAll"));
   assert.ok(library.includes("let covered = false"));
-  assert.ok(library.includes("requestPaperCopy"));
+  assert.ok(!library.includes("requestPaperCopy"), "paper-copy purchase actions are removed while books are locked");
   assert.ok(html.includes('id="libraryPagination"'));
   assert.ok(html.includes('id="libraryPrivacyCover" class="library-privacy-cover" role="status" hidden'));
 
@@ -938,7 +938,7 @@ test("interactive UX polish exposes focused admin hubs, services, daily tools, r
   assert.equal(read("www/ux-polish.css"), read("www/assets/ux-polish.css"));
 });
 
-test("services page uses six sticky shortcuts with an isolated expatriate family-request panel", () => {
+test("services page uses seven shortcuts including Lost & Found and an isolated expatriate family-request panel", () => {
   const ux = read("www/ux-polish.js");
   const uxCss = read("www/ux-polish.css");
   const community = read("www/assets/community-services.js");
@@ -951,10 +951,11 @@ test("services page uses six sticky shortcuts with an isolated expatriate family
     "{ id: 'requests', label: 'الحرفيون والطلبات'",
     "{ id: 'jobs', label: 'الوظائف والمهارات'",
     "{ id: 'community', label: 'المقترحات والمبادرات'",
+    "{ id: 'lost', label: 'المفقودات والموجودات'",
     "{ id: 'unified', label: 'المنظومة الموحدة'"
   ];
   const tabPositions = expectedTabs.map(token => ux.indexOf(token));
-  assert.ok(tabPositions.every(position => position >= 0), "all six service shortcuts must exist");
+  assert.ok(tabPositions.every(position => position >= 0), "all seven service shortcuts must exist");
   assert.deepEqual(tabPositions, [...tabPositions].sort((a, b) => a - b), "service shortcuts must follow the requested order");
   assert.ok(ux.includes("view.insertBefore(stage, header.parentElement === view ? header : view.firstChild)"), "the shortcut stage must occupy the top of the services view");
   assert.ok(ux.includes("header = create('div', 'life-hub-heading ux-services-page-heading')"), "a missing page heading must be restored before the shortcuts");
@@ -968,7 +969,7 @@ test("services page uses six sticky shortcuts with an isolated expatriate family
   assert.ok(ux.includes("window.HubaishUXOpenServices = id => uxServicesTabs?.select(id || 'facilities')"));
 
   assert.match(uxCss, /#view-services \.ux-services-hub>\.ux-services-page-heading[\s\S]*?display:block/);
-  assert.match(uxCss, /\.ux-services-tabs\{[\s\S]*?position:sticky!important/);
+  assert.match(uxCss, /\.ux-services-tabs\{[\s\S]*?position:static!important/);
   assert.match(uxCss, /\.ux-services-tabs\{[\s\S]*?overflow-x:auto!important/);
   assert.match(uxCss, /@media\(min-width:900px\)[\s\S]*?flex-wrap:wrap!important/);
   assert.match(uxCss, /#view-services #servicesContent:empty[\s\S]*?display:none!important/);
@@ -987,7 +988,7 @@ test("services page uses six sticky shortcuts with an isolated expatriate family
   assert.match(communityCss, /\.hubaish-expat-category\.is-active/);
   assert.match(communityCss, /\.hubaish-expat-category:focus-visible/);
 
-  assert.ok(serviceWorker.includes("hubaish-guide-v1.0.417-435-pages-community-offline-v27"));
+  assert.ok(serviceWorker.includes("hubaish-guide-v1.0.418-436-pages-community-offline-v28"));
   assert.equal(read("www/ux-polish.js"), read("www/assets/ux-polish.js"));
   assert.equal(read("www/ux-polish.css"), read("www/assets/ux-polish.css"));
 });
@@ -1153,7 +1154,7 @@ test("unified Hubaish community and Gulf portal stays inside the five-tab servic
   assert.match(portalCss, /@media print/);
   assert.deepEqual([...html.matchAll(/<button class="nav-btn(?: active)?" data-tab="([^"]+)"/g)].map(item=>item[1]),
     ["home","heritage","market","services","more"]);
-  assert.ok(sw.includes("hubaish-guide-v1.0.417-435-pages-community-offline-v27"));
+  assert.ok(sw.includes("hubaish-guide-v1.0.418-436-pages-community-offline-v28"));
 });
 
 test("community support motion respects reduced-motion, 35ms stagger and safe areas", () => {
@@ -1176,7 +1177,7 @@ test("community support motion respects reduced-motion, 35ms stagger and safe ar
   assert.ok(communityServices.includes("#districtAtlasPanel .ha-record-card[data-record-id]"));
   assert.ok(communityServices.includes("Math.min(index,9)*35+'ms'"));
 
-  assert.ok(sw.includes("hubaish-guide-v1.0.417-435-pages-community-offline-v27"));
+  assert.ok(sw.includes("hubaish-guide-v1.0.418-436-pages-community-offline-v28"));
   assert.ok(sw.includes("'assets/community-services.js'"));
   assert.ok(sw.includes("'assets/community-services.css'"));
   assert.ok(html.includes('./assets/community-services.js'));
@@ -1262,13 +1263,13 @@ test("admin, services, gallery, More and market-rate updates are wired to live c
   assert.ok(worker.includes("manualUpdatedAt"));
   assert.ok(life.includes("hubaish:daily-rates-updated"));
   assert.ok(life.includes("refreshLocalMarketRates(refreshKey"));
-  assert.ok(read("www/sw.js").includes("pages-community-offline-v27"));
+  assert.ok(read("www/sw.js").includes("pages-community-offline-v28"));
 });
 
-test("privacy policy matches 1.0.417 and describes optional local-only location use", () => {
+test("privacy policy matches 1.0.418 and describes optional local-only location use", () => {
   const policy = read("www/privacy-policy.html");
   const community = read("www/community.js");
-  assert.ok(policy.includes("v1.0.417"));
+  assert.ok(policy.includes("v1.0.418"));
   assert.ok(policy.includes("13 December 2026"));
   assert.ok(policy.includes("الموقع التقريبي"));
   assert.ok(policy.includes("رتّب حسب موقعي"));
@@ -1316,4 +1317,91 @@ test("Open-Meteo uses source observation time, separate metric badges and a sing
   assert.match(html,/ارتفاع تقريبي 2,200 م/);
   assert.doesNotMatch(community,/خدمة الطقس مؤجلة حتى اعتماد مصدر موثق/);
   assert.match(community,/document\.querySelectorAll\('\.community-weather'\)/);
+});
+
+test("release 1.0.418 / 436 is the only current public build identity", () => {
+  const html = read("www/index.html");
+  const version = read("release-version.txt").trim();
+  assert.equal(version, "1.0.418");
+  assert.match(html, /application-release" content="1\.0\.418"/);
+  assert.match(html, /application-version-code" content="436"/);
+  assert.match(html, /data-build="436" data-version-name="1\.0\.418"/);
+});
+
+test("Lost & Found has a dedicated Services tab, dated reports and status filters", () => {
+  const ux = read("www/assets/ux-polish.js");
+  const html = read("www/index.html");
+  const community = read("www/community.js");
+  assert.match(ux, /id: 'lost', label: 'المفقودات والموجودات'/);
+  assert.match(ux, /move\('#communityLostHub', 'lost'\)/);
+  assert.doesNotMatch(ux, /openDrawer\(lost/);
+  assert.match(html, /id="communityLostHub"/);
+  assert.match(html, /name="occurredAt"[^>]*type="date"/);
+  assert.match(html, /id="communityLostReports"/);
+  assert.match(html, /data-lost-found-filter="lost"/);
+  assert.match(html, /data-lost-found-filter="found"/);
+  assert.match(community, /occurredAt:value\('occurredAt'\)/);
+  assert.match(community, /function renderLostFound/);
+  assert.match(community, /communityLostReports/);
+});
+
+test("library books remain visible but every read, cover preview and purchase route is locked", () => {
+  const library = read("www/library.js");
+  assert.match(library, /مقفلة حالياً/);
+  assert.match(library, /disabled\s*=\s*true/);
+  assert.doesNotMatch(library, /اطلب نسخة ورقية|اطلب النسخة \(أضف للسلة\)|\+ أضف للسلة/);
+  assert.doesNotMatch(library, /طلب تصحيح أو بلاغ حقوق/);
+});
+
+test("the official author card uses the approved biography without genealogy content", () => {
+  const library = read("www/library.js");
+  const knowledge = JSON.parse(read("www/data/heritage-knowledge.json"));
+  const author = knowledge.people.find(item => item.name === "المهندس صادق محمد محمد الناهي");
+  const approved = "من أبناء قرية حضار في عزلة جبل عميقة بمديرية حبيش. يعمل في قطاع النفط والغاز منذ عام 2000، وأطلق في أكتوبر 2020 مبادرة «مديرية حبيش الطبيعة والإنسان» لتوثيق التراث وخدمة المجتمع المحلي عبر الحلول الرقمية والمعرفية.";
+  assert.equal(author.bio, approved);
+  assert.equal(author.lineage_caveat_ar, undefined);
+  assert.doesNotMatch(library, /library-author-caveat|lineage_caveat_ar|لا توجد شجرة نسب موثقة/);
+  assert.doesNotMatch(JSON.stringify(knowledge.researchNotes), /al-nahi-family-disambiguation|بيت الناهي السعيدي/);
+});
+
+test("removed gallery photo records have no image assets and the upload invitation remains active", () => {
+  const live = JSON.parse(read("www/data/live-content.json"));
+  const removedIds = ["akthab-wadi-muqabab", "hisn-azan-salq", "jabal-dihran", "wadi-al-maqab"];
+  const rows = live.landmarks.filter(item => removedIds.includes(item.id));
+  assert.equal(rows.length, 4);
+  for (const item of rows) {
+    assert.equal(item.image_url, undefined);
+    assert.equal(item.image_source_url, undefined);
+    assert.equal(item.image_verified, undefined);
+    assert.equal(Object.keys(item).some(key => key.startsWith("image_")), false);
+  }
+  const gallery = read("www/gallery.js");
+  assert.match(gallery, /شاركنا صورك الخاصة من معالم وقُرى مديرية حبيش/);
+  assert.match(gallery, /أضف صورتك أو فيديوك من حبيش/);
+  assert.match(gallery, /photoContributionForm/);
+});
+
+test("unverified book-description status is localized and the Zahira review record is removed", () => {
+  const knowledgeJs = read("www/knowledge.js");
+  const geography = JSON.parse(read("www/data/geography-review.json"));
+  assert.match(knowledgeJs, /Pending field verification/);
+  assert.match(knowledgeJs, /بانتظار التحقق الميداني/);
+  assert.equal(geography.records.some(item => item.id === "dhuhrah-historical-geographic-review"), false);
+  assert.doesNotMatch(JSON.stringify(geography), /مدينة الظاهرة/);
+});
+
+test("rights-report actions are absent from public heritage, landmark and library cards", () => {
+  const library = read("www/library.js");
+  const knowledge = read("www/knowledge.js");
+  const app = read("www/app.js");
+  assert.doesNotMatch(library, /طلب تصحيح أو بلاغ حقوق/);
+  assert.doesNotMatch(knowledge, /طلب تصحيح أو بلاغ حقوق/);
+  assert.doesNotMatch(app, /طلب تصحيح أو بلاغ حقوق/);
+});
+
+test("legal disclosure actions use readable cream text and a subtle gold border", () => {
+  const css = read("www/assets/community-services.css");
+  assert.match(css, /\[data-open-legal\][^}]*color:#F5E6C8/);
+  assert.match(css, /\[data-open-legal\][^}]*rgba\(212,175,55,\.6\)/);
+  assert.match(css, /\[data-open-legal\][^}]*opacity:1/);
 });

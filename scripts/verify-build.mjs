@@ -68,14 +68,14 @@ if(!html.includes('assets/admin-command-center.js')||!sw.includes("'assets/admin
   throw new Error('Admin command center must be linked, offline-cached, and wired to protected moderation and price-refresh APIs.');
 }
 if(!html.includes('id="unifiedCommunityGulf"')||!html.includes('./assets/unified-community-gulf.js')||!html.includes('./assets/unified-community-gulf.css')||!html.includes('./assets/ux-compact.js')||!html.includes('./assets/ux-compact.css')||!compactUxJs.includes('ug-modal-backdrop')||!compactUxJs.includes('hb_unified_gulf_profile_v1')||!compactUxCss.includes('ai-fab-wrap')||
-   !sw.includes('hubaish-guide-v1.0.417-435-pages-community-offline-v27')||
+   !sw.includes('hubaish-guide-v1.0.418-436-pages-community-offline-v28')||
    !sw.includes("'assets/unified-community-gulf.js'")||!sw.includes("'assets/unified-community-gulf.css'")||
    !gulfPortalJs.includes('/public/gulf-community')||!gulfPortalJs.includes('/public/gulf-certificates')||
    !gulfPortalJs.includes('SpeechSynthesisUtterance')||!gulfPortalJs.includes('window.print')||
    gulfPortalJs.includes('innerHTML')||!gulfPortalCss.includes('cubic-bezier(.16,1,.3,1)')||
    !worker.includes('handleGulfCommunityRoute')||!worker.includes('["/api/gulf-community",90]')||
    !gulfSchema.includes('CREATE TABLE IF NOT EXISTS gulf_records')||!gulfSchema.includes('CREATE TABLE IF NOT EXISTS gulf_certificates')) {
-  throw new Error('Unified community and Gulf career portal, WebP submission path, certificate API, print styles, D1 schema, or v11 offline shell is incomplete.');
+  throw new Error('Unified community and Gulf career portal, WebP submission path, certificate API, print styles, D1 schema, or release v28 offline shell is incomplete.');
 }
 
 if(!worker.includes('body.website')||!worker.includes('b.website')) {
@@ -173,7 +173,7 @@ if(districtProfile.records.some(x=>x.phone||x.whatsapp||x.openNow||x.hours||x.bu
 if(!districtProfile.unknowns?.some(x=>x.includes('محلات'))||!districtProfile.geography?.boundaryNote)throw new Error('Factbook must disclose missing commercial data and geographic boundary limits.');
 if(!districtAtlasJs.includes("fetch(DATA_URL")||!districtAtlasJs.includes("renderError")||!districtAtlasJs.includes("setActiveTab")||!districtAtlasJs.includes("noopener noreferrer"))throw new Error('District atlas must use local fetch, error handling, navigation tabs and safe external links.');
 if(!html.includes('id="districtAtlas"')||!html.includes('id="districtAtlasPanel"')||!html.includes('id="districtAtlasSearch"')||!html.includes('id="openDistrictAtlasHome"'))throw new Error('District atlas interface or Home shortcut is incomplete.');
-if(!sw.includes("'flagship.css'")||!sw.includes("'jobs.js'")||!sw.includes("'smart-favorites.js'")||!sw.includes("'district-villages.js'")||!sw.includes("'assets/smart-favorites.js'")||!sw.includes("'assets/district-villages.js'")||!sw.includes("'assets/image-compressor.js'")||!sw.includes("'assets/smart-systems.js'")||!sw.includes("'assets/smart-systems.css'")||!sw.includes("'assets/unified-community-gulf.js'")||!sw.includes("'assets/unified-community-gulf.css'")||!sw.includes("hubaish-guide-v1.0.417-435-pages-community-offline-v27")||!sw.includes("'assets/images/library/book-memory-of-clouds.webp'")||!sw.includes("'assets/images/library/book-atlas-22.webp'")||!sw.includes("'assets/images/library/book-coffee-terraces.webp'")||!sw.includes("'assets/images/library/author-sadeq-alnahi.webp'")||!sw.includes("'library.css'")||!sw.includes("'library.js'")||!sw.includes("'reliefweb.js'")||!sw.includes("'life-hub.css'")||!sw.includes("'market.css'")||!sw.includes("'market.js'")||!sw.includes("'district-atlas.js'")||!sw.includes("'district-atlas.css'")||!sw.includes("'data/district-profile.json'")||!sw.includes("'services.js'")||!sw.includes("'services.css'")||!sw.includes("'data/services.json'")||!sw.includes("'data/hubaish-boundaries.geojson'")||!sw.includes("'smart-win-win-hub.js'")||!sw.includes("'smart-win-win-hub.css'")||!sw.includes("'assets/smart-win-win-hub.js'")||!sw.includes("'assets/smart-win-win-hub.css'")||!sw.includes("'ux-polish.js'")||!sw.includes("'ux-polish.css'")||!sw.includes("'assets/ux-polish.js'")||!sw.includes("'assets/ux-polish.css'"))throw new Error('Five-tab, marketplace, district atlas, services and smart win-win portal resources must be cached offline under the current cache identity.');
+if(!sw.includes("'flagship.css'")||!sw.includes("'jobs.js'")||!sw.includes("'smart-favorites.js'")||!sw.includes("'district-villages.js'")||!sw.includes("'assets/smart-favorites.js'")||!sw.includes("'assets/district-villages.js'")||!sw.includes("'assets/image-compressor.js'")||!sw.includes("'assets/smart-systems.js'")||!sw.includes("'assets/smart-systems.css'")||!sw.includes("'assets/unified-community-gulf.js'")||!sw.includes("'assets/unified-community-gulf.css'")||!sw.includes("hubaish-guide-v1.0.418-436-pages-community-offline-v28")||!sw.includes("'assets/images/library/book-memory-of-clouds.webp'")||!sw.includes("'assets/images/library/book-atlas-22.webp'")||!sw.includes("'assets/images/library/book-coffee-terraces.webp'")||!sw.includes("'assets/images/library/author-sadeq-alnahi.webp'")||!sw.includes("'library.css'")||!sw.includes("'library.js'")||!sw.includes("'reliefweb.js'")||!sw.includes("'life-hub.css'")||!sw.includes("'market.css'")||!sw.includes("'market.js'")||!sw.includes("'district-atlas.js'")||!sw.includes("'district-atlas.css'")||!sw.includes("'data/district-profile.json'")||!sw.includes("'services.js'")||!sw.includes("'services.css'")||!sw.includes("'data/services.json'")||!sw.includes("'data/hubaish-boundaries.geojson'")||!sw.includes("'smart-win-win-hub.js'")||!sw.includes("'smart-win-win-hub.css'")||!sw.includes("'assets/smart-win-win-hub.js'")||!sw.includes("'assets/smart-win-win-hub.css'")||!sw.includes("'ux-polish.js'")||!sw.includes("'ux-polish.css'")||!sw.includes("'assets/ux-polish.js'")||!sw.includes("'assets/ux-polish.css'"))throw new Error('Five-tab, marketplace, district atlas, services and smart win-win portal resources must be cached offline under the current cache identity.');
 
 const dataDeletionPage = await read('www/data-deletion.html');
 if(!dataDeletionPage.includes('mailto:baraagpt6@gmail.com')||
@@ -256,7 +256,7 @@ const smartHubMirror = smartWinWinJs === assets.smartWinWin && smartWinWinCss ==
 const districtList = JSON.parse(await read('www/data/district-profile.json')).subDistricts;
 if (!smartHubHtml || !smartHubJs || !smartHubWorker || !smartHubMirror || !worker.includes('path==="/admin/direct-requests"') ||
     !Array.isArray(districtList) || districtList.length !== 22 ||
-    !sw.includes("hubaish-guide-v1.0.417-435-pages-community-offline-v27") ||
+    !sw.includes("hubaish-guide-v1.0.418-436-pages-community-offline-v28") ||
     !sw.includes("'assets/smart-win-win-hub.js'") ||
     !sw.includes("'assets/smart-win-win-hub.css'") ||
     smartWinWinJs.includes("967770000000") || html.includes("967770000000") ||
@@ -269,7 +269,7 @@ if(!worker.startsWith('import { handleSmartSystemsRoute } from "./smart-systems.
    !worker.includes('["/api/alerts",20]')||!worker.includes('["/api/verified",30]')||
    !worker.includes('value.publicContact===true')||!worker.includes('value.contactPublic===true')||
    !html.includes('id="smartAdminAlertForm"')||!html.includes('id="smartAdminVerifiedForm"')||
-   !sw.includes("hubaish-guide-v1.0.417-435-pages-community-offline-v27")) {
+   !sw.includes("hubaish-guide-v1.0.418-436-pages-community-offline-v28")) {
   throw new Error('D1 smart routes, alert/verification admin controls, or Service Worker v9 integration is incomplete.');
 }
 
@@ -458,7 +458,7 @@ if(!css.includes('padding-top:max(9px,env(safe-area-inset-top')||
 }
 if(app.includes('innerHTML'))throw new Error('The app must build DOM nodes with textContent instead of innerHTML.');
 if(!androidRepositories.includes('maven-central.storage-download.googleapis.com/maven2/')||!androidRepositories.includes('mavenCentral')||!androidRepositories.includes('.gradle.kts')||!prepareAndroid.includes('ensure_android_gradle_mirrors')||!androidPatch.includes('ensure_android_gradle_mirrors')||!androidPatch.includes('"android:windowSplashScreenBackground": "#072017"')||!androidPatch.includes('"android:windowBackground": "#072017"')||!androidPatch.includes('Theme.AppCompat.DayNight.NoActionBar')||!androidPatch.includes('postSplashScreenTheme')||!androidPatch.includes('android:windowSplashScreenAnimatedIcon')||!androidPatch.includes('hubaish_splash_heritage_mark')||!androidPatch.includes('android:width="144dp"')||!androidPatch.includes('android:strokeColor="#D8B552"')||!androidPatch.includes('android:strokeColor="#43A889"')||!androidPatch.includes('legacy_blank_splash_icon.unlink()')||androidPatch.includes('copy2(splash_icon_source'))throw new Error('Android builds must use a blank dark-green system splash before the single animated welcome screen and must not show the app icon twice.');
-if(!sw.includes('hubaish-guide-v1.0.417-435')||!sw.includes('self.skipWaiting()')||!sw.includes('self.clients.claim()')||sw.includes("1183-wood-inscription.webp")||!sw.includes("'splash.js'")||
+if(!sw.includes('hubaish-guide-v1.0.418-436')||!sw.includes('self.skipWaiting()')||!sw.includes('self.clients.claim()')||sw.includes("1183-wood-inscription.webp")||!sw.includes("'splash.js'")||
    !sw.includes("'github-cms.js'")||!sw.includes("'gallery.js'")||!sw.includes("'notifications.js'")||!sw.includes("'data/live-content.json'")||!sw.includes("'data/geography-review.json'")) {
   throw new Error('The service-worker cache does not include the updated app shell.');
 }
@@ -494,7 +494,7 @@ if(Object.values(androidNativeGuardChecks).some(value=>!value)) {
 if(!app.includes('window.HubaishNativeSpeech')||!app.includes("hubaish:native-speech")||!app.includes('permission-denied'))throw new Error('Search/assistant controls are not wired to the native Android speech bridge.');
 if(!html.includes('data-query="حصن بريس"')||!html.includes('data-query="عزلة شباع"')||!html.includes('data-query="مسجد بين الدور"')||!html.includes('data-query="مصنعة وحاظة"')||
    html.includes('data-query="صهبان"')||html.includes('data-query="وادي بناء"'))throw new Error('Home quick-search chips must stay within documented Hubaish localities.');
-if(!html.includes('<meta name="application-release" content="1.0.417">')||!html.includes('<meta name="application-version-code" content="435">')||!html.includes('v1.0.417 • Build 435')||!html.includes('data-build="435"')||!html.includes('data-version-name="1.0.417"')||html.includes('data-build="427"')||!html.includes('id="appVersion" data-build="435" data-version-name="1.0.417"')||!html.includes('Tap to Skip')||!html.includes('id="hubaishGallery"')||!html.includes('id="galleryFromPlaces"')||
+if(!html.includes('<meta name="application-release" content="1.0.418">')||!html.includes('<meta name="application-version-code" content="436">')||!html.includes('v1.0.418 • Build 436')||!html.includes('data-build="436"')||!html.includes('data-version-name="1.0.418"')||html.includes('data-build="427"')||!html.includes('id="appVersion" data-build="436" data-version-name="1.0.418"')||!html.includes('Tap to Skip')||!html.includes('id="hubaishGallery"')||!html.includes('id="galleryFromPlaces"')||
    !html.includes('id="galleryHomeOpen"')||!html.includes('id="cloudImageFile"')||
    !html.includes('id="cloudImageVerified"')||!app.includes("window.HubaishGallery?.render?.()")||
    !app.includes("move('#hubaishGallery',pane('gallery'))")||
@@ -530,8 +530,12 @@ if(!gallery.includes('isWithdrawnMarwahaInscription')||!gallery.includes('button
   throw new Error('The withdrawn Marwaha image must be excluded from cached live gallery data and broken images must be removed from the card grid.');
 }
 const verifiedPhotoRows=data.landmarks.filter(row=>row.image_url&&row.image_verified===true);
-if(verifiedPhotoRows.length!==4||verifiedPhotoRows.some(row=>!row.image_source_url||!row.image_photographer||!row.image_license)) {
-  throw new Error('The four remaining published photo records must retain source, photographer and licence metadata.');
+const removedGalleryPhotoIds=new Set(["akthab-wadi-muqabab","hisn-azan-salq","jabal-dihran","wadi-al-maqab"]);
+if(data.landmarks.some(row=>removedGalleryPhotoIds.has(row.id)&&row.image_url)) {
+  throw new Error('A withdrawn gallery photo is still present in the published landmark data.');
+}
+if(verifiedPhotoRows.some(row=>!row.image_source_url||!row.image_photographer||!row.image_license)) {
+  throw new Error('Any remaining published photo must retain complete source, photographer and licence metadata.');
 }
 if(!html.includes('name="mediaType"')||!html.includes('name="landmarkName"')||!worker.includes('landmarkName=clean(b.landmarkName,160)')||!html.includes('name="videoUrl"')||!html.includes('id="cloudQuickImageFile"')||!html.includes('accept="image/*,video/*"')||
    !cms.includes("submitVisitorMedia")||!cms.includes("async function loadVisitorMedia")||!knowledgeJs.includes("submitVisitorMedia")||!knowledgeJs.includes("landmarkName:value('landmarkName')")||
@@ -638,7 +642,7 @@ const catalogDistrictNames=[...catalogDistrictBlock.matchAll(/^\s*\['([^']+)'/gm
 if(JSON.stringify(appDistrictNames)!==JSON.stringify(expectedSubdistricts)||JSON.stringify(catalogDistrictNames)!==JSON.stringify(expectedSubdistricts))throw new Error('App and catalog must use the exact 22-name reference list from the attached report.');
 if(JSON.stringify(data.subDistricts.map(x=>x.district_name_ar))!==JSON.stringify(expectedSubdistricts)||data.districtProfile.subdistrict_list_status!=='reference_list_pending_district_approval')throw new Error('Live district list must be the report list and disclose pending district confirmation.');
 if(data.relatedHistoricalRegions!==undefined||data.landmarks.some(x=>['p1','p12','p15','jabal-dhi-harran','al-dhuhrah-historic-settlement'].includes(x.id))||data.historyEvents.some(x=>x.id==='h3'))throw new Error('Excluded historic region or removed landmark remains in live content.');
-if(knowledge.landmarkRecords.some(x=>x.id==='al-dhuhrah-historic-settlement')||JSON.stringify(knowledge).includes('مدينة الظاهرة')||JSON.stringify(data).includes('قرب قرية ملكان')||!geographyReview.records?.some(x=>x.id==='dhuhrah-historical-geographic-review'&&x.visible_in_landmarks===false&&x.visible_in_current_geography===false))throw new Error('Dhuhrah must exist only in the separate non-public geography-review file, not in the public Hubaish index.');
+if(knowledge.landmarkRecords.some(x=>x.id==='al-dhuhrah-historic-settlement')||JSON.stringify(knowledge).includes('مدينة الظاهرة')||JSON.stringify(data).includes('مدينة الظاهرة')||JSON.stringify(data).includes('قرب قرية ملكان')||geographyReview.records?.some(x=>x.id==='dhuhrah-historical-geographic-review')||JSON.stringify(geographyReview).includes('مدينة الظاهرة'))throw new Error('The removed Dhuhrah / مدينة الظاهرة record must not remain in public or review data.');
 if(!app.includes('al-dhuhrah-historic-settlement')||!cms.includes('al-dhuhrah-historic-settlement')||!app.includes('excludedLegacyIds')||!cms.includes('LEGACY_EXCLUDED_IDS'))throw new Error('Legacy cached Dhuhrah records are not excluded from local or CMS snapshots.');
 if(/صهبان|Sahban|وادي بناء|Wadi Bina|جبل ذي هران|Jabal Dhi Harran/i.test([app,catalog,features,html,cms].join(' ')))throw new Error('Removed geographic records remain in runtime interface or assistant.');
 if(!app.includes('excludedLegacyIds')||!app.includes('excludedLegacyHistoryIds')||!cms.includes('LEGACY_EXCLUDED_IDS'))throw new Error('Saved local and CMS legacy content is not sanitized.');
@@ -810,7 +814,7 @@ if (!playResolver.includes('/tracks') ||
     !playResolver.includes('nextVersionCode') ||
     !playResolver.includes('selectedClosedTestingTrack') ||
     !playResolver.includes('RELEASED_STATUSES') ||
-    !playResolver.includes('release_status = "preflight_only" if release_mode in {"preflight_429", "preflight_430", "preflight_production_435"} else "draft"') ||
+    !playResolver.includes('release_status = "preflight_only" if release_mode in {"preflight_429", "preflight_430", "preflight_production_435", "preflight_production_436"} else "draft"') ||
     !playResolver.includes('EXPECTED_TRACK = "Hubaish Closed Test"') ||
     !playResolver.includes('--verify-upload') ||
     !playResolver.includes('production_version_codes') ||
@@ -900,13 +904,14 @@ if(!catalog.includes('162,023')||!catalog.includes('Engineer Sadiq Mohammed')||!
 const zawahiRecord=data.landmarks.find(x=>x.id==='zawahi-islamic-school');
 const sadiq=data.historicalFigures.find(x=>x.id==='sadiq-mohammed-al-nahi');
 if(!zawahiRecord?.description_ar.includes('عبد الرحمن بن عمران')||!zawahiRecord?.description_ar.includes('يوسف بن علي بن عبيد الله بن الهيثم'))throw new Error('Al-Zawahi student evidence is incomplete.');
-if(!sadiq?.biography_ar.includes('شلمبرجر')||sadiq?.biography_ar.includes('أبو العتيق')||sadiq?.lineage_research_status)throw new Error('Sadiq al-Nahi profile must avoid unsupported lineage claims.');
+const approvedSadiqBio='من أبناء قرية حضار في عزلة جبل عميقة بمديرية حبيش. يعمل في قطاع النفط والغاز منذ عام 2000، وأطلق في أكتوبر 2020 مبادرة «مديرية حبيش الطبيعة والإنسان» لتوثيق التراث وخدمة المجتمع المحلي عبر الحلول الرقمية والمعرفية.';
+if(sadiq?.biography_ar!==approvedSadiqBio||sadiq?.lineage_research_status||sadiq?.lineage_caveat_ar||JSON.stringify(sadiq).includes('بيت الناهي السعيدي'))throw new Error('Sadiq al-Nahi profile must use the approved biography exactly and contain no genealogy claims.');
 
 if(!html.includes('id="geoAdminContext"')||!html.includes('id="geoTribalContext"')||!app.includes('geoAdminContext')||!app.includes('geoTribalContext'))throw new Error('Administrative and tribal profile panels are missing.');
 
 const uniqueLandmarkIds=new Set(knowledge.landmarkRecords.map(x=>x.id));
 if(uniqueLandmarkIds.size!==knowledge.landmarkRecords.length||knowledge.landmarkRecords.some(x=>!x.title||!x.category||!x.source||!x.era_year_ar||!x.cuzla||!x.source_year_ar||JSON.stringify(x).includes('undefined')||JSON.stringify(x).includes('null')))throw new Error('Heritage records must have unique IDs and complete title/category/source/era/cuzla/source-year metadata.');
-if(!knowledge.researchNotes?.some(x=>x.id==='al-hajri-tribal-reference-scope')||!knowledge.researchNotes?.some(x=>x.id==='al-nahi-family-disambiguation'))throw new Error('Historical genealogy references and family-name disambiguation notes are missing.');
+if(!knowledge.researchNotes?.some(x=>x.id==='al-hajri-tribal-reference-scope')||knowledge.researchNotes?.some(x=>x.id==='al-nahi-family-disambiguation'))throw new Error('Historical references must remain intact while the removed author-family genealogy note stays absent.');
 if(app.includes('editDistanceAtMostOne(word,term)')||!app.includes('words.some(word=>word.includes(term))'))throw new Error('Arabic search must avoid one-character edit-distance matches that can mix geographically distinct names.');
 if(!html.includes('class="search-results-dock"')||!html.includes('id="knowledgePublicPlacesList"')||!html.includes('id="knowledgePublicPlaceFilters"')||!knowledgeJs.includes('renderPublicPlaces')||!app.includes('window.HubaishOpenKnowledgeRecord')||!app.includes('fuzzyArabicMatch')||!app.includes('navigateByVoiceIntent')||!app.includes('assistant-action-row')||!knowledgeJs.includes('getLiveData')||!knowledgeJs.includes('getReviewRecords'))throw new Error('Instant search, voice intent, assistant actions or live/review knowledge wiring is missing.');
 if(!playReleaseWorkflow.includes('.publish-422')||!playReleaseWorkflow.includes('publish_422_release')||!playReleaseWorkflow.includes('Validate guarded 422 release helpers')||!playReleaseWorkflow.includes('id: google-auth')||!playReleaseWorkflow.includes('id: play-release')||!playReleaseWorkflow.includes('id: signed-release')||!playReleaseWorkflow.includes('Verify completed 422, zero pending drafts and unchanged Production')||!playResolver.includes('version_code = 422')||!playResolver.includes('highest_code != 421')||!playPromoter.includes('expected == 422'))throw new Error('Guarded Google Play versionCode 422 is missing validation, auth, discovery, signing, upload or promotion wiring.');
@@ -968,11 +973,11 @@ if(!playWorkflow.includes('.publish-429')||!playWorkflow.includes('publish_429_r
    playWorkflow.indexOf('Authenticate to Google Cloud using GitHub OIDC and WIF')>playWorkflow.indexOf('Install icon rendering dependencies')) {
   throw new Error('VersionCode 429 must require completed 428, zero versioned drafts, bundle history ending at 428 and empty Production before any app build.');
 }
-if(releaseVersion !== '1.0.417' ||
-   !html.includes('<meta name="application-release" content="1.0.417">') ||
-   !html.includes('<meta name="application-version-code" content="435">') ||
-   !html.includes('data-build="435" data-version-name="1.0.417"')) {
-  throw new Error('App metadata must consistently identify release 1.0.417 / versionCode 435.');
+if(releaseVersion !== '1.0.418' ||
+   !html.includes('<meta name="application-release" content="1.0.418">') ||
+   !html.includes('<meta name="application-version-code" content="436">') ||
+   !html.includes('data-build="436" data-version-name="1.0.418"')) {
+  throw new Error('App metadata must consistently identify release 1.0.418 / versionCode 436.');
 }
 if(!upgrade400.includes("galleryAddVisitor:'أضف صورتك أو فيديوك من حبيش'") ||
    !upgrade400.includes("gallerySubmitHint:'ارفع صورة أو فيديو تملك حقوقه أو لديك إذن بنشره. سيضغط التطبيق الصور تلقائياً قبل الإرسال.'") ||
@@ -1049,16 +1054,16 @@ if(!localTestApkMode && (!playResolver.includes('version_name == "1.0.413"')||
    !prepareAndroid.includes('version_name != "1.0.417"'))) {
   throw new Error('The 1.0.417 / 435 Production candidate must require one completed Production 432, zero Production drafts, no in-progress rollout, and an unused versionCode 435 greater than all uploaded bundles; the historical 1.0.413 / 431 lock must remain intact.');
 }
-if (!productionAabWorkflow.includes("ANDROID_VERSION_CODE: '435'")||
-    !productionAabWorkflow.includes("ANDROID_VERSION_NAME: '1.0.417'")||
-    !productionAabWorkflow.includes('PLAY_RELEASE_MODE: preflight_production_435')||
+if (!productionAabWorkflow.includes("ANDROID_VERSION_CODE: '436'")||
+    !productionAabWorkflow.includes("ANDROID_VERSION_NAME: '1.0.418'")||
+    !productionAabWorkflow.includes('PLAY_RELEASE_MODE: preflight_production_436')||
     !productionAabWorkflow.includes('google-github-actions/auth@v3')||
     !productionAabWorkflow.includes('id-token: write')||
     !productionAabWorkflow.includes('KEYSTORE_BASE64')||
     !prepareAndroid.includes('signingConfig signingConfigs.hubaishPlayRelease')||
     !productionAabWorkflow.includes('Upload signed AAB artifact (no Play publishing)')||
-    !productionAabWorkflow.includes('release-out/hubaish-smart-guide-1.0.417-435.aab')) {
-  throw new Error('Production AAB workflow must preflight Production 435 read-only, sign with the existing upload key, and produce only an artifact without publishing to Play.');
+    !productionAabWorkflow.includes('release-out/hubaish-smart-guide-1.0.418-436.aab')) {
+  throw new Error('Production AAB workflow must preflight Production 436 read-only, sign with the existing upload key, and produce only an artifact without publishing to Play.');
 }
 if(!app.includes("'مدرسه'")||!app.includes("'قريه'")||!app.includes("'حصن'")||!app.includes("'مسجد'")||!app.includes("'عزله'")||!knowledgeJs.includes("kind==='school'"))throw new Error('Generic Arabic search must restore complete district, landmark, school, mosque and fort catalogues.');
 if(!html.includes('id="globalSearchResults"')||!html.includes('aria-live="polite"'))throw new Error('Live search result region is missing.');
@@ -1195,4 +1200,4 @@ if (regressionSuite.status !== 0) {
     String(regressionSuite.stdout || '') + '\\n' + String(regressionSuite.stderr || ''));
 }
 console.log(regressionSuite.stdout.trim());
-console.log('Build check passed: Hubaish 1.0.417/435 metadata, six-slot shared API client, TTL/single-flight/retry cooldown tests, 22/54/17/105,998 home stats, four gateways, accordion details, instant tabs, direct highlighted card navigation with return, school-first filter results, eight-item compass and 96px FAB safe area.');
+console.log('Build check passed: Hubaish 1.0.418/436 metadata, six-slot shared API client, TTL/single-flight/retry cooldown tests, 22/54/17/105,998 home stats, four gateways, accordion details, instant tabs, direct highlighted card navigation with return, school-first filter results, eight-item compass and 96px FAB safe area.');

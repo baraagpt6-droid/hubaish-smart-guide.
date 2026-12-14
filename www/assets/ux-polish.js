@@ -137,6 +137,7 @@
       { id: 'requests', label: 'الحرفيون والطلبات', icon: 'tools' },
       { id: 'jobs', label: 'الوظائف والمهارات', icon: 'book' },
       { id: 'community', label: 'المقترحات والمبادرات', icon: 'sparkles' },
+      { id: 'lost', label: 'المفقودات والموجودات', icon: 'search' },
       { id: 'unified', label: 'المنظومة الموحدة', icon: 'network' }
     ], 'ux-services-tabs');
     tabs.nav.before(header);
@@ -158,20 +159,36 @@
     move('.community-activity', 'community');
     move('#communityContributePanel', 'community');
     move('.community-initiatives', 'community');
-    move('#communityLostFormCard', 'community');
+    move('#communityLostHub', 'lost');
     move('#reliefwebUpdates', 'community');
     move('#unifiedCommunityGulf', 'unified');
-    const lost = $('#communityLostFormCard');
-    if (lost) {
-      const trigger = create('button', 'btn-primary ux-form-launch', 'إرسال بلاغ مفقودات أو معثورات');
-      trigger.type = 'button';
-      trigger.id = 'uxOpenLostForm';
-      lost.before(trigger);
-      openDrawer(lost, 'بلاغ المفقودات والمعثورات', [trigger]);
-    }
+    const lostHub = $('#communityLostHub');
+    if (lostHub) lostHub.dataset.servicesSection = 'lost';
     uxServicesTabs = tabs;
     window.HubaishUXOpenServices = id => uxServicesTabs?.select(id || 'facilities');
     tabs.select('facilities');
+    const localizeServices = () => {
+      const english = /^en(?:-|$)/i.test(document.documentElement.lang || '');
+      const labels = english
+        ? {expat:'For Your Family',facilities:'Facilities & Services',requests:'Trades & Requests',jobs:'Jobs & Skills',community:'Community Initiatives',lost:'Lost & Found',unified:'Unified Community'}
+        : {expat:'اطلب لعائلتك',facilities:'المرافق والخدمات',requests:'الحرفيون والطلبات',jobs:'الوظائف والمهارات',community:'المقترحات والمبادرات',lost:'المفقودات والموجودات',unified:'المنظومة الموحدة'};
+      tabs.nav.querySelectorAll('[data-ux-tab]').forEach(tab => {
+        const label = tab.querySelector('.ux-tab-label');
+        if (label) label.textContent = labels[tab.dataset.uxTab] || label.textContent;
+      });
+      const title = header.querySelector('h2');
+      if (title) title.textContent = english ? 'Services & Jobs' : 'الخدمات والوظائف';
+      const descriptions = header.querySelectorAll('p');
+      if (descriptions[0]) descriptions[0].textContent = english
+        ? 'Local services, jobs, education and community notices.'
+        : 'دليل الخدمات، فرص العمل، التعليم والبلاغات المجتمعية';
+      if (descriptions[1]) descriptions[1].textContent = english
+        ? 'Choose one shortcut to view its section without stacking inactive forms.'
+        : 'ابدأ من الاختصار المناسب، وتبدّل الأقسام دون تكديس النماذج فوق بعضها.';
+      tabs.nav.setAttribute('aria-label', english ? 'Services and jobs sections' : 'اختصارات الخدمات والوظائف');
+    };
+    localizeServices();
+    window.addEventListener('hubaish:languagechange', localizeServices);
   }
 
   function buildGalleryShortcuts() {
