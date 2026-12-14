@@ -131,19 +131,29 @@ test('Android native splash and app theme both suppress the generated ActionBar'
   assert.match(patch, /#072017/);
 });
 
-test('notification permission prompt is deferred until the user opens notifications', async () => {
+test('notification permission prompt is deferred until the user opens notifications', async (t) => {
   const patch = await read('scripts/patch-android-config.py');
-  const mainActivity = await read('android/app/src/main/java/com/hubaish/guide/MainActivity.java');
-  const notificationBridge = await read('android/app/src/main/java/com/hubaish/guide/HubaishNotificationBridge.java');
   const notifications = await read('www/notifications.js');
 
   assert.doesNotMatch(patch, /requestPermissionIfNeeded/);
+  assert.ok(notifications.includes("$('notificationsPermissionBtn')?.addEventListener('click',requestPermission);"));
+  assert.ok(notifications.includes('async function requestPermission()'));
+
+  let mainActivity, notificationBridge;
+  try {
+    [mainActivity, notificationBridge] = await Promise.all([
+      read('android/app/src/main/java/com/hubaish/guide/MainActivity.java'),
+      read('android/app/src/main/java/com/hubaish/guide/HubaishNotificationBridge.java')
+    ]);
+  } catch (error) {
+    if (error?.code !== 'ENOENT') throw error;
+    t.skip('Native Android source is generated only in the Android build job; source-level checks remain active.');
+    return;
+  }
   assert.doesNotMatch(mainActivity, /requestPermissionIfNeeded|Notification permission init/);
   assert.doesNotMatch(notificationBridge, /requestPermissionIfNeeded/);
   assert.doesNotMatch(notificationBridge, /permission\.equals\("not-requested"\)\) requestPermissionOnUiThread\(\)/);
   assert.match(notificationBridge, /@JavascriptInterface\s+public void requestPermission\(\)/);
-  assert.ok(notifications.includes("$('notificationsPermissionBtn')?.addEventListener('click',requestPermission);"));
-  assert.ok(notifications.includes('async function requestPermission()'));
 });
 
 test('community overlays preserve safe-area padding and reduced-motion behavior on Android 15', async () => {
