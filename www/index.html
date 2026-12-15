@@ -186,7 +186,7 @@
         <div class="hero-shortcuts" aria-label="بوابات الدليل الأساسية">
           <button class="hero-shortcut" type="button" data-hero-tab="uzal"><span class="hero-shortcut-icon"><svg class="hero-shortcut-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3zM8 4v16m8-16v16M3 12h18"/></svg></span><strong>العزل الـ22</strong><small>قائمة العزل المرجعية</small></button>
           <button class="hero-shortcut" type="button" data-hero-tab="places"><span class="hero-shortcut-icon"><svg class="hero-shortcut-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 4l9 7M5 10v10h14V10M9 20v-6h6v6"/></svg></span><strong>المعالم والحصون</strong><small>المواقع المنشورة</small></button>
-          <button class="hero-shortcut hero-shortcut-library" type="button" data-hero-tab="heritage" data-hero-pane="library"><span class="hero-shortcut-icon" aria-hidden="true"><svg class="hero-shortcut-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18H5zM8 7h8M8 11h8M8 15h5"/></svg></span><strong>المكتبة الرقمية</strong><small>كتب ومراجع حبيش</small><span class="hero-shortcut-badge">إصدارات حبيش</span></button>
+          <button class="hero-shortcut hero-shortcut-library" type="button" data-hero-tab="heritage" data-hero-pane="library" data-hero-library-entry="catalog"><span class="hero-shortcut-icon" aria-hidden="true"><svg class="hero-shortcut-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18H5zM8 7h8M8 11h8M8 15h5"/></svg></span><strong>المكتبة الرقمية</strong><small>كتب ومراجع حبيش</small><span class="hero-shortcut-badge">إصدارات حبيش</span></button>
           <button class="hero-shortcut" type="button" data-hero-tab="history"><span class="hero-shortcut-icon"><svg class="hero-shortcut-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16M4 12h11M4 19h16M17 9l3 3-3 3"/></svg></span><strong>التاريخ والمحطات</strong><small>الذاكرة المحلية</small></button>
                     <button class="hero-shortcut" type="button" data-open-assistant="true"><span class="hero-shortcut-icon"><svg class="hero-shortcut-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 14.5 9l7 3-7 3-2.5 6.5L9.5 15 2.5 12l7-3L12 2.5Z"/></svg></span><strong>مساعد حبيش الذكي</strong><small>اسأل عن حبيش</small></button>
           <button class="hero-shortcut" type="button" id="openDistrictAtlasHome"><span class="hero-shortcut-icon"><svg class="hero-shortcut-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3zM8 4v16m8-16v16M3 12h18"/></svg></span><strong>ملف مديرية حبيش</strong><small>الإحصاءات والمراجع</small></button>
@@ -296,7 +296,7 @@
         </div>
       </section>
 
-      <section class="community-live" aria-labelledby="communityLiveTitle">
+      <section class="community-live" aria-labelledby="communityLiveTitle" hidden>
         <div class="community-section-heading">
           <div><span class="tag tag-gold">نبض حبيش اليوم</span><h2 id="communityLiveTitle">حبيش الآن</h2></div>
           <button type="button" class="community-refresh" id="communityRefresh" aria-label="تحديث بيانات المجتمع">تحديث</button>
@@ -394,20 +394,28 @@
         <span class="tag tag-gold">ذاكرة حبيش</span>
       </header>
       <nav class="heritage-subnav" aria-label="أقسام التراث والعزل">
-        <button type="button" data-heritage-pane="library" aria-pressed="false"><span>المكتبة والقارئ</span><span class="heritage-new-badge">جديد</span></button>
+        <button type="button" data-heritage-pane="library" aria-pressed="false"><span>المكتبة الرقمية</span><span class="heritage-new-badge">جديد</span></button>
         <button type="button" class="active" data-heritage-pane="history" aria-pressed="true">التاريخ والأعلام والأسر</button>
         <button type="button" data-heritage-pane="places" aria-pressed="false">المعالم والطبيعة</button>
         <button type="button" data-heritage-pane="districts" aria-pressed="false">العزل والقرى (22)</button>
       </nav>
       <div class="heritage-pane" id="heritageLibraryContent" hidden>
+      <nav class="library-entry-hub" aria-label="اختصارات المكتبة الرقمية">
+        <div class="library-entry-copy"><span class="library-eyebrow">مركز المعرفة</span><strong>ابدأ من القسم الذي تحتاجه</strong><small>فهرس الكتب والقارئ والعزل في مسارات منفصلة.</small></div>
+        <div class="library-entry-actions">
+          <button type="button" data-library-entry="catalog" aria-label="فتح فهرس الكتب"><span class="library-entry-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21V5.5Z"/><path d="M4 17.5A2.5 2.5 0 0 1 6.5 15H20M8 7h8M8 10h7"/></svg></span><span><strong>فهرس الكتب</strong><small>العناوين والأغلفة</small></span></button>
+          <button type="button" data-library-entry="reader" aria-label="فتح القارئ التفاعلي"><span class="library-entry-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v18H6.5A2.5 2.5 0 0 0 4 22V4.5Z"/><path d="M8 7h8M8 10h8M8 13h6"/></svg></span><span><strong>القارئ التفاعلي</strong><small>أبواب المعرفة</small></span></button>
+          <button type="button" data-library-entry="districts" aria-label="فتح فهرس العزل والقرى"><span class="library-entry-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7M5 9.5V21h14V9.5M9 21v-7h6v7"/></svg></span><span><strong>العزل والقرى</strong><small>القائمة المرجعية</small></span></button>
+        </div>
+      </nav>
       <section id="hubaishDigitalLibrary" class="library-shell" aria-labelledby="digitalLibraryTitle">
         <section class="library-section" aria-labelledby="digitalLibraryTitle">
-          <header class="library-section-head"><div><span class="library-eyebrow">HUBAISH DIGITAL LIBRARY</span><h3 id="digitalLibraryTitle">المكتبة الرقمية لحبيش</h3><p class="library-intro">فهرس بصري وسجل معرفي من بيانات المشروع والمراجع المرفقة. لا يعني ظهور الغلاف توفر نص كتاب كامل أو إذن لإعادة نشره.</p></div></header>
+          <header class="library-section-head"><div><span class="library-eyebrow">مكتبة حبيش الرقمية</span><h3 id="digitalLibraryTitle">المكتبة الرقمية لحبيش</h3><p class="library-intro">فهرس بصري وسجل معرفي من بيانات المشروع والمراجع المرفقة. لا يعني ظهور الغلاف توفر نص كتاب كامل أو إذن لإعادة نشره.</p></div></header>
           <div id="libraryCoverGrid" class="library-cover-grid" aria-label="مواد المكتبة المرفقة"></div>
           <div id="libraryAuthorCard" aria-label="بطاقة المؤلف الرسمية"></div>
         </section>
         <section id="libraryReader" class="library-section" aria-labelledby="libraryReaderTitle">
-          <header class="library-section-head"><div><span class="library-eyebrow">PRIVATE READING VIEW</span><h3 id="libraryReaderTitle">القارئ التفاعلي · أبواب المعرفة السبعة</h3><p class="library-intro">أبواب بحثية مترابطة مع السجلات والمراجع المنشورة. لا يعرض هذا الإصدار مخطوطة كاملة للكتاب ما لم يكن نصها متاحاً بحق نشر واضح.</p></div><button id="libraryPrivacyToggle" class="btn-sm" type="button" aria-pressed="false">تشغيل ستار الخصوصية</button></header>
+          <header class="library-section-head"><div><span class="library-eyebrow">القارئ الرقمي</span><h3 id="libraryReaderTitle">القارئ التفاعلي · أبواب المعرفة السبعة</h3><p class="library-intro">أبواب بحثية مترابطة مع السجلات والمراجع المنشورة. لا يعرض هذا الإصدار مخطوطة كاملة للكتاب ما لم يكن نصها متاحاً بحق نشر واضح.</p></div><button id="libraryPrivacyToggle" class="btn-sm" type="button" aria-pressed="false">تشغيل ستار الخصوصية</button></header>
           <div class="library-reader-controls">
             <input id="librarySearchInput" type="search" maxlength="100" placeholder="ابحث داخل أبواب المكتبة…" aria-label="بحث داخلي في المكتبة">
             <label>حجم الخط <span class="library-font-size-controls"><button id="libraryFontDecrease" type="button" aria-label="تصغير الخط">A-</button><input id="libraryFontScale" type="range" min=".9" max="1.25" step=".05" value="1"><button id="libraryFontIncrease" type="button" aria-label="تكبير الخط">A+</button></span></label>
@@ -417,7 +425,7 @@
           <div class="library-reader-progress" aria-label="مؤشر تقدم القراءة"><span id="libraryProgressLabel">كل أبواب المعرفة</span><progress id="libraryProgress" max="7" value="0"></progress></div>
           <p id="libraryResultCount" class="library-result-count" aria-live="polite">يجري تحميل السجلات…</p>
           <nav id="libraryPagination" class="library-pagination" aria-label="التنقل بين سجلات المكتبة"></nav>
-          <div class="library-reader-stage"><div class="library-reader-content"><div id="libraryRecords" class="library-records"></div></div><div id="libraryPrivacyCover" class="library-privacy-cover" role="status" hidden><div class="library-privacy-card"><span class="library-eyebrow">PRIVACY CURTAIN</span><strong>القارئ مخفي عن العرض</strong><p>اضغط لإظهار السجلات. يمكنك تفعيل الستار يدوياً من شريط القارئ.</p><button id="libraryPrivacyReveal" class="btn-primary" type="button">إظهار محتوى القارئ</button></div></div></div>
+          <div class="library-reader-stage"><div class="library-reader-content"><div id="libraryRecords" class="library-records"></div></div><div id="libraryPrivacyCover" class="library-privacy-cover" role="status" hidden><div class="library-privacy-card"><span class="library-eyebrow">ستار الخصوصية</span><strong>القارئ مخفي عن العرض</strong><p>اضغط لإظهار السجلات. يمكنك تفعيل الستار يدوياً من شريط القارئ.</p><button id="libraryPrivacyReveal" class="btn-primary" type="button">إظهار محتوى القارئ</button></div></div></div>
           <p class="small muted">ستار الخصوصية اختياري لإخفاء محتوى القارئ على الشاشة. لا يمثل تشفيراً أو حماية DRM للملفات.</p>
           <section class="library-impressions" aria-labelledby="libraryImpressionsTitle">
             <header><h4 id="libraryImpressionsTitle">سجل انطباعات القراء</h4><p>تُحفظ الانطباعات على هذا الجهاز فقط، ولا تُرسل إلى الخادم.</p></header>
@@ -430,7 +438,7 @@
           </section>
         </section>
         <section class="library-section" aria-labelledby="libraryDistrictTitle">
-          <header class="library-section-head"><div><span class="library-eyebrow">HUBAISH 22 REFERENCE NAMES</span><h3 id="libraryDistrictTitle">فهرس العزل الـ22</h3><p class="library-intro">الأسماء من القائمة المرجعية في المشروع، وهي بانتظار اعتماد مديرية حبيش وتصويبها. لا تمثل حدوداً إدارية مصدقة.</p></div></header>
+          <header class="library-section-head"><div><span class="library-eyebrow">القائمة المرجعية للعزل</span><h3 id="libraryDistrictTitle">فهرس العزل الـ22</h3><p class="library-intro">الأسماء من القائمة المرجعية في المشروع، وهي بانتظار اعتماد مديرية حبيش وتصويبها. لا تمثل حدوداً إدارية مصدقة.</p></div></header>
           <div id="libraryDistrictGrid" class="library-district-grid"></div>
         </section>
       </section>
@@ -458,9 +466,14 @@
       </section>
       <section class="market-directory-shell" aria-labelledby="marketDirectoryTitle">
         <div class="market-directory-head">
-          <div><h3 id="marketDirectoryTitle">السوق المفتوح</h3><p>لا تظهر الإعلانات إلا بعد اعتمادها. لا تُنشر وسيلة التواصل إلا بموافقة صاحب الإعلان.</p></div>
+          <div><h3 id="marketDirectoryTitle">السوق المفتوح</h3><p>الإعلانات المجتمعية تظهر بعد اعتمادها، ودليل المحلات يوضح الأماكن العامة التي عُثر عليها داخل المديرية.</p></div>
           <button id="marketAddButton" type="button" class="btn-primary">+ أعلن عن منتج أو خدمة</button>
         </div>
+        <section class="market-local-directory-intro" aria-label="دليل الأماكن المحلية في مديرية حبيش">
+          <span class="market-local-directory-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5M5 9.5V21h14V9.5M9 21v-7h6v7"/></svg></span>
+          <div><strong>دليل محلات وخدمات حبيش</strong><p>أماكن عامة بعناوينها وأرقامها المنشورة عند توفرها. بعض البيانات تحتاج تأكيداً ميدانياً، ويمكن فتح نتيجة المكان في خرائط Google.</p></div>
+          <span class="market-directory-source-pill">أماكن عامة</span>
+        </section>
         <div class="market-directory-controls">
           <div class="market-book-quick-actions" role="group" aria-label="فلاتر الكتب وإضافة إعلان">
             <button id="marketQuickBookSale" type="button" class="market-book-quick-filter" aria-pressed="false">بيع كتب</button>
@@ -646,6 +659,14 @@
         <div id="placesList"></div>
         <div id="knowledgePublicPlaceFilters" class="filter-row hidden" aria-hidden="true" aria-label="تصنيف المعالم التاريخية"></div>
         <div id="knowledgePublicPlacesList" class="knowledge-grid"></div>
+      </section>
+      <section class="knowledge-section knowledge-schools-pane" aria-labelledby="knowledgeSchoolsPaneTitle">
+        <header class="knowledge-section-heading">
+          <span class="tag tag-gold">هجر العلم</span>
+          <h3 class="section-title" id="knowledgeSchoolsPaneTitle">المدارس التاريخية ومجالس القراءة</h3>
+          <p class="section-sub">سجلات المدارس والعلماء في حبيش مع مصادرها ودرجة التوثيق.</p>
+        </header>
+        <div id="knowledgeSchoolsList" class="knowledge-grid" aria-live="polite"></div>
       </section>
       <section class="compass-section" aria-labelledby="radarToggleBtn">
         <button class="btn-secondary compass-toggle" id="radarToggleBtn" type="button">بوصلة الاستكشاف من مركز ظُلمة</button>
@@ -942,7 +963,7 @@
       <section id="heritageKnowledgePanel" class="knowledge-panel">
 <header class="knowledge-header"><span class="tag tag-gold">أرشيف المعرفة</span><h3 class="item-title">موسوعة حبيش التاريخية والمجتمعية</h3><p class="item-body">المعلومات التالية من التقارير والمراجع المرفقة. تظهر درجة الدليل والموقع واسم المصدر في كل بطاقة، وتبقى المواضع المختلف عليها أو غير المعاينة موسومة بذلك.</p><p class="knowledge-status">قائمة العزل الـ22 تتبع قائمة التقرير المرجعي المؤرخ 27 نوفمبر 2026، وهي بانتظار اعتماد مديرية حبيش وتصويبها.</p></header>
 <section class="knowledge-section"><h4 class="item-title">المعالم التاريخية والأثرية داخل مديرية حبيش – 15 بطاقة</h4><div id="knowledgeLandmarksList" class="knowledge-grid"></div><div id="knowledgeAdditionalMosquesList" class="knowledge-grid"></div></section>
-<section class="knowledge-section"><h4 class="item-title">هجر العلم والمدارس ومجالس القراءة</h4><div id="knowledgeSchoolsList" class="knowledge-grid"></div></section>
+
 <section class="knowledge-section"><details class="knowledge-accordion"><summary>مكتبة المؤلفات والمراجع المنسوبة إلى علماء حبيش</summary><div id="knowledgeWorksList" class="knowledge-grid"></div><p class="small muted">تُفهرس الأعمال المنقولة مع اختلاف عناوينها، ولا تُعرض نسخة رقمية ما لم يودعها مالك الحقوق أو يثبت الإذن.</p><div id="knowledgeAuthorsList" class="knowledge-grid"></div></details></section>
 <section class="knowledge-section"><h4 class="item-title">الأعلام والسير المهنية</h4><div id="knowledgePeopleList" class="knowledge-grid"></div></section>
 <section class="knowledge-section"><h4 class="item-title">دليل الأسر والبطاقات التعريفية</h4><p class="item-body">هذا الباب للتعارف العلمي وحفظ الذاكرة، لا للتفاخر أو التعالي. لا ينسب التطبيق أسرة أو فرداً إلى أصل قبلي من تشابه الاسم.</p><blockquote class="knowledge-charter">﴿وَجَعَلْنَاكُمْ شُعُوبًا وَقَبَائِلَ لِتَعَارَفُوا إِنَّ أَكْرَمَكُمْ عِندَ اللَّهِ أَتْقَاكُمْ﴾</blockquote><div id="knowledgeFamiliesList" class="knowledge-grid"></div></section>
@@ -1268,7 +1289,7 @@
     <button class="quick-chip" data-ai-question="عرّفني على عزل حبيش">عزل حبيش</button>
     <button class="quick-chip" type="button" data-wwh-open="requests">الطلبات المباشرة في حبيش</button>
   </div><div id="aiChatLog" class="chat-log"><div class="item-card">مرحباً بك. أبحث في بيانات حبيش المحلية والمحتوى المنشور في الموسوعة، وأوضح مصدر كل معلومة وحدود توثيقها.</div></div><form id="aiForm" class="chat-form"><input id="aiInput" class="search-input" type="text" maxlength="500" placeholder="اسأل عن عزلة أو معلم أو مدرسة أو شخصية أو سوق..."><button class="mic-btn" id="aiMicBtn" type="button" aria-label="إملاء صوتي"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3m-4 0h8"/></svg></button><button class="btn-primary" type="submit">إرسال</button></form></section></div>
-  <div class="modal-backdrop" id="favModal" aria-hidden="true"><section class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="favTitle"><div class="modal-head"><strong id="favTitle">المحفوظات والمفضلة</strong><button class="btn-sm" data-close="favModal" aria-label="إغلاق"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div class="search-box"><input id="favSearch" class="search-input" placeholder="تصفية المحفوظات"><select id="favTypeFilter" class="fav-select"><option value="all">الكل</option><option value="place">المعالم</option><option value="history">التاريخ</option><option value="district">العزل</option><option value="service">الخدمات</option><option value="heritage">مواد التراث</option><option value="library">المكتبة</option></select><button class="btn-sm" id="favExportBtn">تصدير</button></div><div id="favListContainer"></div></section></div>
+  <div class="modal-backdrop" id="favModal" aria-hidden="true"><section class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="favTitle"><div class="modal-head"><strong id="favTitle">المحفوظات والمفضلة</strong><button class="btn-sm" data-close="favModal" aria-label="إغلاق"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div class="search-box"><input id="favSearch" class="search-input" placeholder="تصفية المحفوظات"><select id="favTypeFilter" class="fav-select" hidden><option value="all">الكل</option><option value="place">المعالم</option><option value="history">التاريخ</option><option value="district">العزل</option><option value="service">الخدمات</option><option value="heritage">مواد التراث</option><option value="library">المكتبة</option></select><button class="btn-sm" id="favExportBtn">تصدير</button></div><nav id="favFilterTabs" class="fav-filter-tabs" role="tablist" aria-label="تصنيف المحفوظات"><button type="button" class="fav-filter-tab active" role="tab" aria-selected="true" data-fav-filter="all">الكل</button><button type="button" class="fav-filter-tab" role="tab" aria-selected="false" data-fav-filter="place">المعالم</button><button type="button" class="fav-filter-tab" role="tab" aria-selected="false" data-fav-filter="history">التاريخ</button><button type="button" class="fav-filter-tab" role="tab" aria-selected="false" data-fav-filter="district">العزل</button><button type="button" class="fav-filter-tab" role="tab" aria-selected="false" data-fav-filter="service">الخدمات</button><button type="button" class="fav-filter-tab" role="tab" aria-selected="false" data-fav-filter="heritage">مواد التراث</button><button type="button" class="fav-filter-tab" role="tab" aria-selected="false" data-fav-filter="library">المكتبة</button></nav><div id="favListContainer"></div></section></div>
   <div class="modal-backdrop" id="detailModal" aria-hidden="true"><section class="modal-sheet detail-sheet" role="dialog" aria-modal="true" aria-labelledby="detailTitle"><div class="modal-head"><strong id="detailTitle">تفاصيل العنصر</strong><button class="btn-sm" data-close="detailModal" aria-label="إغلاق"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div id="detailContent"></div></section></div>
   <footer class="site-footer"><span>دليل مديرية حبيش</span><span id="appVersion" data-build="436" data-version-name="1.0.418">v1.0.418 • Build 436</span></footer>
 <div class="modal-backdrop" id="contributionModal" aria-hidden="true">

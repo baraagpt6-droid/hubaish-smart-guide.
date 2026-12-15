@@ -595,7 +595,7 @@ body.is-splash-active #aiFabWrap {
 body.is-footer-visible #aiFabWrap{opacity:0!important;visibility:hidden!important;pointer-events:none!important;transform:translateY(10px)!important}
 
 /* v1.0.417 compact page tails: keep safe space after the footer, not before it. */
-html body main.container{padding-bottom:16px!important}
+html body main.container{padding-bottom:calc(104px + env(safe-area-inset-bottom,0px))!important}
 html body main.container>.view-section.active{padding-bottom:12px!important}
 .site-footer{margin:8px auto 12px!important}
 /* Keep the family-request action first on the RTL right edge and clearly discoverable. */

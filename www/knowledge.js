@@ -101,7 +101,9 @@
       const activity=localized(x.activity_ar,x.activity_en);
       const body=[summary,subjects.join(english?'; ':'، '),claims.length?(english?'Locally reported subjects pending verification: ':'رواية مقررات محلية: ')+claims.join(english?'; ':'، '):'',activity].filter(Boolean).join(english?'; ':'؛ ');
       const meta=[localized(x.location,x.location_en),localized(x.period,x.period_en),x.cuzla?(english?'Sub-district: ':'العزلة: ')+localized(x.cuzla,x.cuzla_en):'',localized(x.source,x.source_en)].filter(Boolean).join(' · ');
-      return card(title,body,meta,statusLabel(x.status||'school_record'));
+      const node=card(title,body,meta,statusLabel(x.status||'school_record'));
+      if(x.id)node.dataset.knowledgeId=String(x.id);
+      return node;
     },english?'No additional school records.':'لا توجد بيانات مدارس إضافية.');
     const workRows=[...data.works,...published.filter(x=>x.type==='work').map(x=>({title:x.title,description:x.body,author:x.name,source:x.source,period:x.location,status:'owner_submitted'}))];
     fill($('knowledgeWorksList'),workRows,x=>card(x.title,x.description,[x.author,x.period,x.source].filter(Boolean).join(' · '),x.status==='title_variant_needs_collation'?'عنوان العمل يحتاج مقابلة النسخة الأصلية':x.status==='owner_submitted'?'مادة مكتبية أضيفت من بوابة المشرف':'عمل تاريخي منسوب'), 'لا توجد أعمال مفهرسة.');
@@ -131,6 +133,7 @@
     const friday=$('knowledgeFridayMarket');if(friday){friday.replaceChildren(el('strong','market-day',data.market.day),el('p','knowledge-body',data.market.summary),el('p','knowledge-source',data.market.source),el('p','knowledge-status','موقع السوق وساعات نشاطه تحتاج إلى تأكيد محلي.'))}
     renderPublicPlaces();
     renderReviewRecords();
+    window.dispatchEvent(new CustomEvent('hubaish:knowledge-rendered'));
   }
   function openArchiveViewer(item){
     const modal=el('div','archive-viewer');modal.setAttribute('role','dialog');modal.setAttribute('aria-modal','true');modal.setAttribute('aria-label',item.title);

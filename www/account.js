@@ -13,7 +13,7 @@
   const COPY = {
     AR: {
       account:'الحساب',signIn:'تسجيل الدخول',register:'إنشاء حساب',forgot:'استعادة كلمة المرور',
-      google:'المتابعة بحساب Google',googleOff:'Google غير مهيأ على الخادم',
+      google:'المتابعة بحساب Google',googleOff:'تسجيل الدخول بحساب Google غير متاح حالياً',
       email:'البريد الإلكتروني',name:'الاسم',role:'نوع الحساب',buyer:'مشتري',seller:'بائع',
       sendCode:'إرسال رمز التحقق',verify:'التحقق والمتابعة',code:'رمز التحقق المكون من 6 أرقام',
       password:'كلمة المرور الجديدة',passwordLogin:'الدخول بكلمة المرور',reset:'تعيين كلمة المرور',
@@ -28,15 +28,15 @@
       discountSave:'إرسال التخفيض للمراجعة',preview:'معاينة متجري كزائر',returnDashboard:'العودة إلى لوحة البائع',
       pending:'بانتظار موافقة الإدارة',previewNote:'هذه معاينة خاصة بحسابك. لن يظهر المتجر للعامة قبل الموافقة.',
       status:'حالة الحساب',sellerPanel:'لوحة البائع',buyerPanel:'خدمات المشتري',
-      localCode:'رمز تجريبي محلي',emailOff:'خدمة البريد غير مهيأة. على الإدارة إضافة مفتاح Resend أو Brevo.',
+      localCode:'رمز تجريبي محلي',emailOff:'التسجيل بالبريد الإلكتروني غير متاح حالياً. يرجى التواصل مع إدارة الدليل لتفعيل الخدمة.',
       wait:'انتظر',minutes:'ثانية قبل طلب رمز جديد.',passwordHint:'كلمة المرور 12 حرفاً على الأقل.',
       loginFirst:'سجّل الدخول أولاً.',success:'تم تحديث الحساب.',googleUnavailable:'لم يتم تفعيل تسجيل Google بعد.',
       mapsHint:'رابط Google Maps اختياري ويجب أن يبدأ بـ HTTPS.',imageLimit:'سيتم ضغط الصورة تلقائياً إلى أقل من 180 كيلوبايت.',whatsapp:'واتساب',noProducts:'لم يضف المتجر منتجات معتمدة بعد.',verifiedBadge:'موثّق',
-      admin:'لوحة الإدارة',openAdmin:'فتح بوابة المشرفين',shareKnowledge:'شارك بمعرفتك',contributionType:'نوع المساهمة',landmark:'إضافة معلم',figure:'إضافة شخصية',initiative:'إضافة مبادرة'
+      admin:'لوحة الإدارة',openAdmin:'فتح بوابة المشرفين',shareKnowledge:'شارك بمعرفتك',contributionType:'نوع المساهمة',landmark:'إضافة معلم',figure:'إضافة شخصية',initiative:'إضافة مبادرة',familyProducer:'أسرة منتجة',forgotLink:'نسيت كلمة المرور؟',changePassword:'تغيير كلمة المرور',passwordUpdated:'تم تغيير كلمة المرور بنجاح.',passwordOtpIntro:'سنرسل رمز تحقق إلى بريد حسابك المسجل.'
     },
     EN: {
       account:'Account',signIn:'Sign in',register:'Create account',forgot:'Reset password',
-      google:'Continue with Google',googleOff:'Google is not configured',
+      google:'Continue with Google',googleOff:'Google sign-in is currently unavailable',
       email:'Email address',name:'Name',role:'Account type',buyer:'Buyer',seller:'Seller',
       sendCode:'Send verification code',verify:'Verify and continue',code:'Six-digit verification code',
       password:'New password',passwordLogin:'Sign in with password',reset:'Set password',
@@ -51,15 +51,15 @@
       discountSave:'Submit discount for review',preview:'Preview my shop as a visitor',returnDashboard:'Return to seller dashboard',
       pending:'Awaiting administrator approval',previewNote:'This is a private preview. The shop remains hidden until approval.',
       status:'Account status',sellerPanel:'Seller dashboard',buyerPanel:'Buyer tools',
-      localCode:'Local test code',emailOff:'Email delivery is not configured. Add a Resend or Brevo key.',
+      localCode:'Local test code',emailOff:'Email sign-up is temporarily unavailable. Please contact the guide administrator.',
       wait:'Wait',minutes:'seconds before requesting another code.',passwordHint:'Use at least 12 characters.',
       loginFirst:'Sign in first.',success:'Account updated.',googleUnavailable:'Google Sign-In has not been enabled.',
       mapsHint:'Google Maps HTTPS link is optional.',imageLimit:'The image will be compressed below 180 KB.',whatsapp:'WhatsApp',noProducts:'No approved products have been added yet.',verifiedBadge:'Verified',
-      admin:'Administration',openAdmin:'Open admin gateway',shareKnowledge:'Share your knowledge',contributionType:'Contribution type',landmark:'Add a landmark',figure:'Add a person',initiative:'Add an initiative'
+      admin:'Administration',openAdmin:'Open admin gateway',shareKnowledge:'Share your knowledge',contributionType:'Contribution type',landmark:'Add a landmark',figure:'Add a person',initiative:'Add an initiative',familyProducer:'Home producer',forgotLink:'Forgot password?',changePassword:'Change password',passwordUpdated:'Your password has been changed.',passwordOtpIntro:'A verification code will be sent to your registered email.'
     },
     TR: {
       account:'Hesap',signIn:'Giriş yap',register:'Hesap oluştur',forgot:'Şifreyi sıfırla',
-      google:'Google ile devam et',googleOff:'Google yapılandırılmadı',
+      google:'Google ile devam et',googleOff:'Google ile giriş şu anda kullanılamıyor',
       email:'E-posta',name:'Ad',role:'Hesap türü',buyer:'Alıcı',seller:'Satıcı',
       sendCode:'Doğrulama kodu gönder',verify:'Doğrula ve devam et',code:'6 haneli doğrulama kodu',
       password:'Yeni parola',passwordLogin:'Parola ile giriş',reset:'Parolayı ayarla',
@@ -74,15 +74,15 @@
       discountSave:'İndirimi incelemeye gönder',preview:'Mağazamı ziyaretçi olarak önizle',returnDashboard:'Satıcı paneline dön',
       pending:'Yönetici onayı bekleniyor',previewNote:'Bu özel bir önizlemedir. Onaylanana kadar mağaza herkese kapalıdır.',
       status:'Hesap durumu',sellerPanel:'Satıcı paneli',buyerPanel:'Alıcı araçları',
-      localCode:'Yerel test kodu',emailOff:'E-posta gönderimi yapılandırılmadı.',
+      localCode:'Yerel test kodu',emailOff:'E-posta kaydı şu anda kullanılamıyor. Rehber yöneticisiyle iletişime geçin.',
       wait:'Bekleyin',minutes:'saniye sonra tekrar kod isteyin.',passwordHint:'En az 12 karakter kullanın.',
       loginFirst:'Önce giriş yapın.',success:'Hesap güncellendi.',googleUnavailable:'Google ile giriş etkin değil.',
       mapsHint:'Google Maps bağlantısı HTTPS olmalıdır.',imageLimit:'Fotoğraf 180 KB altına sıkıştırılır.',whatsapp:'WhatsApp',noProducts:'Henüz onaylanmış ürün eklenmedi.',verifiedBadge:'Doğrulandı',
-      admin:'Yönetim',openAdmin:'Yönetim panelini aç',shareKnowledge:'Bilginizi paylaşın',contributionType:'Katkı türü',landmark:'Yer ekle',figure:'Kişi ekle',initiative:'Girişim ekle'
+      admin:'Yönetim',openAdmin:'Yönetim panelini aç',shareKnowledge:'Bilginizi paylaşın',contributionType:'Katkı türü',landmark:'Yer ekle',figure:'Kişi ekle',initiative:'Girişim ekle',familyProducer:'Ev üreticisi',forgotLink:'Şifrenizi mi unuttunuz?',changePassword:'Şifreyi değiştir',passwordUpdated:'Şifreniz değiştirildi.',passwordOtpIntro:'Kayıtlı e-postanıza doğrulama kodu gönderilecek.'
     },
     FR: {
       account:'Compte',signIn:'Connexion',register:'Créer un compte',forgot:'Réinitialiser le mot de passe',
-      google:'Continuer avec Google',googleOff:'Google non configuré',
+      google:'Continuer avec Google',googleOff:'La connexion Google est temporairement indisponible',
       email:'Adresse e-mail',name:'Nom',role:'Type de compte',buyer:'Acheteur',seller:'Vendeur',
       sendCode:'Envoyer le code',verify:'Vérifier et continuer',code:'Code de vérification à 6 chiffres',
       password:'Nouveau mot de passe',passwordLogin:'Connexion avec mot de passe',reset:'Définir le mot de passe',
@@ -97,11 +97,11 @@
       discountSave:'Envoyer la remise pour examen',preview:'Prévisualiser ma boutique comme visiteur',returnDashboard:'Retour au tableau vendeur',
       pending:'En attente de validation administrative',previewNote:'Aperçu privé. La boutique reste masquée avant validation.',
       status:'État du compte',sellerPanel:'Espace vendeur',buyerPanel:'Outils acheteur',
-      localCode:'Code de test local',emailOff:'Envoi e-mail non configuré. Ajoutez une clé Resend ou Brevo.',
+      localCode:'Code de test local',emailOff:'L’inscription par e-mail est temporairement indisponible. Contactez l’administrateur du guide.',
       wait:'Patientez',minutes:'secondes avant de demander un autre code.',passwordHint:'12 caractères minimum.',
       loginFirst:'Connectez-vous d’abord.',success:'Compte mis à jour.',googleUnavailable:'Google n’est pas encore activé.',
       mapsHint:'Le lien Google Maps doit utiliser HTTPS.',imageLimit:'La photo sera compressée sous 180 Ko.',whatsapp:'WhatsApp',noProducts:'Aucun produit approuvé pour le moment.',verifiedBadge:'Vérifié',
-      admin:'Administration',openAdmin:'Ouvrir le portail administrateur',shareKnowledge:'Partager vos connaissances',contributionType:'Type de contribution',landmark:'Ajouter un lieu',figure:'Ajouter une personne',initiative:'Ajouter une initiative'
+      admin:'Administration',openAdmin:'Ouvrir le portail administrateur',shareKnowledge:'Partager vos connaissances',contributionType:'Type de contribution',landmark:'Ajouter un lieu',figure:'Ajouter une personne',initiative:'Ajouter une initiative',familyProducer:'Producteur familial',forgotLink:'Mot de passe oublié ?',changePassword:'Changer le mot de passe',passwordUpdated:'Votre mot de passe a été modifié.',passwordOtpIntro:'Un code de vérification sera envoyé à votre adresse enregistrée.'
     }
   };
   let config={emailEnabled:false,googleEnabled:false,googleClientId:''};
@@ -109,6 +109,7 @@
   let otpContext={email:'',purpose:'login',role:'buyer',displayName:''};
   let currentUser=null, adminUser=null, mode='login', resetToken='', resendAt=0, resendTimer=0, googleReady=false;
   let dialog=null, panel=null, statusNode=null, otpInputs=[], otpStage=false, passwordMode=false, sellerPreview=false;
+  let passwordChangeFlow=false, accountKind='buyer';
   const lang=()=>String(document.documentElement.lang||'ar').toLowerCase().startsWith('en')?'EN':String(document.documentElement.lang||'ar').toLowerCase().startsWith('tr')?'TR':String(document.documentElement.lang||'ar').toLowerCase().startsWith('fr')?'FR':'AR';
   const t=key=>(COPY[lang()]||COPY.AR)[key]||COPY.AR[key]||key;
   async function api(path,method='GET',body){
@@ -136,8 +137,15 @@
     const b=make('button',className,label);b.type='button';if(onClick)b.addEventListener('click',onClick);return b;
   }
   function setMode(next){
-    mode=next;otpStage=false;resetToken='';passwordMode=false;clearInterval(resendTimer);
+    mode=next;otpStage=false;resetToken='';passwordMode=false;passwordChangeFlow=false;accountKind='buyer';clearInterval(resendTimer);
     render();
+  }
+  const accountKindStorageKey=email=>'hubaish.account-kind.v1:'+String(email||'').trim().toLowerCase();
+  function rememberedAccountKind(email){
+    try{return localStorage.getItem(accountKindStorageKey(email))||'buyer';}catch{return 'buyer';}
+  }
+  function rememberAccountKind(email,kind){
+    try{localStorage.setItem(accountKindStorageKey(email),kind);}catch{}
   }
   function sixDigitControl(){
     const row=make('div','account-otp-grid');
@@ -206,17 +214,17 @@
     status('');
     const content=make('div','account-content');
     panel.append(content);
+    if(currentUser&&passwordChangeFlow){renderPasswordChange(content);return;}
     if(currentUser){renderDashboard(content);return;}
     if(adminUser){renderAdminDashboard(content);return;}
     const tabs=make('div','account-tabs');
-    [['login','signIn'],['register','register'],['reset','forgot']].forEach(([value,key])=>{
-      const b=button(t(key),'account-tab'+(mode===value?' is-active':''),()=>setMode(value));b.setAttribute('aria-pressed',String(mode===value));tabs.append(b);
+    [['login','signIn'],['register','register']].forEach(([value,key])=>{
+      const active=mode===value||(mode==='reset'&&value==='login');
+      const b=button(t(key),'account-tab'+(active?' is-active':''),()=>setMode(value));b.setAttribute('aria-pressed',String(active));tabs.append(b);
     });
     content.append(tabs);
     if(!config.emailEnabled){
-      const note=make('p','account-provider-note',t('emailOff'));
-      note.append(make('small','account-provider-small','RESEND_API_KEY / BREVO_API_KEY + AUTH_EMAIL_FROM'));
-      content.append(note);
+      content.append(make('p','account-provider-note',t('emailOff')));
     }
     const googleRow=make('div','account-google-slot');googleRow.id='accountGoogleSlot';
     const google=button(config.googleEnabled?t('google'):t('googleOff'),'account-google',()=>{
@@ -227,14 +235,31 @@
     if(mode==='register'){
       const name=field(t('name'),'text','displayName');
       content.append(name.wrap);
-      const roleWrap=make('label','account-field');roleWrap.append(make('span','',t('role')));
-      const role=make('select','account-input');role.name='role';
-      [['buyer','buyer'],['seller','seller']].forEach(([value,key])=>{const option=make('option','',t(key));option.value=value;role.append(option);});
-      roleWrap.append(role);content.append(roleWrap);
+      const roleWrap=make('section','account-field account-kind-group');
+      roleWrap.append(make('span','',t('role')));
+      const choices=make('div','account-kind-choices');
+      [['buyer','buyer'],['seller','seller'],['family','familyProducer']].forEach(([value,key])=>{
+        const choice=button(t(key),'account-kind-choice'+(accountKind===value?' is-active':''),()=>{
+          accountKind=value;
+          choices.querySelectorAll('[data-account-kind]').forEach(node=>{
+            const selected=node.dataset.accountKind===accountKind;
+            node.classList.toggle('is-active',selected);
+            node.setAttribute('aria-pressed',String(selected));
+          });
+        });
+        choice.dataset.accountKind=value;
+        choice.setAttribute('aria-pressed',String(accountKind===value));
+        choices.append(choice);
+      });
+      roleWrap.append(choices);
+      content.append(roleWrap);
     }
     const email=field(t('email'),'email','email');email.input.required=true;email.input.autocomplete='email';content.append(email.wrap);
     if(mode==='login'&&passwordMode){
       const pass=field(t('password'),'password','password');pass.input.autocomplete='current-password';content.append(pass.wrap);
+      const forgot=button(t('forgotLink'),'account-link',()=>{mode='reset';otpStage=false;resetToken='';render();});
+      forgot.setAttribute('data-account-forgot','true');
+      content.append(forgot);
       content.append(button(t('passwordLogin'),'account-action account-action-primary',async()=>{
         try{const result=await api('/identity/auth/password/login','POST',{email:email.input.value,password:pass.input.value});acceptSession(result);}
         catch(error){status(error.message,true);}
@@ -246,7 +271,7 @@
       const send=button(t('sendCode'),'account-action account-action-primary',async()=>{
         const value=email.input.value.trim();
         if(!value){status(t('email'),true);email.input.focus();return;}
-        const payload={email:value,purpose:mode==='reset'?'reset':mode,role:mode==='register'?content.querySelector('select[name=role]')?.value||'buyer':'buyer',displayName:content.querySelector('input[name=displayName]')?.value||''};
+        const payload={email:value,purpose:mode==='reset'?'reset':mode,role:mode==='register'?(accountKind==='buyer'?'buyer':'seller'):'buyer',displayName:content.querySelector('input[name=displayName]')?.value||''};
         try{
           send.disabled=true;const result=await api('/identity/auth/otp/start','POST',payload);
           otpContext=payload;otpStage=true;renderOtpStep(content,value,payload,result);
@@ -306,6 +331,8 @@
   async function acceptSession(result){
     if(!result?.token||!result?.user)throw new Error('Account session could not be verified.');
     session=result.token;currentUser=result.user;
+    if(mode==='register')rememberAccountKind(currentUser.email,accountKind);
+    else accountKind=rememberedAccountKind(currentUser.email);
     localStorage.setItem(SESSION_KEY,session);localStorage.setItem(USER_KEY,JSON.stringify(currentUser));
     updateHeader();render();status(t('accountReady'));
   }
@@ -400,11 +427,49 @@
     const userCard=make('div','account-user-card');
     const initial=make('span','account-user-initial',(currentUser.displayName||currentUser.email||'U').slice(0,1).toUpperCase());
     const info=make('div','account-user-copy');info.append(make('strong','',currentUser.displayName||currentUser.email),make('small','',currentUser.email));
-    const role=make('span','account-role-chip',currentUser.role==='seller'?t('seller'):t('buyer'));
+    accountKind=rememberedAccountKind(currentUser.email);
+    const role=make('span','account-role-chip',accountKind==='family'?t('familyProducer'):currentUser.role==='seller'?t('seller'):t('buyer'));
     userCard.append(initial,info,role);content.append(userCard);
     content.append(make('p','account-dashboard-heading',currentUser.role==='seller'?t('sellerPanel'):t('buyerPanel')));
     if(currentUser.role==='seller')renderSellerTools(content);else renderBuyerTools(content);
+    content.append(button(t('changePassword'),'account-action',startPasswordChange));
     content.append(button(t('logout'),'account-action account-action-danger',logout));
+  }
+  function startPasswordChange(){
+    passwordChangeFlow=true;mode='reset';otpStage=false;resetToken='';render();
+  }
+  function renderPasswordChange(content){
+    const panel=make('section','account-tools-section');
+    panel.append(make('h3','',t('changePassword')));
+    panel.append(make('p','account-provider-note',t('passwordOtpIntro')));
+    if(resetToken){
+      const password=field(t('password'),'password','newPassword');
+      password.input.autocomplete='new-password';password.input.minLength=12;
+      panel.append(password.wrap);
+      panel.append(button(t('reset'),'account-action account-action-primary',async()=>{
+        try{
+          if(password.input.value.length<12)throw new Error(t('passwordHint'));
+          await api('/identity/auth/password/reset','POST',{resetToken,password:password.input.value});
+          resetToken='';otpStage=false;passwordChangeFlow=false;
+          setMode('login');status(t('passwordUpdated'));
+        }catch(error){status(error.message,true);}
+      }));
+    }else if(otpStage){
+      renderOtpStep(panel,currentUser.email,{email:currentUser.email,purpose:'reset',role:currentUser.role==='seller'?'seller':'buyer'},null);
+    }else{
+      panel.append(make('p','account-otp-email',currentUser.email));
+      panel.append(button(t('sendCode'),'account-action account-action-primary',async()=>{
+        const payload={email:currentUser.email,purpose:'reset',role:currentUser.role==='seller'?'seller':'buyer'};
+        try{
+          const result=await api('/identity/auth/otp/start','POST',payload);
+          otpContext=payload;otpStage=true;renderOtpStep(panel,currentUser.email,payload,result);
+        }catch(error){status(error.message,true);}
+      }));
+    }
+    if(!otpStage&&!resetToken)panel.append(button(t('back'),'account-link',()=>{
+      passwordChangeFlow=false;mode='login';render();
+    }));
+    content.append(panel);
   }
   function makeFieldGroup(parent,labelText,type,name,placeholder=''){
     const item=field(labelText,type,name);item.input.placeholder=placeholder;parent.append(item.wrap);return item.input;
@@ -799,6 +864,33 @@
     window.__hubaishFloatingControlsAutoHide=true;
     let revealTimer=0,scrollFrame=0;
     const controls=()=>[$('#hubaishQuickFabWrap'),$('#aiFabWrap')].filter(Boolean);
+    const attachServicesShortcutGuard=()=>{
+      const nav=$('#view-services .ux-services-tabs');
+      if(!nav||nav.dataset.floatingGuardReady==='true')return Boolean(nav);
+      nav.dataset.floatingGuardReady='true';
+      if(!('IntersectionObserver'in window))return false;
+      const observer=new IntersectionObserver(entries=>{
+        const visible=entries.some(entry=>entry.isIntersecting&&entry.intersectionRatio>0.02);
+        const active=$('#view-services')?.classList.contains('active')===true;
+        document.body.classList.toggle('is-services-shortcuts-visible',visible&&active);
+        if(visible&&active){
+          const quick=$('#hubaishQuickFabWrap');
+          quick?.classList.remove('is-open');
+          $('#hubaishQuickFabToggle')?.setAttribute('aria-expanded','false');
+        }
+      },{threshold:[0,0.02]});
+      observer.observe(nav);
+      return true;
+    };
+    if(!attachServicesShortcutGuard()&&'MutationObserver'in window){
+      const guardObserver=new MutationObserver(()=>{
+        if(attachServicesShortcutGuard())guardObserver.disconnect();
+      });
+      guardObserver.observe(document.body,{childList:true,subtree:true});
+    }
+    document.addEventListener('hubaish:tab-change',event=>{
+      if(event.detail?.tab!=='services')document.body.classList.remove('is-services-shortcuts-visible');
+    });
     const revealFloatingControls=()=>{
       window.clearTimeout(revealTimer);revealTimer=0;
       controls().forEach(node=>node.classList.remove('is-scroll-hidden'));

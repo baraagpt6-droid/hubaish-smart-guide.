@@ -112,54 +112,62 @@ html[data-theme="dark"] .ux-admin-shortcut{background:#102219;color:#e9dfc7;bord
 @media(max-width:380px){.ux-admin-quick-grid{grid-template-columns:1fr}.ux-admin-quick-action{min-height:50px}}
 @media(prefers-reduced-motion:reduce){.ux-admin-quick-action{transition:none!important}}
 
-/* Services navigation: five sticky shortcuts, horizontal on phones and wrapping on desktop. */
+/* Services navigation: show every destination without hiding off-screen tabs. */
 .ux-services-hub{position:relative;min-width:0}
 .ux-services-tabs{
-  position:static!important;
-  top:calc(68px + env(safe-area-inset-top,0px));
-  z-index:28;
-  display:flex!important;
-  flex-wrap:nowrap!important;
-  align-items:center;
-  justify-content:flex-start;
+  position:relative!important;
+  z-index:2;
+  display:grid!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  grid-auto-flow:row;
+  align-items:stretch;
   gap:8px;
   min-width:0;
-  margin:0 -2px;
-  padding:8px 4px 10px;
-  overflow-x:auto!important;
-  overflow-y:hidden!important;
-  overscroll-behavior-inline:contain;
-  scroll-snap-type:x proximity;
-  scroll-behavior:smooth;
-  scrollbar-width:thin;
+  width:100%;
+  margin:0;
+  padding:6px 0 10px;
+  overflow:visible!important;
+  overscroll-behavior:auto;
+  scroll-snap-type:none!important;
+  scroll-behavior:auto;
   border-bottom:1px solid var(--ux-line);
   border-radius:0 0 16px 16px;
-  background:color-mix(in srgb,var(--ux-surface) 95%,transparent);
-  -webkit-backdrop-filter:blur(16px);
-  backdrop-filter:blur(16px);
+  background:transparent;
 }
 .ux-services-tabs .ux-tab-button{
-  flex:0 0 auto;
-  min-width:max-content;
-  min-height:44px;
-  padding:9px 14px;
-  white-space:nowrap!important;
-  border-radius:999px;
-  scroll-snap-align:start;
+  display:flex;
+  flex:initial!important;
+  align-items:center;
+  justify-content:center;
+  min-width:0!important;
+  width:100%;
+  min-height:52px;
+  padding:9px 8px;
+  white-space:normal!important;
+  overflow-wrap:anywhere;
+  text-align:center;
+  line-height:1.45;
+  border-radius:14px;
+  scroll-snap-align:none;
 }
+.ux-services-tabs .ux-tab-label{min-width:0;overflow-wrap:anywhere}
 #view-services #servicesContent:empty,
 #view-services .ux-tab-panel>.community-bulletins:empty,
 #view-services .ux-tab-panel>.community-activity:empty,
 #view-services .ux-tab-panel>.community-initiatives:empty{
   display:none!important;
 }
-@media(min-width:900px){
-  .ux-services-tabs{
-    flex-wrap:wrap!important;
-    justify-content:center;
-    overflow:visible!important;
-  }
+@media(min-width:760px){
+  .ux-services-tabs{grid-template-columns:repeat(3,minmax(0,1fr))!important}
 }
+@media(min-width:1100px){
+  .ux-services-tabs{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+}
+@media(max-width:380px){
+  .ux-services-tabs{gap:6px}
+  .ux-services-tabs .ux-tab-button{min-height:48px;padding:8px 5px;font-size:10px;gap:5px}
+}
+
 @media(prefers-reduced-motion:reduce){
   .ux-services-tabs{scroll-behavior:auto}
   .hubaish-expat-category{transition:none!important}

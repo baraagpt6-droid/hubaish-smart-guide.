@@ -75,7 +75,7 @@ test("welcome screen keeps heritage artwork while the official app logo stays in
   assert.ok(!splashMarkup.includes('<img'));
   assert.ok(html.includes('class="app-header-logo" src="./icons/icon-512.png"') || html.includes('class="app-header-logo"'));
   const splash = read("www/splash.js");
-  assert.ok(splash.includes("const duration = 2000"));
+  assert.ok(splash.includes("const duration = params.has('intro-test') ? 8000 : 2800;"));
 });
 
 test("quick FAB exposes weather, exchange, prayer and qibla shortcuts with localized labels", () => {

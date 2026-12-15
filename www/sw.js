@@ -1,8 +1,8 @@
 'use strict';
 
-const CACHE_NAME = 'hubaish-guide-v1.0.418-436-pages-community-offline-v47';
+const CACHE_NAME = 'hubaish-guide-v1.0.418-436-pages-community-offline-v48';
 // v46 improved separate video preview mode and removed the empty photo canvas in the video form.
-// v47 refreshes the offline shell after detaching the nearby-health overlay from hidden tab content.
+// v48 refreshes the welcome, library navigation, account modal and local market shell.
 // Preserve live facility duty controls, visitor assistant access, and gold-partner administration contact.
 const BASE_URL = new URL('./', self.registration.scope);
 const INDEX_URL = new URL('index.html', BASE_URL).href;

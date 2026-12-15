@@ -6,6 +6,7 @@ import { resolve } from "node:path";
 const read = path => readFileSync(resolve(process.cwd(), path), "utf8");
 const styles = read("www/styles.css");
 const assetStyles = read("www/assets/styles.css");
+const accountStyles = read("www/account.css");
 const splash = read("www/splash.js");
 const atlasStyles = read("www/district-atlas.css");
 const app = read("www/app.js");
@@ -553,6 +554,16 @@ test("marketplace directory displays only public approved Worker records using s
   assert.match(read("www/sw.js"), /market\.js/);
 });
 
+test("service contribution CTA does not steal focus from the open UX drawer", () => {
+  const lifeTools = read("www/life-tools.js");
+  const guard = lifeTools.indexOf("if (form?.closest('dialog.ux-drawer[open]')) return;");
+  const scroll = lifeTools.indexOf("form?.scrollIntoView({ behavior: 'smooth', block: 'center' });");
+  const focus = lifeTools.indexOf("$('serviceName')?.focus({ preventScroll: true });");
+  assert.ok(guard >= 0 && guard < scroll && guard < focus,
+    "the legacy focus helper must stop when the UX drawer owns the service form");
+  assert.match(lifeTools,/if \(!document\.querySelector\('#view-services\.active'\)\)/);
+});
+
 test("service form keeps a stable touch target while the card is active", () => {
   const serviceStyles = read("www/services.css");
   assert.match(serviceStyles, /\.service-contribution-status\{[^}]*pointer-events:none/);
@@ -613,7 +624,7 @@ test("gallery video cards bypass GLightbox and use the in-app video player", () 
 test("gallery photos are tested through GLightbox and the branded internal fallback", () => {
   const audit = read("scripts/audit-runtime.mjs");
   assert.ok(audit.includes("window.__hubaishGLightboxCalls"), "Playwright must inspect GLightbox photo options");
-  assert.ok(audit.includes("GLightbox must receive only the four verified photos"), "GLightbox must never receive video entries");
+  assert.ok(audit.includes("GLightbox must receive only the isolated QA photo with mobile navigation and zoom enabled"), "GLightbox must receive the isolated photo fixture and never the video fixture");
   assert.ok(audit.includes("window.GLightbox = undefined"), "Playwright must exercise the in-app photo fallback");
   assert.ok(audit.includes(".heritage-lightbox-watermark"), "the internal photo fallback must retain the archive watermark");
   assert.ok(audit.includes("lightPageBackground") && audit.includes("darkPageBackground"),
@@ -759,13 +770,15 @@ test("digital library is a first-class heritage pane with seven reader sections 
   assert.ok(libraryCss.includes(".library-author-card-official"));
   assert.ok(!library.includes("innerHTML"), "reader must render source text with safe DOM nodes");
   assert.ok(sw.includes("'library.js'") && sw.includes("'library.css'") && sw.includes("'reliefweb.js'"));
-  assert.ok(sw.includes("hubaish-guide-v1.0.418-436-pages-community-offline-v47"));
+  assert.ok(sw.includes("hubaish-guide-v1.0.418-436-pages-community-offline-v48"));
 });
 
 test("home shortcut opens the fourth library sub-tab and daily spotlight prefers verified imagery with a sourced fallback", () => {
   assert.ok(html.includes('data-hero-tab="heritage" data-hero-pane="library"'));
   assert.ok(html.includes('class="hero-shortcut-badge">إصدارات حبيش</span>'));
-  assert.ok(app.includes("if (button.dataset.heroPane) switchHeritagePane(button.dataset.heroPane)"));
+  assert.ok(html.includes('data-hero-library-entry="catalog"'));
+  assert.ok(app.includes("const targetId = entry === 'reader' ? 'libraryReader' : 'libraryCoverGrid'"));
+  assert.ok(app.includes("target?.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' })"));
   assert.ok(app.includes("image_verified === true"));
   assert.ok(app.includes("/حصن|قلعة|جبل|وادي|جامع|مسجد|مدرجات|سد/"), "daily spotlight must prefer real local landmarks");
   assert.ok(app.includes("/مديرية حبيش|حبيش/"), "landmark source records without optional scope metadata must still be recognized as local");
@@ -809,11 +822,11 @@ test("market shows official covers, one-touch sale and exchange filters, and wor
   assert.ok(library.includes("addBook({"));
 });
 
-test("splash screen appears once per session and the current 1.0.418 / 436 identity is exposed", () => {
+test("splash screen appears at every app entry and the current 1.0.418 / 436 identity is exposed", () => {
   const splash = read("www/splash.js");
-  assert.ok(splash.includes("sessionStorage.getItem(STORAGE_KEY) === '1'"));
-  assert.ok(splash.includes("sessionStorage.setItem(STORAGE_KEY, '1')"));
-  assert.ok(splash.includes("!params.has('intro-test')"));
+  assert.ok(!splash.includes("hubaishIntroSeenSessionV3"));
+  assert.match(splash, /const duration = params\.has\('intro-test'\) \? 8000 : 2800/);
+  assert.ok(splash.includes("params.has('intro-test')"));
   assert.equal(release, "1.0.418");
   assert.match(html, /application-version-code" content="436"/);
   assert.ok(!html.includes('versionCode="435"'));
@@ -1013,9 +1026,10 @@ test("services page uses seven shortcuts including Lost & Found and an isolated 
   assert.ok(ux.includes("window.HubaishUXOpenServices = id => uxServicesTabs?.select(id || 'facilities')"));
 
   assert.match(uxCss, /#view-services \.ux-services-hub>\.ux-services-page-heading[\s\S]*?display:block/);
-  assert.match(uxCss, /\.ux-services-tabs\{[\s\S]*?position:static!important/);
-  assert.match(uxCss, /\.ux-services-tabs\{[\s\S]*?overflow-x:auto!important/);
-  assert.match(uxCss, /@media\(min-width:900px\)[\s\S]*?flex-wrap:wrap!important/);
+  assert.match(uxCss, /\.ux-services-tabs\{[\s\S]*?display:grid!important[\s\S]*?grid-template-columns:repeat\(2,minmax\(0,1fr\)\)!important[\s\S]*?overflow:visible!important/);
+  assert.match(uxCss, /\.ux-services-tabs \.ux-tab-button\{[\s\S]*?min-width:0!important[\s\S]*?white-space:normal!important/);
+  assert.match(uxCss, /@media\(min-width:760px\)[\s\S]*?grid-template-columns:repeat\(3,minmax\(0,1fr\)\)!important/);
+  assert.doesNotMatch(uxCss.slice(uxCss.indexOf('/* Services navigation:'), uxCss.indexOf('/* A persistent page heading')), /overflow-x:auto!important|flex-wrap:nowrap!important/);
   assert.match(uxCss, /#view-services #servicesContent:empty[\s\S]*?display:none!important/);
 
   for (const label of [
@@ -1032,7 +1046,7 @@ test("services page uses seven shortcuts including Lost & Found and an isolated 
   assert.match(communityCss, /\.hubaish-expat-category\.is-active/);
   assert.match(communityCss, /\.hubaish-expat-category:focus-visible/);
 
-  assert.ok(serviceWorker.includes("hubaish-guide-v1.0.418-436-pages-community-offline-v47"));
+  assert.ok(serviceWorker.includes("hubaish-guide-v1.0.418-436-pages-community-offline-v48"));
   assert.equal(read("www/ux-polish.js"), read("www/assets/ux-polish.js"));
   assert.equal(read("www/ux-polish.css"), read("www/assets/ux-polish.css"));
 });
@@ -1201,7 +1215,7 @@ test("unified Hubaish community and Gulf portal stays inside the five-tab servic
   assert.match(portalCss, /@media print/);
   assert.deepEqual([...html.matchAll(/<button class="nav-btn(?: active)?" data-tab="([^"]+)"/g)].map(item=>item[1]),
     ["home","heritage","market","services","more"]);
-  assert.ok(sw.includes("hubaish-guide-v1.0.418-436-pages-community-offline-v47"));
+  assert.ok(sw.includes("hubaish-guide-v1.0.418-436-pages-community-offline-v48"));
 });
 
 test("community support motion respects reduced-motion, 35ms stagger and safe areas", () => {
@@ -1224,7 +1238,7 @@ test("community support motion respects reduced-motion, 35ms stagger and safe ar
   assert.ok(communityServices.includes("#districtAtlasPanel .ha-record-card[data-record-id]"));
   assert.ok(communityServices.includes("Math.min(index,9)*35+'ms'"));
 
-  assert.ok(sw.includes("hubaish-guide-v1.0.418-436-pages-community-offline-v47"));
+  assert.ok(sw.includes("hubaish-guide-v1.0.418-436-pages-community-offline-v48"));
   assert.ok(sw.includes("'assets/community-services.js'"));
   assert.ok(sw.includes("'assets/community-services.css'"));
   assert.ok(html.includes('./assets/community-services.js'));
@@ -1310,7 +1324,7 @@ test("admin, services, gallery, More and market-rate updates are wired to live c
   assert.ok(worker.includes("manualUpdatedAt"));
   assert.ok(life.includes("hubaish:daily-rates-updated"));
   assert.ok(life.includes("refreshLocalMarketRates(refreshKey"));
-  assert.ok(read("www/sw.js").includes("pages-community-offline-v47"));
+  assert.ok(read("www/sw.js").includes("pages-community-offline-v48"));
 });
 
 test("privacy policy matches 1.0.418 and describes optional local-only location use", () => {
@@ -1451,4 +1465,302 @@ test("legal disclosure actions use readable cream text and a subtle gold border"
   assert.match(css, /\[data-open-legal\][^}]*color:#F5E6C8/);
   assert.match(css, /\[data-open-legal\][^}]*rgba\(212,175,55,\.6\)/);
   assert.match(css, /\[data-open-legal\][^}]*opacity:1/);
+});
+
+
+test("welcome splash is presented at every app entry with a full readable duration", () => {
+  assert.ok(!splash.includes("sessionStorage.getItem(STORAGE_KEY)"));
+  assert.ok(!splash.includes("sessionStorage.setItem(STORAGE_KEY"));
+  assert.match(splash, /const duration = params\.has\('intro-test'\) \? 8000 : 2800/);
+  assert.ok(splash.includes("params.has('intro-test')"));
+  assert.ok(splash.includes("params.has('e2e')"));
+});
+
+test("account registration uses in-dialog account choices and forgot password stays inside login", () => {
+  const account = read("www/account.js");
+  assert.match(account, /data-account-kind/);
+  assert.match(account, /family/);
+  assert.match(account, /data-account-forgot/);
+  assert.match(account, /passwordChangeFlow/);
+  assert.ok(!account.includes("['reset','forgot']"));
+  assert.match(account, /account-kind-choice/);
+});
+
+test("library entry hub separates books, reader and districts with direct destinations", () => {
+  assert.match(html, /data-library-entry="catalog"/);
+  assert.match(html, /data-library-entry="reader"/);
+  assert.match(html, /data-library-entry="districts"/);
+  assert.match(library, /data-library-entry/);
+  assert.ok(app.includes("function initMoreSmartTabs()"));
+  assert.match(app, /more-guide-shortcuts/);
+  assert.match(app, /is-more-tab/);
+});
+
+test("favorites close control handles a direct accessible tap", () => {
+  assert.match(app, /favClose/);
+  assert.ok(app.includes("closeModal('favModal')"));
+  assert.match(app, /pointer-events:auto/);
+});
+
+test("market adds a source-labelled Hubaish directory without writing directory seeds to user listings", () => {
+  assert.ok(market.includes("const LOCAL_DIRECTORY = ["));
+  assert.match(market, /isLocalDirectory: true/);
+  for (const name of ["بقالة طه الشنيني", "بقالة الجهمه", "صيدلية التعاون", "سوق الربوع حبيش", "سوق بيت العودي", "سوبر ماركت البعداني", "بقالة أبو ناصر الحبيشي للمواد الغذائية", "سوق الطباق المركزي وفرزة إب", "المقوات", "بقالة صادق الفقي"]) {
+    assert.ok(market.includes(name), "local directory keeps the sourced place " + name);
+  }
+  assert.match(market, /function editDistance/);
+  assert.match(market, /function matchesSearchQuery/);
+  assert.ok(market.includes("marketRecords()"));
+  assert.match(market, /mapsUrl/);
+  assert.ok(market.includes("writeCache(records"));
+});
+
+
+test("notification panel stays closed until a trusted bell tap and escapes the transformed header", () => {
+  assert.match(notifications, /if\s*\(!event\.isTrusted\)[\s\S]{0,100}closePanel\(\)/);
+  assert.match(notifications, /panelAnchor/);
+  assert.match(notifications, /document\.body\.append\(panel\)/);
+  assert.match(notifications, /panel\.classList\.add\(['"]is-portaled['"]\)/);
+  assert.match(notifications, /event\.target\.closest\(['"]#updatesPanel['"]\)/);
+  assert.match(styles, /\.updates-panel\.is-portaled\{[^}]*position:fixed!important[^}]*width:min\(calc\(100vw - 16px\),370px\)!important/);
+  assert.match(styles, /\.updates-panel\.is-portaled\{[^}]*left:50%!important/);
+});
+
+  assert.match(styles, /\.updates-panel\.is-portaled\{[\s\S]*?left:0!important;[\s\S]*?right:0!important;[\s\S]*?margin-left:auto!important;[\s\S]*?margin-right:auto!important;[\s\S]*?transform:none!important;/);
+
+
+test("Hubaish market local directory deduplicates map places independently of phone values", () => {
+  assert.match(market, /function deduplicateLocalDirectory\(/);
+  assert.match(market, /const key = \[item\.marketCategory \|\| 'other', placeQuery\]\.join\('\|'\)/);
+  assert.doesNotMatch(market, /const key = \[[^\]]*phone[^\]]*\]\.join/);
+  assert.match(market, /function marketRecords\(\)[\s\S]*?deduplicateLocalDirectory\(LOCAL_DIRECTORY\)/);
+  assert.match(market, /card\.dataset\.marketSource\s*=\s*item\.isLocalDirectory\s*===\s*true\s*\?\s*['"]directory['"]\s*:\s*['"]community['"]/);
+  assert.match(market, /const duplicatePlaceCount = LOCAL_DIRECTORY\.length - localDirectory\.length/);
+});
+
+test("Hubaish market counts public places separately and suppresses unverified local phone numbers", () => {
+  assert.match(market, /count\.dataset\.placeCount = String\(localCount\)/);
+  assert.match(market, /count\.dataset\.communityCount = String\(communityCount\)/);
+  assert.match(market, /\(!item\.isLocalDirectory \|\| \(item\.contactVerified === true && item\.placeVerified === true\)\)/);
+  assert.match(market, /directoryContactPending/);
+  assert.match(market, /sourceUrl:item\.sourceUrl \|\|/);
+});
+
+
+test("floating utilities stay reachable on primary tabs and only auto-hide during scroll or focused forms", () => {
+  for (const tab of ["home", "market", "services", "heritage"]) {
+    assert.equal(assetStyles.includes('body:has(#view-' + tab + '.active) #hubaishQuickFabWrap'), false,
+      'The utility launcher must remain reachable on the ' + tab + ' tab.');
+    assert.equal(assetStyles.includes('body:has(#view-' + tab + '.active) #aiFabWrap{opacity:0'), false,
+      'The assistant must not be globally removed from the ' + tab + ' tab.');
+  }
+  assert.match(accountStyles, /\.hubaish-quick-fab-wrap\{[^}]*position:fixed/);
+  assert.match(accountStyles, /\.hubaish-quick-fab-wrap\.is-scroll-hidden\{[^}]*visibility:hidden/);
+  assert.match(assetStyles, /\.ai-fab-wrap\.is-form-focused\{[^}]*visibility:hidden/);
+  const account = read("www/account.js");
+  assert.match(account, /const attachServicesShortcutGuard\s*=\s*\(\)\s*=>/);
+  assert.match(account, /new IntersectionObserver\(/);
+  assert.match(account, /is-services-shortcuts-visible/);
+  assert.match(accountStyles, /body\.is-services-shortcuts-visible #aiFabWrap/);
+  assert.match(accountStyles, /body\.is-services-shortcuts-visible \.hubaish-quick-fab-wrap/);
+});
+
+test("runtime audit closes the daily-tools modal before testing the global search behind it", () => {
+  const audit = read("scripts/audit-runtime.mjs");
+  const close = audit.indexOf("dailyToolsDialog.locator('.experience-dialog-close').click()");
+  const hidden = audit.indexOf("expect(dailyToolsDialog).not.toBeVisible()", close);
+  const search = audit.indexOf("await searchGlobally('عزلة شباع')");
+  assert.ok(close >= 0 && hidden > close && search > hidden,
+    "the global search test must run only after the blocking daily-tools dialog is closed");
+});
+
+test("district return control stays visible outside the assistant launcher wrapper", () => {
+  const audit = read("scripts/audit-runtime.mjs");
+  assert.match(app, /document\.body\.append\(navigationReturn\)/);
+  assert.doesNotMatch(app, /wrap\.append\(navigationReturn\)/);
+  assert.match(assetStyles, /\.navigation-return\[hidden\]\{display:none!important\}/);
+  assert.match(audit, /back\?\.parentElement\s*===\s*document\.body/);
+  assert.match(audit, /returnPosition:returnStyle\?\.position/);
+  assert.match(audit, /returnRight:returnStyle\?\.right/);
+});
+
+test("runtime audit passes Playwright waitForFunction options in the third argument", () => {
+  const audit = read("scripts/audit-runtime.mjs");
+  const invalid = audit.split(/\r?\n/).map((line,index)=>({line:index+1,text:line.trim()}))
+    .filter(entry=>entry.text.includes("page.waitForFunction(")&&
+      /,\s*\{\s*timeout\s*:/.test(entry.text)&&
+      !/,\s*null\s*,\s*\{\s*timeout\s*:/.test(entry.text));
+  assert.deepEqual(invalid, [], "waitForFunction uses (callback, arg, options); incorrect lines: "+JSON.stringify(invalid));
+});
+
+
+test("More page localization does not overwrite the nested heritage gallery heading", () => {
+  const features = read("www/features.js");
+  const assetFeatures = read("www/assets/features.js");
+  assert.ok(features.includes("#view-more > .section-header .section-title"));
+  assert.ok(features.includes("#view-more > .section-header .section-sub"));
+  assert.ok(!features.includes("'#view-more .section-title'"));
+  assert.ok(!features.includes("'#view-more .section-sub'"));
+  assert.equal(assetFeatures, features, "www/assets/features.js must mirror the feature source byte-for-byte");
+  assert.match(gallery, /heritage-gallery-heading[\s\S]*?titleNode\.textContent=t\(\)\.title/);
+});
+
+test("verified market filter keeps verified directory places and approved community sellers in their own verification systems", () => {
+  assert.match(market, /const verificationMatch = !verifiedOnly \|\| \(item\.isLocalDirectory === true \? item\.placeVerified === true : item\.verified === true\)/);
+  assert.match(market, /item\.contactVerified === true && item\.placeVerified === true/);
+});
+
+
+test("More navigation uses an in-viewport mobile grid so every section remains tappable", () => {
+  const flagship = read("www/flagship.css");
+  assert.match(flagship, /\.more-tabs-nav\s*\{[^}]*display:\s*grid\s*!important/);
+  assert.match(flagship, /\.more-tabs-nav\s*\{[^}]*grid-template-columns:\s*repeat\(3,minmax\(0,1fr\)\)/);
+  assert.match(flagship, /@media\s*\(max-width:\s*700px\)\s*\{\s*\.more-tabs-nav\s*\{[^}]*grid-template-columns:\s*repeat\(2,minmax\(0,1fr\)\)/);
+  assert.match(flagship, /\.more-tabs-nav \.more-tab-button\s*\{[^}]*min-width:\s*0/);
+  assert.match(app, /button\.addEventListener\('click',\(\)=>switchMoreTab\(def\[0\]\)\)/);
+  assert.match(app, /view\.querySelectorAll\('\[data-more-panel\]'\)\.forEach\(panel=>panel\.classList\.toggle\('active',panel\.dataset\.morePanel===key\)\)/);
+});
+
+test("heritage knowledge and people archives belong to Explore, never the media gallery", () => {
+  assert.match(app, /move\('#peopleList',pane\('explore'\),'article'\)/);
+  assert.match(app, /move\('#heritageKnowledgePanel',pane\('explore'\)\)/);
+  assert.match(app, /move\('#hubaishGallery',pane\('gallery'\)\)/);
+});
+
+test("general modal close controls stay above the sticky mobile header and keep a 44px touch target", () => {
+  assert.match(styles, /\.modal-backdrop\s*\{[^}]*z-index:1300!important[^}]*isolation:isolate/);
+  assert.match(styles, /\.modal-backdrop \.modal-head>\[data-close\]\s*\{[^}]*width:44px[^}]*min-width:44px[^}]*min-height:44px[^}]*pointer-events:auto/);
+});
+
+
+test("Hubaysh directory exposes only place-ID-matched businesses, public phones and ratings", () => {
+  const verified = [
+    ["بقالة الجهمه","ChIJV1OqA8nHHBYRXLAIFJ7iZbw","+967 715 370 400"],
+    ["مجمع علي الفاطمي","ChIJ440_h565HBYRWJ6mjlk6dO0","+967 777 262 936"],
+    ["صيدلية التعاون","ChIJA4Gt21brHBYR4P0IpWyoc_8","+967 771 381 926"],
+    ["صيدلية النور","ChIJGwKiO_jHHBYRrdL7CuHbWvw","+967 773 544 529"],
+    ["تموينات أبو الزهراء","ChIJcdJuKMrHHBYRd8gL91LsqBA","+967 714 543 854"],
+    ["الفخري فون للإلكترونيات","ChIJ8_2QB2TPHBYRIHmFQv672lg","+967 774 323 168"],
+    ["ورشة وبنشر مصطفى الحمودي","ChIJwRtAw7_HHBYR_3xeJSzR8Ik","+967 713 547 937"],
+    ["الفقية للخدمات الزراعية","ChIJU8nJIwDHHBYRnL29c-29iiM","+967 713 540 857"]
+  ];
+  assert.match(market,/const VERIFIED_PLACES = \{/);
+  for (const [name,id,phone] of verified) {
+    assert.ok(market.includes(name), "directory contains " + name);
+    assert.ok(market.includes(id), "place source exists for " + name);
+    assert.ok(market.includes(phone), "public phone matches source for " + name);
+  }
+  assert.match(market,/placeVerified: Boolean\(VERIFIED_PLACES\[item\.id\]\)/);
+  assert.match(market,/item\.contactPublicValue === VERIFIED_PLACES\[item\.id\]\.phone/);
+  assert.match(market,/query_place_id=/);
+  assert.match(market,/market-card-rating/);
+  assert.match(market,/safeSourceUrl\(item\.sourceUrl\)/);
+  assert.match(market,/directoryContactPending/);
+});
+
+
+test("knowledge place navigation finds records in every public places sublist", () => {
+  assert.match(app,/function navigateToRecord\(/);
+  assert.match(app,/#knowledgeSchoolsList \[data-knowledge-id\]/);
+  assert.match(app,/#heritagePlacesContent \[data-knowledge-id\]/);
+  assert.match(app,/candidates\.find\(node => node\.dataset\.exploreId === key \|\| node\.dataset\.knowledgeId === key\)/);
+  assert.match(app,/target\.classList\.add\('navigation-highlight'\)/);
+  assert.doesNotMatch(app,/target\.classList\.remove\('navigation-highlight'\), \d+\)/);
+  assert.match(app,/let navigationRenderListener = null/);
+  assert.match(app,/hubaish:knowledge-rendered/);
+  assert.match(app,/function clearNavigationHighlight\(\)[\s\S]*?removeEventListener\('hubaish:knowledge-rendered', navigationRenderListener\)[\s\S]*?function restoreNavigationPosition/);
+  assert.match(knowledgeSource,/dispatchEvent\(new CustomEvent\('hubaish:knowledge-rendered'\)\)/);
+  assert.match(app,/if\(districtFilter\)districtFilter\.value='all'/);
+  assert.match(app,/if\(typeFilter\)typeFilter\.value='all'/);
+  assert.match(app,/button\.dataset\.uzalQuick==='all'/);
+  assert.match(app,/window\.HubaishOpenHeritagePane/);
+  assert.match(knowledgeSource,/if\(x\.id\)node\.dataset\.knowledgeId=String\(x\.id\)/);
+  assert.match(html,/id="knowledgeSchoolsList"/);
+  assert.match(html,/knowledge-schools-pane[\s\S]*id="knowledgeSchoolsList"/);
+});
+
+
+test("account provider setup messages are translated and never expose server secret names", () => {
+  const account = read("www/account.js");
+  assert.match(account,/emailOff:'التسجيل بالبريد الإلكتروني غير متاح حالياً/);
+  assert.match(account,/emailOff:'Email sign-up is temporarily unavailable/);
+  assert.match(account,/emailOff:'E-posta kaydı şu anda kullanılamıyor/);
+  assert.match(account,/emailOff:'L’inscription par e-mail est temporairement indisponible/);
+  assert.match(account,/googleOff:'تسجيل الدخول بحساب Google غير متاح حالياً/);
+  assert.doesNotMatch(account,/RESEND_API_KEY|BREVO_API_KEY|AUTH_EMAIL_FROM/);
+});
+
+
+test("favorites are exposed as translated scrollable category tabs without replacing existing filters", () => {
+  assert.match(html,/id="favFilterTabs"[^>]*role="tablist"/);
+  for(const value of ["all","place","history","district","service","heritage","library"]){
+    assert.ok(html.includes('data-fav-filter="'+value+'"'),"favorites tab "+value+" exists");
+  }
+  assert.match(app,/filterLabels\s*=\s*\{/);
+  assert.match(app,/select\.value=tab\.dataset\.favFilter/);
+  assert.match(app,/aria-selected/);
+  assert.match(styles,/\.fav-filter-tabs\{[^}]*overflow-x:auto/);
+  assert.match(styles,/\.fav-filter-tab\.active/);
+  assert.match(styles,/\.fav-filter-tab\{background:#153b2b;color:#f5f7f2/);
+  assert.match(styles,/html\[data-theme=light\] \.fav-filter-tab\{background:#f2f6f2;color:#123c2a/);
+  assert.match(styles,/html\[data-theme=light\] \.fav-filter-tab\.active\{background:#e7c35c;color:#102b20/);
+});
+
+
+test("API honeypots stay clipped inside mobile forms without widening the RTL page", () => {
+  const apiClient = read("www/api-client.js");
+  assert.match(apiClient,/clip:rect\(0,0,0,0\)!important/);
+  assert.match(apiClient,/clip-path:inset\(50%\)!important/);
+  assert.doesNotMatch(apiClient,/left:-10000px/);
+  assert.match(apiClient,/input\.tabIndex = -1/);
+});
+
+
+test("heritage gallery upload CTA opens the single moderated photo/video contribution form", () => {
+  assert.match(gallery,/data-gallery-add-media/);
+  assert.match(gallery,/window\.HubaishOpenPhotoContribution\(\)/);
+  assert.match(app,/window\.HubaishOpenPhotoContribution=\(\)=>/);
+  assert.match(app,/document\.querySelectorAll\('\[data-community-form\]'\)/);
+  assert.match(html,/id="photoContributionForm"[^>]*data-community-form="photo"/);
+  assert.match(html,/name="photographer"[^>]*required/);
+  assert.match(html,/name="publishConsent" required/);
+});
+
+
+test("photo contribution file picker switches accepted formats and video URL field with media type", () => {
+  const fix = read("www/contribution-form-fix.js");
+  assert.match(fix,/mediaType\?\.value === 'video'/);
+  assert.match(fix,/fileInput\.accept = isVideo \? 'video\/mp4,video\/webm' : 'image\/\*'/);
+  assert.match(fix,/videoField\.hidden = !isVideo/);
+  assert.match(fix,/mediaType\.addEventListener\('change', updateMode\)/);
+});
+
+
+test("service drawer opening does not let the legacy opener steal focus after the form moves into a dialog", () => {
+  const lifeTools = read("www/life-tools.js");
+  assert.match(lifeTools,/if\s*\(form\?\.closest\('dialog\.ux-drawer\[open\]'\)\)\s*return;/);
+});
+
+
+test("district navigation reapplies its highlight after the district list is asynchronously redrawn", () => {
+  assert.match(app,/let navigationMutationObserver = null;/);
+  assert.match(app,/navigationMutationObserver = new MutationObserver/);
+  assert.match(app,/navigationMutationObserver\.observe\(highlightHost,\s*\{\s*childList:\s*true,\s*subtree:\s*true\s*\}\)/);
+  assert.match(app,/if\s*\(navigationMutationObserver\)\s*\{\s*navigationMutationObserver\.disconnect\(\)/);
+});
+
+test("portaled notifications and live alerts reserve separate scrollable touch areas", () => {
+  assert.match(styles,/\.updates-panel\.is-portaled>\.updates-list\{[\s\S]*?flex:0 0 auto!important;[\s\S]*?min-height:38px!important;[\s\S]*?overflow-y:auto!important;/);
+  assert.match(styles,/\.updates-panel\.is-portaled>#smartAlertsFeed\{[\s\S]*?flex:1 1 auto!important;[\s\S]*?min-height:0!important;[\s\S]*?overflow-y:auto!important;/);
+  assert.match(styles,/\.updates-panel\.is-portaled>\.updates-list>\.updates-item\{[\s\S]*?pointer-events:auto!important;/);
+});
+
+test("floating assistant really disables its inner touch target while scrolling and reserves bottom navigation space", () => {
+  const compactUx = read("www/assets/ux-compact.css");
+  const shellStyles = read("www/mobile-shell.css");
+  assert.match(compactUx,/\.ai-fab-wrap\.is-scroll-muted\{opacity:\.08!important;transform:translateY\(5px\)!important;pointer-events:none!important\}/);
+  assert.match(compactUx,/\.ai-fab-wrap\.is-scroll-muted>button\{pointer-events:none!important\}/);
+  assert.doesNotMatch(compactUx,/\.ai-fab-wrap\.is-scroll-muted>button\{pointer-events:auto/i);
+  assert.match(compactUx,/\.ai-fab-wrap\.ai-fab-wrap\.is-scroll-muted>\.ai-fab-launcher,[\s\S]*?#aiFabWrap\.ai-fab-wrap\.is-scroll-muted>#aiFabOpen\{[\s\S]*?pointer-events:none!important/);
+  assert.match(shellStyles,/html body main\.container\{padding-bottom:calc\(104px \+ env\(safe-area-inset-bottom,0px\)\)!important\}/);
 });

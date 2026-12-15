@@ -270,7 +270,7 @@
     if(!panel||!message||!box)return;
     panel.hidden=false;
     document.body.classList.add('nearby-sheet-open');
-    if(title)title.textContent=category==='health'?'الصيدليات والمرافق الصحية القريبة':'الخدمات القريبة منك';
+    if(title)title.textContent=category==='health'?'الخدمات الصحية القريبة':'الخدمات القريبة منك';
     box.replaceChildren(make('p','community-nearby-empty','يجري تحميل السجلات الصحية المنشورة…'));
     message.textContent='يتم عرض السجلات ذات المصدر والإحداثيات المنشورة فقط. الإحداثيات القديمة لا تثبت التشغيل الحالي.';
     try{

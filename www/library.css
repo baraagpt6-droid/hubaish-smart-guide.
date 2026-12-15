@@ -153,3 +153,20 @@
 @media(prefers-reduced-motion:reduce){
   .spotlight-feature-card,.library-cover-card,.official-book-card{animation:none!important;transition:none!important}
 }
+.library-entry-hub{display:grid;gap:13px;margin:0 0 15px;padding:15px;border:1px solid rgba(210,180,104,.4);border-radius:19px;background:linear-gradient(145deg,rgba(8,67,44,.93),rgba(5,34,27,.98));box-shadow:inset 0 1px 0 rgba(255,255,255,.045)}
+.library-entry-copy{display:grid;gap:4px}
+.library-entry-copy strong{font-size:15px;font-weight:900;color:var(--gold,#e3c675)}
+.library-entry-copy small{font-size:11px;color:var(--muted,#afc4b8);line-height:1.6}
+.library-entry-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.library-entry-actions>button{display:flex;min-width:0;min-height:78px;align-items:center;gap:8px;padding:10px 8px;border:1px solid rgba(211,185,112,.35);border-radius:14px;background:rgba(5,47,32,.9);color:inherit;text-align:start;font:inherit;touch-action:manipulation;transition:transform .2s,border-color .2s,background .2s}
+.library-entry-actions>button:active{transform:scale(.975)}
+.library-entry-actions>button:focus-visible{outline:2px solid var(--gold,#e3c675);outline-offset:2px}
+.library-entry-icon{display:grid;place-items:center;flex:0 0 33px;width:33px;height:33px;border-radius:11px;background:rgba(218,185,99,.13);color:var(--gold,#e3c675)}
+.library-entry-icon svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.library-entry-actions>button>span:last-child{display:grid;gap:3px;min-width:0}
+.library-entry-actions strong{font-size:11px;font-weight:900;line-height:1.45}
+.library-entry-actions small{font-size:9px;color:var(--muted,#afc4b8);line-height:1.4}
+@media(max-width:390px){.library-entry-actions{grid-template-columns:1fr}.library-entry-actions>button{min-height:60px}.library-entry-actions small{font-size:10px}}
+@media(prefers-reduced-motion:no-preference){.library-entry-actions>button{animation:libraryShortcutIn .35s both}.library-entry-actions>button:nth-child(2){animation-delay:45ms}.library-entry-actions>button:nth-child(3){animation-delay:90ms}}
+@keyframes libraryShortcutIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){.library-entry-actions>button{animation:none;transition:none}}

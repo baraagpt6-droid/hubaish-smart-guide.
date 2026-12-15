@@ -74,7 +74,7 @@ if(!html.includes('assets/admin-command-center.js')||!sw.includes("'assets/admin
   throw new Error('Admin command center must be linked, offline-cached, and wired to protected moderation and price-refresh APIs.');
 }
 if(!html.includes('id="unifiedCommunityGulf"')||!html.includes('./assets/unified-community-gulf.js')||!html.includes('./assets/unified-community-gulf.css')||!html.includes('./assets/ux-compact.js')||!html.includes('./assets/ux-compact.css')||!compactUxJs.includes('ug-modal-backdrop')||!compactUxJs.includes('hb_unified_gulf_profile_v1')||!compactUxCss.includes('ai-fab-wrap')||
-   !sw.includes('hubaish-guide-v1.0.418-436-pages-community-offline-v47')||
+   !sw.includes('hubaish-guide-v1.0.418-436-pages-community-offline-v48')||
    !sw.includes("'assets/unified-community-gulf.js'")||!sw.includes("'assets/unified-community-gulf.css'")||
    !gulfPortalJs.includes('/public/gulf-community')||!gulfPortalJs.includes('/public/gulf-certificates')||
    !gulfPortalJs.includes('SpeechSynthesisUtterance')||!gulfPortalJs.includes('window.print')||
@@ -179,7 +179,7 @@ if(districtProfile.records.some(x=>x.phone||x.whatsapp||x.openNow||x.hours||x.bu
 if(!districtProfile.unknowns?.some(x=>x.includes('محلات'))||!districtProfile.geography?.boundaryNote)throw new Error('Factbook must disclose missing commercial data and geographic boundary limits.');
 if(!districtAtlasJs.includes("fetch(DATA_URL")||!districtAtlasJs.includes("renderError")||!districtAtlasJs.includes("setActiveTab")||!districtAtlasJs.includes("noopener noreferrer"))throw new Error('District atlas must use local fetch, error handling, navigation tabs and safe external links.');
 if(!html.includes('id="districtAtlas"')||!html.includes('id="districtAtlasPanel"')||!html.includes('id="districtAtlasSearch"')||!html.includes('id="openDistrictAtlasHome"'))throw new Error('District atlas interface or Home shortcut is incomplete.');
-if(!sw.includes("'flagship.css'")||!sw.includes("'jobs.js'")||!sw.includes("'smart-favorites.js'")||!sw.includes("'district-villages.js'")||!sw.includes("'assets/smart-favorites.js'")||!sw.includes("'assets/district-villages.js'")||!sw.includes("'assets/image-compressor.js'")||!sw.includes("'assets/smart-systems.js'")||!sw.includes("'assets/smart-systems.css'")||!sw.includes("'assets/unified-community-gulf.js'")||!sw.includes("'assets/unified-community-gulf.css'")||!sw.includes("hubaish-guide-v1.0.418-436-pages-community-offline-v47")||!sw.includes("'assets/images/library/book-memory-of-clouds.webp'")||!sw.includes("'assets/images/library/book-atlas-22.webp'")||!sw.includes("'assets/images/library/book-coffee-terraces.webp'")||!sw.includes("'assets/images/library/author-sadeq-alnahi.webp'")||!sw.includes("'library.css'")||!sw.includes("'library.js'")||!sw.includes("'reliefweb.js'")||!sw.includes("'life-hub.css'")||!sw.includes("'market.css'")||!sw.includes("'market.js'")||!sw.includes("'district-atlas.js'")||!sw.includes("'district-atlas.css'")||!sw.includes("'data/district-profile.json'")||!sw.includes("'services.js'")||!sw.includes("'services.css'")||!sw.includes("'data/services.json'")||!sw.includes("'data/hubaish-boundaries.geojson'")||!sw.includes("'smart-win-win-hub.js'")||!sw.includes("'smart-win-win-hub.css'")||!sw.includes("'assets/smart-win-win-hub.js'")||!sw.includes("'assets/smart-win-win-hub.css'")||!sw.includes("'ux-polish.js'")||!sw.includes("'ux-polish.css'")||!sw.includes("'assets/ux-polish.js'")||!sw.includes("'assets/ux-polish.css'"))throw new Error('Five-tab, marketplace, district atlas, services and smart win-win portal resources must be cached offline under the current cache identity.');
+if(!sw.includes("'flagship.css'")||!sw.includes("'jobs.js'")||!sw.includes("'smart-favorites.js'")||!sw.includes("'district-villages.js'")||!sw.includes("'assets/smart-favorites.js'")||!sw.includes("'assets/district-villages.js'")||!sw.includes("'assets/image-compressor.js'")||!sw.includes("'assets/smart-systems.js'")||!sw.includes("'assets/smart-systems.css'")||!sw.includes("'assets/unified-community-gulf.js'")||!sw.includes("'assets/unified-community-gulf.css'")||!sw.includes("hubaish-guide-v1.0.418-436-pages-community-offline-v48")||!sw.includes("'assets/images/library/book-memory-of-clouds.webp'")||!sw.includes("'assets/images/library/book-atlas-22.webp'")||!sw.includes("'assets/images/library/book-coffee-terraces.webp'")||!sw.includes("'assets/images/library/author-sadeq-alnahi.webp'")||!sw.includes("'library.css'")||!sw.includes("'library.js'")||!sw.includes("'reliefweb.js'")||!sw.includes("'life-hub.css'")||!sw.includes("'market.css'")||!sw.includes("'market.js'")||!sw.includes("'district-atlas.js'")||!sw.includes("'district-atlas.css'")||!sw.includes("'data/district-profile.json'")||!sw.includes("'services.js'")||!sw.includes("'services.css'")||!sw.includes("'data/services.json'")||!sw.includes("'data/hubaish-boundaries.geojson'")||!sw.includes("'smart-win-win-hub.js'")||!sw.includes("'smart-win-win-hub.css'")||!sw.includes("'assets/smart-win-win-hub.js'")||!sw.includes("'assets/smart-win-win-hub.css'")||!sw.includes("'ux-polish.js'")||!sw.includes("'ux-polish.css'")||!sw.includes("'assets/ux-polish.js'")||!sw.includes("'assets/ux-polish.css'"))throw new Error('Five-tab, marketplace, district atlas, services and smart win-win portal resources must be cached offline under the current cache identity.');
 
 const dataDeletionPage = await read('www/data-deletion.html');
 if(!dataDeletionPage.includes('mailto:baraagpt6@gmail.com')||
@@ -262,7 +262,7 @@ const smartHubMirror = smartWinWinJs === assets.smartWinWin && smartWinWinCss ==
 const districtList = JSON.parse(await read('www/data/district-profile.json')).subDistricts;
 if (!smartHubHtml || !smartHubJs || !smartHubWorker || !smartHubMirror || !worker.includes('path==="/admin/direct-requests"') ||
     !Array.isArray(districtList) || districtList.length !== 22 ||
-    !sw.includes("hubaish-guide-v1.0.418-436-pages-community-offline-v47") ||
+    !sw.includes("hubaish-guide-v1.0.418-436-pages-community-offline-v48") ||
     !sw.includes("'assets/smart-win-win-hub.js'") ||
     !sw.includes("'assets/smart-win-win-hub.css'") ||
     smartWinWinJs.includes("967770000000") || html.includes("967770000000") ||
@@ -275,7 +275,7 @@ if(!worker.startsWith('import { handleSmartSystemsRoute } from "./smart-systems.
    !worker.includes('["/api/alerts",20]')||!worker.includes('["/api/verified",30]')||
    !worker.includes('value.publicContact===true')||!worker.includes('value.contactPublic===true')||
    !html.includes('id="smartAdminAlertForm"')||!html.includes('id="smartAdminVerifiedForm"')||
-   !sw.includes("hubaish-guide-v1.0.418-436-pages-community-offline-v47")) {
+   !sw.includes("hubaish-guide-v1.0.418-436-pages-community-offline-v48")) {
   throw new Error('D1 smart routes, alert/verification admin controls, or Service Worker v9 integration is incomplete.');
 }
 
@@ -864,8 +864,9 @@ if (!runtimeAudit.includes('context.setOffline(true)') ||
     !runtimeAudit.includes('navigator.serviceWorker.ready') ||
     !runtimeAudit.includes('[360, 375, 390, 414, 600, 768, 820, 1024, 1440]') ||
     !runtimeAudit.includes('if (overflow > 0)') ||
-    !runtimeAudit.includes('requestFailures.length') ||
-    !runtimeAudit.includes('consoleErrors.length') ||
+    !runtimeAudit.includes('unexpectedRequestFailures.length') ||
+    !runtimeAudit.includes('unexpectedConsoleErrors.length') ||
+    !runtimeAudit.includes('expectedExternalAssetFailures') ||
     !runtimeAudit.includes('mockedSubmissions.length !== 7')||!runtimeAudit.includes('mockedMarketplaceSubmissions.length).toBe(1)')||!runtimeAudit.includes('mockedVisitorMedia')||!runtimeAudit.includes('data:video/mp4;base64,')||!runtimeAudit.includes("page.route(workerUrl + '/api/status'")||!runtimeAudit.includes('morePanelKeys') ||
     !runtimeAudit.includes('remainingArchiveButtons') ||
     !runtimeAudit.includes('knowledgeCached') ||
@@ -1002,7 +1003,7 @@ if(!upgrade400.includes("galleryAddVisitor:'أضف صورتك أو فيديوك 
   throw new Error('The live visitor gallery form must accept video, bypass Canvas for video, show the requested rights text and create only one Facebook share action.');
 }
 if(!runtimeAudit.includes("await expect(communityShare).toHaveCount(1)") ||
-   !runtimeAudit.includes("await expect(galleryVisitorFile).toHaveAttribute('accept', 'image/*,video/*')") ||
+   !runtimeAudit.includes("await expect(galleryVisitorForm.locator('input[name=\"attachment\"]')).toHaveAttribute('accept', 'video/mp4,video/webm')") ||
    !runtimeAudit.includes("أضف صورتك أو فيديوك من حبيش") ||
    !runtimeAudit.includes("permissionRequestsBeforeBell") ||
    !runtimeAudit.includes("updatesBeforeManualRefresh")) {
@@ -1113,7 +1114,7 @@ if(!html.includes('id="updatesBell"')||!html.includes('id="updatesPanel"')||!htm
 if(!html.includes('id="contributionModal"')||!html.includes('id="landmarkContributionForm"')||!html.includes('id="figureContributionForm"')||!html.includes('id="photoContributionForm"')||!html.includes('id="initiativeContributionForm"')||!worker.includes('"landmark","figure","photo","initiative"')||!knowledgeJs.includes("bindForm('landmarkContributionForm','landmark')")||!knowledgeJs.includes("bindForm('figureContributionForm','figure')")||!knowledgeJs.includes("bindForm('photoContributionForm','photo')")||!knowledgeJs.includes("bindForm('initiativeContributionForm','initiative')")||!knowledgeJs.includes("type==='photo'"))throw new Error('Moderated landmark, person, photo and initiative submission handling is incomplete.');
 const mobileShellCssForGuard = await read('www/mobile-shell.css');
 if(!css.includes('.ai-fab-wrap.is-scroll-muted{opacity:.12;pointer-events:none')||
-   !mobileShellCssForGuard.includes('html body main.container{padding-bottom:16px!important}')||
+   !mobileShellCssForGuard.includes('html body main.container{padding-bottom:calc(104px + env(safe-area-inset-bottom,0px))!important}')||
    !mobileShellCssForGuard.includes('html body main.container>.view-section.active{padding-bottom:12px!important}')||
    !mobileShellCssForGuard.includes('.site-footer{margin:8px auto 12px!important}')||
    !html.includes('id="appHeader"')||!html.includes('class="app-header-logo"')||
@@ -1185,7 +1186,7 @@ if (!html.includes('<link rel="stylesheet" href="./mobile-shell.css">') ||
     !mobileShellCss.includes('env(safe-area-inset-top, 0px)') ||
     !mobileShellCss.includes('env(safe-area-inset-bottom, 0px)') ||
     !mobileShellCss.includes('object-fit: contain') ||
-    !mobileShellCss.includes('html body main.container{padding-bottom:16px!important}')||
+    !mobileShellCss.includes('html body main.container{padding-bottom:calc(104px + env(safe-area-inset-bottom,0px))!important}')||
     !mobileShellCss.includes('html body main.container>.view-section.active{padding-bottom:12px!important}')||
     !mobileShellCss.includes('.site-footer{margin:8px auto 12px!important}') ||
     !splashRuntime.includes("hubaish:splashhidden") ||

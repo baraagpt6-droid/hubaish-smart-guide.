@@ -57,6 +57,8 @@ window.HubaishSetAppState = value => {
 };
 let toastTimer = 0;
 let navigationReturnState = null;
+let navigationRenderListener = null;
+let navigationMutationObserver = null;
 
 function cleanText(value, max = 700) {
   return String(value ?? '')
@@ -682,6 +684,20 @@ function renderFavorites() {
   target.replaceChildren();
   const search = normalizeSearchQuery(document.getElementById('favSearch')?.value || '');
   const typeFilter = document.getElementById('favTypeFilter')?.value || 'all';
+  const filterLabels = {
+    AR:{all:'الكل',place:'المعالم',history:'التاريخ',district:'العزل',service:'الخدمات',heritage:'مواد التراث',library:'المكتبة'},
+    EN:{all:'All',place:'Landmarks',history:'History',district:'Districts',service:'Services',heritage:'Heritage',library:'Library'},
+    TR:{all:'Tümü',place:'Yerler',history:'Tarih',district:'Alt bölgeler',service:'Hizmetler',heritage:'Miras',library:'Kütüphane'},
+    FR:{all:'Tout',place:'Lieux',history:'Histoire',district:'Sous-districts',service:'Services',heritage:'Patrimoine',library:'Bibliothèque'}
+  };
+  const currentLanguage = String(document.documentElement.lang||'ar').toLowerCase();
+  const languageKey = currentLanguage.startsWith('en')?'EN':currentLanguage.startsWith('tr')?'TR':currentLanguage.startsWith('fr')?'FR':'AR';
+  document.querySelectorAll('#favFilterTabs [data-fav-filter]').forEach(tab=>{
+    const active=tab.dataset.favFilter===typeFilter;
+    tab.classList.toggle('active',active);
+    tab.setAttribute('aria-selected',String(active));
+    tab.textContent=filterLabels[languageKey][tab.dataset.favFilter]||tab.dataset.favFilter;
+  });
   const items = state.favs.map(findDirectoryItem).filter(Boolean).filter(item => {
     const kind = state.history.some(entry => entry.id === item.id) ? 'history' : 'place';
     const matchesType = typeFilter === 'all' || typeFilter === kind;
@@ -818,6 +834,7 @@ function switchTab(tab) {
   if (!valid.includes(nextTab)) return;
   if (legacyPane) state.heritagePane = legacyPane;
   state.tab = nextTab;
+  document.body.classList.toggle('is-more-tab', nextTab === 'more');
   document.querySelectorAll('.view-section').forEach(section => {
     section.classList.toggle('active', section.id === `view-${nextTab}`);
   });
@@ -982,6 +999,14 @@ function bindVoiceMic(buttonId, inputId) {
 }
 
 function clearNavigationHighlight() {
+  if (navigationRenderListener) {
+    document.removeEventListener('hubaish:knowledge-rendered', navigationRenderListener);
+    navigationRenderListener = null;
+  }
+  if (navigationMutationObserver) {
+    navigationMutationObserver.disconnect();
+    navigationMutationObserver = null;
+  }
   document.querySelectorAll('.navigation-highlight').forEach(node => node.classList.remove('navigation-highlight'));
 }
 
@@ -1067,6 +1092,15 @@ function navigateToRecord(id, preferredCategory = '', fallbackTitle = '') {
   } else if (tab === 'uzal') {
     const search = document.getElementById('uzalSearchInput');
     if (search) search.value = '';
+    const districtFilter=document.getElementById('uzalDistrictFilter');
+    const typeFilter=document.getElementById('uzalTypeFilter');
+    if(districtFilter)districtFilter.value='all';
+    if(typeFilter)typeFilter.value='all';
+    document.querySelectorAll('#uzalQuickFilters [data-uzal-quick]').forEach(button=>{
+      const active=button.dataset.uzalQuick==='all';
+      button.classList.toggle('active',active);
+      button.setAttribute('aria-pressed',String(active));
+    });
     renderUzal('');
   }
 
@@ -1086,21 +1120,18 @@ function navigateToRecord(id, preferredCategory = '', fallbackTitle = '') {
       return candidates.find(node => node.dataset.exploreId === key) || candidates.find(byTitle);
     }
     if (tab === 'places') {
-      const candidates = [...document.querySelectorAll('#placesList [data-explore-id], #knowledgePublicPlacesList [data-knowledge-id]')];
+      const candidates = [...document.querySelectorAll(
+        '#placesList [data-explore-id], #knowledgeSchoolsList [data-knowledge-id], #heritagePlacesContent [data-knowledge-id], #knowledgePublicPlacesList [data-knowledge-id]'
+      )];
       return candidates.find(node => node.dataset.exploreId === key || node.dataset.knowledgeId === key) || candidates.find(byTitle);
     }
     const candidates = [...document.querySelectorAll('#view-more [data-knowledge-id]')];
     return candidates.find(node => node.dataset.knowledgeId === key) || candidates.find(byTitle);
   };
 
-  window.requestAnimationFrame(() => window.requestAnimationFrame(() => {
+  const highlightCurrentTarget = () => {
     const target = findTarget();
-    if (!target) {
-      navigationReturnState = null;
-      if (back) back.hidden = true;
-      showToast('تعذر تحديد موضع البطاقة داخل القسم.');
-      return;
-    }
+    if (!target) return false;
     target.classList.add('navigation-highlight');
     target.scrollIntoView({ behavior: 'smooth', block: 'center' });
     if (back) {
@@ -1109,7 +1140,40 @@ function navigateToRecord(id, preferredCategory = '', fallbackTitle = '') {
         state.lang === 'FR' ? 'Revenir à votre position' : 'العودة لمكانك';
       back.hidden = false;
     }
-    window.setTimeout(() => target.classList.remove('navigation-highlight'), 2000);
+    return true;
+  };
+  window.requestAnimationFrame(() => window.requestAnimationFrame(() => {
+    if (highlightCurrentTarget()) {
+      // Knowledge cards are refreshed when approved Worker content arrives.
+      // Reapply the highlight to the replacement DOM node while the return
+      // action remains active, so asynchronous refresh cannot hide the target.
+      navigationRenderListener = () => {
+        if (!navigationReturnState) return;
+        window.requestAnimationFrame(() => window.requestAnimationFrame(() => {
+          if (navigationReturnState) highlightCurrentTarget();
+        }));
+      };
+      document.addEventListener('hubaish:knowledge-rendered', navigationRenderListener);
+      const highlightedNode = findTarget();
+      const highlightHost = tab === 'uzal'
+        ? document.getElementById('uzalList')
+        : highlightedNode?.parentElement;
+      if (highlightHost && typeof MutationObserver === 'function') {
+        navigationMutationObserver = new MutationObserver(mutations => {
+          if (!navigationReturnState || !mutations.some(mutation =>
+            mutation.type === 'childList' && (mutation.addedNodes.length || mutation.removedNodes.length)
+          )) return;
+          window.requestAnimationFrame(() => window.requestAnimationFrame(() => {
+            if (navigationReturnState) highlightCurrentTarget();
+          }));
+        });
+        navigationMutationObserver.observe(highlightHost, { childList: true, subtree: true });
+      }
+      return;
+    }
+    navigationReturnState = null;
+    if (back) back.hidden = true;
+    showToast('تعذر تحديد موضع البطاقة داخل القسم.');
   }));
   return true;
 }
@@ -1580,6 +1644,16 @@ function bindEvents() {
     languagePickerButton.setAttribute('aria-expanded', String(!languagePickerMenu.hidden));
   });
   document.querySelectorAll('[data-language]').forEach(button => button.addEventListener('click', () => applyLang(button.dataset.language)));
+  const favClose = document.querySelector('#favModal [data-close="favModal"]');
+  if (favClose && favClose.dataset.directCloseReady !== 'true') {
+    favClose.dataset.directCloseReady = 'true';
+    favClose.style.setProperty('pointer-events','auto'); // pointer-events:auto
+    favClose.addEventListener('click', event => {
+      event.preventDefault();
+      event.stopPropagation();
+      closeModal('favModal');
+    }, { capture: true });
+  }
   document.addEventListener('click', event => {
     if (event.target.closest('.language-picker')) return;
     if (languagePickerMenu) languagePickerMenu.hidden = true;
@@ -1601,6 +1675,14 @@ function bindEvents() {
   }));
   document.getElementById('favSearch')?.addEventListener('input', renderFavorites);
   document.getElementById('favTypeFilter')?.addEventListener('change', renderFavorites);
+  document.getElementById('favFilterTabs')?.addEventListener('click',event=>{
+    const tab=event.target.closest('[data-fav-filter]');
+    if(!tab)return;
+    const select=document.getElementById('favTypeFilter');
+    if(!select)return;
+    select.value=tab.dataset.favFilter||'all';
+    renderFavorites();
+  });
   document.addEventListener('hubaish:smart-favorites-change', () => {
     updateFavCount();
     if (document.getElementById('favModal')?.classList.contains('open')) renderFavorites();
@@ -1719,7 +1801,19 @@ function bindEvents() {
     button.addEventListener('click', () => {
       const tab = button.dataset.heroTab;
       switchTab(tab);
-      if (button.dataset.heroPane) switchHeritagePane(button.dataset.heroPane);
+      if (button.dataset.heroPane) {
+        switchHeritagePane(button.dataset.heroPane);
+        const entry = button.dataset.heroLibraryEntry;
+        if (entry) {
+          const targetId = entry === 'reader' ? 'libraryReader' : 'libraryCoverGrid';
+          window.requestAnimationFrame(() => window.requestAnimationFrame(() => {
+            const target = document.getElementById(targetId);
+            const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+            target?.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+          }));
+          return;
+        }
+      }
       window.scrollTo({ top: 0, behavior: 'smooth' });
     });
   });
@@ -1986,6 +2080,79 @@ function initMoreSmartTabs() {
     panel.dataset.morePanel=def[0];panel.setAttribute('role','tabpanel');panels.append(panel);
   });
   header.after(tabs,panels);
+  const quickNav=document.createElement('section');
+  quickNav.className='more-guide-shortcuts';
+  quickNav.setAttribute('aria-label','اختصارات دليل حبيش');
+  const quickNavTitle=document.createElement('h3');
+  quickNavTitle.className='more-guide-shortcuts-title';
+  const quickNavGrid=document.createElement('div');
+  quickNavGrid.className='more-guide-shortcuts-grid';
+  quickNav.append(quickNavTitle,quickNavGrid);
+  tabs.before(quickNav);
+  const quickCopy={
+    AR:{title:'انتقل مباشرة',catalog:'فهرس الكتب',reader:'القارئ التفاعلي',history:'التاريخ والأعلام',places:'المعالم والطبيعة',districts:'العزل والقرى',market:'سوق حبيش',services:'الخدمات والوظائف'},
+    EN:{title:'Go directly to',catalog:'Book catalogue',reader:'Digital reader',history:'History and people',places:'Landmarks and nature',districts:'Sub-districts and villages',market:'Hubaish Market',services:'Services and jobs'},
+    TR:{title:'Doğrudan git',catalog:'Kitap kataloğu',reader:'Dijital okuyucu',history:'Tarih ve kişiler',places:'Yerler ve doğa',districts:'Alt bölgeler ve köyler',market:'Hubaish Pazarı',services:'Hizmetler ve işler'},
+    FR:{title:'Accès direct',catalog:'Catalogue des livres',reader:'Lecteur numérique',history:'Histoire et personnalités',places:'Monuments et nature',districts:'Sous-districts et villages',market:'Marché de Hubaish',services:'Services et emplois'}
+  };
+  const quickDestinations=[
+    {key:'catalog',tab:'heritage',pane:'library',target:'libraryCoverGrid'},
+    {key:'reader',tab:'heritage',pane:'library',target:'libraryReader'},
+    {key:'history',tab:'heritage',pane:'history',target:'heritageHistoryContent'},
+    {key:'places',tab:'heritage',pane:'places',target:'heritagePlacesContent'},
+    {key:'districts',tab:'heritage',pane:'districts',target:'heritageDistrictsContent'},
+    {key:'market',tab:'market',target:'marketDirectory'},
+    {key:'services',tab:'services',target:'smartWinWinHub'}
+  ];
+  const renderGuideShortcuts=()=>{
+    const lang=String(document.documentElement.lang||'ar').toLowerCase();
+    const labels=quickCopy[lang.startsWith('en')?'EN':lang.startsWith('tr')?'TR':lang.startsWith('fr')?'FR':'AR'];
+    quickNavTitle.textContent=labels.title;
+    quickNavGrid.replaceChildren();
+    quickDestinations.forEach((destination,index)=>{
+      const button=document.createElement('button');
+      button.type='button';
+      button.className='more-guide-shortcut';
+      button.dataset.moreDestination=destination.key;
+      button.style.setProperty('--shortcut-index',String(index));
+      button.setAttribute('aria-label',labels[destination.key]);
+      const icon=document.createElementNS('http://www.w3.org/2000/svg','svg');
+      icon.setAttribute('viewBox','0 0 24 24');icon.setAttribute('aria-hidden','true');
+      icon.setAttribute('focusable','false');
+      const path=document.createElementNS('http://www.w3.org/2000/svg','path');
+      const shapes={
+        catalog:'M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21V5.5ZM4 17.5A2.5 2.5 0 0 1 6.5 15H20',
+        reader:'M4 4.5A2.5 2.5 0 0 1 6.5 2H20v18H6.5A2.5 2.5 0 0 0 4 22V4.5ZM8 7h8M8 11h8M8 15h6',
+        history:'M3 12a9 9 0 1 0 2.6-6.4L3 8m0-5v5h5M12 7v5l3 2',
+        places:'M12 21s7-6.4 7-12a7 7 0 1 0-14 0c0 5.6 7 12 7 12Zm0-9a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z',
+        districts:'M3 10 12 3l9 7M5 9.5V21h14V9.5M9 21v-7h6v7',
+        market:'M3 10h18l-2-6H5l-2 6Zm2 0v10h14V10M9 20v-6h6v6M3 10a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0',
+        services:'M4 5h16v4H4zM4 12h7v7H4zM14 12h6v7h-6z'
+      };
+      path.setAttribute('d',shapes[destination.key]);path.setAttribute('fill','none');
+      path.setAttribute('stroke','currentColor');path.setAttribute('stroke-width','1.7');
+      path.setAttribute('stroke-linecap','round');path.setAttribute('stroke-linejoin','round');
+      icon.append(path);
+      const label=document.createElement('span');label.textContent=labels[destination.key];
+      button.append(icon,label);
+      button.addEventListener('click',()=>{
+        if(destination.tab==='heritage'){
+          window.HubaishOpenHeritagePane?.(destination.pane);
+        }else switchTab(destination.tab);
+        const scrollToTarget=()=>{
+          const target=document.getElementById(destination.target);
+          if(target&&!target.closest('[hidden]'))target.scrollIntoView({
+            behavior:window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',
+            block:'start'
+          });
+        };
+        window.requestAnimationFrame(()=>window.requestAnimationFrame(scrollToTarget));
+      });
+      quickNavGrid.append(button);
+    });
+  };
+  renderGuideShortcuts();
+  window.addEventListener('hubaish:languagechange',renderGuideShortcuts);
   const pane=key=>panels.querySelector('[data-more-panel="'+key+'"]');
   const move=(selector,target,closestSelector)=>{
     const node=view.querySelector(selector);if(!node)return null;
@@ -2001,8 +2168,8 @@ function initMoreSmartTabs() {
   move('.smart-tool-grid',pane('gallery'));
   move('#assistantMoreTitle',pane('assistant'),'article');
   move('.community-links-accordion',pane('gallery'));
-  move('#peopleList',pane('gallery'),'article');
-  move('#heritageKnowledgePanel',pane('gallery'));
+  move('#peopleList',pane('explore'),'article');
+  move('#heritageKnowledgePanel',pane('explore'));
   const collapseKnowledgeSection=(selector,label)=>{
     const sourceNode=view.querySelector(selector);
     const section=sourceNode?.closest('.knowledge-section');
@@ -2151,7 +2318,7 @@ function initMoreSmartTabs() {
     openModal('contributionModal');
     return true;
   };
-  const fixed=new Set([header,tabs,panels]);
+  const fixed=new Set([header,tabs,panels,quickNav]);
   [...view.children].forEach(child=>{if(!fixed.has(child)&&!panels.contains(child))pane('gallery').append(child)});
   view.dataset.smartTabsReady='true';refreshMoreTabLabels();switchMoreTab('gallery');
 }
@@ -2504,7 +2671,10 @@ function initFloatingAssistant() {
   restore.textContent = '✦';
   wrap.append(launch,minimize,restore);
   const navigationReturn = document.getElementById('navigationReturn');
-  if (navigationReturn) wrap.append(navigationReturn);
+  // Keep the contextual return action outside the assistant wrapper. The
+  // assistant wrapper intentionally hides secondary children on compact
+  // layouts, while this button must remain reachable after direct navigation.
+  if (navigationReturn) document.body.append(navigationReturn);
   document.body.append(wrap);
   document.addEventListener('focusin', event => {
     const target = event.target;

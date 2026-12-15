@@ -14,8 +14,8 @@
 }
 .ai-fab-wrap .ai-fab-launcher svg{display:block!important;width:21px!important;height:21px!important;flex:none!important;fill:none!important;stroke:currentColor!important;stroke-width:1.8!important;filter:drop-shadow(0 0 4px rgba(225,190,88,.42))!important}
 .ai-fab-wrap .ai-fab-label,.ai-fab-wrap .ai-fab-minimize,.ai-fab-wrap .ai-fab-restore{display:none!important}
-.ai-fab-wrap.is-scroll-muted{opacity:1!important;transform:none!important;pointer-events:none!important}
-.ai-fab-wrap.is-scroll-muted>button{pointer-events:auto!important}
+.ai-fab-wrap.is-scroll-muted{opacity:.08!important;transform:translateY(5px)!important;pointer-events:none!important}
+.ai-fab-wrap.is-scroll-muted>button{pointer-events:none!important}
 .ai-fab-wrap.is-interacting,.ai-fab-wrap:focus-within,.ai-fab-wrap:hover{opacity:1!important}
 .ai-fab-wrap.is-form-focused{opacity:0!important;visibility:hidden!important;pointer-events:none!important}
 .ai-fab-wrap.is-form-focused>button{pointer-events:none!important}
@@ -207,4 +207,10 @@ main.container,.view-section{padding-bottom:calc(88px + env(safe-area-inset-bott
   transform: none !important;
   margin: 0 !important;
   pointer-events: auto !important;
+}
+.ai-fab-wrap.ai-fab-wrap.is-scroll-muted>.ai-fab-launcher,
+#aiFabWrap.ai-fab-wrap.is-scroll-muted>#aiFabOpen{
+  opacity:.08!important;
+  pointer-events:none!important;
+  transition:opacity .18s ease,transform .18s ease!important;
 }

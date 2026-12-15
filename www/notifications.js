@@ -6,7 +6,7 @@
   const NOTIFIED_KEY='hubaish_notifications_notified_v1';
   const $=id=>document.getElementById(id);
   let items=[],seen=new Set(readList(SEEN_KEY)),known=new Set(readList(KNOWN_KEY)),notified=new Set(readList(NOTIFIED_KEY));
-  let initialized=false,refreshing=null,permissionBusy=false,activeFilter='all';
+  let initialized=false,refreshing=null,permissionBusy=false,activeFilter='all',panelAnchor=null;
   function readList(key){try{const value=JSON.parse(localStorage.getItem(key)||'[]');return Array.isArray(value)?value.map(String).slice(0,300):[]}catch{return[]}}
   function storeList(key,set){try{localStorage.setItem(key,JSON.stringify([...set].slice(-300)))}catch{}}
   function native(){return window.HubaishNativeNotify&&typeof window.HubaishNativeNotify==='object'?window.HubaishNativeNotify:null}
@@ -117,12 +117,26 @@
   function markSeen(id){seen.add(String(id));storeList(SEEN_KEY,seen);render()}
   function openPanel(){
     const panel=$('updatesPanel'),bell=$('updatesBell');if(!panel||!bell)return;
-    panel.hidden=false;bell.setAttribute('aria-expanded','true');
+    if(panel.parentElement!==document.body){
+      panelAnchor=document.createComment('updates-panel-anchor');
+      panel.parentElement.insertBefore(panelAnchor,panel);
+      document.body.append(panel);
+    }
+    panel.classList.add('is-portaled');
+    panel.hidden=false;
+    bell.setAttribute('aria-expanded','true');
     render();renderPermission();
   }
   function closePanel(){
     const panel=$('updatesPanel'),bell=$('updatesBell');if(!panel||!bell)return;
-    panel.hidden=true;bell.setAttribute('aria-expanded','false');
+    panel.hidden=true;
+    bell.setAttribute('aria-expanded','false');
+    panel.classList.remove('is-portaled');
+    if(panelAnchor?.parentNode){
+      panelAnchor.parentNode.insertBefore(panel,panelAnchor.nextSibling);
+      panelAnchor.remove();
+    }
+    panelAnchor=null;
   }
   function navigateTab(tab){
     const legacyPane={history:'history',places:'places',uzal:'districts'}[tab];
@@ -267,12 +281,17 @@
   }
   function refreshPermission(){renderPermission()}
   function bind(){
-    $('updatesBell')?.addEventListener('click',()=>{if($('updatesPanel')?.hidden){openPanel()}else closePanel();});
+    $('updatesBell')?.addEventListener('click',event=>{
+      if(!event.isTrusted){closePanel();return;}
+      if($('updatesPanel')?.hidden){openPanel()}else closePanel();
+    });
     $('updatesPanelClose')?.addEventListener('click',closePanel);
     $('notificationsPermissionBtn')?.addEventListener('click',requestPermission);
     $('notificationSettingsBtn')?.addEventListener('click',openNativeNotificationSettings);
     $('updatesRefreshBtn')?.addEventListener('click',async()=>{const button=$('updatesRefreshBtn');if(button)button.disabled=true;await refresh(true);if(button)button.disabled=false;});
-    document.addEventListener('click',event=>{if(!event.target.closest('#updatesCenter'))closePanel()});
+    document.addEventListener('click',event=>{
+      if(!event.target.closest('#updatesCenter')&&!event.target.closest('#updatesPanel'))closePanel();
+    });
     document.addEventListener('keydown',event=>{if(event.key==='Escape')closePanel()});
     document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){refreshPermission();refresh()}});
     navigator.serviceWorker?.addEventListener('message',event=>{
@@ -282,6 +301,7 @@
     });
     window.addEventListener('online',refresh);
     window.addEventListener('hubaish:languagechange',render);
+    closePanel();
     renderPermission();refresh();
     window.setInterval(()=>{if(document.visibilityState==='visible')refresh()},60000);
   }

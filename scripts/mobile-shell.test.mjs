@@ -87,7 +87,7 @@ test('splash presentation uses the native launch background, custom heritage art
   assert.match(css, /\.welcome-visual \.welcome-terrace/);
   assert.match(css, /welcomeGoldShimmer/);
   assert.match(css, /\.app-splash\.is-leaving\s*\{[^}]*opacity:\s*0/s);
-  assert.match(splash, /const duration = 2000/);
+  assert.match(splash, /const duration = 2800/);
   assert.ok(splash.includes('window.HubaishStartup.ready();'));
   assert.ok(splash.includes('window.Capacitor?.Plugins?.SplashScreen?.hide'));
   assert.match(splash, /event\.animationName !== 'introEmblemIn'/);
@@ -108,7 +108,7 @@ test('splash presentation uses the native launch background, custom heritage art
 test('all pages keep the footer close to content and reserve the navigation safe area after it', async () => {
   const css = await read('www/mobile-shell.css');
   assert.match(css, /\.container\s*\{[^}]*padding-bottom:\s*16px\s*!important/i);
-  assert.ok(css.includes('html body main.container{padding-bottom:16px!important}'));
+  assert.ok(css.includes('html body main.container{padding-bottom:calc(104px + env(safe-area-inset-bottom,0px))!important}'));
   assert.ok(css.includes('html body main.container>.view-section.active{padding-bottom:12px!important}'));
   assert.ok(css.includes('.site-footer{margin:8px auto 12px!important}'));
   assert.match(css, /padding-bottom:\s*calc\(var\(--app-nav-height\)\s*\+\s*var\(--app-safe-bottom\)\)\s*!important/i);
@@ -193,7 +193,7 @@ test('Android launcher icon source remains separate from internal app artwork', 
   assert.ok(manifest.icons.some(item => item.src.endsWith('icon-192.png')));
   assert.ok(manifest.icons.some(item => item.src.endsWith('icon-512.png')));
   assert.match(generator, /hubaish-logo-source\.webp/);
-  assert.match(sw, /pages-community-offline-v47/);
+  assert.match(sw, /pages-community-offline-v48/);
   assert.match(sw, /'mobile-shell\.css'/);
 });
 

@@ -814,3 +814,33 @@ body.community-modal-open .hubaish-quick-fab-wrap{
   pointer-events:none!important;
   transform:scale(.9)!important;
 }
+
+/* Keep the heritage stories hub inside narrow RTL viewports. */
+.heritage-stories-hub{
+  grid-template-columns:minmax(0,1fr);
+  min-width:0;
+  max-width:100%;
+  width:100%;
+  box-sizing:border-box;
+}
+.heritage-stories-hub>*{
+  min-width:0;
+  max-width:100%;
+  box-sizing:border-box;
+}
+.heritage-stories-head{
+  min-width:0;
+  width:100%;
+}
+.heritage-stories-hub>.two-feature-grid{
+  min-width:0;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+}
+.heritage-stories-hub .stories-section,
+.heritage-stories-hub .stories-rail{
+  min-width:0;
+  max-width:100%;
+}
+.heritage-stories-hub .stories-rail{
+  overflow-x:auto;
+}

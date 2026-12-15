@@ -636,6 +636,23 @@
     });
   }
   function bind() {
+    const entryHub = $('heritageLibraryContent');
+    if (entryHub && entryHub.dataset.entryHubReady !== 'true') {
+      entryHub.dataset.entryHubReady = 'true';
+      entryHub.addEventListener('click', event => {
+        const trigger = event.target.closest('[data-library-entry]');
+        if (!trigger) return;
+        const destination = trigger.dataset.libraryEntry;
+        if (destination === 'districts') {
+          window.HubaishOpenHeritagePane?.('districts');
+          return;
+        }
+        if (destination !== 'catalog' && destination !== 'reader') return;
+        const target = destination === 'reader' ? $('libraryReader') : $('libraryCoverGrid');
+        const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+        target?.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+      });
+    }
     $('librarySearchInput')?.addEventListener('input', event => {
       query = event.target.value;
       readerPage = 0;
