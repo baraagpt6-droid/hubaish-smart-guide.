@@ -123,7 +123,7 @@ test('family request remains the first and emphasized action in the RTL services
   const definitions = source.slice(start, end);
   assert.ok(definitions.indexOf("id: 'expat'") < definitions.indexOf("id: 'facilities'"));
   assert.ok(definitions.indexOf("id: 'facilities'") < definitions.indexOf("id: 'requests'"));
-  assert.ok(definitions.includes("label: 'اطلب خدمة'"));
+  assert.ok(definitions.includes("label: 'أضف خدمتك'"));
   assert.ok(source.includes("tabs.select('facilities')"), 'general services stay the default landing panel');
   assert.ok(css.includes('.ux-services-tabs [data-ux-tab="expat"]:not(.is-active)'));
 });
@@ -193,7 +193,7 @@ test('Android launcher icon source remains separate from internal app artwork', 
   assert.ok(manifest.icons.some(item => item.src.endsWith('icon-192.png')));
   assert.ok(manifest.icons.some(item => item.src.endsWith('icon-512.png')));
   assert.match(generator, /hubaish-logo-source\.webp/);
-  assert.match(sw, /pages-community-offline-v49/);
+  assert.match(sw, /pages-community-offline-v50/);
   assert.match(sw, /'mobile-shell\.css'/);
 });
 

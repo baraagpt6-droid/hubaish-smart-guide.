@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'hubaish-guide-v1.0.418-436-pages-community-offline-v49';
+const CACHE_NAME = 'hubaish-guide-v1.0.418-436-pages-community-offline-v50';
 // v46 improved separate video preview mode and removed the empty photo canvas in the video form.
 // v48 refreshes the welcome, library navigation, account modal and local market shell.
 // Preserve live facility duty controls, visitor assistant access, and gold-partner administration contact.
@@ -8,7 +8,7 @@ const BASE_URL = new URL('./', self.registration.scope);
 const INDEX_URL = new URL('index.html', BASE_URL).href;
 const REMOTE_IMAGE_HOSTS = new Set(['upload.wikimedia.org', 'al-jandprovince.com', 'hekmahyemanya.com', 'hubaish-cms.baraagpt6.workers.dev']);
 const APP_SHELL = [
-  'app-experience-controls.js', 'app-experience-controls.css', 'visual-refresh.css', 'media-directory.js', 'memory-studio.js',
+  'app-experience-controls.js', 'app-experience-controls.css', 'visual-refresh.css', 'home-dashboard.js', 'home-dashboard.css', 'media-directory.js', 'memory-studio.js',
   '', 'index.html', 'heritage-frame.js', 'account.js', 'account.css', 'lifecycle.js', 'styles.css', 'assets/heritage-frame.css', 'flagship.css', 'life-hub.css', 'market.css', 'library.css', 'district-atlas.css', 'services.css', 'smart-win-win-hub.css', 'assets/smart-win-win-hub.js', 'assets/smart-win-win-hub.css', 'assets/community-services.js', 'assets/community-services.css', 'assets/image-compressor.js', 'assets/smart-systems.js', 'assets/smart-systems.css', 'assets/admin-command-center.js', 'assets/unified-community-gulf.js', 'assets/unified-community-gulf.css', 'assets/ux-compact.js', 'assets/ux-compact.css', 'api-client.js', 'ux-polish.js', 'ux-polish.css', 'assets/ux-polish.js', 'assets/ux-polish.css', 'assets/release-i18n-436.js', 'community.css', 'splash.js', 'app.js', 'smart-favorites.js', 'district-villages.js', 'catalog.js', 'features.js', 'assets/app.js', 'assets/catalog.js', 'assets/services.js', 'assets/styles.css', 'assets/services.css', 'assets/smart-favorites.js', 'assets/district-villages.js', 'gallery.js', 'upgrade-400.js', 'district-atlas.js', 'services.js', 'smart-win-win-hub.js', 'jobs.js', 'market.js', 'library.js', 'reliefweb.js', 'life-tools.js', 'life-tools.css', 'contribution-form-fix.css', 'contribution-form-fix.js', 'mobile-shell.css', 'athar_hobeish_book.html', 'hobeish_book.html', 'more-sources-references.html', 'sources-editor.html', 'privacy-policy.html', 'data-deletion.html', 'data/verified-sources.json', 'assets/images/library/book-athar-hobeish.svg', 'manifest.json',
   'manifest.webmanifest', 'github-cms.js', 'knowledge.js', 'experience-upgrades.js', 'assets/experience-upgrades.css', 'notifications.js', 'community.js', 'data/live-content.json', 'data/heritage-knowledge.json', 'data/geography-review.json', 'data/district-profile.json', 'data/services.json', 'data/hubaish-boundaries.geojson', 'assets/images/library/book-memory-of-clouds.webp', 'assets/images/library/book-atlas-22.webp', 'assets/images/library/book-coffee-terraces.webp', 'assets/images/library/author-sadeq-alnahi.webp', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-512-maskable.png', 'icons/apple-touch-icon.png', 'icons/favicon-32.png', 'icons/photo-fallback.svg'
 ].map(path => new URL(path, BASE_URL).href);

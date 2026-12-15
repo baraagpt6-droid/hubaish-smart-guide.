@@ -82,7 +82,7 @@ test("Hubaish weather card exposes a complete cached daily snapshot", () => {
 });
 
 test("services and admin navigation use the current seven-section and six-section owners", () => {
-  for (const label of ["اطلب خدمة", "المرافق والخدمات", "الحرفيون والطلبات", "الوظائف والمهارات", "المقترحات والمبادرات", "المفقودات والموجودات", "المنظومة الموحدة"]) {
+  for (const label of ["أضف خدمتك", "المرافق والخدمات", "الحرفيون والطلبات", "الوظائف والمهارات", "المقترحات والمبادرات", "المفقودات والموجودات", "المنظومة الموحدة"]) {
     assert.ok(tabs.includes(label), "Missing service tab: " + label);
   }
   for (const label of ["طابور المراجعة الموحّد", "أسعار حبيش اليومية", "التنبيهات والإشعارات الفورية", "نشر إعلان أو محتوى", "التوثيق بالشارة الذهبية", "فحص النظام والصلاحيات"]) {

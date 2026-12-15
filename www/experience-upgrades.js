@@ -415,29 +415,6 @@
     // so the health shortcut can open it after navigating to Services.
     const nearbyPanel = $('#communityNearbyPanel',home);
     if (nearbyPanel) document.body.append(nearbyPanel);
-    const mountShortcuts = () => {
-      const flagship = $('.flagship-shortcuts',home);
-      const guideShortcuts = $('.more-guide-shortcuts');
-      if (!guideShortcuts || !flagship) return;
-      flagship.classList.remove('home-swipe-rail');
-      const grid=$('.flagship-shortcuts-grid',flagship);
-      grid?.classList.remove('home-swipe-rail','ux-quick-pills');
-      const allowed=new Set(['jobs','artisan','health','education','driver','lost']);
-      $$('.flagship-shortcut',grid).forEach(card=>{
-        if(!allowed.has(card.dataset.communityAction))card.remove();
-      });
-      const rail=make('div','home-shortcut-rail');
-      const guideGrid=$('.more-guide-shortcuts-grid',guideShortcuts);
-      if(guideGrid){
-        guideGrid.before(rail);
-        rail.append(guideGrid,flagship);
-        guideShortcuts.classList.add('home-shortcut-strip');
-        oldGrid.before(guideShortcuts);
-      }
-      localizeServiceShortcuts();
-    };
-    if ($('.more-guide-shortcuts')) mountShortcuts();
-    else document.addEventListener('DOMContentLoaded',mountShortcuts,{once:true});
     const bulletins = $('.community-bulletins',home);
     const activity = $('.community-activity',home);
     const lost = $('#communityLostHub',home);

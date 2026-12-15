@@ -1,0 +1,112 @@
+/* Home preview. The gold artwork is confined to these home controls. */
+#view-home > :not(.hero-card):not(.home-dashboard) {display:none!important}
+#view-home .hero-card > :is(.hero-shortcuts,.hero-chips,.terrain-strip) {display:none!important}
+#view-home > .smart-hero {
+  min-height:0!important; padding:18px!important; margin:12px 0!important;
+  border-radius:var(--r-xl,24px); overflow:visible;
+}
+#view-home .home-welcome {position:relative; margin-bottom:16px; text-align:start}
+.home-welcome h1 {
+  margin:0; color:var(--text); font-family:'Reem Kufi','IBM Plex Sans Arabic',Tahoma,sans-serif;
+  font-size:clamp(22px,6vw,34px); font-weight:700; line-height:1.55;
+}
+.home-welcome p {
+  margin:3px 0 0; color:var(--sub); font-size:clamp(12px,3.4vw,16px); line-height:1.7;
+}
+#view-home .search-box:focus-within {
+  border-color:#C5A059; box-shadow:0 0 0 3px rgba(197,160,89,.19),0 4px 15px rgba(197,160,89,.12);
+}
+#view-home .search-input {color:var(--text)}
+#view-home .search-input::placeholder {color:var(--sub);opacity:1}
+.home-dashboard {display:grid; gap:14px; margin:12px 0 18px; min-width:0}
+.home-dashboard-heading {
+  margin:0; color:var(--text); font-family:'Reem Kufi','IBM Plex Sans Arabic',Tahoma,sans-serif;
+  font-size:19px; font-weight:700; line-height:1.55;
+}
+.home-quick-grid {
+  display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px 8px; min-width:0;
+}
+.home-quick-card {
+  display:grid; justify-items:center; align-content:start; gap:6px; min-width:0;
+  padding:4px 0; border:0; border-radius:14px; background:transparent; color:var(--text);
+  font:inherit; cursor:pointer; touch-action:manipulation;
+}
+.home-gold-medallion {
+  display:grid; place-items:center; flex:none; width:clamp(48px,16vw,76px);
+  aspect-ratio:1; border:1px solid #B99A58; border-radius:23%;
+  background:radial-gradient(ellipse at 28% 12%,rgba(91,151,111,.33),transparent 55%),
+    linear-gradient(145deg,#174B36,#092B20 75%);
+  box-shadow:inset 0 1px 1px rgba(255,231,165,.24),0 4px 12px rgba(11,44,29,.2),0 0 10px rgba(197,160,89,.1);
+}
+.home-gold-medallion svg {display:block; width:76%; height:76%; overflow:visible}
+.home-quick-label {
+  display:block; max-width:100%; font-size:clamp(9px,2.8vw,14px); font-weight:700;
+  line-height:1.5; white-space:nowrap; text-align:center;
+}
+.home-feature-cards {display:grid; gap:10px}
+.home-feature-card {
+  display:flex; align-items:center; gap:12px; width:100%; min-width:0;
+  padding:12px; border:1px solid var(--strong); border-radius:18px;
+  background:var(--surface); color:var(--text); text-align:start; font:inherit;
+  box-shadow:var(--shadow); cursor:pointer;
+}
+.home-assistant-card {
+  background:linear-gradient(125deg,#103C2B,#0C3023); color:#FFF5D9; border-color:#B99A58;
+}
+.home-feature-card .home-gold-medallion {width:48px; border-radius:14px}
+.home-feature-copy {display:grid; gap:2px; min-width:0}
+.home-feature-copy strong {font-size:17px; line-height:1.5; overflow-wrap:anywhere}
+.home-feature-copy > span {font-size:13px; line-height:1.6; overflow-wrap:anywhere}
+.home-assistant-card .home-feature-copy > span {color:#DBEAD8}
+.home-tour-card .home-feature-kicker {font-weight:700; color:var(--gold)}
+.home-tour-card .home-feature-copy > span:last-child {color:var(--sub)}
+.home-tour-card:disabled {opacity:.8; cursor:default}
+#view-more .more-guide-shortcuts {display:none!important}
+/* Utility actions remain available in the footer without covering page content. */
+:is(#aiFabWrap,#hubaishQuickFabWrap) {display:none!important}
+.site-footer {flex-wrap:wrap; align-items:center; gap:10px}
+.footer-utility-actions {display:flex; flex:1 0 100%; flex-wrap:wrap; gap:8px; justify-content:center; order:1}
+.footer-utility-actions button {
+  border:1px solid var(--strong); border-radius:12px; padding:7px 12px;
+  background:var(--surface); color:var(--text); font:inherit; cursor:pointer;
+}
+html[data-theme="light"] body {background:#F7F8F5;color:#102C22}
+html[data-theme="light"] :is(#view-services,#view-more) {background-color:#F7F8F5;color:#102C22}
+#appHeader > #navigationReturn {
+  position:static!important; inset:auto!important; min-height:32px; padding:5px 12px;
+  width:max-content; max-width:100%; box-shadow:none; align-self:center;
+}
+#appHeader > #navigationReturn[hidden] {display:none!important}
+
+/* Consistent typography and focus feedback on controls and dialogs. */
+body :is(button,input,select,textarea) {font-family:'IBM Plex Sans Arabic',Tahoma,Arial,sans-serif}
+body :is(button,a,input,select,textarea):focus-visible {
+  outline:2px solid #C5A059; outline-offset:2px;
+}
+@media(prefers-reduced-motion:no-preference) {
+  .home-quick-card,.home-feature-card {
+    transition:transform .24s cubic-bezier(.2,.8,.25,1.3),box-shadow .22s ease;
+    animation:home-card-in .3s ease-out both;
+  }
+  .home-quick-card:nth-child(2){animation-delay:25ms}
+  .home-quick-card:nth-child(3){animation-delay:50ms}
+  .home-quick-card:nth-child(4){animation-delay:75ms}
+  .home-quick-card:nth-child(5){animation-delay:100ms}
+  .home-quick-card:nth-child(6){animation-delay:125ms}
+  .home-quick-card:nth-child(7){animation-delay:150ms}
+  .home-quick-card:nth-child(8){animation-delay:175ms}
+  :is(.home-quick-card,.home-feature-card):active {transform:scale(.96)}
+  .home-assistant-card .home-gold-medallion {animation:home-glow 3.6s ease-in-out infinite}
+}
+@keyframes home-card-in {from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+@keyframes home-glow {
+  0%,100%{box-shadow:inset 0 1px 1px rgba(255,231,165,.24),0 0 8px rgba(197,160,89,.16)}
+  50%{box-shadow:inset 0 1px 1px rgba(255,231,165,.24),0 0 17px rgba(230,191,105,.38)}
+}
+@media(prefers-reduced-motion:reduce) {
+  .home-dashboard :is(button,span) {animation:none!important;transition:none!important}
+}
+@media(min-width:700px) {
+  .home-quick-grid {gap:16px}
+  .home-feature-cards {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
