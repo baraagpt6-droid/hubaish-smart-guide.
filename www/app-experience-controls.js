@@ -34,19 +34,41 @@
     ['Hubaish Guide', 'دليل حُبيش'], ['Facebook Hubaish community', 'مجتمع حُبيش على فيسبوك'],
     ['المركز الصحي حبيش (Markaz Sihhi Hubaysh)', 'المركز الصحي حُبيش']
   ]);
+  const iconPaths = {
+    camera:'M4 8h4l2-3h4l2 3h4v12H4z M15.5 14a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0',
+    crown:'M3 8l5 4 4-7 4 7 5-4-2 10H5z M6 21h12',
+    leaf:'M20 4C9 4 4 8 5 15c5 5 14 2 15-11z M4 21L16 9',
+    moon:'M19 15A8 8 0 0 1 9 5a8 8 0 1 0 10 10z M17 3v5 M14.5 5.5h5',
+    frame:'M4 4h16v16H4z M7 7h10v10H7z M4 9l5-5 M15 20l5-5',
+    search:'M16 10a6 6 0 1 1-12 0 6 6 0 0 1 12 0z M14.5 14.5L21 21',
+    save:'M5 3h12l4 4v14H3V3z M7 3v7h9V3 M7 21v-7h10v7',
+    share:'M8 12l9-6 M8 12l9 6 M8 12a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0 M21 5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0 M21 19a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0',
+    bookmark:'M6 3h12v18l-6-4-6 4z', close:'M6 6l12 12 M18 6L6 18',
+    book:'M3 5h7l2 2 2-2h7v14h-7l-2 2-2-2H3z M12 7v14',
+    refresh:'M20 8a8 8 0 0 0-14-3L3 8 M3 3v5h5 M4 16a8 8 0 0 0 14 3l3-3 M21 21v-5h-5'
+  };
+  function makeIcon(name) {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns,'svg');
+    svg.setAttribute('viewBox','0 0 24 24');
+    svg.setAttribute('class','hb-line-icon');
+    svg.setAttribute('aria-hidden','true');
+    const path = document.createElementNS(ns,'path');
+    path.setAttribute('d',iconPaths[name] || iconPaths.frame);
+    svg.append(path); return svg;
+  }
+  window.HubaishLineIcon = makeIcon;
   const actionIcons = new Map([
-    ['بحث','🔍'], ['الطقس','🌤️'], ['أسعار اليوم','💱'], ['مواقيت الصلاة','🕌'],
-    ['الخدمات','🛠️'], ['المحفوظات','🔖'], ['المفضلة','🔖'], ['السوق','🛍️'],
-    ['التراث','🏛️'], ['المعرض','🖼️'], ['المكتبة','📚'], ['الإعدادات','⚙️'],
-    ['إغلاق','✖️'], ['إلغاء','✖️'], ['حفظ','💾'], ['مشاركة','📤'], ['تصدير','📤'],
-    ['إرسال للمراجعة','📨'], ['تحديث','🔄']
+    ['بحث','search'], ['المحفوظات','bookmark'], ['المفضلة','bookmark'],
+    ['المكتبة','book'], ['إغلاق','close'], ['إلغاء','close'], ['حفظ','save'],
+    ['مشاركة','share'], ['تصدير','share'], ['تحديث','refresh']
   ]);
   function decorateActions(root = document.body) {
     const buttons = [...(root.matches?.('button') ? [root] : []), ...$$('button',root)];
     buttons.forEach(button => {
       if (button.querySelector('svg,img,span') || button.hasAttribute('data-action-icon')) return;
       const icon = actionIcons.get(button.textContent.trim());
-      if (icon) button.dataset.actionIcon = icon;
+      if (icon) { button.dataset.actionIcon = icon; button.prepend(makeIcon(icon)); }
     });
   }
   function translate(text) {
@@ -88,7 +110,7 @@
   function enhanceFile(input) {
     if (files.has(input) || input.hidden || getComputedStyle(input).display === 'none') return;
     const wrap = make('span', 'hubaish-file-control');
-    const button = make('button', 'hubaish-file-button', '📷  اختر صورة من الاستوديو');
+    const button = make('button', 'hubaish-file-button', 'اختر صورة من الاستوديو');
     button.type = 'button';
     const status = make('span', 'hubaish-file-status', 'لم تُختر صورة');
     input.classList.add('hubaish-native-choice'); input.tabIndex = -1;
@@ -97,7 +119,7 @@
     input.addEventListener('change', () => { status.textContent = [...(input.files || [])].map(f=>f.name).join('، ') || 'لم يُختر ملف'; });
     if (!input.accept.includes('image')) {
       button.textContent = 'اختر ملفاً'; status.textContent = 'لم يُختر ملف';
-    }
+    } else button.prepend(makeIcon('camera'));
   }
   function activeOverlays() {
     return $$(overlays).filter(visible);

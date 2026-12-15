@@ -10,9 +10,44 @@ html:not([data-theme="light"]) {
 html[data-theme="light"] {
   --sub:#304b3d; --muted:#475e51;
 }
-button[data-action-icon]::before {
-  content:attr(data-action-icon); display:inline-block; margin-inline-end:.38em;
-  font-size:1em; line-height:1; vertical-align:middle;
+html[data-theme="light"] :is(.modal-backdrop.open > .modal-sheet,
+  .ug-modal-backdrop:not([hidden]) > .ug-modal-sheet,
+  .ug-profile-backdrop:not([hidden]) > .ug-profile-sheet,.ux-drawer[open] .ux-drawer-shell) {
+  background:linear-gradient(145deg,#fffdf5,#e7efe4)!important;
+  color:#18372a; border-color:#96712c!important;
+}
+html[data-theme="light"] :is(#languagePickerMenu:not([hidden]),#updatesPanel:not([hidden]),.hubaish-directory-dialog) {
+  background:linear-gradient(145deg,#fffdf5,#e7efe4);
+  color:#18372a; border-color:#96712c;
+}
+.hb-line-icon {
+  width:1.25em; height:1.25em; flex:none; vertical-align:middle;
+  fill:none; stroke:currentColor; stroke-width:1.65; stroke-linecap:round; stroke-linejoin:round;
+}
+button[data-action-icon],.hubaish-file-button,.hubaish-gold-action,.hubaish-outline-action,
+.hubaish-theme-choice {
+  display:inline-flex; align-items:center; justify-content:center; gap:.5em;
+}
+button[data-action-icon] .hb-line-icon {color:var(--gold,#b69245)}
+.hubaish-gold-action .hb-line-icon,.hubaish-theme-choice[aria-pressed="true"] .hb-line-icon {
+  color:inherit;
+}
+.hubaish-studio .hb-line-icon,.hubaish-file-button .hb-line-icon {
+  transition:transform .22s ease, opacity .22s ease;
+}
+.hubaish-studio button:active .hb-line-icon {transform:scale(.88)}
+.hubaish-theme-choice[aria-pressed="true"] .hb-line-icon {transform:scale(1.08)}
+.hubaish-studio {
+  --studio-text:#fff4d5; --studio-muted:#c6d8ca; --studio-field:#0b3022;
+  --studio-border:#a68a48; --studio-surface:linear-gradient(145deg,#103e2d,#09271d);
+  background:var(--studio-surface); color:var(--studio-text);
+  font-family:'IBM Plex Sans Arabic',Tahoma,Arial,system-ui,sans-serif;
+  line-height:1.65;
+}
+html[data-theme="light"] .hubaish-studio {
+  --studio-text:#18372a; --studio-muted:#405b4b; --studio-field:#fffdf6;
+  --studio-border:#96712c; --studio-surface:linear-gradient(145deg,#fffdf5,#e7efe4);
+  background:var(--studio-surface); color:var(--studio-text); border-color:var(--studio-border);
 }
 body.hubaish-overlay-open #aiFabWrap,
 body.hubaish-overlay-open #hubaishQuickFabWrap {
@@ -159,10 +194,25 @@ dialog[open] > :first-child,
   border-radius:11px;min-height:42px;padding:5px;font:inherit;font-size:11px;font-weight:700;cursor:pointer;
 }
 .hubaish-theme-choice[aria-pressed="true"] {background:var(--hb-gold);color:#10291e;box-shadow:0 0 0 2px #f6dc92}
-.hubaish-studio-panel {color:#fff4d5}
-.hubaish-studio-panel label,.hubaish-studio-panel .hubaish-zoom-label {color:#fff1c2}
-.hubaish-studio-panel .custom-select-trigger {background:#0b3022!important;color:#fff5d8!important;border-color:#a68a48!important}
-.hubaish-studio-panel input::placeholder {color:#b9cebf;opacity:1}
+.hubaish-studio-panel {color:var(--studio-text); gap:16px; font-family:inherit}
+.hubaish-studio-panel h2 {color:var(--studio-text);line-height:1.5}
+.hubaish-studio-panel .hubaish-directory-intro {color:var(--studio-muted)}
+.hubaish-studio-panel label,.hubaish-studio-panel .hubaish-zoom-label {color:var(--studio-text)}
+.hubaish-studio-panel .custom-select-trigger,.hubaish-studio-panel .hubaish-styled-input {
+  background:var(--studio-field)!important;color:var(--studio-text)!important;border-color:var(--studio-border)!important;
+}
+.hubaish-studio-panel input::placeholder {color:var(--studio-muted);opacity:1}
+.hubaish-studio-action,.hubaish-theme-choice {
+  font-family:inherit; line-height:1.55; white-space:normal; min-width:0;
+}
+.hubaish-studio-action {min-height:48px; padding:10px 16px; gap:10px}
+.hubaish-theme-choice {padding:8px; gap:6px; font-size:13px}
+html[data-theme="light"] .hubaish-studio .hubaish-theme-choice:not([aria-pressed="true"]),
+html[data-theme="light"] .hubaish-studio .hubaish-outline-action {
+  background:#eef3e8;color:#18372a;border-color:#96712c;
+}
+.hubaish-zoom-label {grid-template-columns:auto 1fr; align-items:center}
+.hubaish-zoom-label input {grid-column:1/-1}
 .hubaish-studio-canvas {
   display:block;width:min(100%,390px);height:auto;margin:auto;border:1px solid var(--hb-gold);
   border-radius:15px;box-shadow:0 12px 34px rgba(0,0,0,.3);touch-action:none;cursor:grab;

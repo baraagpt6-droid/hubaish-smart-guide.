@@ -20,6 +20,11 @@
   const button = (text, fn, cls = 'hubaish-gold-action') => {
     const b = el('button',cls,text); b.type = 'button'; b.onclick = fn; return b;
   };
+  function icon(node, name) {
+    const glyph = window.HubaishLineIcon?.(name);
+    if (glyph) node.prepend(glyph);
+    return node;
+  }
   const field = name => $('[data-memory-field="'+name+'"]', dialog);
   const status = text => { const n = $('#hubaishMemoryStatus'); if (n) n.textContent = text; };
   function round(ctx,x,y,w,h,r) {
@@ -27,7 +32,7 @@
   }
   function text(ctx, value, x, y, size, color, weight = 600, max = 1260) {
     ctx.direction = 'rtl'; ctx.textAlign = 'center'; ctx.fillStyle = color;
-    ctx.font = weight+' '+size+'px "IBM Plex Sans Arabic", Arial, sans-serif';
+    ctx.font = weight+' '+size+'px '+getComputedStyle(canvas).fontFamily;
     ctx.fillText(String(value),x,y,max);
   }
   const frame = {x:110,y:260,w:1220,h:940};
@@ -189,7 +194,8 @@
     const title=el('h2','','إطار الذكرى من حُبيش');title.id='hubaishMemoryTitle';
     const intro=el('p','hubaish-directory-intro','صمّم بطاقة لذكراك من قرى حُبيش.');
     const fileInput=el('input');fileInput.type='file';fileInput.accept='image/*';fileInput.hidden=true;fileInput.dataset.memoryField='photo';fileInput.dataset.skipImageCompression='true';
-    const pick=button('📷  اختر صورة من الاستوديو',()=>fileInput.click(),'hubaish-gold-action');
+    const pick=icon(button('اختر صورة من الاستوديو',()=>fileInput.click()),'camera');
+    pick.classList.add('hubaish-studio-action');
     fileInput.onchange=()=>selectFile(fileInput.files?.[0]);
     const fields=el('div','hubaish-studio-fields');
     function addField(label,control,key) {
@@ -213,23 +219,27 @@
     const quote=el('select');quotes.forEach(q=>quote.append(new Option(q,q)));addField('عبارة تراثية',quote,'quote');quote.onchange=draw;
     const themesRow=el('div','hubaish-studio-themes');themesRow.setAttribute('aria-label','قوالب الإطار');
     themes.forEach((t,i)=>{
-      const b=button(['👑','🌿','🌙','🤍'][i]+'  '+t.name,()=>{
+      const b=icon(button(t.name,()=>{
         theme=i;[...themesRow.children].forEach((n,j)=>n.setAttribute('aria-pressed',String(i===j)));draw();
-      },'hubaish-theme-choice');
+        if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          canvas.animate([{opacity:.55,transform:'scale(.985)'},{opacity:1,transform:'scale(1)'}],{duration:260,easing:'ease-out'});
+        }
+      },'hubaish-theme-choice'),['crown','leaf','moon','frame'][i]);
       b.style.setProperty('--theme-color',t.accent);b.setAttribute('aria-pressed',String(i===theme));themesRow.append(b);
     });
     canvas=el('canvas','hubaish-studio-canvas');canvas.width=1440;canvas.height=1800;canvas.setAttribute('aria-label','معاينة بطاقة الذكرى');
-    const zoomLabel=el('label','hubaish-zoom-label','🔍  تكبير الصورة وتحريكها داخل الإطار');
+    const zoomLabel=icon(el('label','hubaish-zoom-label','تكبير الصورة وتحريكها داخل الإطار'),'search');
     const range=el('input');range.type='range';range.min='1';range.max='4';range.step='.05';range.value='1';range.dataset.memoryZoom='true';
     range.oninput=()=>updateZoom(range.value);zoomLabel.append(range);
     const actions=el('div','hubaish-studio-actions');
-    const saveButton=button('💾  حفظ البطاقة',save);saveButton.id='hubaishMemorySave';
-    const shareButton=button('📤  مشاركة البطاقة',share,'hubaish-outline-action');shareButton.id='hubaishMemoryShare';
+    const saveButton=icon(button('حفظ البطاقة',save),'save');saveButton.id='hubaishMemorySave';
+    const shareButton=icon(button('مشاركة البطاقة',share,'hubaish-outline-action'),'share');shareButton.id='hubaishMemoryShare';
     const reviewButton=button('إرسال الصورة لمراجعة المعرض',review,'hubaish-outline-action');reviewButton.id='hubaishMemoryReview';
     actions.append(saveButton,shareButton,reviewButton);
     const message=el('p','hubaish-directory-status');message.id='hubaishMemoryStatus';message.setAttribute('role','status');
     panel.append(close,title,intro,pick,fileInput,themesRow,canvas,zoomLabel,fields,actions,message);
     dialog.append(panel);document.body.append(dialog);bindPan();draw();
+    document.fonts?.ready.then(draw);
   }
   function open() {create();draw();if(!dialog.open)dialog.showModal();}
   window.HubaishMemoryStudio={open};
