@@ -492,14 +492,14 @@
     try{
       const result=await api('/api/gulf-community?kind=all');records=Array.isArray(result.items)?result.items:[];
       const fazaaHost=$('ug-fazaa-list'),fazaaPanel=fazaaHost?.parentElement;
-      const uzlahFilter=fazaaPanel?.querySelector('.ug-filter-row select:first-child')?.value||'';
-      const typeFilter=fazaaPanel?.querySelector('.ug-filter-row select:last-child')?.value||'';
+      const uzlahFilter=fazaaPanel?.querySelector('.ug-filter-row select:first-of-type')?.value||'';
+      const typeFilter=fazaaPanel?.querySelector('.ug-filter-row select:last-of-type')?.value||'';
       renderRecords(fazaaHost,records.filter(x=>x.type==='fazaa'&&(!uzlahFilter||x.uzlahName===uzlahFilter)&&(!typeFilter||x.category===typeFilter)));
       renderRecords($('ug-harvest-list'),records.filter(x=>x.type==='harvest'));
       const traderHost=$('ug-trader-list');
       if(traderHost){
-        const country=traderHost.parentElement?.querySelector('.ug-filter-row select:first-child')?.value||'';
-        const kind=traderHost.parentElement?.querySelector('.ug-filter-row select:last-child')?.value||'';
+        const country=traderHost.parentElement?.querySelector('.ug-filter-row select:first-of-type')?.value||'';
+        const kind=traderHost.parentElement?.querySelector('.ug-filter-row select:last-of-type')?.value||'';
         renderRecords(traderHost,records.filter(x=>x.type==='trader'&&(!country||x.country===country)&&(!kind||x.category===kind)));
       }
       renderRecords($('ug-creator-list'),records.filter(x=>x.type==='creator'));

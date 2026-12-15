@@ -2519,6 +2519,7 @@ function initCustomSelects() {
   };
   const translateOption = (select,option) => {
     if (['comparePlaceA','comparePlaceB'].includes(select.id)) {
+      if (state.lang === 'AR') return option.textContent;
       return window.HubaishReleaseI18n?.text?.(option.textContent) || option.textContent;
     }
     const dictionary = localizedOptions[state.lang] || localizedOptions.AR;
@@ -2538,11 +2539,13 @@ function initCustomSelects() {
   };
   const close = () => {
     backdrop.hidden = true;
+    document.body.append(backdrop);
     if (lastTrigger) lastTrigger.focus({preventScroll:true});
     activeSelect = null;
     lastTrigger = null;
   };
   const open = (select,trigger) => {
+    (select.closest('dialog[open]') || document.body).append(backdrop);
     activeSelect = select;
     lastTrigger = trigger;
     const lang = state.lang || 'AR';

@@ -57,7 +57,7 @@ test('Capacitor config uses modern SystemBars inset handling', async () => {
   const config = JSON.parse(await read('capacitor.config.json'));
 
   assert.deepEqual(config.plugins.SystemBars, {
-    insetsHandling: 'css',
+    insetsHandling: 'native',
     initialViewportFitValueHint: 'cover',
     style: 'DARK',
     hidden: false
@@ -167,7 +167,7 @@ test('community overlays preserve safe-area padding and reduced-motion behavior 
   assert.match(communityCss, /prefers-reduced-motion:reduce/);
   assert.match(communityCss, /cubic-bezier\(\.22,1,\.36,1\)/);
   assert.deepEqual(capacitor.plugins.SystemBars, {
-    insetsHandling: 'css',
+    insetsHandling: 'native',
     initialViewportFitValueHint: 'cover',
     style: 'DARK',
     hidden: false
@@ -184,6 +184,7 @@ test('Android QR poster downloads use the native MediaStore bridge and keep file
   assert.match(patch, /addJavascriptInterface\(hubaishDownloadBridge, "HubaishNativeFiles"\)/);
   assert.match(patch, /Build\.VERSION_CODES\.Q/);
   assert.match(patch, /public synchronized String sharePoster\(/);
+  assert.match(patch, /lastSavedDataHash\.equals\(posterHash\(dataUrl\)\)/);
   assert.match(patch, /Intent\.ACTION_SEND/);
   assert.match(patch, /Intent\.createChooser/);
   assert.match(patch, /PrintManager/);

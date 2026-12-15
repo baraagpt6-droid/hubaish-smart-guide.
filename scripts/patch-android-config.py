@@ -788,6 +788,9 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.OutputStream;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.Locale;
 
 public final class HubaishDownloadBridge {
@@ -799,6 +802,17 @@ public final class HubaishDownloadBridge {
     private final WebView webView;
     private Uri lastSavedUri;
     private String lastSavedFileName = "";
+    private String lastSavedDataHash = "";
+
+    private static String posterHash(String dataUrl) {
+        if (dataUrl == null || dataUrl.length() > 25_500_000) return "";
+        try {
+            byte[] digest = MessageDigest.getInstance("SHA-256").digest(dataUrl.getBytes(StandardCharsets.UTF_8));
+            return Base64.encodeToString(digest, Base64.NO_WRAP);
+        } catch (NoSuchAlgorithmException error) {
+            throw new IllegalStateException("SHA-256 unavailable", error);
+        }
+    }
 
     public HubaishDownloadBridge(Activity activity, WebView webView) {
         this.activity = activity;
@@ -826,6 +840,7 @@ public final class HubaishDownloadBridge {
             for (int i = 0; i < PNG_SIGNATURE.length; i++) {
                 if (bytes[i] != PNG_SIGNATURE[i]) return failure("invalid-png");
             }
+            String dataHash = posterHash(dataUrl);
 
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 ContentValues values = new ContentValues();
@@ -847,6 +862,7 @@ public final class HubaishDownloadBridge {
                 activity.getContentResolver().update(pendingUri, published, null, null);
                 lastSavedUri = pendingUri;
                 lastSavedFileName = safeName;
+                lastSavedDataHash = dataHash;
                 result.put("ok", true);
                 result.put("fileName", safeName);
                 result.put("location", "Downloads/Hubaish Guide");
@@ -866,6 +882,7 @@ public final class HubaishDownloadBridge {
             lastSavedUri = FileProvider.getUriForFile(activity,
                 activity.getPackageName() + ".fileprovider", destination);
             lastSavedFileName = safeName;
+            lastSavedDataHash = dataHash;
             result.put("ok", true);
             result.put("fileName", safeName);
             result.put("location", "app-private Downloads/Hubaish Guide");
@@ -884,7 +901,8 @@ public final class HubaishDownloadBridge {
     @JavascriptInterface
     public synchronized String sharePoster(String fileName, String dataUrl, String shareText) {
         try {
-            if (lastSavedUri == null) {
+            if (lastSavedUri == null || !lastSavedFileName.equals(safeFileName(fileName))
+                    || !lastSavedDataHash.equals(posterHash(dataUrl))) {
                 JSONObject saved = new JSONObject(savePoster(fileName, dataUrl));
                 if (!saved.optBoolean("ok", false)) return saved.toString();
             }

@@ -444,7 +444,7 @@ if(!css.includes('env(safe-area-inset-top')||!css.includes('calc(env(safe-area-i
 const systemBarsConfig=capacitor.plugins?.SystemBars||{};
 if(capacitor.appName!=='دليل حبيش'||
    systemBarsConfig.style!=='DARK'||
-   systemBarsConfig.insetsHandling!=='css'||
+   systemBarsConfig.insetsHandling!=='native'||
    systemBarsConfig.initialViewportFitValueHint!=='cover'||
    systemBarsConfig.hidden!==false||
    'overlaysWebView' in (capacitor.plugins?.StatusBar||{})||
@@ -1202,6 +1202,7 @@ const regressionSuite = spawnSync(process.execPath, [
   'scripts/ui-regression.test.mjs',
   'scripts/sources-library-regression.test.mjs',
   'scripts/experience-upgrades.test.mjs',
+  'scripts/app-experience-controls.test.mjs',
   'scripts/heritage-gallery-media.test.mjs',
   'scripts/api-client.test.mjs',
   'scripts/android-edge-to-edge.test.mjs',

@@ -9,6 +9,7 @@ const notifications = await readFile(new URL('../www/notifications.js', import.m
 const library = await readFile(new URL('../www/library.js', import.meta.url), 'utf8');
 const market = await readFile(new URL('../www/market.js', import.meta.url), 'utf8');
 const app = await readFile(new URL('../www/app.js', import.meta.url), 'utf8');
+const memoryStudio = await readFile(new URL('../www/memory-studio.js', import.meta.url), 'utf8');
 const compact = await readFile(new URL('../www/assets/ux-compact.js', import.meta.url), 'utf8');
 const releaseI18n = await readFile(new URL('../www/assets/release-i18n-436.js', import.meta.url), 'utf8');
 
@@ -135,7 +136,7 @@ test('QR poster download uses the Android native Downloads bridge before browser
 });
 test('QR share and print route through native Android actions when available', () => {
   const shareStart = js.indexOf('async function shareQr()');
-  const shareEnd = js.indexOf('let memoryDialog', shareStart);
+  const shareEnd = js.indexOf('function openMemory()', shareStart);
   const share = js.slice(shareStart, shareEnd);
   assert.ok(shareStart >= 0 && shareEnd > shareStart);
   assert.match(share, /window\.HubaishNativeFiles\?\.sharePoster/);
@@ -152,9 +153,10 @@ test('QR share and print route through native Android actions when available', (
   assert.match(print, /window\.print\(\)/);
 });
 test('memory card uses the existing moderated photo contribution form', () => {
-  assert.match(js, /photoContributionForm/);
-  assert.match(js, /publishConsent/);
-  assert.match(js, /DataTransfer/);
+  assert.match(memoryStudio, /photoContributionForm/);
+  assert.match(memoryStudio, /publishConsent/);
+  assert.match(memoryStudio, /DataTransfer/);
+  assert.match(js, /HubaishMemoryStudio\?\.open/);
 });
 test('official library books stay locked but can be requested through the approved admin contact', () => {
   assert.match(library, /Currently locked/);
