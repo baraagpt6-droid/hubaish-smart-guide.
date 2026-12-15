@@ -4,6 +4,16 @@
   --hb-surface:linear-gradient(145deg,#103e2d,#09271d);
   --hb-shadow:0 22px 65px rgba(0,12,7,.48);
 }
+html:not([data-theme="light"]) {
+  --text:#f5f8f3; --sub:#c0d2c7; --muted:#adc4b7;
+}
+html[data-theme="light"] {
+  --sub:#304b3d; --muted:#475e51;
+}
+button[data-action-icon]::before {
+  content:attr(data-action-icon); display:inline-block; margin-inline-end:.38em;
+  font-size:1em; line-height:1; vertical-align:middle;
+}
 body.hubaish-overlay-open #aiFabWrap,
 body.hubaish-overlay-open #hubaishQuickFabWrap {
   visibility:hidden!important; opacity:0!important; pointer-events:none!important;
@@ -97,7 +107,7 @@ dialog[open] > :first-child,
 }
 .hubaish-choice-option:disabled {opacity:.45}
 .hubaish-file-control {display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.hubaish-file-button {padding:9px 15px;cursor:pointer;color:var(--hb-cream)}
+.hubaish-file-button {padding:9px 15px;cursor:pointer;color:#fff1c2}
 .hubaish-file-status {font-size:12px;color:var(--muted,#bdcfc1);overflow-wrap:anywhere}
 .hubaish-back-hint {
   position:fixed; bottom:calc(86px + env(safe-area-inset-bottom,0px)); left:50%;
@@ -149,6 +159,10 @@ dialog[open] > :first-child,
   border-radius:11px;min-height:42px;padding:5px;font:inherit;font-size:11px;font-weight:700;cursor:pointer;
 }
 .hubaish-theme-choice[aria-pressed="true"] {background:var(--hb-gold);color:#10291e;box-shadow:0 0 0 2px #f6dc92}
+.hubaish-studio-panel {color:#fff4d5}
+.hubaish-studio-panel label,.hubaish-studio-panel .hubaish-zoom-label {color:#fff1c2}
+.hubaish-studio-panel .custom-select-trigger {background:#0b3022!important;color:#fff5d8!important;border-color:#a68a48!important}
+.hubaish-studio-panel input::placeholder {color:#b9cebf;opacity:1}
 .hubaish-studio-canvas {
   display:block;width:min(100%,390px);height:auto;margin:auto;border:1px solid var(--hb-gold);
   border-radius:15px;box-shadow:0 12px 34px rgba(0,0,0,.3);touch-action:none;cursor:grab;

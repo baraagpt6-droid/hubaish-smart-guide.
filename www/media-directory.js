@@ -34,7 +34,7 @@
       const card = el('article','hubaish-directory-card');
       card.append(el('span','hubaish-directory-mark','f'), el('h3','',row.name), el('p','',row.topic));
       if (row.local) card.append(el('small','hubaish-directory-local','اقتراح محفوظ على هذا الجهاز'));
-      const link = el('a','hubaish-gold-action','فتح الصفحة');
+      const link = el('a','hubaish-gold-action','🔗  فتح الصفحة');
       link.href = row.url; link.target = '_blank'; link.rel = 'noopener noreferrer';
       card.append(link); list.append(card);
     });
@@ -48,10 +48,10 @@
     const close = el('button','experience-dialog-close','×');
     close.type = 'button'; close.setAttribute('aria-label','إغلاق'); close.onclick = () => dialog.close();
     const title = el('h2','','صفحات وإعلاميو حبيش'); title.id = 'hubaishMediaTitle';
-    search = el('input','hubaish-styled-input'); search.type = 'search'; search.placeholder = 'ابحث بالاسم أو التخصص أو العزلة';
+    search = el('input','hubaish-styled-input'); search.type = 'search'; search.placeholder = '🔍 ابحث بالاسم أو التخصص أو العزلة';
     search.setAttribute('aria-label','بحث في صفحات وإعلاميي حبيش'); search.oninput = render;
     list = el('div','hubaish-directory-grid'); list.setAttribute('aria-live','polite');
-    add = el('button','hubaish-gold-action','+ أضف أو اقترح صفحة / إعلامياً من حبيش');
+    add = el('button','hubaish-gold-action','➕ أضف أو اقترح صفحة / إعلامياً من حبيش');
     add.type = 'button'; add.setAttribute('aria-expanded','false');
     form = el('form','hubaish-directory-form'); form.hidden = true;
     const field = (label, name, type, max) => {

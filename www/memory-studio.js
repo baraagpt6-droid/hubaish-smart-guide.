@@ -11,7 +11,7 @@
     {name:'ذهبي ملكي', base:'#09291e', mid:'#11583b', accent:'#e3bd62', light:'#fff1b9', ink:'#10291e'},
     {name:'زمردي تراثي', base:'#063b30', mid:'#16866b', accent:'#c3a45d', light:'#e9dba2', ink:'#073226'},
     {name:'ليلي فاخر', base:'#101327', mid:'#34345e', accent:'#d2a85e', light:'#f7dfad', ink:'#16172c'},
-    {name:'أبيض كلاسيكي', base:'#e9e3d3', mid:'#fffdf4', accent:'#aa8030', light:'#f5e3ac', ink:'#263a2c'}
+    {name:'أبيض كلاسيكي', base:'#e9e3d3', mid:'#fffdf4', accent:'#90651e', light:'#263a2c', ink:'#263a2c', pale:true}
   ];
   const quotes = ['حُبيش.. ذاكرة الغيم وحكاية المكان','من جبال حُبيش تبدأ الحكاية','تراث حُبيش في القلب','ذكرى من قرى حُبيش'];
   let dialog, canvas, image = null, file = null, objectUrl = '', theme = 0, zoom = 1, pan = {x:0,y:0};
@@ -73,7 +73,7 @@
     } else {
       const sky=ctx.createLinearGradient(0,frame.y,0,frame.y+frame.h);
       sky.addColorStop(0,t.mid); sky.addColorStop(1,t.base); ctx.fillStyle=sky; ctx.fillRect(frame.x,frame.y,frame.w,frame.h);
-      ctx.globalAlpha=.75; ctx.strokeStyle=t.accent; ctx.lineWidth=5;
+      ctx.globalAlpha=t.pale ? .7 : .75; ctx.strokeStyle=t.accent; ctx.lineWidth=5;
       ctx.beginPath(); ctx.arc(720,680,235,Math.PI,0); ctx.stroke();
       for (let k=0;k<5;k++) {
         const y=770+k*76;
@@ -85,7 +85,10 @@
       text(ctx,'اختر صورة من الاستوديو لتزيين ذكراك',720,1080,42,t.light,700);
     }
     ctx.restore(); ctx.strokeStyle=t.accent;ctx.lineWidth=9;round(ctx,frame.x,frame.y,frame.w,frame.h,36);ctx.stroke();
-    const banner=ctx.createLinearGradient(130,0,1310,0);banner.addColorStop(0,t.accent);banner.addColorStop(.5,t.light);banner.addColorStop(1,t.accent);
+    const banner=ctx.createLinearGradient(130,0,1310,0);
+    banner.addColorStop(0,t.pale ? '#d9bb76' : t.accent);
+    banner.addColorStop(.5,t.pale ? '#f5e3ac' : t.light);
+    banner.addColorStop(1,t.pale ? '#d9bb76' : t.accent);
     ctx.fillStyle=banner; round(ctx,110,1240,1220,125,22);ctx.fill();
     text(ctx,field('quote')?.value||quotes[0],720,1320,43,t.ink,800,1160);
     text(ctx,[field('district')?.value,field('village')?.value].filter(Boolean).join(' · ')||'مديرية حُبيش، محافظة إب',720,1465,43,t.light,700);
@@ -210,18 +213,18 @@
     const quote=el('select');quotes.forEach(q=>quote.append(new Option(q,q)));addField('عبارة تراثية',quote,'quote');quote.onchange=draw;
     const themesRow=el('div','hubaish-studio-themes');themesRow.setAttribute('aria-label','قوالب الإطار');
     themes.forEach((t,i)=>{
-      const b=button(t.name,()=>{
+      const b=button(['👑','🌿','🌙','🤍'][i]+'  '+t.name,()=>{
         theme=i;[...themesRow.children].forEach((n,j)=>n.setAttribute('aria-pressed',String(i===j)));draw();
       },'hubaish-theme-choice');
       b.style.setProperty('--theme-color',t.accent);b.setAttribute('aria-pressed',String(i===theme));themesRow.append(b);
     });
     canvas=el('canvas','hubaish-studio-canvas');canvas.width=1440;canvas.height=1800;canvas.setAttribute('aria-label','معاينة بطاقة الذكرى');
-    const zoomLabel=el('label','hubaish-zoom-label','تكبير الصورة وتحريكها داخل الإطار');
+    const zoomLabel=el('label','hubaish-zoom-label','🔍  تكبير الصورة وتحريكها داخل الإطار');
     const range=el('input');range.type='range';range.min='1';range.max='4';range.step='.05';range.value='1';range.dataset.memoryZoom='true';
     range.oninput=()=>updateZoom(range.value);zoomLabel.append(range);
     const actions=el('div','hubaish-studio-actions');
-    const saveButton=button('حفظ البطاقة',save);saveButton.id='hubaishMemorySave';
-    const shareButton=button('مشاركة البطاقة',share,'hubaish-outline-action');shareButton.id='hubaishMemoryShare';
+    const saveButton=button('💾  حفظ البطاقة',save);saveButton.id='hubaishMemorySave';
+    const shareButton=button('📤  مشاركة البطاقة',share,'hubaish-outline-action');shareButton.id='hubaishMemoryShare';
     const reviewButton=button('إرسال الصورة لمراجعة المعرض',review,'hubaish-outline-action');reviewButton.id='hubaishMemoryReview';
     actions.append(saveButton,shareButton,reviewButton);
     const message=el('p','hubaish-directory-status');message.id='hubaishMemoryStatus';message.setAttribute('role','status');

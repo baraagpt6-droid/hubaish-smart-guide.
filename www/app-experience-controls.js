@@ -34,6 +34,21 @@
     ['Hubaish Guide', 'دليل حُبيش'], ['Facebook Hubaish community', 'مجتمع حُبيش على فيسبوك'],
     ['المركز الصحي حبيش (Markaz Sihhi Hubaysh)', 'المركز الصحي حُبيش']
   ]);
+  const actionIcons = new Map([
+    ['بحث','🔍'], ['الطقس','🌤️'], ['أسعار اليوم','💱'], ['مواقيت الصلاة','🕌'],
+    ['الخدمات','🛠️'], ['المحفوظات','🔖'], ['المفضلة','🔖'], ['السوق','🛍️'],
+    ['التراث','🏛️'], ['المعرض','🖼️'], ['المكتبة','📚'], ['الإعدادات','⚙️'],
+    ['إغلاق','✖️'], ['إلغاء','✖️'], ['حفظ','💾'], ['مشاركة','📤'], ['تصدير','📤'],
+    ['إرسال للمراجعة','📨'], ['تحديث','🔄']
+  ]);
+  function decorateActions(root = document.body) {
+    const buttons = [...(root.matches?.('button') ? [root] : []), ...$$('button',root)];
+    buttons.forEach(button => {
+      if (button.querySelector('svg,img,span') || button.hasAttribute('data-action-icon')) return;
+      const icon = actionIcons.get(button.textContent.trim());
+      if (icon) button.dataset.actionIcon = icon;
+    });
+  }
   function translate(text) {
     if (!arabic() || !text) return text;
     const trimmed = text.trim();
@@ -144,7 +159,11 @@
   function scan() {
     scheduled = false;
     $$('input[type="file"]').forEach(enhanceFile);
-    dirtyRoots.forEach(root => { if (root.isConnected) localize(root); });
+    dirtyRoots.forEach(root => {
+      if (!root.isConnected) return;
+      localize(root);
+      if (root.nodeType === Node.ELEMENT_NODE) decorateActions(root);
+    });
     dirtyRoots.clear();
     refreshOverlayState();
   }
@@ -155,7 +174,7 @@
     if (!scheduled) { scheduled = true; requestAnimationFrame(scan); }
   }
   function init() {
-    localize(); scan();
+    localize(); decorateActions(); scan();
     window.addEventListener('hubaish:languagechange', () => localize());
     new MutationObserver(schedule).observe(document.body, {subtree:true, childList:true, attributes:true,
       attributeFilter:['open','hidden','class','aria-expanded','disabled','selected','lang']});
