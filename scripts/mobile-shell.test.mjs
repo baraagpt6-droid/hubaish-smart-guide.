@@ -193,7 +193,7 @@ test('Android launcher icon source remains separate from internal app artwork', 
   assert.ok(manifest.icons.some(item => item.src.endsWith('icon-192.png')));
   assert.ok(manifest.icons.some(item => item.src.endsWith('icon-512.png')));
   assert.match(generator, /hubaish-logo-source\.webp/);
-  assert.match(sw, /pages-community-offline-v50/);
+  assert.match(sw, /pages-community-offline-v51/);
   assert.match(sw, /'mobile-shell\.css'/);
 });
 

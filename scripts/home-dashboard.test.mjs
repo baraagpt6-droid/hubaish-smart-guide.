@@ -22,3 +22,11 @@ test('tour only uses sourced historical references from the local dataset',()=>{
   assert.match(js,/new Date\(\)\.getHours\(\)/);
   assert.match(css,/prefers-reduced-motion/);
 });
+test('original floating controls remain visible and Home exposes utility actions',()=>{
+  assert.doesNotMatch(css,/#aiFabWrap|#hubaishQuickFabWrap/);
+  assert.match(css,/#view-home\.active\s*\{padding-bottom:/);
+  assert.match(js,/HubaishGallery\?\.open\?\./);
+  assert.match(js,/getElementById\('favOpenBtn'\)\?\.click\(\)/);
+  assert.match(js,/\[data-home-share\]/);
+  assert.doesNotMatch(html,/footerDailyTools|footerAssistant/);
+});

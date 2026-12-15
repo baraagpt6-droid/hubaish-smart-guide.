@@ -62,11 +62,10 @@
 .home-tour-card .home-feature-copy > span:last-child {color:var(--sub)}
 .home-tour-card:disabled {opacity:.8; cursor:default}
 #view-more .more-guide-shortcuts {display:none!important}
-/* Utility actions remain available in the footer without covering page content. */
-:is(#aiFabWrap,#hubaishQuickFabWrap) {display:none!important}
-.site-footer {flex-wrap:wrap; align-items:center; gap:10px}
-.footer-utility-actions {display:flex; flex:1 0 100%; flex-wrap:wrap; gap:8px; justify-content:center; order:1}
-.footer-utility-actions button {
+/* Leave room for the original floating controls at the end of Home. */
+#view-home.active {padding-bottom:calc(160px + env(safe-area-inset-bottom, 0px))}
+.home-utility-links {display:flex; flex-wrap:wrap; gap:8px; justify-content:center}
+.home-utility-links button {
   border:1px solid var(--strong); border-radius:12px; padding:7px 12px;
   background:var(--surface); color:var(--text); font:inherit; cursor:pointer;
 }

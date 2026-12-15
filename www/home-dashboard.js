@@ -5,22 +5,22 @@
       quick:'وصول سريع',memory:'إطار الذكرى',media:'إعلاميو حُبيش',health:'الطوارئ والصحة',transport:'المواصلات',
       crafts:'الحرفيون',education:'التعليم',library:'المكتبة',add:'أضف نشاطك',assistant:'مساعد حُبيش الذكي',
       ask:'اسأل عن حُبيش ومعالمها وخدماتها',tour:'جولة في معالم وعُزل حُبيش',reference:'مرجع تاريخي',
-      loading:'يجري تحميل الجولة…',unavailable:'الجولة غير متاحة حالياً',open:'فتح التفاصيل',tools:'أدوات حُبيش',footerAssistant:'المساعد الذكي'},
+      loading:'يجري تحميل الجولة…',unavailable:'الجولة غير متاحة حالياً',open:'فتح التفاصيل',gallery:'معرض الصور والمرئيات',favorites:'المفضلة السريعة',share:'مشاركة التطبيق'},
     EN:{morning:'Good morning',evening:'Good evening',subtitle:'Hubaish Smart Guide • 22 reference sub-districts • Available offline',
       quick:'Quick access',memory:'Memory frame',media:'Hubaish media',health:'Health & emergency',transport:'Transport',
       crafts:'Craftspeople',education:'Education',library:'Library',add:'Add a business',assistant:'Hubaish Assistant',
       ask:'Ask about Hubaish, its landmarks and services',tour:'Explore Hubaish landmarks',reference:'Historical reference',
-      loading:'Loading tour…',unavailable:'Tour unavailable',open:'Open details',tools:'Hubaish tools',footerAssistant:'Smart assistant'},
+      loading:'Loading tour…',unavailable:'Tour unavailable',open:'Open details',gallery:'Photos and media',favorites:'Quick favorites',share:'Share the app'},
     TR:{morning:'Günaydın',evening:'İyi akşamlar',subtitle:'Akıllı Hubaish Rehberi • 22 referans bölge • Çevrimdışı kullanılabilir',
       quick:'Hızlı erişim',memory:'Anı çerçevesi',media:'Hubaish medyası',health:'Sağlık ve acil',transport:'Ulaşım',
       crafts:'Ustalar',education:'Eğitim',library:'Kütüphane',add:'İşletme ekle',assistant:'Hubaish Asistanı',
       ask:'Hubaish ve hizmetleri hakkında sorun',tour:'Hubaish yerlerini keşfet',reference:'Tarihî kaynak',
-      loading:'Tur yükleniyor…',unavailable:'Tur kullanılamıyor',open:'Ayrıntıları aç',tools:'Hubaish araçları',footerAssistant:'Akıllı asistan'},
+      loading:'Tur yükleniyor…',unavailable:'Tur kullanılamıyor',open:'Ayrıntıları aç',gallery:'Fotoğraflar ve medya',favorites:'Hızlı favoriler',share:'Uygulamayı paylaş'},
     FR:{morning:'Bonjour',evening:'Bonsoir',subtitle:'Guide intelligent de Hubaish • 22 sous-districts de référence • Disponible hors ligne',
       quick:'Accès rapide',memory:'Cadre souvenir',media:'Médias Hubaish',health:'Santé et urgences',transport:'Transport',
       crafts:'Artisans',education:'Éducation',library:'Bibliothèque',add:'Ajouter une activité',assistant:'Assistant Hubaish',
       ask:'Interrogez le guide sur Hubaish',tour:'Explorer les sites de Hubaish',reference:'Référence historique',
-      loading:'Chargement…',unavailable:'Visite indisponible',open:'Ouvrir les détails',tools:'Outils Hubaish',footerAssistant:'Assistant intelligent'}
+      loading:'Chargement…',unavailable:'Visite indisponible',open:'Ouvrir les détails',gallery:'Photos et médias',favorites:'Favoris rapides',share:'Partager l’application'}
   };
   // Each icon uses a primary metallic stroke and a quieter second set of details.
   const artwork = {
@@ -90,9 +90,6 @@
     const greeting=document.getElementById('homeGreeting'), subtitle=document.getElementById('homeWelcomeSubtitle');
     if(greeting)greeting.textContent=c[greetingForHour(new Date().getHours())];
     if(subtitle)subtitle.textContent=c.subtitle;
-    const tools=document.getElementById('footerDailyTools'), assistant=document.getElementById('footerAssistant');
-    if(tools)tools.textContent=c.tools;
-    if(assistant)assistant.textContent=c.footerAssistant;
     if(!dashboard)return;
     dashboard.querySelectorAll('[data-home-label]').forEach(n=>{n.textContent=c[n.dataset.homeLabel]||'';});
     if(pool.length&&current>=0)tourMeta.textContent=c.reference+' · '+pool[current].source;
@@ -131,8 +128,6 @@
     if(returnButton)document.getElementById('appHeader')?.append(returnButton);
     const footer=document.querySelector('.site-footer');
     if(footer?.parentElement)footer.parentElement.append(footer);
-    document.getElementById('footerDailyTools')?.addEventListener('click',()=>window.HubaishOpenDailyTool?.('prayer'));
-    document.getElementById('footerAssistant')?.addEventListener('click',()=>window.openModal?.('aiModal'));
     dashboard=element('section','home-dashboard');dashboard.id='homeDashboard';
     const heading=element('h2','home-dashboard-heading');heading.dataset.homeLabel='quick';
     const grid=element('div','home-quick-grid');
@@ -157,7 +152,18 @@
     tourTitle=element('strong');tourMeta=element('span');tourCopy.append(tourHeading,tourTitle,tourMeta);
     tour.append(medallion('tour'),tourCopy);
     tour.addEventListener('click',()=>{const row=pool[current];if(row)window.HubaishOpenKnowledgeRecord?.(row.id);});
-    features.append(assistant,tour);dashboard.append(heading,grid,features);hero.after(dashboard);
+    features.append(assistant,tour);
+    const utilities=element('nav','home-utility-links');
+    const actions={
+      gallery:()=>window.HubaishGallery?.open?.(),
+      favorites:()=>document.getElementById('favOpenBtn')?.click(),
+      share:()=>document.querySelector('[data-home-share]')?.click()
+    };
+    Object.entries(actions).forEach(([key,action])=>{
+      const button=element('button','home-utility-button');button.type='button';button.dataset.homeLabel=key;
+      button.addEventListener('click',action);utilities.append(button);
+    });
+    dashboard.append(heading,grid,features,utilities);hero.after(dashboard);
     localize();
     fetch('./data/heritage-knowledge.json').then(r=>{if(!r.ok)throw Error('data');return r.json();})
       .then(data=>{
