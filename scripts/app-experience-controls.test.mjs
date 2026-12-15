@@ -42,3 +42,11 @@ test('new interface modules are included in the shell and offline cache', () => 
     assert.ok(sw.includes(name),name);
   }
 });
+test('visual refresh keeps the media preview scoped and caches the home shortcut styling', async () => {
+  const [css,home] = await Promise.all(['www/visual-refresh.css','www/experience-upgrades.js'].map(read));
+  assert.ok(html.includes('visual-refresh.css') && sw.includes('visual-refresh.css'));
+  assert.match(css, /\.hubaish-directory-dialog \.hubaish-directory-mark/);
+  assert.match(css, /#F7F8F5/);
+  assert.match(css, /prefers-reduced-motion/);
+  assert.match(home, /rail\.append\(guideGrid,flagship\)/);
+});

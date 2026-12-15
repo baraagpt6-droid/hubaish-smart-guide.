@@ -27,7 +27,8 @@ test('daily utilities move out of the home feed into one cross-page bottom sheet
   assert.match(js, /dataset\.dailyToolPanel/);
   assert.match(js, /window\.HubaishOpenDailyTool/);
   assert.match(js, /activateDailyTool\(selected\)/);
-  assert.match(js, /insertBefore\(flagship,serviceTabs\)/);
+  assert.match(js, /rail\.append\(guideGrid,flagship\)/);
+  assert.match(js, /oldGrid\.before\(guideShortcuts\)/);
   assert.match(css, /experience-services-categories/);
   assert.match(css, /grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
   assert.match(js, /dailyPanels\.exchange\.append\(exchange\)/);

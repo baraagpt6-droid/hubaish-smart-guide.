@@ -415,35 +415,29 @@
     // so the health shortcut can open it after navigating to Services.
     const nearbyPanel = $('#communityNearbyPanel',home);
     if (nearbyPanel) document.body.append(nearbyPanel);
-    const flagship = $('.flagship-shortcuts',home);
-    if (servicesView && flagship) {
+    const mountShortcuts = () => {
+      const flagship = $('.flagship-shortcuts',home);
+      const guideShortcuts = $('.more-guide-shortcuts');
+      if (!guideShortcuts || !flagship) return;
       flagship.classList.remove('home-swipe-rail');
-      const h=make('div','experience-services-head');
-      h.append(make('h2','',t('serviceTitle')));
-      flagship.prepend(h);
-      const stage=$('.ux-services-hub',servicesView);
-      const serviceTabs=$('.ux-services-tabs',stage||servicesView);
-      if(stage&&serviceTabs)stage.insertBefore(flagship,serviceTabs);
-      else if(stage)stage.append(flagship);
-      else servicesView.prepend(flagship);
-      flagship.classList.add('experience-services-categories');
       const grid=$('.flagship-shortcuts-grid',flagship);
+      grid?.classList.remove('home-swipe-rail','ux-quick-pills');
       const allowed=new Set(['jobs','artisan','health','education','driver','lost']);
       $$('.flagship-shortcut',grid).forEach(card=>{
         if(!allowed.has(card.dataset.communityAction))card.remove();
       });
+      const rail=make('div','home-shortcut-rail');
+      const guideGrid=$('.more-guide-shortcuts-grid',guideShortcuts);
+      if(guideGrid){
+        guideGrid.before(rail);
+        rail.append(guideGrid,flagship);
+        guideShortcuts.classList.add('home-shortcut-strip');
+        oldGrid.before(guideShortcuts);
+      }
       localizeServiceShortcuts();
-      const placeServiceCategories=()=>{
-        const serviceStage=$('.ux-services-hub',servicesView);
-        const tabsNav=$('.ux-services-tabs',serviceStage||servicesView);
-        if(serviceStage&&tabsNav&&flagship.parentElement!==serviceStage){
-          serviceStage.insertBefore(flagship,tabsNav);
-        }
-      };
-      if(document.readyState==='complete')placeServiceCategories();
-      else window.addEventListener('load',placeServiceCategories,{once:true});
-      requestAnimationFrame(()=>requestAnimationFrame(placeServiceCategories));
-    }
+    };
+    if ($('.more-guide-shortcuts')) mountShortcuts();
+    else document.addEventListener('DOMContentLoaded',mountShortcuts,{once:true});
     const bulletins = $('.community-bulletins',home);
     const activity = $('.community-activity',home);
     const lost = $('#communityLostHub',home);

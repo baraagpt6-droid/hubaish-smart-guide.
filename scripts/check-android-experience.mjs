@@ -56,6 +56,13 @@ try {
   }
   await delay(2300);
   await evaluate("window.switchTab('home')");
+  await check("!!document.querySelector('#view-home .home-shortcut-strip .home-shortcut-rail') && !document.querySelector('#view-more .more-guide-shortcuts') && !document.querySelector('#view-services .flagship-shortcuts')",'home shortcut rail');
+  await check("document.querySelectorAll('#view-home .home-shortcut-rail [data-more-destination]').length===7 && document.querySelectorAll('#view-home .home-shortcut-rail [data-community-action]').length===6",'shortcut destinations');
+  await evaluate("document.querySelector('.home-shortcut-rail [data-more-destination=catalog]').click()");
+  await check("document.querySelector('#view-heritage').classList.contains('active')",'home catalogue shortcut');
+  await evaluate("window.switchTab('home'); document.querySelector('.home-shortcut-rail [data-community-action=jobs]').click()");
+  await check("document.querySelector('#view-services').classList.contains('active') && document.querySelector('.ux-services-tabs [data-ux-tab=jobs]').classList.contains('is-active')",'home jobs shortcut');
+  await evaluate("window.switchTab('home')");
   back();
   await check("!!document.querySelector('#hubaishBackHint.show')",'home exit hint');
   await evaluate("window.switchTab('market')");

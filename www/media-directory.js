@@ -40,6 +40,22 @@
     const path = (d, fill, extra = {}) => shape('path', {d, fill, ...extra});
     const circle = (cx, cy, r, fill, extra = {}) => shape('circle', {cx, cy, r, fill, ...extra});
     const rim = {stroke:gold, 'stroke-width':'1.7', 'stroke-linejoin':'round', filter:'url(#' + id + '-shadow)'};
+    if (name === 'group' || name === 'badge') {
+      const outline = {stroke:gold, 'stroke-width':'2.2', 'stroke-linecap':'round',
+        'stroke-linejoin':'round', filter:'url(#' + id + '-shadow)'};
+      const detail = {stroke:'#f5d992', 'stroke-width':'1.2', 'stroke-linecap':'round'};
+      if (name === 'group') {
+        circle(24,15,5.5,'none',outline);
+        path('M14 36v-3c0-6 4-10 10-10s10 4 10 10v3H14Z','none',outline);
+        path('M12 13a4.5 4.5 0 0 0 0 9m24-9a4.5 4.5 0 0 1 0 9M5 34v-3c0-4 3-7 7-7m31 10v-3c0-4-3-7-7-7','none',outline);
+        path('M19 32c1-3 3-4 6-4','none',detail);
+      } else {
+        path('M24 4l5 3 6 1 2 6 4 5-2 6 1 6-5 4-3 5-8 3-8-3-3-5-5-4 1-6-2-6 4-5 2-6 6-1Z','none',outline);
+        path('M24 11l9 4v8c0 5-4 10-9 13-5-3-9-8-9-13v-8Z','none',outline);
+        path('m19 23 4 4 7-8','none',outline);
+      }
+      return svg;
+    }
     switch (name) {
       case 'group':
         path('M5 34c0-5 3-9 8-10 3-1 6 0 8 2l-2 9H6Z', emerald, rim);
