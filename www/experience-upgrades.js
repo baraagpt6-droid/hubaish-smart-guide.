@@ -5,6 +5,7 @@
     AR: {
       portalsTitle:'بوابات حبيش', portalsSub:'اختر وجهتك مباشرة من مكان واحد',
       heritage:'التراث والآثار والعُزل', heritageSub:'العُزل والمعالم والتاريخ ومعرض الصور',
+      gallery:'معرض الصور والمرئيات',gallerySub:'صور مؤطرة وفيديوهات حبيش الموثقة',
       market:'سوق حبيش', marketSub:'البن والعسل والمنتجات المحلية',
       library:'المكتبة الرقمية والكتب', librarySub:'كتب وإصدارات وطلب عبر الإدارة',
       services:'الخدمات والمرافق', servicesSub:'الصحة والتعليم والخدمات العامة',
@@ -16,6 +17,7 @@
       now:'أدوات حبيش', exchange:'أسعار الصرف والحاسبة', weather:'الطقس', prayer:'مواقيت الصلاة', qibla:'بوصلة القبلة', dailyToolsIntro:'اختر الأداة التي تحتاجها. تُفتح داخل نافذة مستقلة دون مغادرة الصفحة الحالية.',
       extra:'أدوات إضافية', serviceTitle:'الخدمات السريعة', communityTitle:'المجتمع والمساهمات', communityNews:'إعلانات وأخبار حبيش',
       qr:'رمز التطبيق', qrDesc:'امسح الرمز أو شارك رابط التطبيق', share:'مشاركة الرابط والرمز',
+      shareApp:'مشاركة التطبيق', shareAppMessage:'حمّل دليل حبيش الذكي، دليلك إلى التراث والعزل والخدمات في مديرية حبيش.', shareCopied:'تم نسخ رابط التطبيق.',
       poster:'ملصق جاهز للطباعة', format:'مقاس الملصق', download:'تنزيل الملصق', print:'طباعة',
       close:'إغلاق', qrMissing:'تعذر تحميل مولّد رمز QR. تحقق من اتصال الإنترنت ثم أعد المحاولة.', qrLogoMissing:'تعذر تحميل شعار التطبيق. أعد فتح نافذة الرمز قبل تنزيل الملصق.',
       posterReady:'تم تجهيز الملصق بدقة الطباعة.', posterDownloaded:'تم حفظ الملصق في مجلد التنزيلات.', downloadUnavailable:'تعذر حفظ الملصق في التنزيلات. أعد المحاولة.', shareOpened:'تم فتح خيارات المشاركة.', printOpened:'تم فتح نافذة الطباعة.', printUnavailable:'تعذر فتح الطباعة على هذا الجهاز.', shareUnavailable:'المشاركة غير متاحة هنا. يمكنك تنزيل الملصق.',
@@ -36,6 +38,7 @@
     EN: {
       portalsTitle:'Explore Hubaish', portalsSub:'Open each destination from one place',
       heritage:'Heritage and districts', heritageSub:'Districts, landmarks, history and gallery',
+      gallery:'Photo and video gallery',gallerySub:'Framed photos and reviewed Hubaish videos',
       market:'Hubaish Market', marketSub:'Coffee, honey and local products',
       library:'Digital library and books', librarySub:'Books, publications and admin requests',
       services:'Services and facilities', servicesSub:'Health, education and public services',
@@ -47,6 +50,7 @@
       now:'Hubaish tools', exchange:'Exchange rates and converter', weather:'Weather', prayer:'Prayer times', qibla:'Qibla compass', dailyToolsIntro:'Choose a tool. It opens in a focused panel without leaving the current page.',
       extra:'More tools', serviceTitle:'Quick services', communityTitle:'Community and contributions', communityNews:'Hubaish announcements',
       qr:'App QR code', qrDesc:'Scan the code or share the app link', share:'Share link and QR',
+      shareApp:'Share the app', shareAppMessage:'Get Hubaish Smart Guide for heritage, districts and local services.', shareCopied:'App link copied.',
       poster:'Printable poster', format:'Poster size', download:'Download poster', print:'Print',
       close:'Close', qrMissing:'The QR generator is unavailable. Check your connection and try again.', qrLogoMissing:'The app logo could not be loaded. Reopen the QR window before downloading.',
       posterReady:'Print-ready poster created.', posterDownloaded:'Poster saved to Downloads.', downloadUnavailable:'The poster could not be saved to Downloads. Try again.', shareOpened:'Android share options opened.', printOpened:'Print preview opened.', printUnavailable:'Printing is unavailable on this device.', shareUnavailable:'Sharing is unavailable here. Download the poster instead.',
@@ -67,6 +71,7 @@
     TR: {
       portalsTitle:'Hubaish kapıları', portalsSub:'İstediğiniz bölüme tek yerden ulaşın',
       heritage:'Miras ve bölgeler', heritageSub:'Bölgeler, eserler, tarih ve fotoğraf galerisi',
+      gallery:'Fotoğraf ve video galerisi',gallerySub:'Çerçeveli fotoğraflar ve onaylı videolar',
       market:'Hubaish Pazarı', marketSub:'Kahve, bal ve yerel ürünler',
       library:'Dijital kütüphane ve kitaplar', librarySub:'Kitaplar ve yönetim üzerinden talepler',
       services:'Hizmetler ve tesisler', servicesSub:'Sağlık, eğitim ve kamu hizmetleri',
@@ -78,6 +83,7 @@
       now:'Hubaish araçları', exchange:'Döviz kurları ve hesaplama', weather:'Hava durumu', prayer:'Namaz vakitleri', qibla:'Kıble pusulası', dailyToolsIntro:'Bir araç seçin. Mevcut sayfadan ayrılmadan ayrı bir panelde açılır.',
       extra:'Ek araçlar', serviceTitle:'Hızlı hizmetler', communityTitle:'Topluluk ve katkılar', communityNews:'Hubaish duyuruları',
       qr:'Uygulama QR kodu', qrDesc:'Kodu tarayın veya uygulama bağlantısını paylaşın', share:'Bağlantıyı ve QR kodunu paylaş',
+      shareApp:'Uygulamayı paylaş', shareAppMessage:'Hubaish mirası, bölgeleri ve yerel hizmetler için Akıllı Hubaish Rehberi’ni indirin.', shareCopied:'Uygulama bağlantısı kopyalandı.',
       poster:'Baskıya hazır afiş', format:'Afiş boyutu', download:'Afişi indir', print:'Yazdır',
       close:'Kapat', qrMissing:'QR kodu oluşturucu yüklenemedi. İnternet bağlantısını kontrol edin.', qrLogoMissing:'Uygulama logosu yüklenemedi. İndirmeden önce QR penceresini yeniden açın.',
       posterReady:'Baskıya hazır afiş oluşturuldu.', posterDownloaded:'Afiş İndirilenler klasörüne kaydedildi.', downloadUnavailable:'Afiş İndirilenler klasörüne kaydedilemedi. Yeniden deneyin.', shareOpened:'Android paylaşım seçenekleri açıldı.', printOpened:'Yazdırma önizlemesi açıldı.', printUnavailable:'Bu cihazda yazdırma kullanılamıyor.', shareUnavailable:'Paylaşım kullanılamıyor. Afişi indirin.',
@@ -98,6 +104,7 @@
     FR: {
       portalsTitle:'Explorer Hubaish', portalsSub:'Accédez à chaque section depuis un seul endroit',
       heritage:'Patrimoine et districts', heritageSub:'Districts, sites, histoire et galerie',
+      gallery:'Galerie photo et vidéo',gallerySub:'Photos encadrées et vidéos vérifiées de Hubaish',
       market:'Marché de Hubaish', marketSub:'Café, miel et produits locaux',
       library:'Bibliothèque numérique et livres', librarySub:'Livres, éditions et demandes à l’administration',
       services:'Services et équipements', servicesSub:'Santé, éducation et services publics',
@@ -109,6 +116,7 @@
       now:'Outils Hubaish', exchange:'Taux de change et convertisseur', weather:'Météo', prayer:'Horaires de prière', qibla:'Boussole de la qibla', dailyToolsIntro:'Choisissez un outil. Il s’ouvre dans un panneau dédié sans quitter la page.',
       extra:'Outils supplémentaires', serviceTitle:'Services rapides', communityTitle:'Communauté et contributions', communityNews:'Actualités de Hubaish',
       qr:'Code QR de l’application', qrDesc:'Scannez ou partagez le lien de l’application', share:'Partager le lien et le QR',
+      shareApp:'Partager l’application', shareAppMessage:'Téléchargez le guide intelligent de Hubaish pour découvrir son patrimoine, ses districts et ses services.', shareCopied:'Lien de l’application copié.',
       poster:'Affiche prête à imprimer', format:'Format de l’affiche', download:'Télécharger l’affiche', print:'Imprimer',
       close:'Fermer', qrMissing:'Le générateur QR est indisponible. Vérifiez votre connexion.', qrLogoMissing:'Le logo de l’application est introuvable. Rouvrez la fenêtre QR avant le téléchargement.',
       posterReady:'Affiche prête pour l’impression.', posterDownloaded:'Affiche enregistrée dans Téléchargements.', downloadUnavailable:'Impossible d’enregistrer l’affiche dans Téléchargements. Réessayez.', shareOpened:'Les options de partage Android sont ouvertes.', printOpened:'L’aperçu avant impression est ouvert.', printUnavailable:'L’impression est indisponible sur cet appareil.', shareUnavailable:'Le partage est indisponible. Téléchargez l’affiche.',
@@ -188,7 +196,8 @@
       memory:'M4 5h16v14H4zM8 5v14M16 5v14M4 10h16M4 15h16',
       qr:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM19 14h2v2h-2zM19 19h2v2h-2z',
       favorites:'M6 3.5h12v17l-6-4-6 4v-17Z',
-      contribute:'M12 3v18M3 12h18M5 5l14 14M19 5 5 19'
+      contribute:'M12 3v18M3 12h18M5 5l14 14M19 5 5 19',
+      share:'M18 8a3 3 0 1 0-2.8-4 3 3 0 0 0 0 1.4L8.7 9.3a3.5 3.5 0 1 0 0 5.4l6.5 3.9a3 3 0 1 0 1-1.7l-6.5-3.9a3.5 3.5 0 0 0 0-1.9l6.5-3.9A3 3 0 0 0 18 8Z'
     };
     const svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
     svg.setAttribute('viewBox','0 0 24 24');
@@ -241,12 +250,48 @@
       ['assistant','assistant','assistantSub','assistant'],
       ['memory','memory','memorySub','memory'],
       ['favorites','favorites','favoritesSub','favorites'],
-      ['contribute','contribute','contributeSub','contribute']
+      ['contribute','contribute','contributeSub','contribute'],
+      ['gallery','gallery','gallerySub','gallery']
     ];
     const heading = make('div','experience-portals-head');
+    const headingCopy = make('div','experience-portals-copy');
     const title = make('h2','',t('portalsTitle'));
     const subtitle = make('p','',t('portalsSub'));
-    heading.append(title,subtitle);
+    headingCopy.append(title,subtitle);
+    const communityShare = make('button','experience-home-share');
+    communityShare.type = 'button';
+    communityShare.dataset.homeShare = 'true';
+    communityShare.setAttribute('aria-label',t('shareApp'));
+    communityShare.title = t('shareApp');
+    communityShare.append(svgIcon('share'),make('span','',t('shareApp')));
+    communityShare.addEventListener('click',async()=>{
+      const payload = { title:t('appName'), text:t('shareAppMessage'), url:PLAY_URL };
+      if(typeof navigator.share === 'function'){
+        try { await navigator.share(payload); return; }
+        catch(error){ if(error?.name === 'AbortError') return; }
+      }
+      const copyValue = PLAY_URL;
+      try{
+        if(navigator.clipboard?.writeText){
+          await navigator.clipboard.writeText(copyValue);
+          window.showToast?.(t('shareCopied'));
+          return;
+        }
+        const field = make('textarea');
+        field.value = copyValue;
+        field.setAttribute('readonly','');
+        field.style.position = 'fixed';
+        field.style.opacity = '0';
+        document.body.append(field);
+        field.select();
+        const copied = document.execCommand('copy');
+        field.remove();
+        window.showToast?.(copied ? t('shareCopied') : t('shareUnavailable'));
+      }catch{
+        window.showToast?.(t('shareUnavailable'));
+      }
+    });
+    heading.append(headingCopy,communityShare);
     oldGrid.replaceChildren(heading);
     oldGrid.className = 'experience-portals hero-shortcuts';
     defs.forEach(([key,titleKey,subKey,icon]) => {
@@ -275,6 +320,7 @@
       } else if (action === 'memory') openMemory();
       else if (action === 'favorites') $('#favOpenBtn')?.click();
       else if (action === 'contribute') more('contribute');
+      else if (action === 'gallery') more('gallery');
     });
     const home = $('#view-home');
     const rates = $('.community-rates',home);
@@ -374,6 +420,10 @@
       extraBlocks.forEach(node=>hub.append(node));
     }
     const servicesView = $('#view-services');
+    // This is a fixed overlay, not Home content. Keep it outside hidden tab views
+    // so the health shortcut can open it after navigating to Services.
+    const nearbyPanel = $('#communityNearbyPanel',home);
+    if (nearbyPanel) document.body.append(nearbyPanel);
     const flagship = $('.flagship-shortcuts',home);
     if (servicesView && flagship) {
       flagship.classList.remove('home-swipe-rail');
@@ -439,7 +489,7 @@
         $('h2',heading).textContent=t('portalsTitle');
         $('p',heading).textContent=t('portalsSub');
       }
-      const keys=['heritage','market','library','services','assistant','memory','favorites','contribute'];
+      const keys=['heritage','market','library','services','assistant','memory','favorites','contribute','gallery'];
       $$('.experience-portal',portals).forEach((button,index)=>{
         const key=keys[index];
         const strong=$('strong',button),small=$('small',button);

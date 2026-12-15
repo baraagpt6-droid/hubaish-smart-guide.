@@ -447,7 +447,9 @@ test("community jobs use moderated Worker endpoints and consent-controlled conta
 
 test("nearest health shortcut stays inside the app and never redirects to external search", () => {
   const community = read("www/community.js");
-  assert.match(community, /name==='pharmacy'\)\{showNearby\('health'\);return\}/);
+  assert.match(community, /name==='health'\|\|name==='pharmacy'/);
+  assert.match(community, /HubaishUXOpenServices\?\.\('facilities'\)/);
+  assert.match(community, /showNearby\('health'\)/);
   assert.match(community, /communityNearbyUseLocation/);
   assert.match(community, /communityNearbyOpenMap/);
   assert.doesNotMatch(community, /function openMapSearch/);
@@ -565,7 +567,17 @@ test("jobs, services and lost-and-found live in the Services destination", () =>
   assert.match(html, /id="view-services"[\s\S]*id="servicesContent"/);
   assert.match(app, /moveToMainView\('#hubaishJobsPanel'\s*,\s*'servicesContent'\)/);
   assert.match(app, /moveToMainView\('#hubaishServicesPanel'\s*,\s*'servicesContent'\)/);
-  assert.match(app, /moveToMainView\('#communityLostFormCard'\s*,\s*'servicesContent'\)/);
+  assert.match(app, /moveToMainView\('#communityLostFormCard'\s*,\s*'communityLostHub'\)/);
+});
+
+test("nearby health sheet is detached from hidden navigation views before opening", () => {
+  const upgrades = read("www/experience-upgrades.js");
+  const community = read("www/community.js");
+  const flagship = read("www/flagship.css");
+  assert.match(upgrades, /const nearbyPanel = \$\('#communityNearbyPanel',home\)/);
+  assert.match(upgrades, /if \(nearbyPanel\) document\.body\.append\(nearbyPanel\)/);
+  assert.match(community, /HubaishNavigateToTab\?\.\('services'\)[\s\S]*HubaishUXOpenServices\?\.\('facilities'\);showNearby\('health'\)/);
+  assert.match(flagship, /\.community-nearby-panel:not\(\[hidden\]\)\s*\{\s*position:\s*fixed/);
 });
 
 test("floating assistant reserves safe space above the bottom navigation", () => {
@@ -645,6 +657,9 @@ test("life tools expose compass, cached currency, commodity history, weather and
   assert.equal((tools.match(/filter\(item => item\.scope === 'hubaish_district'\)/g)||[]).length,2,'unified search must exclude uncertain and adjacent records from app state');
   assert.match(tools,/singleTokenScoreLimit = strictSingleToken \? 0\.24 : 1/,'short single-token searches must reject unrelated fuzzy matches');
   assert.match(tools,/\.replace\(\/ة\/g, 'ه'\)/,'Arabic normalization must equate ta marbuta and ha for local search');
+  assert.match(tools,/function renderSearch\(query\)[\s\S]*host\.replaceChildren\(\)/,'each global query must clear stale cards before rendering fresh results');
+  assert.match(tools,/input\.addEventListener\('input'[\s\S]*renderSearch\(input\.value\)/,'global search must rebuild results after every input change');
+  assert.match(tools,/searchTimer = window\.setTimeout\(\(\) => renderSearch\(input\.value\), 60\)/,'global search must debounce input without keeping previous query results');
 });
 
 test("safe auto-published marketplace categories include household businesses and drivers", () => {
@@ -744,10 +759,10 @@ test("digital library is a first-class heritage pane with seven reader sections 
   assert.ok(libraryCss.includes(".library-author-card-official"));
   assert.ok(!library.includes("innerHTML"), "reader must render source text with safe DOM nodes");
   assert.ok(sw.includes("'library.js'") && sw.includes("'library.css'") && sw.includes("'reliefweb.js'"));
-  assert.ok(sw.includes("hubaish-guide-v1.0.418-436-pages-community-offline-v41"));
+  assert.ok(sw.includes("hubaish-guide-v1.0.418-436-pages-community-offline-v47"));
 });
 
-test("home shortcut opens the fourth library sub-tab and daily spotlight uses verified CC BY imagery", () => {
+test("home shortcut opens the fourth library sub-tab and daily spotlight prefers verified imagery with a sourced fallback", () => {
   assert.ok(html.includes('data-hero-tab="heritage" data-hero-pane="library"'));
   assert.ok(html.includes('class="hero-shortcut-badge">إصدارات حبيش</span>'));
   assert.ok(app.includes("if (button.dataset.heroPane) switchHeritagePane(button.dataset.heroPane)"));
@@ -758,6 +773,24 @@ test("home shortcut opens the fourth library sub-tab and daily spotlight uses ve
   assert.ok(app.includes("window.addEventListener('hubaish:knowledge-ready', renderSpotlight)"));
   assert.ok(app.includes("function switchHeritagePane(key)"));
   assert.ok(app.includes("'library', 'history', 'places', 'districts'"));
+});
+
+test("home exposes one localized app share action with a native share and copy fallback", () => {
+  const experience = read("www/experience-upgrades.js");
+  const experienceCss = read("www/assets/experience-upgrades.css");
+  const serviceWorker = read("www/sw.js");
+  assert.ok(experience.includes("communityShare.dataset.homeShare = 'true'"));
+  assert.ok(experience.includes("PLAY_URL = 'https://play.google.com/store/apps/details?id=com.hubaish.guide'"));
+  assert.ok(experience.includes("navigator.share(payload)"));
+  assert.ok(experience.includes("if(navigator.clipboard?.writeText)"));
+  assert.ok(experience.includes("await navigator.clipboard.writeText(copyValue)"));
+  assert.ok(experience.includes("document.execCommand('copy')"));
+  for (const label of ["مشاركة التطبيق","Share the app","Uygulamayı paylaş","Partager l’application"]) {
+    assert.ok(experience.includes(label), "missing localized app share label: " + label);
+  }
+  assert.ok(experienceCss.includes(".experience-home-share"));
+  assert.ok(serviceWorker.includes("'experience-upgrades.js'"));
+  assert.ok(serviceWorker.includes("'assets/experience-upgrades.css'"));
 });
 
 test("market shows official covers, one-touch sale and exchange filters, and working basket", () => {
@@ -999,7 +1032,7 @@ test("services page uses seven shortcuts including Lost & Found and an isolated 
   assert.match(communityCss, /\.hubaish-expat-category\.is-active/);
   assert.match(communityCss, /\.hubaish-expat-category:focus-visible/);
 
-  assert.ok(serviceWorker.includes("hubaish-guide-v1.0.418-436-pages-community-offline-v41"));
+  assert.ok(serviceWorker.includes("hubaish-guide-v1.0.418-436-pages-community-offline-v47"));
   assert.equal(read("www/ux-polish.js"), read("www/assets/ux-polish.js"));
   assert.equal(read("www/ux-polish.css"), read("www/assets/ux-polish.css"));
 });
@@ -1168,7 +1201,7 @@ test("unified Hubaish community and Gulf portal stays inside the five-tab servic
   assert.match(portalCss, /@media print/);
   assert.deepEqual([...html.matchAll(/<button class="nav-btn(?: active)?" data-tab="([^"]+)"/g)].map(item=>item[1]),
     ["home","heritage","market","services","more"]);
-  assert.ok(sw.includes("hubaish-guide-v1.0.418-436-pages-community-offline-v41"));
+  assert.ok(sw.includes("hubaish-guide-v1.0.418-436-pages-community-offline-v47"));
 });
 
 test("community support motion respects reduced-motion, 35ms stagger and safe areas", () => {
@@ -1191,7 +1224,7 @@ test("community support motion respects reduced-motion, 35ms stagger and safe ar
   assert.ok(communityServices.includes("#districtAtlasPanel .ha-record-card[data-record-id]"));
   assert.ok(communityServices.includes("Math.min(index,9)*35+'ms'"));
 
-  assert.ok(sw.includes("hubaish-guide-v1.0.418-436-pages-community-offline-v41"));
+  assert.ok(sw.includes("hubaish-guide-v1.0.418-436-pages-community-offline-v47"));
   assert.ok(sw.includes("'assets/community-services.js'"));
   assert.ok(sw.includes("'assets/community-services.css'"));
   assert.ok(html.includes('./assets/community-services.js'));
@@ -1277,7 +1310,7 @@ test("admin, services, gallery, More and market-rate updates are wired to live c
   assert.ok(worker.includes("manualUpdatedAt"));
   assert.ok(life.includes("hubaish:daily-rates-updated"));
   assert.ok(life.includes("refreshLocalMarketRates(refreshKey"));
-  assert.ok(read("www/sw.js").includes("pages-community-offline-v41"));
+  assert.ok(read("www/sw.js").includes("pages-community-offline-v47"));
 });
 
 test("privacy policy matches 1.0.418 and describes optional local-only location use", () => {

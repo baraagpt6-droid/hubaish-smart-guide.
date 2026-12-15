@@ -311,9 +311,13 @@
   }
   function updateHeader(){
     const account=$('#accountHeaderButton');
+    const active=currentUser||adminUser;
+    document.dispatchEvent(new CustomEvent('hubaish:account-change',{detail:{
+      authenticated:!!active,displayName:String(active?.displayName||active?.username||'').slice(0,120),
+      email:String(active?.email||'').slice(0,180),role:String(active?.role||''),username:String(active?.username||'').slice(0,80)
+    }}));
     if(!account)return;
     const dot=$('.account-header-dot',account);
-    const active=currentUser||adminUser;
     if(active){account.setAttribute('aria-label',active.displayName||active.email||active.username);account.title=(active.displayName||active.email||active.username)+' · '+active.role;if(dot)dot.hidden=false;}
     else{account.setAttribute('aria-label',t('account')+' / '+t('signIn'));account.title=t('account');if(dot)dot.hidden=true;}
     account.classList.toggle('is-authenticated',!!(currentUser||adminUser));
@@ -832,6 +836,19 @@
     createDialog();render();
     if(typeof dialog.showModal==='function'){if(!dialog.open)dialog.showModal();}else dialog.setAttribute('open','');
   }
+  function getCurrentUser(){
+    const active=currentUser||adminUser;
+    if(!active)return null;
+    return Object.freeze({
+      displayName:String(active.displayName||active.username||active.email||'').slice(0,120),
+      email:String(active.email||'').slice(0,180),
+      username:String(active.username||'').slice(0,80),
+      role:String(active.role||''),
+      type:adminUser?'admin':currentUser?.role==='seller'?'seller':currentUser?'buyer':'guest',
+      authenticated:true
+    });
+  }
+  window.HubaishAccount=Object.freeze({getCurrentUser,open:openDialog,logout});
   async function init(){
     addHeaderControls();addQuickFab();setupFloatingControlsAutoHide();localizeQuickSearches();
     try{config=await api('/identity/config');}catch{}

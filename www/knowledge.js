@@ -380,19 +380,20 @@
     for(const [re,title,body] of rules)if(re.test(q))return title+'\n'+body;
     const found=search(question)[0];return found?found.title+'\n'+found.body+'\n'+found.meta+'\nالمصدر: '+found.source:null;
   }
-  async function filePayload(form,type){
-    const file=form.querySelector('input[type=file]')?.files?.[0];if(!file)return null;
+  async function filePayload(form,type,overrideFile=null){
+    const file=overrideFile||form.querySelector('input[type=file]')?.files?.[0];if(!file)return null;
     let upload=file,mimeType=file.type,name=file.name.slice(0,120);
     if(file.type.startsWith('video/')){
       if(type!=='photo'||!['video/mp4','video/webm'].includes(file.type))throw new Error('الفيديو يجب أن يكون MP4 أو WebM ضمن نموذج وسائط الزوار.');
-      if(file.size>10*1024*1024)throw new Error('الفيديو يجب ألا يتجاوز 10 ميغابايت.');
+      if(file.size>20*1024*1024)throw new Error('الفيديو يجب ألا يتجاوز 20 ميغابايت.');
       const dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||''));reader.onerror=()=>reject(new Error('تعذرت قراءة الفيديو.'));reader.readAsDataURL(file)});
       return {name,mimeType,dataUrl};
     }
-    if(file.size>300*1024)throw new Error('الملف يجب ألا يتجاوز 300 كيلوبايت في هذه المرحلة.');
+    const maxPhotoBytes=type==='photo'?380*1024:300*1024;
+    if(file.size>maxPhotoBytes)throw new Error('الملف بعد التجهيز يجب ألا يتجاوز '+Math.round(maxPhotoBytes/1024)+' كيلوبايت.');
     const allowed=['application/pdf','text/plain','image/jpeg','image/png','image/webp','application/vnd.openxmlformats-officedocument.wordprocessingml.document'];
     if(!allowed.includes(file.type))throw new Error('نوع الملف غير مدعوم. استخدم PDF أو DOCX أو TXT أو صورة.');
-    if((type==='archive'||type==='photo')&&file.type.startsWith('image/')){
+    if(type==='archive'&&file.type.startsWith('image/')){
       if(typeof createImageBitmap!=='function')throw new Error('هذا الجهاز لا يدعم ختم صور الوثائق. استخدم متصفحاً يدعم Canvas أو أرسل ملف PDF.');
       const bitmap=await createImageBitmap(file);
       try{
@@ -429,17 +430,25 @@
       const mediaFile=form.querySelector('[name=attachment]')?.files?.[0],videoUrl=value('videoUrl');
       const selectedType=value('mediaType')||'photo';
       const mediaType=mediaFile?.type?.startsWith('video/')?'video':mediaFile?.type?.startsWith('image/')?'photo':selectedType;
-      payload.mediaType=mediaType;payload.license='CC BY 4.0';payload.videoUrl=videoUrl;payload.type=undefined;
+      payload.mediaType=mediaType;payload.license='CC BY 4.0';payload.videoUrl=videoUrl;payload.photographer=value('photographer');payload.type=undefined;
       if(mediaType==='photo'){
         if(!mediaFile)throw new Error('اختر صورة قبل الإرسال.');
         if(!mediaFile.type.startsWith('image/'))throw new Error('اختر ملف صورة عند تحديد نوع المساهمة صورة.');
-        if(!payload.source)throw new Error('أدخل مصدر الصورة أو بيانات إذن صاحبها.');
-        payload.attachment=await filePayload(form,type);
+        if(!payload.photographer)throw new Error('أدخل اسم المصوّر كما سيظهر في معرض الصور.');
+        const framedFile=await window.HubaishHeritageFrame?.fileForUpload?.(form);
+        if(!framedFile)throw new Error('لم تجهز معاينة البرواز. اختر الصورة وانتظر ظهور المعاينة.');
+        payload.attachment=await filePayload(form,type,framedFile);
       }else{
         if(!mediaFile&&!videoUrl)throw new Error('ارفع فيديو أو أدخل رابط MP4 / WebM مباشر.');
         if(mediaFile){
-          if(!mediaFile.type.startsWith('video/'))throw new Error('اختر ملف فيديو MP4 أو WebM.');
-          payload.attachment=await filePayload(form,type);
+          if(!['video/mp4','video/webm'].includes(mediaFile.type))throw new Error('اختر ملف فيديو MP4 أو WebM.');
+          if(mediaFile.size>20*1024*1024)throw new Error('الفيديو يجب ألا يتجاوز 20 ميغابايت.');
+          const progress=event=>form.dispatchEvent(new CustomEvent('hubaish:upload-progress',{detail:event.detail||event}));
+          if(!window.HubaishCloud?.submitVisitorVideo)throw new Error('رفع الفيديو غير مهيأ. يحتاج الخادم إلى مخزن R2.');
+          const result=await window.HubaishCloud.submitVisitorVideo(mediaFile,payload,progress);
+          if(!result?.ok)throw new Error(result?.error||'تعذر إرسال الفيديو إلى المراجعة.');
+          form.dispatchEvent(new CustomEvent('hubaish:upload-complete'));
+          form.reset();return result;
         }else payload.attachment=null;
       }
       const result=await window.HubaishCloud?.submitVisitorMedia?.(payload);
@@ -458,11 +467,11 @@
       try {
         const result=await submit(form,type);
         const published=result?.autoPublished===true;
-        const note=form.querySelector('[aria-live]');
+        const note=form.querySelector('[data-heritage-frame-status]')||form.querySelector('p[aria-live]');
         if(note)note.textContent=published?'تم نشر الإعلان بعد فحص الحماية. لا تظهر وسيلة التواصل إلا بموافقتك.':'وصل طلبك إلى قائمة مراجعة الإدارة. لن يظهر للزوار قبل الاعتماد.';
         else window.showToast?.(published?'تم نشر الإعلان بعد فحص الحماية.':'وصل الطلب إلى قائمة المراجعة.');
       } catch(error){
-        const note=form.querySelector('[aria-live]');
+        const note=form.querySelector('[data-heritage-frame-status]')||form.querySelector('p[aria-live]');
         if(note)note.textContent=error.message||'تعذر إرسال الطلب. حاول مرة أخرى.';
         window.showToast?.(error.message||'تعذر الإرسال.');
       }

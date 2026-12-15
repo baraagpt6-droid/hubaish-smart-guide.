@@ -89,7 +89,7 @@
  function init(){
   addCommunity();initSocial();compactForm();
   const gallery=document.getElementById('hubaishGallery');
-  if(gallery){const observer=new MutationObserver(()=>makeVisitorForm(gallery));observer.observe(gallery,{childList:true});makeVisitorForm(gallery);}
+  gallery?.querySelectorAll('.visitor-photo-tools').forEach(node=>node.remove());
   document.addEventListener('hubaish:languagechange',translate);
   document.getElementById('cloudContentForm')?.addEventListener('submit',()=>setTimeout(socialDisplay,900));
   document.getElementById('cloudRefreshBtn')?.addEventListener('click',()=>setTimeout(socialDisplay,500));

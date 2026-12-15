@@ -429,6 +429,36 @@
     const response=await fetchWithTimeout(url,request,45000);
     return readWorkerJson(response,'تعذر إرسال الوسائط إلى قائمة مراجعة المشرفين.');
   }
+  function submitVisitorVideo(file,payload,onProgress=()=>{}){
+    if(!(file instanceof Blob)||!['video/mp4','video/webm'].includes(file.type))return Promise.reject(new Error('اختر فيديو MP4 أو WebM.'));
+    if(file.size>20*1024*1024)return Promise.reject(new Error('الفيديو يجب ألا يتجاوز 20 ميغابايت.'));
+    const url=DEFAULT_WORKER_URL+'/public/photo-submissions';
+    const form=new FormData();
+    for(const key of ['name','title','landmarkName','location','body','source','photographer','license','videoUrl']){
+      const value=payload?.[key];if(value!==undefined&&value!==null)form.append(key,String(value));
+    }
+    form.append('mediaType','video');
+    form.append('publishConsent',payload?.publishConsent===true?'true':'false');
+    form.append('website',String(payload?.website||''));
+    form.append('attachment',file,file.name||'hubaish-video.'+(file.type==='video/webm'?'webm':'mp4'));
+    return new Promise((resolve,reject)=>{
+      const xhr=new XMLHttpRequest();xhr.open('POST',url,true);xhr.timeout=120000;
+      xhr.setRequestHeader('Accept','application/json');
+      xhr.upload.addEventListener('progress',event=>{
+        const percent=event.lengthComputable?Math.min(100,Math.round(event.loaded/event.total*100)):0;
+        onProgress({percent,message:event.lengthComputable?'رفع الفيديو '+percent+'%':'جارٍ رفع الفيديو…'});
+      });
+      xhr.addEventListener('load',()=>{
+        let result={};try{result=JSON.parse(xhr.responseText||'{}')}catch{}
+        if(xhr.status>=200&&xhr.status<300)resolve(result);
+        else reject(new Error(result.error||('تعذر رفع الفيديو (HTTP '+xhr.status+').')));
+      });
+      xhr.addEventListener('error',()=>reject(new Error('انقطع الاتصال أثناء رفع الفيديو. حاول مرة أخرى.')));
+      xhr.addEventListener('timeout',()=>reject(new Error('انتهت مهلة رفع الفيديو. افحص الاتصال ثم أعد المحاولة.')));
+      xhr.addEventListener('abort',()=>reject(new Error('أُوقف رفع الفيديو.')));
+      xhr.send(form);
+    });
+  }
   async function getPublishedCommunitySubmissions(){
     const url=DEFAULT_WORKER_URL+'/public/community-submissions';
     const result=window.HubaishApi?.fetchJSON
@@ -630,7 +660,7 @@
         const row=document.createElement('article');row.className='cloud-admin-row visitor-media-review-row';
         const body=document.createElement('div'),heading=document.createElement('strong'),meta=document.createElement('p'),description=document.createElement('p'),actions=document.createElement('div');
         const video=item.mediaType==='video';heading.textContent=(video?'فيديو · ':'صورة · ')+String(item.title||'وسائط زائر');
-        meta.className='small muted';meta.textContent='المعلم: '+(item.landmarkName||item.title||'')+' · العزلة: '+(item.location||'')+' · مقدم الوسائط: '+(item.name||'')+' · الرخصة: '+(item.license||'CC BY 4.0')+' · '+(item.submittedAt||'');
+        meta.className='small muted';meta.textContent='المعلم: '+(item.landmarkName||item.title||'')+' · العزلة: '+(item.location||'')+' · المصوّر: '+(item.photographer||'غير محدد')+' · مقدم الوسائط: '+(item.name||'')+' · الرخصة: '+(item.license||'CC BY 4.0')+' · '+(item.submittedAt||'');
         description.className='small';description.textContent=String(item.body||'')+(item.source?' · المصدر: '+item.source:'');
         body.append(heading,meta,description);
         const mediaUrl=previewSources[itemIndex]||'';
@@ -1511,7 +1541,7 @@ async function readQuickImageDataUrl(file){
   window.HubaishAdminRequests={refresh:loadDirectRequests};
   window.HubaishCloud={
     start,isAdmin,applyCached,sync,signOut,refreshAdminConnection,
-    submitCommunitySubmission,submitVisitorMedia,getPublishedCommunitySubmissions,
+    submitCommunitySubmission,submitVisitorMedia,submitVisitorVideo,getPublishedCommunitySubmissions,
     publicAttachmentUrl:id=>DEFAULT_WORKER_URL+'/public/community-submissions/attachment?id='+encodeURIComponent(id),
     getDistrictUpdates:districtUpdates,
     getDistrictProfile:districtProfile,

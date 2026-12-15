@@ -232,6 +232,85 @@ async function indexedRecords(env,indexKey,prefixes,recordPrefixes,predicate){
 }
 const submissionPrefixes=["community-submission:","community-published:"],visitorPhotoPrefixes=["photo-submission:"];
 function visitorMediaUrl(id){return "/public/photo-submissions/media?id="+encodeURIComponent(id)}
+function visitorMediaKey(id){return "visitor-media/"+String(id||"")}
+async function visitorVideoMultipart(req,env){
+ if(!env.ADMINS)return json({error:"Visitor media store unavailable."},503);
+ const declared=Number(req.headers.get("Content-Length")||0);
+ if(declared>22*1024*1024)return json({error:"الفيديو يجب ألا يتجاوز 20 ميغابايت."},413);
+ let form;try{form=await req.formData()}catch{return json({error:"صيغة رفع الفيديو غير صالحة."},400)}
+ const clean=(value,max)=>(typeof value==="string"?value:"").replace(/[\u0000-\u001F\u007F]/g," ").trim().slice(0,max);
+ const file=form.get("attachment"),mediaType=clean(form.get("mediaType"),12),name=clean(form.get("name"),120),title=clean(form.get("title"),180),landmarkName=clean(form.get("landmarkName"),160),location=clean(form.get("location"),120),description=clean(form.get("body"),3000),source=clean(form.get("source"),1000),photographer=clean(form.get("photographer"),120),license=clean(form.get("license"),40)||"CC BY 4.0";
+ if(clean(form.get("website"),100))return json({error:"تعذر التحقق من الطلب."},400);
+ if(mediaType!=="video"||!file||typeof file.arrayBuffer!=="function"||!["video/mp4","video/webm"].includes(String(file.type||""))||!Number.isFinite(file.size)||file.size<=0)return json({error:"اختر فيديو MP4 أو WebM صالحاً."},415);
+ if(file.size>20*1024*1024)return json({error:"الفيديو يجب ألا يتجاوز 20 ميغابايت."},413);
+ if(!name||!title||!landmarkName||!location||!description||!photographer||String(form.get("publishConsent")||"")!=="true")return json({error:"الاسم والعنوان والعزلة والوصف واسم المصوّر وتأكيد حق النشر مطلوبة."},400);
+ const ip=String(req.headers.get("CF-Connecting-IP")||"unknown"),ipHash=b64u(await crypto.subtle.digest("SHA-256",enc(ip))),rateKey="visitor-media-rate:"+ipHash,rate=await env.ADMINS.get(rateKey,"json")||{count:0};
+ if(Number(rate.count||0)>=6)return json({error:"تم بلوغ حد الإرسال اليومي. حاول غداً."},429);
+ const id=crypto.randomUUID(),submittedAt=new Date().toISOString(),mimeType=String(file.type),fileName=clean(file.name,120)||("visitor-video."+(mimeType==="video/webm"?"webm":"mp4"));
+ let attachment;
+ if(env.MEDIA_BUCKET){
+  const key=visitorMediaKey(id);
+  try{
+   await env.MEDIA_BUCKET.put(key,file.stream(),{httpMetadata:{contentType:mimeType,contentDisposition:'inline; filename="'+fileName.replace(/["\\\r\n]/g,"_")+'"'} ,customMetadata:{submissionId:id,photographer,location,mediaType:"video"}});
+   attachment={storage:"r2",key,name:fileName,mimeType,size:file.size};
+  }catch(error){return json({error:"تعذر حفظ الفيديو في مخزن الوسائط. لم يتم إرسال الطلب."},503)}
+ }else{
+  if(file.size>10*1024*1024)return json({error:"رفع فيديو أكبر من 10 ميغابايت يحتاج إلى تفعيل حاوية R2 على الخادم. لم يُرسل الملف."},503);
+  const bytes=new Uint8Array(await file.arrayBuffer());
+  attachment={storage:"kv",name:fileName,mimeType,size:bytes.length,dataUrl:"data:"+mimeType+";base64,"+b64bytes(bytes)};
+ }
+ const record={id,name,title,landmarkName,location,body:description,source,photographer,license,mediaType:"video",mediaUrl:"",attachment,publishConsent:true,submittedAt,status:"pending"};
+ try{
+  await env.ADMINS.put("photo-submission:"+id,JSON.stringify(record),{expirationTtl:60*60*24*90});
+  await mutateRecordIndex(env,VISITOR_PHOTOS_INDEX_KEY,visitorPhotoPrefixes,id,"add");
+  await env.ADMINS.put(rateKey,JSON.stringify({count:Number(rate.count||0)+1}),{expirationTtl:86400});
+ }catch(error){
+  if(attachment.storage==="r2")await env.MEDIA_BUCKET.delete(attachment.key).catch(()=>{});
+  await env.ADMINS.delete("photo-submission:"+id).catch(()=>{});
+  return json({error:"تعذر حفظ طلب الفيديو في قائمة المراجعة."},503);
+ }
+ return json({ok:true,id,status:"pending",mediaType:"video",message:"تم رفع الفيديو وإرساله إلى قائمة المراجعة."},201);
+}
+async function visitorMediaResponse(req,env,attachment,isPublic=false){
+ if(!attachment)return json({error:"Published media not found."},404);
+ const headers={...cors(req,env),...SECURITY_HEADERS,"Content-Type":String(attachment.mimeType||"application/octet-stream"),"Accept-Ranges":"bytes","Cache-Control":isPublic?"public, max-age=3600":"private, no-store","Content-Disposition":"inline","Cross-Origin-Resource-Policy":"cross-origin"};
+ if(attachment.storage==="r2"){
+  if(!env.MEDIA_BUCKET||!/^visitor-media\/[0-9a-f-]{36}$/i.test(String(attachment.key||"")))return json({error:"Media bucket is not configured."},503);
+  const head=await env.MEDIA_BUCKET.head(attachment.key);
+  if(!head)return json({error:"Published media not found."},404);
+  const total=Number(head.size)||0,range=req.headers.get("Range")||"";
+  let offset=0,length=total,status=200;
+  if(range){
+   const match=range.match(/^bytes=(\d*)-(\d*)$/);
+   if(!match)return new Response(null,{status:416,headers:{"Content-Range":"bytes */"+total,...headers}});
+   if(match[1]===""&&match[2]!==""){length=Math.min(total,Number(match[2]));offset=Math.max(0,total-length)}
+   else{offset=match[1]?Number(match[1]):0;const end=match[2]?Math.min(Number(match[2]),total-1):total-1;length=end-offset+1}
+   if(!Number.isSafeInteger(offset)||!Number.isSafeInteger(length)||offset<0||length<=0||offset>=total||offset+length>total)return new Response(null,{status:416,headers:{"Content-Range":"bytes */"+total,...headers}});
+   status=206;headers["Content-Range"]="bytes "+offset+"-"+(offset+length-1)+"/"+total;
+  }
+  const object=await env.MEDIA_BUCKET.get(attachment.key,status===206?{range:{offset,length}}:undefined);
+  if(!object)return json({error:"Published media not found."},404);
+  object.writeHttpMetadata?.(headers);
+  headers["Content-Type"]=String(attachment.mimeType||headers["Content-Type"]);
+  headers["Content-Length"]=String(status===206?length:total);
+  return new Response(object.body,{status,headers});
+ }
+ const match=String(attachment.dataUrl||"").match(/^data:((?:image\/(?:jpeg|png|webp))|(?:video\/(?:mp4|webm)));base64,([A-Za-z0-9+/]+={0,2})$/);
+ if(!match||match[1]!==attachment.mimeType)return json({error:"Stored media is invalid."},415);
+ const bytes=Uint8Array.from(atob(match[2]),ch=>ch.charCodeAt(0)),range=req.headers.get("Range")||"";
+ if(range&&match[1].startsWith("video/")){
+  const parsed=range.match(/^bytes=(\d*)-(\d*)$/);
+  if(parsed){
+   const start=parsed[1]?Number(parsed[1]):0,end=parsed[2]?Math.min(Number(parsed[2]),bytes.length-1):bytes.length-1;
+   if(Number.isSafeInteger(start)&&Number.isSafeInteger(end)&&start>=0&&start<=end&&start<bytes.length){
+    const part=bytes.slice(start,end+1);headers["Content-Range"]="bytes "+start+"-"+end+"/"+bytes.length;headers["Content-Length"]=String(part.length);return new Response(part,{status:206,headers});
+   }
+   return new Response(null,{status:416,headers:{"Content-Range":"bytes */"+bytes.length,...headers}});
+  }
+ }
+ headers["Content-Length"]=String(bytes.length);
+ return new Response(bytes,{status:200,headers});
+}
 async function saveUser(env,user,password,req=null){
  const salt=random(16);await syncAdminIndex(env,user.username,"add",req);
  await env.ADMINS.put(UP+user.username,JSON.stringify({...user,sessionVersion:user.sessionVersion||sessionVersion(),hashIterations:ITER,salt:b64u(salt),passwordHash:await passHash(password,salt),updatedAt:new Date().toISOString()}));
@@ -1238,10 +1317,13 @@ if(req.method==="GET"&&(path==="/api/daily-rates"||path==="/api/prices")){
   }
  }
  if(req.method==="POST"&&path==="/public/photo-submissions"){
+  const contentType=String(req.headers.get("Content-Type")||"").toLowerCase();
+  if(contentType.startsWith("multipart/form-data"))return visitorVideoMultipart(req,env);
+  if(!contentType.startsWith("application/json"))return json({error:"Unsupported media upload format."},415);
   if(!env.ADMINS)return json({error:"Visitor media store unavailable."},503);
   const b=await readJson(req,18*1024*1024),clean=(v,max)=>(typeof v==="string"?v:"").replace(/[\u0000-\u001F\u007F]/g," ").trim().slice(0,max);
   if(String(b.website||"").trim())return json({error:"تعذر التحقق من الطلب."},400);
-  const mediaType=String(b.mediaType||"photo"),name=clean(b.name,120),title=clean(b.title,180),landmarkName=clean(b.landmarkName,160),location=clean(b.location,120),description=clean(b.body,3000),source=clean(b.source,1000),license=clean(b.license,40)||"CC BY 4.0",directVideoUrl=clean(b.videoUrl,1200);
+  const mediaType=String(b.mediaType||"photo"),name=clean(b.name,120),title=clean(b.title,180),landmarkName=clean(b.landmarkName,160),location=clean(b.location,120),description=clean(b.body,3000),source=clean(b.source,1000),photographer=clean(b.photographer,120),license=clean(b.license,40)||"CC BY 4.0",directVideoUrl=clean(b.videoUrl,1200);
   if(!["photo","video"].includes(mediaType)||!name||!title||!landmarkName||!location||!description||b.publishConsent!==true)return json({error:"الاسم والعنوان والعزلة والوصف وتأكيد حق النشر مطلوبة."},400);
   let attachment=null;
   if(b.attachment!=null){
@@ -1249,10 +1331,11 @@ if(req.method==="GET"&&(path==="/api/daily-rates"||path==="/api/prices")){
    if(!match||match[1]!==mime)return json({error:"صيغة الملف لا تطابق نوع الوسائط."},400);
    const encodedLength=match[2].length;
    if(mediaType==="photo"&&(!mime.startsWith("image/")||encodedLength>520000))return json({error:"ارفع صورة JPEG أو PNG أو WebP لا يتجاوز حجمها 380 كيلوبايت."},413);
-   if(mediaType==="video"&&(!["video/mp4","video/webm"].includes(mime)||encodedLength>14*1024*1024))return json({error:"الفيديو يجب أن يكون MP4 أو WebM ولا يتجاوز 10 ميغابايت."},413);
+   if(mediaType==="video"&&(!["video/mp4","video/webm"].includes(mime)||encodedLength>14*1024*1024))return json({error:"الفيديو في مسار KV يجب ألا يتجاوز 10 ميغابايت. الملفات الأكبر تستخدم رفع R2."},413);
    attachment={name:clean(file.name,120)||("visitor-"+mediaType),mimeType:mime,dataUrl:file.dataUrl};
   }
-  if(mediaType==="photo"&&(!attachment||!source))return json({error:"الصورة تحتاج إلى ملف ومصدر أو بيانات إذن."},400);
+  if(mediaType==="photo"&&(!attachment||!photographer))return json({error:"الصورة تحتاج إلى ملف واسم المصوّر."},400);
+  if(mediaType==="video"&&attachment&&!photographer)return json({error:"أدخل اسم المصوّر قبل إرسال الفيديو."},400);
   if(mediaType==="video"&&!attachment){
    let parsed;try{parsed=new URL(directVideoUrl)}catch{return json({error:"ارفع فيديو أو أدخل رابط فيديو مباشر صالحاً."},400)}
    if(parsed.protocol!=="https:"||parsed.username||parsed.password||!/\.(?:mp4|webm)$/i.test(parsed.pathname))return json({error:"يجب أن يكون الرابط HTTPS مباشراً لملف MP4 أو WebM."},400);
@@ -1260,7 +1343,7 @@ if(req.method==="GET"&&(path==="/api/daily-rates"||path==="/api/prices")){
   const ip=String(req.headers.get("CF-Connecting-IP")||"unknown"),ipHash=b64u(await crypto.subtle.digest("SHA-256",enc(ip))),rateKey="visitor-media-rate:"+ipHash,rate=await env.ADMINS.get(rateKey,"json")||{count:0};
   if(Number(rate.count||0)>=6)return json({error:"تم بلوغ حد الإرسال اليومي. حاول غداً."},429);
   const id=crypto.randomUUID(),submittedAt=new Date().toISOString();
-  const record={id,name,title,landmarkName,location,body:description,source,license,mediaType,mediaUrl:mediaType==="video"?directVideoUrl:"",attachment,publishConsent:true,submittedAt,status:"pending"};
+  const record={id,name,title,landmarkName,location,body:description,source,photographer,license,mediaType,mediaUrl:mediaType==="video"?directVideoUrl:"",attachment,publishConsent:true,submittedAt,status:"pending"};
   await env.ADMINS.put("photo-submission:"+id,JSON.stringify(record),{expirationTtl:60*60*24*90});
   await mutateRecordIndex(env,VISITOR_PHOTOS_INDEX_KEY,visitorPhotoPrefixes,id,"add");
   await env.ADMINS.put(rateKey,JSON.stringify({count:Number(rate.count||0)+1}),{expirationTtl:86400});
@@ -1271,24 +1354,8 @@ if(req.method==="GET"&&(path==="/api/daily-rates"||path==="/api/prices")){
   const id=String(u.searchParams.get("id")||"");
   if(!/^[0-9a-f-]{20,40}$/i.test(id))return json({error:"Invalid media id."},400);
   const record=await env.ADMINS.get("photo-published:"+id,"json");
-  if(!record||record.status!=="approved"||!record.attachment?.dataUrl)return json({error:"Published media not found."},404);
-  const match=String(record.attachment.dataUrl).match(/^data:((?:image\/(?:jpeg|png|webp))|(?:video\/(?:mp4|webm)));base64,([A-Za-z0-9+/]+={0,2})$/);
-  if(!match||match[1]!==record.attachment.mimeType)return json({error:"Stored media is invalid."},415);
-  const bytes=Uint8Array.from(atob(match[2]),ch=>ch.charCodeAt(0)),range=req.headers.get("Range")||"";
-  const headers={...cors(req,env),...SECURITY_HEADERS,"Content-Type":match[1],"Accept-Ranges":"bytes","Cache-Control":"public, max-age=3600","Cross-Origin-Resource-Policy":"cross-origin"};
-  if(range&&match[1].startsWith("video/")){
-   const parsed=range.match(/^bytes=(\d*)-(\d*)$/);
-   if(parsed){
-    const start=parsed[1]?Number(parsed[1]):0,end=parsed[2]?Math.min(Number(parsed[2]),bytes.length-1):bytes.length-1;
-    if(Number.isSafeInteger(start)&&Number.isSafeInteger(end)&&start>=0&&start<=end&&start<bytes.length){
-     const part=bytes.slice(start,end+1);headers["Content-Range"]="bytes "+start+"-"+end+"/"+bytes.length;headers["Content-Length"]=String(part.length);
-     return new Response(part,{status:206,headers});
-    }
-    return new Response(null,{status:416,headers:{"Content-Range":"bytes */"+bytes.length,...headers}});
-   }
-  }
-  headers["Content-Length"]=String(bytes.length);
-  return new Response(bytes,{status:200,headers});
+  if(!record||record.status!=="approved"||!record.attachment)return json({error:"Published media not found."},404);
+  return visitorMediaResponse(req,env,record.attachment,true);
  }
  if(req.method==="GET"&&path==="/public/community-submissions/attachment"){
   if(!env.ADMINS)return json({error:"Public archive unavailable."},503);
@@ -1537,24 +1604,8 @@ if(req.method==="GET"&&(path==="/api/daily-rates"||path==="/api/prices")){
   const id=String(u.searchParams.get("id")||"");
   if(!/^[0-9a-f-]{20,40}$/i.test(id))return json({error:"Invalid media id."},400);
   const record=await env.ADMINS.get("photo-submission:"+id,"json");
-  if(!record||record.status!=="pending"||!record.attachment?.dataUrl)return json({error:"Pending media not found."},404);
-  const match=String(record.attachment.dataUrl).match(/^data:((?:image\/(?:jpeg|png|webp))|(?:video\/(?:mp4|webm)));base64,([A-Za-z0-9+/]+={0,2})$/);
-  if(!match||match[1]!==record.attachment.mimeType)return json({error:"Stored media is invalid."},415);
-  const bytes=Uint8Array.from(atob(match[2]),ch=>ch.charCodeAt(0)),range=req.headers.get("Range")||"";
-  const headers={...SECURITY_HEADERS,"Content-Type":match[1],"Accept-Ranges":"bytes","Cache-Control":"private, no-store","Content-Disposition":"inline"};
-  if(range&&match[1].startsWith("video/")){
-   const parsed=range.match(/^bytes=(\d*)-(\d*)$/);
-   if(parsed){
-    const start=parsed[1]?Number(parsed[1]):0,end=parsed[2]?Math.min(Number(parsed[2]),bytes.length-1):bytes.length-1;
-    if(Number.isSafeInteger(start)&&Number.isSafeInteger(end)&&start>=0&&start<=end&&start<bytes.length){
-     const part=bytes.slice(start,end+1);headers["Content-Range"]="bytes "+start+"-"+end+"/"+bytes.length;headers["Content-Length"]=String(part.length);
-     return new Response(part,{status:206,headers});
-    }
-    return new Response(null,{status:416,headers:{"Content-Range":"bytes */"+bytes.length,...headers}});
-   }
-  }
-  headers["Content-Length"]=String(bytes.length);
-  return new Response(bytes,{status:200,headers});
+  if(!record||record.status!=="pending"||!record.attachment)return json({error:"Pending media not found."},404);
+  return visitorMediaResponse(req,env,record.attachment,false);
  }
  if(req.method==="GET"&&path==="/review/community-submissions"){
   const result=await indexedRecords(env,SUBMISSIONS_INDEX_KEY,submissionPrefixes,["community-submission:"],value=>value.status==="pending");
@@ -1745,7 +1796,7 @@ if(req.method==="GET"&&(path==="/api/daily-rates"||path==="/api/prices")){
  if(req.method==="GET"&&path==="/review/photo-submissions"){
   const result=await indexedRecords(env,VISITOR_PHOTOS_INDEX_KEY,visitorPhotoPrefixes,["photo-submission:"],value=>value.status==="pending");
   const submissions=result.records.map(value=>({
-   id:value.id,name:value.name,title:value.title,landmarkName:value.landmarkName,location:value.location,body:value.body,source:value.source,license:value.license||"CC BY 4.0",mediaType:value.mediaType||"photo",mediaUrl:value.mediaUrl||"",
+   id:value.id,name:value.name,photographer:value.photographer||value.name||"",title:value.title,landmarkName:value.landmarkName,location:value.location,body:value.body,source:value.source,license:value.license||"CC BY 4.0",mediaType:value.mediaType||"photo",mediaUrl:value.mediaUrl||"",
    previewUrl:value.attachment?"/review/photo-submissions/media?id="+encodeURIComponent(value.id):value.mediaUrl||"",attachment:value.attachment?{name:value.attachment.name,mimeType:value.attachment.mimeType}:null,submittedAt:value.submittedAt
   }));
   return json({submissions,listDegraded:result.listDegraded});
@@ -1755,6 +1806,7 @@ if(req.method==="GET"&&(path==="/api/daily-rates"||path==="/api/prices")){
   if(!/^[0-9a-f-]{20,40}$/i.test(id))return json({error:"Invalid submission id."},400);
   const submission=await env.ADMINS.get(key,"json");if(!submission||submission.status!=="pending")return json({error:"Photo submission not found."},404);
   if(req.method==="DELETE"||b.action==="reject"){
+   if(submission.attachment?.storage==="r2"&&env.MEDIA_BUCKET)await env.MEDIA_BUCKET.delete(submission.attachment.key);
    await env.ADMINS.delete(key);await mutateRecordIndex(env,VISITOR_PHOTOS_INDEX_KEY,visitorPhotoPrefixes,id,"remove");
    await log(env,{actor:actor.username,action:"reject_visitor_media",target:id});return json({ok:true,status:"rejected"});
   }
@@ -1769,13 +1821,13 @@ if(req.method==="GET"&&(path==="/api/daily-rates"||path==="/api/prices")){
    location_ar:submission.location+" – مديرية حبيش",location_en:submission.location+" – Hubaish District",location_tr:submission.location+" – Hubaish",location_fr:submission.location+" – Hubaish",
    description_ar:submission.body||"مساهمة وسائط زائر راجعها واعتمدها مشرف الدليل.",description_en:submission.body||"Visitor media reviewed and approved by a Hubaish Guide moderator.",description_tr:submission.body||"Ziyaretçi medyası incelendi ve onaylandı.",description_fr:submission.body||"Média de visiteur vérifié et approuvé.",
    source_text:submission.source||"Visitor-submitted media, reviewed before publication.",source_url:/^https:\/\//i.test(String(submission.source||""))?submission.source:mediaUrl,
-   image_photographer:submission.name||"",image_credit:submission.name?(submission.mediaType==="video"?"Video: ":"Photo: ")+submission.name:"مساهمة زائر — اسم المصوّر غير مسجّل",image_license:submission.license||"CC BY 4.0"};
+   image_photographer:submission.photographer||submission.name||"",image_credit:submission.photographer?(submission.mediaType==="video"?"Video: ":"Photo: ")+submission.photographer:"مساهمة زائر — اسم المصوّر غير مسجّل",image_license:submission.license||"CC BY 4.0"};
   if(submission.mediaType==="video"){
    base.video_url=mediaUrl;base.video_mime_type=submission.attachment?.mimeType||"";
-   base.video_poster_url="";base.image_alt_ar=submission.title;base.image_caption_ar=base.description_ar;
+   base.video_poster_url="";base.image_photographer=submission.photographer||submission.name||"";base.image_alt_ar=submission.title;base.image_caption_ar=base.description_ar;base.image_district_ar=submission.location;base.image_district_en=submission.location;
   }else{
    base.image_url=mediaUrl;base.image_category=category;base.image_verified=true;
-   base.image_photographer=submission.name||"";base.image_credit=submission.name?"Photo: "+submission.name:"مساهمة زائر — اسم المصوّر غير مسجّل";base.image_license=submission.license||"CC BY 4.0";
+   base.image_photographer=submission.photographer||submission.name||"";base.image_credit=submission.photographer?"Photo: "+submission.photographer:"مساهمة زائر — اسم المصوّر غير مسجّل";base.image_license=submission.license||"CC BY 4.0";
    base.image_source_url=base.source_url;base.image_alt_ar=submission.title;base.image_alt_en=submission.title;base.image_alt_tr=submission.title;base.image_alt_fr=submission.title;
    base.image_caption_ar=base.description_ar;base.image_caption_en=base.description_en;base.image_caption_tr=base.description_tr;base.image_caption_fr=base.description_fr;
    base.image_district_ar=submission.location;base.image_district_en=submission.location;

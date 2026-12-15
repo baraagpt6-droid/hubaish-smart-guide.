@@ -781,7 +781,7 @@ function initFiveTabArchitecture() {
   moveToMainView('#districtAtlas', 'heritageDistrictsContent');
   moveToMainView('#hubaishJobsPanel', 'servicesContent');
   moveToMainView('#hubaishServicesPanel', 'servicesContent');
-  moveToMainView('#communityLostFormCard', 'servicesContent');
+  moveToMainView('#communityLostFormCard', 'communityLostHub');
   moveToMainView('#knowledgeFridayMarket', 'marketFridayContent', '.knowledge-section');
   moveToMainView('#marketListingForm', 'marketFormContent', '.knowledge-submission-panel');
 
@@ -800,6 +800,13 @@ function initFiveTabArchitecture() {
 
   window.HubaishNavigateToTab = tab => switchTab(tab);
   window.HubaishSetHeritagePane = key => switchHeritagePane(key);
+  window.HubaishOpenHeritagePane = key => {
+    const allowed=['library','history','places','districts'];
+    if(!allowed.includes(key))return false;
+    switchTab('heritage');
+    window.requestAnimationFrame(()=>switchHeritagePane(key));
+    return true;
+  };
   main.dataset.fiveTabReady = 'true';
   switchHeritagePane(state.heritagePane || 'history');
 }
@@ -832,6 +839,7 @@ function openModal(id) {
   modal.classList.remove('is-closing');
   modal.classList.add('open');
   modal.setAttribute('aria-hidden', 'false');
+  if(id==='contributionModal')document.body.classList.add('community-modal-open');
   const firstInput = modal.querySelector('input:not([type=file]), button');
   firstInput?.focus({ preventScroll: true });
 }
@@ -841,6 +849,7 @@ function closeModal(id) {
   if (!modal || !modal.classList.contains('open')) return;
   modal.classList.remove('open');
   modal.classList.add('is-closing');
+  if(id==='contributionModal')document.body.classList.remove('community-modal-open');
   modal.setAttribute('aria-hidden', 'true');
   if (modal._closeTimer) window.clearTimeout(modal._closeTimer);
   modal._closeTimer = window.setTimeout(() => {
@@ -1987,7 +1996,7 @@ function initMoreSmartTabs() {
   move('#explorerTitle',pane('explore'),'article');
   move('#quizSectionTitle',pane('explore'),'article');
   move('#flagshipOverviewTitle',pane('explore'),'section');
-  move('.related-region-panel',pane('gallery'));
+  move('.related-region-panel',pane('explore'));
   move('#hubaishGallery',pane('gallery'));
   move('.smart-tool-grid',pane('gallery'));
   move('#assistantMoreTitle',pane('assistant'),'article');
@@ -2026,6 +2035,87 @@ function initMoreSmartTabs() {
     const body=document.createElement('div');body.className='more-legacy-forms-body';
     details.append(summary,body);legacyForms.forEach(form=>body.append(form));pane('contribute').append(details);
   }
+  const settingsProfile=document.createElement('section');
+  settingsProfile.className='item-card hub-panel more-account-profile';
+  settingsProfile.id='moreAccountProfile';
+  const profileAvatar=document.createElement('div');profileAvatar.className='more-account-avatar';profileAvatar.setAttribute('aria-hidden','true');profileAvatar.textContent='هـ';
+  const profileCopy=document.createElement('div');profileCopy.className='more-account-copy';
+  const profileLabel=document.createElement('span');profileLabel.className='small muted';profileLabel.textContent='حسابي';
+  const profileName=document.createElement('strong');profileName.dataset.accountName='true';profileName.textContent='تتصفح كزائر';
+  const profileEmail=document.createElement('small');profileEmail.dataset.accountEmail='true';profileEmail.textContent='يمكنك تسجيل الدخول لمزامنة حسابك.';
+  const profileRole=document.createElement('span');profileRole.className='more-account-role';profileRole.dataset.accountRole='true';profileRole.textContent='زائر';
+  profileCopy.append(profileLabel,profileName,profileEmail,profileRole);
+  const profileAction=document.createElement('button');profileAction.type='button';profileAction.className='btn-secondary';profileAction.dataset.accountOpen='true';profileAction.textContent='إدارة الحساب';
+  settingsProfile.append(profileAvatar,profileCopy,profileAction);
+  const updateAccountProfile=()=>{
+    const user=window.HubaishAccount?.getCurrentUser?.();
+    const name=settingsProfile.querySelector('[data-account-name]');
+    const email=settingsProfile.querySelector('[data-account-email]');
+    const role=settingsProfile.querySelector('[data-account-role]');
+    const avatar=settingsProfile.querySelector('.more-account-avatar');
+    if(name)name.textContent=user?.displayName||'تتصفح كزائر';
+    if(email)email.textContent=user?.email||'سجّل الدخول للوصول إلى ملفك ومزامنة المفضلة.';
+    const roles={super_admin:'مشرف عام',editor:'محرر',seller:'تاجر',buyer:'مشتري'};
+    if(role)role.textContent=user?.role?(roles[user.role]||user.role):'زائر';
+    if(avatar)avatar.textContent=(user?.displayName||'هـ').trim().slice(0,1).toUpperCase();
+    const action=settingsProfile.querySelector('[data-account-open]');
+    if(action)action.textContent=user?'معلومات الحساب':'تسجيل الدخول';
+  };
+  settingsProfile.querySelector('[data-account-open]')?.addEventListener('click',()=>window.HubaishAccount?.open?.());
+  document.addEventListener('hubaish:account-change',updateAccountProfile);
+  window.addEventListener('hubaish:languagechange',updateAccountProfile);
+  pane('settings').prepend(settingsProfile);
+  updateAccountProfile();
+  const footer=document.querySelector('.site-footer');
+  if(footer)pane('settings').append(footer);
+
+  const quickContributions=document.createElement('section');
+  quickContributions.className='more-contribution-quick-actions item-card hub-panel';
+  const quickHead=document.createElement('div');quickHead.className='more-contribution-quick-head';
+  const quickTitle=document.createElement('h3');quickTitle.className='item-title';quickTitle.textContent='أضف مساهمة';
+  const quickSub=document.createElement('p');quickSub.className='small muted';quickSub.textContent='اختر نوع المشاركة، وسنفتح النموذج المطلوب مباشرة.';
+  quickHead.append(quickTitle,quickSub);quickContributions.append(quickHead);
+  const quickGrid=document.createElement('div');quickGrid.className='more-contribution-quick-grid';
+  const legacyOpen=id=>{
+    const target=document.getElementById(id);
+    const details=target?.closest('details.more-legacy-forms');
+    if(details)details.open=true;
+    const section=target?.closest('.more-knowledge-accordion');
+    if(section)section.open=true;
+    target?.scrollIntoView({behavior:'smooth',block:'center'});
+    target?.querySelector('input,textarea,select,button')?.focus({preventScroll:true});
+  };
+  const quickDefs=[
+    ['صورة أو فيديو','إرسال وسائط للمعرض','photo'],
+    ['كتاب أو بحث','إضافة كتاب أو مرجع','book'],
+    ['سيرة أو أسرة','إضافة سيرة أو تعريف','family'],
+    ['وثيقة أو مخطوط','إيداع وثيقة تاريخية','archive'],
+    ['إعلان أو محل','إضافة إعلان للسوق','market']
+  ];
+  quickDefs.forEach(([title,description,key])=>{
+    const button=document.createElement('button');button.type='button';button.className='more-contribution-quick-item';
+    const strong=document.createElement('strong');strong.textContent=title;
+    const small=document.createElement('small');small.textContent=description;
+    button.append(strong,small);
+    button.addEventListener('click',()=>{
+      if(key==='photo'){document.querySelector('[data-contribution-open="photo"]')?.click();return}
+      if(key==='book'){legacyOpen('authorSubmissionForm');return}
+      if(key==='family'){legacyOpen('familyCvForm');return}
+      if(key==='archive'){legacyOpen('archiveSubmissionForm');return}
+      if(key==='market'){
+        document.querySelector('.nav-btn[data-tab="market"]')?.click();
+        window.setTimeout(()=>{
+          const drawerTrigger=document.getElementById('uxOpenMarketForm')||document.getElementById('marketAddButton');
+          drawerTrigger?.click();
+          window.setTimeout(()=>window.HubaishMarket?.openSubmissionForm?.(),90);
+        },140);
+      }
+    });
+    quickGrid.append(button);
+  });
+  quickContributions.append(quickGrid);
+  pane('contribute').prepend(quickContributions);
+
   const favorites=document.createElement('article');favorites.className='item-card hub-panel more-favorites-card';
   const favTitle=document.createElement('h3');favTitle.className='item-title';favTitle.dataset.i18n='moreFavorites';
   const favButton=document.createElement('button');favButton.type='button';favButton.className='btn-primary';favButton.dataset.openFavorites='true';
@@ -2054,10 +2144,13 @@ function initMoreSmartTabs() {
   });
   document.getElementById('contributionModalClose')?.addEventListener('click',()=>closeModal('contributionModal'));
   document.getElementById('contributionModal')?.addEventListener('click',event=>{if(event.target.id==='contributionModal')closeModal('contributionModal')});
-  const galleryAdd=document.createElement('section');galleryAdd.className='more-gallery-add';
-  const galleryPrompt=document.createElement('p');galleryPrompt.textContent='أضف صورة أو فيديو موثقاً من قريتك إلى معرض حبيش.';
-  const galleryAddButton=document.createElement('button');galleryAddButton.type='button';galleryAddButton.className='btn-primary';galleryAddButton.dataset.contributionOpen='photo';galleryAddButton.textContent='+ إضافة صور أو فيديو';
-  galleryAdd.append(galleryPrompt,galleryAddButton);pane('gallery').prepend(galleryAdd);
+  window.HubaishOpenPhotoContribution=()=>{
+    document.querySelectorAll('[data-community-form]').forEach(form=>form.classList.toggle('hidden',form.dataset.communityForm!=='photo'));
+    const heading=document.getElementById('contributionModalTitle');
+    if(heading)heading.textContent=titles?.photo?.[state.lang]||titles?.photo?.AR||'إضافة صورة أو فيديو';
+    openModal('contributionModal');
+    return true;
+  };
   const fixed=new Set([header,tabs,panels]);
   [...view.children].forEach(child=>{if(!fixed.has(child)&&!panels.contains(child))pane('gallery').append(child)});
   view.dataset.smartTabsReady='true';refreshMoreTabLabels();switchMoreTab('gallery');

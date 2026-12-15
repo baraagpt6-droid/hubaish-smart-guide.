@@ -40,6 +40,24 @@ class MemoryKV {
   }
 }
 
+class MemoryR2 {
+  constructor(){this.objects=new Map()}
+  async put(key,value,options={}){
+    const bytes=new Uint8Array(await new Response(value).arrayBuffer());
+    this.objects.set(key,{bytes,httpMetadata:options.httpMetadata||{},customMetadata:options.customMetadata||{}});
+  }
+  async head(key){
+    const item=this.objects.get(key);if(!item)return null;
+    return {size:item.bytes.byteLength,writeHttpMetadata(headers){Object.assign(headers,item.httpMetadata)}};
+  }
+  async get(key,options){
+    const item=this.objects.get(key);if(!item)return null;
+    let bytes=item.bytes;
+    if(options?.range){const offset=Number(options.range.offset)||0,length=Number(options.range.length)||0;bytes=bytes.slice(offset,offset+length)}
+    return {body:new Response(bytes).body,writeHttpMetadata(headers){Object.assign(headers,item.httpMetadata)}};
+  }
+  async delete(key){this.objects.delete(key)}
+}
 function makeEnv(kv, extra = {}) {
   return {
     ADMINS: kv,
@@ -526,6 +544,7 @@ test("visitor image and video submissions are indexed, approved, streamed and re
     makeRequest("/public/photo-submissions", "POST", {
       mediaType,
       name: "QA " + mediaType,
+      photographer: "QA " + mediaType,
       title,
       landmarkName: "مسجد الاختبار",
       location: "ربع ظلمة",
@@ -663,6 +682,92 @@ test("visitor image and video submissions are indexed, approved, streamed and re
   assert.equal(rejectVideo.status, 200);
   const afterReject = await kv.get("visitor_photos:index", "json");
   assert.equal(afterReject.ids.includes(rejected.id), false);
+});
+
+
+
+test("20 MiB R2 visitor video stays pending, streams by byte range, then publishes with photographer credit", async () => {
+  const kv = new MemoryKV({ "user:root": rootUser() });
+  const bucket = new MemoryR2();
+  const env = makeEnv(kv,{MEDIA_BUCKET:bucket});
+  const token = await makeToken("root","super_admin","root-v1");
+  const form = new FormData();
+  form.append("name","صالح بن أحمد");
+  form.append("photographer","صالح بن أحمد الحبيشي");
+  form.append("title","فيديو اختبار تراثي");
+  form.append("landmarkName","مسجد الاختبار");
+  form.append("location","عزلة بني شبيب - قرية المشنة");
+  form.append("body","فيديو اصطناعي للاختبار المحلي فقط.");
+  form.append("source","اختبار آلي محلي");
+  form.append("license","CC BY 4.0");
+  form.append("mediaType","video");
+  form.append("publishConsent","true");
+  form.append("website","");
+  const videoBytes=new Uint8Array(20*1024*1024);videoBytes.set([0,1,2,3,4,5,6,7,8,9]);
+  form.append("attachment",new Blob([videoBytes],{type:"video/mp4"}),"qa-video.mp4");
+  const uploadRequest = new Request("https://worker.test/public/photo-submissions",{
+    method:"POST",body:form,headers:{Accept:"application/json"}
+  });
+  const uploadResponse=await worker.fetch(uploadRequest,env);
+  const uploaded=await uploadResponse.json();
+  assert.equal(uploadResponse.status,201);
+  assert.equal(uploaded.status,"pending");
+  const pending=await kv.get("photo-submission:"+uploaded.id,"json");
+  assert.equal(pending.photographer,"صالح بن أحمد الحبيشي");
+  assert.equal(pending.attachment.storage,"r2");
+  assert.equal(pending.attachment.size,20*1024*1024);
+  assert.equal(bucket.objects.get(pending.attachment.key).bytes.byteLength,20*1024*1024);
+  assert.ok(bucket.objects.has(pending.attachment.key));
+
+  const oversizedForm=new FormData();
+  oversizedForm.append("mediaType","video");
+  oversizedForm.append("attachment",new Blob([new Uint8Array(20*1024*1024+1)],{type:"video/mp4"}),"over-limit.mp4");
+  const oversizedResponse=await worker.fetch(new Request("https://worker.test/public/photo-submissions",{
+    method:"POST",body:oversizedForm,headers:{Accept:"application/json"}
+  }),env);
+  assert.equal(oversizedResponse.status,413,"the Worker rejects files above 20 MiB before writing a record");
+  const publicBefore=await worker.fetch(new Request("https://worker.test/public/photo-submissions/media?id="+uploaded.id),env);
+  assert.equal(publicBefore.status,404);
+  const reviewPreview=await worker.fetch(new Request("https://worker.test/review/photo-submissions/media?id="+uploaded.id,{
+    headers:{Authorization:"Bearer "+token,Range:"bytes=2-5"}
+  }),env);
+  assert.equal(reviewPreview.status,206);
+  assert.equal(reviewPreview.headers.get("content-range"),"bytes 2-5/20971520");
+  assert.deepEqual([...new Uint8Array(await reviewPreview.arrayBuffer())],[2,3,4,5]);
+
+  let liveContent={
+    schemaVersion:1,updatedAt:"2026-12-15T00:00:00.000Z",
+    landmarks:[],historyEvents:[],subDistrictUpdates:[],subDistricts:[],historicalFigures:[],communityLinks:[]
+  };
+  const originalFetch=globalThis.fetch;
+  globalThis.fetch=async(url,options={})=>{
+    if(options.method==="PUT"){
+      const payload=JSON.parse(options.body);
+      liveContent=JSON.parse(Buffer.from(payload.content,"base64").toString("utf8"));
+      return new Response(JSON.stringify({commit:{sha:"synthetic-r2-video-commit"}}),{status:200});
+    }
+    return new Response(JSON.stringify({sha:"synthetic-r2-video-sha",content:Buffer.from(JSON.stringify(liveContent)).toString("base64")}),{status:200});
+  };
+  let approved;
+  try{
+    approved=await worker.fetch(makeRequest("/review/photo-submissions","PATCH",{id:uploaded.id,action:"approve"},token),env);
+  }finally{globalThis.fetch=originalFetch}
+  assert.equal(approved.status,200);
+  const galleryRow=liveContent.landmarks.find(item=>item.id.includes(uploaded.id.replace(/-/g,"").slice(0,18)));
+  assert.equal(galleryRow.media_type,"video");
+  assert.equal(galleryRow.image_photographer,"صالح بن أحمد الحبيشي");
+  assert.equal(galleryRow.image_district_ar,"عزلة بني شبيب - قرية المشنة");
+
+  const publicVideo=await worker.fetch(new Request("https://worker.test/public/photo-submissions/media?id="+uploaded.id,{
+    headers:{Range:"bytes=7-9"}
+  }),env);
+  assert.equal(publicVideo.status,206);
+  assert.equal(publicVideo.headers.get("content-type"),"video/mp4");
+  assert.equal(publicVideo.headers.get("content-range"),"bytes 7-9/20971520");
+  assert.deepEqual([...new Uint8Array(await publicVideo.arrayBuffer())],[7,8,9]);
+
+  const rejected=await worker.fetch(makeRequest("/review/photo-submissions","DELETE",{id:uploaded.id},token),env);
+  assert.equal(rejected.status,404,"approved media is no longer in the pending review queue");
 });
 
 test("moderator Quick Add publishes uploaded and direct MP4/WebM video media", async () => {

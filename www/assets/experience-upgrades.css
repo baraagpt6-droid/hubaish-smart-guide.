@@ -3,6 +3,12 @@
 .experience-portals-head{grid-column:1/-1;display:flex;align-items:flex-end;justify-content:space-between;gap:10px;padding:2px 2px 7px}
 .experience-portals-head h2,.hubaish-now-head h2,.hubaish-extra-tools>h2,.heritage-stories-head h2,.experience-services-head h2,.experience-service-collections>h2{margin:0;color:var(--text-primary);font-size:16px;font-weight:900}
 .experience-portals-head p,.heritage-stories-head p{margin:0;color:var(--muted);font-size:10px;line-height:1.55;text-align:start}
+.experience-portals-copy{display:grid;gap:3px;min-width:0;flex:1}
+.experience-home-share{display:inline-flex;flex:none;align-items:center;justify-content:center;gap:6px;min-height:34px;padding:7px 10px;border:1px solid rgba(212,175,55,.48);border-radius:999px;background:var(--gold-soft);color:var(--text-primary);font:inherit;font-size:10px;font-weight:900;white-space:nowrap;box-shadow:0 3px 9px rgba(0,0,0,.06);transition:transform .16s,border-color .16s,background .16s}
+.experience-home-share:active{transform:scale(.96)}
+.experience-home-share:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.experience-home-share svg{width:15px;height:15px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+html[data-theme=light] .experience-home-share{background:#fbf6e8;color:#0A2E20;border-color:rgba(184,134,11,.38);box-shadow:0 3px 9px rgba(18,53,38,.06)}
 .experience-portal{position:relative;display:grid;grid-template-columns:42px minmax(0,1fr);align-items:center;gap:9px;min-width:0;min-height:80px;padding:10px;border:1px solid rgba(212,175,55,.34);border-radius:17px;background:linear-gradient(145deg,var(--surface),var(--elevated));color:var(--text);text-align:start;box-shadow:0 9px 20px rgba(0,0,0,.08);animation:experiencePortalIn .42s both;animation-delay:calc(var(--portal-index,0)*32ms);transition:transform .18s cubic-bezier(.2,.8,.2,1),border-color .18s,box-shadow .18s}
 .experience-portal:active{transform:scale(.97)}
 .experience-portal:focus-visible,.hubaish-now-tab:focus-visible,.quick-qr-open:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
@@ -491,4 +497,320 @@ html[data-theme=light] .market-verified-filter{color:#062C1E}
   .market-filter-row{gap:5px!important}
   .market-filter-row>.market-verified-filter{padding-inline:7px;font-size:9px}
   .market-category-scroll>.market-filter{padding-inline:9px;font-size:10px}
+}
+
+
+/* Premium contribution dialog and compact settings */
+.community-contribution-modal{
+  width:min(680px,calc(100vw - 22px));
+  max-height:min(88dvh,860px);
+  overflow:hidden;
+  display:flex;
+  flex-direction:column;
+  padding:0;
+  border:1px solid rgba(212,175,55,.48);
+  border-radius:23px;
+  background:var(--surface);
+  box-shadow:0 24px 70px rgba(0,0,0,.34);
+}
+.community-contribution-modal>.modal-head{
+  position:sticky;
+  top:0;
+  z-index:4;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  flex:0 0 auto;
+  padding:13px 16px;
+  border-bottom:1px solid var(--border);
+  background:var(--surface);
+}
+.community-contribution-modal>.modal-head>div{min-width:0}
+.community-contribution-modal>.modal-head strong{display:block;color:var(--text);font-size:16px;font-weight:950}
+.community-contribution-modal>.modal-head .small{margin:3px 0 0;font-size:11px}
+.community-contribution-close{
+  display:grid;
+  place-items:center;
+  flex:0 0 42px;
+  width:42px;
+  height:42px;
+  border:1px solid rgba(212,175,55,.7);
+  border-radius:13px;
+  background:#D4AF37;
+  color:#062C1E;
+  font-size:28px;
+  font-weight:700;
+  line-height:1;
+  box-shadow:0 5px 15px rgba(6,44,30,.16);
+}
+.community-contribution-close:active{transform:scale(.94)}
+.community-contribution-modal>.knowledge-form{
+  min-height:0;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  padding:14px 16px calc(22px + env(safe-area-inset-bottom,0px));
+}
+.community-contribution-modal .knowledge-form label{margin-block:0 9px}
+.community-contribution-modal .knowledge-form .input-field{min-height:44px}
+.community-contribution-modal .knowledge-form textarea.input-field{min-height:82px}
+.community-contribution-modal .knowledge-form [type=submit]{
+  position:sticky;
+  bottom:0;
+  z-index:2;
+  width:100%;
+  min-height:48px;
+  margin-top:8px;
+  box-shadow:0 -7px 20px rgba(0,0,0,.08);
+}
+html[data-theme=light] .community-contribution-close{color:#062C1E}
+.more-account-profile{
+  display:grid;
+  grid-template-columns:48px minmax(0,1fr) auto;
+  align-items:center;
+  gap:11px;
+  padding:15px;
+  border:1px solid rgba(212,175,55,.45);
+  background:linear-gradient(135deg,var(--surface),var(--elevated));
+}
+.more-account-avatar{
+  display:grid;
+  place-items:center;
+  width:46px;
+  height:46px;
+  border:1px solid #D4AF37;
+  border-radius:15px;
+  background:#0A1F18;
+  color:#E7C45F;
+  font-weight:950;
+  font-size:20px;
+}
+.more-account-copy{display:grid;min-width:0;gap:3px}
+.more-account-copy strong,.more-account-copy small{overflow-wrap:anywhere}
+.more-account-copy strong{color:var(--text);font-size:14px}
+.more-account-copy small{color:var(--muted);font-size:11px}
+.more-account-role{
+  width:max-content;
+  max-width:100%;
+  padding:3px 8px;
+  border-radius:999px;
+  background:rgba(212,175,55,.16);
+  color:var(--text);
+  font-size:10px;
+  font-weight:850;
+}
+.more-account-profile>[data-account-open]{
+  min-height:38px;
+  padding:8px 11px;
+  white-space:nowrap;
+  font-size:11px;
+}
+.more-contribution-quick-actions{display:grid;gap:10px}
+.more-contribution-quick-head{display:grid;gap:4px}
+.more-contribution-quick-head h3,.more-contribution-quick-head p{margin:0}
+.more-contribution-quick-grid{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:8px;
+}
+.more-contribution-quick-item{
+  display:grid;
+  gap:4px;
+  min-height:70px;
+  padding:11px;
+  border:1px solid var(--border);
+  border-radius:14px;
+  background:var(--elevated);
+  color:var(--text);
+  text-align:start;
+  transition:transform .2s ease,border-color .2s ease,background .2s ease;
+}
+.more-contribution-quick-item strong{font-size:12px;color:var(--text)}
+.more-contribution-quick-item small{font-size:10px;line-height:1.45;color:var(--muted)}
+.more-contribution-quick-item:active{transform:scale(.975);border-color:#D4AF37}
+.more-legacy-forms{margin-top:10px}
+.more-legacy-forms>summary{
+  padding:13px 14px;
+  border:1px solid var(--border);
+  border-radius:13px;
+  background:var(--surface);
+  color:var(--text);
+  font-weight:850;
+  cursor:pointer;
+}
+.more-legacy-forms[open]>summary{border-color:#D4AF37;border-radius:13px 13px 0 0}
+.more-legacy-forms-body{display:grid;gap:10px;padding:10px;border:1px solid var(--border);border-top:0;border-radius:0 0 13px 13px}
+.more-legacy-forms-body>.knowledge-submission-panel{margin:0}
+#view-more [data-more-panel=settings]>.site-footer{
+  display:flex;
+  margin:14px 0 5px;
+  padding:13px;
+  border-top:1px solid var(--border);
+  color:var(--muted);
+  font-size:11px;
+}
+#view-more [data-more-panel=settings] .privacy-policy{margin-top:10px}
+.heritage-gallery-card-credit{
+  display:block;
+  color:var(--text-muted,var(--muted));
+  font-size:10px;
+  font-weight:750;
+  line-height:1.45;
+}
+.heritage-gallery-card-copy{display:grid;gap:3px}
+.visitor-media-review-row .visitor-media-review-meta{overflow-wrap:anywhere}
+@media(max-width:420px){
+  .ux-services-hub>.experience-services-categories .flagship-shortcuts-grid{
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:6px;
+  }
+  .ux-services-hub>.experience-services-categories .flagship-shortcut{
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    align-items:center;
+    min-height:68px;
+    gap:4px;
+    padding:7px 4px;
+    text-align:center;
+  }
+  .ux-services-hub>.experience-services-categories .flagship-shortcut-icon{
+    width:24px;height:24px;flex:none;
+  }
+  .ux-services-hub>.experience-services-categories .flagship-shortcut strong{
+    font-size:10px;
+    line-height:1.35;
+  }
+  .ux-services-hub>.experience-services-categories .flagship-shortcut small{display:none}
+}
+@media(max-width:390px){
+  .more-account-profile{grid-template-columns:42px minmax(0,1fr);gap:9px}
+  .more-account-avatar{width:42px;height:42px}
+  .more-account-profile>[data-account-open]{grid-column:1/-1;width:100%}
+  .community-contribution-modal{width:calc(100vw - 12px);max-height:91dvh;border-radius:17px}
+  .community-contribution-modal>.knowledge-form{padding-inline:11px}
+}
+@media(prefers-reduced-motion:reduce){
+  .more-contribution-quick-item{transition:none}
+}
+
+/* Mobile contribution form sits above the global sticky app shell. */
+#contributionModal.modal-backdrop{
+  z-index:1400;
+  padding: max(12px,env(safe-area-inset-top,0px)) 10px max(12px,env(safe-area-inset-bottom,0px));
+}
+#contributionModal .community-contribution-modal{
+  position:relative;
+  z-index:1401;
+  width:min(660px,calc(100vw - 20px));
+  max-height:calc(100dvh - max(12px,env(safe-area-inset-top,0px)) - max(12px,env(safe-area-inset-bottom,0px)) - 4px);
+  margin:auto;
+  border-radius:20px;
+}
+#contributionModal .community-contribution-modal>.modal-head{
+  min-height:62px;
+  flex:0 0 auto;
+  padding:12px 14px;
+  background:var(--surface);
+}
+#contributionModal .community-contribution-modal>.modal-head>div{min-width:0}
+#contributionModal .community-contribution-modal>.modal-head strong{
+  max-width:calc(100% - 52px);
+  font-size:15px;
+}
+#contributionModal .community-contribution-close{
+  position:relative;
+  z-index:5;
+  flex:0 0 42px;
+  opacity:1;
+  visibility:visible;
+  pointer-events:auto;
+}
+#contributionModal .community-contribution-modal>.knowledge-form{
+  flex:1 1 auto;
+  max-height:none;
+  min-height:0;
+  overflow-y:auto;
+  scrollbar-gutter:stable;
+  overscroll-behavior:contain;
+}
+#contributionModal .knowledge-form h4{margin:0;font-size:15px;line-height:1.6}
+#contributionModal .knowledge-form>p{font-size:11px;line-height:1.6}
+#contributionModal .knowledge-form .field-label{font-size:12px;font-weight:850}
+#contributionModal .knowledge-form label{gap:5px}
+#contributionModal .knowledge-form .input-field{min-height:42px}
+#contributionModal .knowledge-form textarea.input-field{min-height:76px}
+#contributionModal .knowledge-form .file-pick{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+#contributionModal .knowledge-form .file-pick-btn{flex:0 0 auto}
+#contributionModal .knowledge-form .file-pick-name{min-width:0;overflow-wrap:anywhere}
+#contributionModal .knowledge-form .knowledge-consent{align-items:flex-start;line-height:1.65}
+#contributionModal .knowledge-form .btn-primary[type=submit]{flex:0 0 auto}
+#view-more [data-more-panel=settings] .site-footer [data-open-legal]{display:none!important}
+#view-more [data-more-panel=settings] .privacy-policy summary{
+  color:var(--text);
+  font-size:12px;
+  font-weight:900;
+  text-underline-offset:3px;
+}
+#view-more [data-more-panel=settings] .privacy-policy details{
+  border-color:var(--border);
+}
+#view-more [data-more-panel=settings] .privacy-policy p{
+  font-size:11px;
+  line-height:1.75;
+}
+html[data-theme=light] #view-more [data-more-panel=settings] .privacy-policy summary{color:#173C2A}
+@media(max-width:420px){
+  #contributionModal.modal-backdrop{padding-inline:6px}
+  #contributionModal .community-contribution-modal{
+    width:calc(100vw - 12px);
+    max-height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 10px);
+    border-radius:17px;
+  }
+  #contributionModal .community-contribution-modal>.modal-head{min-height:58px;padding:9px 11px}
+  #contributionModal .community-contribution-modal>.knowledge-form{padding:11px 11px calc(18px + env(safe-area-inset-bottom,0px))}
+}
+
+/* Keep one contribution flow and keep its action at the end of the form. */
+#contributionModal .community-contribution-modal>.modal-head>div{
+  flex:1 1 auto;
+  min-width:0;
+}
+#contributionModal .community-contribution-modal>.modal-head strong{
+  display:block;
+  max-width:none;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  font-size:14px;
+}
+#contributionModal .knowledge-form h4,
+#contributionModal .knowledge-form h4 + p{
+  display:none!important;
+}
+#contributionModal .knowledge-form .btn-primary[type=submit]{
+  position:static!important;
+  inset:auto!important;
+  z-index:auto;
+  min-height:48px;
+  margin:12px 0 0;
+  box-shadow:none;
+}
+body:has(#contributionModal.open) #aiFabWrap,
+body:has(#contributionModal.open) #hubaishQuickFabWrap,
+body:has(#contributionModal.open) .ai-fab-wrap{
+  opacity:0!important;
+  visibility:hidden!important;
+  pointer-events:none!important;
+}
+#view-more [data-more-panel=gallery] .visitor-photo-tools{display:none!important}
+
+body.community-modal-open #aiFabWrap,
+body.community-modal-open #hubaishQuickFabWrap,
+body.community-modal-open .ai-fab-wrap,
+body.community-modal-open .hubaish-quick-fab-wrap{
+  opacity:0!important;
+  visibility:hidden!important;
+  pointer-events:none!important;
+  transform:scale(.9)!important;
 }
