@@ -323,7 +323,7 @@
       else if (action === 'gallery') more('gallery');
     });
     const home = $('#view-home');
-    const rates = $('.community-rates',home);
+    const rates = $('.community-rates');
     const exchange = $('.exchange-card',home);
     const weather = $('.weather-card',home);
     const prayer = $('.prayer-card',home);
@@ -370,20 +370,11 @@
       });
       Object.entries(dailyPanels).forEach(([name,node])=>{node.hidden=name!==key;});
     }
-    if(rates)dailyPanels.exchange.append(rates);
+    if(rates){rates.hidden=false;dailyPanels.exchange.append(rates);}
     if(exchange)dailyPanels.exchange.append(exchange);
     if(weather)dailyPanels.weather.append(weather);
     if(prayer)dailyPanels.prayer.append(prayer);
     if(qibla)dailyPanels.qibla.append(qibla);
-    const liveRoot=$('.community-live',home);
-    const liveHeading=$('.community-section-heading',liveRoot);
-    const bulletinsHead=$('.community-bulletins .community-panel-head',liveRoot);
-    const communityRefresh=$('#communityRefresh',liveRoot);
-    if(communityRefresh&&bulletinsHead)bulletinsHead.append(communityRefresh);
-    liveHeading?.remove();
-    const liveGrid=$('.community-live-grid',liveRoot);
-    if(liveGrid&&!liveGrid.children.length)liveGrid.remove();
-    if(liveRoot){liveRoot.removeAttribute('aria-labelledby');liveRoot.setAttribute('aria-label',t('communityNews'));}
     dailyPanel.append(dailyHeading,dailyIntro,dailyTabs,dailyContent);
     dailyDialog.append(dailyPanel);
     dailyDialog.addEventListener('click',event=>{if(event.target===dailyDialog)closeDialog(dailyDialog);});
@@ -453,15 +444,13 @@
       else window.addEventListener('load',placeServiceCategories,{once:true});
       requestAnimationFrame(()=>requestAnimationFrame(placeServiceCategories));
     }
-    const community = $('.community-live',home);
-    if (community) {
-      const bulletins = $('.community-bulletins',community);
-      const activity = $('.community-activity',home);
-      const lost = $('#communityLostHub',home);
-      if (bulletins && servicesView) servicesView.append(bulletins);
-      if (activity && servicesView) servicesView.append(activity);
-      if (lost && servicesView) servicesView.append(lost);
-      community.remove();
+    const bulletins = $('.community-bulletins',home);
+    const activity = $('.community-activity',home);
+    const lost = $('#communityLostHub',home);
+    if (servicesView) {
+      if (bulletins) servicesView.append(bulletins);
+      if (activity) servicesView.append(activity);
+      if (lost) servicesView.append(lost);
     }
     $$('.experience-portal',oldGrid).forEach((node,index)=>node.style.setProperty('--portal-index',String(index)));
     view.dataset.experienceBuilt='true';

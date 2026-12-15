@@ -87,7 +87,7 @@ test('splash presentation uses the native launch background, custom heritage art
   assert.match(css, /\.welcome-visual \.welcome-terrace/);
   assert.match(css, /welcomeGoldShimmer/);
   assert.match(css, /\.app-splash\.is-leaving\s*\{[^}]*opacity:\s*0/s);
-  assert.match(splash, /const duration = 2800/);
+  assert.match(splash, /const duration = params\.has\(\x27intro-test\x27\) \? 8000 : 2800/);
   assert.ok(splash.includes('window.HubaishStartup.ready();'));
   assert.ok(splash.includes('window.Capacitor?.Plugins?.SplashScreen?.hide'));
   assert.match(splash, /event\.animationName !== 'introEmblemIn'/);

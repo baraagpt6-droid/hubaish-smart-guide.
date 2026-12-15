@@ -416,7 +416,7 @@ function createContentCard(item, options = {}) {
   }
   if (options.extraMeta) meta.append(makeTag(options.extraMeta));
   card.append(meta);
-  if (item.imageUrl && validHttpUrl(item.imageUrl)) {
+  if (item.imageUrl && !window.HubaishIsWithdrawnHeritageImage?.(item) && validHttpUrl(item.imageUrl)) {
     const figure = element('figure', 'content-photo');
     const photo = element('img', 'content-photo-image');
     photo.src = item.imageUrl;
@@ -426,7 +426,7 @@ function createContentCard(item, options = {}) {
     photo.referrerPolicy = 'no-referrer';
     photo.dataset.lightboxSrc = item.imageUrl;
     photo.dataset.lightboxAlt = photo.alt;
-    photo.addEventListener('error', () => figure.classList.add('photo-unavailable'), { once: true });
+    photo.addEventListener('error', () => figure.remove(), { once: true });
     figure.append(photo);
     if (item.imageCredit) {
       const credit = element('figcaption', 'photo-credit', item.imageCredit);
@@ -466,7 +466,7 @@ function renderSpotlight() {
   target.replaceChildren();
   const live = window.HubaishKnowledge?.getLiveData?.();
   const verifiedPhotos = (Array.isArray(live?.landmarks) ? live.landmarks : [])
-    .filter(item => item && item.image_verified === true &&
+    .filter(item => item && !window.HubaishIsWithdrawnHeritageImage?.(item) && item.image_verified === true &&
       /CC BY 4\.0/i.test(String(item.image_license || '')) &&
       /حصن|قلعة|جبل|وادي|جامع|مسجد|مدرجات|سد/.test(String(item.title_ar || '')) &&
       (item.scope === 'hubaish_district' ||

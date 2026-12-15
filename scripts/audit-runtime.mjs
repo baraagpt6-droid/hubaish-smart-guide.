@@ -740,12 +740,7 @@ try {
   if (JSON.stringify(portalKeys) !== JSON.stringify(expectedPortalKeys)) {
     throw new Error('The home portal rail must expose the nine current destinations in their approved order: ' + JSON.stringify(portalKeys));
   }
-  await expect(page.locator('#view-home .home-daily-tools')).toHaveCount(1);
-  await expect(page.locator('#view-home .home-daily-tab')).toHaveCount(4);
-  const homeDailyKeys = await page.locator('#view-home .home-daily-tab').evaluateAll(nodes => nodes.map(node => node.dataset.dailyTab));
-  if (JSON.stringify(homeDailyKeys) !== JSON.stringify(['weather','rates','prayer','exchange'])) {
-    throw new Error('Home daily tools must expose weather, local rates, prayer and exchange tabs: ' + JSON.stringify(homeDailyKeys));
-  }
+  await expect(page.locator('#view-home .community-live, #view-home .home-daily-tools')).toHaveCount(0);
   await expect(page.locator('#hubaishDailyToolsDialog [data-daily-tool-tab]')).toHaveCount(4);
   const dialogDailyKeys = await page.locator('#hubaishDailyToolsDialog [data-daily-tool-tab]').evaluateAll(nodes => nodes.map(node => node.dataset.dailyToolTab));
   if (JSON.stringify(dialogDailyKeys) !== JSON.stringify(['exchange','weather','prayer','qibla'])) {
@@ -763,10 +758,10 @@ try {
   }
   const homeOrder = await page.locator('#view-home').evaluate(node => {
     const top = selector => node.querySelector(selector)?.getBoundingClientRect().top ?? -1;
-    return { hero: top('.smart-hero'), portals: top('.experience-portals'), daily: top('.home-daily-tools'), discover: top('.home-discover-rail') };
+    return { hero: top('.smart-hero'), portals: top('.experience-portals'), discover: top('.home-discover-rail') };
   });
-  if (!(homeOrder.hero < homeOrder.portals && homeOrder.portals < homeOrder.daily && homeOrder.daily < homeOrder.discover)) {
-    throw new Error('Home must place its identity and nine portals before daily tools and the discover rail: ' + JSON.stringify(homeOrder));
+  if (!(homeOrder.hero < homeOrder.portals && homeOrder.portals < homeOrder.discover)) {
+    throw new Error('Home must place its identity and nine portals before the discover rail: ' + JSON.stringify(homeOrder));
   }
   const communityShare = page.locator('#view-home [data-home-share="true"]');
   await expect(communityShare).toHaveCount(1);

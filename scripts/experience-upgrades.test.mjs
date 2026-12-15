@@ -36,7 +36,7 @@ test('daily utilities move out of the home feed into one cross-page bottom sheet
   assert.match(css, /hubaish-daily-tools-dialog/);
   assert.match(css, /safe-area-inset-bottom/);
   assert.match(css, /prefers-reduced-motion/);
-  assert.match(html, /class="community-live"/);
+  assert.doesNotMatch(html, /class="community-live"/);
 });
 test('market filter rail exposes five grouped categories plus verified-only', () => {
   for (const token of ['coffee_honey','family_shop','artisan_service','data-market-verified','verifiedOnly']) {

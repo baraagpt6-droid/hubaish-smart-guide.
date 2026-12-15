@@ -296,25 +296,10 @@
         </div>
       </section>
 
-      <section class="community-live" aria-labelledby="communityLiveTitle" hidden>
-        <div class="community-section-heading">
-          <div><span class="tag tag-gold">نبض حبيش اليوم</span><h2 id="communityLiveTitle">حبيش الآن</h2></div>
-          <button type="button" class="community-refresh" id="communityRefresh" aria-label="تحديث بيانات المجتمع">تحديث</button>
-        </div>
-        <div class="community-live-grid">
-
-          <article class="community-rates" aria-labelledby="communityRatesTitle">
-            <div class="community-panel-head"><h3 id="communityRatesTitle">أسعار حبيش اليومية</h3><span class="community-live-dot">محدّث بالمصدر</span></div>
-            <div id="communityRatesList" class="community-data-list" aria-live="polite"><p class="community-empty">لا توجد أسعار موثقة منشورة حالياً.</p></div>
-            <p class="community-source-note" id="communityRatesUpdated">لا تُعرض قيمة دون مصدر ووقت تحديث.</p>
-          </article>
-        </div>
         <section class="community-bulletins" aria-labelledby="communityBulletinsTitle">
-          <div class="community-panel-head"><h3 id="communityBulletinsTitle">إعلانات وأخبار حبيش</h3><span class="community-feed-state" id="communityBulletinsState">آخر الإعلانات</span></div>
+          <div class="community-panel-head"><h3 id="communityBulletinsTitle">إعلانات وأخبار حبيش</h3><span class="community-feed-state" id="communityBulletinsState">آخر الإعلانات</span><button type="button" class="community-refresh" id="communityRefresh" aria-label="تحديث بيانات المجتمع">تحديث</button></div>
           <div id="communityBulletinsList" class="community-bulletin-list" aria-live="polite"><p class="community-empty">لا توجد إعلانات معتمدة حالياً.</p></div>
         </section>
-      </section>
-
 
 
       <section class="community-activity" aria-labelledby="communityActivityTitle">
@@ -492,6 +477,11 @@
     </section>
 
     <section id="view-services" class="view-section">
+          <article hidden class="community-rates" aria-labelledby="communityRatesTitle">
+            <div class="community-panel-head"><h3 id="communityRatesTitle">أسعار حبيش اليومية</h3><span class="community-live-dot">محدّث بالمصدر</span></div>
+            <div id="communityRatesList" class="community-data-list" aria-live="polite"><p class="community-empty">لا توجد أسعار موثقة منشورة حالياً.</p></div>
+            <p class="community-source-note" id="communityRatesUpdated">لا تُعرض قيمة دون مصدر ووقت تحديث.</p>
+          </article>
       <div class="life-hub-heading ux-services-page-heading" id="servicesPageHeading">
         <div><h2 class="section-title">الخدمات والوظائف</h2><p class="section-sub">دليل الخدمات، فرص العمل، التعليم والبلاغات المجتمعية</p><p class="small muted">ابدأ من الاختصار المناسب، وتبدّل الأقسام دون تكديس النماذج فوق بعضها.</p></div>
       </div>

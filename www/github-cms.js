@@ -172,6 +172,13 @@
     liveFeedStale=false;
     return fresh;
   }
+  function isWithdrawnHeritageImage(row){
+    const ids=new Set(['akthab-wadi-muqabab','hisn-azan-salq','jabal-dihran','wadi-al-maqab']);
+    if(ids.has(String(row?.id||'')))return true;
+    const sources=[row?.image_url,row?.imageUrl,row?.image_source_url,row?.source_url].filter(Boolean).join(' ');
+    return /(?:Akthab_-_Wadi_Al|Hisn_Azan_|Jabal_Dihr|Wadi_al-Maqab)/i.test(sources);
+  }
+  window.HubaishIsWithdrawnHeritageImage=isWithdrawnHeritageImage;
   function mapPlace(row,l){
     return {
       id:String(row.id||makeId('landmark')),
@@ -191,7 +198,7 @@
       sourceAuthor:String(row.source_author||''),
       sourcePage:Number.isInteger(Number(row.source_page))&&Number(row.source_page)>0?Number(row.source_page):null,
       evidenceLevel:String(row.evidence_level||''),
-      imageUrl:safeImageSource(row.image_url)?row.image_url:'',
+      imageUrl:!isWithdrawnHeritageImage(row)&&safeImageSource(row.image_url)?row.image_url:'',
       imageAlt:localized(row,'image_alt',l)||String(row.image_alt_ar||localized(row,'title',l)).slice(0,180),
       imageCaption:localized(row,'image_caption',l),
       imageCategory:['forts','valleys','villages','heritage'].includes(row.image_category)?row.image_category:'',
