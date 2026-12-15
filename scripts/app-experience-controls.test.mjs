@@ -20,8 +20,12 @@ test('local media suggestions validate Facebook URLs and do not use a remote API
   assert.match(media, /validUrl\(url\)/);
   assert.doesNotMatch(media, /\bfetch\(|workers\.dev/);
   assert.match(media, /facebook\.com\/share\/g\/1JMCzDUsdZ/);
-  assert.match(media, /مديرية حبيش/);
-  assert.match(media, /الانضمام إلى الكروب/);
+  assert.match(media, /جروب مديرية حُبيش/);
+  assert.match(media, /صفحات وإعلاميو حُبيش/);
+  assert.match(media, /الانضمام إلى الجروب/);
+  assert.doesNotMatch(media, /الكروب|مجموعة حبيش|مجموعة حبيش/);
+  assert.match(media, /linearGradient/);
+  assert.match(media, /feDropShadow/);
   assert.ok(media.includes("toDataURL('image/webp'"));
 });
 test('memory studio supports four themes, local villages and native PNG actions', () => {
