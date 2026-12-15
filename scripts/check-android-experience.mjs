@@ -82,11 +82,44 @@ try {
   await check("!document.querySelector('#favModal').classList.contains('open')",'backdrop dismiss');
   await evaluate("document.querySelector('#hubaishFacebookHeader').click()");
   await check("!!document.querySelector('#hubaishMediaDirectory[open]')",'media dialog');
+  await check("document.querySelector('.hubaish-directory-card.is-group a')?.href==='https://www.facebook.com/share/g/1JMCzDUsdZ/'",'district group link');
+  await evaluate("document.querySelector('.hubaish-directory-filters [data-filter=group]').click()");
+  await check("document.querySelectorAll('.hubaish-directory-card').length===1",'group filter');
+  await evaluate("document.querySelector('.hubaish-directory-filters [data-filter=all]').click()");
+  assert.equal(await evaluate(`(async()=>{
+    const key='hubaish_local_media_directory_v1', proto=Storage.prototype;
+    const get=proto.getItem, set=proto.setItem;
+    let memory='[]';
+    proto.getItem=function(k){return k===key?memory:get.call(this,k)};
+    proto.setItem=function(k,v){if(k===key){memory=v;return}return set.call(this,k,v)};
+    try {
+      const form=document.querySelector('#hubaishMediaDirectory form');
+      form.previousElementSibling.click();
+      form.elements.name.value='اختبار محلي';
+      form.elements.url.value='https://www.facebook.com/test-local-directory';
+      form.elements.topic.value='اختبار';
+      const canvas=document.createElement('canvas');canvas.width=canvas.height=32;
+      const blob=await new Promise(r=>canvas.toBlob(r,'image/png'));
+      const dt=new DataTransfer();dt.items.add(new File([blob],'test.png',{type:'image/png'}));
+      const input=form.querySelector('input[type=file]');input.files=dt.files;
+      input.dispatchEvent(new Event('change',{bubbles:true}));
+      for(let i=0;i<100&&form.querySelector('[type=submit]').disabled;i++) await new Promise(r=>setTimeout(r,50));
+      if(form.querySelector('[type=submit]').disabled)return false;
+      form.requestSubmit();
+      const row=JSON.parse(memory)[0];
+      return row?.name==='اختبار محلي' && row.photo.startsWith('data:image/webp') &&
+        !!document.querySelector('.hubaish-directory-card img');
+    } finally {proto.getItem=get;proto.setItem=set;}
+  })()`),true,'local suggestion and photo');
+  await evaluate("document.querySelector('#hubaishMediaDirectory').close(); window.HubaishMediaDirectory.open()");
   await check("document.body.classList.contains('hubaish-overlay-open')",'floating buttons hidden');
   await evaluate("document.querySelector('#hubaishMediaDirectory input[type=search]').value='facebook'; document.querySelector('#hubaishMediaDirectory input[type=search]').dispatchEvent(new Event('input'))");
   await evaluate("if(document.querySelector('#hubaishMediaDirectory form').hidden) document.querySelector('#hubaishMediaDirectory form').previousElementSibling.click()");
   await check("!document.querySelector('#hubaishMediaDirectory form').hidden",'local suggestion form');
   back();
+  await delay(700);
+  // Android may consume the first back press to dismiss the keyboard.
+  if (await evaluate("document.querySelector('#hubaishMediaDirectory').open")) back();
   await check("!document.querySelector('#hubaishMediaDirectory').open",'dismiss media');
   await evaluate('window.HubaishMemoryStudio.open()');
   await check("!!document.querySelector('#hubaishMemoryDialog[open]')",'memory dialog');

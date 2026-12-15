@@ -230,3 +230,64 @@ html[data-theme="light"] .hubaish-studio .hubaish-outline-action {
   .heritage-lightbox:not([hidden]) > .heritage-lightbox-sheet {animation:none}
   .hubaish-back-hint {transition:none}
 }
+
+/* Media directory */
+.hubaish-directory-dialog {
+  --directory-text:#fff4d5; --directory-muted:#c6d8ca; --directory-border:#a68a48;
+  --directory-card:linear-gradient(145deg,#16543c,#0b3022); --directory-field:#0b3022;
+  color:var(--directory-text); font-family:'IBM Plex Sans Arabic',Tahoma,Arial,system-ui,sans-serif;
+  line-height:1.65;
+}
+.hubaish-directory-panel {gap:14px}
+.hubaish-directory-panel h2 {color:var(--directory-text);line-height:1.5}
+.hubaish-directory-panel .hubaish-directory-intro,.hubaish-directory-count,
+.hubaish-field-help,.hubaish-directory-card p {color:var(--directory-muted)}
+.hubaish-directory-panel .hubaish-directory-status {color:var(--directory-text)}
+.hubaish-directory-panel .hubaish-styled-input {
+  background:var(--directory-field);color:var(--directory-text);border-color:var(--directory-border);
+}
+.hubaish-directory-panel .hubaish-styled-input::placeholder {color:var(--directory-muted);opacity:1}
+.hubaish-directory-filters,.hubaish-directory-form-actions {display:flex;flex-wrap:wrap;gap:8px}
+.hubaish-directory-filters button {
+  padding:7px 13px; min-height:40px; border:1px solid var(--directory-border);
+  border-radius:22px; background:var(--directory-field);color:var(--directory-text);
+  font:inherit;font-size:13px;cursor:pointer;
+}
+.hubaish-directory-filters button[aria-pressed="true"] {background:#e2bd65;color:#173122;border-color:#e2bd65}
+.hubaish-directory-count {margin:0;font-size:13px}
+.hubaish-directory-card {
+  background:var(--directory-card);border-color:var(--directory-border);
+  padding:16px;gap:14px;align-content:start;
+  animation:hb-surface-in .24s ease-out;
+}
+.hubaish-directory-card.is-group {
+  grid-column:1/-1; background:radial-gradient(ellipse at top right,rgba(218,181,91,.22),transparent 65%),var(--directory-card);
+}
+.hubaish-directory-card-head {display:flex;align-items:center;gap:12px;min-width:0}
+.hubaish-directory-card-copy {min-width:0}
+.hubaish-directory-card h3 {color:var(--directory-text);font-size:19px;line-height:1.5}
+.hubaish-directory-card p {font-size:13px}
+.hubaish-directory-badge {color:var(--directory-muted);font-size:11px;font-weight:700}
+.hubaish-directory-mark {
+  flex:none;width:48px;height:48px;border-radius:15px;overflow:hidden;
+  background:linear-gradient(145deg,#f6de91,#c39a42);color:#173122;font-size:24px;
+}
+.hubaish-directory-mark img,.hubaish-photo-preview {width:100%;height:100%;object-fit:cover}
+.hubaish-directory-card .hubaish-gold-action {width:100%}
+.hubaish-directory-form {gap:12px;border-color:var(--directory-border);padding:15px}
+.hubaish-field-help {font-weight:400;font-size:12px}
+.hubaish-photo-field {display:grid;gap:8px}
+.hubaish-photo-preview {width:64px;height:64px;border-radius:16px}
+.hubaish-photo-preview[hidden] {display:none!important}
+.hubaish-directory-panel .hubaish-outline-action {background:var(--directory-field);color:var(--directory-text)}
+.hubaish-directory-empty {grid-column:1/-1;color:var(--directory-text);text-align:center}
+html[data-theme="light"] .hubaish-directory-dialog {
+  --directory-text:#18372a;--directory-muted:#405b4b;--directory-border:#96712c;
+  --directory-card:linear-gradient(145deg,#fffdf5,#e7efe4);--directory-field:#fffdf6;
+}
+.hubaish-directory-panel button,.hubaish-directory-panel a {transition:transform .18s ease,box-shadow .18s ease}
+.hubaish-directory-panel button:active,.hubaish-directory-panel a:active {transform:scale(.98)}
+@media(prefers-reduced-motion:reduce) {
+  .hubaish-directory-card {animation:none}
+  .hubaish-directory-panel button,.hubaish-directory-panel a {transition:none}
+}
