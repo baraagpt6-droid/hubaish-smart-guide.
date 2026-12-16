@@ -10,6 +10,13 @@ const read = path => readFile(resolve(root, path), 'utf8');
 
 function makeFavoritesEnvironment(storage) {
   const listeners = new Map();
+  const node = () => ({
+    dataset: {}, attributes: {}, children: [], textContent: '', className: '',
+    classList: { toggle() {}, add() {}, remove() {} },
+    setAttribute(name, value) { this.attributes[name] = String(value); },
+    append(...children) { this.children.push(...children); },
+    querySelector(selector) { return selector === '[data-fav-caption]' ? this.children.find(child => child.dataset?.favCaption) : null; }
+  });
   const document = {
     addEventListener(type, callback) {
       const list = listeners.get(type) || [];
@@ -23,16 +30,8 @@ function makeFavoritesEnvironment(storage) {
     querySelectorAll() {
       return [];
     },
-    createElement() {
-      return {
-        dataset: {},
-        attributes: {},
-        textContent: '',
-        className: '',
-        classList: { toggle() {}, add() {}, remove() {} },
-        setAttribute(name, value) { this.attributes[name] = String(value); }
-      };
-    }
+    createElement() { return node(); },
+    createElementNS() { return node(); }
   };
   const localStorage = {
     getItem(key) { return storage.has(key) ? storage.get(key) : null; },
@@ -68,7 +67,8 @@ test('smart favorites save, remove and persist locally across page sessions', as
   assert.equal(favorites.list()[0].title, 'عزلة كومان');
 
   const button = favorites.createButton('district:كومان', 'عزلة كومان', 'district');
-  assert.equal(button.textContent, '★ محفوظ');
+    assert.equal(button.children[1].textContent, 'محفوظ');
+    assert.equal(button.children[0].attributes.viewBox, '0 0 24 24');
   assert.equal(button.attributes['aria-pressed'], 'true');
 
   const second = await makeFavoritesEnvironment(storage);
@@ -198,5 +198,5 @@ test('the UI exposes district highlights, matched chips, combined filters and of
   assert.doesNotMatch(serviceCss, /#serviceCategoryFilters\s*\{[^}]*overflow-x: auto/s);
   assert.match(sw, /smart-favorites\.js/);
   assert.match(sw, /district-villages\.js/);
-  assert.match(sw, /hubaish-guide-v1\.0\.418-436-pages-community-offline-v28/);
+  assert.match(sw, /hubaish-guide-v1\.0\.418-436-pages-community-offline-v55/);
 });

@@ -1,0 +1,114 @@
+/* Heritage photo card preview */
+.heritage-frame-preview{
+  display:grid;
+  gap:10px;
+  margin:12px 0;
+  padding:13px;
+  border:1px solid rgba(212,175,55,.55);
+  border-radius:18px;
+  background:linear-gradient(145deg,rgba(10,31,24,.96),rgba(18,54,39,.94));
+  color:#F7F4E9;
+  box-shadow:0 14px 32px rgba(0,0,0,.14);
+  animation:heritage-frame-enter .38s cubic-bezier(.16,1,.3,1) both;
+}
+.heritage-frame-preview h5{
+  margin:0;
+  color:#E5C66C;
+  font-size:14px;
+  font-weight:900;
+}
+.heritage-frame-preview>p{
+  margin:0;
+  color:rgba(247,244,233,.78);
+  font-size:11px;
+  line-height:1.6;
+}
+.heritage-frame-canvas{
+  display:block;
+  width:min(100%,340px);
+  height:auto;
+  max-height:56vh;
+  margin-inline:auto;
+  aspect-ratio:4/5;
+  object-fit:contain;
+  border:1px solid #D4AF37;
+  border-radius:12px;
+  background:#0A1F18;
+  box-shadow:0 10px 26px rgba(0,0,0,.28);
+}
+.heritage-frame-preview.is-video .heritage-frame-canvas{opacity:.32;filter:grayscale(.65)}
+.heritage-frame-video{
+  display:block;
+  width:min(100%,480px);
+  max-height:52vh;
+  margin-inline:auto;
+  border:1px solid #D4AF37;
+  border-radius:13px;
+  background:#000;
+  box-shadow:0 10px 26px rgba(0,0,0,.28);
+}
+.heritage-frame-video[hidden]{display:none!important}
+.heritage-frame-actions{display:flex;flex-wrap:wrap;gap:8px}
+.heritage-frame-actions button{
+  min-height:42px;
+  flex:1 1 150px;
+  border-color:#D4AF37;
+  background:linear-gradient(135deg,#D4AF37,#BD9330);
+  color:#062C1E;
+  font-weight:900;
+}
+.heritage-frame-actions button:disabled{opacity:.48;cursor:not-allowed;filter:saturate(.5)}
+.heritage-frame-status,.heritage-frame-progress-copy{
+  display:block;
+  min-height:20px;
+  margin:0;
+  color:#F6E9BE;
+  font-size:11px;
+  line-height:1.6;
+}
+.heritage-frame-status.is-error{color:#FFC4B8}
+.heritage-frame-progress[hidden]{display:none!important}
+.heritage-frame-progress{display:grid;gap:6px}
+.heritage-frame-progress-track{
+  height:8px;
+  overflow:hidden;
+  border:1px solid rgba(212,175,55,.6);
+  border-radius:99px;
+  background:rgba(0,0,0,.28);
+}
+.heritage-frame-progress-fill{
+  display:block;
+  width:0;
+  height:100%;
+  border-radius:inherit;
+  background:linear-gradient(90deg,#B88A25,#F3D980);
+  transition:width .18s ease-out;
+}
+.heritage-frame-preview canvas{touch-action:pan-y}
+html[data-theme=light] .heritage-frame-preview{
+  color:#F7F4E9;
+  background:linear-gradient(145deg,#0A1F18,#153B2A);
+}
+html[data-theme=light] .heritage-frame-preview h5{color:#E5C66C}
+html[data-theme=light] .heritage-frame-actions button{color:#062C1E}
+html[data-theme=light] .heritage-frame-status{color:#F6E9BE}
+@keyframes heritage-frame-enter{
+  from{opacity:0;transform:translateY(10px) scale(.985)}
+  to{opacity:1;transform:translateY(0) scale(1)}
+}
+@media(prefers-reduced-motion:reduce){
+  .heritage-frame-preview{animation:none}
+  .heritage-frame-progress-fill{transition:none}
+}
+
+/* Hidden media surfaces must not reserve the 4:5 image frame in video mode. */
+.heritage-frame-canvas[hidden],
+.heritage-frame-video[hidden]{
+  display:none!important;
+}
+.heritage-frame-preview.is-video .heritage-frame-actions{
+  display:none!important;
+}
+.heritage-frame-preview.is-video>p:first-of-type{
+  color:#F1D98A;
+}

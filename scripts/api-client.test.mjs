@@ -129,3 +129,11 @@ test('public direct-request reports use their own short submission cooldown', as
   );
   assert.equal(calls, 1);
 });
+
+
+test('public honeypot fields stay clipped inside forms and never widen RTL pages', () => {
+  assert.match(source,/input\.style\.cssText\s*=\s*['"`][^'"`]*clip:rect\(0,0,0,0\)[^'"`]*clip-path:inset\(50%\)/);
+  assert.doesNotMatch(source,/left:-10000px/);
+  assert.match(source,/input\.setAttribute\('aria-hidden', 'true'\)/);
+  assert.match(source,/input\.tabIndex = -1/);
+});

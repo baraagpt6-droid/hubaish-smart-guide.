@@ -101,7 +101,9 @@
       const activity=localized(x.activity_ar,x.activity_en);
       const body=[summary,subjects.join(english?'; ':'، '),claims.length?(english?'Locally reported subjects pending verification: ':'رواية مقررات محلية: ')+claims.join(english?'; ':'، '):'',activity].filter(Boolean).join(english?'; ':'؛ ');
       const meta=[localized(x.location,x.location_en),localized(x.period,x.period_en),x.cuzla?(english?'Sub-district: ':'العزلة: ')+localized(x.cuzla,x.cuzla_en):'',localized(x.source,x.source_en)].filter(Boolean).join(' · ');
-      return card(title,body,meta,statusLabel(x.status||'school_record'));
+      const node=card(title,body,meta,statusLabel(x.status||'school_record'));
+      if(x.id)node.dataset.knowledgeId=String(x.id);
+      return node;
     },english?'No additional school records.':'لا توجد بيانات مدارس إضافية.');
     const workRows=[...data.works,...published.filter(x=>x.type==='work').map(x=>({title:x.title,description:x.body,author:x.name,source:x.source,period:x.location,status:'owner_submitted'}))];
     fill($('knowledgeWorksList'),workRows,x=>card(x.title,x.description,[x.author,x.period,x.source].filter(Boolean).join(' · '),x.status==='title_variant_needs_collation'?'عنوان العمل يحتاج مقابلة النسخة الأصلية':x.status==='owner_submitted'?'مادة مكتبية أضيفت من بوابة المشرف':'عمل تاريخي منسوب'), 'لا توجد أعمال مفهرسة.');
@@ -131,6 +133,7 @@
     const friday=$('knowledgeFridayMarket');if(friday){friday.replaceChildren(el('strong','market-day',data.market.day),el('p','knowledge-body',data.market.summary),el('p','knowledge-source',data.market.source),el('p','knowledge-status','موقع السوق وساعات نشاطه تحتاج إلى تأكيد محلي.'))}
     renderPublicPlaces();
     renderReviewRecords();
+    window.dispatchEvent(new CustomEvent('hubaish:knowledge-rendered'));
   }
   function openArchiveViewer(item){
     const modal=el('div','archive-viewer');modal.setAttribute('role','dialog');modal.setAttribute('aria-modal','true');modal.setAttribute('aria-label',item.title);
@@ -196,7 +199,7 @@
         add(x.id||title,title,body,group,[x.location,x.cuzla,x.era_year_ar||x.period,x.source].filter(Boolean).join(' · '),x.source||x.source_text,x.status,{location:x.location||'',cuzla:x.cuzla||x.subdistrict||'',era:x.era_year_ar||x.period||''});
       }
     }
-    for(const x of liveData?.landmarks||[])add(x.id,x.title_ar,x.description_ar||x.summary_ar,'landmarkRecords',[x.location_ar,x.cuzla||x.subdistrict_ar,x.era_year_ar].filter(Boolean).join(' · '),x.source_text,x.status,{location:x.location_ar||'',cuzla:x.cuzla||x.subdistrict_ar||'',era:x.era_year_ar||x.period_ar||'',image_url:x.image_url||''});
+    for(const x of liveData?.landmarks||[])add(x.id,x.title_ar,x.description_ar||x.summary_ar,'landmarkRecords',[x.location_ar,x.cuzla||x.subdistrict_ar,x.era_year_ar].filter(Boolean).join(' · '),x.source_text,x.status,{location:x.location_ar||'',cuzla:x.cuzla||x.subdistrict_ar||'',era:x.era_year_ar||x.period_ar||'',image_url:window.HubaishIsWithdrawnHeritageImage?.(x)?'':(x.image_url||'')});
     for(const x of liveData?.historicalFigures||[])add(x.id,x.name_ar,[x.role_ar,x.biography_ar].filter(Boolean).join('؛'),'people',[x.location_ar,x.cuzla||x.subdistrict_ar,x.era_year_ar].filter(Boolean).join(' · '),x.source_text,x.status,{location:x.location_ar||'',cuzla:x.cuzla||x.subdistrict_ar||''});
     for(const x of liveData?.historyEvents||[])add(x.id,x.title_ar,x.body_ar,'historyEvents',[x.period_ar,x.location_ar].filter(Boolean).join(' · '),x.source_text,x.status,{location:x.location_ar||''});
     for(const x of liveData?.educationalRecords||[])add(x.id,x.title_ar,[x.activity_ar,x.summary_ar,(x.subject_claims_pending_verification_ar||[]).join(' ')].filter(Boolean).join('؛'),'schools',[x.location_ar,x.era_year_ar||x.period_ar,x.cuzla].filter(Boolean).join(' · '),x.source_text,x.status);
@@ -380,19 +383,20 @@
     for(const [re,title,body] of rules)if(re.test(q))return title+'\n'+body;
     const found=search(question)[0];return found?found.title+'\n'+found.body+'\n'+found.meta+'\nالمصدر: '+found.source:null;
   }
-  async function filePayload(form,type){
-    const file=form.querySelector('input[type=file]')?.files?.[0];if(!file)return null;
+  async function filePayload(form,type,overrideFile=null){
+    const file=overrideFile||form.querySelector('input[type=file]')?.files?.[0];if(!file)return null;
     let upload=file,mimeType=file.type,name=file.name.slice(0,120);
     if(file.type.startsWith('video/')){
       if(type!=='photo'||!['video/mp4','video/webm'].includes(file.type))throw new Error('الفيديو يجب أن يكون MP4 أو WebM ضمن نموذج وسائط الزوار.');
-      if(file.size>10*1024*1024)throw new Error('الفيديو يجب ألا يتجاوز 10 ميغابايت.');
+      if(file.size>20*1024*1024)throw new Error('الفيديو يجب ألا يتجاوز 20 ميغابايت.');
       const dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||''));reader.onerror=()=>reject(new Error('تعذرت قراءة الفيديو.'));reader.readAsDataURL(file)});
       return {name,mimeType,dataUrl};
     }
-    if(file.size>300*1024)throw new Error('الملف يجب ألا يتجاوز 300 كيلوبايت في هذه المرحلة.');
+    const maxPhotoBytes=type==='photo'?380*1024:300*1024;
+    if(file.size>maxPhotoBytes)throw new Error('الملف بعد التجهيز يجب ألا يتجاوز '+Math.round(maxPhotoBytes/1024)+' كيلوبايت.');
     const allowed=['application/pdf','text/plain','image/jpeg','image/png','image/webp','application/vnd.openxmlformats-officedocument.wordprocessingml.document'];
     if(!allowed.includes(file.type))throw new Error('نوع الملف غير مدعوم. استخدم PDF أو DOCX أو TXT أو صورة.');
-    if((type==='archive'||type==='photo')&&file.type.startsWith('image/')){
+    if(type==='archive'&&file.type.startsWith('image/')){
       if(typeof createImageBitmap!=='function')throw new Error('هذا الجهاز لا يدعم ختم صور الوثائق. استخدم متصفحاً يدعم Canvas أو أرسل ملف PDF.');
       const bitmap=await createImageBitmap(file);
       try{
@@ -429,17 +433,25 @@
       const mediaFile=form.querySelector('[name=attachment]')?.files?.[0],videoUrl=value('videoUrl');
       const selectedType=value('mediaType')||'photo';
       const mediaType=mediaFile?.type?.startsWith('video/')?'video':mediaFile?.type?.startsWith('image/')?'photo':selectedType;
-      payload.mediaType=mediaType;payload.license='CC BY 4.0';payload.videoUrl=videoUrl;payload.type=undefined;
+      payload.mediaType=mediaType;payload.license='CC BY 4.0';payload.videoUrl=videoUrl;payload.photographer=value('photographer');payload.type=undefined;
       if(mediaType==='photo'){
         if(!mediaFile)throw new Error('اختر صورة قبل الإرسال.');
         if(!mediaFile.type.startsWith('image/'))throw new Error('اختر ملف صورة عند تحديد نوع المساهمة صورة.');
-        if(!payload.source)throw new Error('أدخل مصدر الصورة أو بيانات إذن صاحبها.');
-        payload.attachment=await filePayload(form,type);
+        if(!payload.photographer)throw new Error('أدخل اسم المصوّر كما سيظهر في معرض الصور.');
+        const framedFile=await window.HubaishHeritageFrame?.fileForUpload?.(form);
+        if(!framedFile)throw new Error('لم تجهز معاينة البرواز. اختر الصورة وانتظر ظهور المعاينة.');
+        payload.attachment=await filePayload(form,type,framedFile);
       }else{
         if(!mediaFile&&!videoUrl)throw new Error('ارفع فيديو أو أدخل رابط MP4 / WebM مباشر.');
         if(mediaFile){
-          if(!mediaFile.type.startsWith('video/'))throw new Error('اختر ملف فيديو MP4 أو WebM.');
-          payload.attachment=await filePayload(form,type);
+          if(!['video/mp4','video/webm'].includes(mediaFile.type))throw new Error('اختر ملف فيديو MP4 أو WebM.');
+          if(mediaFile.size>20*1024*1024)throw new Error('الفيديو يجب ألا يتجاوز 20 ميغابايت.');
+          const progress=event=>form.dispatchEvent(new CustomEvent('hubaish:upload-progress',{detail:event.detail||event}));
+          if(!window.HubaishCloud?.submitVisitorVideo)throw new Error('رفع الفيديو غير مهيأ. يحتاج الخادم إلى مخزن R2.');
+          const result=await window.HubaishCloud.submitVisitorVideo(mediaFile,payload,progress);
+          if(!result?.ok)throw new Error(result?.error||'تعذر إرسال الفيديو إلى المراجعة.');
+          form.dispatchEvent(new CustomEvent('hubaish:upload-complete'));
+          form.reset();return result;
         }else payload.attachment=null;
       }
       const result=await window.HubaishCloud?.submitVisitorMedia?.(payload);
@@ -458,11 +470,11 @@
       try {
         const result=await submit(form,type);
         const published=result?.autoPublished===true;
-        const note=form.querySelector('[aria-live]');
+        const note=form.querySelector('[data-heritage-frame-status]')||form.querySelector('p[aria-live]');
         if(note)note.textContent=published?'تم نشر الإعلان بعد فحص الحماية. لا تظهر وسيلة التواصل إلا بموافقتك.':'وصل طلبك إلى قائمة مراجعة الإدارة. لن يظهر للزوار قبل الاعتماد.';
         else window.showToast?.(published?'تم نشر الإعلان بعد فحص الحماية.':'وصل الطلب إلى قائمة المراجعة.');
       } catch(error){
-        const note=form.querySelector('[aria-live]');
+        const note=form.querySelector('[data-heritage-frame-status]')||form.querySelector('p[aria-live]');
         if(note)note.textContent=error.message||'تعذر إرسال الطلب. حاول مرة أخرى.';
         window.showToast?.(error.message||'تعذر الإرسال.');
       }

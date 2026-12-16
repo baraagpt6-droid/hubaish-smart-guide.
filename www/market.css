@@ -62,3 +62,25 @@
 @media(prefers-reduced-motion:reduce){
   .market-book-quick-filter,.market-book-quick-add{transition:none!important}
 }
+.community-live[hidden]{display:none!important}
+.market-local-directory-intro{display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:12px;align-items:center;margin:12px 0 16px;padding:14px;border:1px solid rgba(204,174,94,.42);border-radius:18px;background:linear-gradient(135deg,rgba(10,67,46,.94),rgba(6,37,29,.98));box-shadow:inset 0 1px 0 rgba(255,255,255,.04)}
+.market-local-directory-icon{display:grid;place-items:center;width:42px;height:42px;border:1px solid rgba(220,190,111,.55);border-radius:13px;background:rgba(206,173,89,.12);color:#e4c66d}
+.market-local-directory-icon svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.market-local-directory-intro strong{display:block;color:var(--gold,#e0bf66);font-size:14px;font-weight:900;line-height:1.5}
+.market-local-directory-intro p{margin:3px 0 0;color:var(--muted,#b5c9bd);font-size:11px;line-height:1.65}
+.market-directory-source-pill{padding:6px 9px;border:1px solid rgba(220,190,111,.4);border-radius:999px;color:#e8d59e;font-size:10px;font-weight:800;white-space:nowrap}
+.market-card[data-market-id^="hubaish-place-"]{border-color:rgba(209,178,99,.34)}
+.market-card[data-market-id^="hubaish-place-"] .market-card-owner{color:var(--gold,#e2c776)}
+.market-card[data-market-id^="hubaish-place-"] .market-private-note{font-size:11px;line-height:1.5}
+.market-card[data-market-id^="hubaish-place-"] .market-card-actions{display:flex;flex-wrap:wrap;gap:8px}
+@media(max-width:430px){.market-local-directory-intro{grid-template-columns:38px minmax(0,1fr);gap:9px;padding:11px}.market-local-directory-icon{width:38px;height:38px}.market-directory-source-pill{grid-column:2;justify-self:start}}
+@media(prefers-reduced-motion:no-preference){.market-card[data-market-id^="hubaish-place-"]{animation:marketCardRise .38s both;animation-delay:calc(var(--market-card-index,0)*24ms)}}
+@keyframes marketCardRise{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){.market-card[data-market-id^="hubaish-place-"]{animation:none}}
+.market-card[data-market-source="directory"] .market-card-owner{display:inline-flex;width:max-content;max-width:100%;align-items:center;padding:5px 9px;border:1px solid rgba(210,180,104,.32);border-radius:999px;background:rgba(189,156,73,.08);font-size:10px;line-height:1.5}
+.market-card[data-market-status="needs-confirmation"] .market-card-owner{color:var(--muted,#aec4b7)}
+.market-card[data-market-status="place-verified"] .market-card-owner{color:var(--gold,#e3c675);border-color:rgba(227,198,117,.55);background:rgba(227,198,117,.12)}
+.market-card[data-market-source="directory"] .market-card-meta{display:flex;flex-wrap:wrap;gap:7px;align-items:center}
+.market-card[data-market-source="directory"] .market-card-meta span{overflow-wrap:anywhere}
+.market-card-rating{display:inline-flex;align-items:center;gap:5px;padding:5px 9px;border:1px solid rgba(211,181,105,.32);border-radius:999px;background:rgba(207,171,86,.08);color:var(--gold,#dfc271);font-size:11px;font-weight:850;line-height:1.4;direction:rtl}
+.market-card-rating::before{content:"";display:inline-block;width:5px;height:5px;margin-inline-end:4px;border-radius:50%;background:#dfc271;vertical-align:middle}

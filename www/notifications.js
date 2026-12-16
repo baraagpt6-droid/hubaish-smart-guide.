@@ -6,7 +6,7 @@
   const NOTIFIED_KEY='hubaish_notifications_notified_v1';
   const $=id=>document.getElementById(id);
   let items=[],seen=new Set(readList(SEEN_KEY)),known=new Set(readList(KNOWN_KEY)),notified=new Set(readList(NOTIFIED_KEY));
-  let initialized=false,refreshing=null,permissionBusy=false;
+  let initialized=false,refreshing=null,permissionBusy=false,activeFilter='all',panelAnchor=null;
   function readList(key){try{const value=JSON.parse(localStorage.getItem(key)||'[]');return Array.isArray(value)?value.map(String).slice(0,300):[]}catch{return[]}}
   function storeList(key,set){try{localStorage.setItem(key,JSON.stringify([...set].slice(-300)))}catch{}}
   function native(){return window.HubaishNativeNotify&&typeof window.HubaishNativeNotify==='object'?window.HubaishNativeNotify:null}
@@ -40,19 +40,72 @@
     }
     return result;
   }
+  function notificationLanguage(){
+    const value=String(document.documentElement.lang||'ar').toLowerCase();
+    return value.startsWith('en')?'EN':value.startsWith('tr')?'TR':value.startsWith('fr')?'FR':'AR';
+  }
+  const filterCopy={
+    AR:{all:'الكل',unread:'غير المقروء',news:'أخبار وتحديثات',commerce:'السوق والخدمات',mark:'تحديد الكل كمقروء',empty:'لا توجد إشعارات في هذا التصنيف.'},
+    EN:{all:'All',unread:'Unread',news:'News and updates',commerce:'Market and services',mark:'Mark all as read',empty:'No notifications in this filter.'},
+    TR:{all:'Tümü',unread:'Okunmamış',news:'Haberler ve güncellemeler',commerce:'Pazar ve hizmetler',mark:'Tümünü okundu işaretle',empty:'Bu filtrede bildirim yok.'},
+    FR:{all:'Tout',unread:'Non lus',news:'Actualités et mises à jour',commerce:'Marché et services',mark:'Tout marquer comme lu',empty:'Aucune notification dans ce filtre.'}
+  };
+  function categoryOf(item){
+    const value=[item.category,item.type,item.kind,item.targetKind,item.label,item.title].join(' ').toLowerCase();
+    return /market|marketplace|shop|service|facility|rate|currency|listing|transport/.test(value)?'commerce':'news';
+  }
+  function ensureFilterBar(){
+    const panel=$('updatesPanel'),head=panel?.querySelector('.updates-panel-head');
+    if(!panel||!head)return null;
+    let bar=$('updatesFilterBar');
+    if(!bar){
+      bar=document.createElement('div');bar.id='updatesFilterBar';bar.className='updates-filter-bar';
+      head.insertAdjacentElement('afterend',bar);
+    }
+    const language=filterCopy[notificationLanguage()]||filterCopy.AR;
+    bar.replaceChildren();
+    [['all',language.all],['unread',language.unread],['news',language.news],['commerce',language.commerce]].forEach(([key,label])=>{
+      const button=document.createElement('button');button.type='button';button.className='updates-filter'+(activeFilter===key?' is-active':'');
+      button.dataset.updateFilter=key;button.textContent=label;button.setAttribute('aria-pressed',String(activeFilter===key));
+      button.addEventListener('click',()=>{activeFilter=key;render()});bar.append(button);
+    });
+    const mark=document.createElement('button');mark.type='button';mark.className='updates-mark-all-read';mark.id='updatesMarkAllRead';mark.textContent=language.mark;
+    mark.disabled=items.length===0||items.every(item=>seen.has(String(item.id)));
+    mark.addEventListener('click',()=>{
+      items.forEach(item=>seen.add(String(item.id)));
+      storeList(SEEN_KEY,seen);render();
+    });
+    bar.append(mark);
+    return bar;
+  }
   function render(){
     const root=$('updatesList'),badge=$('updatesUnreadCount');
     const count=items.filter(item=>!seen.has(String(item.id))).length;
     if(badge){badge.textContent=count>99?'99+':String(count);badge.hidden=count===0}
+    ensureFilterBar();
     if(!root)return;
     root.replaceChildren();
-    if(!items.length){const empty=document.createElement('p');empty.className='empty-state';empty.textContent='لا توجد إضافات منشورة حديثاً.';root.append(empty);return}
-    for(const item of items){
-      const button=document.createElement('button');button.type='button';button.className='updates-item'+(seen.has(String(item.id))?'':' is-unread');button.dataset.updateId=String(item.id);
+    const language=filterCopy[notificationLanguage()]||filterCopy.AR;
+    const visible=items.filter(item=>{
+      if(activeFilter==='unread')return !seen.has(String(item.id));
+      if(activeFilter==='news'||activeFilter==='commerce')return categoryOf(item)===activeFilter;
+      return true;
+    });
+    if(!visible.length){
+      const empty=document.createElement('p');empty.className='empty-state';
+      empty.textContent=items.length?language.empty:(notificationLanguage()==='EN'?'No recent updates.':notificationLanguage()==='TR'?'Yeni bildirim yok.':notificationLanguage()==='FR'?'Aucune mise à jour récente.':'لا توجد إضافات منشورة حديثاً.');
+      root.append(empty);return;
+    }
+    for(const item of visible){
+      const unread=!seen.has(String(item.id));
+      const button=document.createElement('button');button.type='button';button.className='updates-item'+(unread?' is-unread':'');button.dataset.updateId=String(item.id);
       const heading=document.createElement('strong');heading.textContent=String(item.title||'إضافة جديدة في دليل حبيش');
+      const summary=document.createElement('span');summary.className='updates-item-summary';
+      summary.textContent=String(item.summary||item.description||item.body||item.excerpt||item.label||'').trim();
       const meta=document.createElement('span');meta.className='updates-item-meta';meta.textContent=String(item.label||'إضافة جديدة')+' · '+formatDate(item.publishedAt);
       const dot=document.createElement('span');dot.className='updates-item-dot';dot.setAttribute('aria-hidden','true');
-      const copy=document.createElement('span');copy.className='updates-item-copy';copy.append(heading,meta);button.append(copy,dot);
+      const copy=document.createElement('span');copy.className='updates-item-copy';copy.append(heading);
+      if(summary.textContent)copy.append(summary);copy.append(meta);button.append(copy,dot);
       button.addEventListener('click',()=>{markSeen(item.id);closePanel();openTarget(item.targetKind,item.targetId)});
       root.append(button);
     }
@@ -62,15 +115,28 @@
     try{return new Intl.DateTimeFormat(document.documentElement.lang||'ar',{dateStyle:'medium',timeStyle:'short'}).format(date)}catch{return date.toLocaleString()}
   }
   function markSeen(id){seen.add(String(id));storeList(SEEN_KEY,seen);render()}
-  function markVisibleAsSeen(){for(const item of items)seen.add(String(item.id));storeList(SEEN_KEY,seen);render()}
   function openPanel(){
     const panel=$('updatesPanel'),bell=$('updatesBell');if(!panel||!bell)return;
-    panel.hidden=false;bell.setAttribute('aria-expanded','true');
-    markVisibleAsSeen();renderPermission();
+    if(panel.parentElement!==document.body){
+      panelAnchor=document.createComment('updates-panel-anchor');
+      panel.parentElement.insertBefore(panelAnchor,panel);
+      document.body.append(panel);
+    }
+    panel.classList.add('is-portaled');
+    panel.hidden=false;
+    bell.setAttribute('aria-expanded','true');
+    render();renderPermission();
   }
   function closePanel(){
     const panel=$('updatesPanel'),bell=$('updatesBell');if(!panel||!bell)return;
-    panel.hidden=true;bell.setAttribute('aria-expanded','false');
+    panel.hidden=true;
+    bell.setAttribute('aria-expanded','false');
+    panel.classList.remove('is-portaled');
+    if(panelAnchor?.parentNode){
+      panelAnchor.parentNode.insertBefore(panel,panelAnchor.nextSibling);
+      panelAnchor.remove();
+    }
+    panelAnchor=null;
   }
   function navigateTab(tab){
     const legacyPane={history:'history',places:'places',uzal:'districts'}[tab];
@@ -215,12 +281,17 @@
   }
   function refreshPermission(){renderPermission()}
   function bind(){
-    $('updatesBell')?.addEventListener('click',()=>{if($('updatesPanel')?.hidden){openPanel()}else closePanel();});
+    $('updatesBell')?.addEventListener('click',event=>{
+      if(!event.isTrusted){closePanel();return;}
+      if($('updatesPanel')?.hidden){openPanel()}else closePanel();
+    });
     $('updatesPanelClose')?.addEventListener('click',closePanel);
     $('notificationsPermissionBtn')?.addEventListener('click',requestPermission);
     $('notificationSettingsBtn')?.addEventListener('click',openNativeNotificationSettings);
     $('updatesRefreshBtn')?.addEventListener('click',async()=>{const button=$('updatesRefreshBtn');if(button)button.disabled=true;await refresh(true);if(button)button.disabled=false;});
-    document.addEventListener('click',event=>{if(!event.target.closest('#updatesCenter'))closePanel()});
+    document.addEventListener('click',event=>{
+      if(!event.target.closest('#updatesCenter')&&!event.target.closest('#updatesPanel'))closePanel();
+    });
     document.addEventListener('keydown',event=>{if(event.key==='Escape')closePanel()});
     document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){refreshPermission();refresh()}});
     navigator.serviceWorker?.addEventListener('message',event=>{
@@ -229,6 +300,8 @@
       if(data.type==='HUBAISH_PUSH_ALERT_OPEN')void window.HubaishSmartSystems?.openAlert?.(String(data.alertId||''));
     });
     window.addEventListener('online',refresh);
+    window.addEventListener('hubaish:languagechange',render);
+    closePanel();
     renderPermission();refresh();
     window.setInterval(()=>{if(document.visibilityState==='visible')refresh()},60000);
   }

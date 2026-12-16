@@ -1099,3 +1099,40 @@ Version 1.0.408 / Android versionCode 426 for package com.hubaish.guide is compl
 - Current next step: run the corrected `preview_draft` workflow and confirm it resolves/signs/uploads exact versionCode 432 as a draft on Hubaish Closed Test only. After a fresh API read-back of that exact draft, it may be promoted to completed on the same Closed Test using `publish_approved_release` and `expected_version_code=432`.
 - Production remains at completed versionCode 431. Production upload/rollout and Apply for production remain Account-owner-only per the release policy above; no Production change, Data safety update, or Play App content change was made in this preparation checkpoint.
 - GitHub Pages and Cloudflare Worker were previously verified at HTTP 200 for the current 1.0.414 web deployment; the Worker public facility-duty API still returned seven `unknown` records with blank phone numbers, and the Gold Partner config returned the official administration number. Recheck after the next pushed commit.
+
+## Home spacing and floating utility controls — 2026-12-15
+
+- Tightened the mobile home content gap below the sticky global header by removing the duplicated top safe-area padding from `.container`. The header remains responsible for the status-bar safe area.
+- Moved the daily utility launcher to the same left-side floating-control stack, directly above the Hubaish AI assistant. Its menu opens as a compact 2×2 grid for Weather, Exchange Rates, Prayer Times, and Qibla.
+- Utility shortcuts now target the actual live `حبيش الآن` panels: weather, exchange/local rates, and prayer. Qibla scrolls to the separate additional-tools compass card.
+- Both floating controls hide while the page is moving (scroll, touchmove, or wheel) and return after scrolling settles. Reduced-motion preferences are respected by the CSS transitions.
+- Service Worker cache is `hubaish-guide-v1.0.418-436-pages-community-offline-v35` so users do not retain the previous quick-launch routing.
+- Validation on 2026-12-15: focused UI tests 22/22, full repository test suite 329/329, `npm run build` verification 198/198, Capacitor Android sync passed, and Gradle `assembleDebug` succeeded. Pixel_7 emulator smoke checks confirmed all four shortcut destinations and the floating-control hide/restore behavior.
+- Release guard for this task: project metadata remains 1.0.418 / Build 436. Debug APK only was installed on the emulator. No AAB was generated, and no Play Console upload or Production rollout was performed.
+
+## UI, services and marketplace QA continuation — 2026-12-15
+
+- Reordered the six Hubaish service shortcuts to appear at the top of the Services hub after the tab container is initialized. The mobile grid uses two columns and expands to three columns on wider screens.
+- Advanced the offline asset cache to hubaish-guide-v1.0.418-436-pages-community-offline-v41.
+- Corrected Light Mode so the page canvas stays ivory (#F6F8F7) while the launch splash retains its dark emerald surface. Active gold exchange, tab and transfer-share controls use dark emerald text for contrast.
+- Reworked the public market filter row into a horizontally scrollable five-category rail with a permanently visible «الموثّقون فقط» control. Removed the duplicate market verification button while preserving the central /api/verified registry and its badges/filtering behavior. The Services page keeps its separate verification control.
+- Emulator checks covered Home, Services, Market, Heritage, More, the account dialog, and the Exchange Rates tool sheet. Checked both Light and Dark themes, account tab switching, opening/closing the daily-tools sheet, market category scrolling, and the single verification control. The final emulator state was restored to Home in Light Mode.
+- npm run build passed all 200 repository tests. npx cap sync android succeeded. android/gradlew.bat assembleDebug --no-daemon completed successfully and the Debug APK was installed on the emulator.
+- Verified installed Android package com.hubaish.guide, version 1.0.418, versionCode 436, target SDK 36. The recent emulator log check contained no FATAL EXCEPTION, Chromium error, or Capacitor console error.
+- Account login, signup and password-reset tabs render and switch. Email OTP remains unavailable until the administration configures RESEND_API_KEY or BREVO_API_KEY and AUTH_EMAIL_FROM. Google sign-in remains unavailable until the server-side Google authentication configuration is supplied. No credentials were added to the repository.
+- The seller-shop D1 migration remains local and unapplied. No Cloudflare Worker deployment, live D1 migration, Play Console action, AAB generation, Production change, or main branch update was performed.
+- QA screenshots are retained locally under review-screenshots/. Generated .wrangler state and Python bytecode are excluded from source backup.
+
+
+
+## Heritage gallery media, app sharing and Android QA — 2026-12-15
+
+- Added the heritage image-frame renderer in \`www/heritage-frame.js\` and \`www/assets/heritage-frame.css\`. The composition uses a 1080×1350 Cairo canvas, antique-gold heritage styling and a full-image fit without cropping. Visitor photo contributions are composed as WebP before submission; the client caps the resulting image at 380 KiB.
+- Added visitor video submission with multipart upload, XMLHttpRequest progress, MP4/WebM validation and a 20 MiB limit. The review workflow keeps new photo/video submissions pending until a super administrator approves them. The gallery and moderator review show photographer and village/location credit.
+- The Worker supports an optional \`MEDIA_BUCKET\` R2 binding for larger video files. The binding remains commented out in \`cloudflare-worker/wrangler.toml\`. Without R2, the compatible KV path is limited to videos up to 10 MiB; larger files return an explicit unavailable response. The repository changes do not create a bucket, activate a binding, run a D1 migration or deploy the Worker.
+- Added one «مشاركة التطبيق» control to the Home portals heading without changing the nine portal cards. It shares the official Google Play URL \`https://play.google.com/store/apps/details?id=com.hubaish.guide\` through Web Share where available, then falls back to Clipboard API and a legacy copy path. The Arabic, English, Turkish and French labels/messages are localized.
+- Advanced the Service Worker cache to \`hubaish-guide-v1.0.418-436-pages-community-offline-v47\`; the build verifier and cache tests now use v47.
+- Validation on 2026-12-15: \`npm run build\` passed 209/209 tests; \`scripts/ui-regression.test.mjs\` passed 89/89; \`scripts/heritage-gallery-media.test.mjs\` passed 6/6; \`npx cap sync android\` passed. Android Debug compiled successfully with Temurin JDK 21 and the installed APK launched on \`emulator-5554\`.
+- The installed package was confirmed as \`com.hubaish.guide\`, versionName \`1.0.418\`, versionCode \`436\`, targetSdk \`36\`. The Debug APK is \`android/app/build/outputs/apk/debug/app-debug.apk\` (22,078,123 bytes). Tapping the home share control on the emulator showed «تم نسخ رابط التطبيق.» because this WebView did not expose \`navigator.share\`; the clipboard fallback path worked. No app-process fatal exception or Capacitor error was found in the post-test log.
+- The comprehensive \`scripts/audit-runtime.mjs\` Playwright run did not complete successfully. Several legacy test assumptions were corrected (splash timing, current library placement/contents, atlas placement and More-panel ownership), but the latest run still exited after about two minutes without a useful diagnostic beyond its first output line. Do not mark the full runtime audit as passed until it completes with exit code 0.
+- Android output is Debug only. No AAB, Play Console upload, Production rollout, Worker deployment, D1 migration, or live R2 binding was performed. Work remains on branch \`dev\`; \`main\` was not changed.

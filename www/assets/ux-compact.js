@@ -9,6 +9,21 @@
     if (value !== undefined) node.textContent = String(value);
     return node;
   };
+  const DAILY_TAB_LABELS = {
+    ar:{weather:'الطقس',rates:'أسعار اليوم',prayer:'مواقيت الصلاة',exchange:'حاسبة الصرف'},
+    en:{weather:'Weather',rates:'Today’s rates',prayer:'Prayer times',exchange:'Currency converter'},
+    tr:{weather:'Hava durumu',rates:'Günlük fiyatlar',prayer:'Namaz vakitleri',exchange:'Döviz çevirici'},
+    fr:{weather:'Météo',rates:'Cours du jour',prayer:'Horaires de prière',exchange:'Convertisseur de devises'}
+  };
+  function localizeDailyTabs() {
+    const language = String(document.documentElement.lang || 'ar').slice(0,2).toLowerCase();
+    const labels = DAILY_TAB_LABELS[language] || DAILY_TAB_LABELS.ar;
+    $$('.home-daily-tab[data-daily-tab]').forEach(tab => {
+      const text = $('span', tab);
+      const label = labels[tab.dataset.dailyTab];
+      if (text && label) text.textContent = label;
+    });
+  }
   const iconPaths = {
     weather:'M7 18h10a4 4 0 0 0 .5-8A5.5 5.5 0 0 0 7 8.5 4.7 4.7 0 0 0 7 18Zm-1-8 1-1m10-3 1-2',
     rates:'M4 7h16M4 12h10M4 17h16m-3-3 3 3-3 3',
@@ -422,7 +437,8 @@
     form.replaceChildren(profile, start, quiz, ...tail); updateQuestion();
   }
   function init() {
-    compactAssistant(); compactDailyTools(); makeSwipeRails(); installPortalWizards(); installQuizCards();
+    compactAssistant(); compactDailyTools(); localizeDailyTabs(); makeSwipeRails(); installPortalWizards(); installQuizCards();
+    window.addEventListener('hubaish:languagechange', localizeDailyTabs);
     document.addEventListener('keydown', event => {
       if (event.key === 'Escape') $$('.ug-modal-backdrop:not([hidden])').forEach(closeModal);
     });

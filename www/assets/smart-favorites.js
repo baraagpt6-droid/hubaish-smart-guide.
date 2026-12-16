@@ -50,10 +50,10 @@
   function label(saved) {
     const lang = window.HubaishGetAppState?.()?.lang || 'AR';
     const labels = {
-      AR: saved ? '★ محفوظ' : '★ حفظ',
-      EN: saved ? '★ Saved' : '★ Save',
-      TR: saved ? '★ Kaydedildi' : '★ Kaydet',
-      FR: saved ? '★ Enregistré' : '★ Enregistrer'
+      AR: saved ? 'محفوظ' : 'حفظ',
+      EN: saved ? 'Saved' : 'Save',
+      TR: saved ? 'Kaydedildi' : 'Kaydet',
+      FR: saved ? 'Enregistré' : 'Enregistrer'
     };
     return labels[lang] || labels.AR;
   }
@@ -61,7 +61,9 @@
   function refreshButtons() {
     document.querySelectorAll('[data-smart-fav-id]').forEach(button => {
       const saved = isSaved(button.dataset.smartFavId);
-      button.textContent = label(saved);
+      const caption=button.querySelector('[data-fav-caption]');
+      if(caption)caption.textContent=label(saved);
+      else button.textContent=label(saved);
       button.classList.toggle('is-saved', saved);
       button.setAttribute('aria-pressed', String(saved));
     });
@@ -75,8 +77,12 @@
     button.dataset.smartFavTitle = clean(title, 180);
     button.dataset.smartFavKind = clean(kind, 40);
     button.setAttribute('aria-label', 'حفظ ' + clean(title, 120) + ' في المفضلة');
-    const saved = isSaved(button.dataset.smartFavId);
-    button.textContent = label(saved);
+    const icon=document.createElementNS('http://www.w3.org/2000/svg','svg');
+    icon.setAttribute('viewBox','0 0 24 24');icon.setAttribute('aria-hidden','true');icon.setAttribute('focusable','false');
+    const path=document.createElementNS('http://www.w3.org/2000/svg','path');
+    path.setAttribute('d','M6 3.5h12v17l-6-4-6 4z');path.setAttribute('fill','none');path.setAttribute('stroke','currentColor');path.setAttribute('stroke-width','1.8');path.setAttribute('stroke-linejoin','round');icon.append(path);
+    const caption=document.createElement('span');caption.dataset.favCaption='true';
+    const saved = isSaved(button.dataset.smartFavId);caption.textContent=label(saved);button.append(icon,caption);
     button.classList.toggle('is-saved', saved);
     button.setAttribute('aria-pressed', String(saved));
     return button;

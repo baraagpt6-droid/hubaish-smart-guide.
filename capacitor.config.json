@@ -11,12 +11,12 @@
       "launchShowDuration": 0,
       "launchAutoHide": false,
       "launchFadeOutDuration": 220,
-      "backgroundColor": "#072017",
+      "backgroundColor": "#062C1E",
       "showSpinner": false,
       "androidScaleType": "CENTER_INSIDE"
     },
     "SystemBars": {
-      "insetsHandling": "css",
+      "insetsHandling": "native",
       "initialViewportFitValueHint": "cover",
       "style": "DARK",
       "hidden": false

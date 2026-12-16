@@ -16,8 +16,11 @@
     "preview": "node scripts/serve.mjs"
   },
   "dependencies": {
+    "@capacitor-community/text-to-speech": "^8.0.2",
     "@capacitor/android": "8.6.2",
+    "@capacitor/app": "8.1.2",
     "@capacitor/core": "8.6.2",
+    "@capacitor/haptics": "8.0.2",
     "@capacitor/ios": "8.6.2",
     "@capacitor/splash-screen": "8.0.2",
     "@capacitor/status-bar": "8.0.4"

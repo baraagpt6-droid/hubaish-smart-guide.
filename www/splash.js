@@ -3,9 +3,22 @@
   const signalNativeStartupReady = () => {
     if (nativeStartupReadySignaled) return;
     nativeStartupReadySignaled = true;
-    // Android owns the launch-splash lifetime. Releasing it through this
-    // readiness bridge avoids hiding the icon before the WebView paints.
-    try { window.HubaishStartup?.ready?.(); } catch {}
+    // Release Android's native splash only after the first welcome frame is ready.
+    // Use the host bridge first and the official Capacitor plugin as a fallback.
+    let nativeHideRequested = false;
+    try {
+      if (typeof window.HubaishStartup?.ready === 'function') {
+        window.HubaishStartup.ready();
+        nativeHideRequested = true;
+      }
+    } catch {}
+    try {
+      const hide = window.Capacitor?.Plugins?.SplashScreen?.hide;
+      if (!nativeHideRequested && typeof hide === 'function') {
+        const result = hide.call(window.Capacitor.Plugins.SplashScreen, { fadeOutDuration: 220 });
+        result?.catch?.(() => {});
+      }
+    } catch {}
   };
   const splash = document.getElementById('appSplash');
   if (!splash) {
@@ -32,12 +45,12 @@
     logoEmblem.addEventListener('animationend', removeIntroSheen);
     logoEmblem.classList.add('is-intro-shining');
   }
-  const STORAGE_KEY = 'hubaishIntroSeenSessionV3';
   const skip = splash.querySelector('#welcomeSkipBtn');
   const progress = splash.querySelector('.welcome-progress');
   const bar = splash.querySelector('#welcomeProgressBar');
   const greeting = splash.querySelector('#welcomeGreeting');
-  const duration = 2000;
+  const params = new URLSearchParams(location.search);
+  const duration = 17900;
   let finished = false;
   let started = false;
   let frame = 0;
@@ -53,7 +66,6 @@
     if (finished) return;
     finished = true;
     if (frame) window.cancelAnimationFrame(frame);
-    try { sessionStorage.setItem(STORAGE_KEY, '1'); } catch {}
     if (progress) progress.setAttribute('aria-valuenow', '100');
     if (bar) bar.style.width = '100%';
     splash.classList.add('is-leaving');
@@ -70,20 +82,6 @@
       splash.remove();
     }, 260);
   };
-  const params = new URLSearchParams(location.search);
-  if (!params.has('intro-test') && !params.has('e2e')) {
-    try {
-      if (sessionStorage.getItem(STORAGE_KEY) === '1') {
-        signalNativeStartupReady();
-        splash.setAttribute('aria-hidden', 'true');
-        splash.remove();
-        announceHidden();
-        return;
-      }
-    } catch {
-      // Continue with the intro when session storage is unavailable.
-    }
-  }
   if ((navigator.webdriver && !params.has('intro-test')) || params.has('e2e')) {
     if (!params.has('intro-test')) { finish(true); return; }
   }

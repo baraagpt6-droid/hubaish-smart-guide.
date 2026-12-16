@@ -1,0 +1,143 @@
+/* Final visual layer for the home, services and directory preview. */
+body {
+  font-family:'IBM Plex Sans Arabic',Tahoma,Arial,sans-serif;
+}
+:is(.section-title,.hero-title,.experience-portals-head h2,.home-shortcut-strip h3,
+    .ux-services-page-heading h2,.hubaish-directory-panel h2) {
+  font-family:'Reem Kufi','IBM Plex Sans Arabic',Tahoma,sans-serif;
+  line-height:1.55;
+}
+:is(.ux-services-hub,.more-tabs-panels,.home-shortcut-strip,.hubaish-directory-dialog) {
+  font-family:'IBM Plex Sans Arabic',Tahoma,Arial,sans-serif;
+}
+:is(#view-home,#view-services,#view-more,.hubaish-directory-dialog) :is(button,input,select,textarea,p,small,label) {
+  font-family:'IBM Plex Sans Arabic',Tahoma,Arial,sans-serif;
+}
+
+/* Reuse the existing destination buttons and their handlers in one scrollable row. */
+.home-shortcut-strip {
+  min-width:0; padding:12px; margin:12px 0; border-radius:18px;
+  border:1px solid var(--strong); background:var(--elevated); color:var(--text);
+  box-shadow:var(--shadow);
+}
+.home-shortcut-strip .more-guide-shortcuts-title {
+  color:var(--text); margin:0 0 8px; font-size:15px; font-weight:700;
+}
+.home-shortcut-rail {
+  display:flex; align-items:stretch; gap:8px; overflow-x:auto; overflow-y:hidden;
+  overscroll-behavior-inline:contain; scroll-snap-type:x proximity; scrollbar-width:thin;
+  padding:3px 2px 7px; min-width:0;
+}
+.home-shortcut-rail .more-guide-shortcuts-grid,
+.home-shortcut-rail .flagship-shortcuts,
+.home-shortcut-rail .flagship-shortcuts-grid {display:contents!important}
+.home-shortcut-rail .flagship-shortcuts-head {display:none!important}
+.home-shortcut-rail :is(.more-guide-shortcut,.flagship-shortcut) {
+  display:flex!important; flex:0 0 auto!important; align-items:center; justify-content:center;
+  flex-direction:row!important; min-height:46px!important; height:46px!important;
+  min-width:0!important; width:auto!important; max-width:none!important;
+  gap:7px; padding:8px 12px!important; border:1px solid var(--strong)!important;
+  border-radius:13px; background:var(--surface)!important; color:var(--text)!important;
+  font:inherit; font-size:13px!important; font-weight:700; line-height:1.5;
+  white-space:nowrap; scroll-snap-align:start; box-shadow:none;
+  transition:transform .2s ease,background .2s ease,border-color .2s ease;
+}
+.home-shortcut-rail .flagship-shortcut small {display:none!important}
+.home-shortcut-rail .flagship-shortcut strong {font:inherit!important;color:inherit!important}
+.home-shortcut-rail :is(svg,.flagship-shortcut-icon) {
+  width:21px!important; height:21px!important; flex:none; color:var(--gold);
+  stroke:currentColor; fill:none; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round;
+}
+.home-shortcut-rail :is(.more-guide-shortcut,.flagship-shortcut):active {transform:scale(.96)}
+.home-shortcut-rail :is(.more-guide-shortcut,.flagship-shortcut):focus-visible {
+  outline:2px solid var(--gold); outline-offset:1px;
+}
+
+/* Glass medallions are limited to the media directory preview. */
+.hubaish-directory-dialog .hubaish-directory-mark {
+  border:1px solid #b89450; border-radius:18px;
+  background:linear-gradient(145deg,rgba(52,111,81,.85),#092c20 72%);
+  box-shadow:inset 0 1px 0 rgba(255,232,168,.2),0 0 12px rgba(197,160,89,.16);
+}
+.hubaish-directory-dialog .hubaish-directory-mark .hb-media-icon {
+  width:43px; height:43px;
+}
+.hubaish-directory-dialog .hubaish-gold-action .hb-media-icon :is(path,circle) {
+  fill:none; stroke:#164832; stroke-width:2.2;
+}
+
+html[data-theme="light"] {
+  color-scheme:light;
+  --bg:#F7F8F5; --surface:#FFFFFF; --surface-modal:#FFFFFF; --elevated:#FFFFFF;
+  --text:#102C22; --text-primary:#102C22; --sub:#344F43; --text-secondary:#344F43;
+  --muted:#475F53; --border:rgba(25,90,61,.22); --strong:#A88742;
+  --gold:#785512; --gold-strong:#69470D; --gold-soft:rgba(168,135,66,.12);
+  --green:#146045; --green-soft:rgba(20,96,69,.1);
+  --hero:linear-gradient(145deg,#FFFFFF,#F7F8F5 65%,#EAF2EC);
+  --shadow:0 8px 24px rgba(16,44,34,.08);
+}
+html[data-theme="light"] body {background:#F7F8F5;color:var(--text)}
+html[data-theme="light"] .app-header {
+  background:linear-gradient(115deg,#FFFFFF,#F7F8F5 65%,#EAF2EC);
+  color:var(--text); border-bottom-color:var(--border); box-shadow:var(--shadow);
+}
+html[data-theme="light"] .app-header-title {color:var(--text)}
+html[data-theme="light"] .app-header-subtitle {color:var(--gold)}
+html[data-theme="light"] .app-header-actions {
+  background:#EAF2EC!important; border-color:var(--border)!important;
+}
+html[data-theme="light"] .app-header-actions .app-header-control {
+  background:#FFFFFF; color:var(--text); border-color:var(--border);
+  box-shadow:0 3px 10px rgba(16,44,34,.07);
+}
+html[data-theme="light"] .app-header-actions :is(.ui-icon,#languagePickerButton span) {
+  color:#164832!important;
+}
+html[data-theme="light"] .app-header-actions .ui-icon {stroke:currentColor!important}
+html[data-theme="light"] #hubaishFacebookHeader svg path {fill:#164832!important}
+html[data-theme="light"] :is(.ux-services-hub,.more-tabs-panels,.home-shortcut-strip) {
+  color:var(--text);
+}
+html[data-theme="light"] :is(.ux-services-page-heading,.ux-services-hub .life-tool-card,
+    .ux-services-hub .service-form-card,.ux-services-hub .services-card,
+    .ux-daily-tools,.home-shortcut-strip,.more-tab-panel .section-header) {
+  background:#FFFFFF!important; color:var(--text)!important;
+  border-color:var(--border)!important; box-shadow:var(--shadow);
+}
+html[data-theme="light"] :is(.ux-services-hub,.more-tabs-panels) :is(h2,h3,h4,.services-card-title,.section-title) {
+  color:var(--text);
+}
+html[data-theme="light"] :is(.ux-services-hub,.more-tabs-panels,.ux-daily-tools) :is(.section-sub,.muted,.small) {
+  color:var(--sub);
+}
+html[data-theme="light"] :is(.ux-tab-button,.more-tab-button):not(.is-active):not(.active):not([aria-selected="true"]) {
+  background:#FFFFFF!important; color:#173C2D!important; border-color:rgba(25,90,61,.28)!important;
+}
+html[data-theme="light"] :is(.ux-tab-button.is-active,.more-tab-button.active,.more-tab-button[aria-selected="true"]) {
+  background:#145C41!important; color:#FFFFFF!important; border-color:#145C41!important;
+}
+html[data-theme="light"] .ux-daily-tools :is(.ux-daily-heading-copy,.ux-daily-subtitle) {color:var(--text)}
+html[data-theme="light"] .hubaish-directory-dialog .hubaish-directory-card {
+  background:#FFFFFF; border-color:var(--border);
+}
+html[data-theme="dark"] .ux-tab-button.is-active {
+  color:#102C22!important; background:#D7B75B!important; border-color:#D7B75B!important;
+}
+
+@media(prefers-reduced-motion:no-preference) {
+  .home-shortcut-strip {animation:refresh-appear .28s ease-out both}
+  .home-shortcut-rail .more-guide-shortcut {
+    animation:refresh-appear .26s ease-out both;
+    animation-delay:calc(var(--shortcut-index,0)*24ms);
+  }
+  :is(.ux-services-hub,.more-tabs-panels) .ux-tab-panel:not([hidden]) {
+    animation:refresh-appear .24s ease-out both;
+  }
+}
+@keyframes refresh-appear {
+  from {opacity:0;transform:translateY(6px)}
+  to {opacity:1;transform:translateY(0)}
+}
+@media(prefers-reduced-motion:reduce) {
+  .home-shortcut-rail :is(.more-guide-shortcut,.flagship-shortcut) {transition:none;animation:none}
+}

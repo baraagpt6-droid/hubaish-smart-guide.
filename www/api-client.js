@@ -282,7 +282,7 @@
     input.maxLength = 200;
     input.setAttribute('aria-hidden', 'true');
     input.setAttribute('data-honeypot', 'true');
-    input.style.cssText = 'position:absolute!important;left:-10000px!important;top:auto!important;width:1px!important;height:1px!important;overflow:hidden!important;opacity:0!important;pointer-events:none!important;';
+    input.style.cssText = 'position:absolute!important;left:0!important;top:0!important;width:1px!important;height:1px!important;margin:-1px!important;padding:0!important;border:0!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;clip-path:inset(50%)!important;white-space:nowrap!important;opacity:0!important;pointer-events:none!important;';
     form.append(input);
   }
 

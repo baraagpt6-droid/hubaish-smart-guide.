@@ -5,15 +5,17 @@ import { fileURLToPath } from 'node:url';
 
 const root = resolve(fileURLToPath(new URL('../', import.meta.url)));
 const required = [
-  'www/index.html','www/mobile-shell.css','www/api-client.js','www/library.js','www/library.css','www/ux-polish.js','www/ux-polish.css','www/assets/ux-polish.js','www/assets/ux-polish.css','www/reliefweb.js','www/lifecycle.js','www/styles.css','www/flagship.css','www/life-hub.css','www/market.css','www/market.js','www/jobs.js','www/app.js','www/smart-favorites.js','www/district-villages.js','www/upgrade-400.js','www/catalog.js','www/features.js','www/district-atlas.js','www/district-atlas.css','www/services.js','www/services.css','www/smart-win-win-hub.js','www/smart-win-win-hub.css','www/data/services.json','www/data/hubaish-boundaries.geojson','www/data/district-profile.json',
+  'www/experience-upgrades.js','www/assets/experience-upgrades.css','www/haptics.js','scripts/experience-upgrades.test.mjs',
+  'www/heritage-frame.js','www/assets/heritage-frame.css','scripts/heritage-gallery-media.test.mjs',
+  'www/index.html','www/light-mode-refinement.css','scripts/light-mode-contrast.test.mjs','scripts/android_tts_audio.py','scripts/test-android-tts-audio.py','scripts/android_secure_storage.py','scripts/test-android-secure-storage.py','scripts/local-auth-worker-smoke.mjs','scripts/auth-market-access.test.mjs','cloudflare-worker/wrangler.auth-local.toml','www/home-dashboard.js','www/home-dashboard.css','www/hudhud-integration.js','www/hudhud-integration.css','www/hudhud-v15-splash.js','www/hudhud-v15-splash.css','www/assets/images/hudhud-v15-logo.png','www/assets/images/hudhud-v15-logo-transparent.png','www/assets/images/hudhud-v15-logo-header.png','www/assets/images/hudhud-v15-atlas.png','scripts/hudhud-v15.test.mjs','scripts/home-dashboard.test.mjs','www/assets/lucide/README.md','www/assets/lucide/LICENSE','www/assets/lucide/image.svg','www/assets/lucide/radio.svg','www/assets/lucide/heart-pulse.svg','www/assets/lucide/bus.svg','www/assets/lucide/hammer.svg','www/assets/lucide/graduation-cap.svg','www/assets/lucide/book-open.svg','www/assets/lucide/images.svg','www/assets/lucide/store.svg','www/assets/lucide/share-2.svg','www/account.js','www/account.css','www/mobile-shell.css','www/api-client.js','www/library.js','www/library.css','www/ux-polish.js','www/ux-polish.css','www/assets/ux-polish.js','www/assets/ux-polish.css','www/reliefweb.js','www/lifecycle.js','www/styles.css','www/flagship.css','www/life-hub.css','www/market.css','www/market.js','www/jobs.js','www/app.js','www/smart-favorites.js','www/district-villages.js','www/upgrade-400.js','www/catalog.js','www/features.js','www/district-atlas.js','www/district-atlas.css','www/services.js','www/services.css','www/smart-win-win-hub.js','www/smart-win-win-hub.css','www/data/services.json','www/data/hubaish-boundaries.geojson','www/data/district-profile.json',
   'www/github-cms.js','www/gallery.js','www/library.js','www/library.css','www/reliefweb.js','www/knowledge.js','www/notifications.js','www/splash.js','www/data/live-content.json','www/data/heritage-knowledge.json','www/data/verified-sources.json','www/more-sources-references.html','www/sources-editor.html','www/athar_hobeish_book.html','www/hobeish_book.html','www/contribution-form-fix.css','www/contribution-form-fix.js','www/assets/images/library/book-athar-hobeish.svg','scripts/sources-library-regression.test.mjs','www/data/geography-review.json','www/sw.js',
   'www/manifest.json','www/manifest.webmanifest','www/icons/icon.svg',
   'www/icons/icon-192.png','www/icons/icon-512.png','www/icons/icon-512-maskable.png','www/icons/apple-touch-icon.png',
   'www/icons/favicon-32.png','www/icons/hubaish-logo-source.webp','www/icons/photo-fallback.svg','www/assets/app.js','www/assets/smart-favorites.js','www/assets/district-villages.js',
   'www/assets/catalog.js','www/assets/features.js','www/assets/styles.css','www/assets/district-atlas.js','www/assets/district-atlas.css','www/assets/services.js','www/assets/services.css','www/assets/smart-win-win-hub.js','www/assets/smart-win-win-hub.css','www/assets/community-services.js','www/assets/community-services.css',
   'www/assets/image-compressor.js','www/assets/smart-systems.js','www/assets/smart-systems.css','www/assets/unified-community-gulf.js','www/assets/unified-community-gulf.css','www/assets/ux-compact.js','www/assets/ux-compact.css',
-  'cloudflare-worker/worker.js','cloudflare-worker/facility-duty.test.mjs','cloudflare-worker/official-rates.js','cloudflare-worker/official-rates.test.mjs','cloudflare-worker/smart-systems.js','cloudflare-worker/gulf-community.js','cloudflare-worker/gulf-community.test.mjs','cloudflare-worker/schema.sql','cloudflare-worker/smart-systems.test.mjs','cloudflare-worker/admin-index.test.mjs','cloudflare-worker/public-api-cache.test.mjs','cloudflare-worker/wrangler.toml',
-  'capacitor.config.json','package.json','scripts/generate-icons.py',
+  'cloudflare-worker/worker.js','cloudflare-worker/account-identity.js','cloudflare-worker/account-identity.sql','cloudflare-worker/account-identity.test.mjs','cloudflare-worker/facility-duty.test.mjs','cloudflare-worker/official-rates.js','cloudflare-worker/official-rates.test.mjs','cloudflare-worker/smart-systems.js','cloudflare-worker/gulf-community.js','cloudflare-worker/gulf-community.test.mjs','cloudflare-worker/schema.sql','cloudflare-worker/smart-systems.test.mjs','cloudflare-worker/admin-index.test.mjs','cloudflare-worker/public-api-cache.test.mjs','cloudflare-worker/wrangler.toml',
+  'capacitor.config.json','package.json','scripts/android_debug_csp.py','scripts/test-android-debug-csp.py','scripts/generate-icons.py',
   'scripts/apply-android-icons.py','scripts/patch-android-config.py','scripts/android_gradle_repositories.py','scripts/test-android-gradle-repositories.py',
   'scripts/serve.mjs','scripts/mobile-shell.test.mjs','scripts/chrome-cdp.mjs','scripts/ui-regression.test.mjs','scripts/unified-community-gulf.test.mjs','scripts/api-client.test.mjs','scripts/android-edge-to-edge.test.mjs','scripts/smart-favorites-villages.test.mjs','scripts/smart-win-win-hub.playwright.mjs','scripts/verify-android-web-assets.py','scripts/configure-cloudflare-kv.mjs','scripts/resolve-cloudflare-worker-url.mjs','.github/workflows/deploy-cloudflare-worker.yml','.github/workflows/build-and-deploy.yml',
   '.github/workflows/worker-production-health.yml','.github/workflows/deploy-cloudflare-worker.yml','scripts/configure-cloudflare-kv.mjs','README.md','cloudflare-worker/README.md','docs/cloudflare-d1-push-setup.md',
@@ -64,18 +66,39 @@ const compactUxCss = await read('www/assets/ux-compact.css');
 const adminCommandCenter = await read('www/assets/admin-command-center.js');
 const gulfWorker = await read('cloudflare-worker/gulf-community.js');
 const gulfSchema = await read('cloudflare-worker/schema.sql');
+const homeDashboardJs = await read('www/home-dashboard.js');
+const homeDashboardCss = await read('www/home-dashboard.css');
+const homeLucideIcons = ['image','radio','heart-pulse','bus','hammer','graduation-cap','book-open','images','store','share-2'];
+const homeLucideAssets = await Promise.all(homeLucideIcons.map(name=>read('www/assets/lucide/'+name+'.svg')));
+const accountClient = await read('www/account.js');
+const accountCss = await read('www/account.css');
+const identityModule = await read('cloudflare-worker/account-identity.js');
+const identitySchema = await read('cloudflare-worker/account-identity.sql');
+const homeDashboardMarkup = html.match(/<section id="homeDashboard"[\s\S]*?<\/section>/)?.[0]||'';
+if(!homeDashboardMarkup||!homeDashboardMarkup.includes('home-share-action')||
+   (homeDashboardMarkup.match(/class="home-quick-card"/g)||[]).length!==9||
+   !homeDashboardCss.includes('grid-template-columns:repeat(3,minmax(0,1fr))')||
+   !homeDashboardCss.includes('padding-bottom:78px!important')||
+   !homeDashboardCss.includes('padding-bottom:128px!important')||
+   !sw.includes('hubaish-guide-v1.0.418-436-pages-community-offline-v55')||
+   homeLucideAssets.some(asset=>!asset.includes('@license lucide-static v1.92.0 - ISC')||!asset.includes('stroke-width="1.75"'))||
+   homeLucideIcons.some(name=>!sw.includes("'assets/lucide/"+name+".svg'"))||
+   homeDashboardJs.includes('createElementNS')||!homeDashboardJs.includes('guardFloatingCardOverlap')||
+   !homeDashboardJs.includes('is-home-card-obstructed')) {
+  throw new Error('The static Home 3×3 Lucide grid, offline icon assets, or measured bottom clearance is incomplete.');
+}
 if(!html.includes('assets/admin-command-center.js')||!sw.includes("'assets/admin-command-center.js'")||!adminCommandCenter.includes('/admin/moderation')||!adminCommandCenter.includes('/admin/market-rates/refresh')){
   throw new Error('Admin command center must be linked, offline-cached, and wired to protected moderation and price-refresh APIs.');
 }
 if(!html.includes('id="unifiedCommunityGulf"')||!html.includes('./assets/unified-community-gulf.js')||!html.includes('./assets/unified-community-gulf.css')||!html.includes('./assets/ux-compact.js')||!html.includes('./assets/ux-compact.css')||!compactUxJs.includes('ug-modal-backdrop')||!compactUxJs.includes('hb_unified_gulf_profile_v1')||!compactUxCss.includes('ai-fab-wrap')||
-   !sw.includes('hubaish-guide-v1.0.418-436-pages-community-offline-v28')||
+   !sw.includes('hubaish-guide-v1.0.418-436-pages-community-offline-v55')||
    !sw.includes("'assets/unified-community-gulf.js'")||!sw.includes("'assets/unified-community-gulf.css'")||
    !gulfPortalJs.includes('/public/gulf-community')||!gulfPortalJs.includes('/public/gulf-certificates')||
    !gulfPortalJs.includes('SpeechSynthesisUtterance')||!gulfPortalJs.includes('window.print')||
    gulfPortalJs.includes('innerHTML')||!gulfPortalCss.includes('cubic-bezier(.16,1,.3,1)')||
    !worker.includes('handleGulfCommunityRoute')||!worker.includes('["/api/gulf-community",90]')||
    !gulfSchema.includes('CREATE TABLE IF NOT EXISTS gulf_records')||!gulfSchema.includes('CREATE TABLE IF NOT EXISTS gulf_certificates')) {
-  throw new Error('Unified community and Gulf career portal, WebP submission path, certificate API, print styles, D1 schema, or release v28 offline shell is incomplete.');
+  throw new Error('Unified community and Gulf career portal, WebP submission path, certificate API, print styles, D1 schema, or release v30 offline shell is incomplete.');
 }
 
 if(!worker.includes('body.website')||!worker.includes('b.website')) {
@@ -90,7 +113,7 @@ const manifest=JSON.parse(await read('www/manifest.webmanifest'));
 const manifestJson=JSON.parse(await read('www/manifest.json'));
 const capacitor=JSON.parse(await read('capacitor.config.json'));
 const splashJs=await read('www/splash.js');
-if(capacitor.plugins.SplashScreen.launchAutoHide!==false||capacitor.plugins.SplashScreen.launchFadeOutDuration!==220||!androidPatch.includes('AtomicBoolean hubaishStartupReady')||!androidPatch.includes('hubaishStartupReady.get()')||!androidPatch.includes('HubaishStartupBridge')||!androidPatch.includes('addJavascriptInterface(new HubaishStartupBridge(), "HubaishStartup")')||!androidPatch.includes('setOnExitAnimationListener')||!androidPatch.includes('getView().animate()')||!androidPatch.includes('setDuration(220L)')||!androidPatch.includes('withEndAction(splashView::remove)')||!splashJs.includes('window.HubaishStartup?.ready?.()')||!splashJs.includes('Android owns the launch-splash lifetime')||splashJs.includes('nativeSplash.hide')||!splashJs.includes("event.animationName !== 'introEmblemIn'")||!splashJs.includes('nativeStartupReadyTimer = window.setTimeout(releaseNativeSplashAfterPaint, 1400)')||!splashJs.includes("document.addEventListener('DOMContentLoaded', beginWhenVisible"))throw new Error('Android native splash must remain visible until the logo-free HTML welcome has painted, then fade out in 220ms.');
+if(capacitor.plugins.SplashScreen.launchAutoHide!==false||capacitor.plugins.SplashScreen.launchFadeOutDuration!==220||!androidPatch.includes('AtomicBoolean hubaishStartupReady')||!androidPatch.includes('hubaishStartupReady.get()')||!androidPatch.includes('HubaishStartupBridge')||!androidPatch.includes('addJavascriptInterface(new HubaishStartupBridge(), "HubaishStartup")')||!androidPatch.includes('onPageLoaded(WebView loadedWebView)')||!androidPatch.includes('postVisualStateCallback(')||!androidPatch.includes('Startup splash released after first WebView frame')||!androidPatch.includes('setOnExitAnimationListener')||!androidPatch.includes('getView().animate()')||!androidPatch.includes('setDuration(220L)')||!androidPatch.includes('withEndAction(splashView::remove)')||!splashJs.includes('window.HubaishStartup.ready();')||!splashJs.includes('window.Capacitor?.Plugins?.SplashScreen?.hide')||!splashJs.includes('Release Android\'s native splash only after the first welcome frame is ready')||splashJs.includes('nativeSplash.hide')||!splashJs.includes("event.animationName !== 'introEmblemIn'")||!splashJs.includes('nativeStartupReadyTimer = window.setTimeout(releaseNativeSplashAfterPaint, 1400)')||!splashJs.includes("document.addEventListener('DOMContentLoaded', beginWhenVisible"))throw new Error('Android native splash must remain until the original-logo HTML welcome has painted, with a reliable native hide fallback and 220ms fade.');
 const pkg=JSON.parse(await read('package.json'));
 const data=JSON.parse(await read('www/data/live-content.json'));
 const knowledge=JSON.parse(await read('www/data/heritage-knowledge.json'));
@@ -173,7 +196,7 @@ if(districtProfile.records.some(x=>x.phone||x.whatsapp||x.openNow||x.hours||x.bu
 if(!districtProfile.unknowns?.some(x=>x.includes('محلات'))||!districtProfile.geography?.boundaryNote)throw new Error('Factbook must disclose missing commercial data and geographic boundary limits.');
 if(!districtAtlasJs.includes("fetch(DATA_URL")||!districtAtlasJs.includes("renderError")||!districtAtlasJs.includes("setActiveTab")||!districtAtlasJs.includes("noopener noreferrer"))throw new Error('District atlas must use local fetch, error handling, navigation tabs and safe external links.');
 if(!html.includes('id="districtAtlas"')||!html.includes('id="districtAtlasPanel"')||!html.includes('id="districtAtlasSearch"')||!html.includes('id="openDistrictAtlasHome"'))throw new Error('District atlas interface or Home shortcut is incomplete.');
-if(!sw.includes("'flagship.css'")||!sw.includes("'jobs.js'")||!sw.includes("'smart-favorites.js'")||!sw.includes("'district-villages.js'")||!sw.includes("'assets/smart-favorites.js'")||!sw.includes("'assets/district-villages.js'")||!sw.includes("'assets/image-compressor.js'")||!sw.includes("'assets/smart-systems.js'")||!sw.includes("'assets/smart-systems.css'")||!sw.includes("'assets/unified-community-gulf.js'")||!sw.includes("'assets/unified-community-gulf.css'")||!sw.includes("hubaish-guide-v1.0.418-436-pages-community-offline-v28")||!sw.includes("'assets/images/library/book-memory-of-clouds.webp'")||!sw.includes("'assets/images/library/book-atlas-22.webp'")||!sw.includes("'assets/images/library/book-coffee-terraces.webp'")||!sw.includes("'assets/images/library/author-sadeq-alnahi.webp'")||!sw.includes("'library.css'")||!sw.includes("'library.js'")||!sw.includes("'reliefweb.js'")||!sw.includes("'life-hub.css'")||!sw.includes("'market.css'")||!sw.includes("'market.js'")||!sw.includes("'district-atlas.js'")||!sw.includes("'district-atlas.css'")||!sw.includes("'data/district-profile.json'")||!sw.includes("'services.js'")||!sw.includes("'services.css'")||!sw.includes("'data/services.json'")||!sw.includes("'data/hubaish-boundaries.geojson'")||!sw.includes("'smart-win-win-hub.js'")||!sw.includes("'smart-win-win-hub.css'")||!sw.includes("'assets/smart-win-win-hub.js'")||!sw.includes("'assets/smart-win-win-hub.css'")||!sw.includes("'ux-polish.js'")||!sw.includes("'ux-polish.css'")||!sw.includes("'assets/ux-polish.js'")||!sw.includes("'assets/ux-polish.css'"))throw new Error('Five-tab, marketplace, district atlas, services and smart win-win portal resources must be cached offline under the current cache identity.');
+if(!sw.includes("'flagship.css'")||!sw.includes("'jobs.js'")||!sw.includes("'smart-favorites.js'")||!sw.includes("'district-villages.js'")||!sw.includes("'assets/smart-favorites.js'")||!sw.includes("'assets/district-villages.js'")||!sw.includes("'assets/image-compressor.js'")||!sw.includes("'assets/smart-systems.js'")||!sw.includes("'assets/smart-systems.css'")||!sw.includes("'assets/unified-community-gulf.js'")||!sw.includes("'assets/unified-community-gulf.css'")||!sw.includes("'haptics.js'")||!sw.includes("hubaish-guide-v1.0.418-436-pages-community-offline-v55")||!sw.includes("'assets/images/library/book-memory-of-clouds.webp'")||!sw.includes("'assets/images/library/book-atlas-22.webp'")||!sw.includes("'assets/images/library/book-coffee-terraces.webp'")||sw.includes("'assets/images/library/author-sadeq-alnahi.webp'")||!sw.includes("'library.css'")||!sw.includes("'library.js'")||!sw.includes("'reliefweb.js'")||!sw.includes("'life-hub.css'")||!sw.includes("'market.css'")||!sw.includes("'market.js'")||!sw.includes("'district-atlas.js'")||!sw.includes("'district-atlas.css'")||!sw.includes("'data/district-profile.json'")||!sw.includes("'services.js'")||!sw.includes("'services.css'")||!sw.includes("'data/services.json'")||!sw.includes("'data/hubaish-boundaries.geojson'")||!sw.includes("'smart-win-win-hub.js'")||!sw.includes("'smart-win-win-hub.css'")||!sw.includes("'assets/smart-win-win-hub.js'")||!sw.includes("'assets/smart-win-win-hub.css'")||!sw.includes("'ux-polish.js'")||!sw.includes("'ux-polish.css'")||!sw.includes("'assets/ux-polish.js'")||!sw.includes("'assets/ux-polish.css'"))throw new Error('Five-tab, marketplace, district atlas, services and smart win-win portal resources must be cached offline under the current cache identity.');
 
 const dataDeletionPage = await read('www/data-deletion.html');
 if(!dataDeletionPage.includes('mailto:baraagpt6@gmail.com')||
@@ -256,7 +279,7 @@ const smartHubMirror = smartWinWinJs === assets.smartWinWin && smartWinWinCss ==
 const districtList = JSON.parse(await read('www/data/district-profile.json')).subDistricts;
 if (!smartHubHtml || !smartHubJs || !smartHubWorker || !smartHubMirror || !worker.includes('path==="/admin/direct-requests"') ||
     !Array.isArray(districtList) || districtList.length !== 22 ||
-    !sw.includes("hubaish-guide-v1.0.418-436-pages-community-offline-v28") ||
+    !sw.includes("hubaish-guide-v1.0.418-436-pages-community-offline-v55") ||
     !sw.includes("'assets/smart-win-win-hub.js'") ||
     !sw.includes("'assets/smart-win-win-hub.css'") ||
     smartWinWinJs.includes("967770000000") || html.includes("967770000000") ||
@@ -269,11 +292,12 @@ if(!worker.startsWith('import { handleSmartSystemsRoute } from "./smart-systems.
    !worker.includes('["/api/alerts",20]')||!worker.includes('["/api/verified",30]')||
    !worker.includes('value.publicContact===true')||!worker.includes('value.contactPublic===true')||
    !html.includes('id="smartAdminAlertForm"')||!html.includes('id="smartAdminVerifiedForm"')||
-   !sw.includes("hubaish-guide-v1.0.418-436-pages-community-offline-v28")) {
+   !sw.includes("hubaish-guide-v1.0.418-436-pages-community-offline-v55")) {
   throw new Error('D1 smart routes, alert/verification admin controls, or Service Worker v9 integration is incomplete.');
 }
 
-const workerUnitTests=spawnSync(process.execPath,['--test',resolve(root,'cloudflare-worker/official-rates.test.mjs'),resolve(root,'cloudflare-worker/admin-index.test.mjs'),resolve(root,'cloudflare-worker/public-api-cache.test.mjs'),resolve(root,'cloudflare-worker/smart-systems.test.mjs'),resolve(root,'cloudflare-worker/gulf-community.test.mjs'),resolve(root,'cloudflare-worker/facility-duty.test.mjs')],{encoding:'utf8'});
+if(!html.includes('<link rel="stylesheet" href="./account.css">')||!html.includes('<script src="./account.js" defer></script>')||!sw.includes("'account.js'")||!sw.includes("'account.css'")||!worker.includes('handleIdentityRoute')||!identityModule.includes('RESEND_API_KEY')||!identityModule.includes('BREVO_API_KEY')||!identityModule.includes('GOOGLE_CLIENT_ID')||!identityModule.includes('/identity/admin/review')||!identityModule.includes('status: "pending"')||!identitySchema.includes('CREATE TABLE IF NOT EXISTS account_users')||!identitySchema.includes('CREATE TABLE IF NOT EXISTS seller_shops')||!identitySchema.includes('CREATE TABLE IF NOT EXISTS account_media')||!accountClient.includes('hubaishAccountDialog')||!accountClient.includes('data-hubaish-quick')||!accountClient.includes('function openAdminPortal')||!accountClient.includes('function addQuickFab')||!accountClient.includes('loadDistrictOptions')||!accountCss.includes('#062C1E')||!accountCss.includes('.hubaish-quick-fab-wrap')||!identityModule.includes('new Uint8Array(await crypto.subtle.digest')||!identityModule.includes('new Uint8Array(await crypto.subtle.sign')||!identityModule.includes('new Uint8Array(bits)'))throw new Error('Account UI, OTP/Google auth contracts, cryptographic byte encoding, seller moderation schema or offline cache integration is incomplete.');
+const workerUnitTests=spawnSync(process.execPath,['--test',resolve(root,'cloudflare-worker/account-identity.test.mjs'),resolve(root,'cloudflare-worker/official-rates.test.mjs'),resolve(root,'cloudflare-worker/admin-index.test.mjs'),resolve(root,'cloudflare-worker/public-api-cache.test.mjs'),resolve(root,'cloudflare-worker/smart-systems.test.mjs'),resolve(root,'cloudflare-worker/gulf-community.test.mjs'),resolve(root,'cloudflare-worker/facility-duty.test.mjs')],{encoding:'utf8'});
 if(workerUnitTests.status!==0)throw new Error('Cloudflare Worker administrator-index and public API cache tests failed: '+(workerUnitTests.stdout||'')+(workerUnitTests.stderr||''));
 console.log(workerUnitTests.stdout.trim());
 const smartSystemsClientTests=spawnSync(process.execPath,['--test',resolve(root,'scripts/smart-systems-client.test.mjs')],{encoding:'utf8'});
@@ -288,6 +312,9 @@ console.log(uiRegressionTests.stdout.trim());
 const smartFavoritesTests=spawnSync(process.execPath,['--test',resolve(root,'scripts/smart-favorites-villages.test.mjs')],{encoding:'utf8'});
 if(smartFavoritesTests.status!==0)throw new Error('Smart favorites and village-filter tests failed: '+(smartFavoritesTests.stdout||'')+(smartFavoritesTests.stderr||''));
 console.log(smartFavoritesTests.stdout.trim());
+const accountUiTests=spawnSync(process.execPath,['--test',resolve(root,'scripts/account-identity-ui.test.mjs'),resolve(root,'scripts/auth-market-access.test.mjs')],{encoding:'utf8'});
+if(accountUiTests.status!==0)throw new Error('Account identity and marketplace authorization tests failed: '+(accountUiTests.stdout||'')+(accountUiTests.stderr||''));
+console.log(accountUiTests.stdout.trim());
 if(!worker.includes('const ADMIN_INDEX_KEY="admins:index"')||
    !worker.includes('async function listAllAdminUsernames')||
    !worker.includes('adminIndexReady')||!worker.includes('kvGetOk')||!worker.includes('kvListOk')||
@@ -301,10 +328,36 @@ for (const fragment of ['./lifecycle.js','./styles.css','./smart-favorites.js','
 }
 const splashStart=html.indexOf('<div id="appSplash"'),splashEnd=html.indexOf('<header id="appHeader"',splashStart);
 const splashMarkup=splashStart>=0&&splashEnd>splashStart?html.slice(splashStart,splashEnd):'';
-if (!html.includes('id="appSplash"') || !html.includes('id="welcomeSkipBtn"') || !splashMarkup.includes('class="welcome-visual"') || !splashMarkup.includes('<svg viewBox="0 0 320 150"') || /welcome-logo|icon-512\.png/.test(splashMarkup) || !html.includes('id="offlineIndicator"') ||
+if (!html.includes('id="appSplash"') || !html.includes('id="welcomeSkipBtn"') || !splashMarkup.includes('class="welcome-visual"') || !splashMarkup.includes('class="hudhud-v15-stage"') || !splashMarkup.includes('class="hudhud-v15-logo"') || !splashMarkup.includes('./assets/images/hudhud-v15-logo-transparent.png') || !splashMarkup.includes('welcome-audio-icon') || !html.includes('id="offlineIndicator"') ||
     !html.includes('id="privacyPolicyText"') || !html.includes('id="languagePickerMenu"') ||
-    !html.includes('id="readerFontIncrease"') || !html.includes('id="readerOpenFavorites"') || !html.includes('id="welcomeGreeting"')) {
-  throw new Error('Splash, offline, privacy, custom language or reading controls are missing.');
+    !html.includes('id="readerFontIncrease"') || !html.includes('id="readerOpenFavorites"') || !html.includes('id="welcomeGreeting"') || splashMarkup.includes('class="welcome-current-logo"') || splashMarkup.includes('>استمع<')) {
+  throw new Error('Splash parent emblem, icon-only audio control, entry CTA, offline, privacy, custom language or reading controls are missing.');
+}
+const headerStart=html.indexOf('<header id="appHeader"'),headerEnd=html.indexOf('</header>',headerStart);
+const headerMarkup=headerStart>=0&&headerEnd>headerStart?html.slice(headerStart,headerEnd):'';
+const moreStart=html.indexOf('id="view-more"'),moreEnd=html.indexOf('id="aiModal"',moreStart);
+const moreMarkup=moreStart>=0&&moreEnd>moreStart?html.slice(moreStart,moreEnd):'';
+const hudhudSource=await read('www/hudhud-integration.js');
+const hudhudSplash=await read('www/hudhud-v15-splash.js');
+const mobileShell=await read('www/mobile-shell.css');
+const glassBadgeStyle=mobileShell.match(/\/\* HudaHud identity seal[\s\S]*?\.app-header-logo-button \{([\s\S]*?)\n\}/)?.[1] || '';
+if (!headerMarkup.includes('src="./assets/images/hudhud-v15-logo-header.png"') || headerMarkup.includes('icons/icon-512.png') ||
+    !glassBadgeStyle.includes('width: 42px') || !glassBadgeStyle.includes('height: 42px') ||
+    !glassBadgeStyle.includes('border: 1px solid rgba(212, 175, 55, .45)') ||
+    !glassBadgeStyle.includes('border-radius: 12px') ||
+    !glassBadgeStyle.includes('rgba(10, 46, 36, .88)') ||
+    /#fff|white|255,\s*253,\s*246/i.test(glassBadgeStyle) ||
+    !mobileShell.includes('hubaishLogoSealSheen') || !mobileShell.includes('hubaishHeaderBadgeIn')) {
+  throw new Error('The global header must use a compact dark-emerald glass HudaHud badge with a thin gold frame and no white backing.');
+}
+if (!moreMarkup.includes('id="hudhudWelcomeAudioEnabled"') || !moreMarkup.includes('صوت الترحيب عند فتح التطبيق') ||
+    /HUDHUD SETTINGS|hudhudVoiceSettings|hudhudGreetingName|hudhudGreetingAudio|hudhudSetupVoice|hudhudDeleteGreeting|hudhudPlayGreeting/.test(moreMarkup)) {
+  throw new Error('More settings must expose only the Arabic welcome-audio switch.');
+}
+if (!hudhudSource.includes('function isWelcomeAudioEnabled()') || !hudhudSource.includes('bindWelcomeAudioPreference();') ||
+    !hudhudSplash.includes('autoWelcomeAudio') || !androidPatch.includes('webSettings.setMediaPlaybackRequiresUserGesture(false)') ||
+    !androidPatch.includes('import android.webkit.WebSettings;')) {
+  throw new Error('Automatic local welcome audio must be wired to the preference and Android WebView media settings.');
 }
 const loginStart=html.indexOf('<form id="workerLoginForm"'),loginEnd=html.indexOf('</form>',loginStart);
 const login=loginStart>=0&&loginEnd>loginStart?html.slice(loginStart,loginEnd):'';
@@ -387,14 +440,15 @@ if(!worker.includes('ITER=100000')||!worker.includes('hashIterations:ITER')||
 if(!cms.includes('function fetchWithTimeout(')||!cms.includes("'/auth/login'")||!worker.includes('path==="/health"')) {
   throw new Error('Worker login timeouts or the public production health endpoint are missing.');
 }
-// Permit only Capacitor's exact Android WebView origin; arbitrary localhost ports and loopback hosts remain prohibited.
-const stripAndroidWebViewOrigin=value=>value.replace(/https:\/\/localhost(?=["',\s])/gi,"");
-if(/http:\/\/localhost|https:\/\/localhost|127\.0\.0\.1/i.test(stripAndroidWebViewOrigin(worker))||
-   /http:\/\/localhost|https:\/\/localhost|127\.0\.0\.1/i.test(stripAndroidWebViewOrigin(wrangler))) {
-  throw new Error('Production Worker CORS must not allow arbitrary loopback origins.');
+// Permit only the exact Android WebView origins requested; localhost ports and loopback IPs remain prohibited.
+const stripAndroidWebViewOrigins=value=>value.replace(/https?:\/\/localhost(?=["',\s])/gi,"");
+if(/https?:\/\/localhost|127\.0\.0\.1/i.test(stripAndroidWebViewOrigins(worker))||
+   /https?:\/\/localhost|127\.0\.0\.1/i.test(stripAndroidWebViewOrigins(wrangler))) {
+  throw new Error('Production Worker CORS must not allow arbitrary loopback origins or localhost ports.');
 }
-if(!worker.includes('"https://localhost"')||!wrangler.includes('https://localhost')) {
-  throw new Error('Production Worker CORS must explicitly allow the exact Android Capacitor WebView origin.');
+if(!worker.includes('"https://localhost"')||!worker.includes('"http://localhost"')||
+   !wrangler.includes('https://localhost')||!wrangler.includes('http://localhost')) {
+  throw new Error('Production Worker CORS must explicitly allow the exact Android WebView origins.');
 }
 const setupStatusRouteIndex=worker.indexOf('if(req.method==="GET"&&path==="/setup/status")');
 const workerSecretsGuardIndex=worker.indexOf('if(!env.ADMINS||!env.GITHUB_TOKEN||!env.SESSION_SECRET)');
@@ -434,7 +488,7 @@ if(!css.includes('env(safe-area-inset-top')||!css.includes('calc(env(safe-area-i
 const systemBarsConfig=capacitor.plugins?.SystemBars||{};
 if(capacitor.appName!=='دليل حبيش'||
    systemBarsConfig.style!=='DARK'||
-   systemBarsConfig.insetsHandling!=='css'||
+   systemBarsConfig.insetsHandling!=='native'||
    systemBarsConfig.initialViewportFitValueHint!=='cover'||
    systemBarsConfig.hidden!==false||
    'overlaysWebView' in (capacitor.plugins?.StatusBar||{})||
@@ -446,8 +500,10 @@ if(capacitor.appName!=='دليل حبيش'||
    features.includes('Hubaish Smart Guide')) {
   throw new Error('Unified app branding or native SystemBars edge-to-edge configuration is inconsistent.');
 }
-if(!app.includes("systemBars.setStyle({ style: dark ? 'DARK' : 'LIGHT' })")||
+if(!app.includes("systemBars.setStyle({ style: 'DARK' })")||
+   !app.includes("const color = '#0E3B2E'")||
    !app.includes('const systemBars = window.Capacitor?.Plugins?.SystemBars;')||
+   app.includes("style: dark ? 'DARK' : 'LIGHT'")||
    app.includes('setOverlaysWebView')||!app.includes('setReaderScale')||
    !app.includes('languagePickerButton')) {
   throw new Error('Runtime SystemBars style, reader settings or custom language picker wiring is missing.');
@@ -457,7 +513,7 @@ if(!css.includes('padding-top:max(9px,env(safe-area-inset-top')||
   throw new Error('Android 15/16 top and bottom safe-area padding is missing.');
 }
 if(app.includes('innerHTML'))throw new Error('The app must build DOM nodes with textContent instead of innerHTML.');
-if(!androidRepositories.includes('maven-central.storage-download.googleapis.com/maven2/')||!androidRepositories.includes('mavenCentral')||!androidRepositories.includes('.gradle.kts')||!prepareAndroid.includes('ensure_android_gradle_mirrors')||!androidPatch.includes('ensure_android_gradle_mirrors')||!androidPatch.includes('"android:windowSplashScreenBackground": "#072017"')||!androidPatch.includes('"android:windowBackground": "#072017"')||!androidPatch.includes('Theme.AppCompat.DayNight.NoActionBar')||!androidPatch.includes('postSplashScreenTheme')||!androidPatch.includes('android:windowSplashScreenAnimatedIcon')||!androidPatch.includes('hubaish_splash_heritage_mark')||!androidPatch.includes('android:width="144dp"')||!androidPatch.includes('android:strokeColor="#D8B552"')||!androidPatch.includes('android:strokeColor="#43A889"')||!androidPatch.includes('legacy_blank_splash_icon.unlink()')||androidPatch.includes('copy2(splash_icon_source'))throw new Error('Android builds must use a blank dark-green system splash before the single animated welcome screen and must not show the app icon twice.');
+if(!androidRepositories.includes('maven-central.storage-download.googleapis.com/maven2/')||!androidRepositories.includes('mavenCentral')||!androidRepositories.includes('.gradle.kts')||!prepareAndroid.includes('ensure_android_gradle_mirrors')||!androidPatch.includes('ensure_android_gradle_mirrors')||!androidPatch.includes('"android:windowSplashScreenBackground": "#062C1E"')||!androidPatch.includes('"android:windowBackground": "#062C1E"')||!androidPatch.includes('Theme.AppCompat.DayNight.NoActionBar')||!androidPatch.includes('postSplashScreenTheme')||!androidPatch.includes('android:windowSplashScreenAnimatedIcon')||!androidPatch.includes('hubaish_splash_heritage_mark')||!androidPatch.includes('android:src="@mipmap/hubaish_launcher_foreground_layer"')||!androidPatch.includes('legacy_blank_splash_icon.unlink()')||androidPatch.includes('copy2(splash_icon_source'))throw new Error('Android builds must use a blank dark-green system splash before the single animated welcome screen and must not show the app icon twice.');
 if(!sw.includes('hubaish-guide-v1.0.418-436')||!sw.includes('self.skipWaiting()')||!sw.includes('self.clients.claim()')||sw.includes("1183-wood-inscription.webp")||!sw.includes("'splash.js'")||
    !sw.includes("'github-cms.js'")||!sw.includes("'gallery.js'")||!sw.includes("'notifications.js'")||!sw.includes("'data/live-content.json'")||!sw.includes("'data/geography-review.json'")) {
   throw new Error('The service-worker cache does not include the updated app shell.');
@@ -494,7 +550,7 @@ if(Object.values(androidNativeGuardChecks).some(value=>!value)) {
 if(!app.includes('window.HubaishNativeSpeech')||!app.includes("hubaish:native-speech")||!app.includes('permission-denied'))throw new Error('Search/assistant controls are not wired to the native Android speech bridge.');
 if(!html.includes('data-query="حصن بريس"')||!html.includes('data-query="عزلة شباع"')||!html.includes('data-query="مسجد بين الدور"')||!html.includes('data-query="مصنعة وحاظة"')||
    html.includes('data-query="صهبان"')||html.includes('data-query="وادي بناء"'))throw new Error('Home quick-search chips must stay within documented Hubaish localities.');
-if(!html.includes('<meta name="application-release" content="1.0.418">')||!html.includes('<meta name="application-version-code" content="436">')||!html.includes('v1.0.418 • Build 436')||!html.includes('data-build="436"')||!html.includes('data-version-name="1.0.418"')||html.includes('data-build="427"')||!html.includes('id="appVersion" data-build="436" data-version-name="1.0.418"')||!html.includes('Tap to Skip')||!html.includes('id="hubaishGallery"')||!html.includes('id="galleryFromPlaces"')||
+if(!html.includes('<meta name="application-release" content="1.0.418">')||!html.includes('<meta name="application-version-code" content="436">')||!html.includes('v1.0.418 • Build 436')||!html.includes('data-build="436"')||!html.includes('data-version-name="1.0.418"')||html.includes('data-build="427"')||!html.includes('id="appVersion" data-build="436" data-version-name="1.0.418"')||!html.includes('id="welcomeAudioToggle"')||!html.includes('id="hubaishGallery"')||!html.includes('id="galleryFromPlaces"')||
    !html.includes('id="galleryHomeOpen"')||!html.includes('id="cloudImageFile"')||
    !html.includes('id="cloudImageVerified"')||!app.includes("window.HubaishGallery?.render?.()")||
    !app.includes("move('#hubaishGallery',pane('gallery'))")||
@@ -544,9 +600,10 @@ if(!html.includes('name="mediaType"')||!html.includes('name="landmarkName"')||!w
    !worker.includes('/public/quick-add-video')||!worker.includes('media_type:"video"')||!cms.includes("videoAttachment")) {
   throw new Error('Visitor/admin image and video uploads must share a MIME-aware path; videos must bypass canvas compression.');
 }
-if((html.match(/id="copyCommunityBtn"/g)||[]).length!==1||(html.match(/id="communityJoinLink"/g)||[]).length!==1||
-   !html.includes('id="communityJoinLink"')||!html.includes('id="copyCommunityBtn">مشاركة الرابط</button>')) {
-  throw new Error('The Facebook group card must expose one join action and exactly one share action.');
+if((html.match(/id="communityJoinLink"/g)||[]).length!==1||
+   !html.includes('class="community-links-note"')||!html.includes('id="communityJoinLink"')||
+   html.includes('class="community-card hub-community"')||html.includes('id="copyCommunityBtn"')) {
+  throw new Error('The More tab must keep one simple Facebook group link and must not restore the duplicate Facebook card.');
 }
 if(!worker.includes('const SUBMISSIONS_INDEX_KEY="submissions:index"')||!worker.includes('VISITOR_PHOTOS_INDEX_KEY="visitor_photos:index"')||
    !worker.includes('async function indexedRecords')||!worker.includes('async function mutateRecordIndex')||
@@ -602,8 +659,8 @@ if(androidPatch.includes('android:windowOptOutEdgeToEdgeEnforcement')||
    !androidPatch.includes('WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView())')||
    !androidPatch.includes('"android:windowLightStatusBar": "false"')||
    !androidPatch.includes('legacy_system_bar_items = ("android:statusBarColor", "android:navigationBarColor")')||
-   !androidPatch.includes('"android:windowSplashScreenBackground": "#072017"')||
-   !androidPatch.includes('"android:windowBackground": "#072017"')||
+   !androidPatch.includes('"android:windowSplashScreenBackground": "#062C1E"')||
+   !androidPatch.includes('"android:windowBackground": "#062C1E"')||
    !androidPatch.includes('Theme.AppCompat.DayNight.NoActionBar')||
    !androidPatch.includes('SplashScreen.installSplashScreen(this);')||
    !androidPatch.includes('androidx.core:core-splashscreen:$coreSplashScreenVersion')||
@@ -611,9 +668,7 @@ if(androidPatch.includes('android:windowOptOutEdgeToEdgeEnforcement')||
    !androidPatch.includes('postSplashScreenTheme')||
    !androidPatch.includes('android:windowSplashScreenAnimatedIcon')||
    !androidPatch.includes('hubaish_splash_heritage_mark')||
-   !androidPatch.includes('android:width=\"144dp\"')||
-   !androidPatch.includes('android:strokeColor=\"#D8B552\"')||
-   !androidPatch.includes('android:strokeColor=\"#43A889\"')||
+   !androidPatch.includes('android:src=\"@mipmap/hubaish_launcher_foreground_layer\"')||
    !androidPatch.includes('WindowInsetsControllerCompat')||
    !androidPatch.includes('دليل حبيش')) {
   throw new Error('Android 15/16 edge-to-edge safe-area and app-name patch is incomplete.');
@@ -788,11 +843,20 @@ if (!playWorkflow.includes('workflow_dispatch:') ||
     playWorkflow.includes("approve_draft")) {
   throw new Error('Google Play workflow must run automatically on main only for explicit .publish-* markers, preserve manual dispatch, require explicit release approval, use WIF, verify signing and read back the release.');
 }
-const pythonSyntax = spawnSync('python3', ['-m','py_compile','scripts/android_gradle_repositories.py','scripts/test-android-gradle-repositories.py','scripts/patch-android-config.py','scripts/prepare-android-release.py','scripts/resolve-play-release.py','scripts/promote-play-draft.py','scripts/retire-obsolete-play-draft.py','scripts/retire-preview-419-draft.py','scripts/cleanup-430-draft.py','scripts/verify-android-web-assets.py'], { encoding: 'utf8' });
+const pythonSyntax = spawnSync('python3', ['-m','py_compile','scripts/android_gradle_repositories.py','scripts/test-android-gradle-repositories.py','scripts/android_tts_audio.py','scripts/test-android-tts-audio.py','scripts/android_secure_storage.py','scripts/test-android-secure-storage.py','scripts/android_debug_csp.py','scripts/test-android-debug-csp.py','scripts/patch-android-config.py','scripts/prepare-android-release.py','scripts/resolve-play-release.py','scripts/promote-play-draft.py','scripts/retire-obsolete-play-draft.py','scripts/retire-preview-419-draft.py','scripts/cleanup-430-draft.py','scripts/verify-android-web-assets.py'], { encoding: 'utf8' });
 if(pythonSyntax.status!==0)throw new Error('Python release/native build script syntax error: '+(pythonSyntax.stderr||pythonSyntax.stdout));
 const androidRepositoryTests = spawnSync('python3', ['scripts/test-android-gradle-repositories.py'], { encoding: 'utf8' });
 if(androidRepositoryTests.status!==0)throw new Error('Android Maven mirror regression tests failed: '+(androidRepositoryTests.stdout||'')+(androidRepositoryTests.stderr||''));
 console.log(androidRepositoryTests.stdout.trim());
+const androidTtsAudioTests = spawnSync('python3', ['scripts/test-android-tts-audio.py'], { encoding: 'utf8' });
+if(androidTtsAudioTests.status!==0)throw new Error('Android TTS audio configuration tests failed: '+(androidTtsAudioTests.stdout||'')+(androidTtsAudioTests.stderr||''));
+console.log(androidTtsAudioTests.stdout.trim());
+const androidSecureStorageTests = spawnSync('python3', ['scripts/test-android-secure-storage.py'], { encoding: 'utf8' });
+if(androidSecureStorageTests.status!==0)throw new Error('Android Keystore account storage tests failed: '+(androidSecureStorageTests.stdout||'')+(androidSecureStorageTests.stderr||''));
+console.log(androidSecureStorageTests.stdout.trim());
+const androidDebugCspTests = spawnSync('python3', ['scripts/test-android-debug-csp.py'], { encoding: 'utf8' });
+if(androidDebugCspTests.status!==0)throw new Error('Android Debug CSP isolation tests failed: '+(androidDebugCspTests.stdout||'')+(androidDebugCspTests.stderr||''));
+console.log(androidDebugCspTests.stdout.trim());
 if(!playResolver.includes('version_code = 420')||!playResolver.includes('allowed_highest = 419 if draft_records')||!playPromoter.includes('expected == 420'))throw new Error('One-shot versionCode 420 must skip unused 419, require bundle history to end at 418, and replace only completed 418.');
 if (!playWorkflow.includes('status code 429') ||
     !playWorkflow.includes('Too Many Requests') ||
@@ -853,8 +917,9 @@ if (!runtimeAudit.includes('context.setOffline(true)') ||
     !runtimeAudit.includes('navigator.serviceWorker.ready') ||
     !runtimeAudit.includes('[360, 375, 390, 414, 600, 768, 820, 1024, 1440]') ||
     !runtimeAudit.includes('if (overflow > 0)') ||
-    !runtimeAudit.includes('requestFailures.length') ||
-    !runtimeAudit.includes('consoleErrors.length') ||
+    !runtimeAudit.includes('unexpectedRequestFailures.length') ||
+    !runtimeAudit.includes('unexpectedConsoleErrors.length') ||
+    !runtimeAudit.includes('expectedExternalAssetFailures') ||
     !runtimeAudit.includes('mockedSubmissions.length !== 7')||!runtimeAudit.includes('mockedMarketplaceSubmissions.length).toBe(1)')||!runtimeAudit.includes('mockedVisitorMedia')||!runtimeAudit.includes('data:video/mp4;base64,')||!runtimeAudit.includes("page.route(workerUrl + '/api/status'")||!runtimeAudit.includes('morePanelKeys') ||
     !runtimeAudit.includes('remainingArchiveButtons') ||
     !runtimeAudit.includes('knowledgeCached') ||
@@ -991,7 +1056,7 @@ if(!upgrade400.includes("galleryAddVisitor:'أضف صورتك أو فيديوك 
   throw new Error('The live visitor gallery form must accept video, bypass Canvas for video, show the requested rights text and create only one Facebook share action.');
 }
 if(!runtimeAudit.includes("await expect(communityShare).toHaveCount(1)") ||
-   !runtimeAudit.includes("await expect(galleryVisitorFile).toHaveAttribute('accept', 'image/*,video/*')") ||
+   !runtimeAudit.includes("await expect(galleryVisitorForm.locator('input[name=\"attachment\"]')).toHaveAttribute('accept', 'video/mp4,video/webm')") ||
    !runtimeAudit.includes("أضف صورتك أو فيديوك من حبيش") ||
    !runtimeAudit.includes("permissionRequestsBeforeBell") ||
    !runtimeAudit.includes("updatesBeforeManualRefresh")) {
@@ -1102,7 +1167,7 @@ if(!html.includes('id="updatesBell"')||!html.includes('id="updatesPanel"')||!htm
 if(!html.includes('id="contributionModal"')||!html.includes('id="landmarkContributionForm"')||!html.includes('id="figureContributionForm"')||!html.includes('id="photoContributionForm"')||!html.includes('id="initiativeContributionForm"')||!worker.includes('"landmark","figure","photo","initiative"')||!knowledgeJs.includes("bindForm('landmarkContributionForm','landmark')")||!knowledgeJs.includes("bindForm('figureContributionForm','figure')")||!knowledgeJs.includes("bindForm('photoContributionForm','photo')")||!knowledgeJs.includes("bindForm('initiativeContributionForm','initiative')")||!knowledgeJs.includes("type==='photo'"))throw new Error('Moderated landmark, person, photo and initiative submission handling is incomplete.');
 const mobileShellCssForGuard = await read('www/mobile-shell.css');
 if(!css.includes('.ai-fab-wrap.is-scroll-muted{opacity:.12;pointer-events:none')||
-   !mobileShellCssForGuard.includes('html body main.container{padding-bottom:16px!important}')||
+   !mobileShellCssForGuard.includes('html body main.container{padding-bottom:calc(104px + env(safe-area-inset-bottom,0px))!important}')||
    !mobileShellCssForGuard.includes('html body main.container>.view-section.active{padding-bottom:12px!important}')||
    !mobileShellCssForGuard.includes('.site-footer{margin:8px auto 12px!important}')||
    !html.includes('id="appHeader"')||!html.includes('class="app-header-logo"')||
@@ -1174,7 +1239,7 @@ if (!html.includes('<link rel="stylesheet" href="./mobile-shell.css">') ||
     !mobileShellCss.includes('env(safe-area-inset-top, 0px)') ||
     !mobileShellCss.includes('env(safe-area-inset-bottom, 0px)') ||
     !mobileShellCss.includes('object-fit: contain') ||
-    !mobileShellCss.includes('html body main.container{padding-bottom:16px!important}')||
+    !mobileShellCss.includes('html body main.container{padding-bottom:calc(104px + env(safe-area-inset-bottom,0px))!important}')||
     !mobileShellCss.includes('html body main.container>.view-section.active{padding-bottom:12px!important}')||
     !mobileShellCss.includes('.site-footer{margin:8px auto 12px!important}') ||
     !splashRuntime.includes("hubaish:splashhidden") ||
@@ -1187,8 +1252,13 @@ if (!html.includes('<link rel="stylesheet" href="./mobile-shell.css">') ||
 const regressionSuite = spawnSync(process.execPath, [
   '--test',
   'scripts/mobile-shell.test.mjs',
+  'scripts/light-mode-contrast.test.mjs',
+  'scripts/hudhud-v15.test.mjs',
   'scripts/ui-regression.test.mjs',
   'scripts/sources-library-regression.test.mjs',
+  'scripts/experience-upgrades.test.mjs',
+  'scripts/app-experience-controls.test.mjs',
+  'scripts/heritage-gallery-media.test.mjs',
   'scripts/api-client.test.mjs',
   'scripts/android-edge-to-edge.test.mjs',
   'scripts/smart-favorites-villages.test.mjs',

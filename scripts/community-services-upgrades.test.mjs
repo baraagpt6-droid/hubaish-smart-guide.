@@ -291,13 +291,13 @@ test('pages-only commits skip Cloudflare Worker production deployment while manu
   assert.match(workflow, /workflow_dispatch:/);
 });
 
-test('service worker cache revision and Android web asset mirrors match the 1.0.414 release', async () => {
+test('service worker cache revision and Android web asset mirrors match the 1.0.418 release', async () => {
   const sw = await read('www/sw.js');
   const verifier = await read('scripts/verify-build.mjs');
   const app = await read('www/app.js');
   const appAssets = await read('www/assets/app.js');
-  assert.match(sw, /pages-community-offline-v23/);
-  assert.match(verifier, /pages-community-offline-v23/);
+  assert.match(sw, /pages-community-offline-v55/);
+  assert.match(verifier, /pages-community-offline-v55/);
   assert.equal(appAssets, app);
-  assert.match(await read('release-version.txt'), /1\.0\.413/);
+  assert.match(await read('release-version.txt'), /1\.0\.418/);
 });

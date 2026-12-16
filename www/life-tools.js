@@ -990,9 +990,14 @@
     initPrayerReference();
     initCommodityHistory();
     $('openServiceContribution')?.addEventListener('click', () => {
-      document.querySelector('.nav-btn[data-tab="services"]')?.click();
+      if (!document.querySelector('#view-services.active')) {
+        document.querySelector('.nav-btn[data-tab="services"]')?.click();
+      }
       window.setTimeout(() => {
         const form = $('serviceContributionForm');
+        // The UX drawer owns focus and scrolling after it moves this form.
+        // Do not let the legacy page-level helper steal focus from the drawer.
+        if (form?.closest('dialog.ux-drawer[open]')) return;
         form?.scrollIntoView({ behavior: 'smooth', block: 'center' });
         $('serviceName')?.focus({ preventScroll: true });
       }, 250);

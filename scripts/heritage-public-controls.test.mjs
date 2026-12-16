@@ -31,20 +31,12 @@ test("unverified family, archive and honor records are omitted from public sourc
   assert.match(library, /isPubliclyApprovedRecord\(record,\s*key\)/);
 });
 
-test("heritage records and library provide correction and rights-report actions with attribution guidance", () => {
-  for (const source of [knowledge, library]) {
-    assert.ok(source.includes("طلب تصحيح أو بلاغ حقوق"));
-    assert.ok(source.includes("منهج التوثيق"));
-    assert.ok(source.includes("نسبة المعلومات"));
-  }
-  assert.match(knowledge, /HubaishLifeTools\?\.reportRecord/);
-  assert.match(library, /HubaishLifeTools\?\.reportRecord/);
-  assert.ok(app.includes("طلب تصحيح أو بلاغ حقوق"));
-  assert.ok(app.includes("منهج التوثيق"));
-  assert.ok(app.includes("نسبة المعلومات"));
-  assert.ok(app.includes("reportRecord('landmark'"));
-  assert.equal(appAssets, app);
+test("heritage and library retain attribution guidance and the shared correction/rights-report action", () => {
+  for (const source of [knowledge, library]) assert.ok(source.includes("منهج التوثيق"));
+  assert.match(lifeTools, /async function reportRecord\(type,id\)/);
+  assert.match(lifeTools, /window\.HubaishLifeTools = \{[^}]*reportRecord/);
   assert.ok(lifeTools.includes("اشرح طلب التصحيح أو بلاغ حقوق الملكية"));
+  assert.equal(appAssets, app);
 });
 
 test("visitor photo credits never expose Photo: undefined or the removed family surname", () => {

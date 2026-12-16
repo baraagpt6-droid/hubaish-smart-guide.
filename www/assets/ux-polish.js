@@ -132,7 +132,7 @@
     view.insertBefore(stage, header.parentElement === view ? header : view.firstChild);
     stage.append(header);
     const tabs = buildTabs(stage, [
-      { id: 'expat', label: 'اطلب لعائلتك', icon: 'heart' },
+      { id: 'expat', label: 'أضف خدمتك', icon: 'heart' },
       { id: 'facilities', label: 'المرافق والخدمات', icon: 'home' },
       { id: 'requests', label: 'الحرفيون والطلبات', icon: 'tools' },
       { id: 'jobs', label: 'الوظائف والمهارات', icon: 'book' },
@@ -171,7 +171,7 @@
       const english = /^en(?:-|$)/i.test(document.documentElement.lang || '');
       const labels = english
         ? {expat:'For Your Family',facilities:'Facilities & Services',requests:'Trades & Requests',jobs:'Jobs & Skills',community:'Community Initiatives',lost:'Lost & Found',unified:'Unified Community'}
-        : {expat:'اطلب لعائلتك',facilities:'المرافق والخدمات',requests:'الحرفيون والطلبات',jobs:'الوظائف والمهارات',community:'المقترحات والمبادرات',lost:'المفقودات والموجودات',unified:'المنظومة الموحدة'};
+        : {expat:'أضف خدمتك',facilities:'المرافق والخدمات',requests:'الحرفيون والطلبات',jobs:'الوظائف والمهارات',community:'المقترحات والمبادرات',lost:'المفقودات والموجودات',unified:'المنظومة الموحدة'};
       tabs.nav.querySelectorAll('[data-ux-tab]').forEach(tab => {
         const label = tab.querySelector('.ux-tab-label');
         if (label) label.textContent = labels[tab.dataset.uxTab] || label.textContent;

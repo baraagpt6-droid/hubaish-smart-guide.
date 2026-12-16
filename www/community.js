@@ -270,7 +270,7 @@
     if(!panel||!message||!box)return;
     panel.hidden=false;
     document.body.classList.add('nearby-sheet-open');
-    if(title)title.textContent=category==='health'?'الصيدليات والمرافق الصحية القريبة':'الخدمات القريبة منك';
+    if(title)title.textContent=category==='health'?'الخدمات الصحية القريبة':'الخدمات القريبة منك';
     box.replaceChildren(make('p','community-nearby-empty','يجري تحميل السجلات الصحية المنشورة…'));
     message.textContent='يتم عرض السجلات ذات المصدر والإحداثيات المنشورة فقط. الإحداثيات القديمة لا تثبت التشغيل الحالي.';
     try{
@@ -346,23 +346,54 @@
     },100);
   }
   function action(name){
-    if(name==='health'){showNearby('health');return}
-    if(name==='pharmacy'){showNearby('health');return}
+    if(name==='health'||name==='pharmacy'){
+      window.HubaishNavigateToTab?.('services');
+      window.setTimeout(()=>{window.HubaishUXOpenServices?.('facilities');showNearby('health');},120);
+      return;
+    }
     if(name==='education'){
       window.HubaishNavigateToTab?.('heritage');
       window.HubaishSetHeritagePane?.('districts');
-      window.setTimeout(()=>document.querySelector('#districtAtlas [data-atlas-tab="education"]')?.click(),100);
+      window.setTimeout(()=>document.querySelector('#districtAtlas [data-atlas-tab="education"]')?.click(),120);
       return;
     }
-    if(name==='exchange'){openServiceContribution('finance');return}
-    if(name==='driver'){openServiceContribution('transport');return}
-    if(name==='artisan'){openServiceContribution('maintenance');return}
-    if(name==='jobs'){window.HubaishNavigateToTab?.('services');$('hubaishJobsPanel')?.scrollIntoView({behavior:'smooth',block:'start'});return}
+    if(name==='exchange'){window.HubaishOpenDailyTool?.('exchange');return}
+    if(name==='driver'||name==='artisan'){
+      window.HubaishNavigateToTab?.('services');
+      window.setTimeout(()=>{
+        window.HubaishUXOpenServices?.('requests');
+        $('smartWinWinHub')?.scrollIntoView({behavior:'smooth',block:'start'});
+      },120);
+      return;
+    }
+    if(name==='jobs'){
+      window.HubaishNavigateToTab?.('services');
+      window.setTimeout(()=>{
+        window.HubaishUXOpenServices?.('jobs');
+        $('hubaishJobsPanel')?.scrollIntoView({behavior:'smooth',block:'start'});
+      },120);
+      return;
+    }
     if(name==='families'){openMoreTarget('familyCvForm','contribute');return}
-    if(name==='market'){window.HubaishNavigateToTab?.('market');window.setTimeout(()=>window.HubaishMarket?.openSubmissionForm?.(),100);return}
-    if(name==='lost'){window.HubaishNavigateToTab?.('services');window.setTimeout(()=>{window.HubaishUXOpenServices?.('lost');$('communityLostHub')?.scrollIntoView({behavior:'smooth',block:'start'});},110);return}
-    if(name==='shops'){openServiceCategory('shopping');return}
-    if(name==='districts'){window.HubaishNavigateToTab?.('heritage');window.HubaishSetHeritagePane?.('districts');return}
+    if(name==='market'){window.HubaishNavigateToTab?.('market');window.setTimeout(()=>window.HubaishMarket?.openSubmissionForm?.(),120);return}
+    if(name==='lost'){
+      window.HubaishNavigateToTab?.('services');
+      window.setTimeout(()=>{
+        window.HubaishUXOpenServices?.('lost');
+        $('communityLostHub')?.scrollIntoView({behavior:'smooth',block:'start'});
+      },140);
+      return;
+    }
+    if(name==='shops'){
+      window.HubaishNavigateToTab?.('services');
+      window.setTimeout(()=>{window.HubaishUXOpenServices?.('facilities');openServiceCategory('shopping')},120);
+      return;
+    }
+    if(name==='districts'){
+      window.HubaishNavigateToTab?.('heritage');
+      window.HubaishSetHeritagePane?.('districts');
+      return;
+    }
     if(name==='map'){openHubaishMap();return}
     if(name==='nearby'){showNearby('all');return}
     if(name==='service'){openServiceContribution('public_services');return}

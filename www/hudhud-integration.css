@@ -1,0 +1,344 @@
+/* Hudhud 15 features, restyled with the existing Hubaish theme tokens. */
+.hudhud-daily-story,
+.hudhud-help-panel,
+.hudhud-voice-settings,
+.hudhud-heading-hint,
+.hudhud-search-tip{
+  min-width:0;
+  border:1px solid var(--border,#E5E9E2);
+  border-radius:15px;
+  background:var(--surface,#FFFFFF);
+  color:var(--text,#14281F);
+}
+.hudhud-daily-story{
+  margin:13px 0 2px;
+  padding:13px;
+  border-inline-start:2px solid var(--gold,#B58A35);
+}
+.hudhud-story-heading{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  margin-bottom:8px;
+}
+.hudhud-story-eyebrow{
+  color:var(--gold,#B58A35);
+  font-size:11px;
+  font-weight:900;
+}
+.hudhud-story-count{
+  color:var(--muted,#64748B);
+  font-size:10px;
+  font-variant-numeric:tabular-nums;
+}
+.hudhud-story-question{
+  margin:0 0 10px;
+  color:var(--text,#14281F);
+  font-size:13px;
+  font-weight:900;
+  line-height:1.8;
+}
+.hudhud-story-options{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:8px;
+}
+.hudhud-story-option{
+  min-height:42px;
+  padding:9px 10px;
+  border:1px solid var(--border,#E5E9E2);
+  border-radius:11px;
+  background:var(--elevated,#F8FAF9);
+  color:var(--text,#14281F);
+  font:inherit;
+  font-size:12px;
+  font-weight:800;
+  text-align:start;
+  transition:transform .14s ease,border-color .14s ease,background .14s ease;
+  touch-action:manipulation;
+}
+.hudhud-story-option:active,
+.hudhud-story-actions button:active,
+.hudhud-section-help:active,
+.hudhud-message-speak:active,
+.hudhud-help-panel button:active,
+.hudhud-heading-hint button:active,
+.hudhud-search-tip button:active{
+  transform:scale(.97);
+}
+.hudhud-story-option:disabled{cursor:default;opacity:1}
+.hudhud-story-option.is-correct{
+  border-color:#27835B;
+  background:rgba(39,131,91,.11);
+  color:var(--text,#14281F);
+}
+.hudhud-story-option.is-wrong{
+  border-color:#B85B56;
+  background:rgba(184,91,86,.1);
+}
+.hudhud-story-feedback{
+  margin:10px 0 0;
+  color:var(--sub,#475569);
+  font-size:11px;
+  line-height:1.8;
+  white-space:pre-line;
+}
+.hudhud-story-source{
+  display:grid;
+  gap:4px;
+  margin-top:10px;
+  padding-top:9px;
+  border-top:1px solid var(--border,#E5E9E2);
+}
+.hudhud-story-source-label{
+  color:var(--muted,#64748B);
+  font-size:9px;
+}
+.hudhud-story-source-link{
+  color:var(--gold,#9A6D0B);
+  font-size:10px;
+  line-height:1.6;
+  overflow-wrap:anywhere;
+}
+.hudhud-story-actions{
+  display:flex;
+  flex-wrap:wrap;
+  gap:7px;
+  margin-top:11px;
+}
+.hudhud-story-actions button{
+  min-height:35px;
+  transition:transform .14s ease;
+}
+.hudhud-section-help{
+  display:inline-grid;
+  place-items:center;
+  width:23px;
+  height:23px;
+  min-width:23px;
+  min-height:23px;
+  margin-inline-start:7px;
+  padding:0;
+  border:1px solid var(--strong,var(--border));
+  border-radius:50%;
+  background:var(--surface,#fff);
+  color:var(--gold,#9A6D0B);
+  font:inherit;
+  font-size:12px;
+  font-weight:900;
+  line-height:1;
+  vertical-align:middle;
+  transition:transform .14s ease,border-color .14s ease;
+}
+.hudhud-heading-hint{
+  display:grid;
+  gap:8px;
+  margin:7px 0 10px;
+  padding:10px 12px;
+  color:var(--sub,#475569);
+  font-size:11px;
+  line-height:1.7;
+}
+.hudhud-heading-hint button{
+  justify-self:start;
+  transition:transform .14s ease;
+}
+.hudhud-help-panel{
+  display:grid;
+  gap:9px;
+  margin:0 0 12px;
+  padding:11px;
+  background:var(--surface,#fff);
+}
+.hudhud-help-panel[hidden]{display:none!important}
+.hudhud-help-panel label{
+  display:grid;
+  gap:5px;
+  color:var(--sub,#475569);
+  font-size:10px;
+  font-weight:800;
+}
+.hudhud-help-panel select{
+  width:100%;
+  min-height:39px;
+  padding:8px 10px;
+  border:1px solid var(--border,#E5E9E2);
+  border-radius:10px;
+  background:var(--elevated,#F8FAF9);
+  color:var(--text,#14281F);
+  font:inherit;
+  font-size:12px;
+}
+.hudhud-help-panel p{
+  margin:0;
+  color:var(--sub,#475569);
+  font-size:11px;
+  line-height:1.75;
+}
+.hudhud-help-panel .card-actions{gap:7px}
+.hudhud-help-panel button{transition:transform .14s ease}
+.hudhud-search-tip{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  margin:4px 0 9px;
+  padding:8px 10px;
+  color:var(--sub,#475569);
+  font-size:10px;
+  line-height:1.6;
+}
+.hudhud-search-tip button{
+  flex:none;
+  border:0;
+  background:transparent;
+  color:var(--gold,#9A6D0B);
+  font:inherit;
+  font-weight:900;
+  text-decoration:underline;
+  transition:transform .14s ease;
+}
+.hudhud-message-speak{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-height:30px;
+  margin:3px 0 8px;
+  padding:5px 10px;
+  border:1px solid var(--border,#E5E9E2);
+  border-radius:9px;
+  background:var(--surface,#fff);
+  color:var(--gold,#9A6D0B);
+  font:inherit;
+  font-size:10px;
+  font-weight:800;
+  transition:transform .14s ease,border-color .14s ease;
+  touch-action:manipulation;
+}
+.hudhud-voice-settings{
+  display:grid;
+  gap:10px;
+  margin-top:12px;
+  padding:11px;
+}
+.hudhud-voice-settings summary{
+  color:var(--text,#14281F);
+  font-size:12px;
+  font-weight:900;
+  cursor:pointer;
+}
+.hudhud-voice-settings p{
+  margin:0;
+  color:var(--muted,#64748B);
+  font-size:10px;
+  line-height:1.7;
+}
+.hudhud-voice-settings label{
+  display:grid;
+  gap:6px;
+  color:var(--sub,#475569);
+  font-size:10px;
+  font-weight:800;
+}
+.hudhud-voice-settings input[type=text],
+.hudhud-voice-settings input[type=file]{
+  width:100%;
+  min-height:39px;
+  padding:8px;
+  border:1px solid var(--border,#E5E9E2);
+  border-radius:10px;
+  background:var(--elevated,#F8FAF9);
+  color:var(--text,#14281F);
+  font:inherit;
+  font-size:11px;
+}
+.hudhud-voice-settings .card-actions{gap:7px}
+.hudhud-voice-settings button{transition:transform .14s ease}
+#hudhudVoiceStatus{
+  min-height:16px;
+  color:var(--muted,#64748B);
+  font-size:10px;
+  line-height:1.6;
+}
+.hudhud-welcome-bird{
+  transform-box:fill-box;
+  transform-origin:center;
+  animation:hudhudBirdPerch 4.8s ease-in-out infinite;
+}
+.hudhud-bird-line{
+  fill:none;
+  stroke:#D6B45F;
+  stroke-width:1.75;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+  opacity:.92;
+}
+.hudhud-bird-line-1{stroke:#F1DA94;opacity:.86}
+.hudhud-bird-eye{fill:#F1DA94}
+.hudhud-flight-bird{
+  position:fixed;
+  top:0;
+  left:0;
+  z-index:125;
+  width:52px;
+  height:36px;
+  overflow:visible;
+  pointer-events:none;
+  will-change:transform,opacity;
+  filter:drop-shadow(0 2px 4px rgba(7,32,23,.28));
+}
+.hudhud-flight-lines{
+  fill:none;
+  stroke:#C8A14D;
+  stroke-width:1.75;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+}
+.hudhud-flight-eye{fill:#C8A14D}
+html[data-theme=light] .hudhud-daily-story,
+html[data-theme=light] .hudhud-help-panel,
+html[data-theme=light] .hudhud-voice-settings,
+html[data-theme=light] .hudhud-heading-hint,
+html[data-theme=light] .hudhud-search-tip{
+  border-color:#E5E9E2;
+  background:#FFFFFF;
+  color:#14281F;
+  box-shadow:0 5px 16px rgba(20,40,31,.035);
+}
+html[data-theme=dark] .hudhud-daily-story,
+html[data-theme=dark] .hudhud-help-panel,
+html[data-theme=dark] .hudhud-voice-settings,
+html[data-theme=dark] .hudhud-heading-hint,
+html[data-theme=dark] .hudhud-search-tip{
+  border-color:rgba(46,112,82,.62);
+  background:rgba(14,36,28,.82);
+  color:#F1F5F3;
+  backdrop-filter:blur(14px);
+  -webkit-backdrop-filter:blur(14px);
+}
+@keyframes hudhudBirdPerch{
+  0%,100%{transform:translate3d(0,0,0) rotate(-1deg)}
+  42%{transform:translate3d(0,-2px,0) rotate(1.5deg)}
+  68%{transform:translate3d(0,1px,0) rotate(-.5deg)}
+}
+@media(max-width:420px){
+  .hudhud-story-options{grid-template-columns:1fr}
+  .hudhud-search-tip{align-items:flex-start;flex-direction:column}
+}
+@media(prefers-reduced-motion:reduce){
+  .hudhud-welcome-bird{animation:none!important}
+  .hudhud-flight-bird{display:none!important}
+  .hudhud-story-option,.hudhud-story-actions button,.hudhud-section-help,
+  .hudhud-message-speak,.hudhud-help-panel button,.hudhud-heading-hint button,
+  .hudhud-search-tip button{transition:none!important}
+}
+html[data-hudhud-motion=off] .hudhud-welcome-bird{animation:none!important}
+html[data-hudhud-motion=off] .hudhud-flight-bird{display:none!important}
+html[data-hudhud-motion=off] .hudhud-story-option,
+html[data-hudhud-motion=off] .hudhud-story-actions button,
+html[data-hudhud-motion=off] .hudhud-section-help,
+html[data-hudhud-motion=off] .hudhud-message-speak,
+html[data-hudhud-motion=off] .hudhud-help-panel button,
+html[data-hudhud-motion=off] .hudhud-heading-hint button,
+html[data-hudhud-motion=off] .hudhud-search-tip button{transition:none!important}

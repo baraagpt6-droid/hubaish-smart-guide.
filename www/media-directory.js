@@ -1,0 +1,295 @@
+'use strict';
+(() => {
+  const KEY = 'hubaish_local_media_directory_v1';
+  const groupUrl = 'https://www.facebook.com/share/g/1JMCzDUsdZ/';
+  const reference = [
+    {name:'جروب مديرية حُبيش', url:groupUrl, topic:'ملتقى أبناء مديرية حُبيش لمشاركة الأخبار المحلية والفعاليات والتواصل المجتمعي.', kind:'group'},
+    {name:'مرجع إعلامي من مالك الدليل', url:'https://www.facebook.com/share/1HeEGDocc9/',
+      topic:'رابط إعلامي شاركه مالك الدليل للوصول إلى صفحة فيسبوك ومتابعة محتواها.', kind:'page'}
+  ];
+  const $ = id => document.getElementById(id);
+  const el = (tag, cls, text) => {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  };
+  const svgNS = 'http://www.w3.org/2000/svg';
+  let iconSequence = 0;
+  const svgNode = (tag, attrs = {}) => {
+    const node = document.createElementNS(svgNS, tag);
+    for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value);
+    return node;
+  };
+  function mediaIcon(name) {
+    const id = 'hb-media-' + (++iconSequence);
+    const svg = svgNode('svg', {viewBox:'0 0 48 48', 'aria-hidden':'true', focusable:'false', class:'hb-media-icon'});
+    const defs = svgNode('defs');
+    const gradient = (suffix, stops) => {
+      const g = svgNode('linearGradient', {id:id + suffix, x1:'0%', y1:'0%', x2:'100%', y2:'100%'});
+      for (const [offset, color] of stops) g.append(svgNode('stop', {offset, 'stop-color':color}));
+      defs.append(g);
+      return 'url(#' + id + suffix + ')';
+    };
+    const gold = gradient('-gold', [['0%','#fff0ae'],['43%','#e4b95b'],['100%','#a87524']]);
+    const emerald = gradient('-emerald', [['0%','#398665'],['55%','#126044'],['100%','#083b2a']]);
+    const shadow = svgNode('filter', {id:id + '-shadow', x:'-30%', y:'-30%', width:'160%', height:'160%'});
+    shadow.append(svgNode('feDropShadow', {dx:'0', dy:'1.4', stdDeviation:'1.3', 'flood-color':'#082c20', 'flood-opacity':'.36'}));
+    defs.append(shadow); svg.append(defs);
+    const shape = (tag, attrs) => svg.append(svgNode(tag, attrs));
+    const path = (d, fill, extra = {}) => shape('path', {d, fill, ...extra});
+    const circle = (cx, cy, r, fill, extra = {}) => shape('circle', {cx, cy, r, fill, ...extra});
+    const rim = {stroke:gold, 'stroke-width':'1.7', 'stroke-linejoin':'round', filter:'url(#' + id + '-shadow)'};
+    if (name === 'group' || name === 'badge') {
+      const outline = {stroke:gold, 'stroke-width':'2.2', 'stroke-linecap':'round',
+        'stroke-linejoin':'round', filter:'url(#' + id + '-shadow)'};
+      const detail = {stroke:'#f5d992', 'stroke-width':'1.2', 'stroke-linecap':'round'};
+      if (name === 'group') {
+        circle(24,15,5.5,'none',outline);
+        path('M14 36v-3c0-6 4-10 10-10s10 4 10 10v3H14Z','none',outline);
+        path('M12 13a4.5 4.5 0 0 0 0 9m24-9a4.5 4.5 0 0 1 0 9M5 34v-3c0-4 3-7 7-7m31 10v-3c0-4-3-7-7-7','none',outline);
+        path('M19 32c1-3 3-4 6-4','none',detail);
+      } else {
+        path('M24 4l5 3 6 1 2 6 4 5-2 6 1 6-5 4-3 5-8 3-8-3-3-5-5-4 1-6-2-6 4-5 2-6 6-1Z','none',outline);
+        path('M24 11l9 4v8c0 5-4 10-9 13-5-3-9-8-9-13v-8Z','none',outline);
+        path('m19 23 4 4 7-8','none',outline);
+      }
+      return svg;
+    }
+    switch (name) {
+      case 'group':
+        path('M5 34c0-5 3-9 8-10 3-1 6 0 8 2l-2 9H6Z', emerald, rim);
+        path('M43 34c0-5-3-9-8-10-3-1-6 0-8 2l2 9h13Z', emerald, rim);
+        circle(13,17,5,gold,rim); circle(35,17,5,gold,rim);
+        path('M12 40c0-8 5-13 12-13s12 5 12 13Z', emerald, rim);
+        circle(24,17,6.5,gold,rim);
+        path('M18 36c2-4 4-5 7-5', 'none', {stroke:'#88ba96','stroke-width':'1.4','stroke-linecap':'round'});
+        break;
+      case 'badge':
+        path('M24 4 30 8 38 9 39 17 43 23 39 29 38 37 30 39 24 44 18 39 10 37 9 29 5 23 9 17 10 9 18 8Z', gold, rim);
+        path('M24 10 35 14v10c0 7-5 12-11 15-6-3-11-8-11-15V14Z', emerald, {stroke:'#f7d779','stroke-width':'1.3'});
+        path('m18 23 4 4 8-9', 'none', {stroke:gold,'stroke-width':'3.3','stroke-linecap':'round','stroke-linejoin':'round'});
+        break;
+      case 'add':
+        circle(24,24,17,emerald,rim);
+        path('M24 15v18M15 24h18', 'none', {stroke:gold,'stroke-width':'3.4','stroke-linecap':'round'});
+        break;
+      case 'external':
+        path('M9 15h17v5H14v15h17V23h5v17H9Z', emerald, rim);
+        path('M24 8h15v15h-5v-7L20 30l-4-4 14-13h-6Z', gold, rim);
+        break;
+      case 'camera':
+        path('M6 15h8l4-6h12l4 6h8v23H6Z', emerald, rim);
+        circle(24,26,8,gold,rim); circle(24,26,4.5,emerald);
+        break;
+      case 'save':
+        path('M8 6h27l5 6v30H8Z', emerald, rim);
+        path('M14 7h19v12H14Z', gold);
+        path('M15 26h18v15H15Z', gold);
+        break;
+      case 'close':
+        path('m15 15 18 18m0-18L15 33', 'none', {stroke:'currentColor','stroke-width':'3.5','stroke-linecap':'round'});
+        break;
+    }
+    return svg;
+  }
+  const icon = (node, name) => { node.prepend(mediaIcon(name)); return node; };
+  const validUrl = value => {
+    try {
+      const url = new URL(value);
+      return url.protocol === 'https:' && !url.username && !url.password &&
+        ['facebook.com','www.facebook.com','m.facebook.com','fb.com','www.fb.com'].includes(url.hostname) &&
+        (!url.port || url.port === '443');
+    } catch { return false; }
+  };
+  const canonical = value => {
+    const url = new URL(value);
+    url.hostname = 'www.facebook.com';
+    url.hash = '';
+    for (const key of [...url.searchParams.keys()]) if (/^(utm_|fbclid$|ref$|mibextid$)/i.test(key)) url.searchParams.delete(key);
+    return url.origin + url.pathname.replace(/\/+$/,'') + url.search;
+  };
+  const normalize = text => String(text || '').toLocaleLowerCase('ar')
+    .replace(/[\u064B-\u065F\u0670ـ]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').trim();
+  const photoValid = value => typeof value === 'string' && value.length < 100000 &&
+    /^data:image\/webp;base64,[A-Za-z0-9+/=]+$/.test(value);
+  const stored = () => {
+    const rows = JSON.parse(localStorage.getItem(KEY) || '[]');
+    if (!Array.isArray(rows)) throw Error('invalid storage');
+    return rows;
+  };
+  const read = () => {
+    try {
+      return stored().filter(r => r && typeof r.name === 'string' && validUrl(r.url))
+        .map(r => ({...r,kind:r.kind || 'page'}));
+    } catch { return []; }
+  };
+  let dialog, list, search, form, status, add, count, filters, filter = 'all', photo = '', photoVersion = 0;
+  function render() {
+    const q = normalize(search.value);
+    const rows = [...reference, ...read()].filter(r =>
+      (filter === 'all' || (filter === 'local' ? r.local : r.kind === filter)) &&
+      normalize([r.name,r.topic,r.url].join(' ')).includes(q));
+    count.textContent = 'النتائج ' + rows.length;
+    list.replaceChildren();
+    if (!rows.length) {
+      const empty = el('div','hubaish-directory-empty');
+      empty.append(el('p','','لم نجد نتائج مطابقة. جرّب اسماً آخر أو اعرض الكل.'));
+      const reset = el('button','hubaish-outline-action','عرض الكل'); reset.type = 'button';
+      reset.onclick = () => { search.value = ''; setFilter('all'); };
+      empty.append(reset); list.append(empty); return;
+    }
+    rows.forEach(row => {
+      const card = el('article','hubaish-directory-card' + (row.kind === 'group' ? ' is-group' : ''));
+      const head = el('div','hubaish-directory-card-head');
+      const mark = el('span','hubaish-directory-mark');
+      if (photoValid(row.photo)) {
+        const img = el('img'); img.src = row.photo; img.alt = ''; mark.append(img);
+      } else {
+        icon(mark,row.kind === 'group' ? 'group' : 'badge');
+      }
+      const copy = el('div','hubaish-directory-card-copy');
+      const badge = el('small','hubaish-directory-badge',row.local ? 'اقتراح على هذا الجهاز' : row.kind === 'group' ? 'رابط معتمد في الدليل' : 'مرجع المالك');
+      if (!row.local && row.kind === 'group') badge.title = 'اعتماد الرابط في الدليل لا يعني توثيق الحساب من فيسبوك';
+      copy.append(badge, el('h3','',row.name), el('p','',row.topic));
+      head.append(mark,copy);
+      const link = el('a','hubaish-gold-action',row.kind === 'group' ? 'الانضمام إلى الجروب' : 'فتح الصفحة');
+      icon(link,row.kind === 'group' ? 'group' : 'external');
+      link.href = row.url; link.rel = 'noopener noreferrer';
+      // Capacitor handles top-level external navigation with an Android intent.
+      link.target = window.Capacitor?.getPlatform?.() === 'android' ? '_self' : '_blank';
+      card.append(head,link); list.append(card);
+    });
+  }
+  function setFilter(value) {
+    filter = value;
+    filters.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed',String(b.dataset.filter === value)));
+    render();
+  }
+  async function readPhoto(file, preview, message, version) {
+    if (!file) return;
+    if (!file.type.startsWith('image/') || file.size > 8 * 1024 * 1024) {
+      message.textContent = 'اختر صورة لا يتجاوز حجمها 8 ميغابايت.'; return;
+    }
+    const url = URL.createObjectURL(file);
+    try {
+      const img = new Image(); img.src = url; await img.decode();
+      const canvas = document.createElement('canvas'); canvas.width = canvas.height = 256;
+      const ctx = canvas.getContext('2d');
+      const size = Math.min(img.width,img.height);
+      if (!size) throw Error('image');
+      ctx.drawImage(img,(img.width-size)/2,(img.height-size)/2,size,size,0,0,256,256);
+      const result = canvas.toDataURL('image/webp',.78);
+      if (!photoValid(result)) throw Error('image');
+      if (version !== photoVersion) return;
+      photo = result; preview.src = photo; preview.hidden = false;
+      message.textContent = 'الصورة جاهزة للحفظ على هذا الجهاز.';
+    } catch {
+      if (version === photoVersion) message.textContent = 'تعذر قراءة الصورة. جرّب صورة أخرى.';
+    } finally { URL.revokeObjectURL(url); }
+  }
+  function create() {
+    if (dialog) return;
+    dialog = el('dialog','experience-dialog hubaish-directory-dialog');
+    dialog.id = 'hubaishMediaDirectory'; dialog.dir = 'rtl'; dialog.lang = 'ar';
+    dialog.setAttribute('aria-labelledby','hubaishMediaTitle');
+    const panel = el('section','hubaish-directory-panel');
+    const close = el('button','experience-dialog-close'); icon(close,'close');
+    close.type = 'button'; close.setAttribute('aria-label','إغلاق'); close.onclick = () => dialog.close();
+    const title = el('h2','','صفحات وإعلاميو حُبيش'); title.id = 'hubaishMediaTitle';
+    const intro = el('p','hubaish-directory-intro','انضم إلى جروب مديرية حُبيش، أو ابحث عن صفحة إعلامية من حُبيش.');
+    search = el('input','hubaish-styled-input'); search.type = 'search'; search.placeholder = 'ابحث بالاسم أو التخصص أو العزلة';
+    search.setAttribute('aria-label','بحث في صفحات وإعلاميي حُبيش'); search.oninput = render;
+    filters = el('div','hubaish-directory-filters'); filters.setAttribute('aria-label','تصفية الدليل');
+    for (const [key,label] of [['all','الكل'],['group','الجروب'],['page','الصفحات'],['local','اقتراحاتي']]) {
+      const b = el('button','',label); b.type = 'button'; b.dataset.filter = key;
+      b.setAttribute('aria-pressed',String(key === filter)); b.onclick = () => setFilter(key); filters.append(b);
+    }
+    count = el('p','hubaish-directory-count'); count.setAttribute('role','status');
+    list = el('div','hubaish-directory-grid');
+    add = el('button','hubaish-gold-action','أضف أو اقترح صفحة / إعلامياً من حُبيش');
+    icon(add,'add'); add.type = 'button'; add.setAttribute('aria-expanded','false');
+    form = el('form','hubaish-directory-form'); form.hidden = true;
+    form.append(el('p','hubaish-directory-intro','اكتب بيانات الصفحة كما تظهر على فيسبوك. يُحفظ الاقتراح على هذا الجهاز فقط.'));
+    const field = (label, name, type, max, help) => {
+      const wrap = el('label','',label), input = el('input','hubaish-styled-input');
+      input.name = name; input.type = type; input.maxLength = max; input.required = true;
+      if (type === 'url') { input.dir = 'ltr'; input.placeholder = 'https://www.facebook.com/…'; }
+      wrap.append(input,el('small','hubaish-field-help',help)); form.append(wrap);
+    };
+    field('اسم الصفحة أو الإعلامي','name','text',120,'مثلاً اسم الصفحة الظاهر على فيسبوك.');
+    field('رابط فيسبوك','url','url',500,'انسخ رابط الصفحة أو الجروب من زر المشاركة.');
+    field('التخصص أو العزلة','topic','text',120,'اكتب مجال الإعلام أو اسم العزلة.');
+    const photoLabel = el('div','hubaish-photo-field');
+    photoLabel.append(el('strong','','صورة الحساب الاختيارية'));
+    const file = el('input'); file.type = 'file'; file.accept = 'image/*'; file.hidden = true;
+    file.dataset.skipImageCompression = 'true';
+    const preview = el('img','hubaish-photo-preview'); preview.hidden = true; preview.alt = 'معاينة الصورة المحلية';
+    const photoStatus = el('small','hubaish-field-help','اختر صورة لديك، حتى 8 ميغابايت.');
+    const choosePhoto = el('button','hubaish-outline-action','اختر صورة'); choosePhoto.type = 'button';
+    icon(choosePhoto,'camera'); choosePhoto.onclick = () => file.click();
+    photoLabel.append(file,choosePhoto,preview,photoStatus); form.append(photoLabel);
+    file.onchange = () => {
+      const version = ++photoVersion; photo = ''; preview.hidden = true; preview.removeAttribute('src');
+      save.disabled = true;
+      void readPhoto(file.files?.[0],preview,photoStatus,version).finally(() => {
+        if (version === photoVersion) save.disabled = false;
+      });
+    };
+    const save = el('button','hubaish-gold-action','حفظ الاقتراح محلياً'); save.type = 'submit'; icon(save,'save');
+    const cancel = el('button','hubaish-outline-action','إغلاق النموذج'); cancel.type = 'button';
+    cancel.onclick = () => { form.hidden = true; add.setAttribute('aria-expanded','false'); add.focus(); };
+    const actions = el('div','hubaish-directory-form-actions'); actions.append(save,cancel); form.append(actions);
+    status = el('p','hubaish-directory-status'); status.setAttribute('role','status');
+    add.onclick = () => {
+      form.hidden = !form.hidden; add.setAttribute('aria-expanded',String(!form.hidden));
+      if (!form.hidden) { form.elements.name.focus(); form.scrollIntoView({block:'nearest',behavior:'smooth'}); }
+    };
+    form.onsubmit = event => {
+      event.preventDefault();
+      const data = new FormData(form), name = String(data.get('name') || '').trim(),
+        url = String(data.get('url') || '').trim(), topic = String(data.get('topic') || '').trim();
+      if (!name || !topic || !validUrl(url) || (new URL(url).pathname === '/' && !new URL(url).search)) {
+        status.textContent = 'أدخل اسماً وتخصصاً ورابط فيسبوك صالحاً.'; return;
+      }
+      if (save.disabled) { status.textContent = 'انتظر اكتمال تجهيز الصورة.'; return; }
+      try {
+        const rows = stored();
+        if ([...reference,...rows].some(r => r && validUrl(r.url) && canonical(r.url) === canonical(url))) {
+          status.textContent = 'هذا الرابط موجود في القائمة.'; return;
+        }
+        localStorage.setItem(KEY,JSON.stringify([...rows,{name,url,topic,photo,local:true,kind:'page'}]));
+      }
+      catch { status.textContent = 'تعذر الحفظ على هذا الجهاز. جرّب دون صورة.'; return; }
+      ++photoVersion; photo = ''; preview.hidden = true; preview.removeAttribute('src'); form.reset(); form.hidden = true;
+      save.disabled = false;
+      photoStatus.textContent = 'اختر صورة لديك، حتى 8 ميغابايت.';
+      add.setAttribute('aria-expanded','false'); search.value = ''; setFilter('all');
+      status.textContent = 'تم حفظ الاقتراح على هذا الجهاز.';
+    };
+    panel.append(close,title,intro,search,filters,count,list,add,form,status);
+    dialog.append(panel); document.body.append(dialog);
+  }
+  function open(goHome = false) {
+    create();
+    if (goHome && typeof window.switchTab === 'function') window.switchTab('home');
+    if (dialog.open) return;
+    search.value = ''; form.hidden = true; add.setAttribute('aria-expanded','false');
+    setFilter('all'); status.textContent = '';
+    dialog.showModal(); dialog.scrollTop = 0;
+  }
+  function init() {
+    const header = $('hubaishFacebookHeader');
+    if (header) {
+      header.setAttribute('aria-label','صفحات وإعلاميو حُبيش'); header.title = 'صفحات وإعلاميو حُبيش';
+      header.addEventListener('click', event => { event.preventDefault(); open(true); });
+    }
+    const social = $('socialLinksList');
+    if (social && !$('hubaishMediaDirectoryOpen')) {
+      const button = el('button','hubaish-gold-action','صفحات وإعلاميو حُبيش');
+      button.id = 'hubaishMediaDirectoryOpen'; button.type = 'button'; button.onclick = () => open(); social.before(button);
+    }
+  }
+  window.HubaishMediaDirectory = {open};
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded',init,{once:true}); else init();
+})();

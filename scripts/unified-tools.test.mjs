@@ -6,6 +6,7 @@ const read = path => readFileSync(new URL("../" + path, import.meta.url), "utf8"
 const html = read("www/index.html");
 const life = read("www/life-tools.js");
 const worker = read("cloudflare-worker/worker.js");
+const officialRates = read("cloudflare-worker/official-rates.js");
 const wrangler = read("cloudflare-worker/wrangler.toml");
 const app = read("www/app.js");
 const tabs = read("www/ux-polish.js");
@@ -53,10 +54,11 @@ test("local exchange distinguishes provider quote timestamps from server fetch t
 test("both local markets have range-checked fallback references and scheduled live refresh", () => {
   assert.match(worker, /sanaa:\{name:"صنعاء \/ إب"/);
   assert.match(worker, /aden:\{name:"عدن"/);
-  assert.match(worker, /USD:\{buy:530,sell:533/);
-  assert.match(worker, /SAR:\{buy:139\.5,sell:140\.2/);
-  assert.match(worker, /USD:\{buy:1568,sell:1579/);
-  assert.match(worker, /SAR:\{buy:410,sell:413/);
+  assert.match(worker, /ranges=\{sanaa:\{USD:\[200,1500\],SAR:\[50,400\]\},aden:\{USD:\[700,5000\],SAR:\[150,1200\]\}\}/);
+  assert.match(worker, /sell>buy&&\(\(sell-buy\)\/buy\)<=0\.08/);
+  assert.match(officialRates, /parseOfficialCentralBankReport/);
+  assert.match(officialRates, /centralbank\.gov\.ye/);
+  assert.match(officialRates, /refreshOfficialDailyRates/);
   assert.match(worker, /sell>buy&&\(\(sell-buy\)\/buy\)<=0\.08/);
   assert.match(worker, /\["Yemen local market rates",\(\)=>refreshYemenMarketRates\(env\)\]/);
   assert.match(wrangler, /crons\s*=\s*\["0 \*\/6 \* \* \*"\]/);
@@ -65,10 +67,10 @@ test("both local markets have range-checked fallback references and scheduled li
 });
 
 test("Hubaish weather card exposes a complete cached daily snapshot", () => {
-  for (const id of ["weatherTemperature", "weatherDescription", "weatherLocation", "weatherHighLow", "weatherRainChance", "weatherHumidity", "weatherSunrise", "weatherSunset", "weatherUpdatedAt"]) {
+  for (const id of ["weatherTemperature", "weatherDescription", "weatherLocation", "weatherHigh", "weatherLow", "weatherRainChance", "weatherHumidity", "weatherSunrise", "weatherSunset", "weatherUpdatedAt"]) {
     assert.match(html, new RegExp('id="' + id + '"'));
   }
-  assert.match(html, /ارتفاع تقريبي 2,200م/);
+  assert.match(html, /ارتفاع تقريبي 2,200\s*م/);
   assert.match(worker, /latitude:"14\.1167",longitude:"44\.1333"/);
   assert.match(worker, /sunrise,sunset/);
   assert.match(worker, /path==="\/api\/weather"/);
@@ -79,11 +81,11 @@ test("Hubaish weather card exposes a complete cached daily snapshot", () => {
   assert.match(life, /initWeather\(\);/);
 });
 
-test("services and admin navigation each use one four-tab owner", () => {
-  for (const label of ["المرافق والخدمات", "الحرفيون والطلبات", "الوظائف والمهارات", "المفقودات والمبادرات"]) {
+test("services and admin navigation use the current seven-section and six-section owners", () => {
+  for (const label of ["أضف خدمتك", "المرافق والخدمات", "الحرفيون والطلبات", "الوظائف والمهارات", "المقترحات والمبادرات", "المفقودات والموجودات", "المنظومة الموحدة"]) {
     assert.ok(tabs.includes(label), "Missing service tab: " + label);
   }
-  for (const label of ["الطلبات والبلاغات", "نشر إعلان سريع", "إدارة الموسوعة", "حالة النظام"]) {
+  for (const label of ["طابور المراجعة الموحّد", "أسعار حبيش اليومية", "التنبيهات والإشعارات الفورية", "نشر إعلان أو محتوى", "التوثيق بالشارة الذهبية", "فحص النظام والصلاحيات"]) {
     assert.ok(tabs.includes(label), "Missing admin tab: " + label);
   }
   assert.match(tabs, /move\('#reliefwebUpdates', 'community'\)/);
@@ -122,9 +124,9 @@ test("pages-only PRs skip only the Android build job and retain independent UI/P
   assert.match(uiWorkflow, /node scripts\/audit-runtime\.mjs/);
 });
 
-test("release guard keeps 1.0.414 and Build 432 without publish markers", () => {
-  assert.equal(release, "1.0.414");
-  assert.match(html, /application-release" content="1\.0\.413"/);
-  assert.match(html, /application-version-code" content="432"/);
-  assert.match(html, /data-build="432" data-version-name="1\.0\.414"/);
+test("release guard keeps 1.0.418 and Build 436 without publish markers", () => {
+  assert.equal(release, "1.0.418");
+  assert.match(html, /application-release" content="1\.0\.418"/);
+  assert.match(html, /application-version-code" content="436"/);
+  assert.match(html, /data-build="436" data-version-name="1\.0\.418"/);
 });

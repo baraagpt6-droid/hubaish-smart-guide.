@@ -7,7 +7,7 @@ compatibility_date = "2024-11-01"
 enabled = true
 
 [vars]
-ALLOWED_ORIGIN = "https://baraagpt6-droid.github.io,https://localhost,capacitor://localhost"
+ALLOWED_ORIGIN = "https://baraagpt6-droid.github.io,https://localhost,capacitor://localhost,http://localhost"
 HUBAISH_RATES_SOURCE_URL = "https://centralbank.gov.ye/Home/ExchangeRateReport?page=&print=1&tmpl=component"
 HUBAISH_RATES_SOURCE_NAME = "البنك المركزي اليمني"
 VAPID_PUBLIC_KEY = "BLOFT066Jj6LRmzei5OzsOM0tI_Ng0NA0zTncmw_-ZkOnSJbWO0OV3uWdD5ey89EdUUwMnCTLkF0Ey1B4sc81Rs"
@@ -24,7 +24,7 @@ crons = ["0 */6 * * *"]
 # Isolated Workers Builds Preview environment.
 # This namespace is never used by the production Worker or hubaish-admins.
 [previews.vars]
-ALLOWED_ORIGIN = "https://baraagpt6-droid.github.io,https://localhost,capacitor://localhost"
+ALLOWED_ORIGIN = "https://baraagpt6-droid.github.io,https://localhost,capacitor://localhost,http://localhost"
 HUBAISH_RATES_SOURCE_URL = "https://centralbank.gov.ye/Home/ExchangeRateReport?page=&print=1&tmpl=component"
 HUBAISH_RATES_SOURCE_NAME = "البنك المركزي اليمني"
 
@@ -38,3 +38,9 @@ id = "071da468fe86436994160a9b83eb9a92"
 binding = "DB"
 database_name = "hubaish-smart-guide"
 database_id = "137b141b-3a49-4dd3-b455-1e41523a07c3"
+
+# Optional: create the R2 bucket before enabling direct video uploads above 10 MiB.
+# No production binding is active until the bucket is created and separately approved.
+# [[r2_buckets]]
+# binding = "MEDIA_BUCKET"
+# bucket_name = "hubaish-public-media"

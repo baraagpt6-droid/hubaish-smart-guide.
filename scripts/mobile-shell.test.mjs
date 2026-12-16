@@ -30,6 +30,20 @@ test('one global RTL header contains the official brand and four primary control
   assert.doesNotMatch(html, /<header class="topbar">/);
 });
 
+test('mobile header gives the complete brand its own row and distributes all controls on a second RTL rail', async () => {
+  const css = await read('www/mobile-shell.css');
+  assert.match(css, /@media\s*\(max-width:\s*640px\)[\s\S]*?\.app-header\s*\{[^}]*display:\s*grid/s);
+  assert.match(css, /\.app-header\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)/s);
+  assert.match(css, /\.app-header-brand\s*\{[^}]*width:\s*100%/s);
+  assert.match(css, /\.app-header-title\s*\{[^}]*white-space:\s*normal/);
+  assert.match(css, /\.app-header-title\s*\{[^}]*-webkit-line-clamp:\s*2/);
+  assert.match(css, /\.app-header-actions\s*\{[^}]*width:\s*100%\s*!important/s);
+  assert.match(css, /\.app-header-actions\s*>\s*\*\s*\{[^}]*flex:\s*1\s+1\s+0/s);
+  assert.match(css, /hubaishHeaderBrandIn/);
+  assert.match(css, /hubaishHeaderItemIn/);
+  assert.match(css, /prefers-reduced-motion:\s*reduce/);
+});
+
 test('splash hides the global header and floating assistant until the splash exit event', async () => {
   const html = await read('www/index.html');
   const css = await read('www/mobile-shell.css');
@@ -40,9 +54,11 @@ test('splash hides the global header and floating assistant until the splash exi
   const splashEnd = html.indexOf('<header id="appHeader"', splashStart);
   const splashMarkup = splashStart >= 0 && splashEnd > splashStart ? html.slice(splashStart, splashEnd) : '';
   assert.match(splashMarkup, /class="welcome-visual"/);
-  assert.match(splashMarkup, /<svg viewBox="0 0 320 150"/);
-  assert.doesNotMatch(splashMarkup, /welcome-logo|icon-512\.png/);
-  assert.match(html, /class="app-header-logo"[^>]+src="\.\/icons\/icon-512\.png"/);
+  assert.match(splashMarkup, /class="hudhud-v15-stage"/);
+  assert.match(splashMarkup, /class="hudhud-v15-logo"/);
+  assert.match(splashMarkup, /id="welcomeAudioToggle"/);
+  assert.doesNotMatch(splashMarkup, /welcome-current-logo|<img[^>]+icon-512\.png/);
+  assert.match(html, /class="app-header-logo"[^>]+src="\.\/assets\/images\/hudhud-v15-logo-header\.png"/);
   assert.match(splash, /is-splash-active/);
   assert.match(splash, /hubaish:splashhidden/);
   assert.match(splash, /splash\.remove\(\)/);
@@ -65,27 +81,29 @@ test('splash presentation uses the native launch background, custom heritage art
   const splashEnd = html.indexOf('<header id="appHeader"', splashStart);
   const splashMarkup = splashStart >= 0 && splashEnd > splashStart ? html.slice(splashStart, splashEnd) : '';
   assert.match(splashMarkup, /class="welcome-visual"/);
-  assert.match(splashMarkup, /<svg viewBox="0 0 320 150"/);
-  assert.doesNotMatch(splashMarkup, /welcome-logo|icon-512\.png/);
-  assert.match(html, /class="app-header-logo"[^>]+src="\.\/icons\/icon-512\.png"/);
-  assert.match(css, /#072017/);
+  assert.match(splashMarkup, /class="hudhud-v15-stage"/);
+  assert.match(splashMarkup, /class="hudhud-v15-logo"/);
+  assert.match(splashMarkup, /id="welcomeAudioToggle"/);
+  assert.doesNotMatch(splashMarkup, /welcome-current-logo|<img[^>]+icon-512\.png/);
+  assert.match(html, /class="app-header-logo"[^>]+src="\.\/assets\/images\/hudhud-v15-logo-header\.png"/);
+  assert.doesNotMatch(css, /welcome-current-logo/);
+  assert.match(css, /#062C1E/);
   assert.match(css, /\.welcome-visual \.welcome-terrace/);
   assert.match(css, /welcomeGoldShimmer/);
   assert.match(css, /\.app-splash\.is-leaving\s*\{[^}]*opacity:\s*0/s);
-  assert.match(splash, /const duration = 2000/);
-  assert.match(splash, /window\.HubaishStartup\?\.ready\?\.\(\)/);
-  assert.doesNotMatch(splash, /SplashScreen\.hide|nativeSplash\.hide/);
+  assert.match(splash, /const duration = 17900/);
+  assert.ok(splash.includes('window.HubaishStartup.ready();'));
+  assert.ok(splash.includes('window.Capacitor?.Plugins?.SplashScreen?.hide'));
   assert.match(splash, /event\.animationName !== 'introEmblemIn'/);
   assert.match(splash, /nativeStartupReadyTimer = window\.setTimeout\(releaseNativeSplashAfterPaint, 1400\)/);
   assert.match(splash, /document\.addEventListener\('DOMContentLoaded', beginWhenVisible/);
   assert.doesNotMatch(splash, /window\.addEventListener\('load', beginWhenVisible/);
   assert.match(splash, /splash\.classList\.add\('is-leaving'\)/);
   assert.match(splash, /setTimeout\([\s\S]*?260/);
-  assert.match(patch, /#072017/);
+  assert.match(patch, /#062C1E/);
   assert.match(patch, /windowSplashScreenAnimatedIcon/);
   assert.match(patch, /hubaish_splash_heritage_mark/);
-  assert.match(patch, /android:width=\"144dp\"/);
-  assert.match(patch, /android:strokeColor=\"#43A889\"/);
+  assert.match(patch, /@mipmap\/hubaish_launcher_foreground_layer/);
   assert.match(mobile, /body\.is-splash-active\s+#appHeader/);
   assert.match(mobile, /body\.is-splash-active\s+#aiFabWrap/);
 });
@@ -93,7 +111,7 @@ test('splash presentation uses the native launch background, custom heritage art
 test('all pages keep the footer close to content and reserve the navigation safe area after it', async () => {
   const css = await read('www/mobile-shell.css');
   assert.match(css, /\.container\s*\{[^}]*padding-bottom:\s*16px\s*!important/i);
-  assert.ok(css.includes('html body main.container{padding-bottom:16px!important}'));
+  assert.ok(css.includes('html body main.container{padding-bottom:calc(104px + env(safe-area-inset-bottom,0px))!important}'));
   assert.ok(css.includes('html body main.container>.view-section.active{padding-bottom:12px!important}'));
   assert.ok(css.includes('.site-footer{margin:8px auto 12px!important}'));
   assert.match(css, /padding-bottom:\s*calc\(var\(--app-nav-height\)\s*\+\s*var\(--app-safe-bottom\)\)\s*!important/i);
@@ -108,21 +126,23 @@ test('family request remains the first and emphasized action in the RTL services
   const definitions = source.slice(start, end);
   assert.ok(definitions.indexOf("id: 'expat'") < definitions.indexOf("id: 'facilities'"));
   assert.ok(definitions.indexOf("id: 'facilities'") < definitions.indexOf("id: 'requests'"));
-  assert.ok(definitions.includes("label: 'اطلب لعائلتك'"));
+  assert.ok(definitions.includes("label: 'أضف خدمتك'"));
   assert.ok(source.includes("tabs.select('facilities')"), 'general services stay the default landing panel');
   assert.ok(css.includes('.ux-services-tabs [data-ux-tab="expat"]:not(.is-active)'));
 });
 
-test('splash uses logo-free heritage artwork and announces a completed exit before UI controls mount', async () => {
+test('splash preserves the original parent emblem and announces a completed exit before UI controls mount', async () => {
   const html = await read('www/index.html');
   const splash = await read('www/splash.js');
   const splashStart = html.indexOf('<div id="appSplash"');
   const splashEnd = html.indexOf('<header id="appHeader"', splashStart);
   const splashMarkup = splashStart >= 0 && splashEnd > splashStart ? html.slice(splashStart, splashEnd) : '';
   assert.match(splashMarkup, /class="welcome-visual"/);
-  assert.match(splashMarkup, /<svg viewBox="0 0 320 150"/);
-  assert.doesNotMatch(splashMarkup, /welcome-logo|icon-512\.png/);
-  assert.match(html, /class="app-header-logo"[^>]+src="\.\/icons\/icon-512\.png"/);
+  assert.match(splashMarkup, /class="hudhud-v15-stage"/);
+  assert.match(splashMarkup, /class="hudhud-v15-logo"/);
+  assert.match(splashMarkup, /id="welcomeAudioToggle"/);
+  assert.doesNotMatch(splashMarkup, /welcome-current-logo|<img[^>]+icon-512\.png/);
+  assert.match(html, /class="app-header-logo"[^>]+src="\.\/assets\/images\/hudhud-v15-logo-header\.png"/);
   assert.match(splash, /is-splash-active/);
   assert.match(splash, /hubaish:splashhidden/);
   assert.match(splash, /splash\.remove\(\)/);
@@ -150,6 +170,13 @@ test('floating assistant is available to all visitors immediately after the spla
   assert.doesNotMatch(splash, /HubaishAuth|authchange|authenticatedSession/i);
 });
 
+test('mobile home content starts close below the sticky header without duplicating its top safe area', async () => {
+  const css = await read('www/mobile-shell.css');
+  assert.match(css, /\.app-header\s*\{[\s\S]*?top:\s*0/);
+  assert.match(css, /\.container\s*\{[^}]*padding:\s*6px\s+clamp\(/s);
+  assert.doesNotMatch(css, /\.container\s*\{[^}]*padding:\s*calc\(12px\s*\+\s*var\(--app-safe-top\)\)/s);
+});
+
 test('mobile shell CSS handles safe areas, responsive images, and compact bottom spacing', async () => {
   const html = await read('www/index.html');
   const css = await read('www/mobile-shell.css');
@@ -162,16 +189,42 @@ test('mobile shell CSS handles safe areas, responsive images, and compact bottom
   assert.match(css, /@media\s*\(min-width:\s*431px\)/);
 });
 
-test('Android launcher icon source remains separate from internal app artwork', async () => {
+test('Android launcher, adaptive icons, PWA and native splash use the Hudhud v15 brand source', async () => {
   const manifest = JSON.parse(await read('www/manifest.webmanifest'));
+  const jsonManifest = JSON.parse(await read('www/manifest.json'));
   const sw = await read('www/sw.js');
   const generator = await read('scripts/generate-icons.py');
+  const androidGenerator = await read('scripts/apply-android-icons.py');
   const icon = await stat(resolve(root, 'www/icons/icon-512.png'));
+  const approved = await stat(resolve(root, 'assets/android-launcher-icon-approved.png'));
   assert.equal(icon.size > 1000, true);
+  assert.equal(approved.size > 1000, true);
   assert.ok(manifest.icons.some(item => item.src.endsWith('icon-192.png')));
   assert.ok(manifest.icons.some(item => item.src.endsWith('icon-512.png')));
-  assert.match(generator, /hubaish-logo-source\.webp/);
-  assert.match(sw, /pages-community-offline-v28/);
+  assert.ok(manifest.icons.some(item => item.src.endsWith('icon-512-maskable.png') && item.purpose === 'maskable'));
+  assert.equal(manifest.theme_color, '#062C1E');
+  assert.equal(manifest.background_color, '#062C1E');
+  assert.equal(jsonManifest.theme_color, manifest.theme_color);
+  assert.equal(jsonManifest.background_color, manifest.background_color);
+  assert.match(generator, /hudhud-v15-logo-transparent\.png/);
+  assert.match(generator, /android-launcher-icon-approved\.png/);
+  assert.match(generator, /hubaish-launcher-foreground\.png/);
+  assert.match(generator, /hubaish-launcher-background\.png/);
+  assert.match(generator, /#062C1E/);
+  assert.match(generator, /#D4AF37/);
+  assert.match(androidGenerator, /hubaish-launcher-foreground\.png/);
+  assert.match(androidGenerator, /hubaish-launcher-background\.png/);
+  assert.match(androidGenerator, /ADAPTIVE_SIZES/);
+  assert.match(androidGenerator, /108dp/);
+  assert.match(androidGenerator, /hubaish_launcher_foreground_layer\.png/);
+  assert.match(androidGenerator, /hubaish_launcher_background_layer\.png/);
+  assert.match(androidGenerator, /@mipmap\/hubaish_launcher_foreground_layer/);
+  assert.match(androidGenerator, /@mipmap\/hubaish_launcher_background_layer/);
+  assert.match(androidGenerator, /ic_launcher_background\.png/);
+  assert.match(androidGenerator, /ic_launcher_foreground\.png/);
+  assert.match(androidGenerator, /mipmap-anydpi-v26/);
+  assert.match(androidGenerator, /SAFE_RATIO\s*=\s*0\.68/);
+  assert.match(sw, /pages-community-offline-v55/);
   assert.match(sw, /'mobile-shell\.css'/);
 });
 

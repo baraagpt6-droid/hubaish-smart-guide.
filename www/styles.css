@@ -1453,6 +1453,7 @@ html body {
   background: var(--gold-soft);
   color: var(--gold);
 }
+.fav-btn>svg {width:16px;height:16px;flex:none}
 .smart-favorite-card {
   display: grid;
   gap: 9px;
@@ -1536,11 +1537,13 @@ html[data-theme="light"] .topbar{
 }
 
 /* Hubaish 1.0.417 — matched Android/Web launch surface and refined welcome motion */
-:root{--hubaish-emerald:#072017}
-html,body{background-color:#072017}
-body.is-splash-active{background:#072017!important}
-body.is-splash-active #appSplash.app-splash{background:#072017!important;background-image:none!important}
-.app-splash{background:#072017!important;background-image:none!important;transition:opacity .26s cubic-bezier(.22,1,.36,1),visibility .26s linear}
+:root{--hubaish-emerald:#062C1E}
+html,body{background-color:var(--bg,#062C1E)}
+html[data-theme="light"],html[data-theme="light"] body{background-color:#F7F8F5!important}
+html[data-theme="light"] body.is-splash-active{background:#062C1E!important}
+body.is-splash-active{background:#062C1E!important}
+body.is-splash-active #appSplash.app-splash{background:#062C1E!important;background-image:none!important}
+.app-splash{background:#062C1E!important;background-image:none!important;transition:opacity .26s cubic-bezier(.22,1,.36,1),visibility .26s linear}
 .app-splash.is-leaving{opacity:0!important;visibility:hidden!important;pointer-events:none!important}
 .app-splash-inner{animation:none!important;transform:none!important}
 .app-splash .welcome-visual{display:block;width:min(100%,320px);height:auto;max-height:150px;object-fit:contain;margin:0 auto 2px;opacity:1;filter:drop-shadow(0 10px 25px rgba(0,0,0,.24)) drop-shadow(0 0 16px rgba(212,175,55,.13));transform:none;animation:introEmblemIn .72s cubic-bezier(.16,1,.3,1) .04s both}
@@ -1556,7 +1559,6 @@ body.is-splash-active #appSplash.app-splash{background:#072017!important;backgro
 body.is-splash-active #appHeader{opacity:0!important;visibility:hidden!important;pointer-events:none!important;transform:translateY(-8px)!important}
 body.is-splash-active #aiFabWrap{opacity:0!important;visibility:hidden!important;pointer-events:none!important;transform:translateY(10px)!important}
 @media(prefers-reduced-motion:reduce){.app-splash,.app-header,#aiFabWrap{transition:none!important}#appSplash .welcome-visual,#appSplash .welcome-kicker,#welcomeTitle,#welcomeCopy,.welcome-greeting,.welcome-skip{animation:none!important;opacity:1!important;transform:none!important}}
-/* Hubaish 1.0.417 — logo-free heritage terrain welcome */
 .app-splash .welcome-visual svg{display:block;width:100%;height:auto;max-height:150px;overflow:visible}
 .welcome-visual .welcome-arch,.welcome-visual .welcome-arch-inner{fill:none;stroke:url(#welcomeGoldLine);stroke-width:1.35}
 .welcome-visual .welcome-finial{fill:none;stroke:#f0d78f;stroke-width:1.4;stroke-linecap:round}
@@ -1575,3 +1577,139 @@ body.is-splash-active #aiFabWrap{opacity:0!important;visibility:hidden!important
 @keyframes welcomeSunBreath{0%,100%{opacity:.48;transform:scale(.92)}50%{opacity:.9;transform:scale(1.08)}}
 @media(max-width:430px){.app-splash .welcome-visual{width:min(100%,292px);max-height:142px}}
 @media(prefers-reduced-motion:reduce){.welcome-visual,.welcome-visual *{animation:none!important;transform:none!important}.welcome-visual .welcome-arch,.welcome-visual .welcome-arch-inner,.welcome-visual .welcome-finial,.welcome-visual .welcome-ornament,.welcome-visual .welcome-baseline,.welcome-visual .welcome-terrace{stroke-dashoffset:0!important}.welcome-visual .welcome-mountain{opacity:1!important}}
+
+/* Light mode: the ivory canvas and gold active controls keep readable contrast. */
+html[data-theme=light],
+html[data-theme=light] body{
+  background-color:#F7F8F5!important;
+}
+html[data-theme=light] .exchange-market-switch button.active,
+html[data-theme=light] .ux-tab-button.is-active,
+html[data-theme=light] .ux-currency-presets button.is-active,
+html[data-theme=light] .hubaish-community-primary,
+html[data-theme=light] #currencyTransferShare{
+  color:#062C1E!important;
+}
+.community-live[hidden]{display:none!important}
+.more-guide-shortcuts{position:relative;z-index:1;margin:12px 0 12px;padding:14px;border:1px solid rgba(208,178,97,.38);border-radius:19px;background:linear-gradient(145deg,rgba(8,58,41,.96),rgba(5,32,26,.98));box-shadow:inset 0 1px 0 rgba(255,255,255,.045)}
+.more-guide-shortcuts-title{margin:0 0 11px;color:var(--gold,#e1c36f);font-size:14px;font-weight:900}
+.more-guide-shortcuts-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.more-guide-shortcut{display:flex;min-width:0;min-height:58px;align-items:center;gap:10px;padding:10px;border:1px solid rgba(202,179,112,.28);border-radius:14px;background:rgba(8,62,43,.8);color:inherit;text-align:start;font:inherit;font-size:12px;font-weight:850;line-height:1.5;touch-action:manipulation;transition:transform .18s,border-color .18s,background .18s}
+.more-guide-shortcut:active{transform:scale(.98)}
+.more-guide-shortcut:focus-visible{outline:2px solid var(--gold,#e1c36f);outline-offset:2px}
+.more-guide-shortcut svg{flex:0 0 25px;width:25px;height:25px;color:var(--gold,#e1c36f)}
+.more-guide-shortcut span{min-width:0;overflow-wrap:anywhere}
+@media(min-width:560px){.more-guide-shortcuts-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(prefers-reduced-motion:no-preference){.more-guide-shortcut{animation:moreShortcutIn .32s both;animation-delay:calc(var(--shortcut-index,0)*35ms)}}
+@keyframes moreShortcutIn{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){.more-guide-shortcut{animation:none;transition:none}}
+/* Floating controls stay available on primary tabs; account.js handles scroll and form-focus auto-hide. */
+.more-guide-shortcuts{scroll-margin-block:16px}
+.more-guide-shortcut{overflow-wrap:anywhere}
+/* Notification drawer escapes the transformed header and keeps a real mobile width. */
+.updates-panel.is-portaled{
+  position:fixed!important;
+  top:calc(118px + env(safe-area-inset-top,0px))!important;
+  left:50%!important;
+  right:auto!important;
+  inset-inline:auto!important;
+  transform:translateX(-50%)!important;
+  width:min(calc(100vw - 16px),370px)!important;
+  max-width:calc(100vw - 16px)!important;
+  max-height:min(72vh,560px)!important;
+  margin:0!important;
+  box-sizing:border-box!important;
+  z-index:1600!important;
+  overflow:hidden!important;
+}
+.updates-panel.is-portaled .updates-list{
+  min-width:0;
+  min-height:0;
+  max-height:min(42vh,340px);
+}
+.updates-panel[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){.updates-panel.is-portaled{transform:translateX(-50%)!important}}
+/* Use physical edges for the RTL notification drawer so logical insets cannot shift it off-screen. */
+.updates-panel.is-portaled{
+  left:0!important;
+  right:0!important;
+  width:min(calc(100vw - 16px),370px)!important;
+  max-width:370px!important;
+  margin-left:auto!important;
+  margin-right:auto!important;
+  transform:none!important;
+}
+/* Keep general modal sheets above the sticky app header's stacking context. */
+.modal-backdrop{
+  z-index:1300!important;
+  isolation:isolate;
+}
+.modal-backdrop.open{
+  z-index:1300!important;
+  pointer-events:auto;
+}
+.modal-backdrop.open .modal-sheet{
+  position:relative;
+  z-index:1;
+}
+.modal-backdrop .modal-head>[data-close]{
+  position:relative;
+  z-index:2;
+  flex:0 0 44px;
+  width:44px;
+  min-width:44px;
+  min-height:44px;
+  pointer-events:auto;
+  touch-action:manipulation;
+}
+.modal-backdrop .modal-head>[data-close]:focus-visible{
+  outline:2px solid var(--gold);
+  outline-offset:3px;
+}
+.fav-filter-tabs{display:flex;align-items:center;gap:8px;width:100%;margin:11px 0 14px;padding:2px 1px 7px;overflow-x:auto;overflow-y:hidden;overscroll-behavior-inline:contain;scroll-snap-type:x proximity;scrollbar-width:thin;scrollbar-color:rgba(212,175,55,.4) transparent;direction:rtl;-webkit-overflow-scrolling:touch}
+.fav-filter-tab{flex:0 0 auto;min-height:40px;padding:8px 14px;border:1px solid rgba(212,175,55,.28);border-radius:999px;background:rgba(14,34,25,.92);color:var(--text,#edf7f0);font:inherit;font-size:12px;font-weight:800;white-space:nowrap;scroll-snap-align:center;touch-action:pan-x}
+.fav-filter-tab.active{border-color:var(--gold,#d4af37);background:linear-gradient(135deg,rgba(212,175,55,.28),rgba(21,74,49,.95));color:var(--gold,#e5c96b);box-shadow:inset 0 0 0 1px rgba(212,175,55,.22)}
+.fav-filter-tab:focus-visible{outline:2px solid var(--gold,#d4af37);outline-offset:2px}
+@media(prefers-reduced-motion:no-preference){.fav-filter-tab{transition:background .18s,border-color .18s,color .18s,transform .18s}.fav-filter-tab:active{transform:scale(.97)}}
+@media(prefers-reduced-motion:reduce){.fav-filter-tab{transition:none}}
+
+/* Ensure favorites tabs remain readable in both themes. */
+.fav-filter-tab{background:#153b2b;color:#f5f7f2;border-color:rgba(212,175,55,.42)}
+.fav-filter-tab.active{background:linear-gradient(135deg,#f4d46d,#d6ae3b);color:#10261c;border-color:#9c781d}
+html[data-theme=light] .fav-filter-tab{background:#f2f6f2;color:#123c2a;border-color:#b8c9be}
+html[data-theme=light] .fav-filter-tab.active{background:#e7c35c;color:#102b20;border-color:#9c781d}
+/* Keep the published-update list and live-alert feed in separate touchable scroll areas. */
+.updates-panel.is-portaled>.updates-list{
+  display:grid!important;
+  flex:0 0 auto!important;
+  min-height:38px!important;
+  max-height:min(28vh,220px)!important;
+  height:auto!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  overscroll-behavior:contain!important;
+  position:relative!important;
+  z-index:1!important;
+}
+.updates-panel.is-portaled>#smartAlertsFeed{
+  display:block!important;
+  flex:1 1 auto!important;
+  min-height:0!important;
+  max-height:min(24vh,185px)!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  overscroll-behavior:contain!important;
+  position:relative!important;
+  z-index:0!important;
+  isolation:isolate;
+}
+.updates-panel.is-portaled>.updates-list>.updates-item{
+  position:relative!important;
+  z-index:1!important;
+  flex:none!important;
+  min-height:64px;
+  pointer-events:auto!important;
+}
+.updates-panel.is-portaled>.updates-list:empty{
+  min-height:38px!important;
+}
