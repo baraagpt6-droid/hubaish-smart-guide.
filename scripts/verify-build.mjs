@@ -19,7 +19,7 @@ const required = [
   'scripts/apply-android-icons.py','scripts/patch-android-config.py','scripts/android_gradle_repositories.py','scripts/test-android-gradle-repositories.py',
   'scripts/serve.mjs','scripts/mobile-shell.test.mjs','scripts/chrome-cdp.mjs','scripts/ui-regression.test.mjs','scripts/unified-community-gulf.test.mjs','scripts/api-client.test.mjs','scripts/android-edge-to-edge.test.mjs','scripts/smart-favorites-villages.test.mjs','scripts/smart-win-win-hub.playwright.mjs','scripts/verify-android-web-assets.py','scripts/configure-cloudflare-kv.mjs','scripts/resolve-cloudflare-worker-url.mjs','.github/workflows/deploy-cloudflare-worker.yml','.github/workflows/build-and-deploy.yml',
   '.github/workflows/worker-production-health.yml','.github/workflows/deploy-cloudflare-worker.yml','scripts/configure-cloudflare-kv.mjs','README.md','cloudflare-worker/README.md','docs/cloudflare-d1-push-setup.md',
-  'assets/icon-only.png','assets/icon-foreground.png','assets/icon-background.png',
+  'assets/icon-only.png','assets/hubaish-launcher-foreground.png','assets/hubaish-launcher-background.png',
   'assets/splash.png','assets/splash-dark.png',
   'Gemfile','fastlane/Appfile','fastlane/Fastfile',
   'fastlane/metadata/android/ar/title.txt','fastlane/metadata/android/ar/short_description.txt','fastlane/metadata/android/ar/full_description.txt','fastlane/metadata/android/ar/changelogs/default.txt',

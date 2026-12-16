@@ -8,6 +8,14 @@ const read = path => readFileSync(resolve(process.cwd(), path), 'utf8');
 const html = read('www/index.html');
 const worker = read('www/sw.js');
 const packageJson = JSON.parse(read('package.json'));
+const buildVerifier = read('scripts/verify-build.mjs');
+
+test('clean CI build verification requires checked-in Hudhud launcher layer assets', () => {
+  assert.ok(buildVerifier.includes("'assets/hubaish-launcher-foreground.png'"));
+  assert.ok(buildVerifier.includes("'assets/hubaish-launcher-background.png'"));
+  assert.ok(!buildVerifier.includes("'assets/icon-foreground.png'"));
+  assert.ok(!buildVerifier.includes("'assets/icon-background.png'"));
+});
 
 test('HudaHud daily story rotates by Yemen calendar day and contains all three sourced stories', async () => {
   await import(pathToFileURL(resolve(process.cwd(), 'www/hudhud-integration.js')).href);
