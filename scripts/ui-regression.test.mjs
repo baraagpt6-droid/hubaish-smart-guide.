@@ -1344,7 +1344,7 @@ test("privacy policy matches 1.0.418 and describes optional local-only location 
   const policy = read("www/privacy-policy.html");
   const community = read("www/community.js");
   assert.ok(policy.includes("v1.0.418"));
-  assert.ok(policy.includes("13 December 2026"));
+  assert.ok(policy.includes("17 December 2026"));
   assert.ok(policy.includes("الموقع التقريبي"));
   assert.ok(policy.includes("رتّب حسب موقعي"));
   assert.ok(policy.includes("locally on your device"));

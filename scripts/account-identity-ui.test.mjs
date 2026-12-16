@@ -184,7 +184,7 @@ test('Android account sign-in uses native Credential Manager and sends its ID to
   assert.ok(nativeGoogleBridge.includes('private boolean isTrustedOrigin()'));
   assert.ok(nativeGoogleBridge.includes('"https".equalsIgnoreCase(uri.getScheme())'));
   assert.ok(nativeGoogleBridge.includes('"localhost".equalsIgnoreCase(uri.getHost())'));
-  assert.ok(nativeGoogleBridge.includes('getCredentialAsync(\n                    activity,'));
+  assert.match(nativeGoogleBridge,/getCredentialAsync\(\s*activity,/);
   assert.ok(account.includes("result?.errorCode==='NO_CREDENTIAL'?t('googleNoCredential'):t('googleAuthFailed')"));
   assert.ok(nativeGoogleBridge.includes('GetGoogleIdOption'));
   assert.ok(nativeGoogleBridge.includes('GoogleIdTokenCredential.createFrom'));

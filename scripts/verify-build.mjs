@@ -1263,7 +1263,8 @@ const regressionSuite = spawnSync(process.execPath, [
   'scripts/android-edge-to-edge.test.mjs',
   'scripts/smart-favorites-villages.test.mjs',
   'scripts/unified-community-gulf.test.mjs',
-  'cloudflare-worker/admin-index.test.mjs'
+  'cloudflare-worker/admin-index.test.mjs',
+  'cloudflare-worker/oauth-public-pages.test.mjs'
 ], { cwd: root, encoding: 'utf8' });
 if (regressionSuite.status !== 0) {
   throw new Error('UI, Android 15 and favorites regression tests failed:\\n' +

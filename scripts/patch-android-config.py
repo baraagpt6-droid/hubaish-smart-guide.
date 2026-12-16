@@ -143,16 +143,6 @@ google_sign_in_fields = (
     "    private WebView hubaishGoogleSignInRegisteredWebView;\n"
     "    private HubaishGoogleSignInBridge hubaishGoogleSignInBridge;\n"
 )
-if "private WebView hubaishGoogleSignInRegisteredWebView;" not in source:
-    startup_field = "    private WebView hubaishStartupRegisteredWebView;\n"
-    if startup_field not in source:
-        raise SystemExit("Unable to locate MainActivity field anchor for native Google sign-in.")
-    source = source.replace(startup_field, startup_field + google_sign_in_fields, 1)
-if "private WebView hubaishSecureStoreRegisteredWebView;" not in source:
-    startup_field = "    private WebView hubaishStartupRegisteredWebView;\n"
-    if startup_field not in source:
-        raise SystemExit("Unable to locate MainActivity field anchor for secure account storage.")
-    source = source.replace(startup_field, startup_field + secure_fields, 1)
 for import_line in (
     "import android.util.Log;\n",
     "import android.webkit.WebView;\n",
@@ -1126,6 +1116,18 @@ startup_fields = """
     private WebView hubaishStartupRegisteredWebView;
 """
 source = source[:class_match.end()] + startup_fields + source[class_match.end():]
+# Inject bridge WebView tracking fields only after the startup anchor exists.
+# Capacitor's clean MainActivity template does not contain this custom anchor;
+# CI generates it below, so an earlier insertion would break clean builds.
+for field_marker, field_source, field_label in (
+    ("private WebView hubaishSecureStoreRegisteredWebView;", secure_fields, "secure account storage"),
+    ("private WebView hubaishGoogleSignInRegisteredWebView;", google_sign_in_fields, "native Google sign-in"),
+):
+    if field_marker not in source:
+        startup_field = "    private WebView hubaishStartupRegisteredWebView;\n"
+        if startup_field not in source:
+            raise SystemExit(f"Unable to locate MainActivity field anchor for {field_label}.")
+        source = source.replace(startup_field, startup_field + field_source, 1)
 if "private WebView hubaishSpeechRegisteredWebView;" not in source:
     class_match = re.search(r"(public\s+class\s+MainActivity\s+extends\s+BridgeActivity\s*\{)", source)
     if not class_match:

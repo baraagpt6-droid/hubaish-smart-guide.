@@ -265,6 +265,9 @@ test('Android generation persists native Google Credential Manager sign-in outsi
   assert.match(patch, /androidx\.credentials:credentials-play-services-auth:1\.6\.0/);
   assert.match(patch, /com\.google\.android\.libraries\.identity\.googleid:googleid:1\.2\.1/);
   assert.match(patch, /write_google_sign_in_bridge\(google_sign_in_path\)/);
+  const startupAnchor = patch.indexOf('source = source[:class_match.end()] + startup_fields + source[class_match.end():]');
+  const bridgeFieldInjection = patch.indexOf('for field_marker, field_source, field_label in (');
+  assert.ok(startupAnchor >= 0 && bridgeFieldInjection > startupAnchor, 'Native bridge WebView fields must be inserted after the startup field exists in a clean Capacitor MainActivity.');
   assert.match(helper, /GetGoogleIdOption/);
   assert.match(helper, /private boolean isTrustedOrigin\(\)/);
   assert.match(helper, /"NO_CREDENTIAL"/);

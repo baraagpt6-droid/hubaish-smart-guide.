@@ -2,6 +2,7 @@ import { handleSmartSystemsRoute } from "./smart-systems.js";
 import { handleIdentityRoute, resolveIdentityAccount } from "./account-identity.js";
 import { buildPublicDailyRates, getOfficialRateDiagnostics, getOfficialRateSnapshot, refreshOfficialDailyRates, officialRateSnapshotStatus } from "./official-rates.js";
 import { handleGulfCommunityRoute } from "./gulf-community.js";
+import { OAUTH_HOME_HTML, OAUTH_PRIVACY_POLICY_HTML, OAUTH_DATA_DELETION_HTML } from "./oauth-public-pages.js";
 // Worker deployment now follows an additive schema update for the unified community and Gulf portal.
 // 2026-11-28: revalidate the workers.dev hostname returned by Cloudflare account metadata.
 /**
@@ -1126,6 +1127,17 @@ async function route(req,env){
  const publicType=publicRouteTypes[requestedPath]||"";
  const path=publicType?"/public/community-submissions":requestedPath;
  if(req.method==="OPTIONS")return new Response(null,{status:204});
+ if((requestedPath==="/"||requestedPath==="/index.html"||requestedPath==="/privacy-policy.html"||requestedPath==="/data-deletion.html")&&req.method!=="GET")return json({error:"Not found."},404);
+ // Public OAuth consent-screen pages. These static responses do not access KV or D1.
+ if(req.method==="GET"&&(requestedPath==="/"||requestedPath==="/index.html")){
+  return new Response(OAUTH_HOME_HTML,{status:200,headers:{...SECURITY_HEADERS,"Content-Type":"text/html; charset=utf-8","Cache-Control":"public, max-age=300","Content-Security-Policy":"default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'","X-Robots-Tag":"index,follow"}});
+ }
+ if(req.method==="GET"&&requestedPath==="/privacy-policy.html"){
+  return new Response(OAUTH_PRIVACY_POLICY_HTML,{status:200,headers:{...SECURITY_HEADERS,"Content-Type":"text/html; charset=utf-8","Cache-Control":"public, max-age=300","Content-Security-Policy":"default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'","X-Robots-Tag":"index,follow"}});
+ }
+ if(req.method==="GET"&&requestedPath==="/data-deletion.html"){
+  return new Response(OAUTH_DATA_DELETION_HTML,{status:200,headers:{...SECURITY_HEADERS,"Content-Type":"text/html; charset=utf-8","Cache-Control":"public, max-age=300","Content-Security-Policy":"default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'","X-Robots-Tag":"index,follow"}});
+ }
  const normalizedIdentityUrl=new URL(u);
  if(normalizedIdentityUrl.pathname.startsWith("/api/identity/"))normalizedIdentityUrl.pathname=normalizedIdentityUrl.pathname.slice(4);
  if(normalizedIdentityUrl.pathname==="/identity/auth/otp/request")normalizedIdentityUrl.pathname="/identity/auth/otp/start";
