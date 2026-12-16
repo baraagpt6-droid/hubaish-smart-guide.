@@ -368,6 +368,39 @@ test("email delivery uses Arabic Hubaish branding and sends the OTP only to the 
   }finally{globalThis.fetch=originalFetch;}
 });
 
+test("Brevo transactional OTP requests include a registered and whitespace-trimmed sender",async()=>{
+  const e=makeEnv({AUTH_LOCAL_TEST_MODE:"true",BREVO_API_KEY:"test-brevo-key",AUTH_EMAIL_FROM:" accounts@example.test \r\n"});
+  let sent=null;
+  const originalFetch=globalThis.fetch;
+  globalThis.fetch=async(url,options)=>{
+    sent={url:String(url),headers:options.headers,body:JSON.parse(options.body)};
+    return new Response(JSON.stringify({messageId:"brevo-email-test"}),{status:201,headers:{"Content-Type":"application/json"}});
+  };
+  try{
+    const response=await worker.fetch(request("/identity/auth/otp/start","POST",{email:"hello@example.com",purpose:"register",role:"buyer",displayName:"Hello"}),e);
+    assert.equal(response.status,200);
+    assert.equal(sent.url,"https://api.brevo.com/v3/smtp/email");
+    assert.deepEqual(sent.body.sender,{name:"دليل حبيش الذكي",email:"accounts@example.test"});
+    assert.deepEqual(sent.body.to,[{email:"hello@example.com"}]);
+    assert.equal((await response.json()).debugCode,undefined);
+  }finally{globalThis.fetch=originalFetch;}
+});
+
+test("Brevo delivery errors log a safe provider code without exposing email addresses",async()=>{
+  const e=makeEnv({AUTH_LOCAL_TEST_MODE:"true",BREVO_API_KEY:"test-brevo-key",AUTH_EMAIL_FROM:"accounts@example.test"});
+  const originalFetch=globalThis.fetch, originalError=console.error;
+  let logged="";
+  globalThis.fetch=async()=>new Response(JSON.stringify({code:"unauthorized",message:"Sender accounts@example.test is not authorized"}),{status:401,headers:{"Content-Type":"application/json"}});
+  console.error=(...args)=>{logged=args.join(" ");};
+  try{
+    const response=await worker.fetch(request("/identity/auth/otp/start","POST",{email:"hello@example.com",purpose:"register",role:"buyer",displayName:"Hello"}),e);
+    assert.equal(response.status,502);
+    assert.match(logged,/401/);
+    assert.match(logged,/unauthorized/);
+    assert.doesNotMatch(logged,/accounts@example\.test/);
+  }finally{globalThis.fetch=originalFetch;console.error=originalError;}
+});
+
 test("CORS preflight allows the Capacitor and local development origins with Authorization",async()=>{
   const e=makeEnv();
   for(const origin of ["https://baraagpt6-droid.github.io","https://localhost","capacitor://localhost","http://localhost"]){

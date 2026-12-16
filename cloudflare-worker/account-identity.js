@@ -110,7 +110,8 @@ async function kvPut(env, key, value, ttl) {
   return env.ADMINS.put(key, JSON.stringify(value), { expirationTtl: ttl });
 }
 function emailReady(env) {
-  return Boolean((env.RESEND_API_KEY || env.BREVO_API_KEY) && env.AUTH_EMAIL_FROM);
+  const senderEmail = String(env.AUTH_EMAIL_FROM || "").trim();
+  return Boolean((env.RESEND_API_KEY || env.BREVO_API_KEY) && EMAIL.test(senderEmail));
 }
 function localTestAllowed(request, env) {
   if (String(env.AUTH_LOCAL_TEST_MODE || "").toLowerCase() !== "true") return false;
@@ -168,6 +169,7 @@ async function adminActor(request, resolveAdmin) {
   try { const actor = await resolveAdmin?.(request); return isAdmin(actor) ? actor : null; } catch { return null; }
 }
 async function sendOtpEmail(env, email, code, purpose) {
+  const senderEmail = String(env.AUTH_EMAIL_FROM || "").trim();
   const subject = purpose === "reset" ? "رمز استعادة كلمة المرور | دليل حبيش الذكي" : purpose === "register" ? "رمز التحقق لتأكيد حسابك | دليل حبيش الذكي" : "رمز تسجيل الدخول | دليل حبيش الذكي";
   const heading = purpose === "reset" ? "استعادة كلمة المرور" : purpose === "register" ? "تأكيد البريد الإلكتروني" : "تسجيل الدخول";
   const html = "<!doctype html><html lang=\"ar\" dir=\"rtl\"><body style=\"margin:0;background:#f7f5ef;padding:28px 12px;font-family:Arial,Tahoma,sans-serif;color:#0a2e24\">" +
@@ -182,7 +184,7 @@ async function sendOtpEmail(env, email, code, purpose) {
   if (env.RESEND_API_KEY) {
     const response = await fetch("https://api.resend.com/emails", {
       method: "POST", headers: { Authorization: "Bearer " + env.RESEND_API_KEY, "Content-Type": "application/json" },
-      body: JSON.stringify({ from: env.AUTH_EMAIL_FROM, to: [email], subject, html, text })
+      body: JSON.stringify({ from: senderEmail, to: [email], subject, html, text })
     });
     if (!response.ok) throw Object.assign(new Error("Email provider rejected the OTP message."), { status: 502 });
     return;
@@ -190,9 +192,16 @@ async function sendOtpEmail(env, email, code, purpose) {
   if (env.BREVO_API_KEY) {
     const response = await fetch("https://api.brevo.com/v3/smtp/email", {
       method: "POST", headers: { "api-key": env.BREVO_API_KEY, "Content-Type": "application/json" },
-      body: JSON.stringify({ sender: { email: env.AUTH_EMAIL_FROM }, to: [{ email }], subject, htmlContent: html, textContent: text })
+      body: JSON.stringify({ sender: { name: "دليل حبيش الذكي", email: senderEmail }, to: [{ email }], subject, htmlContent: html, textContent: text })
     });
-    if (!response.ok) throw Object.assign(new Error("Email provider rejected the OTP message."), { status: 502 });
+    if (!response.ok) {
+      const providerText = await response.text().catch(() => "");
+      let providerError = null;
+      try { providerError = providerText ? JSON.parse(providerText) : null; } catch {}
+      const providerMessage = String(providerError?.message || providerError?.error || "").replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "[email]").slice(0, 180);
+      console.error("Brevo OTP request rejected", JSON.stringify({ status: response.status, code: String(providerError?.code || "unknown").slice(0, 80), senderSyntaxValid: EMAIL.test(senderEmail), senderHasOuterWhitespace: senderEmail !== String(env.AUTH_EMAIL_FROM || ""), message: providerMessage || undefined }));
+      throw Object.assign(new Error("Email provider rejected the OTP message."), { status: 502 });
+    }
     return;
   }
   throw Object.assign(new Error("Email OTP is not configured on this Worker."), { status: 503 });

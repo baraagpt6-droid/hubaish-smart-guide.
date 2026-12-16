@@ -22,6 +22,14 @@ test("visitor-first account entry adds account and community controls to the glo
   assert.ok(!html.includes("id=\"hubaishAccountDialog\""));
 });
 
+test("account dialog retries live identity config after startup failure and refreshes an open dialog", () => {
+  assert.match(account, /let configLoaded\s*=\s*false/);
+  assert.match(account, /async function refreshIdentityConfig\(\)/);
+  assert.match(account, /if\(!configLoaded\)\{\s*void refreshIdentityConfig\(\)\.then/);
+  assert.match(account, /function refreshOpenAccountForm\(\)[\s\S]*?if\(!dialog\?\.open\|\|currentUser\|\|adminUser\|\|otpStage\)return/);
+  assert.match(account, /await refreshIdentityConfig\(\)/);
+});
+
 test("identity dialog provides separate login, registration, OTP reset and admin gateway flows", () => {
   for (const marker of ["hubaishAccountDialog","account-otp-grid","debugCode","resetToken","openAdminPortal","switchMoreTab('admin')","renderAdminDashboard"]) {
     assert.ok(account.includes(marker), "Missing account flow marker " + marker);

@@ -121,6 +121,7 @@
     }
   };
   let config={emailEnabled:false,googleEnabled:false,googleClientId:'',localTestModeAvailable:false};
+  let configLoaded=false,configLoadPromise=null;
   const secureSlot=slot=>slot==='session'?'session':slot==='user'?'user':'';
   const androidNative=()=>window.Capacitor?.getPlatform?.()==='android';
   function readAccountStorage(slot){
@@ -177,6 +178,24 @@
     const data=await response.json().catch(()=>({error:'Invalid server response.'}));
     if(!response.ok)throw new Error(friendlyAuthError(data.error,response.status));
     return data;
+  }
+  async function refreshIdentityConfig(){
+    if(configLoaded)return config;
+    if(configLoadPromise)return configLoadPromise;
+    configLoadPromise=(async()=>{
+      const next=await api('/identity/config');
+      config={
+        emailEnabled:next.emailEnabled===true,
+        googleEnabled:next.googleEnabled===true,
+        googleClientId:String(next.googleClientId||''),
+        localTestModeAvailable:next.localTestModeAvailable===true
+      };
+      configLoaded=true;
+      return config;
+    })();
+    try{return await configLoadPromise;}
+    catch(error){return config;}
+    finally{configLoadPromise=null;}
   }
   function status(message,error=false){
     if(!statusNode)return;
@@ -998,9 +1017,23 @@
     },{passive:true});
     window.addEventListener('pageshow',revealFloatingControls,{passive:true});
   }
+  function refreshOpenAccountForm(){
+    if(!dialog?.open||currentUser||adminUser||otpStage)return;
+    const values=new Map([...dialog.querySelectorAll('input[name]')].map(input=>[input.name,input.value]));
+    render();
+    for(const [name,value] of values){
+      const input=dialog.querySelector('input[name="'+CSS.escape(name)+'"]');
+      if(input)input.value=value;
+    }
+  }
   function openDialog(){
     createDialog();render();
     if(typeof dialog.showModal==='function'){if(!dialog.open)dialog.showModal();}else dialog.setAttribute('open','');
+    if(!configLoaded){
+      void refreshIdentityConfig().then(()=>{
+        if(configLoaded)refreshOpenAccountForm();
+      });
+    }
   }
   function getCurrentUser(){
     const active=currentUser||adminUser;
@@ -1044,7 +1077,8 @@
   window.HubaishAccount=Object.freeze({getCurrentUser,open:openDialog,logout,requireLogin,fetchWithSession:authorizedFetchJSON,getWorkerBase:()=>WORKER});
   async function init(){
     addHeaderControls();addQuickFab();setupFloatingControlsAutoHide();localizeQuickSearches();
-    try{config=await api('/identity/config');}catch{}
+    await refreshIdentityConfig();
+    if(configLoaded)refreshOpenAccountForm();
     await restoreSession();updateHeader();
     window.addEventListener('hubaish:languagechange',()=>{
       updateHeader();localizeQuickSearches();
