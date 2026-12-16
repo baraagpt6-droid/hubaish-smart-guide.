@@ -88,9 +88,9 @@ test("light and dark themes use the approved contrast-safe tokens for cards and 
 });
 
 test("light mode keeps the page canvas ivory and active gold controls use dark emerald text", () => {
-  assert.match(styles, /html,body\{background-color:var\(--bg,#072017\)\}/);
+  assert.match(styles, /html,body\{background-color:var\(--bg,#062C1E\)\}/);
   assert.match(styles, /html\[data-theme="light"\],html\[data-theme="light"\] body\{background-color:#F7F8F5!important\}/);
-  assert.match(styles, /body\.is-splash-active\{background:#072017!important\}/);
+  assert.match(styles, /body\.is-splash-active\{background:#062C1E!important\}/);
   assert.match(assetStyles, /html\[data-theme=light\] \.exchange-market-switch button\.active[\s\S]*?color:#062C1E!important/);
   assert.match(assetStyles, /html\[data-theme=light\] \.hubaish-community-primary[\s\S]*?color:#062C1E!important/);
   const ux = read("www/assets/ux-polish.css");
@@ -386,6 +386,21 @@ test("community routes are tested in PR isolation and rechecked against producti
   assert.ok(audit.includes("https://baraagpt6-droid.github.io"));
   assert.ok(audit.includes("access-control-allow-origin"));
   assert.ok(audit.includes("intentionalMissingImage"));
+});
+
+test("Android release workflow reapplies the official adaptive icon after Capacitor overwrites launcher resources", () => {
+  const workflow = read(".github/workflows/build-and-deploy.yml");
+  const capacitorAssets = workflow.indexOf("npx capacitor-assets generate --android");
+  const capacitorSync = workflow.indexOf("npx cap sync android");
+  const androidPatch = workflow.indexOf("python3 scripts/patch-android-config.py", capacitorSync);
+  const officialIcons = workflow.indexOf("python3 scripts/apply-android-icons.py", androidPatch);
+  const build = workflow.indexOf("id: apk", officialIcons);
+
+  assert.ok(capacitorAssets >= 0, "native Capacitor assets must be generated");
+  assert.ok(capacitorSync > capacitorAssets, "Capacitor must sync after native asset generation");
+  assert.ok(androidPatch > capacitorSync, "the native project patch follows Capacitor sync");
+  assert.ok(officialIcons > androidPatch, "official Hubaish adaptive layers must overwrite generic launcher assets");
+  assert.ok(build > officialIcons, "the APK and AAB must build only after the official icon layers are restored");
 });
 
 test("GitHub Pages exports OCHA boundaries with the supported Python 3.12 Shapely wheel", () => {

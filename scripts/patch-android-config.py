@@ -44,54 +44,15 @@ for path in string_files:
     item.text = "دليل حبيش"
     tree.write(path, encoding="utf-8", xml_declaration=True)
 
-# Android 12+ holds this small heritage mark while the WebView warms up.
-# It is deliberately not the launcher logo: it repeats the welcome screen's
-# gold arch, mountain ridge and star motif so no blank interstitial is shown.
+# Android 12+ splash uses the same Hudhud v15 emblem as the adaptive launcher.
+# apply-android-icons.py creates the drawable referenced here before Gradle runs.
 heritage_splash_icon = ROOT / "res/drawable/hubaish_splash_heritage_mark.xml"
 heritage_splash_icon.parent.mkdir(parents=True, exist_ok=True)
 heritage_splash_icon.write_text(
     """<?xml version="1.0" encoding="utf-8"?>
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="144dp"
-    android:height="144dp"
-    android:viewportWidth="144"
-    android:viewportHeight="144">
-    <path
-        android:fillColor="@android:color/transparent"
-        android:strokeColor="#D8B552"
-        android:strokeWidth="4"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round"
-        android:pathData="M31,112 L31,70 C31,42 52,25 72,25 C92,25 113,42 113,70 L113,112" />
-    <path
-        android:fillColor="@android:color/transparent"
-        android:strokeColor="#F1D27B"
-        android:strokeWidth="2"
-        android:strokeLineCap="round"
-        android:pathData="M43,112 L43,73 C43,52 56,40 72,40 C88,40 101,52 101,73 L101,112" />
-    <path
-        android:fillColor="@android:color/transparent"
-        android:strokeColor="#43A889"
-        android:strokeWidth="3"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round"
-        android:pathData="M12,105 L38,80 L52,92 L74,64 L91,83 L107,72 L132,105" />
-    <path
-        android:fillColor="@android:color/transparent"
-        android:strokeColor="#D8B552"
-        android:strokeWidth="2"
-        android:strokeLineCap="round"
-        android:pathData="M16,118 Q45,108 72,118 T128,118" />
-    <path
-        android:fillColor="@android:color/transparent"
-        android:strokeColor="#D8B552"
-        android:strokeWidth="2"
-        android:strokeLineCap="round"
-        android:pathData="M72,8 V20 M66,14 H78 M24,31 L30,37 M30,31 L24,37 M114,31 L120,37 M120,31 L114,37" />
-    <path
-        android:fillColor="#F1D27B"
-        android:pathData="M17,57a2,2 0,1 0,4 0a2,2 0,1 0,-4 0 M123,54a2,2 0,1 0,4 0a2,2 0,1 0,-4 0 M72,128a2,2 0,1 0,4 0a2,2 0,1 0,-4 0" />
-</vector>
+<bitmap xmlns:android="http://schemas.android.com/apk/res/android"
+    android:src="@mipmap/hubaish_launcher_foreground_layer"
+    android:gravity="center" />
 """,
     encoding="utf-8",
 )
@@ -111,10 +72,10 @@ if not style_files:
 system_items = {
     "android:windowLightStatusBar": "false",
     "android:windowLightNavigationBar": "false",
-    "android:windowSplashScreenBackground": "#072017",
-    "android:windowBackground": "#072017",
+    "android:windowSplashScreenBackground": "#062C1E",
+    "android:windowBackground": "#062C1E",
     "android:windowSplashScreenAnimatedIcon": "@drawable/hubaish_splash_heritage_mark",
-    "android:windowSplashScreenIconBackgroundColor": "#072017",
+    "android:windowSplashScreenIconBackgroundColor": "#062C1E",
 }
 no_action_bar_items = {
     "windowActionBar": "false",
@@ -153,7 +114,7 @@ for path in style_files:
             background = next((x for x in style.findall("item") if x.get("name") == "android:background"), None)
             if background is None:
                 background = ET.SubElement(style, "item", {"name": "android:background"})
-            background.text = "#072017"
+            background.text = "#062C1E"
     tree.write(path, encoding="utf-8", xml_declaration=True)
 
 # Enable edge-to-edge before Capacitor creates the WebView content.

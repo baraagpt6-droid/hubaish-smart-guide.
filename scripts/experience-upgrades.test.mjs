@@ -89,6 +89,11 @@ test('QR poster uses the official Play URL and both printable formats', () => {
   assert.match(js, /printPoster/);
   assert.match(js, /quick-qr-center-logo/);
   assert.match(js, /@page\{size:/);
+  assert.match(js, /const qrSize=size\.w\*\.51/);
+  assert.match(js, /const qrX=\(size\.w-qrSize\)\/2, qrY=size\.h\*\.365/);
+  const qrBottom = 0.365 * 3508 + 0.51 * 2480;
+  const urlBaseline = 0.81 * 3508;
+  assert.ok(urlBaseline - qrBottom > 150, 'The QR card must leave print-safe space before the Play URL.');
 });
 test('QR poster size is selected with in-dialog buttons instead of a native Android select popup', () => {
   const start = js.indexOf('let qrDialog, qrHost');

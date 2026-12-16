@@ -102,7 +102,7 @@ test('Android native splash and app theme both suppress the generated ActionBar'
   assert.match(patch, /core-splashscreen:\$coreSplashScreenVersion/);
   assert.match(patch, /main_activity_node\.set\("\{" \+ ANDROID_NS \+ "\}theme", "@style\/AppTheme\.NoActionBar"\)/);
   assert.match(patch, /AppTheme\.NoActionBar/);
-  assert.equal(capacitor.plugins.SplashScreen.backgroundColor, '#072017');
+  assert.equal(capacitor.plugins.SplashScreen.backgroundColor, '#062C1E');
   assert.equal(capacitor.plugins.SplashScreen.launchAutoHide, false);
   assert.equal(capacitor.plugins.SplashScreen.launchFadeOutDuration, 220);
   assert.match(patch, /AtomicBoolean hubaishStartupReady/);
@@ -126,13 +126,13 @@ test('Android native splash and app theme both suppress the generated ActionBar'
   assert.match(splash, /nativeStartupReadyTimer = window\.setTimeout\(releaseNativeSplashAfterPaint, 1400\)/);
   assert.match(splash, /document\.addEventListener\('DOMContentLoaded', beginWhenVisible/);
   assert.match(patch, /hubaish_splash_heritage_mark/);
-  assert.match(patch, /android:width=\"144dp\"/);
-  assert.match(patch, /android:strokeColor=\"#D8B552\"/);
-  assert.match(patch, /android:strokeColor=\"#43A889\"/);
+  assert.match(patch, /android:src=\"@mipmap\/hubaish_launcher_foreground_layer\"/);
+  assert.match(patch, /#062C1E/);
   assert.doesNotMatch(patch, /android:width=\"1dp\"/);
   assert.match(patch, /windowSplashScreenAnimatedIcon/);
   assert.doesNotMatch(patch, /copy2\(splash_icon_source/);
-  assert.match(patch, /#072017/);
+  assert.match(patch, /#062C1E/);
+  assert.match(patch, /@mipmap\/hubaish_launcher_foreground_layer/);
 });
 
 test('notification permission prompt is deferred until the user opens notifications', async (t) => {

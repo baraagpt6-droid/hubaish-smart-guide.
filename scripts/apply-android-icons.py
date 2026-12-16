@@ -1,129 +1,198 @@
-from pathlib import Path
-from collections import deque
-from PIL import Image
+#!/usr/bin/env python3
+"""Apply the current Hudhud v15 layers to every Android launcher density and adaptive resource."""
+from __future__ import annotations
+
 import math
+from pathlib import Path
+
+from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
-source_path = ROOT / "assets" / "android-launcher-icon-approved.png"
-if not source_path.is_file():
-    raise SystemExit("Approved Android launcher icon asset is missing.")
-source = Image.open(source_path).convert("RGBA")
-if source.size != (512, 512):
-    raise SystemExit(f"Expected a 512x512 approved launcher icon, received {source.size}.")
+FOREGROUND_PATH = ROOT / "assets" / "hubaish-launcher-foreground.png"
+BACKGROUND_PATH = ROOT / "assets" / "hubaish-launcher-background.png"
+RES = ROOT / "android" / "app" / "src" / "main" / "res"
+SAFE_RATIO = 0.68
+CANVAS_SIZE = 432
+SIZES = {
+    "ldpi": 36,
+    "mdpi": 48,
+    "hdpi": 72,
+    "xhdpi": 96,
+    "xxhdpi": 144,
+    "xxxhdpi": 192,
+}
+# Adaptive icons use a 108dp canvas, not the legacy 48dp launcher icon size.
+ADAPTIVE_SIZES = {
+    "ldpi": 81,
+    "mdpi": 108,
+    "hdpi": 162,
+    "xhdpi": 216,
+    "xxhdpi": 324,
+    "xxxhdpi": 432,
+}
+RESAMPLE = Image.Resampling.LANCZOS
 
-width, height = source.size
-pixels = list(source.getdata())
-background = pixels[0][:3]
-tolerance = 22
-background_mask = bytearray(width * height)
-queue = deque()
 
-def is_background(index):
-    r, g, b, _ = pixels[index]
-    return max(abs(r - background[0]), abs(g - background[1]), abs(b - background[2])) <= tolerance
+def require_source(path: Path) -> Image.Image:
+    if not path.is_file():
+        raise SystemExit(f"Missing generated launcher layer: {path}")
+    image = Image.open(path).convert("RGBA")
+    if image.size != (1024, 1024):
+        raise SystemExit(f"Expected a 1024x1024 launcher layer, received {image.size}: {path}")
+    return image
 
-def enqueue(x, y):
-    index = y * width + x
-    if not background_mask[index] and is_background(index):
-        background_mask[index] = 1
-        queue.append(index)
 
-# Flood-fill only the connected navy canvas. This preserves enclosed navy
-# details within the tower while making the exterior transparent.
-for x in range(width):
-    enqueue(x, 0)
-    enqueue(x, height - 1)
-for y in range(height):
-    enqueue(0, y)
-    enqueue(width - 1, y)
+def alpha_radius(image: Image.Image) -> float:
+    alpha = image.getchannel("A")
+    width, height = alpha.size
+    center_x = (width - 1) / 2
+    center_y = (height - 1) / 2
+    maximum_squared = 0.0
+    for index, value in enumerate(alpha.getdata()):
+        if value <= 8:
+            continue
+        x = index % width
+        y = index // width
+        squared = (x - center_x) ** 2 + (y - center_y) ** 2
+        if squared > maximum_squared:
+            maximum_squared = squared
+    return math.sqrt(maximum_squared)
 
-while queue:
-    index = queue.popleft()
-    x = index % width
-    y = index // width
-    if x > 0:
-        enqueue(x - 1, y)
-    if x + 1 < width:
-        enqueue(x + 1, y)
-    if y > 0:
-        enqueue(x, y - 1)
-    if y + 1 < height:
-        enqueue(x, y + 1)
 
-foreground = Image.new("RGBA", source.size)
-cleaned = []
-for index, pixel in enumerate(pixels):
-    cleaned.append((pixel[0], pixel[1], pixel[2], 0 if background_mask[index] else pixel[3]))
-foreground.putdata(cleaned)
-bbox = foreground.getchannel("A").getbbox()
-if not bbox:
-    raise SystemExit("No launcher artwork remained after removing the connected background.")
-if width * height - sum(background_mask) < 2000:
-    raise SystemExit("The adaptive foreground mask removed nearly all artwork.")
+def write_text(path: Path, content: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(content, encoding="utf-8")
 
-# Android's adaptive-icon safe zone is centred. Fit the complete emblem
-# inside 66% of the 432px foreground canvas so circular/squircle masks do not clip it.
-crop = foreground.crop(bbox)
-canvas_size = 432
-safe_ratio = 0.66
-target_size = int(canvas_size * safe_ratio)
-scale = min(target_size / crop.width, target_size / crop.height)
-new_size = (max(1, round(crop.width * scale)), max(1, round(crop.height * scale)))
-art = crop.resize(new_size, Image.Resampling.LANCZOS)
-adaptive_foreground = Image.new("RGBA", (canvas_size, canvas_size), (0, 0, 0, 0))
-position = ((canvas_size - art.width) // 2, (canvas_size - art.height) // 2)
-adaptive_foreground.alpha_composite(art, position)
 
-# The source image uses a deep navy background. Keep it as an independent
-# adaptive-icon background layer and leave the artwork outside it transparent.
-background_hex = "#{:02X}{:02X}{:02X}".format(*background)
-res = ROOT / "android" / "app" / "src" / "main" / "res"
-sizes = {"mdpi": 48, "hdpi": 72, "xhdpi": 96, "xxhdpi": 144, "xxxhdpi": 192}
+def main() -> None:
+    foreground = require_source(FOREGROUND_PATH)
+    background = require_source(BACKGROUND_PATH)
+    if foreground.getchannel("A").getbbox() is None:
+        raise SystemExit("Adaptive foreground has no visible artwork.")
 
-for density, size in sizes.items():
-    directory = res / f"mipmap-{density}"
-    directory.mkdir(parents=True, exist_ok=True)
-    source.resize((size, size), Image.Resampling.LANCZOS).save(directory / "ic_launcher.png", optimize=True)
-    source.resize((size, size), Image.Resampling.LANCZOS).save(directory / "ic_launcher_round.png", optimize=True)
-    adaptive_foreground.resize((size, size), Image.Resampling.LANCZOS).save(
-        directory / "ic_launcher_foreground.png", optimize=True
+    source_radius = alpha_radius(foreground)
+    if source_radius > 1024 * (SAFE_RATIO / 2):
+        raise SystemExit(
+            f"Adaptive artwork is outside the {SAFE_RATIO:.0%} safe zone: "
+            f"radius={source_radius / 1024:.3f}."
+        )
+
+    # Android adaptive icons use a 108dp canvas. Keep the complete mark in the 68% safe circle.
+    adaptive_foreground = foreground.resize((CANVAS_SIZE, CANVAS_SIZE), RESAMPLE)
+    adaptive_background = background.resize((CANVAS_SIZE, CANVAS_SIZE), RESAMPLE)
+    adaptive_composed = adaptive_background.copy()
+    adaptive_composed.alpha_composite(adaptive_foreground)
+
+    # Android adaptive icons use a 108dp canvas. Provide exact-density 108dp bitmap layers
+    # so the system never enlarges a 432px bitmap on a lower-density Pixel screen.
+    drawable_fallback = RES / "drawable"
+    drawable_fallback.mkdir(parents=True, exist_ok=True)
+
+    for density, pixels in SIZES.items():
+        folder = RES / f"mipmap-{density}"
+        folder.mkdir(parents=True, exist_ok=True)
+        fg = adaptive_foreground.resize((pixels, pixels), RESAMPLE)
+        bg = adaptive_background.resize((pixels, pixels), RESAMPLE)
+        composed = bg.copy()
+        composed.alpha_composite(fg)
+        fg.save(folder / "ic_launcher_foreground.png", "PNG", optimize=True)
+        bg.save(folder / "ic_launcher_background.png", "PNG", optimize=True)
+        composed.save(folder / "ic_launcher.png", "PNG", optimize=True)
+        composed.save(folder / "ic_launcher_round.png", "PNG", optimize=True)
+
+        adaptive_pixels = ADAPTIVE_SIZES[density]
+        adaptive_fg = adaptive_foreground.resize((adaptive_pixels, adaptive_pixels), RESAMPLE)
+        adaptive_bg = adaptive_background.resize((adaptive_pixels, adaptive_pixels), RESAMPLE)
+        adaptive_fg.save(folder / "hubaish_launcher_foreground_layer.png", "PNG", optimize=True)
+        adaptive_bg.save(folder / "hubaish_launcher_background_layer.png", "PNG", optimize=True)
+
+    adaptive = RES / "mipmap-anydpi-v26"
+    adaptive.mkdir(parents=True, exist_ok=True)
+    write_text(
+        adaptive / "ic_launcher_foreground.xml",
+        '''<?xml version="1.0" encoding="utf-8"?>
+<bitmap xmlns:android="http://schemas.android.com/apk/res/android"
+    android:src="@mipmap/hubaish_launcher_foreground_layer"
+    android:gravity="center" />
+''',
     )
-
-drawable = res / "drawable"
-drawable.mkdir(parents=True, exist_ok=True)
-adaptive_foreground.save(drawable / "hubaish_launcher_foreground.png", optimize=True)
-
-adaptive = res / "mipmap-anydpi-v26"
-adaptive.mkdir(parents=True, exist_ok=True)
-xml = f'''<?xml version="1.0" encoding="utf-8"?>
+    write_text(
+        adaptive / "ic_launcher_background.xml",
+        '''<?xml version="1.0" encoding="utf-8"?>
+<bitmap xmlns:android="http://schemas.android.com/apk/res/android"
+    android:src="@mipmap/hubaish_launcher_background_layer"
+    android:gravity="fill" />
+''',
+    )
+    adaptive_xml = '''<?xml version="1.0" encoding="utf-8"?>
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-  <background android:drawable="@color/hubaish_launcher_bg" />
-  <foreground android:drawable="@drawable/hubaish_launcher_foreground" />
+    <background android:drawable="@mipmap/ic_launcher_background" />
+    <foreground android:drawable="@mipmap/ic_launcher_foreground" />
 </adaptive-icon>
 '''
-(adaptive / "ic_launcher.xml").write_text(xml, encoding="utf-8")
-(adaptive / "ic_launcher_round.xml").write_text(xml, encoding="utf-8")
+    write_text(adaptive / "ic_launcher.xml", adaptive_xml)
+    write_text(adaptive / "ic_launcher_round.xml", adaptive_xml)
 
-values = res / "values"
-values.mkdir(parents=True, exist_ok=True)
-(values / "hubaish_icon_colors.xml").write_text(
-    f'''<?xml version="1.0" encoding="utf-8"?>
-<resources><color name="hubaish_launcher_bg">{background_hex}</color></resources>
+    # Keep the historical drawable fallback and the generated color resource on-brand too.
+    write_text(
+        drawable_fallback / "ic_launcher_background.xml",
+        '''<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient
+        android:type="linear"
+        android:angle="315"
+        android:startColor="#0D573B"
+        android:centerColor="#062C1E"
+        android:endColor="#041B14" />
+</shape>
 ''',
-    encoding="utf-8",
-)
+    )
+    write_text(
+        RES / "drawable-v24" / "ic_launcher_foreground.xml",
+        '''<?xml version="1.0" encoding="utf-8"?>
+<bitmap xmlns:android="http://schemas.android.com/apk/res/android"
+    android:src="@mipmap/hubaish_launcher_foreground_layer"
+    android:gravity="center" />
+''',
+    )
+    write_text(
+        RES / "values" / "ic_launcher_background.xml",
+        '''<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ic_launcher_background">#062C1E</color>
+</resources>
+''',
+    )
+    write_text(
+        RES / "values" / "hubaish_icon_colors.xml",
+        '''<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="hubaish_launcher_bg">#062C1E</color>
+    <color name="hubaish_launcher_gold">#D4AF37</color>
+</resources>
+''',
+    )
 
-# Verify adaptive artwork transparency, centring and the safe-zone dimensions.
-verify = Image.open(drawable / "hubaish_launcher_foreground.png").convert("RGBA")
-alpha_box = verify.getchannel("A").getbbox()
-if not alpha_box:
-    raise SystemExit("Adaptive launcher foreground is transparent.")
-if alpha_box[0] < 0.12 * canvas_size or alpha_box[1] < 0.12 * canvas_size:
-    raise SystemExit(f"Launcher artwork exceeds safe margins: {alpha_box}.")
-if alpha_box[2] > 0.88 * canvas_size or alpha_box[3] > 0.88 * canvas_size:
-    raise SystemExit(f"Launcher artwork exceeds safe margins: {alpha_box}.")
+    # Validate legacy 48dp assets and 108dp adaptive layers at every Android density.
+    for density, pixels in SIZES.items():
+        folder = RES / f"mipmap-{density}"
+        for name in ("ic_launcher.png", "ic_launcher_round.png",
+                     "ic_launcher_foreground.png", "ic_launcher_background.png"):
+            image = Image.open(folder / name)
+            if image.size != (pixels, pixels):
+                raise SystemExit(f"Incorrect {density}/{name} dimensions: {image.size}")
+        adaptive_pixels = ADAPTIVE_SIZES[density]
+        for name in ("hubaish_launcher_foreground_layer.png", "hubaish_launcher_background_layer.png"):
+            image = Image.open(folder / name)
+            if image.size != (adaptive_pixels, adaptive_pixels):
+                raise SystemExit(f"Incorrect {density}/{name} adaptive dimensions: {image.size}")
+    actual_ratio = source_radius * 2 / 1024
+    print(
+        "PASS: Hudhud v15 Android icon layers generated for ldpi–xxxhdpi; "
+        f"adaptiveSafeRatio={SAFE_RATIO:.2f}; adaptiveCanvas=108dp; foregroundArtworkDiameter={actual_ratio:.3f}; "
+        "background=#062C1E; gold=#D4AF37."
+    )
 
-print(
-    "PASS: Android launcher resources only; source=assets/android-launcher-icon-approved.png; "
-    f"background={background_hex}; adaptiveSafeBox={alpha_box}; safeRatio={safe_ratio:.2f}."
-)
+
+if __name__ == "__main__":
+    main()

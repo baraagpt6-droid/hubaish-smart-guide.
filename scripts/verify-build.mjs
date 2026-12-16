@@ -511,7 +511,7 @@ if(!css.includes('padding-top:max(9px,env(safe-area-inset-top')||
   throw new Error('Android 15/16 top and bottom safe-area padding is missing.');
 }
 if(app.includes('innerHTML'))throw new Error('The app must build DOM nodes with textContent instead of innerHTML.');
-if(!androidRepositories.includes('maven-central.storage-download.googleapis.com/maven2/')||!androidRepositories.includes('mavenCentral')||!androidRepositories.includes('.gradle.kts')||!prepareAndroid.includes('ensure_android_gradle_mirrors')||!androidPatch.includes('ensure_android_gradle_mirrors')||!androidPatch.includes('"android:windowSplashScreenBackground": "#072017"')||!androidPatch.includes('"android:windowBackground": "#072017"')||!androidPatch.includes('Theme.AppCompat.DayNight.NoActionBar')||!androidPatch.includes('postSplashScreenTheme')||!androidPatch.includes('android:windowSplashScreenAnimatedIcon')||!androidPatch.includes('hubaish_splash_heritage_mark')||!androidPatch.includes('android:width="144dp"')||!androidPatch.includes('android:strokeColor="#D8B552"')||!androidPatch.includes('android:strokeColor="#43A889"')||!androidPatch.includes('legacy_blank_splash_icon.unlink()')||androidPatch.includes('copy2(splash_icon_source'))throw new Error('Android builds must use a blank dark-green system splash before the single animated welcome screen and must not show the app icon twice.');
+if(!androidRepositories.includes('maven-central.storage-download.googleapis.com/maven2/')||!androidRepositories.includes('mavenCentral')||!androidRepositories.includes('.gradle.kts')||!prepareAndroid.includes('ensure_android_gradle_mirrors')||!androidPatch.includes('ensure_android_gradle_mirrors')||!androidPatch.includes('"android:windowSplashScreenBackground": "#062C1E"')||!androidPatch.includes('"android:windowBackground": "#062C1E"')||!androidPatch.includes('Theme.AppCompat.DayNight.NoActionBar')||!androidPatch.includes('postSplashScreenTheme')||!androidPatch.includes('android:windowSplashScreenAnimatedIcon')||!androidPatch.includes('hubaish_splash_heritage_mark')||!androidPatch.includes('android:src="@mipmap/hubaish_launcher_foreground_layer"')||!androidPatch.includes('legacy_blank_splash_icon.unlink()')||androidPatch.includes('copy2(splash_icon_source'))throw new Error('Android builds must use a blank dark-green system splash before the single animated welcome screen and must not show the app icon twice.');
 if(!sw.includes('hubaish-guide-v1.0.418-436')||!sw.includes('self.skipWaiting()')||!sw.includes('self.clients.claim()')||sw.includes("1183-wood-inscription.webp")||!sw.includes("'splash.js'")||
    !sw.includes("'github-cms.js'")||!sw.includes("'gallery.js'")||!sw.includes("'notifications.js'")||!sw.includes("'data/live-content.json'")||!sw.includes("'data/geography-review.json'")) {
   throw new Error('The service-worker cache does not include the updated app shell.');
@@ -657,8 +657,8 @@ if(androidPatch.includes('android:windowOptOutEdgeToEdgeEnforcement')||
    !androidPatch.includes('WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView())')||
    !androidPatch.includes('"android:windowLightStatusBar": "false"')||
    !androidPatch.includes('legacy_system_bar_items = ("android:statusBarColor", "android:navigationBarColor")')||
-   !androidPatch.includes('"android:windowSplashScreenBackground": "#072017"')||
-   !androidPatch.includes('"android:windowBackground": "#072017"')||
+   !androidPatch.includes('"android:windowSplashScreenBackground": "#062C1E"')||
+   !androidPatch.includes('"android:windowBackground": "#062C1E"')||
    !androidPatch.includes('Theme.AppCompat.DayNight.NoActionBar')||
    !androidPatch.includes('SplashScreen.installSplashScreen(this);')||
    !androidPatch.includes('androidx.core:core-splashscreen:$coreSplashScreenVersion')||
@@ -666,9 +666,7 @@ if(androidPatch.includes('android:windowOptOutEdgeToEdgeEnforcement')||
    !androidPatch.includes('postSplashScreenTheme')||
    !androidPatch.includes('android:windowSplashScreenAnimatedIcon')||
    !androidPatch.includes('hubaish_splash_heritage_mark')||
-   !androidPatch.includes('android:width=\"144dp\"')||
-   !androidPatch.includes('android:strokeColor=\"#D8B552\"')||
-   !androidPatch.includes('android:strokeColor=\"#43A889\"')||
+   !androidPatch.includes('android:src=\"@mipmap/hubaish_launcher_foreground_layer\"')||
    !androidPatch.includes('WindowInsetsControllerCompat')||
    !androidPatch.includes('دليل حبيش')) {
   throw new Error('Android 15/16 edge-to-edge safe-area and app-name patch is incomplete.');

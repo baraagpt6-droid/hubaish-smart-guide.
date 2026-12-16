@@ -596,8 +596,8 @@
     ctx.fillStyle='#F7F5EE';ctx.fillText(t('posterLine'),size.w/2,size.h*.275);
     ctx.font='500 '+Math.round(size.w*.026)+'px "IBM Plex Sans Arabic", Arial';
     ctx.fillStyle='#E8DFC2';ctx.fillText(t('posterSub'),size.w/2,size.h*.325);
-    const qrSize=size.w*.58;
-    const qrX=(size.w-qrSize)/2, qrY=size.h*.39;
+    const qrSize=size.w*.51;
+    const qrX=(size.w-qrSize)/2, qrY=size.h*.365;
     ctx.fillStyle='#FFFFFF';roundedRect(ctx,qrX-size.w*.022,qrY-size.w*.022,qrSize+size.w*.044,qrSize+size.w*.044,size.w*.025);ctx.fill();
     ctx.drawImage(qr,qrX,qrY,qrSize,qrSize);
     const centerLogoSide=qrSize*.19;

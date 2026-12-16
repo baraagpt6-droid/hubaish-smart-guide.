@@ -61,11 +61,11 @@ try {
     const policy = document.querySelector('meta[http-equiv="Content-Security-Policy"]')?.content || '';
     let api = null, short = null;
     try {
-      const response = await fetch(base + '/api/identity/config', { cache:'no-store' });
+      const response = await fetch(base + '/api/identity/config', { cache:'no-store', signal:AbortSignal.timeout(7000) });
       api = { status:response.status, body:await response.json() };
     } catch(error) { api = { error:String(error), name:error?.name||'' }; }
     try {
-      const response = await fetch(base + '/identity/config', { cache:'no-store' });
+      const response = await fetch(base + '/identity/config', { cache:'no-store', signal:AbortSignal.timeout(7000) });
       short = { status:response.status, body:await response.json() };
     } catch(error) { short = { error:String(error), name:error?.name||'' }; }
     return {

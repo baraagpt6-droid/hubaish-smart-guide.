@@ -87,7 +87,7 @@ test('splash presentation uses the native launch background, custom heritage art
   assert.doesNotMatch(splashMarkup, /welcome-current-logo|<img[^>]+icon-512\.png/);
   assert.match(html, /class="app-header-logo"[^>]+src="\.\/assets\/images\/hudhud-v15-logo-header\.png"/);
   assert.doesNotMatch(css, /welcome-current-logo/);
-  assert.match(css, /#072017/);
+  assert.match(css, /#062C1E/);
   assert.match(css, /\.welcome-visual \.welcome-terrace/);
   assert.match(css, /welcomeGoldShimmer/);
   assert.match(css, /\.app-splash\.is-leaving\s*\{[^}]*opacity:\s*0/s);
@@ -100,11 +100,10 @@ test('splash presentation uses the native launch background, custom heritage art
   assert.doesNotMatch(splash, /window\.addEventListener\('load', beginWhenVisible/);
   assert.match(splash, /splash\.classList\.add\('is-leaving'\)/);
   assert.match(splash, /setTimeout\([\s\S]*?260/);
-  assert.match(patch, /#072017/);
+  assert.match(patch, /#062C1E/);
   assert.match(patch, /windowSplashScreenAnimatedIcon/);
   assert.match(patch, /hubaish_splash_heritage_mark/);
-  assert.match(patch, /android:width=\"144dp\"/);
-  assert.match(patch, /android:strokeColor=\"#43A889\"/);
+  assert.match(patch, /@mipmap\/hubaish_launcher_foreground_layer/);
   assert.match(mobile, /body\.is-splash-active\s+#appHeader/);
   assert.match(mobile, /body\.is-splash-active\s+#aiFabWrap/);
 });
@@ -190,15 +189,41 @@ test('mobile shell CSS handles safe areas, responsive images, and compact bottom
   assert.match(css, /@media\s*\(min-width:\s*431px\)/);
 });
 
-test('Android launcher icon source remains separate from internal app artwork', async () => {
+test('Android launcher, adaptive icons, PWA and native splash use the Hudhud v15 brand source', async () => {
   const manifest = JSON.parse(await read('www/manifest.webmanifest'));
+  const jsonManifest = JSON.parse(await read('www/manifest.json'));
   const sw = await read('www/sw.js');
   const generator = await read('scripts/generate-icons.py');
+  const androidGenerator = await read('scripts/apply-android-icons.py');
   const icon = await stat(resolve(root, 'www/icons/icon-512.png'));
+  const approved = await stat(resolve(root, 'assets/android-launcher-icon-approved.png'));
   assert.equal(icon.size > 1000, true);
+  assert.equal(approved.size > 1000, true);
   assert.ok(manifest.icons.some(item => item.src.endsWith('icon-192.png')));
   assert.ok(manifest.icons.some(item => item.src.endsWith('icon-512.png')));
-  assert.match(generator, /hubaish-logo-source\.webp/);
+  assert.ok(manifest.icons.some(item => item.src.endsWith('icon-512-maskable.png') && item.purpose === 'maskable'));
+  assert.equal(manifest.theme_color, '#062C1E');
+  assert.equal(manifest.background_color, '#062C1E');
+  assert.equal(jsonManifest.theme_color, manifest.theme_color);
+  assert.equal(jsonManifest.background_color, manifest.background_color);
+  assert.match(generator, /hudhud-v15-logo-transparent\.png/);
+  assert.match(generator, /android-launcher-icon-approved\.png/);
+  assert.match(generator, /hubaish-launcher-foreground\.png/);
+  assert.match(generator, /hubaish-launcher-background\.png/);
+  assert.match(generator, /#062C1E/);
+  assert.match(generator, /#D4AF37/);
+  assert.match(androidGenerator, /hubaish-launcher-foreground\.png/);
+  assert.match(androidGenerator, /hubaish-launcher-background\.png/);
+  assert.match(androidGenerator, /ADAPTIVE_SIZES/);
+  assert.match(androidGenerator, /108dp/);
+  assert.match(androidGenerator, /hubaish_launcher_foreground_layer\.png/);
+  assert.match(androidGenerator, /hubaish_launcher_background_layer\.png/);
+  assert.match(androidGenerator, /@mipmap\/hubaish_launcher_foreground_layer/);
+  assert.match(androidGenerator, /@mipmap\/hubaish_launcher_background_layer/);
+  assert.match(androidGenerator, /ic_launcher_background\.png/);
+  assert.match(androidGenerator, /ic_launcher_foreground\.png/);
+  assert.match(androidGenerator, /mipmap-anydpi-v26/);
+  assert.match(androidGenerator, /SAFE_RATIO\s*=\s*0\.68/);
   assert.match(sw, /pages-community-offline-v53/);
   assert.match(sw, /'mobile-shell\.css'/);
 });
