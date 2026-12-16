@@ -94,7 +94,7 @@
           if(!grid.querySelector('.heritage-gallery-card'))grid.append(el('p','empty-state heritage-gallery-filter-empty',t().emptyFilter));
         },{once:true});button.append(img);
       }
-      const caption=el('span','heritage-gallery-card-copy');caption.append(el('strong','',galleryTitle(row)),el('small','',district(row)?'📍 '+district(row):t().unknown),el('small','heritage-gallery-card-credit',t().creditPrefix+photographer(row)));
+      const caption=el('span','heritage-gallery-card-copy');caption.append(el('strong','',galleryTitle(row)),el('small','',district(row)?'العزلة: '+district(row):t().unknown),el('small','heritage-gallery-card-credit',t().creditPrefix+photographer(row)));
       button.dataset.galleryMediaId=String(row.id||'');
       button.append(caption);button.addEventListener('click',()=>{
         // Video playback stays in the app's accessible native-controls viewer.

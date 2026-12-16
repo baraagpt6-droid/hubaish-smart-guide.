@@ -1515,21 +1515,20 @@ try {
   await expect(libraryTab).toHaveAttribute('aria-pressed', 'true');
   await page.locator('#heritageLibraryContent').waitFor({ state: 'visible', timeout: 5000 });
   await expect(page.locator('#libraryCoverGrid .library-cover-card')).toHaveCount(4);
-  await expect(page.locator('#libraryAuthorCard .library-author-card-official')).toHaveCount(1);
+  await expect(page.locator('#libraryAuthorCard')).toHaveCount(0);
   await page.locator('#librarySectionTabs [data-library-section]').first().waitFor({state:'visible',timeout:5000});
   if (await page.locator('#librarySectionTabs [data-library-section]').count() !== 8) throw new Error('The reader must expose all seven knowledge sections plus All.');
-  const sourceArt = await page.locator('#libraryCoverGrid img, #libraryAuthorCard img').evaluateAll(nodes => nodes.map(node => ({
+  const sourceArt = await page.locator('#libraryCoverGrid img').evaluateAll(nodes => nodes.map(node => ({
     source: node.getAttribute('src'),
     width: node.naturalWidth,
     height: node.naturalHeight
   })));
-  if (sourceArt.length !== 5 || sourceArt.some(item => item.width < 1 || item.height < 1)) {
-    throw new Error('The four official cover images and author portrait must load from the bundled image assets: ' + JSON.stringify(sourceArt));
+  if (sourceArt.length !== 4 || sourceArt.some(item => item.width < 1 || item.height < 1)) {
+    throw new Error('The four official cover images must load from the bundled image assets: ' + JSON.stringify(sourceArt));
   }
   for (const theme of ['light', 'dark']) {
     await page.evaluate(value => { document.documentElement.dataset.theme = value; }, theme);
     await expect(page.locator('#libraryCoverGrid')).toBeVisible();
-    await expect(page.locator('#libraryAuthorCard .library-author-card-official')).toBeVisible();
     await expect(page.locator('#librarySectionTabs')).toBeVisible();
     const palette = await page.locator('#libraryReader').evaluate(node => ({
       background: getComputedStyle(node).backgroundColor,

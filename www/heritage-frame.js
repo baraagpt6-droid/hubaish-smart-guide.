@@ -25,7 +25,7 @@
   let fontReady=null;
   function ensureFont(){
     if(!fontReady)fontReady=(async()=>{
-      try{await document.fonts?.ready;await document.fonts?.load?.('700 48px Cairo')}catch{}
+      try{await document.fonts?.ready}catch{}
       return true;
     })();
     return fontReady;
@@ -94,16 +94,18 @@
     ctx.fillStyle=glow;ctx.fillRect(0,0,WIDTH,HEIGHT);
     ornament(ctx);
     ctx.direction='rtl';ctx.textAlign='center';ctx.textBaseline='middle';
-    ctx.fillStyle=GOLD;ctx.font='700 34px Cairo, "IBM Plex Sans Arabic", sans-serif';
+    const appFont=getComputedStyle(document.body).fontFamily;
+    const setFont=(weight,size)=>{ctx.font=weight+' '+size+'px '+appFont};
+    ctx.fillStyle=GOLD;setFont(700,34);
     ctx.fillText(copy.brand,WIDTH/2,105);
     ctx.save();ctx.strokeStyle=GOLD;ctx.lineWidth=3;ctx.beginPath();
     ctx.moveTo(WIDTH/2-42,160);ctx.lineTo(WIDTH/2+42,160);ctx.stroke();
     ctx.fillStyle=GOLD;ctx.beginPath();ctx.arc(WIDTH/2,160,9,0,Math.PI*2);ctx.fill();ctx.restore();
-    ctx.fillStyle='#F1D98A';ctx.font='700 48px Cairo, "IBM Plex Sans Arabic", sans-serif';
+    ctx.fillStyle='#F1D98A';setFont(700,48);
     drawWrapped(ctx,copy.title,WIDTH/2,220,900,62,2);
     const title=safe(metadata.title);
     if(title){
-      ctx.fillStyle='rgba(247,244,233,.86)';ctx.font='500 27px Cairo, "IBM Plex Sans Arabic", sans-serif';
+      ctx.fillStyle='rgba(247,244,233,.86)';setFont(500,27);
       ctx.fillText(title.length>54?title.slice(0,53)+'…':title,WIDTH/2,315);
     }
     const frameX=104,frameY=365,frameW=872,frameH=590;
@@ -113,14 +115,14 @@
     fitImage(ctx,image,frameX+30,frameY+30,frameW-60,frameH-60);
     roundRect(ctx,frameX+23,frameY+23,frameW-46,frameH-46,7,null,'rgba(212,175,55,.88)',2);
     ctx.direction='rtl';ctx.textAlign='center';
-    ctx.fillStyle=WHITE;ctx.font='700 34px Cairo, "IBM Plex Sans Arabic", sans-serif';
+    ctx.fillStyle=WHITE;setFont(700,34);
     ctx.fillText(copy.lens+' '+(safe(metadata.photographer)||'اسم المصوّر'),WIDTH/2,1018);
-    ctx.fillStyle=GOLD;ctx.font='700 31px Cairo, "IBM Plex Sans Arabic", sans-serif';
-    ctx.fillText('📍 '+(safe(metadata.location)||'العزلة أو القرية')+'، حبيش',WIDTH/2,1084);
+    ctx.fillStyle=GOLD;setFont(700,31);
+    ctx.fillText('الموقع: '+(safe(metadata.location)||'العزلة أو القرية')+'، حبيش',WIDTH/2,1084);
     divider(ctx,1153);
-    ctx.fillStyle=GOLD;ctx.font='700 32px Cairo, "IBM Plex Sans Arabic", sans-serif';
+    ctx.fillStyle=GOLD;setFont(700,32);
     ctx.fillText(copy.footer,WIDTH/2,1220);
-    ctx.fillStyle='rgba(247,244,233,.86)';ctx.font='500 23px Cairo, "IBM Plex Sans Arabic", sans-serif';
+    ctx.fillStyle='rgba(247,244,233,.86)';setFont(500,23);
     ctx.fillText(copy.invitation,WIDTH/2,1268);
     ctx.strokeStyle='rgba(212,175,55,.35)';ctx.lineWidth=2;ctx.strokeRect(58,58,WIDTH-116,HEIGHT-116);
     return canvas;

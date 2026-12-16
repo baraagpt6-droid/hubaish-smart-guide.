@@ -53,14 +53,6 @@
       sectionId: 'research'
     }
   ];
-  const AUTHOR = {
-    name: 'م. صادق محمد محمد الناهي',
-    role: 'يعمل في قطاع النفط والغاز، وأطلق مبادرة مديرية حبيش الطبيعة والإنسان',
-    role_en: 'Oil and gas professional and founder of the Hubaish Nature and People initiative',
-    bio: 'من أبناء قرية حضار في عزلة جبل عميقة بمديرية حبيش. يعمل في قطاع النفط والغاز منذ عام 2000، وأطلق في أكتوبر 2020 مبادرة «مديرية حبيش الطبيعة والإنسان» لتوثيق التراث وخدمة المجتمع المحلي عبر الحلول الرقمية والمعرفية.',
-    bio_en: 'From Hadhar village in Jabal Amiqa sub-district, Hubaish District. He has worked in the oil and gas sector since 2000. In October 2020, he launched the “Hubaish District: Nature and People” initiative to document heritage and serve the local community through digital and knowledge-based solutions.',
-    source: 'https://www.adngad.net/articles/499738'
-  };
   const SECTION_INDEX = new Map(SECTIONS.map((section, index) => [section.id, index]));
   let active = 'all';
   let query = '';
@@ -192,47 +184,6 @@
       1800
     );
   }
-  function renderAuthorCard() {
-    const root = $('libraryAuthorCard');
-    if (!root) return;
-    root.replaceChildren();
-    const person = (Array.isArray(data().people) ? data().people : [])
-      .find(item => /صادق محمد محمد الناهي/.test(String(item.name || '')));
-    const card = el('article', 'library-author-card library-author-card-official');
-    const image = document.createElement('img');
-    image.src = './assets/images/library/author-sadeq-alnahi.webp';
-    image.alt = 'الصورة المرفقة للمهندس صادق محمد محمد الناهي';
-    image.loading = 'lazy';
-    image.decoding = 'async';
-    image.referrerPolicy = 'no-referrer';
-    image.addEventListener('error', () => {
-      const fallback = el('div', 'library-author-fallback', 'ص');
-      fallback.setAttribute('role', 'img');
-      fallback.setAttribute('aria-label', 'صورة المؤلف غير متاحة على هذا الجهاز');
-      image.replaceWith(fallback);
-    }, { once: true });
-    const copy = el('div', 'library-author-copy');
-    const english=/^en(?:-|$)/i.test(document.documentElement.lang||'');
-    copy.append(
-      el('span', 'library-eyebrow', english?'Author profile':'بطاقة المؤلف'),
-      el('strong', '', AUTHOR.name),
-      el('p', '', english?(person?.role_en||AUTHOR.role_en):(person?.role||AUTHOR.role)),
-      el('p', '', english?(person?.bio_en||AUTHOR.bio_en):(person?.bio||AUTHOR.bio))
-    );
-    const sourceUrl = safeUrl(person?.sourceUrl || AUTHOR.source);
-    if (sourceUrl) {
-      const source = el('a', 'library-source-link', english?'Biography source':'مصدر السيرة');
-      source.href = sourceUrl;
-      source.target = '_blank';
-      source.rel = 'noopener noreferrer';
-      source.referrerPolicy = 'no-referrer';
-      copy.append(source);
-    }
-    copy.append(el('p', 'library-rights-note',
-      'حقوق الملكية الفكرية محفوظة لأصحابها. عرض الأغلفة والبيانات التعريفية لا يمنح إذناً لنسخ النصوص أو إعادة توزيعها أو استغلالها تجارياً.'));
-    card.append(image, copy);
-    root.append(card);
-  }
   function addBook(item) {
     if (!item?.id) return false;
     const row = {
@@ -298,10 +249,10 @@
     const actions = el('div', 'library-cover-actions');
     const language=libraryLanguage();
     const copy={
-      AR:{locked:'🔒 مقفلة حالياً',read:'🔒 اقرأ الآن — مقفلة حالياً',preview:'🔒 معاينة الغلاف — مقفلة حالياً',request:'اطلب الكتاب عبر واتساب الإدارة'},
-      EN:{locked:'🔒 Currently locked',read:'🔒 Read now — locked',preview:'🔒 Cover preview — locked',request:'Request via admin WhatsApp'},
-      TR:{locked:'🔒 Şu anda kilitli',read:'🔒 Şimdi oku — kilitli',preview:'🔒 Kapak önizlemesi — kilitli',request:'Yönetim WhatsApp üzerinden isteyin'},
-      FR:{locked:'🔒 Actuellement verrouillé',read:'🔒 Lire — verrouillé',preview:'🔒 Aperçu — verrouillé',request:'Demander via WhatsApp administratif'}
+      AR:{locked:'مقفلة حالياً',read:'اقرأ الآن — مقفلة حالياً',preview:'معاينة الغلاف — مقفلة حالياً',request:'اطلب الكتاب عبر واتساب الإدارة'},
+      EN:{locked:'Currently locked',read:'Read now — locked',preview:'Cover preview — locked',request:'Request via admin WhatsApp'},
+      TR:{locked:'Şu anda kilitli',read:'Şimdi oku — kilitli',preview:'Kapak önizlemesi — kilitli',request:'Yönetim WhatsApp üzerinden isteyin'},
+      FR:{locked:'Actuellement verrouillé',read:'Lire — verrouillé',preview:'Aperçu — verrouillé',request:'Demander via WhatsApp administratif'}
     }[language];
     const read=button(copy.read,'btn-primary');
     const preview=button(copy.preview,'btn-sm');
@@ -365,7 +316,7 @@
       card.append(copy);
       if (window.HubaishSmartFavorites?.createButton) card.append(window.HubaishSmartFavorites.createButton('library:' + item.id, item.title, 'library'));
       const english=/^en(?:-|$)/i.test(document.documentElement.lang||'');
-      const locked=button(english?'🔒 Currently locked':'🔒 مقفلة حالياً','btn-secondary');
+      const locked=button(english?'Currently locked':'مقفلة حالياً','btn-secondary');
       locked.disabled=true;locked.setAttribute('aria-disabled','true');
       const requestLabels={AR:'اطلب الكتاب عبر واتساب الإدارة',EN:'Request via admin WhatsApp',TR:'Yönetim WhatsApp üzerinden isteyin',FR:'Demander via WhatsApp administratif'};
       const request=button(requestLabels[libraryLanguage()],'btn-primary',()=>requestOfficialBook(item));
@@ -453,7 +404,7 @@
       meta.append(el('span', '', source));
       card.append(meta);
       if (record.section.id === 'works') {
-        const locked=el('span','library-locked-badge',/^en(?:-|$)/i.test(document.documentElement.lang||'')?'🔒 Currently locked':'🔒 مقفلة حالياً');
+        const locked=el('span','library-locked-badge',/^en(?:-|$)/i.test(document.documentElement.lang||'')?'Currently locked':'مقفلة حالياً');
         locked.setAttribute('aria-label',/^en(?:-|$)/i.test(document.documentElement.lang||'')?'Book currently locked':'الكتاب مقفل حالياً');
         card.append(locked);
       }
@@ -727,7 +678,6 @@
     document.addEventListener('hubaish:marketplace-updated', renderOfficialShelf);
     window.addEventListener('hubaish:knowledge-ready', () => {
       renderReader();
-      renderAuthorCard();
     });
     bindImpressions();
     apply();
@@ -769,7 +719,6 @@
     if (started || !$('hubaishDigitalLibrary')) return;
     started = true;
     renderCovers();
-    renderAuthorCard();
     renderTabs();
     renderReader();
     renderDistricts();

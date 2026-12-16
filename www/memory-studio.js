@@ -32,8 +32,10 @@
   }
   function text(ctx, value, x, y, size, color, weight = 600, max = 1260) {
     ctx.direction = 'rtl'; ctx.textAlign = 'center'; ctx.fillStyle = color;
-    ctx.font = weight+' '+size+'px '+getComputedStyle(canvas).fontFamily;
+    ctx.font = weight+' '+size+'px '+getComputedStyle(document.body).fontFamily;
+    ctx.shadowColor='rgba(0,0,0,.28)';ctx.shadowBlur=5;ctx.shadowOffsetY=2;
     ctx.fillText(String(value),x,y,max);
+    ctx.shadowColor='transparent';ctx.shadowBlur=0;ctx.shadowOffsetY=0;
   }
   const frame = {x:110,y:260,w:1220,h:940};
   function clampPan() {
@@ -144,6 +146,7 @@
   async function save() {
     if(!ready())return;
     try {
+      await document.fonts?.ready;draw();
       const b=await blob();if(!b)throw Error('export');
       if(window.HubaishNativeFiles?.savePoster) {
         const result=JSON.parse(window.HubaishNativeFiles.savePoster('hubaish-memory-card.png',await dataUrl(b)));
@@ -158,6 +161,7 @@
   async function share() {
     if(!ready())return;
     try {
+      await document.fonts?.ready;draw();
       const b=await blob();if(!b)throw Error('export');
       if(window.HubaishNativeFiles?.sharePoster) {
         const result=JSON.parse(window.HubaishNativeFiles.sharePoster('hubaish-memory-card.png',await dataUrl(b),'إطار الذكرى من حُبيش'));
@@ -219,13 +223,15 @@
     const quote=el('select');quotes.forEach(q=>quote.append(new Option(q,q)));addField('عبارة تراثية',quote,'quote');quote.onchange=draw;
     const themesRow=el('div','hubaish-studio-themes');themesRow.setAttribute('aria-label','قوالب الإطار');
     themes.forEach((t,i)=>{
-      const b=icon(button(t.name,()=>{
+      const b=button(t.name,()=>{
         theme=i;[...themesRow.children].forEach((n,j)=>n.setAttribute('aria-pressed',String(i===j)));draw();
         if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
           canvas.animate([{opacity:.55,transform:'scale(.985)'},{opacity:1,transform:'scale(1)'}],{duration:260,easing:'ease-out'});
         }
-      },'hubaish-theme-choice'),['crown','leaf','moon','frame'][i]);
-      b.style.setProperty('--theme-color',t.accent);b.setAttribute('aria-pressed',String(i===theme));themesRow.append(b);
+      },'hubaish-theme-choice');
+      const swatch=el('span','hubaish-theme-swatch');swatch.setAttribute('aria-hidden','true');
+      swatch.style.setProperty('--theme-color',t.accent);b.prepend(swatch);
+      b.setAttribute('aria-pressed',String(i===theme));themesRow.append(b);
     });
     canvas=el('canvas','hubaish-studio-canvas');canvas.width=1440;canvas.height=1800;canvas.setAttribute('aria-label','معاينة بطاقة الذكرى');
     const zoomLabel=icon(el('label','hubaish-zoom-label','تكبير الصورة وتحريكها داخل الإطار'),'search');
@@ -241,6 +247,6 @@
     dialog.append(panel);document.body.append(dialog);bindPan();draw();
     document.fonts?.ready.then(draw);
   }
-  function open() {create();draw();if(!dialog.open)dialog.showModal();}
+  async function open() {create();if(!dialog.open)dialog.showModal();await document.fonts?.ready;draw();}
   window.HubaishMemoryStudio={open};
 })();

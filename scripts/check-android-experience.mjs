@@ -10,8 +10,14 @@ assert.match(run('emu','avd','name'), /Pixel_7/);
 const pid = run('shell','pidof','com.hubaish.guide');
 assert.match(pid,/^\d+$/);
 run('forward','tcp:9229','localabstract:webview_devtools_remote_'+pid);
-const targets = await (await fetch('http://127.0.0.1:9229/json/list')).json();
-const page = targets.find(t=>t.type==='page' && t.url==='https://localhost/');
+let page=null;
+for(let i=0;i<50&&!page;i++) {
+  try {
+    const targets=await (await fetch('http://127.0.0.1:9229/json/list')).json();
+    page=targets.find(t=>t.type==='page' && t.url==='https://localhost/');
+  } catch {}
+  if(!page)await delay(100);
+}
 assert.ok(page,'Hubaish WebView not found');
 const ws = new WebSocket(page.webSocketDebuggerUrl);
 await new Promise((resolve,reject)=>{ws.onopen=resolve;ws.onerror=reject;});
@@ -55,10 +61,29 @@ try {
     await delay(300);
   }
   await delay(2300);
-  await evaluate("window.switchTab('home')");
+  await evaluate("window.switchTab('home'); window.scrollTo(0,0)");
+  const originalTheme=await evaluate('document.documentElement.dataset.theme');
+  const themeButton="document.getElementById('themeToggleBtn').click()";
+  if(originalTheme==='dark') {
+    await evaluate(themeButton);
+    await check("document.documentElement.dataset.theme==='light' && getComputedStyle(document.body).backgroundColor==='rgb(247, 248, 245)'",'pearl light theme');
+    await check("getComputedStyle(document.body).color==='rgb(16, 44, 34)'",'light theme text contrast');
+    await evaluate(themeButton);
+    await check("document.documentElement.dataset.theme==='dark' && getComputedStyle(document.body).backgroundColor==='rgb(8, 24, 18)'",'emerald dark theme');
+    await check("getComputedStyle(document.body).color==='rgb(245, 248, 243)'",'dark theme text contrast');
+  } else {
+    await check("document.documentElement.dataset.theme==='light' && getComputedStyle(document.body).backgroundColor==='rgb(247, 248, 245)'",'pearl light theme');
+    await check("getComputedStyle(document.body).color==='rgb(16, 44, 34)'",'light theme text contrast');
+    await evaluate(themeButton);
+    await check("document.documentElement.dataset.theme==='dark' && getComputedStyle(document.body).backgroundColor==='rgb(8, 24, 18)'",'emerald dark theme');
+    await check("getComputedStyle(document.body).color==='rgb(245, 248, 243)'",'dark theme text contrast');
+    await evaluate(themeButton);
+  }
+  await check('document.documentElement.dataset.theme==='+JSON.stringify(originalTheme),'original theme restored');
   await check("(()=>{const old=document.querySelector('#view-more .more-guide-shortcuts');return document.querySelectorAll('#homeDashboard .home-quick-card').length===8 && (!old || getComputedStyle(old).display==='none')})()",'home quick grid');
+  await check("document.body.classList.contains('is-home-utilities-visible') && ['#aiFabWrap','#hubaishQuickFabWrap'].every(id=>getComputedStyle(document.querySelector(id)).visibility==='hidden')",'floating controls clear the Home utility cards');
   await check("getComputedStyle(document.querySelector('.home-quick-grid')).gridTemplateColumns.split(' ').length===4",'four-column grid');
-  await check("!!document.querySelector('.home-tour-card:not(:disabled)[data-record-id]')",'documented tour record');
+  await check("!document.querySelector('.home-tour-card,.home-assistant-card')",'duplicate Home cards removed');
   await evaluate("document.querySelector('.home-quick-card[data-home-destination=library]').click()");
   await check("document.querySelector('#view-heritage').classList.contains('active')",'home library shortcut');
   await evaluate("window.switchTab('home'); document.querySelector('.home-quick-card[data-home-destination=media]').click()");

@@ -134,7 +134,7 @@
   }
   function createFilter(root,kind){
     if(kind==='market'||!root||root.querySelector('[data-verified-only]'))return;
-    const button=el('button','market-filter smart-verified-filter','الموثّقون فقط ★');button.type='button';button.dataset.verifiedOnly=kind;button.setAttribute('aria-pressed','false');
+    const button=el('button','market-filter smart-verified-filter','الموثّقون فقط');button.type='button';button.dataset.verifiedOnly=kind;button.setAttribute('aria-pressed','false');
     button.addEventListener('click',()=>{verifiedOnly[kind]=!verifiedOnly[kind];button.setAttribute('aria-pressed',String(verifiedOnly[kind]));button.classList.toggle('active',verifiedOnly[kind]);applyVerifiedUi()});
     root.append(button);
   }

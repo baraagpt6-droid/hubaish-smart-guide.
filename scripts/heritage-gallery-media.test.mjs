@@ -4,14 +4,15 @@ import { readFile } from 'node:fs/promises';
 
 const read = path => readFile(new URL('../' + path, import.meta.url), 'utf8');
 
-test('heritage photo frame renders a 1080x1350 Cairo canvas and fits the full image without cropping', async () => {
+test('heritage photo frame renders a 1080x1350 application font canvas and fits the full image', async () => {
   const frame = await read('www/heritage-frame.js');
   const html = await read('www/index.html');
   const knowledge = await read('www/knowledge.js');
   assert.match(frame, /const WIDTH\s*=\s*1080/);
   assert.match(frame, /HEIGHT\s*=\s*1350/);
   assert.match(frame, /document\.fonts\?\.ready/);
-  assert.match(frame, /fonts\?\.load\?\.\([^)]*Cairo/);
+  assert.match(frame, /const appFont=getComputedStyle\(document\.body\)\.fontFamily/);
+  assert.doesNotMatch(frame, /fonts\?\.load|Cairo/);
   assert.match(frame, /#0A1F18/);
   assert.match(frame, /#D4AF37/);
   assert.match(frame, /حُبيش\.\. ذاكرة الغيم وحكاية المكان/);
@@ -27,7 +28,19 @@ test('heritage photo frame renders a 1080x1350 Cairo canvas and fits the full im
   assert.match(knowledge, /photographer/);
   assert.match(html, /heritage-frame\.js/);
   assert.match(html, /heritage-frame\.css/);
-  assert.match(html, /family=Cairo/);
+  assert.doesNotMatch(html, /fonts\.(?:googleapis|gstatic)\.com/);
+});
+
+test('memory card canvas uses the app font, avoids outlined text, and swatches replace emoji',async()=>{
+  const memory=await read('www/memory-studio.js');
+  const controls=await read('www/app-experience-controls.css');
+  assert.match(memory,/getComputedStyle\(document\.body\)\.fontFamily/);
+  assert.match(memory,/await document\.fonts\?\.ready;draw\(\)/);
+  assert.doesNotMatch(memory,/strokeText/);
+  assert.match(memory,/hubaish-theme-swatch/);
+  assert.match(controls,/\.hubaish-theme-swatch\{[^}]*border-radius:50%/);
+  for(const file of ['index.html','hobeish_book.html','more-sources-references.html','sources-editor.html'])
+    assert.doesNotMatch(await read('www/'+file),/fonts\.(?:googleapis|gstatic)\.com/);
 });
 
 test('visitor media dialog has an accessible close control and a live branded-frame preview', async () => {
@@ -93,8 +106,8 @@ test('approved gallery cards and admin review show photographer and village cred
   const worker = await read('cloudflare-worker/worker.js');
   assert.match(gallery, /photographer/);
   assert.match(gallery, /image_photographer/);
-  assert.match(gallery, /📍/);
-  assert.match(gallery, /تصوير:/);
+  assert.doesNotMatch(gallery, /📍/);
+  assert.match(gallery, /العزلة:/);
   assert.match(cms, /item\.photographer/);
   assert.match(cms, /item\.location/);
   assert.match(worker, /submission\.photographer/);

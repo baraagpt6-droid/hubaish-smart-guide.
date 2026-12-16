@@ -207,6 +207,7 @@ dialog[open] > :first-child,
 }
 .hubaish-studio-action {min-height:48px; padding:10px 16px; gap:10px}
 .hubaish-theme-choice {padding:8px; gap:6px; font-size:13px}
+.hubaish-theme-swatch{display:inline-block;width:14px;height:14px;flex:0 0 14px;border:1px solid rgba(255,255,255,.64);border-radius:50%;background:var(--theme-color);box-shadow:inset 0 1px 2px rgba(255,255,255,.42),0 1px 3px rgba(0,0,0,.22)}
 html[data-theme="light"] .hubaish-studio .hubaish-theme-choice:not([aria-pressed="true"]),
 html[data-theme="light"] .hubaish-studio .hubaish-outline-action {
   background:#eef3e8;color:#18372a;border-color:#96712c;

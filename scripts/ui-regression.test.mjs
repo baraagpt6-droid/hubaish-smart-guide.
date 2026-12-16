@@ -89,7 +89,7 @@ test("light and dark themes use the approved contrast-safe tokens for cards and 
 
 test("light mode keeps the page canvas ivory and active gold controls use dark emerald text", () => {
   assert.match(styles, /html,body\{background-color:var\(--bg,#072017\)\}/);
-  assert.match(styles, /html\[data-theme="light"\],html\[data-theme="light"\] body\{background-color:#F6F8F7!important\}/);
+  assert.match(styles, /html\[data-theme="light"\],html\[data-theme="light"\] body\{background-color:#F7F8F5!important\}/);
   assert.match(styles, /body\.is-splash-active\{background:#072017!important\}/);
   assert.match(assetStyles, /html\[data-theme=light\] \.exchange-market-switch button\.active[\s\S]*?color:#062C1E!important/);
   assert.match(assetStyles, /html\[data-theme=light\] \.hubaish-community-primary[\s\S]*?color:#062C1E!important/);
@@ -720,7 +720,7 @@ test("job gateway fallback shows dated vacancies and regional portals without in
 
 test("digital library is a first-class heritage pane with seven reader sections and licensed source art", () => {
   for (const id of [
-    "hubaishDigitalLibrary", "heritageLibraryContent", "libraryCoverGrid", "libraryAuthorCard",
+    "hubaishDigitalLibrary", "heritageLibraryContent", "libraryCoverGrid",
     "libraryReader", "librarySearchInput", "libraryFontScale", "libraryFontIncrease",
     "libraryFontDecrease", "libraryLineSpacing", "libraryProgress", "libraryPrivacyCover",
     "libraryImpressionForm", "libraryImpressions", "libraryDistrictGrid", "bookStoreGrid",
@@ -748,10 +748,8 @@ test("digital library is a first-class heritage pane with seven reader sections 
   assert.equal((library.match(/id: '(?:landmarks|schools|works|people|families|archives|research)'/g) || []).length, 7);
   assert.ok(library.includes("window.addEventListener('hubaish:knowledge-ready'"));
   assert.ok(knowledgeSource.includes("window.dispatchEvent(new CustomEvent('hubaish:knowledge-ready'))"));
-  assert.ok(library.includes("function renderAuthorCard"));
-  assert.ok(library.includes("م. صادق محمد محمد الناهي"));
-  assert.ok(library.includes("حقوق الملكية الفكرية محفوظة"));
-  assert.ok(library.includes("https://www.adngad.net/articles/499738"));
+  assert.ok(!library.includes("renderAuthorCard"));
+  assert.ok(!html.includes('libraryAuthorCard'));
   assert.ok(library.includes("function renderOfficialShelf"));
   assert.ok(library.includes("function previewCover"));
   assert.ok(library.includes("function openReader"));
@@ -759,7 +757,7 @@ test("digital library is a first-class heritage pane with seven reader sections 
   assert.ok(library.includes("function renderImpressions"));
   for (const image of [
     "book-memory-of-clouds.webp", "book-atlas-22.webp",
-    "book-coffee-terraces.webp", "author-sadeq-alnahi.webp"
+    "book-coffee-terraces.webp"
   ]) assert.ok(library.includes(image), "library must use the supplied artwork " + image);
   assert.ok(library.includes("mode: txt(item.bookMode || 'request'"));
   assert.ok(library.includes("'طلب نسخة'"));
@@ -767,10 +765,10 @@ test("digital library is a first-class heritage pane with seven reader sections 
   assert.ok(library.includes("privacy(false);"), "reader privacy must start disabled");
   assert.ok(!library.includes("visibilitychange") && !library.includes("window.addEventListener('blur'"), "privacy curtain must not activate when the browser loses focus");
   assert.ok(libraryCss.includes("aspect-ratio:3/4"));
-  assert.ok(libraryCss.includes(".library-author-card-official"));
+  assert.ok(!libraryCss.includes(".library-author-card-official"));
   assert.ok(!library.includes("innerHTML"), "reader must render source text with safe DOM nodes");
   assert.ok(sw.includes("'library.js'") && sw.includes("'library.css'") && sw.includes("'reliefweb.js'"));
-  assert.ok(sw.includes("hubaish-guide-v1.0.418-436-pages-community-offline-v51"));
+  assert.ok(sw.includes("hubaish-guide-v1.0.418-436-pages-community-offline-v52"));
 });
 
 test("home shortcut opens the fourth library sub-tab and daily spotlight prefers verified imagery with a sourced fallback", () => {
@@ -1046,7 +1044,7 @@ test("services page uses seven shortcuts including Lost & Found and an isolated 
   assert.match(communityCss, /\.hubaish-expat-category\.is-active/);
   assert.match(communityCss, /\.hubaish-expat-category:focus-visible/);
 
-  assert.ok(serviceWorker.includes("hubaish-guide-v1.0.418-436-pages-community-offline-v51"));
+  assert.ok(serviceWorker.includes("hubaish-guide-v1.0.418-436-pages-community-offline-v52"));
   assert.equal(read("www/ux-polish.js"), read("www/assets/ux-polish.js"));
   assert.equal(read("www/ux-polish.css"), read("www/assets/ux-polish.css"));
 });
@@ -1215,7 +1213,7 @@ test("unified Hubaish community and Gulf portal stays inside the five-tab servic
   assert.match(portalCss, /@media print/);
   assert.deepEqual([...html.matchAll(/<button class="nav-btn(?: active)?" data-tab="([^"]+)"/g)].map(item=>item[1]),
     ["home","heritage","market","services","more"]);
-  assert.ok(sw.includes("hubaish-guide-v1.0.418-436-pages-community-offline-v51"));
+  assert.ok(sw.includes("hubaish-guide-v1.0.418-436-pages-community-offline-v52"));
 });
 
 test("community support motion respects reduced-motion, 35ms stagger and safe areas", () => {
@@ -1238,7 +1236,7 @@ test("community support motion respects reduced-motion, 35ms stagger and safe ar
   assert.ok(communityServices.includes("#districtAtlasPanel .ha-record-card[data-record-id]"));
   assert.ok(communityServices.includes("Math.min(index,9)*35+'ms'"));
 
-  assert.ok(sw.includes("hubaish-guide-v1.0.418-436-pages-community-offline-v51"));
+  assert.ok(sw.includes("hubaish-guide-v1.0.418-436-pages-community-offline-v52"));
   assert.ok(sw.includes("'assets/community-services.js'"));
   assert.ok(sw.includes("'assets/community-services.css'"));
   assert.ok(html.includes('./assets/community-services.js'));
@@ -1324,7 +1322,7 @@ test("admin, services, gallery, More and market-rate updates are wired to live c
   assert.ok(worker.includes("manualUpdatedAt"));
   assert.ok(life.includes("hubaish:daily-rates-updated"));
   assert.ok(life.includes("refreshLocalMarketRates(refreshKey"));
-  assert.ok(read("www/sw.js").includes("pages-community-offline-v51"));
+  assert.ok(read("www/sw.js").includes("pages-community-offline-v52"));
 });
 
 test("privacy policy matches 1.0.418 and describes optional local-only location use", () => {
@@ -1414,13 +1412,18 @@ test("library books remain visible but every read, cover preview and purchase ro
   assert.doesNotMatch(library, /طلب تصحيح أو بلاغ حقوق/);
 });
 
-test("the official author card uses the approved biography without genealogy content", () => {
+test("author attribution stays in the source records while its profile card is removed", () => {
   const library = read("www/library.js");
+  const html = read("www/index.html");
+  const sw = read("www/sw.js");
   const knowledge = JSON.parse(read("www/data/heritage-knowledge.json"));
   const author = knowledge.people.find(item => item.name === "المهندس صادق محمد محمد الناهي");
   const approved = "من أبناء قرية حضار في عزلة جبل عميقة بمديرية حبيش. يعمل في قطاع النفط والغاز منذ عام 2000، وأطلق في أكتوبر 2020 مبادرة «مديرية حبيش الطبيعة والإنسان» لتوثيق التراث وخدمة المجتمع المحلي عبر الحلول الرقمية والمعرفية.";
   assert.equal(author.bio, approved);
   assert.equal(author.lineage_caveat_ar, undefined);
+  assert.doesNotMatch(library, /renderAuthorCard|library-author-card/);
+  assert.doesNotMatch(html, /libraryAuthorCard|author-sadeq-alnahi/);
+  assert.doesNotMatch(sw, /author-sadeq-alnahi/);
   assert.doesNotMatch(library, /library-author-caveat|lineage_caveat_ar|لا توجد شجرة نسب موثقة/);
   assert.doesNotMatch(JSON.stringify(knowledge.researchNotes), /al-nahi-family-disambiguation|بيت الناهي السعيدي/);
 });

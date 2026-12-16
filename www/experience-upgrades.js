@@ -738,14 +738,6 @@
 
   function openMemory() { window.HubaishMemoryStudio?.open(); }
 
-  function bindHaptics() {
-    document.addEventListener('pointerdown',event=>{
-      if(!event.target.closest('.experience-portal,.hubaish-now-tab,.experience-primary,.experience-secondary,.quick-qr-open,.memory-review-button'))return;
-      if(!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
-        try{navigator.vibrate?.(8);}catch{}
-      }
-    },{passive:true});
-  }
   function bindHeader() {
     const actions=$('.app-header-actions');
     if(!actions||$('#hubaishQuickQrButton'))return;
@@ -772,7 +764,6 @@
     buildHome();
     buildServicesCollections();
     bindHeader();
-    bindHaptics();
     updateLabels();
     document.addEventListener('hubaish:languagechange',updateLabels);
     const languageObserver=new MutationObserver(()=>updateLabels());

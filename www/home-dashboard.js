@@ -3,24 +3,16 @@
   const copy = {
     AR:{morning:'صباح الخير',evening:'مساء الخير',subtitle:'دليل حُبيش الذكي • ٢٢ عُزلة في القائمة المرجعية • متاح دون إنترنت',
       quick:'وصول سريع',memory:'إطار الذكرى',media:'إعلاميو حُبيش',health:'الطوارئ والصحة',transport:'المواصلات',
-      crafts:'الحرفيون',education:'التعليم',library:'المكتبة',add:'أضف نشاطك',assistant:'مساعد حُبيش الذكي',
-      ask:'اسأل عن حُبيش ومعالمها وخدماتها',tour:'جولة في معالم وعُزل حُبيش',reference:'مرجع تاريخي',
-      loading:'يجري تحميل الجولة…',unavailable:'الجولة غير متاحة حالياً',open:'فتح التفاصيل',gallery:'معرض الصور والمرئيات',favorites:'المفضلة السريعة',share:'مشاركة التطبيق'},
+      crafts:'الحرفيون',education:'التعليم',library:'المكتبة',add:'أضف نشاطك',gallery:'معرض الصور والمرئيات',favorites:'المفضلة السريعة',share:'مشاركة التطبيق'},
     EN:{morning:'Good morning',evening:'Good evening',subtitle:'Hubaish Smart Guide • 22 reference sub-districts • Available offline',
       quick:'Quick access',memory:'Memory frame',media:'Hubaish media',health:'Health & emergency',transport:'Transport',
-      crafts:'Craftspeople',education:'Education',library:'Library',add:'Add a business',assistant:'Hubaish Assistant',
-      ask:'Ask about Hubaish, its landmarks and services',tour:'Explore Hubaish landmarks',reference:'Historical reference',
-      loading:'Loading tour…',unavailable:'Tour unavailable',open:'Open details',gallery:'Photos and media',favorites:'Quick favorites',share:'Share the app'},
+      crafts:'Craftspeople',education:'Education',library:'Library',add:'Add a business',gallery:'Photos and media',favorites:'Quick favorites',share:'Share the app'},
     TR:{morning:'Günaydın',evening:'İyi akşamlar',subtitle:'Akıllı Hubaish Rehberi • 22 referans bölge • Çevrimdışı kullanılabilir',
       quick:'Hızlı erişim',memory:'Anı çerçevesi',media:'Hubaish medyası',health:'Sağlık ve acil',transport:'Ulaşım',
-      crafts:'Ustalar',education:'Eğitim',library:'Kütüphane',add:'İşletme ekle',assistant:'Hubaish Asistanı',
-      ask:'Hubaish ve hizmetleri hakkında sorun',tour:'Hubaish yerlerini keşfet',reference:'Tarihî kaynak',
-      loading:'Tur yükleniyor…',unavailable:'Tur kullanılamıyor',open:'Ayrıntıları aç',gallery:'Fotoğraflar ve medya',favorites:'Hızlı favoriler',share:'Uygulamayı paylaş'},
+      crafts:'Ustalar',education:'Eğitim',library:'Kütüphane',add:'İşletme ekle',gallery:'Fotoğraflar ve medya',favorites:'Hızlı favoriler',share:'Uygulamayı paylaş'},
     FR:{morning:'Bonjour',evening:'Bonsoir',subtitle:'Guide intelligent de Hubaish • 22 sous-districts de référence • Disponible hors ligne',
       quick:'Accès rapide',memory:'Cadre souvenir',media:'Médias Hubaish',health:'Santé et urgences',transport:'Transport',
-      crafts:'Artisans',education:'Éducation',library:'Bibliothèque',add:'Ajouter une activité',assistant:'Assistant Hubaish',
-      ask:'Interrogez le guide sur Hubaish',tour:'Explorer les sites de Hubaish',reference:'Référence historique',
-      loading:'Chargement…',unavailable:'Visite indisponible',open:'Ouvrir les détails',gallery:'Photos et médias',favorites:'Favoris rapides',share:'Partager l’application'}
+      crafts:'Artisans',education:'Éducation',library:'Bibliothèque',add:'Ajouter une activité',gallery:'Photos et médias',favorites:'Favoris rapides',share:'Partager l’application'}
   };
   // Each icon uses a primary metallic stroke and a quieter second set of details.
   const artwork = {
@@ -40,9 +32,9 @@
       'M19 20q5 0 9 3m-9 4 9 3m-9 4 9 3m9-14 8-3m-8 10 8-3m-8 10 8-3 M41 12v13l4-3 4 2'],
     add:['M11 26h42v27H11Z M8 25l5-12h38l5 12 M8 25q0 8 8 8t8-8q0 8 8 8t8-8q0 8 8 8t8-8 M8 25h48',
       'M17 38h15v11H17Z M39 53V38h9v15 M32 7a8 8 0 1 0 0 16 8 8 0 0 0 0-16Z M32 11v8m-4-4h8'],
-    assistant:['M32 5l5 17 17 10-17 6-5 20-6-20-17-6 17-10Z','M32 15v29M18 32h28 M49 10l2 5 5 2-5 2-2 5-2-5-5-2 5-2Z'],
-    tour:['M5 49l17-27 9 13 10-22 18 36Z M12 49l12-17 8 12 10-21 12 26',
-      'M14 13a7 7 0 1 0 14 0 7 7 0 0 0-14 0Z M5 55h54']
+    gallery:['M8 12h48v40H8Z M12 46l13-17 10 12 7-9 10 14', 'M20 18a5 5 0 1 0 0 10 5 5 0 0 0 0-10Z'],
+    favorites:['M17 8h30v48L32 45 17 56Z','M23 14h18 M23 22h18'],
+    share:['M45 10a6 6 0 1 0 0 12 6 6 0 0 0 0-12Z M17 26a6 6 0 1 0 0 12 6 6 0 0 0 0-12Z M45 42a6 6 0 1 0 0 12 6 6 0 0 0 0-12Z','M22 29l17-10 M22 35l17 10']
   };
   const ns='http://www.w3.org/2000/svg';
   function medallion(key) {
@@ -75,16 +67,7 @@
   };
   const language=()=>({ar:'AR',en:'EN',tr:'TR',fr:'FR'}[String(document.documentElement.lang).slice(0,2).toLowerCase()]||'AR');
   const greetingForHour=hour=>hour>=5&&hour<12?'morning':'evening';
-  let pool=[], current=-1, tour, tourTitle, tourMeta, dashboard;
-  function rotate(){
-    if(!pool.length||!tour)return;
-    current=(current+1)%pool.length;
-    const record=pool[current];
-    tourTitle.textContent=record.title;
-    tourMeta.textContent=copy[language()].reference+' · '+record.source;
-    tour.disabled=false;
-    tour.dataset.recordId=record.id;
-  }
+  let dashboard;
   function localize(){
     const c=copy[language()];
     const greeting=document.getElementById('homeGreeting'), subtitle=document.getElementById('homeWelcomeSubtitle');
@@ -92,15 +75,12 @@
     if(subtitle)subtitle.textContent=c.subtitle;
     if(!dashboard)return;
     dashboard.querySelectorAll('[data-home-label]').forEach(n=>{n.textContent=c[n.dataset.homeLabel]||'';});
-    if(pool.length&&current>=0)tourMeta.textContent=c.reference+' · '+pool[current].source;
-    else if(tourMeta)tourMeta.textContent=c.loading;
   }
   const afterNavigation=fn=>window.requestAnimationFrame(()=>window.requestAnimationFrame(fn));
   function route(key){
     if(key==='memory')return window.HubaishMemoryStudio?.open();
     if(key==='media')return window.HubaishMediaDirectory?.open();
     if(key==='library')return window.HubaishOpenHeritagePane?.('library');
-    if(key==='assistant')return window.openModal?.('aiModal');
     if(key==='transport'||key==='crafts'){
       window.HubaishNavigateToTab?.('services');
       afterNavigation(()=>{
@@ -126,10 +106,14 @@
     // covering cards. The original button and its listener are preserved.
     const returnButton=document.getElementById('navigationReturn');
     if(returnButton)document.getElementById('appHeader')?.append(returnButton);
-    const footer=document.querySelector('.site-footer');
-    if(footer?.parentElement)footer.parentElement.append(footer);
     dashboard=element('section','home-dashboard');dashboard.id='homeDashboard';
+    const headingRow=element('div','home-dashboard-heading-row');
     const heading=element('h2','home-dashboard-heading');heading.dataset.homeLabel='quick';
+    const share=element('button','home-share-action');share.type='button';
+    const shareLabel=element('span');shareLabel.dataset.homeLabel='share';
+    share.append(medallion('share'),shareLabel);
+    share.addEventListener('click',()=>document.querySelector('[data-home-share]')?.click());
+    headingRow.append(heading,share);
     const grid=element('div','home-quick-grid');
     for(const key of ['memory','media','health','transport','crafts','education','library','add']){
       const button=element('button','home-quick-card');button.type='button';button.dataset.homeDestination=key;
@@ -139,39 +123,35 @@
       else button.addEventListener('click',()=>route(key));
       grid.append(button);
     }
-    const features=element('div','home-feature-cards');
-    const assistant=element('button','home-feature-card home-assistant-card');assistant.type='button';
-    const assistantCopy=element('span','home-feature-copy');
-    const assistantTitle=element('strong');assistantTitle.dataset.homeLabel='assistant';
-    const assistantSub=element('span');assistantSub.dataset.homeLabel='ask';
-    assistantCopy.append(assistantTitle,assistantSub);assistant.append(medallion('assistant'),assistantCopy);
-    assistant.addEventListener('click',()=>route('assistant'));
-    tour=element('button','home-feature-card home-tour-card');tour.type='button';tour.disabled=true;
-    const tourCopy=element('span','home-feature-copy');
-    const tourHeading=element('span','home-feature-kicker');tourHeading.dataset.homeLabel='tour';
-    tourTitle=element('strong');tourMeta=element('span');tourCopy.append(tourHeading,tourTitle,tourMeta);
-    tour.append(medallion('tour'),tourCopy);
-    tour.addEventListener('click',()=>{const row=pool[current];if(row)window.HubaishOpenKnowledgeRecord?.(row.id);});
-    features.append(assistant,tour);
     const utilities=element('nav','home-utility-links');
     const actions={
       gallery:()=>window.HubaishGallery?.open?.(),
-      favorites:()=>document.getElementById('favOpenBtn')?.click(),
-      share:()=>document.querySelector('[data-home-share]')?.click()
+      favorites:()=>document.getElementById('favOpenBtn')?.click()
     };
     Object.entries(actions).forEach(([key,action])=>{
-      const button=element('button','home-utility-button');button.type='button';button.dataset.homeLabel=key;
+      const button=element('button','home-utility-button');button.type='button';
+      const label=element('span');label.dataset.homeLabel=key;
+      button.append(medallion(key),label);
       button.addEventListener('click',action);utilities.append(button);
     });
-    dashboard.append(heading,grid,features,utilities);hero.after(dashboard);
+    dashboard.append(headingRow,grid,utilities);hero.after(dashboard);
+    if('IntersectionObserver'in window){
+      const floatingGuard=new IntersectionObserver(entries=>{
+        const visible=entries.some(entry=>entry.isIntersecting&&entry.intersectionRatio>0.02);
+        const onHome=document.getElementById('view-home')?.classList.contains('active')===true;
+        document.body.classList.toggle('is-home-utilities-visible',visible&&onHome);
+        if(visible&&onHome){
+          const quick=document.getElementById('hubaishQuickFabWrap');
+          quick?.classList.remove('is-open');
+          document.getElementById('hubaishQuickFabToggle')?.setAttribute('aria-expanded','false');
+        }
+      },{threshold:[0,0.02]});
+      floatingGuard.observe(utilities);
+      document.addEventListener('hubaish:tab-change',event=>{
+        if(event.detail?.tab!=='home')document.body.classList.remove('is-home-utilities-visible');
+      });
+    }
     localize();
-    fetch('./data/heritage-knowledge.json').then(r=>{if(!r.ok)throw Error('data');return r.json();})
-      .then(data=>{
-        pool=(data.landmarkRecords||[]).filter(r=>r.id&&r.title&&r.source&&r.summary&&r.status==='documented_reference');
-        if(pool.length){current=Math.floor(Math.random()*pool.length)-1;rotate();}
-        else tourMeta.textContent=copy[language()].unavailable;
-      }).catch(()=>{tourMeta.textContent=copy[language()].unavailable;});
-    window.addEventListener('hubaish:tab-change',e=>{if(e.detail?.tab==='home')rotate();});
     window.addEventListener('hubaish:languagechange',localize);
     document.addEventListener('visibilitychange',()=>{if(!document.hidden)localize();});
     window.setInterval(localize,60000);

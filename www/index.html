@@ -8,11 +8,8 @@
   <meta name="application-version-code" content="436">
   <meta name="description" content="دليل مديرية حبيش، موسوعة جغرافية وتاريخية للعزل والمعالم والتاريخ والمجتمع ومواقيت الصلاة ومعرض الصور الموثقة والأرشيف الوثائقي.">
   <meta name="referrer" content="strict-origin-when-cross-origin">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src 'self' https://cdn.jsdelivr.net https://accounts.google.com; style-src 'self' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src 'self' https://fonts.gstatic.com https://cdn.jsdelivr.net data:; img-src 'self' data: blob: https://upload.wikimedia.org https://al-jandprovince.com https://hekmahyemanya.com; connect-src 'self' https://api.mymemory.translated.net https://api.github.com https://raw.githubusercontent.com https://*.workers.dev https://cdn.jsdelivr.net https://oauth2.googleapis.com; media-src 'self' blob: https:; worker-src 'self'; manifest-src 'self'; upgrade-insecure-requests">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src 'self' https://cdn.jsdelivr.net https://accounts.google.com; style-src 'self' https://cdn.jsdelivr.net; font-src 'self' https://cdn.jsdelivr.net data:; img-src 'self' data: blob: https://upload.wikimedia.org https://al-jandprovince.com https://hekmahyemanya.com; connect-src 'self' https://api.mymemory.translated.net https://api.github.com https://raw.githubusercontent.com https://*.workers.dev https://cdn.jsdelivr.net https://oauth2.googleapis.com; media-src 'self' blob: https:; worker-src 'self'; manifest-src 'self'; upgrade-insecure-requests">
   <title>دليل حبيش | Hubaish Guide</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Reem+Kufi:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icons/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="icon" href="./icons/icon-192.png" sizes="192x192" type="image/png">
@@ -401,7 +398,6 @@
         <section class="library-section" aria-labelledby="digitalLibraryTitle">
           <header class="library-section-head"><div><span class="library-eyebrow">مكتبة حبيش الرقمية</span><h3 id="digitalLibraryTitle">المكتبة الرقمية لحبيش</h3><p class="library-intro">فهرس بصري وسجل معرفي من بيانات المشروع والمراجع المرفقة. لا يعني ظهور الغلاف توفر نص كتاب كامل أو إذن لإعادة نشره.</p></div></header>
           <div id="libraryCoverGrid" class="library-cover-grid" aria-label="مواد المكتبة المرفقة"></div>
-          <div id="libraryAuthorCard" aria-label="بطاقة المؤلف الرسمية"></div>
         </section>
         <section id="libraryReader" class="library-section" aria-labelledby="libraryReaderTitle">
           <header class="library-section-head"><div><span class="library-eyebrow">القارئ الرقمي</span><h3 id="libraryReaderTitle">القارئ التفاعلي · أبواب المعرفة السبعة</h3><p class="library-intro">أبواب بحثية مترابطة مع السجلات والمراجع المنشورة. لا يعرض هذا الإصدار مخطوطة كاملة للكتاب ما لم يكن نصها متاحاً بحق نشر واضح.</p></div><button id="libraryPrivacyToggle" class="btn-sm" type="button" aria-pressed="false">تشغيل ستار الخصوصية</button></header>
@@ -1317,6 +1313,7 @@
   </section>
 </div>
   <script src="assets/admin-command-center.js" defer></script>
+  <script src="./haptics.js" defer></script>
   <script src="./heritage-frame.js" defer></script>
   <script src="./experience-upgrades.js" defer></script>
   <script src="./app-experience-controls.js" defer></script>
