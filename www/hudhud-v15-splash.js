@@ -161,6 +161,7 @@ function scene(t,put){
     setAudioState(false);
   }
   let autoAudioWaits = 0;
+  let autoAudioTimer = 0;
   const autoWelcomeAudio = () => {
     if (!audioButton || disposed || document.hidden) return;
     const core = window.HubaishHudHud;
@@ -170,14 +171,17 @@ function scene(t,put){
     }
     if (!core.isWelcomeAudioEnabled?.()) return;
     requestAnimationFrame(() => requestAnimationFrame(() => {
-      if (!splash.isConnected || disposed || document.hidden || !core.isWelcomeAudioEnabled?.()) return;
-      setAudioState(true);
-      const playback = core.playWelcomeAudio(audioButton);
-      if (playback && typeof playback.then === 'function') {
-        playback.then(played => { if (!played) setAudioState(false); }).catch(() => setAudioState(false));
-      } else if (!playback) {
-        setAudioState(false);
-      }
+      autoAudioTimer = window.setTimeout(() => {
+        autoAudioTimer = 0;
+        if (!splash.isConnected || disposed || document.hidden || !core.isWelcomeAudioEnabled?.()) return;
+        setAudioState(true);
+        const playback = core.playWelcomeAudio(audioButton);
+        if (playback && typeof playback.then === 'function') {
+          playback.then(played => { if (!played) setAudioState(false); }).catch(() => setAudioState(false));
+        } else if (!playback) {
+          setAudioState(false);
+        }
+      }, 400);
     }));
   };
   if (document.readyState === 'loading' || document.readyState === 'interactive') {
@@ -187,14 +191,17 @@ function scene(t,put){
   }
   const stopPlayback = () => {
     disposed = true;
+    if (autoAudioTimer) window.clearTimeout(autoAudioTimer);
+    autoAudioTimer = 0;
     window.clearInterval(phraseTimer);
     languageObserver.disconnect();
     if (frame) cancelAnimationFrame(frame);
-    window.HubaishHudHud?.stopSpeech?.();
   };
   document.addEventListener('hubaish:splashhidden', stopPlayback, { once: true });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden && !disposed) {
+      if (autoAudioTimer) window.clearTimeout(autoAudioTimer);
+      autoAudioTimer = 0;
       if (frame) cancelAnimationFrame(frame);
       frame = 0;
       window.HubaishHudHud?.stopSpeech?.();

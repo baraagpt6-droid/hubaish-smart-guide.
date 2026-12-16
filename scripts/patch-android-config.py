@@ -4,6 +4,7 @@ import re
 import shutil
 
 from android_gradle_repositories import ensure_android_gradle_mirrors
+from android_tts_audio import patch_text_to_speech_file
 import xml.etree.ElementTree as ET
 
 ANDROID_NS = "http://schemas.android.com/apk/res/android"
@@ -11,6 +12,12 @@ ET.register_namespace("android", ANDROID_NS)
 ROOT = Path("android/app/src/main")
 if not ROOT.exists():
     raise SystemExit("Capacitor Android project was not generated.")
+
+tts_source = Path("node_modules/@capacitor-community/text-to-speech/android/src/main/java/com/getcapacitor/community/tts/TextToSpeech.java")
+if patch_text_to_speech_file(tts_source):
+    print("Capacitor Android TTS patched with speech AudioAttributes, transient AudioFocus, tuned speech and voice quality metadata.")
+else:
+    print("Capacitor Android TTS speech configuration is already patched.")
 
 mirror_result = ensure_android_gradle_mirrors(
     Path("android"),

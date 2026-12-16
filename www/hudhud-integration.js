@@ -356,6 +356,41 @@
     return greeting;
   }
 
+  function getWelcomeSpeechText(date, language, name) {
+    const lang = normalizeLanguage(language);
+    const greeting = getWelcomeGreeting(date, lang, name);
+    if (lang !== 'AR') return greeting;
+    return greeting
+      .replace(/^مرحباً بك في دليل حبيش الذكي/, 'مَرْحَبًا بِكَ فِي دَلِيلِ حُبَيْشْ الذَّكِيِّ')
+      .replace(/حبيش/g, 'حُبَيْشْ');
+  }
+
+  function selectPreferredLocalVoice(voices, languageTag) {
+    const requestedTag = String(languageTag || LANGUAGE_TAGS.AR).toLowerCase();
+    const language = requestedTag.split(/[-_]/)[0];
+    const candidates = (Array.isArray(voices) ? voices : []).filter(voice =>
+      String(voice?.lang || '').toLowerCase().split(/[-_]/)[0] === language &&
+      voice.localService !== false &&
+      voice.networkConnectionRequired !== true
+    );
+    if (!candidates.length) return null;
+    return candidates.sort((left, right) => {
+      const qualityDifference = (Number(right.quality) || 0) - (Number(left.quality) || 0);
+      if (qualityDifference) return qualityDifference;
+      const leftTag = String(left.lang || '').toLowerCase();
+      const rightTag = String(right.lang || '').toLowerCase();
+      if (language === 'ar') {
+        const preferredDifference = Number(rightTag === 'ar-xa') - Number(leftTag === 'ar-xa');
+        if (preferredDifference) return preferredDifference;
+      }
+      const requestedDifference = Number(rightTag === requestedTag) - Number(leftTag === requestedTag);
+      if (requestedDifference) return requestedDifference;
+      const leftLatency = Number.isFinite(Number(left.latency)) ? Number(left.latency) : Number.MAX_SAFE_INTEGER;
+      const rightLatency = Number.isFinite(Number(right.latency)) ? Number(right.latency) : Number.MAX_SAFE_INTEGER;
+      return leftLatency - rightLatency;
+    })[0] || null;
+  }
+
   function getTip(section, language) {
     const entry = TIPS[String(section || '').toLowerCase()];
     if (!entry) return null;
@@ -454,6 +489,8 @@
     dailyStoryIndex,
     getOccasion,
     getWelcomeGreeting,
+    getWelcomeSpeechText,
+    selectPreferredLocalVoice,
     getTip,
     localReply,
     normalizeLanguage,
@@ -1005,13 +1042,18 @@
       return false;
     }
 
-    const selected = candidates.find(voice => voice.lang === languageTag) || candidates[0];
+    const selected = selectPreferredLocalVoice(voices, languageTag);
+    if (!selected) {
+      if (button) setSpeechButtonState(button, false);
+      setStatus(byId('hudhudVoiceStatus'), speechLabel('unavailable'));
+      return false;
+    }
     const voiceIndex = voices.indexOf(selected);
     const options = {
       text: String(text || '').slice(0, 1800),
       lang: selected.lang || languageTag,
-      rate: 0.94,
-      pitch: 1,
+      rate: 0.90,
+      pitch: 0.98,
       volume: 1,
       voice: voiceIndex,
       queueStrategy: 0
@@ -1266,7 +1308,7 @@
   }
 
   function currentWelcomeText() {
-    return getWelcomeGreeting(new Date(), currentLanguage());
+    return getWelcomeSpeechText(new Date(), currentLanguage());
   }
 
   function playWelcomeAudio(button = null) {

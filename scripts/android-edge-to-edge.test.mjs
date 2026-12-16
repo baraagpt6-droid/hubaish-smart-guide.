@@ -211,3 +211,23 @@ test('Android manifest exposes local TTS setup and WebView allows the welcome vo
   assert.match(patch, /WebSettings webSettings = webView\.getSettings\(\)/);
   assert.match(patch, /webSettings\.setMediaPlaybackRequiresUserGesture\(false\)/);
 });
+
+
+test('local Android speech engine uses speech AudioAttributes and balanced transient AudioFocus', async () => {
+  const helper = await read('scripts/android_tts_audio.py');
+  const patch = await read('scripts/patch-android-config.py');
+  assert.match(patch, /patch_text_to_speech_file/);
+  assert.match(patch, /from android_tts_audio import patch_text_to_speech_file/);
+  assert.match(helper, /AudioAttributes\.CONTENT_TYPE_SPEECH/);
+  assert.match(helper, /AudioFocusRequest\.Builder/);
+  assert.match(helper, /AUDIOFOCUS_GAIN_TRANSIENT/);
+  assert.match(helper, /requestAudioFocus/);
+  assert.match(helper, /abandonAudioFocusRequest/);
+  assert.match(helper, /abandonAudioFocus\(/);
+  assert.match(helper, /setAudioAttributes\(speechAudioAttributes\)/);
+  assert.match(helper, /setSpeechRate\(0\.90f\)/);
+  assert.match(helper, /setPitch\(0\.98f\)/);
+  assert.match(helper, /voice\.getQuality\(\)/);
+  assert.match(helper, /voice\.getLatency\(\)/);
+  assert.match(helper, /abandonSpeechAudioFocus\(\)/);
+});

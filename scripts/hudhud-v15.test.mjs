@@ -236,3 +236,47 @@ test('More settings expose one Arabic welcome-audio switch and remove the techni
   assert.doesNotMatch(more, /HUDHUD SETTINGS|hudhudVoiceSettings|hudhudGreetingName|hudhudGreetingAudio|hudhudSetupVoice|hudhudDeleteGreeting|hudhudPlayGreeting/);
   assert.match(app, /move\('\.hudhud-welcome-audio-card',pane\('settings'\)\)/);
 });
+
+
+test('Arabic welcome speech applies vocalized Hubaish while preserving readable UI copy', async () => {
+  await import(pathToFileURL(resolve(process.cwd(), 'www/hudhud-integration.js')).href);
+  const core = globalThis.HubaishHudHud;
+  assert.equal(core.getWelcomeGreeting(new Date('2026-12-16T12:00:00Z'), 'AR'), 'مرحباً بك في دليل حبيش الذكي.');
+  assert.equal(core.getWelcomeSpeechText(new Date('2026-12-16T12:00:00Z'), 'AR'), 'مَرْحَبًا بِكَ فِي دَلِيلِ حُبَيْشْ الذَّكِيِّ.');
+  assert.match(core.getWelcomeSpeechText(new Date('2026-12-16T12:00:00Z'), 'AR', 'بَرَاء'), /حُبَيْشْ/);
+  assert.equal(core.getWelcomeSpeechText(new Date('2026-12-16T12:00:00Z'), 'EN'), 'Welcome to the Hubaish Smart Guide.');
+});
+
+test('Arabic TTS selects the highest-quality installed Arabic voice and prefers ar-XA on equal quality', async () => {
+  await import(pathToFileURL(resolve(process.cwd(), 'www/hudhud-integration.js')).href);
+  const choose = globalThis.HubaishHudHud.selectPreferredLocalVoice;
+  const voices = [
+    { lang: 'ar-XA', localService: true, quality: 400, latency: 100 },
+    { lang: 'ar-SA', localService: true, quality: 500, latency: 180 },
+    { lang: 'ar-EG', localService: false, quality: 500, latency: 20 },
+    { lang: 'ar-XA', localService: true, quality: 500, latency: 140 }
+  ];
+  assert.equal(choose(voices, 'ar-YE'), voices[3]);
+  assert.equal(choose(voices.slice(0, 3), 'ar-YE'), voices[1]);
+  assert.equal(choose([{ lang: 'en-US', localService: true, quality: 500 }], 'ar-YE'), null);
+});
+
+test('welcome audio uses natural speech rate and pitch and waits for the splash animation to settle', async () => {
+  const integration = await read('www/hudhud-integration.js');
+  const splash = await read('www/hudhud-v15-splash.js');
+  assert.match(integration, /rate:\s*0\.90/);
+  assert.match(integration, /pitch:\s*0\.98/);
+  assert.match(splash, /setTimeout\(\(\)\s*=>\s*\{/);
+  assert.match(splash, /\},\s*400\)/);
+});
+
+
+test('the welcome utterance may finish after the splash exits and still stops when the app goes to background', async () => {
+  const splash = await read('www/hudhud-v15-splash.js');
+  const stopPlayback = splash.match(/const stopPlayback = \(\) => \{([\s\S]*?)\n  \};/)?.[1] || '';
+  const visibilityHandler = splash.slice(splash.indexOf("document.addEventListener('visibilitychange'"));
+  assert.ok(stopPlayback.length > 0);
+  assert.doesNotMatch(stopPlayback, /stopSpeech/);
+  assert.match(visibilityHandler, /document\.hidden/);
+  assert.match(visibilityHandler, /HubaishHudHud\?\.stopSpeech/);
+});
