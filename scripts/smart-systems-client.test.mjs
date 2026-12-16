@@ -97,7 +97,7 @@ test("queued contributions reuse the client ID so retries are idempotent", async
 test("web cache advances to v47 for the 1.0.418 / 436 live daily utility panel routing", async () => {
   const sw=await read("www/sw.js"),html=await read("www/index.html");
   const workflow=await read(".github/workflows/build-and-deploy.yml");
-  assert.match(sw,/hubaish-guide-v1\.0\.418-436-pages-community-offline-v52/);
+  assert.match(sw,/hubaish-guide-v1\.0\.418-436-pages-community-offline-v53/);
   assert.match(sw,/assets\/unified-community-gulf\.js/);
   assert.match(html,/data-build="436"/);assert.match(html,/data-version-name="1\.0\.418"/);
   assert.match(workflow,/build-android:[\s\S]{0,150}contains\(github\.event\.head_commit\.message, '\[pages-only\]'\)/);

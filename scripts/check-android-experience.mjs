@@ -68,27 +68,40 @@ try {
     await evaluate(themeButton);
     await check("document.documentElement.dataset.theme==='light' && getComputedStyle(document.body).backgroundColor==='rgb(247, 248, 245)'",'pearl light theme');
     await check("getComputedStyle(document.body).color==='rgb(16, 44, 34)'",'light theme text contrast');
+    await check("(()=>{const c=getComputedStyle(document.querySelector('.home-quick-card')),i=getComputedStyle(document.querySelector('[data-lucide=image]'));return c.backgroundColor==='rgb(255, 255, 255)'&&c.borderTopColor==='rgb(229, 233, 226)'&&c.color==='rgb(23, 56, 43)'&&i.color==='rgb(20, 83, 60)'&&i.maskImage.includes('/assets/lucide/image.svg')})()",'pearl Home cards and Lucide icons');
     await evaluate(themeButton);
     await check("document.documentElement.dataset.theme==='dark' && getComputedStyle(document.body).backgroundColor==='rgb(8, 24, 18)'",'emerald dark theme');
     await check("getComputedStyle(document.body).color==='rgb(245, 248, 243)'",'dark theme text contrast');
+    await check("(()=>{const c=getComputedStyle(document.querySelector('.home-quick-card')),i=getComputedStyle(document.querySelector('[data-lucide=image]'));return c.backgroundImage.includes('linear-gradient')&&c.borderTopColor==='rgba(73, 126, 100, 0.62)'&&c.color==='rgb(242, 245, 238)'&&i.color==='rgb(229, 198, 117)'})()",'emerald Home cards and Lucide icons');
   } else {
     await check("document.documentElement.dataset.theme==='light' && getComputedStyle(document.body).backgroundColor==='rgb(247, 248, 245)'",'pearl light theme');
     await check("getComputedStyle(document.body).color==='rgb(16, 44, 34)'",'light theme text contrast');
+    await check("(()=>{const c=getComputedStyle(document.querySelector('.home-quick-card')),i=getComputedStyle(document.querySelector('[data-lucide=image]'));return c.backgroundColor==='rgb(255, 255, 255)'&&c.borderTopColor==='rgb(229, 233, 226)'&&c.color==='rgb(23, 56, 43)'&&i.color==='rgb(20, 83, 60)'&&i.maskImage.includes('/assets/lucide/image.svg')})()",'pearl Home cards and Lucide icons');
     await evaluate(themeButton);
     await check("document.documentElement.dataset.theme==='dark' && getComputedStyle(document.body).backgroundColor==='rgb(8, 24, 18)'",'emerald dark theme');
     await check("getComputedStyle(document.body).color==='rgb(245, 248, 243)'",'dark theme text contrast');
+    await check("(()=>{const c=getComputedStyle(document.querySelector('.home-quick-card')),i=getComputedStyle(document.querySelector('[data-lucide=image]'));return c.backgroundImage.includes('linear-gradient')&&c.borderTopColor==='rgba(73, 126, 100, 0.62)'&&c.color==='rgb(242, 245, 238)'&&i.color==='rgb(229, 198, 117)'})()",'emerald Home cards and Lucide icons');
     await evaluate(themeButton);
   }
   await check('document.documentElement.dataset.theme==='+JSON.stringify(originalTheme),'original theme restored');
-  await check("(()=>{const old=document.querySelector('#view-more .more-guide-shortcuts');return document.querySelectorAll('#homeDashboard .home-quick-card').length===8 && (!old || getComputedStyle(old).display==='none')})()",'home quick grid');
-  await check("document.body.classList.contains('is-home-utilities-visible') && ['#aiFabWrap','#hubaishQuickFabWrap'].every(id=>getComputedStyle(document.querySelector(id)).visibility==='hidden')",'floating controls clear the Home utility cards');
-  await check("getComputedStyle(document.querySelector('.home-quick-grid')).gridTemplateColumns.split(' ').length===4",'four-column grid');
+  await check("(()=>{const old=document.querySelector('#view-more .more-guide-shortcuts');return document.querySelectorAll('#homeDashboard .home-quick-card').length===9 && (!old || getComputedStyle(old).display==='none')})()",'home quick grid');
+  await check("(()=>{const cards=[...document.querySelectorAll('#homeDashboard .home-quick-card')],floaters=[document.querySelector('#aiFabWrap'),document.querySelector('#hubaishQuickFabWrap')];const overlaps=cards.some(card=>{const a=card.getBoundingClientRect();return a.width>0&&floaters.some(node=>{const b=node.getBoundingClientRect();return b.width>0&&a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top})});return !!floaters[0]&&!!floaters[1]&&!document.querySelector('.home-utility-links')&&document.body.classList.contains('is-home-card-obstructed')===overlaps})()",'floating controls yield only when overlapping Home cards');
+  await check("getComputedStyle(document.querySelector('.home-quick-grid')).gridTemplateColumns.split(' ').length===3",'three-column grid');
   await check("!document.querySelector('.home-tour-card,.home-assistant-card')",'duplicate Home cards removed');
   await evaluate("document.querySelector('.home-quick-card[data-home-destination=library]').click()");
   await check("document.querySelector('#view-heritage').classList.contains('active')",'home library shortcut');
   await evaluate("window.switchTab('home'); document.querySelector('.home-quick-card[data-home-destination=media]').click()");
   await check("!!document.querySelector('#hubaishMediaDirectory[open]')",'home media shortcut');
   await evaluate("document.querySelector('#hubaishMediaDirectory').close()");
+  await evaluate("window.switchTab('home'); document.querySelector('.home-quick-card[data-home-destination=gallery]').click()");
+  await check("!!document.querySelector('#hubaishGallery') && document.querySelector('#view-more').classList.contains('active') && document.querySelector('#view-more').dataset.activeMoreTab==='gallery'",'home gallery shortcut');
+  await evaluate("window.switchTab('home')");
+  await check("(()=>{const subtitle=document.querySelector('#homeWelcomeSubtitle'),hero=document.querySelector('#view-home .smart-hero'),main=document.querySelector('main.container');return subtitle.getBoundingClientRect().top>=hero.getBoundingClientRect().top && getComputedStyle(main).paddingBottom==='0px' && getComputedStyle(document.querySelector('#view-home')).paddingBottom==='128px'})()",'subtitle and Home bottom spacing');
+  await evaluate('window.scrollTo(0,document.body.scrollHeight)');
+  await check("!document.body.classList.contains('is-home-card-obstructed')",'floating controls return after the grid clears');
+  await check("['#aiFabWrap','#hubaishQuickFabWrap'].every(id=>getComputedStyle(document.querySelector(id)).visibility==='visible')",'floating controls are visible after the cards clear');
+  await evaluate('window.scrollTo(0,0)');
+  await check("document.body.classList.contains('is-home-card-obstructed')",'floating controls yield when the grid overlaps again');
   await evaluate("window.switchTab('home')");
   back();
   await check("!!document.querySelector('#hubaishBackHint.show')",'home exit hint');
@@ -98,6 +111,7 @@ try {
   for(const tab of ['heritage','market','services','more']) {
     await evaluate('window.switchTab('+JSON.stringify(tab)+')');
     await check("document.querySelector('#view-"+tab+"').classList.contains('active')",tab+' tab');
+    await check("getComputedStyle(document.querySelector('#view-"+tab+"')).paddingBottom==='78px'",tab+' bottom clearance');
   }
   for(const tab of ['gallery','assistant','explore','contribute','settings']) {
     await evaluate('window.switchMoreTab('+JSON.stringify(tab)+')');

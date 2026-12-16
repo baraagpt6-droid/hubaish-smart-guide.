@@ -174,7 +174,7 @@
         <div class="mist mist-one"></div><div class="mist mist-two"></div>
         <div class="home-welcome">
           <h1 id="homeGreeting">صباح الخير</h1>
-          <p id="homeWelcomeSubtitle">دليل حُبيش الذكي • ٢٢ عُزلة في القائمة المرجعية • متاح دون إنترنت</p>
+          <p id="homeWelcomeSubtitle">دليل حُبيش الذكي • جولة في المعالم المرجعية • متاح دون إنترنت</p>
         </div>
         <label class="search-box"><span aria-hidden="true">⌕</span><input id="globalSearchInput" class="search-input" type="search" placeholder="ابحث عن عزلة أو قرية أو حصن أو حدث..." data-i18n-placeholder="searchPlaceholder"><button class="mic-btn" id="globalMicBtn" type="button" aria-label="بحث صوتي"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3m-4 0h8"/></svg></button></label>
         <div id="globalSearchResults" class="search-results-dock" aria-live="polite"></div>
@@ -195,6 +195,27 @@
         </div>
 
       </div>
+
+      <section id="homeDashboard" class="home-dashboard" aria-label="وصول سريع">
+        <div class="home-dashboard-heading-row">
+          <h2 class="home-dashboard-heading" data-home-label="quick">وصول سريع</h2>
+          <button class="home-share-action" type="button" aria-label="مشاركة التطبيق">
+            <span class="home-lucide-icon home-share-icon" data-lucide="share-2" aria-hidden="true"></span>
+            <span data-home-label="share">مشاركة التطبيق</span>
+          </button>
+        </div>
+        <div class="home-quick-grid" aria-label="اختصارات دليل حُبيش">
+          <button class="home-quick-card" type="button" data-home-destination="memory"><span class="home-icon-disc"><span class="home-lucide-icon" data-lucide="image" aria-hidden="true"></span></span><span class="home-quick-label" data-home-label="memory">إطار الذكرى</span></button>
+          <button class="home-quick-card" type="button" data-home-destination="media"><span class="home-icon-disc"><span class="home-lucide-icon" data-lucide="radio" aria-hidden="true"></span></span><span class="home-quick-label" data-home-label="media">إعلاميو حُبيش</span></button>
+          <button class="home-quick-card" type="button" data-home-destination="health" data-community-action="health"><span class="home-icon-disc"><span class="home-lucide-icon" data-lucide="heart-pulse" aria-hidden="true"></span></span><span class="home-quick-label" data-home-label="health">الطوارئ والصحة</span></button>
+          <button class="home-quick-card" type="button" data-home-destination="transport"><span class="home-icon-disc"><span class="home-lucide-icon" data-lucide="bus" aria-hidden="true"></span></span><span class="home-quick-label" data-home-label="transport">المواصلات</span></button>
+          <button class="home-quick-card" type="button" data-home-destination="crafts"><span class="home-icon-disc"><span class="home-lucide-icon" data-lucide="hammer" aria-hidden="true"></span></span><span class="home-quick-label" data-home-label="crafts">الحرفيون</span></button>
+          <button class="home-quick-card" type="button" data-home-destination="education" data-community-action="education"><span class="home-icon-disc"><span class="home-lucide-icon" data-lucide="graduation-cap" aria-hidden="true"></span></span><span class="home-quick-label" data-home-label="education">التعليم</span></button>
+          <button class="home-quick-card" type="button" data-home-destination="library"><span class="home-icon-disc"><span class="home-lucide-icon" data-lucide="book-open" aria-hidden="true"></span></span><span class="home-quick-label" data-home-label="library">المكتبة</span></button>
+          <button class="home-quick-card" type="button" data-home-destination="gallery"><span class="home-icon-disc"><span class="home-lucide-icon" data-lucide="images" aria-hidden="true"></span></span><span class="home-quick-label" data-home-label="gallery">معرض الصور</span></button>
+          <button class="home-quick-card" type="button" data-home-destination="add"><span class="home-icon-disc"><span class="home-lucide-icon" data-lucide="store" aria-hidden="true"></span></span><span class="home-quick-label" data-home-label="add">أضف نشاطك</span></button>
+        </div>
+      </section>
 
       <section class="prayer-card" aria-labelledby="prayerTitle">
         <div class="prayer-head"><strong id="prayerTitle">مواقيت الصلاة في حبيش</strong><span id="prayerCountdown" class="prayer-countdown">--:--</span></div>
