@@ -850,22 +850,30 @@ html body main.container>.view-section.active{padding-bottom:12px!important}
 }
 
 
-/* HudaHud identity seal: the transparent parent emblem is used in both splash and header. */
+/* HudaHud identity seal — dark emerald glass, sized to the two-line brand lockup. */
 .app-header-logo-button {
   position: relative;
   isolation: isolate;
+  display: grid;
+  place-items: center;
+  flex: 0 0 42px;
+  width: 42px;
+  height: 42px;
+  min-width: 42px;
+  padding: 2px;
   overflow: hidden;
-  flex: 0 0 68px;
-  width: 68px;
-  height: 58px;
-  padding: 3px;
-  border: 1.5px solid transparent;
-  border-radius: 14px;
-  background:
-    linear-gradient(145deg, #fffdf6 0%, #f1e8d2 100%) padding-box,
-    linear-gradient(135deg, #f4dda0 0%, #9a7026 32%, #f6e6ae 58%, #ad8535 82%, #ead18a 100%) border-box;
-  box-shadow: 0 3px 12px rgba(0, 0, 0, .16), 0 0 10px rgba(212, 175, 55, .10);
-  transition: box-shadow .25s ease, transform .25s ease;
+  border: 1px solid rgba(212, 175, 55, .45);
+  border-radius: 12px;
+  background: linear-gradient(145deg, rgba(10, 46, 36, .88) 0%, rgba(7, 30, 24, .94) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .035),
+    inset 0 -4px 10px rgba(0, 0, 0, .16),
+    0 3px 10px rgba(0, 0, 0, .20),
+    0 0 9px rgba(212, 175, 55, .045);
+  -webkit-backdrop-filter: blur(9px) saturate(118%);
+  backdrop-filter: blur(9px) saturate(118%);
+  transform-origin: center;
+  animation: hubaishHeaderBadgeIn .56s cubic-bezier(.2, .78, .22, 1) both;
 }
 
 .app-header-logo {
@@ -876,7 +884,7 @@ html body main.container>.view-section.active{padding-bottom:12px!important}
   height: 100%;
   max-width: 100%;
   aspect-ratio: 1;
-  border-radius: 10px;
+  border-radius: 8px;
   object-fit: contain;
   object-position: center;
   background: transparent;
@@ -886,15 +894,20 @@ html body main.container>.view-section.active{padding-bottom:12px!important}
   content: "";
   position: absolute;
   z-index: 2;
-  inset: -55% -65%;
+  inset: -58% -68%;
   pointer-events: none;
-  background: linear-gradient(112deg, transparent 43%, rgba(255, 255, 255, .42) 50%, transparent 57%);
+  background: linear-gradient(112deg, transparent 44%, rgba(212, 175, 55, .17) 50%, transparent 56%);
   transform: translateX(-145%);
-  animation: hubaishLogoSealSheen 7.5s ease-in-out 1.2s infinite;
+  animation: hubaishLogoSealSheen 8.6s ease-in-out 1.25s infinite;
+}
+
+@keyframes hubaishHeaderBadgeIn {
+  from { opacity: 0; transform: translateY(4px) scale(.95); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
 @keyframes hubaishLogoSealSheen {
-  0%, 70% { transform: translateX(-145%); }
+  0%, 72% { transform: translateX(-145%); }
   88%, 100% { transform: translateX(145%); }
 }
 
@@ -904,22 +917,24 @@ html body main.container>.view-section.active{padding-bottom:12px!important}
     gap: 9px;
   }
   .app-header-logo-button {
-    flex: 0 0 56px;
-    width: 56px;
-    height: 50px;
-    border-radius: 14px;
+    flex-basis: 42px;
+    width: 42px;
+    height: 42px;
+    min-width: 42px;
+    border-radius: 12px;
   }
   .app-header-logo {
-    border-radius: 10px;
+    border-radius: 8px;
   }
 }
 
 @media (max-width: 359px) {
   .app-header-brand { min-height: 56px; gap: 6px; }
   .app-header-logo-button {
-    flex-basis: 48px;
-    width: 48px;
-    height: 44px;
+    flex-basis: 38px;
+    width: 38px;
+    height: 38px;
+    min-width: 38px;
   }
 }
 

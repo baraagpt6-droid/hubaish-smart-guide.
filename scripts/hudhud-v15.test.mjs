@@ -173,19 +173,27 @@ test('the unchanged v53 app shell caches the original splash assets and new scen
 });
 
 
-test('the global header uses the transparent HudaHud v15 emblem in a 14px gold framed squircle', () => {
+test('the global header uses a compact dark emerald glass badge with a thin gold frame and no white backing', () => {
   const start = html.indexOf('<header id="appHeader"');
   const end = html.indexOf('</header>', start);
   const header = html.slice(start, end);
   const css = read('www/mobile-shell.css');
+  const badgeStart = css.indexOf('.app-header-logo-button {', css.indexOf('/* HudaHud identity seal'));
+  const badgeEnd = css.indexOf('\n}', badgeStart);
+  const badge = css.slice(badgeStart, badgeEnd);
   assert.ok(start >= 0 && end > start);
   assert.match(header, /class="app-header-logo"[^>]+src="\.\/assets\/images\/hudhud-v15-logo-header\.png"/);
   assert.doesNotMatch(header, /icons\/icon-512\.png/);
-  assert.match(css, /\.app-header-logo-button[\s\S]*?border-radius:\s*14px/);
-  assert.match(css, /border:\s*1\.5px\s+solid\s+transparent/);
-  assert.match(css, /linear-gradient\([^;]+\)\s+padding-box,\s*linear-gradient\([^;]+\)\s+border-box/);
-  assert.match(css, /hubaishHeaderBrandIn/);
-  assert.match(css, /@media \(max-width: 640px\)[\s\S]*?\.app-header-logo-button \{[\s\S]*?height: 50px/);
+  assert.ok(badgeStart >= 0 && badgeEnd > badgeStart);
+  assert.match(badge, /width:\s*42px/);
+  assert.match(badge, /height:\s*42px/);
+  assert.match(badge, /border:\s*1px\s+solid\s+rgba\(212,\s*175,\s*55,\s*\.45\)/);
+  assert.match(badge, /border-radius:\s*12px/);
+  assert.match(badge, /rgba\(10,\s*46,\s*36,\s*\.88\)/);
+  assert.doesNotMatch(badge, /#fff|white|255,\s*253,\s*246/i);
+  assert.match(css, /hubaishLogoSealSheen/);
+  assert.match(css, /hubaishHeaderBadgeIn/);
+  assert.match(css, /@media \(max-width: 359px\)[\s\S]*?\.app-header-logo-button \{[\s\S]*?width: 38px[\s\S]*?height: 38px/);
 });
 
 test('the welcome screen auto-plays locally by default and exposes only a small speaker control', () => {

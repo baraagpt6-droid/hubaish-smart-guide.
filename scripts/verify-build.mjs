@@ -340,9 +340,15 @@ const moreMarkup=moreStart>=0&&moreEnd>moreStart?html.slice(moreStart,moreEnd):'
 const hudhudSource=await read('www/hudhud-integration.js');
 const hudhudSplash=await read('www/hudhud-v15-splash.js');
 const mobileShell=await read('www/mobile-shell.css');
+const glassBadgeStyle=mobileShell.match(/\/\* HudaHud identity seal[\s\S]*?\.app-header-logo-button \{([\s\S]*?)\n\}/)?.[1] || '';
 if (!headerMarkup.includes('src="./assets/images/hudhud-v15-logo-header.png"') || headerMarkup.includes('icons/icon-512.png') ||
-    !mobileShell.includes('border-radius: 14px') || !mobileShell.includes('border: 1.5px solid transparent') || !mobileShell.includes('hubaishLogoSealSheen')) {
-  throw new Error('The global header must use the framed transparent HudaHud parent emblem.');
+    !glassBadgeStyle.includes('width: 42px') || !glassBadgeStyle.includes('height: 42px') ||
+    !glassBadgeStyle.includes('border: 1px solid rgba(212, 175, 55, .45)') ||
+    !glassBadgeStyle.includes('border-radius: 12px') ||
+    !glassBadgeStyle.includes('rgba(10, 46, 36, .88)') ||
+    /#fff|white|255,\s*253,\s*246/i.test(glassBadgeStyle) ||
+    !mobileShell.includes('hubaishLogoSealSheen') || !mobileShell.includes('hubaishHeaderBadgeIn')) {
+  throw new Error('The global header must use a compact dark-emerald glass HudaHud badge with a thin gold frame and no white backing.');
 }
 if (!moreMarkup.includes('id="hudhudWelcomeAudioEnabled"') || !moreMarkup.includes('صوت الترحيب عند فتح التطبيق') ||
     /HUDHUD SETTINGS|hudhudVoiceSettings|hudhudGreetingName|hudhudGreetingAudio|hudhudSetupVoice|hudhudDeleteGreeting|hudhudPlayGreeting/.test(moreMarkup)) {
