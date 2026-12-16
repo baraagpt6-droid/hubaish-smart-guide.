@@ -7,7 +7,7 @@ compatibility_date = "2024-11-01"
 enabled = true
 
 [vars]
-ALLOWED_ORIGIN = "https://baraagpt6-droid.github.io,https://localhost,capacitor://localhost"
+ALLOWED_ORIGIN = "https://baraagpt6-droid.github.io,https://localhost,capacitor://localhost,http://localhost"
 HUBAISH_RATES_SOURCE_URL = "https://centralbank.gov.ye/Home/ExchangeRateReport?page=&print=1&tmpl=component"
 HUBAISH_RATES_SOURCE_NAME = "البنك المركزي اليمني"
 VAPID_PUBLIC_KEY = "BLOFT066Jj6LRmzei5OzsOM0tI_Ng0NA0zTncmw_-ZkOnSJbWO0OV3uWdD5ey89EdUUwMnCTLkF0Ey1B4sc81Rs"
@@ -24,7 +24,7 @@ crons = ["0 */6 * * *"]
 # Isolated Workers Builds Preview environment.
 # This namespace is never used by the production Worker or hubaish-admins.
 [previews.vars]
-ALLOWED_ORIGIN = "https://baraagpt6-droid.github.io,https://localhost,capacitor://localhost"
+ALLOWED_ORIGIN = "https://baraagpt6-droid.github.io,https://localhost,capacitor://localhost,http://localhost"
 HUBAISH_RATES_SOURCE_URL = "https://centralbank.gov.ye/Home/ExchangeRateReport?page=&print=1&tmpl=component"
 HUBAISH_RATES_SOURCE_NAME = "البنك المركزي اليمني"
 

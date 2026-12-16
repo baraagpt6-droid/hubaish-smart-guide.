@@ -6,6 +6,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const OTP_KEY = "identity:otp:v1:";
 const OTP_RATE_KEY = "identity:otp-rate:v1:";
+const SESSION_KEY = "identity:session:v1:";
 const MEDIA_KEY = "identity:media:v1:";
 const SESSION_TTL = 30 * 86400;
 
@@ -83,7 +84,10 @@ async function readBody(request, max = 16384) {
   try { return JSON.parse(decoder.decode(bytes)); }
   catch { throw Object.assign(new Error("Invalid UTF-8 JSON body."), { status: 400 }); }
 }
-function d1(env) { return env.DB && typeof env.DB.prepare === "function" ? env.DB : null; }
+function d1(env) {
+  const database = env.IDENTITY_DB || env.DB;
+  return database && typeof database.prepare === "function" ? database : null;
+}
 async function first(env, sql, params = []) {
   const db = d1(env); if (!db) throw Object.assign(new Error("Account database is not configured."), { status: 503 });
   return db.prepare(sql).bind(...params).first();
@@ -129,31 +133,56 @@ async function loadUserById(env, id) {
 }
 async function issueSession(env, user) {
   const id = crypto.randomUUID(), now = new Date().toISOString();
-  const expiresAt = new Date(Date.now() + SESSION_TTL * 1000).toISOString();
-  const token = await sign({ typ: "hubaish-account", sub: user.id, role: user.role, sid: id, exp: Date.now() + SESSION_TTL * 1000 }, env.SESSION_SECRET);
-  await run(env, "INSERT INTO account_sessions(id,user_id,token_hash,created_at,expires_at,revoked_at) VALUES(?,?,?,?,?,NULL)", [id, user.id, await digest(token), now, expiresAt]);
+  const expiresAtMs = Date.now() + SESSION_TTL * 1000;
+  const expiresAt = new Date(expiresAtMs).toISOString();
+  const token = await sign({ typ: "hubaish-account", sub: user.id, role: user.role, sid: id, exp: expiresAtMs }, env.SESSION_SECRET);
+  const tokenHash = await digest(token);
+  const kvRecord = { userId: user.id, role: user.role, tokenHash, expiresAt, revokedAt: null };
+  await kvPut(env, SESSION_KEY + id, kvRecord, SESSION_TTL);
+  try {
+    await run(env, "INSERT INTO account_sessions(id,user_id,token_hash,created_at,expires_at,revoked_at) VALUES(?,?,?,?,?,NULL)", [id, user.id, tokenHash, now, expiresAt]);
+  } catch (error) {
+    await env.ADMINS.delete(SESSION_KEY + id).catch(() => {});
+    throw error;
+  }
   return { token, expiresAt, user: publicUser(user) };
 }
 async function accountActor(request, env) {
   const token = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
   const payload = await verifySigned(token, env.SESSION_SECRET || "");
   if (!payload || payload.typ !== "hubaish-account" || !UUID.test(String(payload.sub || "")) || !UUID.test(String(payload.sid || ""))) return null;
+  const tokenHash = await digest(token);
+  const kvSession = await kvGet(env, SESSION_KEY + payload.sid).catch(() => null);
+  if (!kvSession || kvSession.revokedAt || kvSession.userId !== payload.sub || kvSession.role !== payload.role ||
+      kvSession.tokenHash !== tokenHash || Date.parse(kvSession.expiresAt) <= Date.now()) return null;
   const session = await first(env, "SELECT s.id, s.token_hash, s.expires_at, s.revoked_at, u.* FROM account_sessions s JOIN account_users u ON u.id=s.user_id WHERE s.id=? AND s.user_id=? LIMIT 1", [payload.sid, payload.sub]).catch(() => null);
   if (!session || session.revoked_at || session.status !== "active" || Date.parse(session.expires_at) <= Date.now()) return null;
-  if (session.role !== payload.role || await digest(token) !== session.token_hash) return null;
+  if (session.role !== payload.role || session.token_hash !== tokenHash) return null;
   return { ...publicUser(session), token, sessionId: payload.sid };
+}
+export async function resolveIdentityAccount(request, env) {
+  return accountActor(request, env);
 }
 function isAdmin(actor) { return Boolean(actor && ADMIN_ROLES.has(actor.role)); }
 async function adminActor(request, resolveAdmin) {
   try { const actor = await resolveAdmin?.(request); return isAdmin(actor) ? actor : null; } catch { return null; }
 }
 async function sendOtpEmail(env, email, code, purpose) {
-  const subject = purpose === "reset" ? "Reset your Hubaish Guide password" : purpose === "register" ? "Verify your Hubaish Guide account" : "Your Hubaish Guide sign-in code";
-  const html = "<div style=\"font-family:Arial,sans-serif;max-width:520px;margin:auto;padding:24px;color:#062C1E\"><h2>Hubaish Smart Guide</h2><p>Your verification code is:</p><p style=\"font-size:32px;font-weight:700;letter-spacing:8px\">" + code + "</p><p>This code expires in 10 minutes. Do not share it.</p></div>";
+  const subject = purpose === "reset" ? "رمز استعادة كلمة المرور | دليل حبيش الذكي" : purpose === "register" ? "رمز التحقق لتأكيد حسابك | دليل حبيش الذكي" : "رمز تسجيل الدخول | دليل حبيش الذكي";
+  const heading = purpose === "reset" ? "استعادة كلمة المرور" : purpose === "register" ? "تأكيد البريد الإلكتروني" : "تسجيل الدخول";
+  const html = "<!doctype html><html lang=\"ar\" dir=\"rtl\"><body style=\"margin:0;background:#f7f5ef;padding:28px 12px;font-family:Arial,Tahoma,sans-serif;color:#0a2e24\">" +
+    "<main style=\"max-width:520px;margin:0 auto;background:#fff;border:1px solid #e6d8ad;border-radius:20px;padding:28px;text-align:center\">" +
+    "<div style=\"display:inline-block;padding:9px 15px;border-radius:14px;background:#082f24;color:#e8ca70;font-weight:700\">دليل حبيش الذكي</div>" +
+    "<h1 style=\"font-size:22px;margin:22px 0 10px;color:#0a2e24\">" + heading + "</h1>" +
+    "<p style=\"font-size:15px;line-height:1.9;color:#38584e\">استخدم رمز التحقق التالي لإكمال العملية. لا تشارك هذا الرمز مع أي شخص.</p>" +
+    "<div style=\"margin:22px auto;padding:18px 12px;border:1px solid #d4af37;border-radius:16px;background:#fbf8f0;direction:ltr\"><strong style=\"font-size:34px;letter-spacing:9px;color:#0a2e24\">" + code + "</strong></div>" +
+    "<p style=\"font-size:13px;line-height:1.8;color:#52675f\">تنتهي صلاحية الرمز خلال 10 دقائق. إذا لم تطلب هذا الرمز، فتجاهل الرسالة.</p>" +
+    "<div style=\"margin-top:24px;padding-top:16px;border-top:1px solid #eee7d5;color:#7a887f;font-size:11px\">رسالة آلية من دليل حبيش الذكي</div></main></body></html>";
+  const text = "دليل حبيش الذكي\n" + heading + "\nرمز التحقق: " + code + "\nتنتهي صلاحية الرمز خلال 10 دقائق. لا تشاركه مع أي شخص.";
   if (env.RESEND_API_KEY) {
     const response = await fetch("https://api.resend.com/emails", {
       method: "POST", headers: { Authorization: "Bearer " + env.RESEND_API_KEY, "Content-Type": "application/json" },
-      body: JSON.stringify({ from: env.AUTH_EMAIL_FROM, to: [email], subject, html })
+      body: JSON.stringify({ from: env.AUTH_EMAIL_FROM, to: [email], subject, html, text })
     });
     if (!response.ok) throw Object.assign(new Error("Email provider rejected the OTP message."), { status: 502 });
     return;
@@ -161,7 +190,7 @@ async function sendOtpEmail(env, email, code, purpose) {
   if (env.BREVO_API_KEY) {
     const response = await fetch("https://api.brevo.com/v3/smtp/email", {
       method: "POST", headers: { "api-key": env.BREVO_API_KEY, "Content-Type": "application/json" },
-      body: JSON.stringify({ sender: { email: env.AUTH_EMAIL_FROM }, to: [{ email }], subject, htmlContent: html })
+      body: JSON.stringify({ sender: { email: env.AUTH_EMAIL_FROM }, to: [{ email }], subject, htmlContent: html, textContent: text })
     });
     if (!response.ok) throw Object.assign(new Error("Email provider rejected the OTP message."), { status: 502 });
     return;
@@ -180,22 +209,39 @@ async function startOtp(request, env) {
   if (purpose !== "register" && (!user || user.status !== "active")) {
     return json({ ok: true, message: "If the account is eligible, a code will be sent." });
   }
-  const localTest = localTestAllowed(request, env);
-  if (!emailReady(env) && !localTest) return json({ error: "Email verification is not configured yet. The administrator must configure RESEND_API_KEY or BREVO_API_KEY and AUTH_EMAIL_FROM." }, 503);
+  const localTest = localTestAllowed(request, env), hasProvider = emailReady(env);
+  if (!hasProvider && !localTest) return json({ error: "Email verification is not configured yet. The administrator must configure RESEND_API_KEY or BREVO_API_KEY and AUTH_EMAIL_FROM." }, 503);
   const rateHash = await digest(email), rateKey = OTP_RATE_KEY + purpose + ":" + rateHash;
-  const rate = await kvGet(env, rateKey).catch(() => null);
-  if (rate && Date.now() - Number(rate.lastSent || 0) < 60_000) return json({ error: "Wait one minute before requesting another code." }, 429, { "Retry-After": "60" });
-  if (Number(rate?.count || 0) >= 5 && Date.now() - Number(rate.windowStart || 0) < 86400_000) return json({ error: "Daily email-code limit reached." }, 429, { "Retry-After": "3600" });
+  let rate;
+  try { rate = await kvGet(env, rateKey); }
+  catch { return json({ error: "Identity storage is temporarily unavailable. Try again shortly." }, 503); }
+  const now = Date.now();
+  const cooldownRemaining = rate ? 60_000 - (now - Number(rate.lastSent || 0)) : 0;
+  if (cooldownRemaining > 0) {
+    const retryAfter = Math.max(1, Math.ceil(cooldownRemaining / 1000));
+    return json({ error: "Wait before requesting another code.", retryAfter }, 429, { "Retry-After": String(retryAfter) });
+  }
+  const windowStart = rate && now - Number(rate.windowStart || 0) < 86400_000 ? Number(rate.windowStart) : now;
+  const count = rate && windowStart === Number(rate.windowStart) ? Number(rate.count || 0) : 0;
+  if (count >= 5) {
+    const retryAfter = Math.max(1, Math.ceil((86400_000 - (now - windowStart)) / 1000));
+    return json({ error: "Daily email-code limit reached.", retryAfter }, 429, { "Retry-After": String(retryAfter) });
+  }
   const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1_000_000).padStart(6, "0");
-  const record = { email, purpose, role: purpose === "register" ? String(body.role || "buyer") : user?.role, displayName: clean(body.displayName, 80), codeHash: await hmac(email + ":" + purpose + ":" + code, env.SESSION_SECRET), attempts: 0, expiresAt: Date.now() + 600_000 };
-  if (emailReady(env)) await sendOtpEmail(env, email, code, purpose);
-  await kvPut(env, OTP_KEY + purpose + ":" + rateHash, record, 600);
-  const nextRate = { count: rate && Date.now() - Number(rate.windowStart || 0) < 86400_000 ? Number(rate.count || 0) + 1 : 1, windowStart: rate && Date.now() - Number(rate.windowStart || 0) < 86400_000 ? Number(rate.windowStart) : Date.now(), lastSent: Date.now() };
+  const key = OTP_KEY + purpose + ":" + rateHash;
+  const record = { email, purpose, role: purpose === "register" ? String(body.role || "buyer") : user?.role, displayName: clean(body.displayName, 80), codeHash: await hmac(email + ":" + purpose + ":" + code, env.SESSION_SECRET), attempts: 0, expiresAt: now + 600_000 };
+  const nextRate = { count: count + 1, windowStart, lastSent: now };
   await kvPut(env, rateKey, nextRate, 86400);
+  await kvPut(env, key, record, 600);
+  if (hasProvider) {
+    try { await sendOtpEmail(env, email, code, purpose); }
+    catch (error) { await env.ADMINS.delete(key).catch(() => {}); throw error; }
+  }
+  const debugDelivery = localTest && !hasProvider;
   return json({
     ok: true, expiresIn: 600, resendAfter: 60,
-    message: localTest ? "Local test code only. Do not use this mode in production." : "Verification code sent.",
-    ...(localTest ? { debugCode: code, debugLabel: "رمز تجريبي محلي" } : {})
+    message: debugDelivery ? "Local test code only. Do not use this mode in production." : "Verification code sent.",
+    ...(debugDelivery ? { debugCode: code, debugLabel: "رمز تجريبي محلي" } : {})
   }, 200);
 }
 async function verifyOtp(request, env) {
@@ -206,7 +252,12 @@ async function verifyOtp(request, env) {
   if (record.attempts >= 5) { await env.ADMINS?.delete(key); return json({ error: "Too many incorrect attempts. Request a new code." }, 429); }
   const actual = await hmac(email + ":" + purpose + ":" + code, env.SESSION_SECRET);
   if (actual !== record.codeHash) {
-    record.attempts += 1; await kvPut(env, key, record, Math.max(60, Math.ceil((record.expiresAt - Date.now()) / 1000)));
+    record.attempts += 1;
+    if (record.attempts >= 5) {
+      await env.ADMINS.delete(key);
+      return json({ error: "Too many incorrect attempts. Request a new code." }, 429);
+    }
+    await kvPut(env, key, record, Math.max(1, Math.ceil((record.expiresAt - Date.now()) / 1000)));
     return json({ error: "The verification code is incorrect." }, 401);
   }
   await env.ADMINS?.delete(key);
@@ -449,7 +500,8 @@ async function handleAccount(request, env, path, resolveAdmin) {
   if (path === "/identity/me" && request.method === "GET") return actor ? json({ user: publicUser(await loadUserById(env, actor.id)) }) : json({ error: "Account session expired." }, 401);
   if (path === "/identity/logout" && request.method === "POST") {
     if (!actor) return json({ ok: true });
-    await run(env, "UPDATE account_sessions SET revoked_at=? WHERE id=?", [new Date().toISOString(), actor.sessionId]);
+    await env.ADMINS.delete(SESSION_KEY + actor.sessionId);
+    await run(env, "UPDATE account_sessions SET revoked_at=? WHERE id=? AND revoked_at IS NULL", [new Date().toISOString(), actor.sessionId]);
     return json({ ok: true });
   }
   if (path.startsWith("/identity/buyer/")) {

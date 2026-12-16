@@ -1,6 +1,18 @@
 'use strict';
 (() => {
-  const WORKER = 'https://hubaish-cms.baraagpt6.workers.dev';
+  const PRODUCTION_WORKER = 'https://hubaish-cms.baraagpt6.workers.dev';
+  function resolveWorkerBase(){
+    try{
+      const localOrigin=(location.hostname==='localhost'&&['https:','http:','capacitor:'].includes(location.protocol));
+      if(localOrigin){
+        const candidate=localStorage.getItem('hubaish_auth_worker_url')||'';
+        const url=new URL(candidate);
+        if(url.protocol==='http:'&&['10.0.2.2','127.0.0.1','localhost'].includes(url.hostname)&&url.port==='8787'&&!url.username&&!url.password)return url.origin;
+      }
+    }catch{}
+    return PRODUCTION_WORKER;
+  }
+  const WORKER = resolveWorkerBase();
   const SESSION_KEY = 'hubaish_identity_session_v1';
   const USER_KEY = 'hubaish_identity_user_v1';
   const $ = (selector, root=document) => root.querySelector(selector);
@@ -16,6 +28,7 @@
       google:'المتابعة بحساب Google',googleOff:'تسجيل الدخول بحساب Google غير متاح حالياً',
       email:'البريد الإلكتروني',name:'الاسم',role:'نوع الحساب',buyer:'مشتري',seller:'بائع',
       sendCode:'إرسال رمز التحقق',verify:'التحقق والمتابعة',code:'رمز التحقق المكون من 6 أرقام',
+      changeEmail:'تغيير البريد الإلكتروني',invalidEmail:'أدخل بريداً إلكترونياً صحيحاً.',wrongCode:'رمز التحقق غير صحيح. راجع الرمز وحاول مرة أخرى.',expiredCode:'انتهت صلاحية الرمز. اطلب رمزاً جديداً.',attemptsExceeded:'تجاوزت عدد المحاولات المسموح. اطلب رمزاً جديداً.',cooldown:'انتظر انتهاء العدّاد قبل طلب رمز آخر.',networkError:'تعذر الاتصال بالخادم. تحقق من اتصال الإنترنت وحاول مجدداً.',emailUnavailable:'إرسال البريد غير مفعّل حالياً. يلزم إعداد مزود البريد في Worker.',localTestNotice:'وضع اختبار محلي. سيظهر الرمز على هذا الجهاز ولن يُرسل كبريد.',
       password:'كلمة المرور الجديدة',passwordLogin:'الدخول بكلمة المرور',reset:'تعيين كلمة المرور',
       resend:'إعادة إرسال الرمز',back:'رجوع',close:'إغلاق',logout:'تسجيل الخروج',
       guest:'أنت تتصفح كزائر',guestCopy:'يمكنك استخدام الدليل دون إنشاء حساب.',
@@ -39,6 +52,7 @@
       google:'Continue with Google',googleOff:'Google sign-in is currently unavailable',
       email:'Email address',name:'Name',role:'Account type',buyer:'Buyer',seller:'Seller',
       sendCode:'Send verification code',verify:'Verify and continue',code:'Six-digit verification code',
+      changeEmail:'Change email address',invalidEmail:'Enter a valid email address.',wrongCode:'The verification code is incorrect.',expiredCode:'The code expired. Request a new code.',attemptsExceeded:'Too many attempts. Request a new code.',cooldown:'Wait for the resend timer before requesting another code.',networkError:'Could not connect to the server. Check your internet connection.',emailUnavailable:'Email delivery is not configured on the Worker.',localTestNotice:'Local test mode. The code is shown on this device and is not emailed.',
       password:'New password',passwordLogin:'Sign in with password',reset:'Set password',
       resend:'Resend code',back:'Back',close:'Close',logout:'Sign out',
       guest:'Browsing as a visitor',guestCopy:'The guide is available without an account.',
@@ -62,6 +76,7 @@
       google:'Google ile devam et',googleOff:'Google ile giriş şu anda kullanılamıyor',
       email:'E-posta',name:'Ad',role:'Hesap türü',buyer:'Alıcı',seller:'Satıcı',
       sendCode:'Doğrulama kodu gönder',verify:'Doğrula ve devam et',code:'6 haneli doğrulama kodu',
+      changeEmail:'E-posta adresini değiştir',invalidEmail:'Geçerli bir e-posta adresi girin.',wrongCode:'Doğrulama kodu yanlış.',expiredCode:'Kodun süresi doldu. Yeni kod isteyin.',attemptsExceeded:'Çok fazla deneme. Yeni kod isteyin.',cooldown:'Yeni kod istemeden önce sayaç bitene kadar bekleyin.',networkError:'Sunucuya bağlanılamadı. İnternet bağlantınızı kontrol edin.',emailUnavailable:'Worker üzerinde e-posta gönderimi yapılandırılmamış.',localTestNotice:'Yerel test modu. Kod bu cihazda gösterilir ve e-posta gönderilmez.',
       password:'Yeni parola',passwordLogin:'Parola ile giriş',reset:'Parolayı ayarla',
       resend:'Kodu yeniden gönder',back:'Geri',close:'Kapat',logout:'Çıkış yap',
       guest:'Ziyaretçi olarak kullanıyorsunuz',guestCopy:'Rehberi hesap açmadan kullanabilirsiniz.',
@@ -85,6 +100,7 @@
       google:'Continuer avec Google',googleOff:'La connexion Google est temporairement indisponible',
       email:'Adresse e-mail',name:'Nom',role:'Type de compte',buyer:'Acheteur',seller:'Vendeur',
       sendCode:'Envoyer le code',verify:'Vérifier et continuer',code:'Code de vérification à 6 chiffres',
+      changeEmail:'Changer l’adresse e-mail',invalidEmail:'Saisissez une adresse e-mail valide.',wrongCode:'Le code de vérification est incorrect.',expiredCode:'Le code a expiré. Demandez-en un nouveau.',attemptsExceeded:'Trop de tentatives. Demandez un nouveau code.',cooldown:'Attendez la fin du compteur avant de demander un autre code.',networkError:'Connexion au serveur impossible. Vérifiez Internet.',emailUnavailable:'L’envoi des e-mails n’est pas configuré sur le Worker.',localTestNotice:'Mode de test local. Le code apparaît sur cet appareil et aucun e-mail n’est envoyé.',
       password:'Nouveau mot de passe',passwordLogin:'Connexion avec mot de passe',reset:'Définir le mot de passe',
       resend:'Renvoyer le code',back:'Retour',close:'Fermer',logout:'Déconnexion',
       guest:'Navigation en visiteur',guestCopy:'Le guide est disponible sans compte.',
@@ -104,18 +120,62 @@
       admin:'Administration',openAdmin:'Ouvrir le portail administrateur',shareKnowledge:'Partager vos connaissances',contributionType:'Type de contribution',landmark:'Ajouter un lieu',figure:'Ajouter une personne',initiative:'Ajouter une initiative',familyProducer:'Producteur familial',forgotLink:'Mot de passe oublié ?',changePassword:'Changer le mot de passe',passwordUpdated:'Votre mot de passe a été modifié.',passwordOtpIntro:'Un code de vérification sera envoyé à votre adresse enregistrée.'
     }
   };
-  let config={emailEnabled:false,googleEnabled:false,googleClientId:''};
-  let session=localStorage.getItem(SESSION_KEY)||'';
+  let config={emailEnabled:false,googleEnabled:false,googleClientId:'',localTestModeAvailable:false};
+  const secureSlot=slot=>slot==='session'?'session':slot==='user'?'user':'';
+  const androidNative=()=>window.Capacitor?.getPlatform?.()==='android';
+  function readAccountStorage(slot){
+    const safeSlot=secureSlot(slot);if(!safeSlot)return '';
+    try{
+      const native=window.HubaishSecureStorage;
+      const value=native?.get?.(safeSlot);
+      if(typeof value==='string'&&value)return value;
+      if(androidNative())return '';
+    }catch{if(androidNative())return '';}
+    try{return localStorage.getItem(slot==='session'?SESSION_KEY:USER_KEY)||'';}catch{return '';}
+  }
+  function writeAccountStorage(slot,value){
+    const safeSlot=secureSlot(slot);if(!safeSlot)return false;
+    try{
+      const native=window.HubaishSecureStorage;
+      if(native?.put?.(safeSlot,String(value??''))===true){
+        try{localStorage.removeItem(slot==='session'?SESSION_KEY:USER_KEY);}catch{}
+        return true;
+      }
+      if(androidNative())return false;
+    }catch{if(androidNative())return false;}
+    try{localStorage.setItem(slot==='session'?SESSION_KEY:USER_KEY,String(value??''));return true;}catch{return false;}
+  }
+  function removeAccountStorage(slot){
+    const safeSlot=secureSlot(slot);if(!safeSlot)return;
+    try{window.HubaishSecureStorage?.remove?.(safeSlot);}catch{}
+    try{localStorage.removeItem(slot==='session'?SESSION_KEY:USER_KEY);}catch{}
+  }
+  let session=readAccountStorage('session');
   let otpContext={email:'',purpose:'login',role:'buyer',displayName:''};
   let currentUser=null, adminUser=null, mode='login', resetToken='', resendAt=0, resendTimer=0, googleReady=false;
   let dialog=null, panel=null, statusNode=null, otpInputs=[], otpStage=false, passwordMode=false, sellerPreview=false;
   let passwordChangeFlow=false, accountKind='buyer';
   const lang=()=>String(document.documentElement.lang||'ar').toLowerCase().startsWith('en')?'EN':String(document.documentElement.lang||'ar').toLowerCase().startsWith('tr')?'TR':String(document.documentElement.lang||'ar').toLowerCase().startsWith('fr')?'FR':'AR';
   const t=key=>(COPY[lang()]||COPY.AR)[key]||COPY.AR[key]||key;
+  function friendlyAuthError(message,httpStatus){
+    const raw=String(message||'');
+    if(/failed to fetch|network|offline|load failed|connection/i.test(raw))return t('networkError');
+    if(/incorrect|invalid.*code|six-digit code/i.test(raw))return t('wrongCode');
+    if(/expired|request a new code/i.test(raw))return t('expiredCode');
+    if(/too many.*attempt|attempts|attempt limit/i.test(raw))return t('attemptsExceeded');
+    if(/wait one minute|wait before|cooldown|daily email-code limit/i.test(raw))return t('cooldown');
+    if(/not configured|email verification is not configured/i.test(raw))return t('emailUnavailable');
+    if(/valid email|email address/i.test(raw))return t('invalidEmail');
+    if(httpStatus===429)return t('cooldown');
+    return raw||t('networkError');
+  }
   async function api(path,method='GET',body){
-    const response=await fetch(WORKER+path,{method,cache:'no-store',headers:{Accept:'application/json',...(body?{'Content-Type':'application/json'}:{}),...(session?{Authorization:'Bearer '+session}:{})},...(body?{body:JSON.stringify(body)}:{})});
+    let response;
+    try{
+      response=await fetch(WORKER+path,{method,cache:'no-store',headers:{Accept:'application/json',...(body?{'Content-Type':'application/json'}:{}),...(session?{Authorization:'Bearer '+session}:{})},...(body?{body:JSON.stringify(body)}:{})});
+    }catch(error){throw new Error(t('networkError'));}
     const data=await response.json().catch(()=>({error:'Invalid server response.'}));
-    if(!response.ok)throw new Error(data.error||('HTTP '+response.status));
+    if(!response.ok)throw new Error(friendlyAuthError(data.error,response.status));
     return data;
   }
   function status(message,error=false){
@@ -223,8 +283,10 @@
       const b=button(t(key),'account-tab'+(active?' is-active':''),()=>setMode(value));b.setAttribute('aria-pressed',String(active));tabs.append(b);
     });
     content.append(tabs);
-    if(!config.emailEnabled){
+    if(!config.emailEnabled&&!config.localTestModeAvailable){
       content.append(make('p','account-provider-note',t('emailOff')));
+    }else if(!config.emailEnabled&&config.localTestModeAvailable){
+      content.append(make('p','account-provider-note account-local-test-notice',t('localTestNotice')));
     }
     const googleRow=make('div','account-google-slot');googleRow.id='accountGoogleSlot';
     const google=button(config.googleEnabled?t('google'):t('googleOff'),'account-google',()=>{
@@ -254,14 +316,14 @@
       roleWrap.append(choices);
       content.append(roleWrap);
     }
-    const email=field(t('email'),'email','email');email.input.required=true;email.input.autocomplete='email';content.append(email.wrap);
+    const email=field(t('email'),'email','email');email.input.required=true;email.input.autocomplete='email';email.input.inputMode='email';email.input.autocapitalize='none';email.input.spellcheck=false;email.input.addEventListener('input',()=>email.input.setCustomValidity(email.input.value&&!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.input.value.trim())?t('invalidEmail'):''));content.append(email.wrap);
     if(mode==='login'&&passwordMode){
       const pass=field(t('password'),'password','password');pass.input.autocomplete='current-password';content.append(pass.wrap);
       const forgot=button(t('forgotLink'),'account-link',()=>{mode='reset';otpStage=false;resetToken='';render();});
       forgot.setAttribute('data-account-forgot','true');
       content.append(forgot);
       content.append(button(t('passwordLogin'),'account-action account-action-primary',async()=>{
-        try{const result=await api('/identity/auth/password/login','POST',{email:email.input.value,password:pass.input.value});acceptSession(result);}
+        try{const result=await api('/identity/auth/password/login','POST',{email:email.input.value,password:pass.input.value});await acceptSession(result);}
         catch(error){status(error.message,true);}
       }));
       content.append(button(t('back'),'account-link',()=>{passwordMode=false;render();}));
@@ -269,14 +331,15 @@
     }
     if(!otpStage){
       const send=button(t('sendCode'),'account-action account-action-primary',async()=>{
-        const value=email.input.value.trim();
-        if(!value){status(t('email'),true);email.input.focus();return;}
+        const value=email.input.value.trim().toLowerCase();
+        if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value)){status(t('invalidEmail'),true);email.input.focus();return;}
         const payload={email:value,purpose:mode==='reset'?'reset':mode,role:mode==='register'?(accountKind==='buyer'?'buyer':'seller'):'buyer',displayName:content.querySelector('input[name=displayName]')?.value||''};
         try{
           send.disabled=true;const result=await api('/identity/auth/otp/start','POST',payload);
           otpContext=payload;otpStage=true;renderOtpStep(content,value,payload,result);
-        }catch(error){send.disabled=false;status(error.message,true);}
+        }catch(error){send.disabled=!(config.emailEnabled||config.localTestModeAvailable);status(error.message,true);}
       });
+      send.disabled=!(config.emailEnabled||config.localTestModeAvailable);
       content.append(send);
       if(mode==='login')content.append(button(t('passwordLogin'),'account-link',()=>{passwordMode=true;render();}));
     }else{
@@ -309,7 +372,7 @@
         const purpose=mode==='reset'?'reset':mode;
         const result=await api('/identity/auth/otp/verify','POST',{email,purpose,code});
         if(purpose==='reset'){resetToken=result.resetToken;render();status(t('success'));}
-        else acceptSession(result);
+        else await acceptSession(result);
       }catch(error){status(error.message,true);}
     }));
     const footer=make('div','account-resend-row');
@@ -325,7 +388,7 @@
     resend.id='accountResend';
     const label=make('span','account-resend-label',t('resend'));label.id='accountResendLabel';
     footer.append(resend,label);content.append(footer);
-    content.append(button(t('back'),'account-link',()=>{otpStage=false;render();}));
+    content.append(button(t('changeEmail'),'account-link',()=>{otpStage=false;otpInputs=[];clearInterval(resendTimer);render();}));
     startResendTimer(result?.resendAfter||60);
   }
   async function acceptSession(result){
@@ -333,7 +396,12 @@
     session=result.token;currentUser=result.user;
     if(mode==='register')rememberAccountKind(currentUser.email,accountKind);
     else accountKind=rememberedAccountKind(currentUser.email);
-    localStorage.setItem(SESSION_KEY,session);localStorage.setItem(USER_KEY,JSON.stringify(currentUser));
+    const savedSession=writeAccountStorage('session',session);
+    const savedUser=writeAccountStorage('user',JSON.stringify(currentUser));
+    if(!savedSession||!savedUser){
+      session='';currentUser=null;removeAccountStorage('session');removeAccountStorage('user');
+      throw new Error('تعذر حفظ جلسة الحساب بأمان على هذا الجهاز.');
+    }
     updateHeader();render();status(t('accountReady'));
   }
   function updateHeader(){
@@ -341,11 +409,11 @@
     const active=currentUser||adminUser;
     document.dispatchEvent(new CustomEvent('hubaish:account-change',{detail:{
       authenticated:!!active,displayName:String(active?.displayName||active?.username||'').slice(0,120),
-      email:String(active?.email||'').slice(0,180),role:String(active?.role||''),username:String(active?.username||'').slice(0,80)
+      email:String(active?.email||'').slice(0,180),emailVerified:active?.emailVerified===true,role:String(active?.role||''),username:String(active?.username||'').slice(0,80)
     }}));
     if(!account)return;
     const dot=$('.account-header-dot',account);
-    if(active){account.setAttribute('aria-label',active.displayName||active.email||active.username);account.title=(active.displayName||active.email||active.username)+' · '+active.role;if(dot)dot.hidden=false;}
+    if(active){account.setAttribute('aria-label',active.displayName||active.email||active.username);account.title=[active.email,active.displayName||active.username,active.role,active.emailVerified?'بريد موثّق':''].filter(Boolean).join(' · ');if(dot)dot.hidden=false;}
     else{account.setAttribute('aria-label',t('account')+' / '+t('signIn'));account.title=t('account');if(dot)dot.hidden=true;}
     account.classList.toggle('is-authenticated',!!(currentUser||adminUser));
   }
@@ -785,7 +853,7 @@
       try{
         if(!window.google?.accounts?.id)throw new Error(t('googleUnavailable'));
         window.google.accounts.id.initialize({client_id:config.googleClientId,callback:async response=>{
-          try{acceptSession(await api('/identity/auth/google','POST',{idToken:response.credential}));}
+          try{await acceptSession(await api('/identity/auth/google','POST',{idToken:response.credential}));}
           catch(error){status(error.message,true);}
         }});
         const slot=$('#accountGoogleSlot',dialog);
@@ -798,13 +866,19 @@
   }
   async function logout(){
     if(adminUser){adminUser=null;localStorage.removeItem('hubaish_worker_session');localStorage.removeItem('hubaish_worker_user');sessionStorage.removeItem('hubaish_worker_session');sessionStorage.removeItem('hubaish_worker_user');updateHeader();render();status(t('guestCopy'));return;}
-    try{await api('/identity/logout','POST',{});}catch{}
-    session='';currentUser=null;shopId='';localStorage.removeItem(SESSION_KEY);localStorage.removeItem(USER_KEY);updateHeader();render();status(t('guestCopy'));
+    try{if(session)await api('/identity/logout','POST',{});}catch{}
+    session='';currentUser=null;shopId='';removeAccountStorage('session');removeAccountStorage('user');updateHeader();render();status(t('guestCopy'));
   }
   async function restoreSession(){
+    if(!session)session=localStorage.getItem(SESSION_KEY)||'';
     if(session){
-      try{const result=await api('/identity/me');currentUser=result.user;updateHeader();return;}
-      catch{session='';localStorage.removeItem(SESSION_KEY);localStorage.removeItem(USER_KEY);}
+      try{
+        const result=await api('/identity/me');
+        currentUser=result.user;
+        writeAccountStorage('session',session);
+        writeAccountStorage('user',JSON.stringify(currentUser));
+        updateHeader();return;
+      }catch{session='';currentUser=null;removeAccountStorage('session');removeAccountStorage('user');}
     }
     const token=localStorage.getItem('hubaish_worker_session')||sessionStorage.getItem('hubaish_worker_session')||'';
     if(!token)return;
@@ -934,13 +1008,40 @@
     return Object.freeze({
       displayName:String(active.displayName||active.username||active.email||'').slice(0,120),
       email:String(active.email||'').slice(0,180),
+      emailVerified:active.emailVerified===true,
       username:String(active.username||'').slice(0,80),
       role:String(active.role||''),
       type:adminUser?'admin':currentUser?.role==='seller'?'seller':currentUser?'buyer':'guest',
       authenticated:true
     });
   }
-  window.HubaishAccount=Object.freeze({getCurrentUser,open:openDialog,logout});
+  async function authorizedFetchJSON(url,options={},timeoutMs=20000){
+    if(!currentUser||!session){openDialog();throw new Error(t('loginFirst'));}
+    const headers=new Headers(options.headers||{});
+    headers.set('Authorization','Bearer '+session);
+    headers.set('Accept','application/json');
+    let timer=0;
+    const controller=new AbortController();
+    const externalSignal=options.signal;
+    const abort=()=>controller.abort();
+    if(externalSignal){if(externalSignal.aborted)controller.abort();else externalSignal.addEventListener('abort',abort,{once:true});}
+    timer=window.setTimeout(abort,timeoutMs);
+    try{
+      let response;
+      try{response=await fetch(url,{...options,headers,signal:controller.signal,cache:'no-store'});}
+      catch(error){throw new Error(error?.name==='AbortError'?'انتهت مهلة الاتصال. حاول مجدداً.':t('networkError'));}
+      const data=await response.json().catch(()=>({error:'Invalid server response.'}));
+      if(!response.ok)throw new Error(friendlyAuthError(data.error,response.status));
+      return data;
+    }finally{
+      window.clearTimeout(timer);
+      externalSignal?.removeEventListener?.('abort',abort);
+    }
+  }
+  function requireLogin(){if(currentUser&&session)return true;openDialog();return false;}
+  window.HUBAISH_WORKER_BASE=WORKER;
+  document.dispatchEvent(new CustomEvent('hubaish:worker-base-ready',{detail:{base:WORKER}}));
+  window.HubaishAccount=Object.freeze({getCurrentUser,open:openDialog,logout,requireLogin,fetchWithSession:authorizedFetchJSON,getWorkerBase:()=>WORKER});
   async function init(){
     addHeaderControls();addQuickFab();setupFloatingControlsAutoHide();localizeQuickSearches();
     try{config=await api('/identity/config');}catch{}
@@ -950,7 +1051,13 @@
       if(dialog?.open)render();
     });
     document.addEventListener('hubaish:smart-favorites-change',async event=>{
-      if(currentUser?.role!=='buyer'||!event.detail?.id)return;
+      if(!event.detail?.id)return;
+      if(!currentUser){
+        window.showToast?.('سجّل الدخول بالبريد الإلكتروني لمزامنة المفضلة عبر أجهزتك.');
+        openDialog();
+        return;
+      }
+      if(currentUser.role!=='buyer')return;
       try{await api('/identity/buyer/favorites','POST',{id:event.detail.id,type:event.detail.kind||'heritage',item:{title:event.detail.title||'',savedAt:Date.now()},remove:!event.detail.saved});}
       catch(error){window.showToast?.(error.message||'تعذر مزامنة المفضلة.');}
     });

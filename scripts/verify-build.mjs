@@ -7,7 +7,7 @@ const root = resolve(fileURLToPath(new URL('../', import.meta.url)));
 const required = [
   'www/experience-upgrades.js','www/assets/experience-upgrades.css','www/haptics.js','scripts/experience-upgrades.test.mjs',
   'www/heritage-frame.js','www/assets/heritage-frame.css','scripts/heritage-gallery-media.test.mjs',
-  'www/index.html','www/light-mode-refinement.css','scripts/light-mode-contrast.test.mjs','scripts/android_tts_audio.py','scripts/test-android-tts-audio.py','www/home-dashboard.js','www/home-dashboard.css','www/hudhud-integration.js','www/hudhud-integration.css','www/hudhud-v15-splash.js','www/hudhud-v15-splash.css','www/assets/images/hudhud-v15-logo.png','www/assets/images/hudhud-v15-logo-transparent.png','www/assets/images/hudhud-v15-logo-header.png','www/assets/images/hudhud-v15-atlas.png','scripts/hudhud-v15.test.mjs','scripts/home-dashboard.test.mjs','www/assets/lucide/README.md','www/assets/lucide/LICENSE','www/assets/lucide/image.svg','www/assets/lucide/radio.svg','www/assets/lucide/heart-pulse.svg','www/assets/lucide/bus.svg','www/assets/lucide/hammer.svg','www/assets/lucide/graduation-cap.svg','www/assets/lucide/book-open.svg','www/assets/lucide/images.svg','www/assets/lucide/store.svg','www/assets/lucide/share-2.svg','www/account.js','www/account.css','www/mobile-shell.css','www/api-client.js','www/library.js','www/library.css','www/ux-polish.js','www/ux-polish.css','www/assets/ux-polish.js','www/assets/ux-polish.css','www/reliefweb.js','www/lifecycle.js','www/styles.css','www/flagship.css','www/life-hub.css','www/market.css','www/market.js','www/jobs.js','www/app.js','www/smart-favorites.js','www/district-villages.js','www/upgrade-400.js','www/catalog.js','www/features.js','www/district-atlas.js','www/district-atlas.css','www/services.js','www/services.css','www/smart-win-win-hub.js','www/smart-win-win-hub.css','www/data/services.json','www/data/hubaish-boundaries.geojson','www/data/district-profile.json',
+  'www/index.html','www/light-mode-refinement.css','scripts/light-mode-contrast.test.mjs','scripts/android_tts_audio.py','scripts/test-android-tts-audio.py','scripts/android_secure_storage.py','scripts/test-android-secure-storage.py','scripts/local-auth-worker-smoke.mjs','scripts/auth-market-access.test.mjs','cloudflare-worker/wrangler.auth-local.toml','www/home-dashboard.js','www/home-dashboard.css','www/hudhud-integration.js','www/hudhud-integration.css','www/hudhud-v15-splash.js','www/hudhud-v15-splash.css','www/assets/images/hudhud-v15-logo.png','www/assets/images/hudhud-v15-logo-transparent.png','www/assets/images/hudhud-v15-logo-header.png','www/assets/images/hudhud-v15-atlas.png','scripts/hudhud-v15.test.mjs','scripts/home-dashboard.test.mjs','www/assets/lucide/README.md','www/assets/lucide/LICENSE','www/assets/lucide/image.svg','www/assets/lucide/radio.svg','www/assets/lucide/heart-pulse.svg','www/assets/lucide/bus.svg','www/assets/lucide/hammer.svg','www/assets/lucide/graduation-cap.svg','www/assets/lucide/book-open.svg','www/assets/lucide/images.svg','www/assets/lucide/store.svg','www/assets/lucide/share-2.svg','www/account.js','www/account.css','www/mobile-shell.css','www/api-client.js','www/library.js','www/library.css','www/ux-polish.js','www/ux-polish.css','www/assets/ux-polish.js','www/assets/ux-polish.css','www/reliefweb.js','www/lifecycle.js','www/styles.css','www/flagship.css','www/life-hub.css','www/market.css','www/market.js','www/jobs.js','www/app.js','www/smart-favorites.js','www/district-villages.js','www/upgrade-400.js','www/catalog.js','www/features.js','www/district-atlas.js','www/district-atlas.css','www/services.js','www/services.css','www/smart-win-win-hub.js','www/smart-win-win-hub.css','www/data/services.json','www/data/hubaish-boundaries.geojson','www/data/district-profile.json',
   'www/github-cms.js','www/gallery.js','www/library.js','www/library.css','www/reliefweb.js','www/knowledge.js','www/notifications.js','www/splash.js','www/data/live-content.json','www/data/heritage-knowledge.json','www/data/verified-sources.json','www/more-sources-references.html','www/sources-editor.html','www/athar_hobeish_book.html','www/hobeish_book.html','www/contribution-form-fix.css','www/contribution-form-fix.js','www/assets/images/library/book-athar-hobeish.svg','scripts/sources-library-regression.test.mjs','www/data/geography-review.json','www/sw.js',
   'www/manifest.json','www/manifest.webmanifest','www/icons/icon.svg',
   'www/icons/icon-192.png','www/icons/icon-512.png','www/icons/icon-512-maskable.png','www/icons/apple-touch-icon.png',
@@ -15,7 +15,7 @@ const required = [
   'www/assets/catalog.js','www/assets/features.js','www/assets/styles.css','www/assets/district-atlas.js','www/assets/district-atlas.css','www/assets/services.js','www/assets/services.css','www/assets/smart-win-win-hub.js','www/assets/smart-win-win-hub.css','www/assets/community-services.js','www/assets/community-services.css',
   'www/assets/image-compressor.js','www/assets/smart-systems.js','www/assets/smart-systems.css','www/assets/unified-community-gulf.js','www/assets/unified-community-gulf.css','www/assets/ux-compact.js','www/assets/ux-compact.css',
   'cloudflare-worker/worker.js','cloudflare-worker/account-identity.js','cloudflare-worker/account-identity.sql','cloudflare-worker/account-identity.test.mjs','cloudflare-worker/facility-duty.test.mjs','cloudflare-worker/official-rates.js','cloudflare-worker/official-rates.test.mjs','cloudflare-worker/smart-systems.js','cloudflare-worker/gulf-community.js','cloudflare-worker/gulf-community.test.mjs','cloudflare-worker/schema.sql','cloudflare-worker/smart-systems.test.mjs','cloudflare-worker/admin-index.test.mjs','cloudflare-worker/public-api-cache.test.mjs','cloudflare-worker/wrangler.toml',
-  'capacitor.config.json','package.json','scripts/generate-icons.py',
+  'capacitor.config.json','package.json','scripts/android_debug_csp.py','scripts/test-android-debug-csp.py','scripts/generate-icons.py',
   'scripts/apply-android-icons.py','scripts/patch-android-config.py','scripts/android_gradle_repositories.py','scripts/test-android-gradle-repositories.py',
   'scripts/serve.mjs','scripts/mobile-shell.test.mjs','scripts/chrome-cdp.mjs','scripts/ui-regression.test.mjs','scripts/unified-community-gulf.test.mjs','scripts/api-client.test.mjs','scripts/android-edge-to-edge.test.mjs','scripts/smart-favorites-villages.test.mjs','scripts/smart-win-win-hub.playwright.mjs','scripts/verify-android-web-assets.py','scripts/configure-cloudflare-kv.mjs','scripts/resolve-cloudflare-worker-url.mjs','.github/workflows/deploy-cloudflare-worker.yml','.github/workflows/build-and-deploy.yml',
   '.github/workflows/worker-production-health.yml','.github/workflows/deploy-cloudflare-worker.yml','scripts/configure-cloudflare-kv.mjs','README.md','cloudflare-worker/README.md','docs/cloudflare-d1-push-setup.md',
@@ -312,8 +312,8 @@ console.log(uiRegressionTests.stdout.trim());
 const smartFavoritesTests=spawnSync(process.execPath,['--test',resolve(root,'scripts/smart-favorites-villages.test.mjs')],{encoding:'utf8'});
 if(smartFavoritesTests.status!==0)throw new Error('Smart favorites and village-filter tests failed: '+(smartFavoritesTests.stdout||'')+(smartFavoritesTests.stderr||''));
 console.log(smartFavoritesTests.stdout.trim());
-const accountUiTests=spawnSync(process.execPath,['--test',resolve(root,'scripts/account-identity-ui.test.mjs')],{encoding:'utf8'});
-if(accountUiTests.status!==0)throw new Error('Account identity UI regression tests failed: '+(accountUiTests.stdout||'')+(accountUiTests.stderr||''));
+const accountUiTests=spawnSync(process.execPath,['--test',resolve(root,'scripts/account-identity-ui.test.mjs'),resolve(root,'scripts/auth-market-access.test.mjs')],{encoding:'utf8'});
+if(accountUiTests.status!==0)throw new Error('Account identity and marketplace authorization tests failed: '+(accountUiTests.stdout||'')+(accountUiTests.stderr||''));
 console.log(accountUiTests.stdout.trim());
 if(!worker.includes('const ADMIN_INDEX_KEY="admins:index"')||
    !worker.includes('async function listAllAdminUsernames')||
@@ -440,14 +440,15 @@ if(!worker.includes('ITER=100000')||!worker.includes('hashIterations:ITER')||
 if(!cms.includes('function fetchWithTimeout(')||!cms.includes("'/auth/login'")||!worker.includes('path==="/health"')) {
   throw new Error('Worker login timeouts or the public production health endpoint are missing.');
 }
-// Permit only Capacitor's exact Android WebView origin; arbitrary localhost ports and loopback hosts remain prohibited.
-const stripAndroidWebViewOrigin=value=>value.replace(/https:\/\/localhost(?=["',\s])/gi,"");
-if(/http:\/\/localhost|https:\/\/localhost|127\.0\.0\.1/i.test(stripAndroidWebViewOrigin(worker))||
-   /http:\/\/localhost|https:\/\/localhost|127\.0\.0\.1/i.test(stripAndroidWebViewOrigin(wrangler))) {
-  throw new Error('Production Worker CORS must not allow arbitrary loopback origins.');
+// Permit only the exact Android WebView origins requested; localhost ports and loopback IPs remain prohibited.
+const stripAndroidWebViewOrigins=value=>value.replace(/https?:\/\/localhost(?=["',\s])/gi,"");
+if(/https?:\/\/localhost|127\.0\.0\.1/i.test(stripAndroidWebViewOrigins(worker))||
+   /https?:\/\/localhost|127\.0\.0\.1/i.test(stripAndroidWebViewOrigins(wrangler))) {
+  throw new Error('Production Worker CORS must not allow arbitrary loopback origins or localhost ports.');
 }
-if(!worker.includes('"https://localhost"')||!wrangler.includes('https://localhost')) {
-  throw new Error('Production Worker CORS must explicitly allow the exact Android Capacitor WebView origin.');
+if(!worker.includes('"https://localhost"')||!worker.includes('"http://localhost"')||
+   !wrangler.includes('https://localhost')||!wrangler.includes('http://localhost')) {
+  throw new Error('Production Worker CORS must explicitly allow the exact Android WebView origins.');
 }
 const setupStatusRouteIndex=worker.indexOf('if(req.method==="GET"&&path==="/setup/status")');
 const workerSecretsGuardIndex=worker.indexOf('if(!env.ADMINS||!env.GITHUB_TOKEN||!env.SESSION_SECRET)');
@@ -842,7 +843,7 @@ if (!playWorkflow.includes('workflow_dispatch:') ||
     playWorkflow.includes("approve_draft")) {
   throw new Error('Google Play workflow must run automatically on main only for explicit .publish-* markers, preserve manual dispatch, require explicit release approval, use WIF, verify signing and read back the release.');
 }
-const pythonSyntax = spawnSync('python3', ['-m','py_compile','scripts/android_gradle_repositories.py','scripts/test-android-gradle-repositories.py','scripts/android_tts_audio.py','scripts/test-android-tts-audio.py','scripts/patch-android-config.py','scripts/prepare-android-release.py','scripts/resolve-play-release.py','scripts/promote-play-draft.py','scripts/retire-obsolete-play-draft.py','scripts/retire-preview-419-draft.py','scripts/cleanup-430-draft.py','scripts/verify-android-web-assets.py'], { encoding: 'utf8' });
+const pythonSyntax = spawnSync('python3', ['-m','py_compile','scripts/android_gradle_repositories.py','scripts/test-android-gradle-repositories.py','scripts/android_tts_audio.py','scripts/test-android-tts-audio.py','scripts/android_secure_storage.py','scripts/test-android-secure-storage.py','scripts/android_debug_csp.py','scripts/test-android-debug-csp.py','scripts/patch-android-config.py','scripts/prepare-android-release.py','scripts/resolve-play-release.py','scripts/promote-play-draft.py','scripts/retire-obsolete-play-draft.py','scripts/retire-preview-419-draft.py','scripts/cleanup-430-draft.py','scripts/verify-android-web-assets.py'], { encoding: 'utf8' });
 if(pythonSyntax.status!==0)throw new Error('Python release/native build script syntax error: '+(pythonSyntax.stderr||pythonSyntax.stdout));
 const androidRepositoryTests = spawnSync('python3', ['scripts/test-android-gradle-repositories.py'], { encoding: 'utf8' });
 if(androidRepositoryTests.status!==0)throw new Error('Android Maven mirror regression tests failed: '+(androidRepositoryTests.stdout||'')+(androidRepositoryTests.stderr||''));
@@ -850,6 +851,12 @@ console.log(androidRepositoryTests.stdout.trim());
 const androidTtsAudioTests = spawnSync('python3', ['scripts/test-android-tts-audio.py'], { encoding: 'utf8' });
 if(androidTtsAudioTests.status!==0)throw new Error('Android TTS audio configuration tests failed: '+(androidTtsAudioTests.stdout||'')+(androidTtsAudioTests.stderr||''));
 console.log(androidTtsAudioTests.stdout.trim());
+const androidSecureStorageTests = spawnSync('python3', ['scripts/test-android-secure-storage.py'], { encoding: 'utf8' });
+if(androidSecureStorageTests.status!==0)throw new Error('Android Keystore account storage tests failed: '+(androidSecureStorageTests.stdout||'')+(androidSecureStorageTests.stderr||''));
+console.log(androidSecureStorageTests.stdout.trim());
+const androidDebugCspTests = spawnSync('python3', ['scripts/test-android-debug-csp.py'], { encoding: 'utf8' });
+if(androidDebugCspTests.status!==0)throw new Error('Android Debug CSP isolation tests failed: '+(androidDebugCspTests.stdout||'')+(androidDebugCspTests.stderr||''));
+console.log(androidDebugCspTests.stdout.trim());
 if(!playResolver.includes('version_code = 420')||!playResolver.includes('allowed_highest = 419 if draft_records')||!playPromoter.includes('expected == 420'))throw new Error('One-shot versionCode 420 must skip unused 419, require bundle history to end at 418, and replace only completed 418.');
 if (!playWorkflow.includes('status code 429') ||
     !playWorkflow.includes('Too Many Requests') ||

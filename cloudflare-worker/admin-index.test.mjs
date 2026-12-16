@@ -98,6 +98,59 @@ async function makeToken(username, role, sessionVersion) {
   return body + "." + Buffer.from(signature).toString("base64url");
 }
 
+async function makeBuyerAccountToken(env) {
+  const userId = crypto.randomUUID();
+  const sessionId = crypto.randomUUID();
+  const expiresAt = new Date(Date.now() + 60 * 60 * 1000).toISOString();
+  const tokenPayload = { typ:"hubaish-account", sub:userId, role:"buyer", sid:sessionId, exp:Date.now() + 60 * 60 * 1000 };
+  const body = Buffer.from(JSON.stringify(tokenPayload)).toString("base64url");
+  const key = await crypto.subtle.importKey(
+    "raw",
+    encoder.encode(SESSION_SECRET),
+    { name:"HMAC", hash:"SHA-256" },
+    false,
+    ["sign"]
+  );
+  const signature = await crypto.subtle.sign("HMAC", key, encoder.encode(body));
+  const token = body + "." + Buffer.from(signature).toString("base64url");
+  const tokenHash = Buffer.from(await crypto.subtle.digest("SHA-256", encoder.encode(token))).toString("base64url");
+  await env.ADMINS.put("identity:session:v1:" + sessionId, JSON.stringify({
+    userId, role:"buyer", tokenHash, expiresAt, revokedAt:null
+  }));
+  const user = {
+    id:userId, email:"market-buyer@example.test", display_name:"Market Buyer",
+    role:"buyer", email_verified:1, status:"active", created_at:new Date().toISOString()
+  };
+  const dailyCounts = new Map();
+  env.IDENTITY_DB = {
+    prepare(sql) {
+      return {
+        bind(...params) {
+          return {
+            async first() {
+              if (sql.includes("FROM account_sessions s JOIN account_users")) {
+                return { id:sessionId, user_id:userId, token_hash:tokenHash, expires_at:expiresAt, revoked_at:null, ...user };
+              }
+              return null;
+            },
+            async all() {
+              if (sql.includes("SELECT hit_count FROM submission_limits")) {
+                return { results:[{ hit_count:dailyCounts.get(params[0])||0 }] };
+              }
+              return { results:[] };
+            },
+            async run() {
+              if (sql.includes("INSERT INTO submission_limits")) dailyCounts.set(params[0],(dailyCounts.get(params[0])||0)+1);
+              return { meta:{ changes:1 } };
+            }
+          };
+        }
+      };
+    }
+  };
+  return token;
+}
+
 function rootUser() {
   return {
     username: "root",
@@ -1248,9 +1301,10 @@ test("community jobs are validated, private while pending, super-admin moderated
 
 test("marketplace safe auto-publish masks identity numbers and supports admin verification and deletion", async () => {
  const kv=new MemoryKV({"user:root":rootUser()}),env=makeEnv(kv),token=await makeToken("root","super_admin","root-v1");
+ const accountToken=await makeBuyerAccountToken(env);
  const payload={type:"marketplace",name:"أسرة منتجة",title:"عسل بلدي",body:"عسل من مناحل الأسرة. رقم الهوية 123456789012",source:"إعلان مجتمعي",location:"ربع ظلمة",marketCategory:"family",contact:"700000000",publicContact:false,publishConsent:true};
- const submitted=await worker.fetch(makeRequest("/api/marketplace","POST",payload),env),created=await submitted.json();
- assert.equal(submitted.status,201);
+ const submitted=await worker.fetch(makeRequest("/api/marketplace","POST",payload,accountToken),env),created=await submitted.json();
+ assert.equal(submitted.status,201,JSON.stringify(created));
  assert.equal(created.status,"approved");
  const feed=await worker.fetch(makeRequest("/api/marketplace"),env),data=await feed.json();
  assert.equal(data.submissions.length,1);
@@ -1271,6 +1325,7 @@ test("marketplace safe auto-publish masks identity numbers and supports admin ve
 
 test("marketplace deduplication distinguishes different listings from the same IP and preserves the daily rate limit", async () => {
  const kv=new MemoryKV(),env=makeEnv(kv),ip="198.51.100.42";
+ const accountToken=await makeBuyerAccountToken(env);
  const base={
   type:"marketplace",
   name:"أسرة منتجة",
@@ -1285,7 +1340,7 @@ test("marketplace deduplication distinguishes different listings from the same I
  };
  const post=payload=>new Request("https://worker.test/api/marketplace",{
   method:"POST",
-  headers:{"Content-Type":"application/json","CF-Connecting-IP":ip},
+  headers:{"Content-Type":"application/json","CF-Connecting-IP":ip,Authorization:"Bearer "+accountToken},
   body:JSON.stringify(payload)
  });
  const first=await worker.fetch(post(base),env);
@@ -1319,8 +1374,9 @@ test("marketplace deduplication distinguishes different listings from the same I
 
 test("book listings preserve exchange metadata and keep contact private by default", async () => {
  const kv=new MemoryKV(),env=makeEnv(kv);
+ const accountToken=await makeBuyerAccountToken(env);
  const payload={type:"marketplace",name:"قارئ تجريبي",title:"كتاب ذاكرة الغيم",body:"إعلان اختبار لكتاب مجتمعي.",source:"إعلان مالك الكتاب",location:"ربع ظلمة",marketCategory:"book",bookMode:"exchange",bookPrice:0,bookCurrency:"SAR",contact:"700000000",publicContact:false,publishConsent:true};
- const post=await worker.fetch(makeRequest("/api/marketplace","POST",payload),env);
+ const post=await worker.fetch(makeRequest("/api/marketplace","POST",payload,accountToken),env);
  assert.equal(post.status,201);
  const created=await post.json();
  assert.equal(created.autoPublished,true);
@@ -1465,10 +1521,11 @@ test("admin report and auto-publish review routes reject editor sessions", async
 
 test("public submissions reject script and unsafe shortened URLs", async () => {
  const kv=new MemoryKV({"user:root":rootUser()}),env=makeEnv(kv);
+ const accountToken=await makeBuyerAccountToken(env);
  const base={type:"marketplace",name:"QA",title:"Test listing",body:"safe body",location:"Hubaish",marketCategory:"family",contact:"700000000",publishConsent:true};
- const xss=await worker.fetch(makeRequest("/api/marketplace","POST",{...base,body:"<script>alert(1)</script>javascript:alert(1)"}),env);
+ const xss=await worker.fetch(makeRequest("/api/marketplace","POST",{...base,body:"<script>alert(1)</script>javascript:alert(1)"},accountToken),env);
  assert.equal(xss.status,400);
- const shortener=await worker.fetch(makeRequest("/api/marketplace","POST",{...base,title:"second listing",source:"https://bit.ly/unsafe"}),env);
+ const shortener=await worker.fetch(makeRequest("/api/marketplace","POST",{...base,title:"second listing",source:"https://bit.ly/unsafe"},accountToken),env);
  assert.equal(shortener.status,400);
 });
 

@@ -1,6 +1,14 @@
 'use strict';
 (() => {
-  const WORKER = 'https://hubaish-cms.baraagpt6.workers.dev';
+  let WORKER = window.HUBAISH_WORKER_BASE || 'https://hubaish-cms.baraagpt6.workers.dev';
+  window.addEventListener('hubaish:worker-base-ready', event => {
+    const next = String(event.detail?.base || '');
+    try {
+      const url = new URL(next);
+      if (url.protocol === 'https:' && url.hostname === 'hubaish-cms.baraagpt6.workers.dev') WORKER = url.origin;
+      else if (url.protocol === 'http:' && ['10.0.2.2','127.0.0.1','localhost'].includes(url.hostname) && url.port === '8787') WORKER = url.origin;
+    } catch {}
+  });
   const API_PATH = '/api/marketplace';
   const CACHE_KEY = 'hubaish.marketplace.approved.v1';
   const LABELS = {
@@ -886,6 +894,10 @@
     event.preventDefault();
     const form = event.currentTarget;
     if (form.dataset.submitting === 'true') return;
+    if (!window.HubaishAccount?.requireLogin?.()) {
+      setSubmissionStatus(form, 'يمكنك تصفح السوق كزائر. سجّل الدخول بالبريد الإلكتروني لإرسال إعلان.', 'error');
+      return;
+    }
     const button = form.querySelector('button[type="submit"]');
     form.dataset.submitting = 'true';
     if (button) button.disabled = true;
@@ -926,26 +938,15 @@
       const controller = new AbortController();
       timer = window.setTimeout(() => controller.abort(), 20000);
       setSubmissionStatus(form, 'يجري إرسال الإعلان إلى فحص الحماية…', 'loading');
-      const result = window.HubaishApi?.fetchJSON
-        ? await window.HubaishApi.fetchJSON(WORKER + API_PATH, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-            body: JSON.stringify(payload),
-            cache: 'no-store',
-            signal: controller.signal
-          }, 20000)
-        : await (async () => {
-            const response = await fetch(WORKER + API_PATH, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-              body: JSON.stringify(payload),
-              cache: 'no-store',
-              signal: controller.signal
-            });
-            const body = await response.json().catch(() => ({}));
-            if (!response.ok) throw new Error(body.error || 'تعذر إرسال الإعلان.');
-            return body;
-          })();
+      if (!window.HubaishAccount?.fetchWithSession) {
+        throw new Error('سجّل الدخول بالبريد الإلكتروني لإرسال إعلان السوق.');
+      }
+      const result = await window.HubaishAccount.fetchWithSession(WORKER + API_PATH, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify(payload),
+        signal: controller.signal
+      }, 20000);
       if (result.autoPublished !== true) throw new Error('لم يؤكد الخادم إتمام فحص الإعلان ونشره.');
       form.reset();
       setSubmissionStatus(form, 'تم نشر الإعلان بعد فحص الحماية الآلي. لا تظهر وسيلة التواصل إلا بموافقتك.', 'success');

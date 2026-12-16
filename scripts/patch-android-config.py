@@ -5,6 +5,8 @@ import shutil
 
 from android_gradle_repositories import ensure_android_gradle_mirrors
 from android_tts_audio import patch_text_to_speech_file
+from android_secure_storage import write_secure_storage_bridge
+from android_debug_csp import patch_android_app_gradle_source
 import xml.etree.ElementTree as ET
 
 ANDROID_NS = "http://schemas.android.com/apk/res/android"
@@ -171,6 +173,15 @@ if main_activity is None or not main_activity.is_file():
     raise SystemExit("Capacitor MainActivity.java was not generated and no safe QA-held copy was available.")
 source = main_activity.read_text(encoding="utf-8")
 source = source.replace("import android.graphics.Color;\n", "")
+secure_fields = (
+    "    private WebView hubaishSecureStoreRegisteredWebView;\n"
+    "    private HubaishSecureStorageBridge hubaishSecureStorageBridge;\n"
+)
+if "private WebView hubaishSecureStoreRegisteredWebView;" not in source:
+    startup_field = "    private WebView hubaishStartupRegisteredWebView;\n"
+    if startup_field not in source:
+        raise SystemExit("Unable to locate MainActivity field anchor for secure account storage.")
+    source = source.replace(startup_field, startup_field + secure_fields, 1)
 for import_line in (
     "import android.util.Log;\n",
     "import android.webkit.WebView;\n",
@@ -591,6 +602,7 @@ if splash_dependency not in gradle_source:
         core_dependency + "\n    " + splash_dependency,
         1,
     )
+gradle_source = patch_android_app_gradle_source(gradle_source)
 app_gradle.write_text(gradle_source, encoding="utf-8")
 updates_job_path = main_activity.parent / "HubaishUpdatesJobService.java"
 updates_job_source = r"""__PACKAGE__
@@ -1300,6 +1312,14 @@ initialize_method = """    private void initializeHubaishNativeFeatures() {
                 if (webView != null) {
                     WebSettings webSettings = webView.getSettings();
                     webSettings.setMediaPlaybackRequiresUserGesture(false);
+                    if ((getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
+                        webSettings.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
+                    }
+                    if (webView != hubaishSecureStoreRegisteredWebView) {
+                        if (hubaishSecureStorageBridge == null) hubaishSecureStorageBridge = new HubaishSecureStorageBridge(this);
+                        webView.addJavascriptInterface(hubaishSecureStorageBridge, "HubaishSecureStorage");
+                        hubaishSecureStoreRegisteredWebView = webView;
+                    }
                     if (webView != hubaishStartupRegisteredWebView) {
                         webView.addJavascriptInterface(new HubaishStartupBridge(), "HubaishStartup");
                         hubaishStartupRegisteredWebView = webView;
@@ -1369,6 +1389,26 @@ if "private final class HubaishStartupBridge" not in source:
     source = source[:close_index] + startup_bridge + source[close_index:]
 
 main_activity.write_text(source, encoding="utf-8")
+secure_store_path = main_activity.parent / "HubaishSecureStorageBridge.java"
+if write_secure_storage_bridge(secure_store_path):
+    print("Android account session storage generated with Android Keystore AES-GCM encryption.")
+else:
+    print("Android Keystore account storage is already generated.")
+
+# Cleartext is enabled only for the local debug worker endpoint used by Pixel_7
+# acceptance tests. Release manifests never inherit this debug-only override.
+debug_manifest = ROOT.parent / "debug" / "AndroidManifest.xml"
+debug_manifest.parent.mkdir(parents=True, exist_ok=True)
+debug_network_manifest = (
+    '<manifest xmlns:android="http://schemas.android.com/apk/res/android">\n'
+    '    <application android:usesCleartextTraffic="true" />\n'
+    '</manifest>\n'
+)
+if not debug_manifest.exists() or debug_manifest.read_text(encoding="utf-8") != debug_network_manifest:
+    debug_manifest.write_text(debug_network_manifest, encoding="utf-8")
+    print("Local HTTP access is enabled in the debug-only Android manifest for the isolated Worker test.")
+else:
+    print("Debug-only local Worker network manifest is already configured.")
 
 manifest = ROOT / "AndroidManifest.xml"
 tree = ET.parse(manifest)

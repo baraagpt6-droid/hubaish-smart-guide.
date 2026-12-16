@@ -231,3 +231,39 @@ test('local Android speech engine uses speech AudioAttributes and balanced trans
   assert.match(helper, /voice\.getLatency\(\)/);
   assert.match(helper, /abandonSpeechAudioFocus\(\)/);
 });
+
+
+test('Android MainActivity registers Keystore-backed AES-GCM account storage and limits cleartext to debug', async () => {
+  const patch = await read('scripts/patch-android-config.py');
+  const secure = await read('scripts/android_secure_storage.py');
+  const test = await read('scripts/test-android-secure-storage.py');
+  assert.match(patch, /write_secure_storage_bridge/);
+  assert.match(patch, /HubaishSecureStorageBridge/);
+  assert.match(patch, /addJavascriptInterface\(hubaishSecureStorageBridge, "HubaishSecureStorage"\)/);
+  assert.match(patch, /FLAG_DEBUGGABLE/);
+  assert.match(patch, /MIXED_CONTENT_COMPATIBILITY_MODE/);
+  assert.match(patch, /usesCleartextTraffic="true"/);
+  assert.match(secure, /AndroidKeyStore/);
+  assert.match(secure, /AES\/GCM\/NoPadding/);
+  assert.match(secure, /KeyProperties\.BLOCK_MODE_GCM/);
+  assert.match(secure, /KeyProperties\.ENCRYPTION_PADDING_NONE/);
+  assert.match(secure, /KeyGenParameterSpec\.Builder/);
+  assert.match(test, /AES-GCM/);
+});
+
+
+test('Android local Worker CSP exception is applied only to Debug merged assets', async () => {
+  const html = await read('www/index.html');
+  const gradle = await read('scripts/android_debug_csp.py');
+  const patcher = await read('scripts/patch-android-config.py');
+  const test = await read('scripts/test-android-debug-csp.py');
+  assert.doesNotMatch(html, /http:\/\/localhost:8787/);
+  assert.match(gradle, /tasks\.configureEach\s*\{/);
+  assert.match(gradle, /name == "mergeDebugAssets"/);
+  assert.match(gradle, /intermediates\/assets\/debug\/mergeDebugAssets\/public\/index\.html/);
+  assert.match(gradle, /connect-src 'self'/);
+  assert.match(gradle, /http:\/\/localhost:8787/);
+  assert.doesNotMatch(gradle, /mergeReleaseAssets|intermediates\/assets\/release\//);
+  assert.match(patcher, /patch_android_app_gradle_source\(gradle_source\)/);
+  assert.match(test, /Patching must be idempotent/);
+});

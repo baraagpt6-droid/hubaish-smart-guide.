@@ -2223,7 +2223,7 @@ function initMoreSmartTabs() {
     if(name)name.textContent=user?.displayName||'تتصفح كزائر';
     if(email)email.textContent=user?.email||'سجّل الدخول للوصول إلى ملفك ومزامنة المفضلة.';
     const roles={super_admin:'مشرف عام',editor:'محرر',seller:'تاجر',buyer:'مشتري'};
-    if(role)role.textContent=user?.role?(roles[user.role]||user.role):'زائر';
+    if(role)role.textContent=user?.role?(roles[user.role]||user.role)+(user.emailVerified?' · بريد موثّق':' · حساب بريد'): 'زائر';
     if(avatar)avatar.textContent=(user?.displayName||'هـ').trim().slice(0,1).toUpperCase();
     const action=settingsProfile.querySelector('[data-account-open]');
     if(action)action.textContent=user?'معلومات الحساب':'تسجيل الدخول';

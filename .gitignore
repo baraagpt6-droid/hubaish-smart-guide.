@@ -31,3 +31,11 @@ www/icons/*.png
 /assets/icon-foreground.png
 /assets/splash.png
 /assets/splash-dark.png
+
+# Local-only Cloudflare Worker auth testing (never commit secrets or local state)
+.dev.vars
+.dev.vars.*
+cloudflare-worker/.dev.vars
+cloudflare-worker/.dev.vars.*
+.wrangler/
+cloudflare-worker/.wrangler/

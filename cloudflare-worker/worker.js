@@ -1,5 +1,5 @@
 import { handleSmartSystemsRoute } from "./smart-systems.js";
-import { handleIdentityRoute } from "./account-identity.js";
+import { handleIdentityRoute, resolveIdentityAccount } from "./account-identity.js";
 import { buildPublicDailyRates, getOfficialRateDiagnostics, getOfficialRateSnapshot, refreshOfficialDailyRates, officialRateSnapshotStatus } from "./official-rates.js";
 import { handleGulfCommunityRoute } from "./gulf-community.js";
 // Worker deployment now follows an additive schema update for the unified community and Gulf portal.
@@ -319,7 +319,7 @@ async function log(env,event){const a=await env.ADMINS.get(AUDIT,"json")||[];a.u
 function cors(req,env){
  const origin=req.headers.get("Origin")||"";
  const configured=String(env.ALLOWED_ORIGIN||"").split(",").map(x=>x.trim()).filter(x=>x&&x!=="*");
- const defaults=["https://baraagpt6-droid.github.io","https://localhost","capacitor://localhost"];
+ const defaults=["https://baraagpt6-droid.github.io","https://localhost","capacitor://localhost","http://localhost"];
  const allowed=new Set([...defaults,...configured]);
  const permitted=!origin||allowed.has(origin);
  return {
@@ -1126,8 +1126,20 @@ async function route(req,env){
  const publicType=publicRouteTypes[requestedPath]||"";
  const path=publicType?"/public/community-submissions":requestedPath;
  if(req.method==="OPTIONS")return new Response(null,{status:204});
- const identityResponse=await handleIdentityRoute(req,env,u,()=>auth(req,env));
+ const normalizedIdentityUrl=new URL(u);
+ if(normalizedIdentityUrl.pathname.startsWith("/api/identity/"))normalizedIdentityUrl.pathname=normalizedIdentityUrl.pathname.slice(4);
+ if(normalizedIdentityUrl.pathname==="/identity/auth/otp/request")normalizedIdentityUrl.pathname="/identity/auth/otp/start";
+ if(normalizedIdentityUrl.pathname==="/identity/session")normalizedIdentityUrl.pathname="/identity/me";
+ const identityResponse=await handleIdentityRoute(req,env,normalizedIdentityUrl,()=>auth(req,env));
  if(identityResponse)return identityResponse;
+ if(req.method==="POST"&&(requestedPath==="/api/marketplace"||requestedPath==="/public/community-submissions")){
+  const submissionBody=await req.clone().json().catch(()=>({}));
+  if((requestedPath==="/api/marketplace"||submissionBody.type==="marketplace")&&!submissionBody.website){
+   const listingActor=await resolveIdentityAccount(req,env);
+   if(!listingActor)return json({error:"سجّل الدخول بالبريد الإلكتروني قبل إرسال إعلان إلى السوق."},401);
+   if(!["buyer","seller"].includes(listingActor.role))return json({error:"هذا الحساب غير مخول بإرسال إعلانات السوق."},403);
+  }
+ }
  const facilityDutyPublicResponse=await handleFacilityDutyPublicApi(req,env,requestedPath);
  if(facilityDutyPublicResponse)return facilityDutyPublicResponse;
  if(requestedPath==="/admin/facility-duty"||requestedPath==="/admin/facility-duty/reports"||requestedPath==="/admin/app-settings"){
