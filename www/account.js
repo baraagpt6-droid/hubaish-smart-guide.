@@ -54,7 +54,7 @@
   const COPY = {
     AR: {
       account:'الحساب',signIn:'تسجيل الدخول',register:'إنشاء حساب',forgot:'استعادة كلمة المرور',
-      google:'تسجيل الدخول بحساب Google',googleSetupRequired:'يلزم إكمال إعداد تسجيل الدخول بحساب Google أولاً.',
+      google:'تسجيل الدخول بحساب Google',googleSetupRequired:'يلزم إكمال إعداد تسجيل الدخول بحساب Google أولاً.',googleAuthFailed:'تعذر فتح اختيار حساب Google. حاول مرة أخرى.',googleNoCredential:'لم تتم إضافة حساب Google إلى هذا الجهاز. أضف حساباً ثم حاول مرة أخرى.',
       email:'البريد الإلكتروني',name:'الاسم',role:'نوع الحساب',buyer:'مشتري',seller:'بائع',
       sendCode:'إرسال رمز التحقق',verify:'التحقق والمتابعة',code:'رمز التحقق المكون من 6 أرقام',
       changeEmail:'تغيير البريد الإلكتروني',invalidEmail:'أدخل بريداً إلكترونياً صحيحاً.',wrongCode:'رمز التحقق غير صحيح. راجع الرمز وحاول مرة أخرى.',expiredCode:'انتهت صلاحية الرمز. اطلب رمزاً جديداً.',attemptsExceeded:'تجاوزت عدد المحاولات المسموح. اطلب رمزاً جديداً.',cooldown:'انتظر انتهاء العدّاد قبل طلب رمز آخر.',networkError:'تعذر الاتصال بالخادم. تحقق من اتصال الإنترنت وحاول مجدداً.',emailUnavailable:'إرسال البريد غير مفعّل حالياً. يلزم إعداد مزود البريد في Worker.',localTestNotice:'وضع اختبار محلي. سيظهر الرمز على هذا الجهاز ولن يُرسل كبريد.',
@@ -78,7 +78,7 @@
     },
     EN: {
       account:'Account',signIn:'Sign in',register:'Create account',forgot:'Reset password',
-      google:'Sign in with Google',googleSetupRequired:'Google sign-in setup is required before you can continue.',
+      google:'Sign in with Google',googleSetupRequired:'Google sign-in setup is required before you can continue.',googleAuthFailed:'Google account selection could not be opened. Please try again.',googleNoCredential:'No Google account is added to this device. Add a Google account and try again.',
       email:'Email address',name:'Name',role:'Account type',buyer:'Buyer',seller:'Seller',
       sendCode:'Send verification code',verify:'Verify and continue',code:'Six-digit verification code',
       changeEmail:'Change email address',invalidEmail:'Enter a valid email address.',wrongCode:'The verification code is incorrect.',expiredCode:'The code expired. Request a new code.',attemptsExceeded:'Too many attempts. Request a new code.',cooldown:'Wait for the resend timer before requesting another code.',networkError:'Could not connect to the server. Check your internet connection.',emailUnavailable:'Email delivery is not configured on the Worker.',localTestNotice:'Local test mode. The code is shown on this device and is not emailed.',
@@ -102,7 +102,7 @@
     },
     TR: {
       account:'Hesap',signIn:'Giriş yap',register:'Hesap oluştur',forgot:'Şifreyi sıfırla',
-      google:'Google ile giriş yap',googleSetupRequired:'Devam etmeden önce Google ile giriş kurulumu tamamlanmalıdır.',
+      google:'Google ile giriş yap',googleSetupRequired:'Devam etmeden önce Google ile giriş kurulumu tamamlanmalıdır.',googleAuthFailed:'Google hesap seçimi açılamadı. Lütfen tekrar deneyin.',googleNoCredential:'Bu cihaza Google hesabı eklenmemiş. Bir hesap ekleyip tekrar deneyin.',
       email:'E-posta',name:'Ad',role:'Hesap türü',buyer:'Alıcı',seller:'Satıcı',
       sendCode:'Doğrulama kodu gönder',verify:'Doğrula ve devam et',code:'6 haneli doğrulama kodu',
       changeEmail:'E-posta adresini değiştir',invalidEmail:'Geçerli bir e-posta adresi girin.',wrongCode:'Doğrulama kodu yanlış.',expiredCode:'Kodun süresi doldu. Yeni kod isteyin.',attemptsExceeded:'Çok fazla deneme. Yeni kod isteyin.',cooldown:'Yeni kod istemeden önce sayaç bitene kadar bekleyin.',networkError:'Sunucuya bağlanılamadı. İnternet bağlantınızı kontrol edin.',emailUnavailable:'Worker üzerinde e-posta gönderimi yapılandırılmamış.',localTestNotice:'Yerel test modu. Kod bu cihazda gösterilir ve e-posta gönderilmez.',
@@ -126,7 +126,7 @@
     },
     FR: {
       account:'Compte',signIn:'Connexion',register:'Créer un compte',forgot:'Réinitialiser le mot de passe',
-      google:'Se connecter avec Google',googleSetupRequired:'La configuration de la connexion Google doit être terminée.',
+      google:'Se connecter avec Google',googleSetupRequired:'La configuration de la connexion Google doit être terminée.',googleAuthFailed:'La sélection du compte Google n’a pas pu être ouverte. Réessayez.',googleNoCredential:'Aucun compte Google n’est ajouté à cet appareil. Ajoutez un compte puis réessayez.',
       email:'Adresse e-mail',name:'Nom',role:'Type de compte',buyer:'Acheteur',seller:'Vendeur',
       sendCode:'Envoyer le code',verify:'Vérifier et continuer',code:'Code de vérification à 6 chiffres',
       changeEmail:'Changer l’adresse e-mail',invalidEmail:'Saisissez une adresse e-mail valide.',wrongCode:'Le code de vérification est incorrect.',expiredCode:'Le code a expiré. Demandez-en un nouveau.',attemptsExceeded:'Trop de tentatives. Demandez un nouveau code.',cooldown:'Attendez la fin du compteur avant de demander un autre code.',networkError:'Connexion au serveur impossible. Vérifiez Internet.',emailUnavailable:'L’envoi des e-mails n’est pas configuré sur le Worker.',localTestNotice:'Mode de test local. Le code apparaît sur cet appareil et aucun e-mail n’est envoyé.',
@@ -181,6 +181,14 @@
     try{localStorage.removeItem(slot==='session'?SESSION_KEY:USER_KEY);}catch{}
   }
   let session=readAccountStorage('session');
+  const googleNativePending=new Map();
+  window.HubaishGoogleSignInResult=result=>{
+    const pending=googleNativePending.get(result?.requestId);
+    if(!pending)return;
+    googleNativePending.delete(result.requestId);
+    window.clearTimeout(pending.timer);
+    pending.resolve(result);
+  };
   let otpContext={email:'',purpose:'login',role:'buyer',displayName:''};
   let currentUser=null, adminUser=null, mode='login', resetToken='', resendAt=0, resendTimer=0, googleReady=false;
   let dialog=null, panel=null, statusNode=null, otpInputs=[], otpStage=false, passwordMode=false, sellerPreview=false;
@@ -899,9 +907,31 @@
     const dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(new Error('Image read failed'));reader.readAsDataURL(blob);});
     return {mimeType:'image/webp',dataUrl};
   }
+  async function loadGoogleAndroid(){
+    if(typeof window.HubaishGoogleSignIn?.signIn!=='function'){
+      status(t('googleAuthFailed'),true);return;
+    }
+    const requestId='hubaish_google_'+Date.now()+'_'+Math.random().toString(36).slice(2,12);
+    const result=await new Promise(resolve=>{
+      const timer=window.setTimeout(()=>{
+        googleNativePending.delete(requestId);
+        resolve({errorCode:'TIMEOUT'});
+      },90000);
+      googleNativePending.set(requestId,{resolve,timer});
+      try{window.HubaishGoogleSignIn.signIn(requestId,config.googleClientId);}
+      catch{window.clearTimeout(timer);googleNativePending.delete(requestId);resolve({errorCode:'BRIDGE_UNAVAILABLE'});}
+    });
+    if(!result?.idToken){
+      if(result?.errorCode==='USER_CANCELED')return;
+      status(result?.errorCode==='NO_CREDENTIAL'?t('googleNoCredential'):t('googleAuthFailed'),true);return;
+    }
+    try{await acceptSession(await api('/identity/auth/google','POST',{idToken:result.idToken}));}
+    catch(error){status(error.message||t('googleAuthFailed'),true);}
+  }
   async function loadGoogle(){
     if(googleReady)return;
     if(!config.googleEnabled||!config.googleClientId){status(t('googleSetupRequired'),true);return;}
+    if(androidNative()){await loadGoogleAndroid();return;}
     const script=make('script');script.src='https://accounts.google.com/gsi/client';script.async=true;script.defer=true;
     const scriptTimer=window.setTimeout(()=>{script.remove();status(t('googleSetupRequired'),true);},ACCOUNT_REQUEST_TIMEOUT_MS);
     script.onload=()=>{

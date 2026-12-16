@@ -6,6 +6,7 @@ import shutil
 from android_gradle_repositories import ensure_android_gradle_mirrors
 from android_tts_audio import patch_text_to_speech_file
 from android_secure_storage import write_secure_storage_bridge
+from android_google_sign_in import write_google_sign_in_bridge
 from android_debug_csp import patch_android_app_gradle_source
 import xml.etree.ElementTree as ET
 
@@ -138,6 +139,15 @@ secure_fields = (
     "    private WebView hubaishSecureStoreRegisteredWebView;\n"
     "    private HubaishSecureStorageBridge hubaishSecureStorageBridge;\n"
 )
+google_sign_in_fields = (
+    "    private WebView hubaishGoogleSignInRegisteredWebView;\n"
+    "    private HubaishGoogleSignInBridge hubaishGoogleSignInBridge;\n"
+)
+if "private WebView hubaishGoogleSignInRegisteredWebView;" not in source:
+    startup_field = "    private WebView hubaishStartupRegisteredWebView;\n"
+    if startup_field not in source:
+        raise SystemExit("Unable to locate MainActivity field anchor for native Google sign-in.")
+    source = source.replace(startup_field, startup_field + google_sign_in_fields, 1)
 if "private WebView hubaishSecureStoreRegisteredWebView;" not in source:
     startup_field = "    private WebView hubaishStartupRegisteredWebView;\n"
     if startup_field not in source:
@@ -553,6 +563,22 @@ else:
     )
     if dependency_count != 1:
         raise SystemExit("Could not locate generated Gradle dependencies block for AndroidX Core.")
+
+google_sign_in_dependencies = (
+    'implementation "androidx.credentials:credentials:1.6.0"',
+    'implementation "androidx.credentials:credentials-play-services-auth:1.6.0"',
+    'implementation "com.google.android.libraries.identity.googleid:googleid:1.2.1"',
+)
+appcompat_dependency = 'implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"'
+for dependency in google_sign_in_dependencies:
+    if dependency not in gradle_source:
+        if appcompat_dependency not in gradle_source:
+            raise SystemExit("Could not locate generated AppCompat dependency for native Google sign-in.")
+        gradle_source = gradle_source.replace(
+            appcompat_dependency,
+            appcompat_dependency + "\n    " + dependency,
+            1,
+        )
 
 splash_dependency = 'implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"'
 if splash_dependency not in gradle_source:
@@ -1285,6 +1311,11 @@ initialize_method = """    private void initializeHubaishNativeFeatures() {
                         webView.addJavascriptInterface(new HubaishStartupBridge(), "HubaishStartup");
                         hubaishStartupRegisteredWebView = webView;
                     }
+                    if (webView != hubaishGoogleSignInRegisteredWebView) {
+                        if (hubaishGoogleSignInBridge == null) hubaishGoogleSignInBridge = new HubaishGoogleSignInBridge(this, webView);
+                        webView.addJavascriptInterface(hubaishGoogleSignInBridge, "HubaishGoogleSignIn");
+                        hubaishGoogleSignInRegisteredWebView = webView;
+                    }
                 }
             }
         } catch (Throwable t) { Log.e("HubaishNative", "Startup bridge registration error", t); }
@@ -1355,6 +1386,12 @@ if write_secure_storage_bridge(secure_store_path):
     print("Android account session storage generated with Android Keystore AES-GCM encryption.")
 else:
     print("Android Keystore account storage is already generated.")
+
+google_sign_in_path = main_activity.parent / "HubaishGoogleSignInBridge.java"
+if write_google_sign_in_bridge(google_sign_in_path):
+    print("Native Google Sign-In generated with Android Credential Manager and trusted WebView origin checks.")
+else:
+    print("Native Android Credential Manager sign-in bridge is already generated.")
 
 # Cleartext is enabled only for the local debug worker endpoint used by Pixel_7
 # acceptance tests. Release manifests never inherit this debug-only override.

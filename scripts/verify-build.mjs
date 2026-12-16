@@ -1270,4 +1270,11 @@ if (regressionSuite.status !== 0) {
     String(regressionSuite.stdout || '') + '\\n' + String(regressionSuite.stderr || ''));
 }
 console.log(regressionSuite.stdout.trim());
+const googleSignInPython = process.platform === 'win32' ? 'python' : 'python3';
+const googleSignInSuite = spawnSync(googleSignInPython, ['scripts/test-android-google-sign-in.py'], { cwd: root, encoding: 'utf8' });
+if (googleSignInSuite.status !== 0) {
+  throw new Error('Android Google sign-in source tests failed:\\n' +
+    String(googleSignInSuite.stdout || '') + '\\n' + String(googleSignInSuite.stderr || ''));
+}
+console.log(String(googleSignInSuite.stdout || '').trim());
 console.log('Build check passed: Hubaish 1.0.418/436 metadata, six-slot shared API client, TTL/single-flight/retry cooldown tests, 22/54/17/105,998 home stats, four gateways, accordion details, instant tabs, direct highlighted card navigation with return, school-first filter results, eight-item compass and 96px FAB safe area.');

@@ -254,6 +254,23 @@ test('Android MainActivity registers Keystore-backed AES-GCM account storage and
 });
 
 
+test('Android generation persists native Google Credential Manager sign-in outside the ignored android directory', async () => {
+  const patch = await read('scripts/patch-android-config.py');
+  const helper = await read('scripts/android_google_sign_in.py');
+  const test = await read('scripts/test-android-google-sign-in.py');
+  assert.match(patch, /from android_google_sign_in import write_google_sign_in_bridge/);
+  assert.match(patch, /private WebView hubaishGoogleSignInRegisteredWebView/);
+  assert.match(patch, /webView\.addJavascriptInterface\(hubaishGoogleSignInBridge, "HubaishGoogleSignIn"\)/);
+  assert.match(patch, /androidx\.credentials:credentials:1\.6\.0/);
+  assert.match(patch, /androidx\.credentials:credentials-play-services-auth:1\.6\.0/);
+  assert.match(patch, /com\.google\.android\.libraries\.identity\.googleid:googleid:1\.2\.1/);
+  assert.match(patch, /write_google_sign_in_bridge\(google_sign_in_path\)/);
+  assert.match(helper, /GetGoogleIdOption/);
+  assert.match(helper, /private boolean isTrustedOrigin\(\)/);
+  assert.match(helper, /"NO_CREDENTIAL"/);
+  assert.match(test, /Credential Manager/);
+});
+
 test('Android local Worker CSP exception is applied only to Debug merged assets', async () => {
   const html = await read('www/index.html');
   const gradle = await read('scripts/android_debug_csp.py');

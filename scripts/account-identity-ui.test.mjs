@@ -170,6 +170,39 @@ test('opening the account dialog paints synchronously and starts identity refres
   assert.ok(!openDialog.includes('await refreshIdentityConfig'));
 });
 
+const nativeGoogleBridge = read("scripts/android_google_sign_in.py");
+const nativeGoogleActivity = read("scripts/patch-android-config.py");
+const androidBuild = read("scripts/patch-android-config.py");
+
+test('Android account sign-in uses native Credential Manager and sends its ID token through the existing Worker verification route', () => {
+  assert.ok(account.includes('async function loadGoogleAndroid()'));
+  assert.ok(account.includes('window.HubaishGoogleSignIn.signIn(requestId,config.googleClientId)'));
+  assert.ok(account.includes('window.HubaishGoogleSignInResult'));
+  assert.ok(account.includes("api('/identity/auth/google','POST',{idToken:result.idToken})"));
+  assert.ok(nativeGoogleActivity.includes('webView.addJavascriptInterface(hubaishGoogleSignInBridge, "HubaishGoogleSignIn")'));
+  assert.ok(nativeGoogleBridge.includes('CredentialManager.create(activity)'));
+  assert.ok(nativeGoogleBridge.includes('private boolean isTrustedOrigin()'));
+  assert.ok(nativeGoogleBridge.includes('"https".equalsIgnoreCase(uri.getScheme())'));
+  assert.ok(nativeGoogleBridge.includes('"localhost".equalsIgnoreCase(uri.getHost())'));
+  assert.ok(nativeGoogleBridge.includes('getCredentialAsync(\n                    activity,'));
+  assert.ok(account.includes("result?.errorCode==='NO_CREDENTIAL'?t('googleNoCredential'):t('googleAuthFailed')"));
+  assert.ok(nativeGoogleBridge.includes('GetGoogleIdOption'));
+  assert.ok(nativeGoogleBridge.includes('GoogleIdTokenCredential.createFrom'));
+  assert.ok(nativeGoogleBridge.includes('TYPE_GOOGLE_ID_TOKEN_CREDENTIAL'));
+  assert.ok(androidBuild.includes('androidx.credentials:credentials:1.6.0'));
+  assert.ok(androidBuild.includes('androidx.credentials:credentials-play-services-auth:1.6.0'));
+  assert.ok(androidBuild.includes('com.google.android.libraries.identity.googleid:googleid:1.2.1'));
+});
+
+test('Android Google Credential Manager reports errors without exposing tokens or starting a webview OAuth popup', () => {
+  assert.ok(nativeGoogleBridge.includes('requestId.matches'));
+  assert.ok(nativeGoogleBridge.includes('new JSONObject()'));
+  assert.ok(nativeGoogleBridge.includes('payload.toString()'));
+  assert.ok(nativeGoogleBridge.includes('CancellationSignal'));
+  assert.ok(nativeGoogleBridge.includes('USER_CANCELED'));
+  assert.doesNotMatch(nativeGoogleBridge,/Log\.(?:d|i|w|e)\([^;]*(?:idToken|serverClientId)/);
+});
+
 test('account dialog scrim avoids expensive full-screen backdrop blur on Android WebView', () => {
   assert.ok(css.includes('.account-dialog::backdrop{background:rgba(1,20,13,.84);backdrop-filter:none}'));
   assert.ok(!css.includes('backdrop-filter:blur(7px)'));
