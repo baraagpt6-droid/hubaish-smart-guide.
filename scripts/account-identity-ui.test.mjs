@@ -25,9 +25,9 @@ test("visitor-first account entry adds account and community controls to the glo
 test("account dialog retries live identity config after startup failure and refreshes an open dialog", () => {
   assert.match(account, /let configLoaded\s*=\s*false/);
   assert.match(account, /async function refreshIdentityConfig\(\)/);
-  assert.match(account, /if\(!configLoaded\)\{\s*void refreshIdentityConfig\(\)\.then/);
+  assert.match(account, /if\(!configLoaded\)\{\s*window\.requestAnimationFrame\(\(\)=>\{void refreshIdentityConfig\(\)\.then/);
   assert.match(account, /function refreshOpenAccountForm\(\)[\s\S]*?if\(!dialog\?\.open\|\|currentUser\|\|adminUser\|\|otpStage\)return/);
-  assert.match(account, /await refreshIdentityConfig\(\)/);
+  assert.match(account, /void refreshIdentityConfig\(\)\.then/);
 });
 
 test("identity dialog provides separate login, registration, OTP reset and admin gateway flows", () => {
@@ -137,4 +137,40 @@ test('live Email OTP stays directly accessible and Google button never advertise
   assert.match(account,/googleSetupRequired/);
   assert.match(account,/if\(!config\.googleEnabled\|\|!config\.googleClientId\)/);
   assert.match(account,/send\.disabled=!\(config\.emailEnabled\|\|config\.localTestModeAvailable\)/);
+});
+
+test('account identity and admin requests have a strict abortable 4.5-second network deadline', () => {
+  assert.ok(account.includes('const ACCOUNT_REQUEST_TIMEOUT_MS = 4500;'));
+  assert.ok(account.includes('async function fetchJSONWithTimeout(url,options={},timeoutMs=ACCOUNT_REQUEST_TIMEOUT_MS)'));
+  assert.ok(account.includes('new AbortController()'));
+  assert.ok(account.includes('window.setTimeout(()=>controller.abort(),boundedTimeout)'));
+  assert.ok(account.includes('await response.json()'));
+  assert.ok(account.includes('fetchJSONWithTimeout(WORKER+path,request,ACCOUNT_REQUEST_TIMEOUT_MS)'));
+  assert.ok(account.includes('fetchJSONWithTimeout(WORKER+path,request)'));
+  assert.ok(!account.includes('response=await fetch(WORKER+path'));
+  assert.ok(!account.includes("const response=await fetch(WORKER+'/auth/me'"));
+  assert.ok(account.includes('async function authorizedFetchJSON(url,options={},timeoutMs=ACCOUNT_REQUEST_TIMEOUT_MS)'));
+  assert.ok(account.includes('Math.min(ACCOUNT_REQUEST_TIMEOUT_MS,Math.max(1,Number(timeoutMs)||ACCOUNT_REQUEST_TIMEOUT_MS))'));
+});
+
+test('transient identity network failures preserve the existing session and cached user', () => {
+  assert.ok(account.includes("error?.code==='NETWORK_TIMEOUT'||error?.code==='NETWORK_ERROR'||!error?.status||error.status>=500"));
+  assert.ok(account.includes("currentUser=JSON.parse(readAccountStorage('user')||'null')"));
+  assert.ok(account.includes('if(error?.status===401||error?.status===403)'));
+  assert.ok(account.includes("removeAccountStorage('session');removeAccountStorage('user')"));
+});
+
+test('opening the account dialog paints synchronously and starts identity refresh after the first frame', () => {
+  const start=account.indexOf('function openDialog(){');
+  const end=account.indexOf('function getCurrentUser(){',start);
+  const openDialog=start>=0&&end>start?account.slice(start,end):'';
+  assert.ok(openDialog.includes('createDialog();render();'));
+  assert.ok(openDialog.includes('dialog.showModal()'));
+  assert.ok(openDialog.includes('requestAnimationFrame(()=>{void refreshIdentityConfig()'));
+  assert.ok(!openDialog.includes('await refreshIdentityConfig'));
+});
+
+test('account dialog scrim avoids expensive full-screen backdrop blur on Android WebView', () => {
+  assert.ok(css.includes('.account-dialog::backdrop{background:rgba(1,20,13,.84);backdrop-filter:none}'));
+  assert.ok(!css.includes('backdrop-filter:blur(7px)'));
 });

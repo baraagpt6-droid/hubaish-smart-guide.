@@ -13,6 +13,35 @@
     return PRODUCTION_WORKER;
   }
   const WORKER = resolveWorkerBase();
+  const ACCOUNT_REQUEST_TIMEOUT_MS = 4500;
+  async function fetchJSONWithTimeout(url,options={},timeoutMs=ACCOUNT_REQUEST_TIMEOUT_MS){
+    const controller=new AbortController();
+    const externalSignal=options.signal;
+    const abort=()=>controller.abort();
+    if(externalSignal){
+      if(externalSignal.aborted)controller.abort();
+      else externalSignal.addEventListener('abort',abort,{once:true});
+    }
+    const boundedTimeout=Math.min(ACCOUNT_REQUEST_TIMEOUT_MS,Math.max(1,Number(timeoutMs)||ACCOUNT_REQUEST_TIMEOUT_MS));
+    const timer=window.setTimeout(()=>controller.abort(),boundedTimeout);
+    try{
+      const response=await fetch(url,{...options,signal:controller.signal,cache:options.cache||'no-store'});
+      let data={};
+      try{data=await response.json();}
+      catch(error){
+        if(controller.signal.aborted)throw error;
+        data={error:'Invalid server response.'};
+      }
+      return {response,data};
+    }catch(error){
+      const failure=new Error(t('networkError'));
+      failure.code=controller.signal.aborted||error?.name==='AbortError'?'NETWORK_TIMEOUT':'NETWORK_ERROR';
+      throw failure;
+    }finally{
+      window.clearTimeout(timer);
+      externalSignal?.removeEventListener?.('abort',abort);
+    }
+  }
   const SESSION_KEY = 'hubaish_identity_session_v1';
   const USER_KEY = 'hubaish_identity_user_v1';
   const $ = (selector, root=document) => root.querySelector(selector);
@@ -171,12 +200,13 @@
     return raw||t('networkError');
   }
   async function api(path,method='GET',body){
-    let response;
-    try{
-      response=await fetch(WORKER+path,{method,cache:'no-store',headers:{Accept:'application/json',...(body?{'Content-Type':'application/json'}:{}),...(session?{Authorization:'Bearer '+session}:{})},...(body?{body:JSON.stringify(body)}:{})});
-    }catch(error){throw new Error(t('networkError'));}
-    const data=await response.json().catch(()=>({error:'Invalid server response.'}));
-    if(!response.ok)throw new Error(friendlyAuthError(data.error,response.status));
+    const request={method,cache:'no-store',headers:{Accept:'application/json',...(body?{'Content-Type':'application/json'}:{}),...(session?{Authorization:'Bearer '+session}:{})},...(body?{body:JSON.stringify(body)}:{})};
+    const {response,data}=await fetchJSONWithTimeout(WORKER+path,request,ACCOUNT_REQUEST_TIMEOUT_MS);
+    if(!response.ok){
+      const failure=new Error(friendlyAuthError(data.error,response.status));
+      failure.status=response.status;
+      throw failure;
+    }
     return data;
   }
   async function refreshIdentityConfig(){
@@ -439,9 +469,13 @@
   }
   async function adminApi(path,method='GET',body){
     const token=localStorage.getItem('hubaish_worker_session')||sessionStorage.getItem('hubaish_worker_session')||'';
-    const response=await fetch(WORKER+path,{method,cache:'no-store',headers:{Accept:'application/json',...(body?{'Content-Type':'application/json'}:{}),...(token?{Authorization:'Bearer '+token}:{})},...(body?{body:JSON.stringify(body)}:{})});
-    const data=await response.json().catch(()=>({error:'Invalid server response.'}));
-    if(!response.ok)throw new Error(data.error||('HTTP '+response.status));
+    const request={method,cache:'no-store',headers:{Accept:'application/json',...(body?{'Content-Type':'application/json'}:{}),...(token?{Authorization:'Bearer '+token}:{})},...(body?{body:JSON.stringify(body)}:{})};
+    const {response,data}=await fetchJSONWithTimeout(WORKER+path,request);
+    if(!response.ok){
+      const failure=new Error(data.error||('HTTP '+response.status));
+      failure.status=response.status;
+      throw failure;
+    }
     return data;
   }
   function renderAdminDashboard(content){
@@ -606,7 +640,7 @@
   }
   let districtOptionsPromise=null;
   async function loadDistrictOptions(select){
-    if(!districtOptionsPromise){districtOptionsPromise=fetch('./data/district-profile.json',{cache:'force-cache'}).then(response=>{if(!response.ok)throw new Error('District reference is unavailable.');return response.json();}).then(data=>Array.isArray(data.subDistricts)?data.subDistricts.map(name=>clean(name,80)).filter(Boolean):[]).catch(()=>[]);}
+    if(!districtOptionsPromise){districtOptionsPromise=fetchJSONWithTimeout('./data/district-profile.json',{cache:'force-cache'}).then(({response,data})=>{if(!response.ok)throw new Error('District reference is unavailable.');return Array.isArray(data.subDistricts)?data.subDistricts.map(name=>clean(name,80)).filter(Boolean):[];}).catch(()=>[]);}
     const names=await districtOptionsPromise;
     if(!select||!names.length)return;
     const selected=select.value;select.replaceChildren();
@@ -869,7 +903,9 @@
     if(googleReady)return;
     if(!config.googleEnabled||!config.googleClientId){status(t('googleSetupRequired'),true);return;}
     const script=make('script');script.src='https://accounts.google.com/gsi/client';script.async=true;script.defer=true;
+    const scriptTimer=window.setTimeout(()=>{script.remove();status(t('googleSetupRequired'),true);},ACCOUNT_REQUEST_TIMEOUT_MS);
     script.onload=()=>{
+      window.clearTimeout(scriptTimer);
       try{
         if(!window.google?.accounts?.id)throw new Error(t('googleSetupRequired'));
         window.google.accounts.id.initialize({client_id:config.googleClientId,callback:async response=>{
@@ -881,7 +917,7 @@
         googleReady=true;
       }catch(error){status(error.message,true);}
     };
-    script.onerror=()=>status(t('googleSetupRequired'),true);
+    script.onerror=()=>{window.clearTimeout(scriptTimer);status(t('googleSetupRequired'),true);};
     document.head.append(script);
   }
   async function logout(){
@@ -898,13 +934,23 @@
         writeAccountStorage('session',session);
         writeAccountStorage('user',JSON.stringify(currentUser));
         updateHeader();return;
-      }catch{session='';currentUser=null;removeAccountStorage('session');removeAccountStorage('user');}
+      }catch(error){
+        const transient=error?.code==='NETWORK_TIMEOUT'||error?.code==='NETWORK_ERROR'||!error?.status||error.status>=500;
+        if(transient){
+          try{currentUser=JSON.parse(readAccountStorage('user')||'null');}catch{currentUser=null;}
+          updateHeader();
+          return;
+        }
+        if(error?.status===401||error?.status===403){
+          session='';currentUser=null;removeAccountStorage('session');removeAccountStorage('user');
+        }
+      }
     }
     const token=localStorage.getItem('hubaish_worker_session')||sessionStorage.getItem('hubaish_worker_session')||'';
     if(!token)return;
     try{
-      const response=await fetch(WORKER+'/auth/me',{headers:{Accept:'application/json',Authorization:'Bearer '+token},cache:'no-store'});
-      const data=await response.json();if(response.ok&&data.user&&['super_admin','editor'].includes(data.user.role)){adminUser=data.user;updateHeader();}
+      const {response,data}=await fetchJSONWithTimeout(WORKER+'/auth/me',{headers:{Accept:'application/json',Authorization:'Bearer '+token},cache:'no-store'});
+      if(response.ok&&data.user&&['super_admin','editor'].includes(data.user.role)){adminUser=data.user;updateHeader();}
     }catch{}
   }
   function openAdminPortal(){
@@ -1031,9 +1077,9 @@
     createDialog();render();
     if(typeof dialog.showModal==='function'){if(!dialog.open)dialog.showModal();}else dialog.setAttribute('open','');
     if(!configLoaded){
-      void refreshIdentityConfig().then(()=>{
-        if(configLoaded)refreshOpenAccountForm();
-      });
+      window.requestAnimationFrame(()=>{void refreshIdentityConfig().then(()=>{
+        if(configLoaded&&dialog?.open)window.requestAnimationFrame(()=>refreshOpenAccountForm());
+      });});
     }
   }
   function getCurrentUser(){
@@ -1049,7 +1095,7 @@
       authenticated:true
     });
   }
-  async function authorizedFetchJSON(url,options={},timeoutMs=20000){
+  async function authorizedFetchJSON(url,options={},timeoutMs=ACCOUNT_REQUEST_TIMEOUT_MS){
     if(!currentUser||!session){openDialog();throw new Error(t('loginFirst'));}
     const headers=new Headers(options.headers||{});
     headers.set('Authorization','Bearer '+session);
@@ -1059,7 +1105,7 @@
     const externalSignal=options.signal;
     const abort=()=>controller.abort();
     if(externalSignal){if(externalSignal.aborted)controller.abort();else externalSignal.addEventListener('abort',abort,{once:true});}
-    timer=window.setTimeout(abort,timeoutMs);
+    timer=window.setTimeout(abort,Math.min(ACCOUNT_REQUEST_TIMEOUT_MS,Math.max(1,Number(timeoutMs)||ACCOUNT_REQUEST_TIMEOUT_MS)));
     try{
       let response;
       try{response=await fetch(url,{...options,headers,signal:controller.signal,cache:'no-store'});}
@@ -1076,11 +1122,19 @@
   window.HUBAISH_WORKER_BASE=WORKER;
   document.dispatchEvent(new CustomEvent('hubaish:worker-base-ready',{detail:{base:WORKER}}));
   window.HubaishAccount=Object.freeze({getCurrentUser,open:openDialog,logout,requireLogin,fetchWithSession:authorizedFetchJSON,getWorkerBase:()=>WORKER});
-  async function init(){
+  function init(){
     addHeaderControls();addQuickFab();setupFloatingControlsAutoHide();localizeQuickSearches();
-    await refreshIdentityConfig();
-    if(configLoaded)refreshOpenAccountForm();
-    await restoreSession();updateHeader();
+    updateHeader();
+    window.requestAnimationFrame(()=>{
+      void refreshIdentityConfig().then(()=>{
+        if(configLoaded&&dialog?.open)window.requestAnimationFrame(()=>refreshOpenAccountForm());
+      });
+      void restoreSession().then(()=>{
+        updateHeader();
+        if(dialog?.open)render();
+        if(currentUser?.role==='buyer')void syncFavorites();
+      }).catch(()=>updateHeader());
+    });
     window.addEventListener('hubaish:languagechange',()=>{
       updateHeader();localizeQuickSearches();
       if(dialog?.open)render();
@@ -1096,7 +1150,6 @@
       try{await api('/identity/buyer/favorites','POST',{id:event.detail.id,type:event.detail.kind||'heritage',item:{title:event.detail.title||'',savedAt:Date.now()},remove:!event.detail.saved});}
       catch(error){window.showToast?.(error.message||'تعذر مزامنة المفضلة.');}
     });
-    if(currentUser?.role==='buyer')syncFavorites();
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
