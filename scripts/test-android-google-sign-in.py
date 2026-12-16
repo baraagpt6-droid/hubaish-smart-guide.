@@ -37,6 +37,17 @@ def main() -> None:
     if "&& isTrustedOrigin()" not in JAVA_SOURCE:
         raise SystemExit("Credential results must only be delivered to the trusted bundled origin.")
 
+    sign_in_start = JAVA_SOURCE.index("public void signIn(")
+    trusted_origin_start = JAVA_SOURCE.index("private boolean isTrustedOrigin()")
+    sign_in_method = JAVA_SOURCE[sign_in_start:trusted_origin_start]
+    ui_dispatch = sign_in_method.find("activity.runOnUiThread(() -> {")
+    trusted_check = sign_in_method.find("if (!isTrustedOrigin())")
+    credential_request = sign_in_method.find("beginSignIn(requestId, serverClientId)")
+    if "webView.getUrl()" in sign_in_method or trusted_check < 0:
+        raise SystemExit("The WebView trusted-origin check must be performed on the UI thread.")
+    if ui_dispatch < 0 or not (ui_dispatch < trusted_check < credential_request):
+        raise SystemExit("Google sign-in must dispatch to the UI thread before checking WebView origin or opening Credential Manager.")
+
     require_generated = "--require-generated" in sys.argv
     generated_root = ROOT / "android" / "app" / "src" / "main" / "java"
     bridge_path = generated_root / "com" / "hubaish" / "guide" / "HubaishGoogleSignInBridge.java"

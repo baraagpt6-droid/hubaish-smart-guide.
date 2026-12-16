@@ -49,10 +49,6 @@ public final class HubaishGoogleSignInBridge {
         if (requestId == null || !requestId.matches("[A-Za-z0-9_-]{8,80}")) {
             return;
         }
-        if (!isTrustedOrigin()) {
-            sendResult(requestId, null, "UNTRUSTED_ORIGIN");
-            return;
-        }
         if (serverClientId == null ||
                 !serverClientId.matches("[0-9]+-[A-Za-z0-9_-]+\\.apps\\.googleusercontent\\.com")) {
             sendResult(requestId, null, "INVALID_CLIENT_ID");
@@ -63,7 +59,19 @@ public final class HubaishGoogleSignInBridge {
             return;
         }
 
-        activity.runOnUiThread(() -> beginSignIn(requestId, serverClientId));
+        // JavaScriptInterface methods run on WebView's JavaBridge thread.
+        // Never access WebView state (including getUrl()) until on the UI thread.
+        activity.runOnUiThread(() -> {
+            if (activity.isFinishing() || activity.isDestroyed()) {
+                finishWithError(requestId, "ACTIVITY_UNAVAILABLE");
+                return;
+            }
+            if (!isTrustedOrigin()) {
+                finishWithError(requestId, "UNTRUSTED_ORIGIN");
+                return;
+            }
+            beginSignIn(requestId, serverClientId);
+        });
     }
 
     private boolean isTrustedOrigin() {
