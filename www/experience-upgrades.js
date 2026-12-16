@@ -18,7 +18,7 @@
       extra:'أدوات إضافية', serviceTitle:'الخدمات السريعة', communityTitle:'المجتمع والمساهمات', communityNews:'إعلانات وأخبار حبيش',
       qr:'رمز التطبيق', qrDesc:'امسح الرمز أو شارك رابط التطبيق', share:'مشاركة الرابط والرمز',
       shareApp:'مشاركة التطبيق', shareAppMessage:'حمّل دليل حبيش الذكي، دليلك إلى التراث والعزل والخدمات في مديرية حبيش.', shareCopied:'تم نسخ رابط التطبيق.',
-      poster:'ملصق جاهز للطباعة', format:'مقاس الملصق', download:'تنزيل الملصق', print:'طباعة',
+      poster:'دليل حبيش', format:'مقاس الملصق', download:'تنزيل الملصق', print:'طباعة',
       close:'إغلاق', qrMissing:'تعذر تحميل مولّد رمز QR. تحقق من اتصال الإنترنت ثم أعد المحاولة.', qrLogoMissing:'تعذر تحميل شعار التطبيق. أعد فتح نافذة الرمز قبل تنزيل الملصق.',
       posterReady:'تم تجهيز الملصق بدقة الطباعة.', posterDownloaded:'تم حفظ الملصق في مجلد التنزيلات.', downloadUnavailable:'تعذر حفظ الملصق في التنزيلات. أعد المحاولة.', shareOpened:'تم فتح خيارات المشاركة.', printOpened:'تم فتح نافذة الطباعة.', printUnavailable:'تعذر فتح الطباعة على هذا الجهاز.', shareUnavailable:'المشاركة غير متاحة هنا. يمكنك تنزيل الملصق.',
       memoryTitle:'إطار الذكرى من حُبيش', memoryIntro:'شاركنا أجمل صورة لحُبيش مخزّنة في جوالك.',
@@ -51,7 +51,7 @@
       extra:'More tools', serviceTitle:'Quick services', communityTitle:'Community and contributions', communityNews:'Hubaish announcements',
       qr:'App QR code', qrDesc:'Scan the code or share the app link', share:'Share link and QR',
       shareApp:'Share the app', shareAppMessage:'Get Hubaish Smart Guide for heritage, districts and local services.', shareCopied:'App link copied.',
-      poster:'Printable poster', format:'Poster size', download:'Download poster', print:'Print',
+      poster:'Hubaish Guide', format:'Poster size', download:'Download poster', print:'Print',
       close:'Close', qrMissing:'The QR generator is unavailable. Check your connection and try again.', qrLogoMissing:'The app logo could not be loaded. Reopen the QR window before downloading.',
       posterReady:'Print-ready poster created.', posterDownloaded:'Poster saved to Downloads.', downloadUnavailable:'The poster could not be saved to Downloads. Try again.', shareOpened:'Android share options opened.', printOpened:'Print preview opened.', printUnavailable:'Printing is unavailable on this device.', shareUnavailable:'Sharing is unavailable here. Download the poster instead.',
       memoryTitle:'Hubaish Memory Frame', memoryIntro:'Share a favorite Hubaish photo saved on your phone.',
@@ -84,7 +84,7 @@
       extra:'Ek araçlar', serviceTitle:'Hızlı hizmetler', communityTitle:'Topluluk ve katkılar', communityNews:'Hubaish duyuruları',
       qr:'Uygulama QR kodu', qrDesc:'Kodu tarayın veya uygulama bağlantısını paylaşın', share:'Bağlantıyı ve QR kodunu paylaş',
       shareApp:'Uygulamayı paylaş', shareAppMessage:'Hubaish mirası, bölgeleri ve yerel hizmetler için Akıllı Hubaish Rehberi’ni indirin.', shareCopied:'Uygulama bağlantısı kopyalandı.',
-      poster:'Baskıya hazır afiş', format:'Afiş boyutu', download:'Afişi indir', print:'Yazdır',
+      poster:'Hubaish Rehberi', format:'Afiş boyutu', download:'Afişi indir', print:'Yazdır',
       close:'Kapat', qrMissing:'QR kodu oluşturucu yüklenemedi. İnternet bağlantısını kontrol edin.', qrLogoMissing:'Uygulama logosu yüklenemedi. İndirmeden önce QR penceresini yeniden açın.',
       posterReady:'Baskıya hazır afiş oluşturuldu.', posterDownloaded:'Afiş İndirilenler klasörüne kaydedildi.', downloadUnavailable:'Afiş İndirilenler klasörüne kaydedilemedi. Yeniden deneyin.', shareOpened:'Android paylaşım seçenekleri açıldı.', printOpened:'Yazdırma önizlemesi açıldı.', printUnavailable:'Bu cihazda yazdırma kullanılamıyor.', shareUnavailable:'Paylaşım kullanılamıyor. Afişi indirin.',
       memoryTitle:'Hubaish Hatıra Çerçevesi', memoryIntro:'Telefonunuzdaki sevdiğiniz Hubaish fotoğrafını paylaşın.',
@@ -117,7 +117,7 @@
       extra:'Outils supplémentaires', serviceTitle:'Services rapides', communityTitle:'Communauté et contributions', communityNews:'Actualités de Hubaish',
       qr:'Code QR de l’application', qrDesc:'Scannez ou partagez le lien de l’application', share:'Partager le lien et le QR',
       shareApp:'Partager l’application', shareAppMessage:'Téléchargez le guide intelligent de Hubaish pour découvrir son patrimoine, ses districts et ses services.', shareCopied:'Lien de l’application copié.',
-      poster:'Affiche prête à imprimer', format:'Format de l’affiche', download:'Télécharger l’affiche', print:'Imprimer',
+      poster:'Guide Hubaish', format:'Format de l’affiche', download:'Télécharger l’affiche', print:'Imprimer',
       close:'Fermer', qrMissing:'Le générateur QR est indisponible. Vérifiez votre connexion.', qrLogoMissing:'Le logo de l’application est introuvable. Rouvrez la fenêtre QR avant le téléchargement.',
       posterReady:'Affiche prête pour l’impression.', posterDownloaded:'Affiche enregistrée dans Téléchargements.', downloadUnavailable:'Impossible d’enregistrer l’affiche dans Téléchargements. Réessayez.', shareOpened:'Les options de partage Android sont ouvertes.', printOpened:'L’aperçu avant impression est ouvert.', printUnavailable:'L’impression est indisponible sur cet appareil.', shareUnavailable:'Le partage est indisponible. Téléchargez l’affiche.',
       memoryTitle:'Cadre souvenir de Hubaish', memoryIntro:'Partagez une photo de Hubaish enregistrée sur votre téléphone.',
@@ -550,7 +550,7 @@
     }
     new window.QRCode(qrHost,{text:PLAY_URL,width:320,height:320,colorDark:'#062C1E',colorLight:'#FFFFFF',correctLevel:window.QRCode.CorrectLevel.H});
     const logo=make('img','quick-qr-center-logo');
-    logo.src='./icons/icon-192.png';logo.alt=t('appName');logo.draggable=false;
+    logo.src='./assets/images/hudhud-v15-logo-header.png';logo.alt=t('appName');logo.draggable=false;
     qrHost.append(logo);
     window.setTimeout(renderPoster,100);
     return true;
@@ -573,6 +573,24 @@
     for(let index=0;index<binary.length;index++)bytes[index]=binary.charCodeAt(index);
     return new Blob([bytes],{type});
   }
+  function drawLogoSeal(ctx,logo,x,y,width,height) {
+    const smallest=Math.min(width,height),radius=smallest*.12,padding=smallest*.095;
+    ctx.save();
+    ctx.fillStyle='#FFFFFF';
+    roundedRect(ctx,x,y,width,height,radius);
+    ctx.fill();
+    ctx.strokeStyle='#D4AF37';
+    ctx.lineWidth=Math.max(2,smallest*.008);
+    roundedRect(ctx,x+ctx.lineWidth/2,y+ctx.lineWidth/2,width-ctx.lineWidth,height-ctx.lineWidth,Math.max(2,radius-ctx.lineWidth/2));
+    ctx.stroke();
+    const sourceWidth=logo.naturalWidth||logo.width||1;
+    const sourceHeight=logo.naturalHeight||logo.height||1;
+    const maxWidth=width-padding*2,maxHeight=height-padding*2;
+    const scale=Math.min(maxWidth/sourceWidth,maxHeight/sourceHeight);
+    const drawWidth=sourceWidth*scale,drawHeight=sourceHeight*scale;
+    ctx.drawImage(logo,x+(width-drawWidth)/2,y+(height-drawHeight)/2,drawWidth,drawHeight);
+    ctx.restore();
+  }
   function renderPoster() {
     if(!posterCanvas||!qrHost)return;
     const qr=imageFromQr();
@@ -587,32 +605,30 @@
     const margin=size.w*.055;
     ctx.strokeStyle='#D4AF37';ctx.lineWidth=size.w*.008;roundedRect(ctx,margin,margin,size.w-margin*2,size.h-margin*2,size.w*.03);ctx.stroke();
     ctx.strokeStyle='rgba(212,175,55,.35)';ctx.lineWidth=size.w*.002;roundedRect(ctx,margin*1.4,margin*1.4,size.w-margin*2.8,size.h-margin*2.8,size.w*.02);ctx.stroke();
-    ctx.textAlign='center';ctx.direction='rtl';ctx.fillStyle='#F7F5EE';
-    ctx.font='700 '+Math.round(size.w*.052)+'px "IBM Plex Sans Arabic", Arial';
-    ctx.fillText(t('appName'),size.w/2,size.h*.14);
-    ctx.font='700 '+Math.round(size.w*.047)+'px "IBM Plex Sans Arabic", Arial';
-    ctx.fillStyle='#E5C56C';ctx.fillText(t('poster'),size.w/2,size.h*.205);
-    ctx.font='600 '+Math.round(size.w*.035)+'px "IBM Plex Sans Arabic", Arial';
-    ctx.fillStyle='#F7F5EE';ctx.fillText(t('posterLine'),size.w/2,size.h*.275);
+    ctx.textAlign='center';ctx.direction='rtl';ctx.fillStyle='#FFFFFF';
+    ctx.font='800 '+Math.round(size.w*.052)+'px "IBM Plex Sans Arabic", Arial';
+    ctx.fillText(t('appName'),size.w/2,size.h*.25);
+    ctx.font='700 '+Math.round(size.w*.035)+'px "IBM Plex Sans Arabic", Arial';
+    ctx.fillStyle='#E2B857';ctx.fillText(t('posterLine'),size.w/2,size.h*.305);
     ctx.font='500 '+Math.round(size.w*.026)+'px "IBM Plex Sans Arabic", Arial';
-    ctx.fillStyle='#E8DFC2';ctx.fillText(t('posterSub'),size.w/2,size.h*.325);
-    const qrSize=size.w*.51;
-    const qrX=(size.w-qrSize)/2, qrY=size.h*.365;
+    ctx.fillStyle='#CBD5E1';ctx.fillText(t('posterSub'),size.w/2,size.h*.355);
+    const qrSize=size.w*.50;
+    const qrX=(size.w-qrSize)/2, qrY=size.h*.405;
     ctx.fillStyle='#FFFFFF';roundedRect(ctx,qrX-size.w*.022,qrY-size.w*.022,qrSize+size.w*.044,qrSize+size.w*.044,size.w*.025);ctx.fill();
     ctx.drawImage(qr,qrX,qrY,qrSize,qrSize);
-    const centerLogoSide=qrSize*.19;
-    const centerLogoX=(size.w-centerLogoSide)/2,centerLogoY=qrY+(qrSize-centerLogoSide)/2;
-    ctx.fillStyle='#FFFFFF';roundedRect(ctx,centerLogoX-size.w*.009,centerLogoY-size.w*.009,centerLogoSide+size.w*.018,centerLogoSide+size.w*.018,size.w*.018);ctx.fill();
-    ctx.font='600 '+Math.round(size.w*.021)+'px Arial';ctx.fillStyle='#F7F5EE';ctx.direction='ltr';ctx.fillText(PLAY_URL,size.w/2,size.h*.81);
-    ctx.direction='rtl';ctx.font='700 '+Math.round(size.w*.026)+'px "IBM Plex Sans Arabic", Arial';ctx.fillStyle='#E5C56C';ctx.fillText(t('footer'),size.w/2,size.h*.875);
+    ctx.font='600 '+Math.round(size.w*.021)+'px Arial';ctx.fillStyle='#FFFFFF';ctx.direction='ltr';ctx.fillText(PLAY_URL,size.w/2,size.h*.82);
+    ctx.direction='rtl';ctx.font='700 '+Math.round(size.w*.026)+'px "IBM Plex Sans Arabic", Arial';ctx.fillStyle='#E2B857';ctx.fillText(t('footer'),size.w/2,size.h*.89);
     const logo=new Image();
     logo.onload=()=>{
-      const side=size.w*.11;ctx.drawImage(logo,(size.w-side)/2,size.h*.035,side,side);
-      const centerSide=qrSize*.155;ctx.drawImage(logo,(size.w-centerSide)/2,qrY+(qrSize-centerSide)/2,centerSide,centerSide);
+      const badgeWidth=size.w*.095,badgeHeight=badgeWidth*.92;
+      const badgeY=margin*.95;
+      drawLogoSeal(ctx,logo,(size.w-badgeWidth)/2,badgeY,badgeWidth,badgeHeight);
+      const centerWidth=qrSize*.23,centerHeight=centerWidth*.92;
+      drawLogoSeal(ctx,logo,(size.w-centerWidth)/2,qrY+(qrSize-centerHeight)/2,centerWidth,centerHeight);
       updatePrintImage();
     };
     logo.onerror=()=>{const status=$('#hubaishQrStatus');if(status)status.textContent=t('qrLogoMissing');};
-    logo.src='./icons/icon-512.png';
+    logo.src='./assets/images/hudhud-v15-logo-header.png';
   }
   function updatePrintImage() {
     if(!posterCanvas||!posterPrintImage)return;

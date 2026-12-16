@@ -135,3 +135,9 @@ body.is-services-shortcuts-visible .hubaish-quick-fab-wrap{
 }
 body.is-services-shortcuts-visible #aiFabWrap>button,
 body.is-services-shortcuts-visible .hubaish-quick-fab-wrap>button{pointer-events:none!important}
+
+
+.account-google{cursor:pointer;transition:transform .16s ease,box-shadow .16s ease}
+.account-google:active{transform:scale(.985);box-shadow:0 0 0 2px rgba(212,175,55,.3)}
+.account-google-note{margin:0;padding:8px 10px;border-inline-start:2px solid #D4AF37;background:rgba(212,175,55,.08);border-radius:8px;color:#475569;font-size:11px;line-height:1.6}
+html[data-theme="dark"] .account-google-note{color:#CBD5E1;background:rgba(212,175,55,.1)}

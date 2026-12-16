@@ -89,10 +89,10 @@ test('QR poster uses the official Play URL and both printable formats', () => {
   assert.match(js, /printPoster/);
   assert.match(js, /quick-qr-center-logo/);
   assert.match(js, /@page\{size:/);
-  assert.match(js, /const qrSize=size\.w\*\.51/);
-  assert.match(js, /const qrX=\(size\.w-qrSize\)\/2, qrY=size\.h\*\.365/);
-  const qrBottom = 0.365 * 3508 + 0.51 * 2480;
-  const urlBaseline = 0.81 * 3508;
+  assert.match(js, /const qrSize=size\.w\*\.50/);
+  assert.match(js, /const qrX=\(size\.w-qrSize\)\/2, qrY=size\.h\*\.405/);
+  const qrBottom = 0.405 * 3508 + 0.50 * 2480;
+  const urlBaseline = 0.82 * 3508;
   assert.ok(urlBaseline - qrBottom > 150, 'The QR card must leave print-safe space before the Play URL.');
 });
 test('QR poster size is selected with in-dialog buttons instead of a native Android select popup', () => {
@@ -193,4 +193,24 @@ test('new components use RTL-safe, responsive emerald and gold styling', () => {
   assert.match(css, /data-theme=light/);
   assert.match(css, /prefers-reduced-motion/);
   assert.match(css, /@media print/);
+});
+
+
+test('QR and A4/A5 posters use the official full light logo inside a white gold-edged seal', () => {
+  assert.match(js, /logo\.src='\.\/assets\/images\/hudhud-v15-logo-header\.png'/);
+  assert.doesNotMatch(js, /logo\.src='\.\/icons\/icon-(?:192|512)\.png'/);
+  assert.match(js, /function drawLogoSeal\(/);
+  assert.match(js, /drawLogoSeal\(ctx,logo/);
+  assert.match(css, /\.quick-qr-code \.quick-qr-center-logo[\s\S]*?border:1px solid #D4AF37/i);
+  const posterStart=js.indexOf('function renderPoster()');
+  const posterEnd=js.indexOf('function updatePrintImage()',posterStart);
+  const poster=js.slice(posterStart,posterEnd);
+  assert.ok(posterStart>=0&&posterEnd>posterStart);
+  assert.doesNotMatch(poster,/fillText\(t\('poster'\)/);
+  assert.match(poster,/drawLogoSeal\(ctx,logo/);
+  assert.match(poster,/qrY=size\.h\*\.405/);
+  assert.match(poster,/const badgeY=margin\*\.95/);
+  assert.match(poster,/const badgeWidth=size\.w\*\.095/);
+  assert.match(poster,/const centerWidth=qrSize\*\.23/);
+  assert.match(js,/correctLevel:window\.QRCode\.CorrectLevel\.H/);
 });

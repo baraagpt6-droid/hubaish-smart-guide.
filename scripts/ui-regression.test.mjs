@@ -783,7 +783,7 @@ test("digital library is a first-class heritage pane with seven reader sections 
   assert.ok(!libraryCss.includes(".library-author-card-official"));
   assert.ok(!library.includes("innerHTML"), "reader must render source text with safe DOM nodes");
   assert.ok(sw.includes("'library.js'") && sw.includes("'library.css'") && sw.includes("'reliefweb.js'"));
-  assert.ok(sw.includes("hubaish-guide-v1.0.418-436-pages-community-offline-v53"));
+  assert.ok(sw.includes("hubaish-guide-v1.0.418-436-pages-community-offline-v54"));
 });
 
 test("home shortcut opens the fourth library sub-tab and daily spotlight prefers verified imagery with a sourced fallback", () => {
@@ -1059,7 +1059,7 @@ test("services page uses seven shortcuts including Lost & Found and an isolated 
   assert.match(communityCss, /\.hubaish-expat-category\.is-active/);
   assert.match(communityCss, /\.hubaish-expat-category:focus-visible/);
 
-  assert.ok(serviceWorker.includes("hubaish-guide-v1.0.418-436-pages-community-offline-v53"));
+  assert.ok(serviceWorker.includes("hubaish-guide-v1.0.418-436-pages-community-offline-v54"));
   assert.equal(read("www/ux-polish.js"), read("www/assets/ux-polish.js"));
   assert.equal(read("www/ux-polish.css"), read("www/assets/ux-polish.css"));
 });
@@ -1228,7 +1228,7 @@ test("unified Hubaish community and Gulf portal stays inside the five-tab servic
   assert.match(portalCss, /@media print/);
   assert.deepEqual([...html.matchAll(/<button class="nav-btn(?: active)?" data-tab="([^"]+)"/g)].map(item=>item[1]),
     ["home","heritage","market","services","more"]);
-  assert.ok(sw.includes("hubaish-guide-v1.0.418-436-pages-community-offline-v53"));
+  assert.ok(sw.includes("hubaish-guide-v1.0.418-436-pages-community-offline-v54"));
 });
 
 test("community support motion respects reduced-motion, 35ms stagger and safe areas", () => {
@@ -1251,7 +1251,7 @@ test("community support motion respects reduced-motion, 35ms stagger and safe ar
   assert.ok(communityServices.includes("#districtAtlasPanel .ha-record-card[data-record-id]"));
   assert.ok(communityServices.includes("Math.min(index,9)*35+'ms'"));
 
-  assert.ok(sw.includes("hubaish-guide-v1.0.418-436-pages-community-offline-v53"));
+  assert.ok(sw.includes("hubaish-guide-v1.0.418-436-pages-community-offline-v54"));
   assert.ok(sw.includes("'assets/community-services.js'"));
   assert.ok(sw.includes("'assets/community-services.css'"));
   assert.ok(html.includes('./assets/community-services.js'));
@@ -1337,7 +1337,7 @@ test("admin, services, gallery, More and market-rate updates are wired to live c
   assert.ok(worker.includes("manualUpdatedAt"));
   assert.ok(life.includes("hubaish:daily-rates-updated"));
   assert.ok(life.includes("refreshLocalMarketRates(refreshKey"));
-  assert.ok(read("www/sw.js").includes("pages-community-offline-v53"));
+  assert.ok(read("www/sw.js").includes("pages-community-offline-v54"));
 });
 
 test("privacy policy matches 1.0.418 and describes optional local-only location use", () => {
@@ -1700,11 +1700,13 @@ test("knowledge place navigation finds records in every public places sublist", 
 
 test("account provider setup messages are translated and never expose server secret names", () => {
   const account = read("www/account.js");
-  assert.match(account,/emailOff:'التسجيل بالبريد الإلكتروني غير متاح حالياً/);
-  assert.match(account,/emailOff:'Email sign-up is temporarily unavailable/);
-  assert.match(account,/emailOff:'E-posta kaydı şu anda kullanılamıyor/);
-  assert.match(account,/emailOff:'L’inscription par e-mail est temporairement indisponible/);
-  assert.match(account,/googleOff:'تسجيل الدخول بحساب Google غير متاح حالياً/);
+  assert.match(account,/emailOff:'خدمة البريد الإلكتروني غير مفعّلة على الخادم/);
+  assert.match(account,/emailOff:'Email sign-in is not configured on the server/);
+  assert.match(account,/emailOff:'E-posta ile giriş sunucuda yapılandırılmamış/);
+  assert.match(account,/emailOff:'La connexion par e-mail n’est pas configurée sur le serveur/);
+  assert.match(account,/googleSetupRequired/);
+  assert.match(account,/const google=button\(t\('google'\)/);
+  assert.doesNotMatch(account,/التسجيل بالبريد الإلكتروني غير متاح حالياً|تسجيل الدخول بحساب Google غير متاح حالياً/);
   assert.doesNotMatch(account,/RESEND_API_KEY|BREVO_API_KEY|AUTH_EMAIL_FROM/);
 });
 

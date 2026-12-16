@@ -237,12 +237,12 @@ function showToast(message) {
 }
 
 function syncNativeStatusBar() {
-  const dark = document.documentElement.dataset.theme !== 'light';
-  const color = dark ? '#071711' : '#f7f5ee';
+  // The native header stays emerald in both themes, so keep light system icons.
+  const color = '#0E3B2E';
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', color);
   const systemBars = window.Capacitor?.Plugins?.SystemBars;
   if (!systemBars?.setStyle) return;
-  Promise.resolve(systemBars.setStyle({ style: dark ? 'DARK' : 'LIGHT' })).catch(() => {});
+  Promise.resolve(systemBars.setStyle({ style: 'DARK' })).catch(() => {});
 }
 function applyTheme(theme) {
   state.theme = theme === 'light' ? 'light' : 'dark';

@@ -127,3 +127,14 @@ test("account UI styles keep emerald text in gold active actions and cache accou
   assert.ok(shell.includes("'account.js'"));
   assert.ok(shell.includes("'account.css'"));
 });
+
+
+test('live Email OTP stays directly accessible and Google button never advertises an unavailable state', () => {
+  assert.doesNotMatch(account,/التسجيل بالبريد الإلكتروني غير متاح حالياً/);
+  assert.doesNotMatch(account,/تسجيل الدخول بحساب Google غير متاح حالياً/);
+  assert.match(account,/const google=button\(t\('google'\)/);
+  assert.doesNotMatch(account,/google\.disabled=!config\.googleEnabled/);
+  assert.match(account,/googleSetupRequired/);
+  assert.match(account,/if\(!config\.googleEnabled\|\|!config\.googleClientId\)/);
+  assert.match(account,/send\.disabled=!\(config\.emailEnabled\|\|config\.localTestModeAvailable\)/);
+});

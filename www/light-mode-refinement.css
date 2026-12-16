@@ -234,3 +234,159 @@ html[data-theme="dark"] .app-header .app-header-brand .app-header-logo-button {
   border: 1px solid rgba(212, 175, 55, .45);
   border-radius: 12px;
 }
+
+
+/* Hubaish royal emerald identity — shared Light and Dark theme refinements */
+:root{
+  --hubaish-emerald:#0E3B2E;
+  --hubaish-emerald-deep:#08241C;
+  --hubaish-ink:#0B1F19;
+  --hubaish-gold:#D4AF37;
+  --hubaish-gold-bright:#E2B857;
+}
+html[data-theme="light"]{
+  color-scheme:light;
+  --bg:#F6F8F7;
+  --surface:#FFFFFF;
+  --surface-modal:#FFFFFF;
+  --elevated:#FFFFFF;
+  --text:#0B1F19;
+  --text-primary:#0B1F19;
+  --sub:#475569;
+  --text-secondary:#475569;
+  --muted:#475569;
+  --green:#0E3B2E;
+  --green-soft:rgba(14,59,46,.10);
+  --gold:#785512;
+  --gold-strong:#5F440C;
+  --gold-soft:rgba(212,175,55,.14);
+}
+html[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#08241C;
+  --surface:#0E3B2E;
+  --surface-modal:#0E3B2E;
+  --elevated:#0E3B2E;
+  --text:#FFFFFF;
+  --text-primary:#FFFFFF;
+  --sub:#CBD5E1;
+  --text-secondary:#CBD5E1;
+  --muted:#CBD5E1;
+  --green:#0E3B2E;
+  --green-soft:rgba(212,175,55,.12);
+  --gold:#E2B857;
+  --gold-strong:#D4AF37;
+  --gold-soft:rgba(212,175,55,.16);
+}
+html[data-theme="light"],html[data-theme="light"] body{
+  background:#F6F8F7!important;
+  color:#0B1F19!important;
+}
+html[data-theme="dark"],html[data-theme="dark"] body{
+  background:#08241C!important;
+  color:#FFFFFF!important;
+}
+#appHeader.app-header{
+  background:#0E3B2E!important;
+  color:#FFFFFF!important;
+  border-bottom:1px solid #D4AF37!important;
+  box-shadow:0 8px 22px rgba(8,36,28,.18)!important;
+}
+#appHeader :is(.app-header-title,.app-header-subtitle,.app-header-copy,.app-header-copy strong,.app-header-copy small){
+  color:#FFFFFF!important;
+}
+#appHeader .app-header-subtitle,#appHeader .app-header-copy small{color:#E3ECE7!important}
+#appHeader .app-header-brand .app-header-logo-button{
+  display:grid;
+  place-items:center;
+  background:#FFFFFF!important;
+  border:1px solid rgba(212,175,55,.72)!important;
+  border-radius:13px!important;
+  padding:4px!important;
+  box-shadow:0 3px 12px rgba(0,0,0,.18)!important;
+}
+#appHeader .app-header-brand .app-header-logo{
+  display:block;
+  object-fit:contain;
+  background:#FFFFFF!important;
+}
+#appHeader .app-header-actions{
+  background:rgba(255,255,255,.08)!important;
+  border-color:rgba(212,175,55,.35)!important;
+}
+#appHeader .app-header-actions .app-header-control{
+  background:rgba(255,255,255,.08)!important;
+  border-color:rgba(255,255,255,.2)!important;
+  color:#FFFFFF!important;
+}
+#appHeader .app-header-actions .app-header-control svg{
+  color:#FFFFFF!important;
+  stroke:currentColor!important;
+}
+html[data-theme="light"] :is(.item-card,.market-card,.fact-card,.spotlight-card,.prayer-card,.search-box,.flagship-panel,.experience-dialog,.modal-sheet){
+  background:#FFFFFF!important;
+  border:1px solid rgba(212,175,55,.35)!important;
+  color:#0B1F19!important;
+  box-shadow:0 7px 20px rgba(11,31,25,.07)!important;
+}
+html[data-theme="light"] :is(.item-title,.market-card-title,.section-title,.experience-dialog-panel>h2){
+  color:#0B1F19!important;
+}
+html[data-theme="light"] :is(.item-body,.section-sub,.market-card-body,.experience-dialog-intro,.experience-status){
+  color:#475569!important;
+}
+html[data-theme="dark"] :is(.item-card,.market-card,.fact-card,.spotlight-card,.prayer-card,.search-box,.flagship-panel,.experience-dialog,.modal-sheet){
+  background:#0E3B2E!important;
+  border:1px solid rgba(212,175,55,.4)!important;
+  color:#FFFFFF!important;
+  box-shadow:0 8px 22px rgba(0,0,0,.18)!important;
+}
+html[data-theme="dark"] :is(.item-title,.market-card-title,.section-title,.experience-dialog-panel>h2){color:#FFFFFF!important}
+html[data-theme="dark"] :is(.item-body,.section-sub,.market-card-body,.experience-dialog-intro,.experience-status){color:#CBD5E1!important}
+html[data-theme="light"] :is(.btn-primary,.account-action-primary,.experience-primary){
+  background:#0E3B2E!important;
+  border-color:#0E3B2E!important;
+  color:#FFFFFF!important;
+}
+html[data-theme="light"] :is(.btn-secondary,.library-admin-request){
+  background:#D4AF37!important;
+  border-color:#D4AF37!important;
+  color:#0B1F19!important;
+}
+html[data-theme="dark"] :is(.btn-primary,.account-action-primary){
+  background:#D4AF37!important;
+  border-color:#D4AF37!important;
+  color:#0B1F19!important;
+}
+html[data-theme="dark"] :is(.btn-secondary,.experience-secondary){
+  background:#0A3024!important;
+  border-color:rgba(212,175,55,.45)!important;
+  color:#FFFFFF!important;
+}
+@media(prefers-reduced-motion:no-preference){
+  .item-card,.market-card,.fact-card,.spotlight-card,.story-card,.experience-portal{
+    animation:hubaishRoyalEnter .32s cubic-bezier(.2,.75,.25,1) both;
+  }
+  .item-card:nth-child(2),.market-card:nth-child(2),.experience-portal:nth-child(2){animation-delay:35ms}
+  .item-card:nth-child(3),.market-card:nth-child(3),.experience-portal:nth-child(3){animation-delay:70ms}
+  .item-card:nth-child(4),.market-card:nth-child(4),.experience-portal:nth-child(4){animation-delay:105ms}
+  .item-card:nth-child(5),.market-card:nth-child(5),.experience-portal:nth-child(5){animation-delay:140ms}
+  .item-card:nth-child(6),.market-card:nth-child(6),.experience-portal:nth-child(6){animation-delay:175ms}
+  :is(.item-card,.market-card,.fact-card,.spotlight-card,.story-card,.btn-primary,.btn-secondary,.experience-dialog-actions button){
+    transition:transform .16s ease,box-shadow .16s ease;
+  }
+  :is(.item-card,.market-card,.fact-card,.spotlight-card,.story-card,.btn-primary,.btn-secondary,.experience-dialog-actions button):active{
+    transform:scale(.97);
+    box-shadow:0 0 0 2px rgba(212,175,55,.28),0 8px 20px rgba(0,0,0,.12);
+  }
+  dialog[open] .experience-dialog-panel{
+    animation:hubaishRoyalEnter .22s cubic-bezier(.2,.8,.2,1);
+  }
+}
+@keyframes hubaishRoyalEnter{
+  from{opacity:0;transform:translateY(9px)}
+  to{opacity:1;transform:translateY(0)}
+}
+@media(prefers-reduced-motion:reduce){
+  .item-card,.market-card,.fact-card,.spotlight-card,.story-card,.experience-portal{animation:none!important;transition:none!important}
+}

@@ -25,7 +25,7 @@
   const COPY = {
     AR: {
       account:'الحساب',signIn:'تسجيل الدخول',register:'إنشاء حساب',forgot:'استعادة كلمة المرور',
-      google:'المتابعة بحساب Google',googleOff:'تسجيل الدخول بحساب Google غير متاح حالياً',
+      google:'تسجيل الدخول بحساب Google',googleSetupRequired:'يلزم إكمال إعداد تسجيل الدخول بحساب Google أولاً.',
       email:'البريد الإلكتروني',name:'الاسم',role:'نوع الحساب',buyer:'مشتري',seller:'بائع',
       sendCode:'إرسال رمز التحقق',verify:'التحقق والمتابعة',code:'رمز التحقق المكون من 6 أرقام',
       changeEmail:'تغيير البريد الإلكتروني',invalidEmail:'أدخل بريداً إلكترونياً صحيحاً.',wrongCode:'رمز التحقق غير صحيح. راجع الرمز وحاول مرة أخرى.',expiredCode:'انتهت صلاحية الرمز. اطلب رمزاً جديداً.',attemptsExceeded:'تجاوزت عدد المحاولات المسموح. اطلب رمزاً جديداً.',cooldown:'انتظر انتهاء العدّاد قبل طلب رمز آخر.',networkError:'تعذر الاتصال بالخادم. تحقق من اتصال الإنترنت وحاول مجدداً.',emailUnavailable:'إرسال البريد غير مفعّل حالياً. يلزم إعداد مزود البريد في Worker.',localTestNotice:'وضع اختبار محلي. سيظهر الرمز على هذا الجهاز ولن يُرسل كبريد.',
@@ -41,15 +41,15 @@
       discountSave:'إرسال التخفيض للمراجعة',preview:'معاينة متجري كزائر',returnDashboard:'العودة إلى لوحة البائع',
       pending:'بانتظار موافقة الإدارة',previewNote:'هذه معاينة خاصة بحسابك. لن يظهر المتجر للعامة قبل الموافقة.',
       status:'حالة الحساب',sellerPanel:'لوحة البائع',buyerPanel:'خدمات المشتري',
-      localCode:'رمز تجريبي محلي',emailOff:'التسجيل بالبريد الإلكتروني غير متاح حالياً. يرجى التواصل مع إدارة الدليل لتفعيل الخدمة.',
+      localCode:'رمز تجريبي محلي',emailOff:'خدمة البريد الإلكتروني غير مفعّلة على الخادم.',
       wait:'انتظر',minutes:'ثانية قبل طلب رمز جديد.',passwordHint:'كلمة المرور 12 حرفاً على الأقل.',
-      loginFirst:'سجّل الدخول أولاً.',success:'تم تحديث الحساب.',googleUnavailable:'لم يتم تفعيل تسجيل Google بعد.',
+      loginFirst:'سجّل الدخول أولاً.',success:'تم تحديث الحساب.',
       mapsHint:'رابط Google Maps اختياري ويجب أن يبدأ بـ HTTPS.',imageLimit:'سيتم ضغط الصورة تلقائياً إلى أقل من 180 كيلوبايت.',whatsapp:'واتساب',noProducts:'لم يضف المتجر منتجات معتمدة بعد.',verifiedBadge:'موثّق',
       admin:'لوحة الإدارة',openAdmin:'فتح بوابة المشرفين',shareKnowledge:'شارك بمعرفتك',contributionType:'نوع المساهمة',landmark:'إضافة معلم',figure:'إضافة شخصية',initiative:'إضافة مبادرة',familyProducer:'أسرة منتجة',forgotLink:'نسيت كلمة المرور؟',changePassword:'تغيير كلمة المرور',passwordUpdated:'تم تغيير كلمة المرور بنجاح.',passwordOtpIntro:'سنرسل رمز تحقق إلى بريد حسابك المسجل.'
     },
     EN: {
       account:'Account',signIn:'Sign in',register:'Create account',forgot:'Reset password',
-      google:'Continue with Google',googleOff:'Google sign-in is currently unavailable',
+      google:'Sign in with Google',googleSetupRequired:'Google sign-in setup is required before you can continue.',
       email:'Email address',name:'Name',role:'Account type',buyer:'Buyer',seller:'Seller',
       sendCode:'Send verification code',verify:'Verify and continue',code:'Six-digit verification code',
       changeEmail:'Change email address',invalidEmail:'Enter a valid email address.',wrongCode:'The verification code is incorrect.',expiredCode:'The code expired. Request a new code.',attemptsExceeded:'Too many attempts. Request a new code.',cooldown:'Wait for the resend timer before requesting another code.',networkError:'Could not connect to the server. Check your internet connection.',emailUnavailable:'Email delivery is not configured on the Worker.',localTestNotice:'Local test mode. The code is shown on this device and is not emailed.',
@@ -65,15 +65,15 @@
       discountSave:'Submit discount for review',preview:'Preview my shop as a visitor',returnDashboard:'Return to seller dashboard',
       pending:'Awaiting administrator approval',previewNote:'This is a private preview. The shop remains hidden until approval.',
       status:'Account status',sellerPanel:'Seller dashboard',buyerPanel:'Buyer tools',
-      localCode:'Local test code',emailOff:'Email sign-up is temporarily unavailable. Please contact the guide administrator.',
+      localCode:'Local test code',emailOff:'Email sign-in is not configured on the server.',
       wait:'Wait',minutes:'seconds before requesting another code.',passwordHint:'Use at least 12 characters.',
-      loginFirst:'Sign in first.',success:'Account updated.',googleUnavailable:'Google Sign-In has not been enabled.',
+      loginFirst:'Sign in first.',success:'Account updated.',
       mapsHint:'Google Maps HTTPS link is optional.',imageLimit:'The image will be compressed below 180 KB.',whatsapp:'WhatsApp',noProducts:'No approved products have been added yet.',verifiedBadge:'Verified',
       admin:'Administration',openAdmin:'Open admin gateway',shareKnowledge:'Share your knowledge',contributionType:'Contribution type',landmark:'Add a landmark',figure:'Add a person',initiative:'Add an initiative',familyProducer:'Home producer',forgotLink:'Forgot password?',changePassword:'Change password',passwordUpdated:'Your password has been changed.',passwordOtpIntro:'A verification code will be sent to your registered email.'
     },
     TR: {
       account:'Hesap',signIn:'Giriş yap',register:'Hesap oluştur',forgot:'Şifreyi sıfırla',
-      google:'Google ile devam et',googleOff:'Google ile giriş şu anda kullanılamıyor',
+      google:'Google ile giriş yap',googleSetupRequired:'Devam etmeden önce Google ile giriş kurulumu tamamlanmalıdır.',
       email:'E-posta',name:'Ad',role:'Hesap türü',buyer:'Alıcı',seller:'Satıcı',
       sendCode:'Doğrulama kodu gönder',verify:'Doğrula ve devam et',code:'6 haneli doğrulama kodu',
       changeEmail:'E-posta adresini değiştir',invalidEmail:'Geçerli bir e-posta adresi girin.',wrongCode:'Doğrulama kodu yanlış.',expiredCode:'Kodun süresi doldu. Yeni kod isteyin.',attemptsExceeded:'Çok fazla deneme. Yeni kod isteyin.',cooldown:'Yeni kod istemeden önce sayaç bitene kadar bekleyin.',networkError:'Sunucuya bağlanılamadı. İnternet bağlantınızı kontrol edin.',emailUnavailable:'Worker üzerinde e-posta gönderimi yapılandırılmamış.',localTestNotice:'Yerel test modu. Kod bu cihazda gösterilir ve e-posta gönderilmez.',
@@ -89,15 +89,15 @@
       discountSave:'İndirimi incelemeye gönder',preview:'Mağazamı ziyaretçi olarak önizle',returnDashboard:'Satıcı paneline dön',
       pending:'Yönetici onayı bekleniyor',previewNote:'Bu özel bir önizlemedir. Onaylanana kadar mağaza herkese kapalıdır.',
       status:'Hesap durumu',sellerPanel:'Satıcı paneli',buyerPanel:'Alıcı araçları',
-      localCode:'Yerel test kodu',emailOff:'E-posta kaydı şu anda kullanılamıyor. Rehber yöneticisiyle iletişime geçin.',
+      localCode:'Yerel test kodu',emailOff:'E-posta ile giriş sunucuda yapılandırılmamış.',
       wait:'Bekleyin',minutes:'saniye sonra tekrar kod isteyin.',passwordHint:'En az 12 karakter kullanın.',
-      loginFirst:'Önce giriş yapın.',success:'Hesap güncellendi.',googleUnavailable:'Google ile giriş etkin değil.',
+      loginFirst:'Önce giriş yapın.',success:'Hesap güncellendi.',
       mapsHint:'Google Maps bağlantısı HTTPS olmalıdır.',imageLimit:'Fotoğraf 180 KB altına sıkıştırılır.',whatsapp:'WhatsApp',noProducts:'Henüz onaylanmış ürün eklenmedi.',verifiedBadge:'Doğrulandı',
       admin:'Yönetim',openAdmin:'Yönetim panelini aç',shareKnowledge:'Bilginizi paylaşın',contributionType:'Katkı türü',landmark:'Yer ekle',figure:'Kişi ekle',initiative:'Girişim ekle',familyProducer:'Ev üreticisi',forgotLink:'Şifrenizi mi unuttunuz?',changePassword:'Şifreyi değiştir',passwordUpdated:'Şifreniz değiştirildi.',passwordOtpIntro:'Kayıtlı e-postanıza doğrulama kodu gönderilecek.'
     },
     FR: {
       account:'Compte',signIn:'Connexion',register:'Créer un compte',forgot:'Réinitialiser le mot de passe',
-      google:'Continuer avec Google',googleOff:'La connexion Google est temporairement indisponible',
+      google:'Se connecter avec Google',googleSetupRequired:'La configuration de la connexion Google doit être terminée.',
       email:'Adresse e-mail',name:'Nom',role:'Type de compte',buyer:'Acheteur',seller:'Vendeur',
       sendCode:'Envoyer le code',verify:'Vérifier et continuer',code:'Code de vérification à 6 chiffres',
       changeEmail:'Changer l’adresse e-mail',invalidEmail:'Saisissez une adresse e-mail valide.',wrongCode:'Le code de vérification est incorrect.',expiredCode:'Le code a expiré. Demandez-en un nouveau.',attemptsExceeded:'Trop de tentatives. Demandez un nouveau code.',cooldown:'Attendez la fin du compteur avant de demander un autre code.',networkError:'Connexion au serveur impossible. Vérifiez Internet.',emailUnavailable:'L’envoi des e-mails n’est pas configuré sur le Worker.',localTestNotice:'Mode de test local. Le code apparaît sur cet appareil et aucun e-mail n’est envoyé.',
@@ -113,9 +113,9 @@
       discountSave:'Envoyer la remise pour examen',preview:'Prévisualiser ma boutique comme visiteur',returnDashboard:'Retour au tableau vendeur',
       pending:'En attente de validation administrative',previewNote:'Aperçu privé. La boutique reste masquée avant validation.',
       status:'État du compte',sellerPanel:'Espace vendeur',buyerPanel:'Outils acheteur',
-      localCode:'Code de test local',emailOff:'L’inscription par e-mail est temporairement indisponible. Contactez l’administrateur du guide.',
+      localCode:'Code de test local',emailOff:'La connexion par e-mail n’est pas configurée sur le serveur.',
       wait:'Patientez',minutes:'secondes avant de demander un autre code.',passwordHint:'12 caractères minimum.',
-      loginFirst:'Connectez-vous d’abord.',success:'Compte mis à jour.',googleUnavailable:'Google n’est pas encore activé.',
+      loginFirst:'Connectez-vous d’abord.',success:'Compte mis à jour.',
       mapsHint:'Le lien Google Maps doit utiliser HTTPS.',imageLimit:'La photo sera compressée sous 180 Ko.',whatsapp:'WhatsApp',noProducts:'Aucun produit approuvé pour le moment.',verifiedBadge:'Vérifié',
       admin:'Administration',openAdmin:'Ouvrir le portail administrateur',shareKnowledge:'Partager vos connaissances',contributionType:'Type de contribution',landmark:'Ajouter un lieu',figure:'Ajouter une personne',initiative:'Ajouter une initiative',familyProducer:'Producteur familial',forgotLink:'Mot de passe oublié ?',changePassword:'Changer le mot de passe',passwordUpdated:'Votre mot de passe a été modifié.',passwordOtpIntro:'Un code de vérification sera envoyé à votre adresse enregistrée.'
     }
@@ -308,10 +308,11 @@
       content.append(make('p','account-provider-note account-local-test-notice',t('localTestNotice')));
     }
     const googleRow=make('div','account-google-slot');googleRow.id='accountGoogleSlot';
-    const google=button(config.googleEnabled?t('google'):t('googleOff'),'account-google',()=>{
-      if(config.googleEnabled)loadGoogle();
-    });
-    google.disabled=!config.googleEnabled;googleRow.append(google);content.append(googleRow);
+    const google=button(t('google'),'account-google',loadGoogle);
+    google.disabled=false;
+    google.setAttribute('aria-label',t('google'));
+    googleRow.append(google);content.append(googleRow);
+    if(!config.googleEnabled)content.append(make('p','account-provider-small account-google-note',t('googleSetupRequired')));
     content.append(button(t('openAdmin'),'account-admin-access',openAdminPortal));
     if(mode==='register'){
       const name=field(t('name'),'text','displayName');
@@ -866,11 +867,11 @@
   }
   async function loadGoogle(){
     if(googleReady)return;
-    if(!config.googleClientId){status(t('googleUnavailable'),true);return;}
+    if(!config.googleEnabled||!config.googleClientId){status(t('googleSetupRequired'),true);return;}
     const script=make('script');script.src='https://accounts.google.com/gsi/client';script.async=true;script.defer=true;
     script.onload=()=>{
       try{
-        if(!window.google?.accounts?.id)throw new Error(t('googleUnavailable'));
+        if(!window.google?.accounts?.id)throw new Error(t('googleSetupRequired'));
         window.google.accounts.id.initialize({client_id:config.googleClientId,callback:async response=>{
           try{await acceptSession(await api('/identity/auth/google','POST',{idToken:response.credential}));}
           catch(error){status(error.message,true);}
@@ -880,7 +881,7 @@
         googleReady=true;
       }catch(error){status(error.message,true);}
     };
-    script.onerror=()=>status(t('googleUnavailable'),true);
+    script.onerror=()=>status(t('googleSetupRequired'),true);
     document.head.append(script);
   }
   async function logout(){

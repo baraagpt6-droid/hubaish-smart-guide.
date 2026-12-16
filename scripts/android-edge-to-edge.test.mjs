@@ -65,11 +65,13 @@ test('Capacitor config uses modern SystemBars inset handling', async () => {
   assert.equal(config.plugins.StatusBar, undefined);
 });
 
-test('theme changes use SystemBars for both status and navigation icons', async () => {
+test('both themes keep light system icons over the always-emerald native header', async () => {
   const app = await read('www/app.js');
 
   assert.match(app, /Plugins\?\.SystemBars/);
-  assert.match(app, /systemBars\.setStyle\(\{\s*style:\s*dark\s*\?\s*'DARK'\s*:\s*'LIGHT'/);
+  assert.match(app, /const color = '#0E3B2E'/);
+  assert.match(app, /systemBars\.setStyle\(\{\s*style:\s*'DARK'/);
+  assert.doesNotMatch(app, /style:\s*dark\s*\?\s*'DARK'\s*:\s*'LIGHT'/);
   assert.doesNotMatch(app, /Plugins\?\.StatusBar|setBackgroundColor/);
 });
 
