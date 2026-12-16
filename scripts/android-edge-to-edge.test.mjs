@@ -201,3 +201,13 @@ test('Android generation restores the required launcher activity from a QA hold 
   assert.match(patch, /shutil\.copy2\(main_activity_hold,\s*main_activity\)/);
   assert.match(patch, /if\s+main_activity\s+is\s+None\s+or\s+not\s+main_activity\.is_file\(\):\s*\n\s*raise SystemExit\("Capacitor MainActivity\.java was not generated and no safe QA-held copy was available\."\)/);
 });
+
+
+test('Android manifest exposes local TTS setup and WebView allows the welcome voice to start automatically', async () => {
+  const patch = await read('scripts/patch-android-config.py');
+  assert.match(patch, /android\.speech\.tts\.engine\.CHECK_TTS_DATA/);
+  assert.match(patch, /tts_check_query/);
+  assert.match(patch, /import android\.webkit\.WebSettings/);
+  assert.match(patch, /WebSettings webSettings = webView\.getSettings\(\)/);
+  assert.match(patch, /webSettings\.setMediaPlaybackRequiresUserGesture\(false\)/);
+});

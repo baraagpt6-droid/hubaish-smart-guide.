@@ -65,17 +65,19 @@ test("local identity controls are separated from production environment variable
   assert.ok(!config.includes("GOOGLE_CLIENT_ID"));
 });
 
-test("welcome screen keeps heritage artwork while the official app logo stays in the global header", () => {
+test("welcome screen keeps the original parent heritage emblem and the official app logo in the global header", () => {
   const splashStart = html.indexOf('<div id="appSplash"');
   const splashEnd = html.indexOf('<header id="appHeader"', splashStart);
   const splashMarkup = splashStart >= 0 && splashEnd > splashStart ? html.slice(splashStart, splashEnd) : "";
   assert.ok(splashMarkup.includes('class="welcome-visual"'));
-  assert.ok(splashMarkup.includes('<svg viewBox="0 0 320 150"'));
+  assert.ok(splashMarkup.includes('class="hudhud-v15-logo"'));
+  assert.ok(splashMarkup.includes('./assets/images/hudhud-v15-logo-transparent.png'));
+  assert.ok(splashMarkup.includes('id="welcomeAudioToggle"'));
   assert.ok(!splashMarkup.includes("welcome-current-logo"));
-  assert.ok(!splashMarkup.includes('<img'));
-  assert.ok(html.includes('class="app-header-logo" src="./icons/icon-512.png"') || html.includes('class="app-header-logo"'));
+  assert.ok(!splashMarkup.includes('<svg viewBox="0 0 320 150"'));
+  assert.ok(html.includes('class="app-header-logo" src="./assets/images/hudhud-v15-logo-header.png"'));
   const splash = read("www/splash.js");
-  assert.ok(splash.includes("const duration = params.has('intro-test') ? 8000 : 2800;"));
+  assert.ok(splash.includes("const duration = 17900;"));
 });
 
 test("quick FAB exposes weather, exchange, prayer and qibla shortcuts with localized labels", () => {

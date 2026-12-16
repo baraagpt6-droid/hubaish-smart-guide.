@@ -50,7 +50,7 @@
   const bar = splash.querySelector('#welcomeProgressBar');
   const greeting = splash.querySelector('#welcomeGreeting');
   const params = new URLSearchParams(location.search);
-  const duration = params.has('intro-test') ? 8000 : 2800;
+  const duration = 17900;
   let finished = false;
   let started = false;
   let frame = 0;

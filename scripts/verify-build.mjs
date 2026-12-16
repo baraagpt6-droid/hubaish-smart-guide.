@@ -7,7 +7,7 @@ const root = resolve(fileURLToPath(new URL('../', import.meta.url)));
 const required = [
   'www/experience-upgrades.js','www/assets/experience-upgrades.css','www/haptics.js','scripts/experience-upgrades.test.mjs',
   'www/heritage-frame.js','www/assets/heritage-frame.css','scripts/heritage-gallery-media.test.mjs',
-  'www/index.html','www/home-dashboard.js','www/home-dashboard.css','scripts/home-dashboard.test.mjs','www/assets/lucide/README.md','www/assets/lucide/LICENSE','www/assets/lucide/image.svg','www/assets/lucide/radio.svg','www/assets/lucide/heart-pulse.svg','www/assets/lucide/bus.svg','www/assets/lucide/hammer.svg','www/assets/lucide/graduation-cap.svg','www/assets/lucide/book-open.svg','www/assets/lucide/images.svg','www/assets/lucide/store.svg','www/assets/lucide/share-2.svg','www/account.js','www/account.css','www/mobile-shell.css','www/api-client.js','www/library.js','www/library.css','www/ux-polish.js','www/ux-polish.css','www/assets/ux-polish.js','www/assets/ux-polish.css','www/reliefweb.js','www/lifecycle.js','www/styles.css','www/flagship.css','www/life-hub.css','www/market.css','www/market.js','www/jobs.js','www/app.js','www/smart-favorites.js','www/district-villages.js','www/upgrade-400.js','www/catalog.js','www/features.js','www/district-atlas.js','www/district-atlas.css','www/services.js','www/services.css','www/smart-win-win-hub.js','www/smart-win-win-hub.css','www/data/services.json','www/data/hubaish-boundaries.geojson','www/data/district-profile.json',
+  'www/index.html','www/home-dashboard.js','www/home-dashboard.css','www/hudhud-integration.js','www/hudhud-integration.css','www/hudhud-v15-splash.js','www/hudhud-v15-splash.css','www/assets/images/hudhud-v15-logo.png','www/assets/images/hudhud-v15-logo-transparent.png','www/assets/images/hudhud-v15-logo-header.png','www/assets/images/hudhud-v15-atlas.png','scripts/hudhud-v15.test.mjs','scripts/home-dashboard.test.mjs','www/assets/lucide/README.md','www/assets/lucide/LICENSE','www/assets/lucide/image.svg','www/assets/lucide/radio.svg','www/assets/lucide/heart-pulse.svg','www/assets/lucide/bus.svg','www/assets/lucide/hammer.svg','www/assets/lucide/graduation-cap.svg','www/assets/lucide/book-open.svg','www/assets/lucide/images.svg','www/assets/lucide/store.svg','www/assets/lucide/share-2.svg','www/account.js','www/account.css','www/mobile-shell.css','www/api-client.js','www/library.js','www/library.css','www/ux-polish.js','www/ux-polish.css','www/assets/ux-polish.js','www/assets/ux-polish.css','www/reliefweb.js','www/lifecycle.js','www/styles.css','www/flagship.css','www/life-hub.css','www/market.css','www/market.js','www/jobs.js','www/app.js','www/smart-favorites.js','www/district-villages.js','www/upgrade-400.js','www/catalog.js','www/features.js','www/district-atlas.js','www/district-atlas.css','www/services.js','www/services.css','www/smart-win-win-hub.js','www/smart-win-win-hub.css','www/data/services.json','www/data/hubaish-boundaries.geojson','www/data/district-profile.json',
   'www/github-cms.js','www/gallery.js','www/library.js','www/library.css','www/reliefweb.js','www/knowledge.js','www/notifications.js','www/splash.js','www/data/live-content.json','www/data/heritage-knowledge.json','www/data/verified-sources.json','www/more-sources-references.html','www/sources-editor.html','www/athar_hobeish_book.html','www/hobeish_book.html','www/contribution-form-fix.css','www/contribution-form-fix.js','www/assets/images/library/book-athar-hobeish.svg','scripts/sources-library-regression.test.mjs','www/data/geography-review.json','www/sw.js',
   'www/manifest.json','www/manifest.webmanifest','www/icons/icon.svg',
   'www/icons/icon-192.png','www/icons/icon-512.png','www/icons/icon-512-maskable.png','www/icons/apple-touch-icon.png',
@@ -328,10 +328,30 @@ for (const fragment of ['./lifecycle.js','./styles.css','./smart-favorites.js','
 }
 const splashStart=html.indexOf('<div id="appSplash"'),splashEnd=html.indexOf('<header id="appHeader"',splashStart);
 const splashMarkup=splashStart>=0&&splashEnd>splashStart?html.slice(splashStart,splashEnd):'';
-if (!html.includes('id="appSplash"') || !html.includes('id="welcomeSkipBtn"') || !splashMarkup.includes('class="welcome-visual"') || !splashMarkup.includes('<svg viewBox="0 0 320 150"') || !html.includes('id="offlineIndicator"') ||
+if (!html.includes('id="appSplash"') || !html.includes('id="welcomeSkipBtn"') || !splashMarkup.includes('class="welcome-visual"') || !splashMarkup.includes('class="hudhud-v15-stage"') || !splashMarkup.includes('class="hudhud-v15-logo"') || !splashMarkup.includes('./assets/images/hudhud-v15-logo-transparent.png') || !splashMarkup.includes('welcome-audio-icon') || !html.includes('id="offlineIndicator"') ||
     !html.includes('id="privacyPolicyText"') || !html.includes('id="languagePickerMenu"') ||
-    !html.includes('id="readerFontIncrease"') || !html.includes('id="readerOpenFavorites"') || !html.includes('id="welcomeGreeting"') || splashMarkup.includes('class="welcome-current-logo"') || splashMarkup.includes('<img')) {
-  throw new Error('Splash, offline, privacy, custom language or reading controls are missing.');
+    !html.includes('id="readerFontIncrease"') || !html.includes('id="readerOpenFavorites"') || !html.includes('id="welcomeGreeting"') || splashMarkup.includes('class="welcome-current-logo"') || splashMarkup.includes('>استمع<')) {
+  throw new Error('Splash parent emblem, icon-only audio control, entry CTA, offline, privacy, custom language or reading controls are missing.');
+}
+const headerStart=html.indexOf('<header id="appHeader"'),headerEnd=html.indexOf('</header>',headerStart);
+const headerMarkup=headerStart>=0&&headerEnd>headerStart?html.slice(headerStart,headerEnd):'';
+const moreStart=html.indexOf('id="view-more"'),moreEnd=html.indexOf('id="aiModal"',moreStart);
+const moreMarkup=moreStart>=0&&moreEnd>moreStart?html.slice(moreStart,moreEnd):'';
+const hudhudSource=await read('www/hudhud-integration.js');
+const hudhudSplash=await read('www/hudhud-v15-splash.js');
+const mobileShell=await read('www/mobile-shell.css');
+if (!headerMarkup.includes('src="./assets/images/hudhud-v15-logo-header.png"') || headerMarkup.includes('icons/icon-512.png') ||
+    !mobileShell.includes('border-radius: 14px') || !mobileShell.includes('border: 1.5px solid transparent') || !mobileShell.includes('hubaishLogoSealSheen')) {
+  throw new Error('The global header must use the framed transparent HudaHud parent emblem.');
+}
+if (!moreMarkup.includes('id="hudhudWelcomeAudioEnabled"') || !moreMarkup.includes('صوت الترحيب عند فتح التطبيق') ||
+    /HUDHUD SETTINGS|hudhudVoiceSettings|hudhudGreetingName|hudhudGreetingAudio|hudhudSetupVoice|hudhudDeleteGreeting|hudhudPlayGreeting/.test(moreMarkup)) {
+  throw new Error('More settings must expose only the Arabic welcome-audio switch.');
+}
+if (!hudhudSource.includes('function isWelcomeAudioEnabled()') || !hudhudSource.includes('bindWelcomeAudioPreference();') ||
+    !hudhudSplash.includes('autoWelcomeAudio') || !androidPatch.includes('webSettings.setMediaPlaybackRequiresUserGesture(false)') ||
+    !androidPatch.includes('import android.webkit.WebSettings;')) {
+  throw new Error('Automatic local welcome audio must be wired to the preference and Android WebView media settings.');
 }
 const loginStart=html.indexOf('<form id="workerLoginForm"'),loginEnd=html.indexOf('</form>',loginStart);
 const login=loginStart>=0&&loginEnd>loginStart?html.slice(loginStart,loginEnd):'';
@@ -521,7 +541,7 @@ if(Object.values(androidNativeGuardChecks).some(value=>!value)) {
 if(!app.includes('window.HubaishNativeSpeech')||!app.includes("hubaish:native-speech")||!app.includes('permission-denied'))throw new Error('Search/assistant controls are not wired to the native Android speech bridge.');
 if(!html.includes('data-query="حصن بريس"')||!html.includes('data-query="عزلة شباع"')||!html.includes('data-query="مسجد بين الدور"')||!html.includes('data-query="مصنعة وحاظة"')||
    html.includes('data-query="صهبان"')||html.includes('data-query="وادي بناء"'))throw new Error('Home quick-search chips must stay within documented Hubaish localities.');
-if(!html.includes('<meta name="application-release" content="1.0.418">')||!html.includes('<meta name="application-version-code" content="436">')||!html.includes('v1.0.418 • Build 436')||!html.includes('data-build="436"')||!html.includes('data-version-name="1.0.418"')||html.includes('data-build="427"')||!html.includes('id="appVersion" data-build="436" data-version-name="1.0.418"')||!html.includes('Tap to Skip')||!html.includes('id="hubaishGallery"')||!html.includes('id="galleryFromPlaces"')||
+if(!html.includes('<meta name="application-release" content="1.0.418">')||!html.includes('<meta name="application-version-code" content="436">')||!html.includes('v1.0.418 • Build 436')||!html.includes('data-build="436"')||!html.includes('data-version-name="1.0.418"')||html.includes('data-build="427"')||!html.includes('id="appVersion" data-build="436" data-version-name="1.0.418"')||!html.includes('id="welcomeAudioToggle"')||!html.includes('id="hubaishGallery"')||!html.includes('id="galleryFromPlaces"')||
    !html.includes('id="galleryHomeOpen"')||!html.includes('id="cloudImageFile"')||
    !html.includes('id="cloudImageVerified"')||!app.includes("window.HubaishGallery?.render?.()")||
    !app.includes("move('#hubaishGallery',pane('gallery'))")||
@@ -1216,6 +1236,7 @@ if (!html.includes('<link rel="stylesheet" href="./mobile-shell.css">') ||
 const regressionSuite = spawnSync(process.execPath, [
   '--test',
   'scripts/mobile-shell.test.mjs',
+  'scripts/hudhud-v15.test.mjs',
   'scripts/ui-regression.test.mjs',
   'scripts/sources-library-regression.test.mjs',
   'scripts/experience-upgrades.test.mjs',

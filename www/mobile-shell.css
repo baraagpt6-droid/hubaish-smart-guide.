@@ -848,3 +848,178 @@ html body main.container>.view-section.active{padding-bottom:12px!important}
     transition: none !important;
   }
 }
+
+
+/* HudaHud identity seal: the transparent parent emblem is used in both splash and header. */
+.app-header-logo-button {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  flex: 0 0 68px;
+  width: 68px;
+  height: 58px;
+  padding: 3px;
+  border: 1.5px solid transparent;
+  border-radius: 14px;
+  background:
+    linear-gradient(145deg, #fffdf6 0%, #f1e8d2 100%) padding-box,
+    linear-gradient(135deg, #f4dda0 0%, #9a7026 32%, #f6e6ae 58%, #ad8535 82%, #ead18a 100%) border-box;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, .16), 0 0 10px rgba(212, 175, 55, .10);
+  transition: box-shadow .25s ease, transform .25s ease;
+}
+
+.app-header-logo {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  aspect-ratio: 1;
+  border-radius: 10px;
+  object-fit: contain;
+  object-position: center;
+  background: transparent;
+}
+
+.app-header-logo-button::after {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  inset: -55% -65%;
+  pointer-events: none;
+  background: linear-gradient(112deg, transparent 43%, rgba(255, 255, 255, .42) 50%, transparent 57%);
+  transform: translateX(-145%);
+  animation: hubaishLogoSealSheen 7.5s ease-in-out 1.2s infinite;
+}
+
+@keyframes hubaishLogoSealSheen {
+  0%, 70% { transform: translateX(-145%); }
+  88%, 100% { transform: translateX(145%); }
+}
+
+@media (max-width: 640px) {
+  .app-header-brand {
+    min-height: 64px;
+    gap: 9px;
+  }
+  .app-header-logo-button {
+    flex: 0 0 56px;
+    width: 56px;
+    height: 50px;
+    border-radius: 14px;
+  }
+  .app-header-logo {
+    border-radius: 10px;
+  }
+}
+
+@media (max-width: 359px) {
+  .app-header-brand { min-height: 56px; gap: 6px; }
+  .app-header-logo-button {
+    flex-basis: 48px;
+    width: 48px;
+    height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-header-logo-button,
+  .app-header-logo-button::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* One clear, accessible Arabic preference for the automatic welcome audio. */
+.hudhud-welcome-audio-card {
+  padding: 17px 18px;
+  border: 1px solid var(--strong, rgba(212, 175, 55, .34));
+  border-radius: 22px;
+  background: var(--surface, rgba(13, 38, 27, .82));
+}
+
+.hudhud-welcome-audio-control {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  width: 100%;
+  min-height: 46px;
+  margin: 0;
+  cursor: pointer;
+}
+
+.hudhud-welcome-audio-copy {
+  display: grid;
+  flex: 1 1 auto;
+  gap: 5px;
+  min-width: 0;
+  color: var(--text, #f1f5f2);
+  text-align: start;
+}
+
+.hudhud-welcome-audio-copy strong {
+  font-size: 14px;
+  font-weight: 850;
+  line-height: 1.45;
+}
+
+.hudhud-welcome-audio-copy small {
+  color: var(--muted, #a8b8ae);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.hudhud-welcome-audio-control input[role="switch"] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  opacity: 0;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.hudhud-welcome-audio-switch {
+  display: inline-flex;
+  flex: 0 0 52px;
+  align-items: center;
+  width: 52px;
+  height: 30px;
+  padding: 3px;
+  border: 1px solid rgba(212, 175, 55, .42);
+  border-radius: 999px;
+  background: rgba(120, 130, 121, .25);
+  transition: background .2s ease, border-color .2s ease;
+}
+
+.hudhud-welcome-audio-switch i {
+  display: block;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #e8e2cf;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, .24);
+  transition: transform .2s cubic-bezier(.2, .8, .2, 1), background .2s ease;
+}
+
+.hudhud-welcome-audio-control input[role="switch"]:checked + .hudhud-welcome-audio-switch {
+  border-color: #d9b84f;
+  background: linear-gradient(110deg, #8d6b20, #cda73f);
+}
+
+.hudhud-welcome-audio-control input[role="switch"]:checked + .hudhud-welcome-audio-switch i {
+  transform: translateX(-22px);
+  background: #fff8e4;
+}
+
+.hudhud-welcome-audio-control input[role="switch"]:focus-visible + .hudhud-welcome-audio-switch {
+  outline: 2px solid #e8c65d;
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hudhud-welcome-audio-switch,
+  .hudhud-welcome-audio-switch i { transition: none !important; }
+}

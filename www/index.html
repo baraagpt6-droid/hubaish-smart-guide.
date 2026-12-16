@@ -41,11 +41,14 @@
   <link rel="stylesheet" href="./app-experience-controls.css">
   <link rel="stylesheet" href="./visual-refresh.css">
   <link rel="stylesheet" href="./home-dashboard.css">
+  <link rel="stylesheet" href="./hudhud-integration.css">
+  <link rel="stylesheet" href="./hudhud-v15-splash.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/glightbox@3.3.1/dist/css/glightbox.min.css">
   <script src="./api-client.js" defer></script>
   <script src="./assets/image-compressor.js" defer></script>
   <script src="./lifecycle.js" defer></script>
   <script src="./splash.js" defer></script>
+  <script src="./hudhud-v15-splash.js" defer></script>
   <script src="./app.js" defer></script>
   <script src="./smart-favorites.js" defer></script>
   <script src="./district-villages.js" defer></script>
@@ -77,41 +80,19 @@
   <script src="./ux-polish.js" defer></script>
   <script src="./assets/release-i18n-436.js" defer></script>
   <script src="./account.js" defer></script>
+  <script src="./hudhud-integration.js" defer></script>
 </head>
 <body class="is-splash-active">
   <div id="appSplash" class="app-splash" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle" aria-describedby="welcomeCopy">
+    <button id="welcomeAudioToggle" class="welcome-audio-toggle" type="button" aria-label="إعادة تشغيل صوت الترحيب" aria-pressed="false" title="كتم صوت الترحيب أو إعادة تشغيله">
+      <svg class="welcome-audio-icon welcome-audio-on-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4Z"/><path d="M16 9a5 5 0 0 1 0 6M18.5 6.5a8.5 8.5 0 0 1 0 11"/></svg>
+      <svg class="welcome-audio-icon welcome-audio-off-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4Z"/><path d="m17 9 5 6m0-6-5 6"/></svg>
+    </button>
     <div class="app-splash-inner">
       <div class="welcome-visual" aria-hidden="true">
-        <svg viewBox="0 0 320 150" role="presentation" focusable="false">
-          <defs>
-            <linearGradient id="welcomeGoldLine" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0" stop-color="#a77b29"/>
-              <stop offset=".48" stop-color="#f6df93"/>
-              <stop offset="1" stop-color="#c39a42"/>
-            </linearGradient>
-            <linearGradient id="welcomeTerraceFill" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stop-color="#1a6a4b" stop-opacity=".34"/>
-              <stop offset="1" stop-color="#082b20" stop-opacity=".02"/>
-            </linearGradient>
-            <radialGradient id="welcomeSunGlow">
-              <stop offset="0" stop-color="#f6df93" stop-opacity=".2"/>
-              <stop offset="1" stop-color="#f6df93" stop-opacity="0"/>
-            </radialGradient>
-          </defs>
-          <circle class="welcome-sun-glow" cx="160" cy="59" r="55" fill="url(#welcomeSunGlow)"/>
-          <path class="welcome-arch" d="M42 105 C63 48 112 18 160 18 C210 18 257 49 278 105"/>
-          <path class="welcome-arch-inner" d="M62 105 C82 61 119 37 160 37 C202 37 239 61 258 105"/>
-          <path class="welcome-finial" d="M160 10 V24 M153 17 H167"/>
-          <path class="welcome-mountain" d="M19 111 L58 89 L82 98 L119 64 L143 81 L166 57 L194 85 L224 69 L259 97 L301 78 L311 111 Z" fill="url(#welcomeTerraceFill)"/>
-          <path class="welcome-ornament" d="M19 111 L58 89 L82 98 L119 64 L143 81 L166 57 L194 85 L224 69 L259 97 L301 78 L311 111"/>
-          <path class="welcome-terrace" d="M29 116 C82 103 121 106 160 116 C205 127 250 115 292 104"/>
-          <path class="welcome-terrace" d="M45 125 C93 114 127 118 160 126 C204 136 243 127 276 118"/>
-          <path class="welcome-terrace" d="M76 134 C112 127 137 131 160 136 C190 142 219 137 246 130"/>
-          <path class="welcome-baseline" d="M34 143 H286"/>
-          <circle class="welcome-star" cx="43" cy="71" r="2"/>
-          <circle class="welcome-star" cx="278" cy="62" r="2"/>
-          <circle class="welcome-star" cx="235" cy="31" r="1.6"/>
-        </svg>
+        <div class="hudhud-v15-stage">
+          <img class="hudhud-v15-logo" src="./assets/images/hudhud-v15-logo-transparent.png" alt="" width="1254" height="1254" decoding="async">
+        </div>
       </div>
       <div class="welcome-motes" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
       <span class="welcome-kicker">ذاكرة وتراث حبيش</span>
@@ -119,13 +100,15 @@
       <p id="welcomeCopy">موسوعة رقمية لتاريخ ومعالم وعُزل مديرية حبيش — إب</p>
       <p id="welcomeGreeting" class="welcome-greeting" aria-live="polite">أهلاً بك في رحاب جبل حبيش التاريخي</p>
       <div class="welcome-progress" role="progressbar" aria-label="تقدم شاشة الترحيب" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="welcomeProgressBar"></span></div>
-      <button id="welcomeSkipBtn" class="welcome-skip" type="button" aria-label="Tap to Skip" title="Tap to Skip">تخطي باللمس · Tap to Skip</button>
+      <div class="hudhud-v15-actions">
+        <button id="welcomeSkipBtn" class="welcome-skip" type="button" aria-label="الدخول إلى الدليل" title="الدخول إلى الدليل">الدخول إلى الدليل</button>
+      </div>
     </div>
   </div>
   <header id="appHeader" class="app-header" aria-label="رأس تطبيق دليل حبيش الذكي">
     <div class="app-header-brand" dir="rtl">
       <button id="homeLogoBtn" class="app-header-logo-button" type="button" aria-label="العودة إلى الرئيسية">
-        <img class="app-header-logo" src="./icons/icon-512.png" alt="شعار دليل حبيش الذكي" width="72" height="72">
+        <img class="app-header-logo" src="./assets/images/hudhud-v15-logo-header.png" alt="شعار حبيش والهدهد" width="1126" height="939" decoding="async">
       </button>
       <div class="app-header-copy">
         <h1 class="app-header-title" data-i18n="appName">دليل حبيش الذكي</h1>
@@ -703,6 +686,16 @@
 
     <section id="view-more" class="view-section">
       <div class="section-header"><h2 class="section-title" data-i18n="navMore">المزيد</h2><p class="section-sub">مجتمع حبيش، الأعلام، المراجع، الاختبار والمساهمات</p></div>
+      <section class="item-card hudhud-welcome-audio-card" aria-label="صوت الترحيب">
+        <label class="hudhud-welcome-audio-control" for="hudhudWelcomeAudioEnabled">
+          <span class="hudhud-welcome-audio-copy">
+            <strong>صوت الترحيب عند فتح التطبيق</strong>
+            <small>تشغيل التحية الصوتية تلقائياً عند فتح الدليل</small>
+          </span>
+          <input id="hudhudWelcomeAudioEnabled" type="checkbox" role="switch" checked aria-label="صوت الترحيب عند فتح التطبيق">
+          <span class="hudhud-welcome-audio-switch" aria-hidden="true"><i></i></span>
+        </label>
+      </section>
       <section class="item-card sources-more-shortcut" aria-label="المصادر والمراجع">
         <div><span class="tag tag-gold">VERIFIED SOURCES</span><h3>المصادر والمراجع ومنهج التوثيق</h3><p class="small muted">الكتب والدراسات والإحالات المسجلة وقواعد توثيق الرواية الشفوية.</p></div>
         <a class="btn-primary" href="./more-sources-references.html">فتح المصادر والمراجع</a>
@@ -960,7 +953,7 @@
           </form>
         </section>
       </section><section class="item-card related-region-panel" aria-labelledby="unverifiedHistoryTitle"><h3 id="unverifiedHistoryTitle" class="item-title">سجلات تاريخية بنطاق جغرافي قيد التحقق</h3><p id="unverifiedHistoryIntro" class="item-body">تحفظ هذه المساحة الروايات التي تذكر أكثر من موضع أو تحتاج إلى مطابقة جغرافية مستقلة. لا تُدرج ضمن معالم حبيش الحالية قبل التحقق.</p><div id="unverifiedHistoricalRecordsList"></div></section><article class="item-card hub-panel"><div class="item-meta"><span class="tag tag-gold">HUBAISH EXPLORER</span><span class="muted small" id="lastSavedAt">لم يُسجل وقت الحفظ بعد</span></div><h3 class="item-title" id="explorerTitle">تقدم استكشاف الموسوعة</h3><progress id="moreExplorerProgressMeter" data-explorer-progress-meter class="explorer-progress-meter" max="100" value="0"></progress><strong id="moreExplorerProgressText" data-explorer-progress-text>0%</strong><p id="moreExplorerProgressMeta" data-explorer-progress-meta class="item-body">استكشف المعالم والعزل والمحطات التاريخية.</p><div class="explorer-rank-row"><strong class="explorer-rank" data-explorer-rank>مستكشف مبتدئ</strong><button id="explorerBadgeShare" type="button" class="btn-sm">مشاركة الوسام</button></div><span id="explorerDesc" hidden>استكشف المعالم والعزل والمحطات التاريخية.</span><button id="moreRandomTourBtn" data-random-tour class="btn-secondary">اقترح لي محطة استكشاف</button></article>
-      <article class="item-card hub-panel"><h3 class="item-title" id="quizSectionTitle">تحدي معلوماتك عن حبيش</h3><div id="quizArea"></div></article>
+      <article class="item-card hub-panel"><h3 class="item-title" id="quizSectionTitle">تحدي معلوماتك عن حبيش</h3><div id="quizArea"></div><div id="hudhudDailyStory" class="hudhud-daily-story" aria-live="polite"></div></article>
       <section id="hubaishGallery" class="heritage-gallery item-card" aria-labelledby="heritageGalleryTitle"></section>
       <div class="smart-tool-grid"><article class="smart-tool-card"><h3 id="itineraryTitle">مسارات حبيش المقترحة</h3><p id="itineraryDesc">مسارات موضوعية من العناصر المنشورة في الموسوعة، وليست تعليمات ملاحة ميدانية.</p><div id="itineraryList" class="itinerary-list"></div></article><article class="smart-tool-card"><h3 id="compareTitle">المقارن الذكي</h3><p id="compareDesc">قارن بين حصنين أو معلمين وفق البيانات المتاحة في الدليل.</p><div class="compare-controls"><label>المعلم الأول<select id="comparePlaceA" class="input-field"></select></label><label>المعلم الثاني<select id="comparePlaceB" class="input-field"></select></label><button id="comparePlacesBtn" type="button" class="btn-secondary">قارن المعلمين</button></div><div id="compareResult" aria-live="polite"></div></article></div>
       <article class="item-card hub-panel"><h3 class="item-title" id="assistantMoreTitle">المساعد الذكي</h3><p class="item-body" id="assistantMoreDesc">اسأل عن المعالم والعزل والتاريخ والمصادر.</p>  <button class="btn-primary" id="openAiBtn" aria-label="فتح مساعد دليل حبيش"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4L12 2Z"/></svg></button></article>
@@ -1299,7 +1292,17 @@
     <button class="quick-chip" data-ai-question="ماذا نعرف عن تاريخ حبيش؟">تاريخ حبيش</button>
     <button class="quick-chip" data-ai-question="عرّفني على عزل حبيش">عزل حبيش</button>
     <button class="quick-chip" type="button" data-wwh-open="requests">الطلبات المباشرة في حبيش</button>
-  </div><div id="aiChatLog" class="chat-log"><div class="item-card">مرحباً بك. أبحث في بيانات حبيش المحلية والمحتوى المنشور في الموسوعة، وأوضح مصدر كل معلومة وحدود توثيقها.</div></div><form id="aiForm" class="chat-form"><input id="aiInput" class="search-input" type="text" maxlength="500" placeholder="اسأل عن عزلة أو معلم أو مدرسة أو شخصية أو سوق..."><button class="mic-btn" id="aiMicBtn" type="button" aria-label="إملاء صوتي"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3m-4 0h8"/></svg></button><button class="btn-primary" type="submit">إرسال</button></form></section></div>
+    <button class="quick-chip" type="button" id="hudhudHelpToggle" aria-expanded="false" aria-controls="hudhudHelpPanel">دليل الاستخدام</button>
+    <button class="quick-chip" type="button" id="hudhudReadReplies" aria-pressed="false">قراءة الردود صوتياً</button>
+  </div>
+  <section id="hudhudHelpPanel" class="hudhud-help-panel" hidden aria-label="إرشادات استخدام دليل حبيش">
+    <label for="hudhudHelpSection">اختر القسم لعرض التلميح</label>
+    <select id="hudhudHelpSection"></select>
+    <p id="hudhudHelpText" role="status" aria-live="polite"></p>
+    <div class="card-actions"><button class="btn-primary" type="button" id="hudhudAskHelp">اسأل المساعد عن هذا القسم</button><button class="btn-sm" type="button" id="hudhudHintsToggle" aria-pressed="false">إيقاف التلميحات التلقائية</button><button class="btn-sm" type="button" id="hudhudMotionToggle" aria-pressed="false">تقليل حركة الهدهد</button></div>
+  </section>
+  <div id="aiChatLog" class="chat-log"><div class="item-card">مرحباً بك. أبحث في بيانات حبيش المحلية والمحتوى المنشور في الموسوعة، وأوضح مصدر كل معلومة وحدود توثيقها.</div></div><form id="aiForm" class="chat-form"><input id="aiInput" class="search-input" type="text" maxlength="500" placeholder="اسأل عن عزلة أو معلم أو مدرسة أو شخصية أو سوق..."><button class="mic-btn" id="aiMicBtn" type="button" aria-label="إملاء صوتي"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3m-4 0h8"/></svg></button><button class="btn-primary" type="submit">إرسال</button></form>
+  </section></div>
   <div class="modal-backdrop" id="favModal" aria-hidden="true"><section class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="favTitle"><div class="modal-head"><strong id="favTitle">المحفوظات والمفضلة</strong><button class="btn-sm" data-close="favModal" aria-label="إغلاق"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div class="search-box"><input id="favSearch" class="search-input" placeholder="تصفية المحفوظات"><select id="favTypeFilter" class="fav-select" aria-label="Favorite type"><option value="all">الكل</option><option value="place">المعالم</option><option value="history">التاريخ</option><option value="district">العزل</option><option value="service">الخدمات</option><option value="heritage">مواد التراث</option><option value="library">المكتبة</option></select><button class="btn-sm" id="favExportBtn">تصدير</button></div><nav id="favFilterTabs" class="fav-filter-tabs" role="tablist" aria-label="تصنيف المحفوظات"><button type="button" class="fav-filter-tab active" role="tab" aria-selected="true" data-fav-filter="all">الكل</button><button type="button" class="fav-filter-tab" role="tab" aria-selected="false" data-fav-filter="place">المعالم</button><button type="button" class="fav-filter-tab" role="tab" aria-selected="false" data-fav-filter="history">التاريخ</button><button type="button" class="fav-filter-tab" role="tab" aria-selected="false" data-fav-filter="district">العزل</button><button type="button" class="fav-filter-tab" role="tab" aria-selected="false" data-fav-filter="service">الخدمات</button><button type="button" class="fav-filter-tab" role="tab" aria-selected="false" data-fav-filter="heritage">مواد التراث</button><button type="button" class="fav-filter-tab" role="tab" aria-selected="false" data-fav-filter="library">المكتبة</button></nav><div id="favListContainer"></div></section></div>
   <div class="modal-backdrop" id="detailModal" aria-hidden="true"><section class="modal-sheet detail-sheet" role="dialog" aria-modal="true" aria-labelledby="detailTitle"><div class="modal-head"><strong id="detailTitle">تفاصيل العنصر</strong><button class="btn-sm" data-close="detailModal" aria-label="إغلاق"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div id="detailContent"></div></section></div>
   <footer class="site-footer"><span>دليل مديرية حبيش</span><span id="appVersion" data-build="436" data-version-name="1.0.418">v1.0.418 • Build 436</span></footer>

@@ -167,6 +167,7 @@ source = source.replace("import android.graphics.Color;\n", "")
 for import_line in (
     "import android.util.Log;\n",
     "import android.webkit.WebView;\n",
+    "import android.webkit.WebSettings;\n",
     "import android.webkit.RenderProcessGoneDetail;\n",
     "import com.getcapacitor.WebViewListener;\n",
     "import android.os.Bundle;\n",
@@ -1289,9 +1290,13 @@ initialize_method = """    private void initializeHubaishNativeFeatures() {
         try {
             if (getBridge() != null) {
                 WebView webView = getBridge().getWebView();
-                if (webView != null && webView != hubaishStartupRegisteredWebView) {
-                    webView.addJavascriptInterface(new HubaishStartupBridge(), "HubaishStartup");
-                    hubaishStartupRegisteredWebView = webView;
+                if (webView != null) {
+                    WebSettings webSettings = webView.getSettings();
+                    webSettings.setMediaPlaybackRequiresUserGesture(false);
+                    if (webView != hubaishStartupRegisteredWebView) {
+                        webView.addJavascriptInterface(new HubaishStartupBridge(), "HubaishStartup");
+                        hubaishStartupRegisteredWebView = webView;
+                    }
                 }
             }
         } catch (Throwable t) { Log.e("HubaishNative", "Startup bridge registration error", t); }
@@ -1427,13 +1432,22 @@ if queries is None:
     queries = ET.Element("queries")
     manifest_root.insert(application_index, queries)
 recognition_query = False
+tts_check_query = False
 for query_intent in queries.findall("intent"):
     action = query_intent.find("action")
-    if action is not None and action.get(android_name) == "android.speech.RecognitionService":
+    if action is None:
+        continue
+    action_name = action.get(android_name)
+    if action_name == "android.speech.RecognitionService":
         recognition_query = True
+    elif action_name == "android.speech.tts.engine.CHECK_TTS_DATA":
+        tts_check_query = True
 if not recognition_query:
     query_intent = ET.SubElement(queries, "intent")
     ET.SubElement(query_intent, "action", {android_name: "android.speech.RecognitionService"})
+if not tts_check_query:
+    query_intent = ET.SubElement(queries, "intent")
+    ET.SubElement(query_intent, "action", {android_name: "android.speech.tts.engine.CHECK_TTS_DATA"})
 application = manifest_root.find("application")
 if application is not None:
     application.set("{" + ANDROID_NS + "}label", "@string/app_name")

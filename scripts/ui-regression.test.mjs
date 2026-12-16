@@ -467,7 +467,7 @@ test("mobile home branding uses one global castle header and removes duplicate c
   const header = html.slice(headerStart, headerEnd);
   assert.match(header, /data-i18n="appName">دليل حبيش الذكي<\/h1>/);
   assert.match(header, /data-i18n="appSub">دليل شامل لخدمات وتراث ومجتمع حبيش<\/p>/);
-  assert.match(header, /class="app-header-logo"[^>]+src="\.\/icons\/icon-512\.png"/);
+  assert.match(header, /class="app-header-logo"[^>]+src="\.\/assets\/images\/hudhud-v15-logo-header\.png"/);
   assert.match(mobileShell, /\.app-header-logo\s*\{[^}]*object-fit:\s*contain/);
   assert.doesNotMatch(html, /class="home-brand-heading"/);
   assert.doesNotMatch(html, /id="appQuickSettings"/);
@@ -823,7 +823,7 @@ test("market shows official covers, one-touch sale and exchange filters, and wor
 test("splash screen appears at every app entry and the current 1.0.418 / 436 identity is exposed", () => {
   const splash = read("www/splash.js");
   assert.ok(!splash.includes("hubaishIntroSeenSessionV3"));
-  assert.match(splash, /const duration = params\.has\('intro-test'\) \? 8000 : 2800/);
+  assert.match(splash, /const duration = 17900/);
   assert.ok(splash.includes("params.has('intro-test')"));
   assert.equal(release, "1.0.418");
   assert.match(html, /application-version-code" content="436"/);
@@ -1474,7 +1474,7 @@ test("legal disclosure actions use readable cream text and a subtle gold border"
 test("welcome splash is presented at every app entry with a full readable duration", () => {
   assert.ok(!splash.includes("sessionStorage.getItem(STORAGE_KEY)"));
   assert.ok(!splash.includes("sessionStorage.setItem(STORAGE_KEY"));
-  assert.match(splash, /const duration = params\.has\('intro-test'\) \? 8000 : 2800/);
+  assert.match(splash, /const duration = 17900/);
   assert.ok(splash.includes("params.has('intro-test')"));
   assert.ok(splash.includes("params.has('e2e')"));
 });

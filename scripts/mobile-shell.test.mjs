@@ -54,9 +54,11 @@ test('splash hides the global header and floating assistant until the splash exi
   const splashEnd = html.indexOf('<header id="appHeader"', splashStart);
   const splashMarkup = splashStart >= 0 && splashEnd > splashStart ? html.slice(splashStart, splashEnd) : '';
   assert.match(splashMarkup, /class="welcome-visual"/);
-  assert.match(splashMarkup, /<svg viewBox="0 0 320 150"/);
+  assert.match(splashMarkup, /class="hudhud-v15-stage"/);
+  assert.match(splashMarkup, /class="hudhud-v15-logo"/);
+  assert.match(splashMarkup, /id="welcomeAudioToggle"/);
   assert.doesNotMatch(splashMarkup, /welcome-current-logo|<img[^>]+icon-512\.png/);
-  assert.match(html, /class="app-header-logo"[^>]+src="\.\/icons\/icon-512\.png"/);
+  assert.match(html, /class="app-header-logo"[^>]+src="\.\/assets\/images\/hudhud-v15-logo-header\.png"/);
   assert.match(splash, /is-splash-active/);
   assert.match(splash, /hubaish:splashhidden/);
   assert.match(splash, /splash\.remove\(\)/);
@@ -79,15 +81,17 @@ test('splash presentation uses the native launch background, custom heritage art
   const splashEnd = html.indexOf('<header id="appHeader"', splashStart);
   const splashMarkup = splashStart >= 0 && splashEnd > splashStart ? html.slice(splashStart, splashEnd) : '';
   assert.match(splashMarkup, /class="welcome-visual"/);
-  assert.match(splashMarkup, /<svg viewBox="0 0 320 150"/);
+  assert.match(splashMarkup, /class="hudhud-v15-stage"/);
+  assert.match(splashMarkup, /class="hudhud-v15-logo"/);
+  assert.match(splashMarkup, /id="welcomeAudioToggle"/);
   assert.doesNotMatch(splashMarkup, /welcome-current-logo|<img[^>]+icon-512\.png/);
-  assert.match(html, /class="app-header-logo"[^>]+src="\.\/icons\/icon-512\.png"/);
+  assert.match(html, /class="app-header-logo"[^>]+src="\.\/assets\/images\/hudhud-v15-logo-header\.png"/);
   assert.doesNotMatch(css, /welcome-current-logo/);
   assert.match(css, /#072017/);
   assert.match(css, /\.welcome-visual \.welcome-terrace/);
   assert.match(css, /welcomeGoldShimmer/);
   assert.match(css, /\.app-splash\.is-leaving\s*\{[^}]*opacity:\s*0/s);
-  assert.match(splash, /const duration = params\.has\(\x27intro-test\x27\) \? 8000 : 2800/);
+  assert.match(splash, /const duration = 17900/);
   assert.ok(splash.includes('window.HubaishStartup.ready();'));
   assert.ok(splash.includes('window.Capacitor?.Plugins?.SplashScreen?.hide'));
   assert.match(splash, /event\.animationName !== 'introEmblemIn'/);
@@ -128,16 +132,18 @@ test('family request remains the first and emphasized action in the RTL services
   assert.ok(css.includes('.ux-services-tabs [data-ux-tab="expat"]:not(.is-active)'));
 });
 
-test('splash preserves the heritage artwork without a logo image and announces a completed exit before UI controls mount', async () => {
+test('splash preserves the original parent emblem and announces a completed exit before UI controls mount', async () => {
   const html = await read('www/index.html');
   const splash = await read('www/splash.js');
   const splashStart = html.indexOf('<div id="appSplash"');
   const splashEnd = html.indexOf('<header id="appHeader"', splashStart);
   const splashMarkup = splashStart >= 0 && splashEnd > splashStart ? html.slice(splashStart, splashEnd) : '';
   assert.match(splashMarkup, /class="welcome-visual"/);
-  assert.match(splashMarkup, /<svg viewBox="0 0 320 150"/);
+  assert.match(splashMarkup, /class="hudhud-v15-stage"/);
+  assert.match(splashMarkup, /class="hudhud-v15-logo"/);
+  assert.match(splashMarkup, /id="welcomeAudioToggle"/);
   assert.doesNotMatch(splashMarkup, /welcome-current-logo|<img[^>]+icon-512\.png/);
-  assert.match(html, /class="app-header-logo"[^>]+src="\.\/icons\/icon-512\.png"/);
+  assert.match(html, /class="app-header-logo"[^>]+src="\.\/assets\/images\/hudhud-v15-logo-header\.png"/);
   assert.match(splash, /is-splash-active/);
   assert.match(splash, /hubaish:splashhidden/);
   assert.match(splash, /splash\.remove\(\)/);

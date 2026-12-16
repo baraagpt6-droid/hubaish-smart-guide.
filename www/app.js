@@ -2288,7 +2288,7 @@ function initMoreSmartTabs() {
   const favButton=document.createElement('button');favButton.type='button';favButton.className='btn-primary';favButton.dataset.openFavorites='true';
   favButton.addEventListener('click',()=>document.getElementById('favOpenBtn')?.click());
   favorites.append(favTitle,favButton);pane('contribute').append(favorites);
-  move('.reading-settings',pane('settings'));move('.privacy-policy',pane('settings'));
+  move('.hudhud-welcome-audio-card',pane('settings'));move('.reading-settings',pane('settings'));move('.privacy-policy',pane('settings'));
   const contactCards=[...view.querySelectorAll('.hubaish-contact-card')];
   contactCards.slice(1).forEach(card=>card.remove());
   if(contactCards[0])pane('settings').append(contactCards[0]);
