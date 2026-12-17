@@ -65,7 +65,7 @@ test('Bottom content clearance is single-counted for navigation and fixed assist
   assert.match(css,/view-section\.active \{padding-bottom:78px!important\}/);
   assert.match(css,/main\.container>#view-home\.active \{padding-bottom:128px!important\}/);
   assert.doesNotMatch(css,/padding-bottom:100px/);
-  assert.match(sw,/directory-qr-v60/);
+  assert.match(sw,/header-controls-v61/);
   assert.match(sw,/'assets\/lucide\/heart-pulse\.svg'/);
   assert.match(sw,/'haptics\.js'/);
 });
@@ -82,10 +82,10 @@ test('zero favourites badge is hidden instead of displaying a useless zero',()=>
   assert.match(app,/counter\.hidden = total <= 0/);
   assert.match(lifeTools,/counter\.hidden = total <= 0/);
 });
-test('rare language and appearance controls remain available under More settings',()=>{
-  assert.match(app,/preferences\.className='item-card hub-panel more-preferences'/);
-  assert.match(app,/preferencesTitle\.textContent='تفضيلات التطبيق'/);
-  assert.match(app,/preferencesControls\.append\(languagePicker\)/);
-  assert.match(app,/preferencesControls\.append\(themeToggle\)/);
-  assert.match(app,/pane\('settings'\)\.prepend\(preferences\)/);
+test('theme and language controls stay in the global header without a duplicate More-settings card',()=>{
+  assert.match(html,/class="[^"]*app-header-theme" id="themeToggleBtn"/);
+  assert.match(html,/class="[^"]*app-header-language/);
+  assert.doesNotMatch(app,/preferencesControls\.append\(languagePicker\)|preferencesControls\.append\(themeToggle\)/);
+  assert.doesNotMatch(app,/غيّر لغة العرض أو المظهر من هنا/);
+  assert.doesNotMatch(app,/more-preferences/);
 });

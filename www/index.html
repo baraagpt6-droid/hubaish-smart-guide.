@@ -119,20 +119,8 @@
       </div>
     </div>
     <div class="top-actions app-header-actions" dir="rtl" aria-label="أدوات التطبيق">
-      <div class="updates-center" id="updatesCenter">
-        <button class="icon-pill updates-bell app-header-control" id="updatesBell" type="button" aria-label="إشعارات وتحديثات دليل حبيش" aria-haspopup="dialog" aria-expanded="false" aria-controls="updatesPanel">
-          <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-3-3-9M10 21h4"/></svg>
-          <span class="updates-unread-badge" id="updatesUnreadCount" hidden>0</span>
-        </button>
-        <section class="updates-panel" id="updatesPanel" role="dialog" aria-label="آخر إضافات دليل حبيش" hidden>
-          <div class="updates-panel-head"><div><strong>تحديثات دليل حبيش</strong><span id="updatesPanelStatus" class="small muted">جارٍ تحميل آخر الإضافات...</span></div><button class="btn-sm" id="updatesPanelClose" type="button" aria-label="إغلاق الإشعارات">×</button></div>
-          <div class="updates-permission-row"><span id="updatesPermissionStatus" class="small muted">إشعارات الجهاز غير مفعّلة</span><button class="btn-sm" id="notificationsPermissionBtn" type="button">تفعيل الإشعارات</button><button class="btn-sm" id="notificationSettingsBtn" type="button" hidden>تفعيل إشعارات الهاتف</button></div>
-          <div class="card-actions updates-panel-actions"><button class="btn-sm" id="updatesRefreshBtn" type="button">فحص التحديثات الآن</button></div><div class="updates-list" id="updatesList" aria-live="polite"><p class="empty-state">جارٍ تحميل الإضافات المنشورة...</p></div>
-        </section>
-      </div>
-      <button class="icon-pill app-header-control app-header-favorites" id="favOpenBtn" type="button" aria-label="المحفوظات">
-        <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h12v17l-6-4-6 4v-17Z"/></svg>
-        <span id="favCount" class="badge-count" hidden>0</span>
+      <button class="icon-pill app-header-control app-header-theme" id="themeToggleBtn" type="button" aria-label="تبديل المظهر">
+        <svg class="ui-icon theme-toggle-icon" viewBox="0 0 24 24" aria-hidden="true"><path id="themeGlyph" d="M12 3v2m0 14v2M3 12h2m14 0h2M5.64 5.64l1.42 1.42m9.88 9.88 1.42 1.42m0-12.72-1.42 1.42m-9.88 9.88-1.42 1.42M12 8a4 4 0 1 0 0 8 4 4 0 0 0-8 0Z"/></svg>
       </button>
       <div class="language-picker app-header-language">
         <button class="language-picker-trigger app-header-control" id="languagePickerButton" type="button" aria-haspopup="listbox" aria-expanded="false" aria-label="اختر اللغة"><span id="languageCurrentCode">AR</span><span aria-hidden="true">▾</span></button>
@@ -144,9 +132,21 @@
         </div>
         <select id="langSelect" class="language-sync-select" aria-hidden="true" tabindex="-1"><option value="AR">AR</option><option value="EN">EN</option><option value="TR">TR</option><option value="FR">FR</option></select>
       </div>
-      <button class="icon-pill app-header-control app-header-theme" id="themeToggleBtn" type="button" aria-label="تبديل المظهر">
-        <svg class="ui-icon theme-toggle-icon" viewBox="0 0 24 24" aria-hidden="true"><path id="themeGlyph" d="M12 3v2m0 14v2M3 12h2m14 0h2M5.64 5.64l1.42 1.42m9.88 9.88 1.42 1.42m0-12.72-1.42 1.42m-9.88 9.88-1.42 1.42M12 8a4 4 0 1 0 0 8 4 4 0 0 0-8 0Z"/></svg>
+      <button class="icon-pill app-header-control app-header-favorites" id="favOpenBtn" type="button" aria-label="المحفوظات">
+        <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h12v17l-6-4-6 4v-17Z"/></svg>
+        <span id="favCount" class="badge-count" hidden>0</span>
       </button>
+      <div class="updates-center" id="updatesCenter">
+        <button class="icon-pill updates-bell app-header-control" id="updatesBell" type="button" aria-label="إشعارات وتحديثات دليل حبيش" aria-haspopup="dialog" aria-expanded="false" aria-controls="updatesPanel">
+          <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-3-3-9M10 21h4"/></svg>
+          <span class="updates-unread-badge" id="updatesUnreadCount" hidden>0</span>
+        </button>
+        <section class="updates-panel" id="updatesPanel" role="dialog" aria-label="آخر إضافات دليل حبيش" hidden>
+          <div class="updates-panel-head"><div><strong>تحديثات دليل حبيش</strong><span id="updatesPanelStatus" class="small muted">جارٍ تحميل آخر الإضافات...</span></div><button class="btn-sm" id="updatesPanelClose" type="button" aria-label="إغلاق الإشعارات">×</button></div>
+          <div class="updates-permission-row"><span id="updatesPermissionStatus" class="small muted">إشعارات الجهاز غير مفعّلة</span><button class="btn-sm" id="notificationsPermissionBtn" type="button">تفعيل الإشعارات</button><button class="btn-sm" id="notificationSettingsBtn" type="button" hidden>تفعيل إشعارات الهاتف</button></div>
+          <div class="card-actions updates-panel-actions"><button class="btn-sm" id="updatesRefreshBtn" type="button">فحص التحديثات الآن</button></div><div class="updates-list" id="updatesList" aria-live="polite"><p class="empty-state">جارٍ تحميل الإضافات المنشورة...</p></div>
+        </section>
+      </div>
     </div>
   </header>
   <div id="offlineIndicator" class="offline-indicator" role="status" hidden>أنت دون اتصال. المحتوى المحفوظ متاح.</div>

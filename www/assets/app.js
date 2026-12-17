@@ -2252,22 +2252,6 @@ function initMoreSmartTabs() {
   pane('settings').prepend(settingsProfile);
   updateAccountProfile();
 
-  const preferences=document.createElement('section');
-  preferences.className='item-card hub-panel more-preferences';
-  preferences.setAttribute('aria-labelledby','morePreferencesTitle');
-  const preferencesTitle=document.createElement('h3');
-  preferencesTitle.id='morePreferencesTitle';preferencesTitle.className='item-title';preferencesTitle.textContent='تفضيلات التطبيق';
-  const preferencesDescription=document.createElement('p');
-  preferencesDescription.className='small muted';preferencesDescription.textContent='غيّر لغة العرض أو المظهر من هنا.';
-  const preferencesControls=document.createElement('div');
-  preferencesControls.className='more-preferences-controls';
-  const languagePicker=document.querySelector('.app-header-language');
-  const themeToggle=document.getElementById('themeToggleBtn');
-  if(languagePicker){languagePicker.classList.remove('app-header-language');preferencesControls.append(languagePicker);}
-  if(themeToggle){themeToggle.classList.remove('app-header-theme');preferencesControls.append(themeToggle);}
-  preferences.append(preferencesTitle,preferencesDescription,preferencesControls);
-  pane('settings').prepend(preferences);
-
   const footer=document.querySelector('.site-footer');
   if(footer)pane('settings').append(footer);
 

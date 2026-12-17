@@ -853,6 +853,40 @@ html body main.container>.view-section.active{padding-bottom:12px!important}
   }
 }
 
+/* Keep the seven-button header rail balanced on compact phones (360–412 CSS px). */
+@media (min-width: 360px) and (max-width: 412px) {
+  .app-header-actions {
+    gap: 2px !important;
+    padding-inline: 4px;
+  }
+
+  .app-header-actions > * {
+    min-width: 0;
+    flex: 1 1 0;
+  }
+
+  .app-header-actions .app-header-control,
+  .app-header-actions #languagePickerButton {
+    width: clamp(34px, 8.8vw, 37px);
+    max-width: 37px;
+    min-width: clamp(34px, 8.8vw, 37px);
+    height: clamp(34px, 8.8vw, 37px);
+    min-height: clamp(34px, 8.8vw, 37px);
+    padding: 2px;
+    border-radius: 10px;
+  }
+
+  .app-header-actions .updates-center,
+  .app-header-actions .app-header-language {
+    min-width: 0;
+  }
+
+  .app-header-actions #languagePickerButton {
+    gap: 1px;
+    font-size: clamp(9px, 2.4vw, 10px);
+  }
+}
+
 
 /* HudaHud identity seal — dark emerald glass, sized to the two-line brand lockup. */
 .app-header-logo-button {

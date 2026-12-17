@@ -6,21 +6,26 @@ import { resolve } from 'node:path';
 const root = resolve(import.meta.dirname ?? new URL('.', import.meta.url).pathname, '..');
 const read = path => readFile(resolve(root, path), 'utf8');
 
-test('one global RTL header contains the official brand and four primary controls', async () => {
+test('one global RTL header contains the official brand and the seven controls in right-to-left order', async () => {
   const html = await read('www/index.html');
+  const account = await read('www/account.js');
+  const experience = await read('www/experience-upgrades.js');
   const headerStart = html.indexOf('<header id="appHeader" class="app-header"');
   const headerEnd = html.indexOf('</header>', headerStart);
   const mainStart = html.indexOf('<main class="container">');
   assert.ok(headerStart >= 0 && headerEnd > headerStart, 'the app must render one complete global header');
   assert.ok(headerStart < mainStart, 'the header must sit above every page, outside the content container');
   const header = html.slice(headerStart, headerEnd + '</header>'.length);
-  const controlIds = ['updatesBell','favOpenBtn','languagePickerButton','themeToggleBtn'];
+  const controlIds = ['themeToggleBtn','languagePickerButton','favOpenBtn','updatesBell'];
   let previous = -1;
   for (const id of controlIds) {
     const position = header.indexOf(`id="${id}"`);
     assert.ok(position > previous, `${id} must follow the requested right-to-left control order`);
     previous = position;
   }
+  assert.match(account, /favorites\.insertAdjacentElement\('afterend',facebook\)/);
+  assert.match(account, /facebook\.insertAdjacentElement\('afterend',account\)/);
+  assert.match(experience, /actions\.append\(button\)/);
   assert.match(header, /id="homeLogoBtn"[^>]*class="app-header-logo-button"/);
   assert.match(header, /class="app-header-title"[^>]*data-i18n="appName"/);
   assert.match(header, /class="app-header-subtitle"[^>]*data-i18n="appSub"/);
@@ -30,8 +35,9 @@ test('one global RTL header contains the official brand and four primary control
   assert.doesNotMatch(html, /<header class="topbar">/);
 });
 
-test('mobile header gives the complete brand its own row and distributes all controls on a second RTL rail', async () => {
+test('mobile header keeps seven controls fitted across 360px to 412px in Arabic and English', async () => {
   const css = await read('www/mobile-shell.css');
+  const app = await read('www/app.js');
   assert.match(css, /@media\s*\(max-width:\s*640px\)[\s\S]*?\.app-header\s*\{[^}]*display:\s*grid/s);
   assert.match(css, /\.app-header\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)/s);
   assert.match(css, /\.app-header-brand\s*\{[^}]*width:\s*100%/s);
@@ -39,7 +45,10 @@ test('mobile header gives the complete brand its own row and distributes all con
   assert.match(css, /\.app-header-title\s*\{[^}]*-webkit-line-clamp:\s*2/);
   assert.match(css, /\.app-header-actions\s*\{[^}]*width:\s*100%\s*!important/s);
   assert.match(css, /\.app-header-actions\s*>\s*\*\s*\{[^}]*flex:\s*1\s+1\s+0/s);
+  assert.match(css, /@media\s*\(min-width:\s*360px\)\s*and\s*\(max-width:\s*412px\)/);
+  assert.match(css, /\.app-header-actions\s*\.app-header-control,\s*\.app-header-actions #languagePickerButton\s*\{[^}]*max-width:\s*37px/s);
   assert.match(css, /\.app-header-actions #favCount\[hidden\]\s*\{\s*display:\s*none\s*!important;/);
+  assert.match(app, /document\.documentElement\.dir\s*=\s*dictionary\.dir/);
   assert.match(css, /hubaishHeaderBrandIn/);
   assert.match(css, /hubaishHeaderItemIn/);
   assert.match(css, /prefers-reduced-motion:\s*reduce/);
@@ -225,7 +234,7 @@ test('Android launcher, adaptive icons, PWA and native splash use the Hudhud v15
   assert.match(androidGenerator, /ic_launcher_foreground\.png/);
   assert.match(androidGenerator, /mipmap-anydpi-v26/);
   assert.match(androidGenerator, /SAFE_RATIO\s*=\s*0\.68/);
-  assert.match(sw, /pages-social-directory-qr-v60/);
+  assert.match(sw, /header-controls-v61/);
   assert.match(sw, /'mobile-shell\.css'/);
 });
 

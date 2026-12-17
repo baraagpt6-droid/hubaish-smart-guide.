@@ -881,8 +881,7 @@
     const button=make('button','icon-pill app-header-control quick-qr-open');
     button.id='hubaishQuickQrButton';button.type='button';button.setAttribute('aria-label',t('qr'));button.title=t('qr');
     button.append(svgIcon('qr'));button.addEventListener('click',openQr);
-    const notifications=$('#updatesCenter',actions);
-    actions.insertBefore(button,notifications||actions.firstChild);
+    actions.append(button);
   }
   function buildServicesCollections() {
     const view=$('#view-services');

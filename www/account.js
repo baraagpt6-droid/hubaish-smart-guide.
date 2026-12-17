@@ -297,14 +297,17 @@
     account.id='accountHeaderButton';account.setAttribute('aria-label',t('account')+' / '+t('signIn'));
     account.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.3"></circle><path d="M4.5 20c.6-4 3.1-6 7.5-6s6.9 2 7.5 6"></path></svg><span class="account-header-dot" hidden></span>';
     const updates=$('#updatesCenter',actions);
-    if(updates)updates.insertAdjacentElement('afterend',account);else actions.prepend(account);
     const facebook=make('a','icon-pill app-header-control app-header-social');
     facebook.id='hubaishFacebookHeader';facebook.href='https://www.facebook.com/share/g/1JMCzDUsdZ/';facebook.target='_blank';facebook.rel='noopener noreferrer';facebook.setAttribute('aria-label','Facebook Hubaish community');facebook.title='Facebook Hubaish community';
     const oldIcon=$('.hub-community .community-icon svg');
     if(oldIcon)facebook.append(oldIcon);
     else facebook.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 21v-8h2.8l.4-3.1h-3.2V7.8c0-.9.3-1.5 1.6-1.5h1.7V3.5c-.3 0-1.3-.1-2.5-.1-2.6 0-4.3 1.5-4.3 4.4v2.1H7.2V13h2.8v8z"></path></svg>';
     if(oldIcon?.parentElement)oldIcon.parentElement.remove();
-    account.insertAdjacentElement('afterend',facebook);
+    const favorites=$('#favOpenBtn',actions);
+    if(favorites)favorites.insertAdjacentElement('afterend',facebook);
+    else if(updates)actions.insertBefore(facebook,updates);
+    else actions.prepend(facebook);
+    facebook.insertAdjacentElement('afterend',account);
   }
   function createDialog(){
     if(dialog)return dialog;
