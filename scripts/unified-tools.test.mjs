@@ -124,9 +124,9 @@ test("pages-only PRs skip only the Android build job and retain independent UI/P
   assert.match(uiWorkflow, /node scripts\/audit-runtime\.mjs/);
 });
 
-test("release guard keeps 1.0.418 and Build 436 without publish markers", () => {
-  assert.equal(release, "1.0.418");
-  assert.match(html, /application-release" content="1\.0\.418"/);
-  assert.match(html, /application-version-code" content="436"/);
-  assert.match(html, /data-build="436" data-version-name="1\.0\.418"/);
+test("release guard keeps 1.0.419 and Build 437 without publish markers", () => {
+  assert.equal(release, "1.0.419");
+  assert.match(html, /application-release" content="1\.0\.419"/);
+  assert.match(html, /application-version-code" content="437"/);
+  assert.match(html, /data-build="437" data-version-name="1\.0\.419"/);
 });

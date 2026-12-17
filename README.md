@@ -110,7 +110,7 @@ npm run preview
 - `KEY_ALIAS`
 - `KEY_PASSWORD`
 
-احتفظ بنسخة احتياطية من keystore واستخدم المفتاح نفسه لكل الإصدارات اللاحقة. لا ترفع keystore أو كلمات مروره إلى المستودع. عند غياب أسرار التوقيع، ينتج سير العمل APK تجريبياً في Actions Artifacts لمدة 30 يوماً ولا ينشئ Release دائماً.
+احتفظ بنسخة احتياطية من keystore واستخدم المفتاح نفسه لكل الإصدارات اللاحقة. لا ترفع keystore أو كلمات مروره إلى المستودع. إذا غابت أسرار التوقيع أو لم ينجح فحص الشهادة، يتوقف البناء ولا ينشئ APK تجريبياً أو Release غير موقع.
 
 رابط التنزيل الدائم بعد نشر Release موقع هو:
 `https://github.com/baraagpt6-droid/hubaish-smart-guide./releases/latest/download/hubaish-smart-guide.apk`
@@ -140,4 +140,4 @@ Author, CV/family, archive, and marketplace forms submit to the Cloudflare Worke
 
 ## Cloudflare D1 and Push Notifications
 
-The optional D1 database and Web Push layer keeps the existing KV storage as a compatibility and recovery path. See [Cloudflare D1 and Web Push setup](docs/cloudflare-d1-push-setup.md) before binding `DB` or adding VAPID variables. The web cache is v8; the current Android candidate is `1.0.413 / versionCode 431` for Hubaish Closed Test.
+The optional D1 database and Web Push layer keeps the existing KV storage as a compatibility and recovery path. See [Cloudflare D1 and Web Push setup](docs/cloudflare-d1-push-setup.md) before binding `DB` or adding VAPID variables. The current direct-download Android candidate is `1.0.419 / versionCode 437`, distributed through GitHub Releases only. This direct-download build is not a Google Play release. The separate Production/AAB workflow remains locked to its approved `1.0.418 / versionCode 436` identity.

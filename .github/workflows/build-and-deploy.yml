@@ -94,11 +94,12 @@ jobs:
         uses: actions/deploy-pages@v5
 
   build-android:
-    if: ${{ !contains(github.event.head_commit.message, '[pages-only]') }}
+    if: ${{ !contains(github.event.head_commit.message || '', '[pages-only]') }}
     runs-on: ubuntu-latest
     outputs:
       signed: ${{ steps.apk.outputs.signed }}
       version_name: ${{ steps.apk.outputs.version_name }}
+      version_code: ${{ steps.apk.outputs.version_code }}
     steps:
       - uses: actions/checkout@v7
       - name: Install SVG icon renderer
@@ -141,7 +142,7 @@ jobs:
         run: python3 scripts/apply-android-icons.py
       - name: Apply free Google Maven Central mirror to generated Gradle repositories
         run: python3 scripts/android_gradle_repositories.py android
-      - name: Set Android version and build signed APK and AAB
+      - name: Set Android version 1.0.419 / 437 and build signed APK only
         id: apk
         shell: bash
         env:
@@ -152,29 +153,50 @@ jobs:
         run: |
           set -euo pipefail
           VERSION_NAME="$(tr -d '[:space:]' < release-version.txt)"
-          if [[ ! "${VERSION_NAME}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "::error::release-version.txt must contain a semantic version such as 1.0.400"
+          if [[ "${VERSION_NAME}" != "1.0.419" ]]; then
+            echo "::error::This direct-download release workflow is locked to versionName 1.0.419."
             exit 1
           fi
-          echo "version_name=${VERSION_NAME}" >> "$GITHUB_OUTPUT"
           export VERSION_NAME
           python3 - <<'PY'
           import os, re
           from pathlib import Path
           gradle = Path("android/app/build.gradle")
           source = gradle.read_text()
-          code = os.environ["GITHUB_RUN_NUMBER"]
-          source, code_count = re.subn(r"(?m)^(\s*versionCode\s*(?:=\s*)?).+$", lambda m: m.group(1) + code, source, count=1)
-          version_name = os.environ["VERSION_NAME"]
-          source, name_count = re.subn(r'(?m)^(\s*versionName\s*(?:=\s*)?).+$', lambda m: m.group(1) + '"' + version_name + '"', source, count=1)
+          source, code_count = re.subn(
+              r"(?m)^(\s*versionCode\s*(?:=\s*)?).+$",
+              lambda match: match.group(1) + "437",
+              source,
+              count=1
+          )
+          source, name_count = re.subn(
+              r'(?m)^(\s*versionName\s*(?:=\s*)?).+$',
+              lambda match: match.group(1) + '"' + os.environ["VERSION_NAME"] + '"',
+              source,
+              count=1
+          )
           if code_count != 1 or name_count != 1:
-              raise SystemExit("Could not safely set Android versionCode/versionName.")
+              raise SystemExit("Could not safely set generated Android versionCode/versionName.")
+          if not re.search(r"(?m)^\s*versionCode\s+437\s*$", source):
+              raise SystemExit("Generated Android versionCode did not resolve to 437.")
+          if 'versionName "1.0.419"' not in source:
+              raise SystemExit("Generated Android versionName did not resolve to 1.0.419.")
           gradle.write_text(source)
           PY
-          mkdir -p release-out
-          if [[ -n "${KEYSTORE_BASE64}" && -n "${KEYSTORE_PASSWORD}" && -n "${KEY_ALIAS}" && -n "${KEY_PASSWORD}" ]]; then
-            mkdir -p android/keystore
-            python3 - <<'PY'
+          VERSION_CODE=437
+          if [[ "${VERSION_CODE}" != "437" ]]; then
+            echo "::error::This direct-download release workflow is locked to versionCode 437."
+            exit 1
+          fi
+          echo "version_name=${VERSION_NAME}" >> "$GITHUB_OUTPUT"
+          echo "version_code=${VERSION_CODE}" >> "$GITHUB_OUTPUT"
+          if [[ -z "${KEYSTORE_BASE64}" || -z "${KEYSTORE_PASSWORD}" || -z "${KEY_ALIAS}" || -z "${KEY_PASSWORD}" ]]; then
+            echo "::error::The persistent release signing secrets are required. Refusing to build an unsigned or debug APK."
+            exit 1
+          fi
+
+          mkdir -p android/keystore release-out
+          python3 - <<'PY'
           import base64, os, re
           from pathlib import Path
           raw = os.environ["KEYSTORE_BASE64"].strip()
@@ -189,15 +211,15 @@ jobs:
           raw += "=" * (-len(raw) % 4)
           try:
               decoded = base64.b64decode(raw, validate=True)
-          except Exception:
-              raise SystemExit("KEYSTORE_BASE64 is not valid Base64.")
+          except Exception as exc:
+              raise SystemExit("KEYSTORE_BASE64 is not valid Base64.") from exc
           if not decoded.startswith(bytes.fromhex("feedfeed")):
               raise SystemExit("Decoded keystore is not a valid JKS file.")
           Path("android/keystore/hubaish-release.jks").write_bytes(decoded)
           PY
-            keytool -list -keystore android/keystore/hubaish-release.jks -storetype JKS -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" >/dev/null
-            export ANDROID_KEYSTORE_PATH="$GITHUB_WORKSPACE/android/keystore/hubaish-release.jks"
-            python3 - <<'PY'
+          keytool -list -keystore android/keystore/hubaish-release.jks -storetype JKS -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" >/dev/null
+          export ANDROID_KEYSTORE_PATH="$GITHUB_WORKSPACE/android/keystore/hubaish-release.jks"
+          python3 - <<'PY'
           from pathlib import Path
           gradle = Path("android/app/build.gradle")
           text = gradle.read_text()
@@ -224,22 +246,22 @@ jobs:
           text = text.replace(marker, marker + signing, 1)
           gradle.write_text(text)
           PY
-            (cd android && ./gradlew --no-daemon assembleRelease bundleRelease)
-            cp android/app/build/outputs/apk/release/app-release.apk "release-out/Daleel-Hubaish-v${VERSION_NAME}.apk"
-            cp android/app/build/outputs/bundle/release/app-release.aab "release-out/Daleel-Hubaish-v${VERSION_NAME}.aab"
-            cp android/app/build/outputs/bundle/release/app-release.aab "release-out/Daleel-Hubaish-release.aab"
-            echo "signed=true" >> "$GITHUB_OUTPUT"
-            echo "Built signed APK and AAB with the persistent release keystore."
-          else
-            if [[ -n "${KEYSTORE_BASE64}" || -n "${KEYSTORE_PASSWORD}" || -n "${KEY_ALIAS}" || -n "${KEY_PASSWORD}" ]]; then
-              echo "::error::Signing secrets are only partially configured."
-              exit 1
-            fi
-            echo "::warning::Signing secrets are not configured. Only a debug APK can be built."
-            (cd android && ./gradlew --no-daemon assembleDebug)
-            cp android/app/build/outputs/apk/debug/app-debug.apk "release-out/Daleel-Hubaish-v${VERSION_NAME}-debug.apk"
-            echo "signed=false" >> "$GITHUB_OUTPUT"
+          (cd android && ./gradlew --no-daemon assembleRelease)
+
+          APK_SOURCE="android/app/build/outputs/apk/release/app-release.apk"
+          APK_NAME="Daleel-Hubaish-v${VERSION_NAME}-build${VERSION_CODE}.apk"
+          test -s "$APK_SOURCE"
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          if [[ -z "$APKSIGNER" ]]; then
+            echo "::error::Android apksigner was not found after the release build."
+            exit 1
           fi
+          "$APKSIGNER" verify --verbose --print-certs "$APK_SOURCE"
+          cp "$APK_SOURCE" "release-out/$APK_NAME"
+          cp "$APK_SOURCE" "release-out/hubaish-smart-guide.apk"
+          (cd release-out && sha256sum *.apk > SHA256SUMS.txt)
+          echo "signed=true" >> "$GITHUB_OUTPUT"
+          echo "Built and verified signed versioned and stable-name APK assets for GitHub Releases. No AAB task or Google Play publishing step is part of this workflow."
       - name: Upload Android artifacts
         uses: actions/upload-artifact@v7
         with:
@@ -265,5 +287,12 @@ jobs:
           tag_name: v${{ needs.build-android.outputs.version_name }}
           target_commitish: ${{ github.sha }}
           name: Daleel Hubaish Smart Guide ${{ needs.build-android.outputs.version_name }}
+          body: |
+            Signed Android APK for direct download and installation.
+
+            This artifact is distributed through GitHub Releases only. It is not a Google Play upload.
           generate_release_notes: true
-          files: release/*
+          files: |
+            release/*.apk
+            release/SHA256SUMS.txt
+          fail_on_unmatched_files: true

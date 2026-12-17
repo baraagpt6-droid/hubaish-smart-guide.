@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#062C1E">
-  <meta name="application-release" content="1.0.418">
-  <meta name="application-version-code" content="436">
+  <meta name="application-release" content="1.0.419">
+  <meta name="application-version-code" content="437">
   <meta name="description" content="دليل مديرية حبيش، موسوعة جغرافية وتاريخية للعزل والمعالم والتاريخ والمجتمع ومواقيت الصلاة ومعرض الصور الموثقة والأرشيف الوثائقي.">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src 'self' https://cdn.jsdelivr.net https://accounts.google.com; style-src 'self' https://cdn.jsdelivr.net; font-src 'self' https://cdn.jsdelivr.net data:; img-src 'self' data: blob: https://upload.wikimedia.org https://al-jandprovince.com https://hekmahyemanya.com; connect-src 'self' https://api.mymemory.translated.net https://api.github.com https://raw.githubusercontent.com https://*.workers.dev https://cdn.jsdelivr.net https://oauth2.googleapis.com; media-src 'self' blob: https:; worker-src 'self'; manifest-src 'self'; upgrade-insecure-requests">
@@ -38,8 +38,8 @@
   <link rel="stylesheet" href="./contribution-form-fix.css">
   <link rel="stylesheet" href="./mobile-shell.css">
   <link rel="stylesheet" href="./assets/experience-upgrades.css">
-  <link id="hubaishQrPrintA4Page" rel="stylesheet" href="./assets/qr-print-a4.css" media="print">
-  <link id="hubaishQrPrintA5Page" rel="stylesheet" href="./assets/qr-print-a5.css" media="screen">
+  <link id="hubaishQrPrintA4Page" rel="stylesheet" href="./assets/qr-print-a4.css" media="not all">
+  <link id="hubaishQrPrintA5Page" rel="stylesheet" href="./assets/qr-print-a5.css" media="not all">
   <link rel="stylesheet" href="./app-experience-controls.css">
   <link rel="stylesheet" href="./visual-refresh.css">
   <link rel="stylesheet" href="./home-dashboard.css">
@@ -132,7 +132,7 @@
       </div>
       <button class="icon-pill app-header-control app-header-favorites" id="favOpenBtn" type="button" aria-label="المحفوظات">
         <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h12v17l-6-4-6 4v-17Z"/></svg>
-        <span id="favCount" class="badge-count">0</span>
+        <span id="favCount" class="badge-count" hidden>0</span>
       </button>
       <div class="language-picker app-header-language">
         <button class="language-picker-trigger app-header-control" id="languagePickerButton" type="button" aria-haspopup="listbox" aria-expanded="false" aria-label="اختر اللغة"><span id="languageCurrentCode">AR</span><span aria-hidden="true">▾</span></button>
@@ -170,7 +170,7 @@
           <button class="quick-chip" data-query="مسجد بين الدور" data-hubaish-quick="mosque">مسجد بين الدور</button>
           <button class="quick-chip" data-query="مصنعة وحاظة" data-hubaish-quick="village">مصنعة وحاظة</button>
         </div>
-        <div class="hero-shortcuts" aria-label="بوابات الدليل الأساسية">
+        <div class="hero-shortcuts" aria-label="بوابات الدليل الأساسية" hidden>
           <button class="hero-shortcut" type="button" data-hero-tab="uzal"><span class="hero-shortcut-icon"><svg class="hero-shortcut-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3zM8 4v16m8-16v16M3 12h18"/></svg></span><strong>العزل الـ22</strong><small>قائمة العزل المرجعية</small></button>
           <button class="hero-shortcut" type="button" data-hero-tab="places"><span class="hero-shortcut-icon"><svg class="hero-shortcut-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 4l9 7M5 10v10h14V10M9 20v-6h6v6"/></svg></span><strong>المعالم والحصون</strong><small>المواقع المنشورة</small></button>
           <button class="hero-shortcut hero-shortcut-library" type="button" data-hero-tab="heritage" data-hero-pane="library" data-hero-library-entry="catalog"><span class="hero-shortcut-icon" aria-hidden="true"><svg class="hero-shortcut-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18H5zM8 7h8M8 11h8M8 15h5"/></svg></span><strong>المكتبة الرقمية</strong><small>كتب ومراجع حبيش</small><span class="hero-shortcut-badge">إصدارات حبيش</span></button>
@@ -191,22 +191,16 @@
           </button>
         </div>
         <div class="home-quick-grid" aria-label="اختصارات دليل حُبيش">
-          <button class="home-quick-card" type="button" data-home-destination="memory"><span class="home-icon-disc"><span class="home-lucide-icon" data-lucide="image" aria-hidden="true"></span></span><span class="home-quick-label" data-home-label="memory">إطار الذكرى</span></button>
-          <button class="home-quick-card" type="button" data-home-destination="media"><span class="home-icon-disc"><span class="home-lucide-icon" data-lucide="radio" aria-hidden="true"></span></span><span class="home-quick-label" data-home-label="media">إعلاميو حُبيش</span></button>
-          <button class="home-quick-card" type="button" data-home-destination="health" data-community-action="health"><span class="home-icon-disc"><span class="home-lucide-icon" data-lucide="heart-pulse" aria-hidden="true"></span></span><span class="home-quick-label" data-home-label="health">الطوارئ والصحة</span></button>
-          <button class="home-quick-card" type="button" data-home-destination="transport"><span class="home-icon-disc"><span class="home-lucide-icon" data-lucide="bus" aria-hidden="true"></span></span><span class="home-quick-label" data-home-label="transport">المواصلات</span></button>
-          <button class="home-quick-card" type="button" data-home-destination="crafts"><span class="home-icon-disc"><span class="home-lucide-icon" data-lucide="hammer" aria-hidden="true"></span></span><span class="home-quick-label" data-home-label="crafts">الحرفيون</span></button>
-          <button class="home-quick-card" type="button" data-home-destination="education" data-community-action="education"><span class="home-icon-disc"><span class="home-lucide-icon" data-lucide="graduation-cap" aria-hidden="true"></span></span><span class="home-quick-label" data-home-label="education">التعليم</span></button>
+          <button class="home-quick-card" type="button" data-home-destination="districts"><span class="home-icon-disc"><span class="home-lucide-icon" data-lucide="book-open" aria-hidden="true"></span></span><span class="home-quick-label" data-home-label="districts">العزل والتراث</span></button>
+          <button class="home-quick-card" type="button" data-home-destination="places"><span class="home-icon-disc"><span class="home-lucide-icon" data-lucide="image" aria-hidden="true"></span></span><span class="home-quick-label" data-home-label="places">المعالم</span></button>
           <button class="home-quick-card" type="button" data-home-destination="library"><span class="home-icon-disc"><span class="home-lucide-icon" data-lucide="book-open" aria-hidden="true"></span></span><span class="home-quick-label" data-home-label="library">المكتبة</span></button>
+          <button class="home-quick-card" type="button" data-home-destination="market"><span class="home-icon-disc"><span class="home-lucide-icon" data-lucide="store" aria-hidden="true"></span></span><span class="home-quick-label" data-home-label="market">سوق حبيش</span></button>
+          <button class="home-quick-card" type="button" data-home-destination="services"><span class="home-icon-disc"><span class="home-lucide-icon" data-lucide="heart-pulse" aria-hidden="true"></span></span><span class="home-quick-label" data-home-label="services">الخدمات والوظائف</span></button>
           <button class="home-quick-card" type="button" data-home-destination="gallery"><span class="home-icon-disc"><span class="home-lucide-icon" data-lucide="images" aria-hidden="true"></span></span><span class="home-quick-label" data-home-label="gallery">معرض الصور</span></button>
-          <button class="home-quick-card" type="button" data-home-destination="add"><span class="home-icon-disc"><span class="home-lucide-icon" data-lucide="store" aria-hidden="true"></span></span><span class="home-quick-label" data-home-label="add">أضف نشاطك</span></button>
+          <button class="home-quick-card" type="button" data-home-destination="media"><span class="home-icon-disc"><span class="home-lucide-icon" data-lucide="radio" aria-hidden="true"></span></span><span class="home-quick-label" data-home-label="media">صفحات وإعلاميو حبيش</span></button>
           <button class="home-quick-card" type="button" data-home-destination="initiatives"><span class="home-icon-disc"><span class="home-lucide-icon" data-lucide="heart-pulse" aria-hidden="true"></span></span><span class="home-quick-label" data-home-label="initiatives">المبادرات</span></button>
           <button class="home-quick-card" type="button" data-home-destination="nabd"><span class="home-icon-disc"><span class="home-lucide-icon" data-lucide="radio" aria-hidden="true"></span></span><span class="home-quick-label" data-home-label="nabd">نبض حبيش</span></button>
-          <button class="home-quick-card" type="button" data-home-destination="atlas"><span class="home-icon-disc"><span class="home-lucide-icon" data-lucide="book-open" aria-hidden="true"></span></span><span class="home-quick-label" data-home-label="atlas">ملف المديرية</span></button>
-          <button class="home-quick-card" type="button" data-home-destination="weather"><span class="home-icon-disc"><span class="home-lucide-icon" data-lucide="heart-pulse" aria-hidden="true"></span></span><span class="home-quick-label" data-home-label="weather">الطقس</span></button>
-          <button class="home-quick-card" type="button" data-home-destination="exchange"><span class="home-icon-disc"><span class="home-lucide-icon" data-lucide="store" aria-hidden="true"></span></span><span class="home-quick-label" data-home-label="exchange">حاسبة الصرف</span></button>
-          <button class="home-quick-card" type="button" data-home-destination="prayer"><span class="home-icon-disc"><span class="home-lucide-icon" data-lucide="book-open" aria-hidden="true"></span></span><span class="home-quick-label" data-home-label="prayer">مواقيت الصلاة</span></button>
-          <button class="home-quick-card" type="button" data-home-destination="qibla"><span class="home-icon-disc"><span class="home-lucide-icon" data-lucide="images" aria-hidden="true"></span></span><span class="home-quick-label" data-home-label="qibla">اتجاه القبلة</span></button>
+          <button class="home-quick-card" type="button" data-home-destination="memory"><span class="home-icon-disc"><span class="home-lucide-icon" data-lucide="image" aria-hidden="true"></span></span><span class="home-quick-label" data-home-label="memory">إطار الذكرى</span></button>
         </div>
       </section>
 
@@ -627,10 +621,9 @@
         </section>
       </section>
 
-      <section class="library-section" id="reliefwebUpdates" aria-labelledby="reliefwebTitle">
-        <header class="library-section-head"><div><span class="library-eyebrow">RELIEFWEB • YEMEN</span><h3 id="reliefwebTitle">المستجدات الإنسانية في اليمن</h3><p class="library-intro">ملخصات عامة من ReliefWeb. تُعرض آخر نسخة مخزنة مع وقت التحديث والمصدر.</p></div><button class="btn-sm" id="reliefwebRefresh" type="button">تحديث القائمة</button></header>
-        <p id="reliefwebStatus" class="library-result-count" role="status" aria-live="polite">يجري تحميل المستجدات…</p><div id="reliefwebItems" class="book-store-grid" aria-live="polite"><p class="library-empty">يجري تحميل المحتوى…</p></div>
-        <p class="small muted">المصدر <a href="https://reliefweb.int/" target="_blank" rel="noopener noreferrer">ReliefWeb</a>. قد يتأخر التحديث إذا لم يكن اسم التطبيق مفعلاً لدى واجهة API.</p>
+      <section class="library-section" id="reliefwebUpdates" aria-labelledby="reliefwebTitle" hidden>
+        <header class="library-section-head"><div><span class="library-eyebrow">RELIEFWEB • YEMEN</span><h3 id="reliefwebTitle">المستجدات الإنسانية في اليمن</h3><p class="library-intro">تقارير إنسانية منشورة من مصدرها الأصلي.</p></div></header>
+        <div id="reliefwebItems" class="book-store-grid" aria-live="polite"></div>
       </section>
       <a class="life-hub-feature-link" href="#view-heritage" data-services-action="students">
         <div><strong>ركن الطلاب والمعلمين</strong><span>افتح بيانات التعليم والمدارس المتاحة ضمن ملف المديرية</span></div>
@@ -1278,7 +1271,7 @@
             <section class="cloud-manager-section"><h4 class="item-title">إدارة المحتوى المنشور</h4><div id="cloudContentList" class="cloud-list"><p class="empty-state">يجري تحميل القائمة...</p></div></section>
         </div>
         <p class="cloud-security-note">جلسات المشرفين تمر عبر Cloudflare Worker. لا يُحفظ GitHub Token في التطبيق ولا تظهر أدوات الإدارة للزوار.</p>
-        <p class="build-version-label" data-build="436" data-version-name="1.0.418" aria-label="إصدار التطبيق">v1.0.418 • Build 436</p>
+        <p class="build-version-label" data-build="437" data-version-name="1.0.419" aria-label="إصدار التطبيق">v1.0.419 • Build 437</p>
       </article>
     </section>
   </main>
@@ -1315,7 +1308,7 @@
   </section></div>
   <div class="modal-backdrop" id="favModal" aria-hidden="true"><section class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="favTitle"><div class="modal-head"><strong id="favTitle">المحفوظات والمفضلة</strong><button class="btn-sm" data-close="favModal" aria-label="إغلاق"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div class="search-box"><input id="favSearch" class="search-input" placeholder="تصفية المحفوظات"><select id="favTypeFilter" class="fav-select" aria-label="Favorite type"><option value="all">الكل</option><option value="place">المعالم</option><option value="history">التاريخ</option><option value="district">العزل</option><option value="service">الخدمات</option><option value="heritage">مواد التراث</option><option value="library">المكتبة</option></select><button class="btn-sm" id="favExportBtn">تصدير</button></div><nav id="favFilterTabs" class="fav-filter-tabs" role="tablist" aria-label="تصنيف المحفوظات"><button type="button" class="fav-filter-tab active" role="tab" aria-selected="true" data-fav-filter="all">الكل</button><button type="button" class="fav-filter-tab" role="tab" aria-selected="false" data-fav-filter="place">المعالم</button><button type="button" class="fav-filter-tab" role="tab" aria-selected="false" data-fav-filter="history">التاريخ</button><button type="button" class="fav-filter-tab" role="tab" aria-selected="false" data-fav-filter="district">العزل</button><button type="button" class="fav-filter-tab" role="tab" aria-selected="false" data-fav-filter="service">الخدمات</button><button type="button" class="fav-filter-tab" role="tab" aria-selected="false" data-fav-filter="heritage">مواد التراث</button><button type="button" class="fav-filter-tab" role="tab" aria-selected="false" data-fav-filter="library">المكتبة</button></nav><div id="favListContainer"></div></section></div>
   <div class="modal-backdrop" id="detailModal" aria-hidden="true"><section class="modal-sheet detail-sheet" role="dialog" aria-modal="true" aria-labelledby="detailTitle"><div class="modal-head"><strong id="detailTitle">تفاصيل العنصر</strong><button class="btn-sm" data-close="detailModal" aria-label="إغلاق"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div id="detailContent"></div></section></div>
-  <footer class="site-footer"><span>دليل مديرية حبيش</span><span id="appVersion" data-build="436" data-version-name="1.0.418">v1.0.418 • Build 436</span></footer>
+  <footer class="site-footer"><span>دليل مديرية حبيش</span><span id="appVersion" data-build="437" data-version-name="1.0.419">v1.0.419 • Build 437</span></footer>
 <div class="modal-backdrop" id="contributionModal" aria-hidden="true">
   <section class="modal-sheet community-contribution-modal" role="dialog" aria-modal="true" aria-labelledby="contributionModalTitle">
     <header class="modal-head"><div><strong id="contributionModalTitle">شارك بمعرفتك</strong><p class="small muted">يراجع المشرف المساهمة قبل نشرها.</p></div><button class="community-contribution-close" id="contributionModalClose" type="button" aria-label="إغلاق نافذة المساهمة">×</button></header>

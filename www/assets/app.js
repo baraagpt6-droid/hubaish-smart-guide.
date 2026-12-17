@@ -673,7 +673,12 @@ function renderAll() {
 
 function updateFavCount() {
   const smartCount = window.HubaishSmartFavorites?.count?.() || 0;
-  document.getElementById('favCount').textContent = String(state.favs.length + smartCount);
+  const total = state.favs.length + smartCount;
+  const counter = document.getElementById('favCount');
+  if (counter) {
+    counter.textContent = String(total);
+    counter.hidden = total <= 0;
+  }
   const trigger = document.getElementById('favOpenBtn');
   if (trigger) { trigger.classList.remove('fav-count-pulse'); void trigger.offsetWidth; trigger.classList.add('fav-count-pulse'); }
 }
@@ -2192,9 +2197,22 @@ function initMoreSmartTabs() {
   const contributeCard=move('#contributionSectionTitle',pane('contribute'),'article');
   if(contributeCard)contributeCard.classList.add('community-contribute-panel');
   const initiatives=document.createElement('section');initiatives.className='item-card hub-panel community-initiatives';
-  const initiativesTitle=document.createElement('h3');initiativesTitle.className='item-title';initiativesTitle.textContent='مبادرات المجتمع المعتمدة';
+  initiatives.setAttribute('aria-labelledby','communityInitiativesTitle');
+  const initiativesTitle=document.createElement('h3');initiativesTitle.id='communityInitiativesTitle';initiativesTitle.className='item-title';initiativesTitle.textContent='مبادرات المجتمع المعتمدة';
   const initiativesList=document.createElement('div');initiativesList.id='knowledgeInitiativesList';
-  initiatives.append(initiativesTitle,initiativesList);pane('contribute').append(initiatives);
+  const suggestInitiative=document.createElement('button');suggestInitiative.type='button';
+  suggestInitiative.className='btn-secondary community-initiative-suggest';
+  suggestInitiative.textContent='اقترح مبادرة';
+  suggestInitiative.hidden=true;
+  suggestInitiative.addEventListener('click',()=>document.querySelector('[data-contribution-open="initiative"]')?.click());
+  initiatives.append(initiativesTitle,initiativesList,suggestInitiative);pane('contribute').append(initiatives);
+  const syncInitiativeEmptyState=()=>{
+    const empty=initiativesList.querySelector('.knowledge-empty');
+    if(empty){empty.textContent='لا توجد مبادرات معتمدة حالياً.';empty.setAttribute('role','status');}
+    suggestInitiative.hidden=!empty;
+  };
+  new MutationObserver(syncInitiativeEmptyState).observe(initiativesList,{childList:true,subtree:true});
+  syncInitiativeEmptyState();
   const legacyForms=[...view.querySelectorAll(':scope > .knowledge-submission-panel')];
   if(legacyForms.length){
     const details=document.createElement('details');details.className='more-legacy-forms';
@@ -2233,6 +2251,23 @@ function initMoreSmartTabs() {
   window.addEventListener('hubaish:languagechange',updateAccountProfile);
   pane('settings').prepend(settingsProfile);
   updateAccountProfile();
+
+  const preferences=document.createElement('section');
+  preferences.className='item-card hub-panel more-preferences';
+  preferences.setAttribute('aria-labelledby','morePreferencesTitle');
+  const preferencesTitle=document.createElement('h3');
+  preferencesTitle.id='morePreferencesTitle';preferencesTitle.className='item-title';preferencesTitle.textContent='تفضيلات التطبيق';
+  const preferencesDescription=document.createElement('p');
+  preferencesDescription.className='small muted';preferencesDescription.textContent='غيّر لغة العرض أو المظهر من هنا.';
+  const preferencesControls=document.createElement('div');
+  preferencesControls.className='more-preferences-controls';
+  const languagePicker=document.querySelector('.app-header-language');
+  const themeToggle=document.getElementById('themeToggleBtn');
+  if(languagePicker){languagePicker.classList.remove('app-header-language');preferencesControls.append(languagePicker);}
+  if(themeToggle){themeToggle.classList.remove('app-header-theme');preferencesControls.append(themeToggle);}
+  preferences.append(preferencesTitle,preferencesDescription,preferencesControls);
+  pane('settings').prepend(preferences);
+
   const footer=document.querySelector('.site-footer');
   if(footer)pane('settings').append(footer);
 

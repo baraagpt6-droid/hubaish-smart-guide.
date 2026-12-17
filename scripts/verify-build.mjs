@@ -68,7 +68,7 @@ const gulfWorker = await read('cloudflare-worker/gulf-community.js');
 const gulfSchema = await read('cloudflare-worker/schema.sql');
 const homeDashboardJs = await read('www/home-dashboard.js');
 const homeDashboardCss = await read('www/home-dashboard.css');
-const homeLucideIcons = ['image','radio','heart-pulse','bus','hammer','graduation-cap','book-open','images','store','share-2'];
+const homeLucideIcons = ['image','radio','heart-pulse','book-open','images','store','share-2'];
 const homeLucideAssets = await Promise.all(homeLucideIcons.map(name=>read('www/assets/lucide/'+name+'.svg')));
 const accountClient = await read('www/account.js');
 const accountCss = await read('www/account.css');
@@ -76,11 +76,11 @@ const identityModule = await read('cloudflare-worker/account-identity.js');
 const identitySchema = await read('cloudflare-worker/account-identity.sql');
 const homeDashboardMarkup = html.match(/<section id="homeDashboard"[\s\S]*?<\/section>/)?.[0]||'';
 if(!homeDashboardMarkup||!homeDashboardMarkup.includes('home-share-action')||
-   (homeDashboardMarkup.match(/class="home-quick-card"/g)||[]).length!==16||
+   (homeDashboardMarkup.match(/class="home-quick-card"/g)||[]).length!==10||
    !homeDashboardCss.includes('grid-template-columns:repeat(4,minmax(0,1fr))')||
    !homeDashboardCss.includes('padding-bottom:78px!important')||
    !homeDashboardCss.includes('padding-bottom:128px!important')||
-   !sw.includes('hubaish-guide-v1.0.418-436-pages-social-directory-qr-v58')||
+   !sw.includes('hubaish-guide-v1.0.419-437-pages-social-directory-qr-v59')||
    homeLucideAssets.some(asset=>!asset.includes('@license lucide-static v1.92.0 - ISC')||!asset.includes('stroke-width="1.75"'))||
    homeLucideIcons.some(name=>!sw.includes("'assets/lucide/"+name+".svg'"))||
    homeDashboardJs.includes('createElementNS')||!homeDashboardJs.includes('guardFloatingCardOverlap')||
@@ -91,7 +91,7 @@ if(!html.includes('assets/admin-command-center.js')||!sw.includes("'assets/admin
   throw new Error('Admin command center must be linked, offline-cached, and wired to protected moderation and price-refresh APIs.');
 }
 if(!html.includes('id="unifiedCommunityGulf"')||!html.includes('./assets/unified-community-gulf.js')||!html.includes('./assets/unified-community-gulf.css')||!html.includes('./assets/ux-compact.js')||!html.includes('./assets/ux-compact.css')||!compactUxJs.includes('ug-modal-backdrop')||!compactUxJs.includes('hb_unified_gulf_profile_v1')||!compactUxCss.includes('ai-fab-wrap')||
-   !sw.includes('hubaish-guide-v1.0.418-436-pages-social-directory-qr-v58')||
+   !sw.includes('hubaish-guide-v1.0.419-437-pages-social-directory-qr-v59')||
    !sw.includes("'assets/unified-community-gulf.js'")||!sw.includes("'assets/unified-community-gulf.css'")||
    !gulfPortalJs.includes('/public/gulf-community')||!gulfPortalJs.includes('/public/gulf-certificates')||
    !gulfPortalJs.includes('SpeechSynthesisUtterance')||!gulfPortalJs.includes('window.print')||
@@ -106,7 +106,7 @@ if(!worker.includes('body.website')||!worker.includes('b.website')) {
 }
 if(!wrangler.includes('[cache]')||!wrangler.includes('enabled = true')||
    !worker.includes('Cloudflare-CDN-Cache-Control')||!worker.includes('headers.set("Cache-Control","no-store")')||!worker.includes('vary.add("Origin")')||
-   !workflow.includes("contains(github.event.head_commit.message, '[pages-only]')")) {
+   !workflow.includes("contains(github.event.head_commit.message || '', '[pages-only]')")) {
   throw new Error('Public Worker routes must use origin-separated Workers Cache and preserve the Pages-only deployment guard.');
 }
 const manifest=JSON.parse(await read('www/manifest.webmanifest'));
@@ -196,7 +196,7 @@ if(districtProfile.records.some(x=>x.phone||x.whatsapp||x.openNow||x.hours||x.bu
 if(!districtProfile.unknowns?.some(x=>x.includes('محلات'))||!districtProfile.geography?.boundaryNote)throw new Error('Factbook must disclose missing commercial data and geographic boundary limits.');
 if(!districtAtlasJs.includes("fetch(DATA_URL")||!districtAtlasJs.includes("renderError")||!districtAtlasJs.includes("setActiveTab")||!districtAtlasJs.includes("noopener noreferrer"))throw new Error('District atlas must use local fetch, error handling, navigation tabs and safe external links.');
 if(!html.includes('id="districtAtlas"')||!html.includes('id="districtAtlasPanel"')||!html.includes('id="districtAtlasSearch"')||!html.includes('id="openDistrictAtlasHome"'))throw new Error('District atlas interface or Home shortcut is incomplete.');
-if(!sw.includes("'flagship.css'")||!sw.includes("'jobs.js'")||!sw.includes("'smart-favorites.js'")||!sw.includes("'district-villages.js'")||!sw.includes("'assets/smart-favorites.js'")||!sw.includes("'assets/district-villages.js'")||!sw.includes("'assets/image-compressor.js'")||!sw.includes("'assets/smart-systems.js'")||!sw.includes("'assets/smart-systems.css'")||!sw.includes("'assets/unified-community-gulf.js'")||!sw.includes("'assets/unified-community-gulf.css'")||!sw.includes("'haptics.js'")||!sw.includes("hubaish-guide-v1.0.418-436-pages-social-directory-qr-v58")||!sw.includes("'assets/images/library/book-memory-of-clouds.webp'")||!sw.includes("'assets/images/library/book-atlas-22.webp'")||!sw.includes("'assets/images/library/book-coffee-terraces.webp'")||sw.includes("'assets/images/library/author-sadeq-alnahi.webp'")||!sw.includes("'library.css'")||!sw.includes("'library.js'")||!sw.includes("'reliefweb.js'")||!sw.includes("'life-hub.css'")||!sw.includes("'market.css'")||!sw.includes("'market.js'")||!sw.includes("'district-atlas.js'")||!sw.includes("'district-atlas.css'")||!sw.includes("'data/district-profile.json'")||!sw.includes("'services.js'")||!sw.includes("'services.css'")||!sw.includes("'data/services.json'")||!sw.includes("'data/hubaish-boundaries.geojson'")||!sw.includes("'smart-win-win-hub.js'")||!sw.includes("'smart-win-win-hub.css'")||!sw.includes("'assets/smart-win-win-hub.js'")||!sw.includes("'assets/smart-win-win-hub.css'")||!sw.includes("'ux-polish.js'")||!sw.includes("'ux-polish.css'")||!sw.includes("'assets/ux-polish.js'")||!sw.includes("'assets/ux-polish.css'"))throw new Error('Five-tab, marketplace, district atlas, services and smart win-win portal resources must be cached offline under the current cache identity.');
+if(!sw.includes("'flagship.css'")||!sw.includes("'jobs.js'")||!sw.includes("'smart-favorites.js'")||!sw.includes("'district-villages.js'")||!sw.includes("'assets/smart-favorites.js'")||!sw.includes("'assets/district-villages.js'")||!sw.includes("'assets/image-compressor.js'")||!sw.includes("'assets/smart-systems.js'")||!sw.includes("'assets/smart-systems.css'")||!sw.includes("'assets/unified-community-gulf.js'")||!sw.includes("'assets/unified-community-gulf.css'")||!sw.includes("'haptics.js'")||!sw.includes("hubaish-guide-v1.0.419-437-pages-social-directory-qr-v59")||!sw.includes("'assets/images/library/book-memory-of-clouds.webp'")||!sw.includes("'assets/images/library/book-atlas-22.webp'")||!sw.includes("'assets/images/library/book-coffee-terraces.webp'")||sw.includes("'assets/images/library/author-sadeq-alnahi.webp'")||!sw.includes("'library.css'")||!sw.includes("'library.js'")||!sw.includes("'reliefweb.js'")||!sw.includes("'life-hub.css'")||!sw.includes("'market.css'")||!sw.includes("'market.js'")||!sw.includes("'district-atlas.js'")||!sw.includes("'district-atlas.css'")||!sw.includes("'data/district-profile.json'")||!sw.includes("'services.js'")||!sw.includes("'services.css'")||!sw.includes("'data/services.json'")||!sw.includes("'data/hubaish-boundaries.geojson'")||!sw.includes("'smart-win-win-hub.js'")||!sw.includes("'smart-win-win-hub.css'")||!sw.includes("'assets/smart-win-win-hub.js'")||!sw.includes("'assets/smart-win-win-hub.css'")||!sw.includes("'ux-polish.js'")||!sw.includes("'ux-polish.css'")||!sw.includes("'assets/ux-polish.js'")||!sw.includes("'assets/ux-polish.css'"))throw new Error('Five-tab, marketplace, district atlas, services and smart win-win portal resources must be cached offline under the current cache identity.');
 
 const dataDeletionPage = await read('www/data-deletion.html');
 if(!dataDeletionPage.includes('mailto:baraagpt6@gmail.com')||
@@ -279,7 +279,7 @@ const smartHubMirror = smartWinWinJs === assets.smartWinWin && smartWinWinCss ==
 const districtList = JSON.parse(await read('www/data/district-profile.json')).subDistricts;
 if (!smartHubHtml || !smartHubJs || !smartHubWorker || !smartHubMirror || !worker.includes('path==="/admin/direct-requests"') ||
     !Array.isArray(districtList) || districtList.length !== 22 ||
-    !sw.includes("hubaish-guide-v1.0.418-436-pages-social-directory-qr-v58") ||
+    !sw.includes("hubaish-guide-v1.0.419-437-pages-social-directory-qr-v59") ||
     !sw.includes("'assets/smart-win-win-hub.js'") ||
     !sw.includes("'assets/smart-win-win-hub.css'") ||
     smartWinWinJs.includes("967770000000") || html.includes("967770000000") ||
@@ -292,7 +292,7 @@ if(!worker.startsWith('import { handleSmartSystemsRoute } from "./smart-systems.
    !worker.includes('["/api/alerts",20]')||!worker.includes('["/api/verified",30]')||
    !worker.includes('value.publicContact===true')||!worker.includes('value.contactPublic===true')||
    !html.includes('id="smartAdminAlertForm"')||!html.includes('id="smartAdminVerifiedForm"')||
-   !sw.includes("hubaish-guide-v1.0.418-436-pages-social-directory-qr-v58")) {
+   !sw.includes("hubaish-guide-v1.0.419-437-pages-social-directory-qr-v59")) {
   throw new Error('D1 smart routes, alert/verification admin controls, or Service Worker v9 integration is incomplete.');
 }
 
@@ -514,7 +514,7 @@ if(!css.includes('padding-top:max(9px,env(safe-area-inset-top')||
 }
 if(app.includes('innerHTML'))throw new Error('The app must build DOM nodes with textContent instead of innerHTML.');
 if(!androidRepositories.includes('maven-central.storage-download.googleapis.com/maven2/')||!androidRepositories.includes('mavenCentral')||!androidRepositories.includes('.gradle.kts')||!prepareAndroid.includes('ensure_android_gradle_mirrors')||!androidPatch.includes('ensure_android_gradle_mirrors')||!androidPatch.includes('"android:windowSplashScreenBackground": "#062C1E"')||!androidPatch.includes('"android:windowBackground": "#062C1E"')||!androidPatch.includes('Theme.AppCompat.DayNight.NoActionBar')||!androidPatch.includes('postSplashScreenTheme')||!androidPatch.includes('android:windowSplashScreenAnimatedIcon')||!androidPatch.includes('hubaish_splash_heritage_mark')||!androidPatch.includes('android:src="@mipmap/hubaish_launcher_foreground_layer"')||!androidPatch.includes('legacy_blank_splash_icon.unlink()')||androidPatch.includes('copy2(splash_icon_source'))throw new Error('Android builds must use a blank dark-green system splash before the single animated welcome screen and must not show the app icon twice.');
-if(!sw.includes('hubaish-guide-v1.0.418-436')||!sw.includes('self.skipWaiting()')||!sw.includes('self.clients.claim()')||sw.includes("1183-wood-inscription.webp")||!sw.includes("'splash.js'")||
+if(!sw.includes('hubaish-guide-v1.0.419-437')||!sw.includes('self.skipWaiting()')||!sw.includes('self.clients.claim()')||sw.includes("1183-wood-inscription.webp")||!sw.includes("'splash.js'")||
    !sw.includes("'github-cms.js'")||!sw.includes("'gallery.js'")||!sw.includes("'notifications.js'")||!sw.includes("'data/live-content.json'")||!sw.includes("'data/geography-review.json'")) {
   throw new Error('The service-worker cache does not include the updated app shell.');
 }
@@ -550,7 +550,7 @@ if(Object.values(androidNativeGuardChecks).some(value=>!value)) {
 if(!app.includes('window.HubaishNativeSpeech')||!app.includes("hubaish:native-speech")||!app.includes('permission-denied'))throw new Error('Search/assistant controls are not wired to the native Android speech bridge.');
 if(!html.includes('data-query="حصن بريس"')||!html.includes('data-query="عزلة شباع"')||!html.includes('data-query="مسجد بين الدور"')||!html.includes('data-query="مصنعة وحاظة"')||
    html.includes('data-query="صهبان"')||html.includes('data-query="وادي بناء"'))throw new Error('Home quick-search chips must stay within documented Hubaish localities.');
-if(!html.includes('<meta name="application-release" content="1.0.418">')||!html.includes('<meta name="application-version-code" content="436">')||!html.includes('v1.0.418 • Build 436')||!html.includes('data-build="436"')||!html.includes('data-version-name="1.0.418"')||html.includes('data-build="427"')||!html.includes('id="appVersion" data-build="436" data-version-name="1.0.418"')||!html.includes('id="welcomeAudioToggle"')||!html.includes('id="hubaishGallery"')||!html.includes('id="galleryFromPlaces"')||
+if(!html.includes('<meta name="application-release" content="1.0.419">')||!html.includes('<meta name="application-version-code" content="437">')||!html.includes('v1.0.419 • Build 437')||!html.includes('data-build="437"')||!html.includes('data-version-name="1.0.419"')||html.includes('data-build="427"')||!html.includes('id="appVersion" data-build="437" data-version-name="1.0.419"')||!html.includes('id="welcomeAudioToggle"')||!html.includes('id="hubaishGallery"')||!html.includes('id="galleryFromPlaces"')||
    !html.includes('id="galleryHomeOpen"')||!html.includes('id="cloudImageFile"')||
    !html.includes('id="cloudImageVerified"')||!app.includes("window.HubaishGallery?.render?.()")||
    !app.includes("move('#hubaishGallery',pane('gallery'))")||
@@ -649,10 +649,10 @@ if(!workflow.includes('actions/checkout@v7')||!workflow.includes('actions/setup-
    !workflow.includes('actions/setup-java@v6')||!workflow.includes('actions/configure-pages@v6')||
    !workflow.includes('actions/upload-pages-artifact@v5')||!workflow.includes('actions/deploy-pages@v5')||
    !workflow.includes('actions/upload-artifact@v7')||!workflow.includes('actions/download-artifact@v7')||
-   !workflow.includes('assembleRelease')||!workflow.includes('bundleRelease')||
-   !workflow.includes('Daleel-Hubaish-v')||!workflow.includes('Daleel-Hubaish-release.aab')||
-   !workflow.includes('patch-android-config.py')) {
-  throw new Error('The signed APK/AAB and Node 24 Pages release workflow is incomplete.');
+   !workflow.includes('assembleRelease')||workflow.includes('bundleRelease')||
+   !workflow.includes('Daleel-Hubaish-v')||!workflow.includes('build${VERSION_CODE}.apk')||
+   workflow.includes('.aab')||!workflow.includes('patch-android-config.py')) {
+  throw new Error('The signed APK-only and Node 24 Pages release workflow is incomplete.');
 }
 if(androidPatch.includes('android:windowOptOutEdgeToEdgeEnforcement')||
    !androidPatch.includes('WindowCompat.enableEdgeToEdge(getWindow());')||
@@ -1038,11 +1038,11 @@ if(!playWorkflow.includes('.publish-429')||!playWorkflow.includes('publish_429_r
    playWorkflow.indexOf('Authenticate to Google Cloud using GitHub OIDC and WIF')>playWorkflow.indexOf('Install icon rendering dependencies')) {
   throw new Error('VersionCode 429 must require completed 428, zero versioned drafts, bundle history ending at 428 and empty Production before any app build.');
 }
-if(releaseVersion !== '1.0.418' ||
-   !html.includes('<meta name="application-release" content="1.0.418">') ||
-   !html.includes('<meta name="application-version-code" content="436">') ||
-   !html.includes('data-build="436" data-version-name="1.0.418"')) {
-  throw new Error('App metadata must consistently identify release 1.0.418 / versionCode 436.');
+if(releaseVersion !== '1.0.419' ||
+   !html.includes('<meta name="application-release" content="1.0.419">') ||
+   !html.includes('<meta name="application-version-code" content="437">') ||
+   !html.includes('data-build="437" data-version-name="1.0.419"')) {
+  throw new Error('App metadata must consistently identify release 1.0.419 / versionCode 437.');
 }
 if(!upgrade400.includes("galleryAddVisitor:'أضف صورتك أو فيديوك من حبيش'") ||
    !upgrade400.includes("gallerySubmitHint:'ارفع صورة أو فيديو تملك حقوقه أو لديك إذن بنشره. سيضغط التطبيق الصور تلقائياً قبل الإرسال.'") ||
@@ -1118,6 +1118,27 @@ if(!localTestApkMode && (!playResolver.includes('version_name == "1.0.413"')||
    !prepareAndroid.includes('version_code != "435"')||
    !prepareAndroid.includes('version_name != "1.0.417"'))) {
   throw new Error('The 1.0.417 / 435 Production candidate must require one completed Production 432, zero Production drafts, no in-progress rollout, and an unused versionCode 435 greater than all uploaded bundles; the historical 1.0.413 / 431 lock must remain intact.');
+}
+if(!workflow.includes('assembleRelease')||
+   workflow.includes('bundleRelease')||
+   workflow.includes('outputs/bundle')||
+   workflow.includes('.aab')||
+   !workflow.includes('APK_NAME="Daleel-Hubaish-v${VERSION_NAME}-build${VERSION_CODE}.apk"')||
+   !workflow.includes('files: |')||
+   !workflow.includes('release/*.apk')||
+   !workflow.includes('release/SHA256SUMS.txt')||
+   !workflow.includes('cp "$APK_SOURCE" "release-out/hubaish-smart-guide.apk"')||
+   !workflow.includes('versionCode\\s*(?:=\\s*)?')||
+   !workflow.includes('VERSION_CODE=437')||
+   !workflow.includes('versionName "1.0.419"')||
+   !workflow.includes('This direct-download release workflow is locked to versionCode 437.')||
+   !workflow.includes('secrets.KEYSTORE_BASE64')||
+   !workflow.includes('APKSIGNER="$(find "$ANDROID_HOME/build-tools"')||
+   !workflow.includes('"$APKSIGNER" verify --verbose --print-certs')||
+   !workflow.includes('The persistent release signing secrets are required')||
+   workflow.includes('fastlane supply')||
+   workflow.includes('upload-google-play')) {
+  throw new Error('Direct-download build must produce exactly a signed APK and GitHub Release artifact; it must not build an AAB or invoke Google Play publishing.');
 }
 if (!productionAabWorkflow.includes("ANDROID_VERSION_CODE: '436'")||
     !productionAabWorkflow.includes("ANDROID_VERSION_NAME: '1.0.418'")||
@@ -1278,4 +1299,4 @@ if (googleSignInSuite.status !== 0) {
     String(googleSignInSuite.stdout || '') + '\\n' + String(googleSignInSuite.stderr || ''));
 }
 console.log(String(googleSignInSuite.stdout || '').trim());
-console.log('Build check passed: Hubaish 1.0.418/436 metadata, six-slot shared API client, TTL/single-flight/retry cooldown tests, 22/54/17/105,998 home stats, four gateways, accordion details, instant tabs, direct highlighted card navigation with return, school-first filter results, eight-item compass and 96px FAB safe area.');
+console.log('Build check passed: Hubaish 1.0.419/437 metadata, six-slot shared API client, TTL/single-flight/retry cooldown tests, 22/54/17/105,998 home stats, four gateways, accordion details, instant tabs, direct highlighted card navigation with return, school-first filter results, eight-item compass and 96px FAB safe area.');

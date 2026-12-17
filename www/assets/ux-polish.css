@@ -194,3 +194,25 @@ html[data-theme=light] .ux-tab-button.is-active,
 html[data-theme=light] .ux-currency-presets button.is-active{
   color:#062C1E!important;
 }
+
+
+/* Customer-facing community empty state: one compact message, no blank nested panels. */
+#view-services .community-initiatives{display:grid;gap:10px;min-height:0;margin:0;padding:14px;border-radius:18px}
+#view-services #knowledgeInitiativesList{display:grid;gap:8px;min-height:0;margin:0;padding:0}
+#view-services #knowledgeInitiativesList>.knowledge-empty{display:grid;place-items:center;min-height:58px;margin:0;padding:13px 14px;border:1px dashed rgba(184,146,58,.42);border-radius:13px;background:rgba(184,146,58,.07);color:var(--text-secondary,var(--muted));font-size:.86rem;font-weight:700;line-height:1.7;text-align:center}
+#view-services .community-initiative-suggest{justify-self:start;min-height:40px;padding:8px 15px}
+#view-services .community-initiative-suggest[hidden]{display:none!important}
+html[data-theme="dark"] #view-services #knowledgeInitiativesList>.knowledge-empty{background:rgba(184,146,58,.08);border-color:rgba(212,175,55,.38);color:#d7e2db}
+html[data-theme="light"] #view-services #knowledgeInitiativesList>.knowledge-empty{background:#fbf7ec;border-color:rgba(155,112,24,.34);color:#40594a}
+#reliefwebUpdates[hidden],.experience-service-collections[hidden]{display:none!important}
+
+
+/* Rare visitor preferences live under More instead of occupying the global header. */
+#view-more .more-preferences{display:grid;gap:9px;min-width:0;margin:0 0 12px;padding:14px}
+#view-more .more-preferences>p{margin:0;line-height:1.6}
+#view-more .more-preferences-controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-width:0}
+#view-more .more-preferences-controls .language-picker{position:relative;inset:auto;display:block;min-width:132px}
+#view-more .more-preferences-controls #languagePickerButton{min-height:42px;padding:8px 12px;border:1px solid var(--ux-line);border-radius:12px;background:var(--ux-surface);color:var(--ux-ink);font:inherit;font-weight:800}
+#view-more .more-preferences-controls #themeToggleBtn{min-width:46px;min-height:42px;margin:0;padding:8px 12px;border:1px solid var(--ux-line);border-radius:12px;background:var(--ux-surface);color:var(--ux-ink)}
+html[data-theme="dark"] #view-more .more-preferences{background:#13261d;border-color:rgba(184,146,58,.32)}
+html[data-theme="light"] #view-more .more-preferences{background:#fff;border-color:#dcd8cc}

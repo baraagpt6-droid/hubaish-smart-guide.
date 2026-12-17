@@ -30,9 +30,9 @@
       cardSaved:'تم حفظ بطاقة الذكرى.', reviewReady:'أُعدّت بيانات الصورة. راجع نموذج المساهمة ووافق على حقوق النشر قبل الإرسال.',
       districtNote:'قائمة مرجعية بانتظار اعتماد مديرية حبيش.',
       heritageStories:'حكايات وصور من حُبيش', heritageStoriesSub:'المحتوى التثقيفي ومعرض الصور في بوابة التراث',
-      posterLine:'امسح الكود وحمّل دليل حبيش الذكي',
+      posterLine:'امسح الكود وحمل دليل حبيش الذكي',
       posterSub:'دليلك الشامل للسوق، التراث، والخدمات',
-      camera:'عدسة', location:'حُبيش', footer:'تطبيق دليل حُبيش — حمّل التطبيق وشاركنا صورة من قريتك',
+      camera:'عدسة', location:'حُبيش', footer:'تطبيق دليل حبيش - حمّل التطبيق وشاركنا صورة من قريتك',
       noImage:'لم يتم اختيار صورة بعد', appName:'دليل حبيش الذكي', cardDistrict:'عزلة', cardVillage:'قرية'
     },
     EN: {
@@ -564,6 +564,49 @@
   function roundedRect(ctx,x,y,w,h,r) {
     ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();
   }
+  function pngCrc32(bytes) {
+    let crc=0xffffffff;
+    for(const byte of bytes){
+      crc^=byte;
+      for(let bit=0;bit<8;bit++)crc=(crc>>>1)^((crc&1)?0xedb88320:0);
+    }
+    return (crc^0xffffffff)>>>0;
+  }
+  function pngUint32(bytes,offset,value) {
+    bytes[offset]=(value>>>24)&255;bytes[offset+1]=(value>>>16)&255;
+    bytes[offset+2]=(value>>>8)&255;bytes[offset+3]=value&255;
+  }
+  function addPngDpi300(bytes) {
+    const signature=[137,80,78,71,13,10,26,10];
+    if(bytes.length<33||!signature.every((value,index)=>bytes[index]===value))return bytes;
+    const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
+    let offset=8,idatOffset=-1;
+    while(offset+12<=bytes.length){
+      const length=view.getUint32(offset,false);
+      const type=String.fromCharCode(...bytes.subarray(offset+4,offset+8));
+      if(type==='pHYs'&&length===9){
+        const copy=bytes.slice();
+        pngUint32(copy,offset+8,11811);pngUint32(copy,offset+12,11811);copy[offset+16]=1;
+        pngUint32(copy,offset+17,pngCrc32(copy.subarray(offset+4,offset+17)));
+        return copy;
+      }
+      if(type==='IDAT'){idatOffset=offset;break;}
+      const next=offset+length+12;
+      if(next<=offset||next>bytes.length)break;
+      offset=next;
+    }
+    if(idatOffset<0)return bytes;
+    const chunk=new Uint8Array(21);
+    pngUint32(chunk,0,9);
+    chunk.set([112,72,89,115],4);
+    pngUint32(chunk,8,11811);pngUint32(chunk,12,11811);chunk[16]=1;
+    pngUint32(chunk,17,pngCrc32(chunk.subarray(4,17)));
+    const result=new Uint8Array(bytes.length+chunk.length);
+    result.set(bytes.subarray(0,idatOffset),0);
+    result.set(chunk,idatOffset);
+    result.set(bytes.subarray(idatOffset),idatOffset+chunk.length);
+    return result;
+  }
   function canvasToBlob(canvas,type='image/png') {
     const dataUrl=canvas.toDataURL(type);
     const comma=dataUrl.indexOf(',');
@@ -571,7 +614,8 @@
     const binary=atob(dataUrl.slice(comma+1));
     const bytes=new Uint8Array(binary.length);
     for(let index=0;index<binary.length;index++)bytes[index]=binary.charCodeAt(index);
-    return new Blob([bytes],{type});
+    const output=type==='image/png'?addPngDpi300(bytes):bytes;
+    return new Blob([output],{type});
   }
   function drawLogoSeal(ctx,logo,x,y,width,height) {
     const smallest=Math.min(width,height),radius=smallest*.12,padding=smallest*.095;
@@ -604,33 +648,36 @@
     bg.addColorStop(0,'#062C1E');bg.addColorStop(.55,'#0A3D2A');bg.addColorStop(1,'#031A12');
     ctx.fillStyle=bg;ctx.fillRect(0,0,size.w,size.h);
     const margin=size.w*.055;
-    ctx.strokeStyle='#D4AF37';ctx.lineWidth=size.w*.008;roundedRect(ctx,margin,margin,size.w-margin*2,size.h-margin*2,size.w*.03);ctx.stroke();
-    ctx.strokeStyle='rgba(212,175,55,.35)';ctx.lineWidth=size.w*.002;roundedRect(ctx,margin*1.4,margin*1.4,size.w-margin*2.8,size.h-margin*2.8,size.w*.02);ctx.stroke();
-    ctx.textAlign='center';ctx.direction='rtl';ctx.fillStyle='#FFFFFF';
-    ctx.font='800 '+Math.round(size.w*.052)+'px "IBM Plex Sans Arabic", Arial';
-    ctx.fillText(t('appName'),size.w/2,size.h*.17);
-    ctx.direction='ltr';ctx.font='700 '+Math.round(size.w*.032)+'px Arial';
-    ctx.fillStyle='#E2B857';ctx.fillText('HUBAISH SMART GUIDE',size.w/2,size.h*.225);
-    ctx.direction='rtl';ctx.font='600 '+Math.round(size.w*.025)+'px "IBM Plex Sans Arabic", Arial';
-    ctx.fillStyle='#FFFFFF';ctx.fillText('امسح الكود وحمّل دليل حبيش الذكي',size.w/2,size.h*.274);
-    ctx.font='500 '+Math.round(size.w*.021)+'px "IBM Plex Sans Arabic", Arial';
-    ctx.fillStyle='#E8EDE9';ctx.fillText('دليلك الشامل للسياحة، التراث، والخدمات',size.w/2,size.h*.312);
-    const qrSize=size.w*.45;
-    const qrX=(size.w-qrSize)/2,qrY=size.h*.405,quietZone=size.w*.045;
+    ctx.strokeStyle='#D4AF37';ctx.lineWidth=Math.max(8,size.w*.007);
+    roundedRect(ctx,margin,margin,size.w-margin*2,size.h-margin*2,size.w*.03);ctx.stroke();
+    const innerInset=margin+size.w*.014;
+    ctx.strokeStyle='rgba(212,175,55,.72)';ctx.lineWidth=Math.max(2,size.w*.0015);
+    roundedRect(ctx,innerInset,innerInset,size.w-innerInset*2,size.h-innerInset*2,size.w*.024);ctx.stroke();
+
+    ctx.textAlign='center';ctx.textBaseline='alphabetic';ctx.direction='rtl';
+    ctx.fillStyle='#FFFFFF';
+    ctx.font='800 '+Math.round(size.w*.056)+'px "IBM Plex Sans Arabic", Arial';
+    ctx.fillText('دليل حبيش الذكي',size.w/2,size.h*.155);
+    ctx.font='700 '+Math.round(size.w*.027)+'px "IBM Plex Sans Arabic", Arial';
+    ctx.fillStyle='#E2B857';
+    ctx.fillText('امسح الكود وحمل دليل حبيش الذكي',size.w/2,size.h*.212);
+    ctx.font='600 '+Math.round(size.w*.022)+'px "IBM Plex Sans Arabic", Arial';
+    ctx.fillStyle='#E8EDE9';
+    ctx.fillText('دليلك الشامل للسوق، التراث، والخدمات',size.w/2,size.h*.258);
+
+    const qrSize=size.w*.43;
+    const qrX=(size.w-qrSize)/2,qrY=size.h*.345,quietZone=size.w*.045;
     const cardX=qrX-quietZone,cardY=qrY-quietZone,cardSize=qrSize+quietZone*2;
     ctx.fillStyle='#FFFFFF';roundedRect(ctx,cardX,cardY,cardSize,cardSize,size.w*.025);ctx.fill();
     ctx.strokeStyle='#D4AF37';ctx.lineWidth=Math.max(3,size.w*.0025);
     roundedRect(ctx,cardX+ctx.lineWidth/2,cardY+ctx.lineWidth/2,cardSize-ctx.lineWidth,cardSize-ctx.lineWidth,size.w*.024);
     ctx.stroke();
     ctx.drawImage(qr,qrX,qrY,qrSize,qrSize);
-    ctx.direction='ltr';ctx.font='600 '+Math.round(size.w*.019)+'px Arial';ctx.fillStyle='#FFFFFF';
-    ctx.fillText(PLAY_URL,size.w/2,size.h*.80);
-    ctx.direction='rtl';ctx.font='800 '+Math.round(size.w*.026)+'px "IBM Plex Sans Arabic", Arial';ctx.fillStyle='#E2B857';
-    ctx.fillText('امسح الرمز لتحميل التطبيق',size.w/2,size.h*.85);
-    ctx.direction='ltr';ctx.font='700 '+Math.round(size.w*.021)+'px Arial';ctx.fillStyle='#FFFFFF';
-    ctx.fillText('Scan to download on Google Play',size.w/2,size.h*.895);
-    ctx.direction='rtl';ctx.font='500 '+Math.round(size.w*.019)+'px "IBM Plex Sans Arabic", Arial';ctx.fillStyle='#E8EDE9';
-    ctx.fillText('شارك الدليل مع أهلك وأبناء حُبيش',size.w/2,size.h*.915);
+
+    ctx.direction='ltr';ctx.font='600 '+Math.round(size.w*.018)+'px Arial';ctx.fillStyle='#FFFFFF';
+    ctx.fillText(PLAY_URL,size.w/2,size.h*.785);
+    ctx.direction='rtl';ctx.font='600 '+Math.round(size.w*.021)+'px "IBM Plex Sans Arabic", Arial';ctx.fillStyle='#E8EDE9';
+    ctx.fillText('تطبيق دليل حبيش - حمّل التطبيق وشاركنا صورة من قريتك',size.w/2,size.h*.905);
     const logo=new Image();
     logo.onload=()=>{
       if(renderGeneration!==posterRenderGeneration)return;
@@ -735,8 +782,9 @@
     const blob=await posterBlob();if(!blob)return;
     const format=posterFormat?.value==='A5'?'A5':'A4';
     const status=$('#hubaishQrStatus');
+    let frame=null;
+    const cleanup=()=>{if(frame?.isConnected)frame.remove();frame=null;};
     try {
-      await waitForPrintImage();
       if(window.HubaishNativeFiles?.printPoster) {
         const dataUrl=await new Promise((resolve,reject)=>{
           const reader=new FileReader();
@@ -749,32 +797,46 @@
         if(status)status.textContent=t('printOpened');
         return;
       }
-      const printRoot=$('#hubaishQuickQrPrintRoot');
-      const a4Page=$('#hubaishQrPrintA4Page'),a5Page=$('#hubaishQrPrintA5Page');
-      if(!printRoot||!posterPrintImage?.naturalWidth||!a4Page||!a5Page)throw new Error('The prepared QR print page is unavailable.');
-      if(!a4Page.sheet||!a5Page.sheet)throw new Error('The QR paper-size stylesheets are not ready.');
-      const originalA4Media=a4Page.media,originalA5Media=a5Page.media;
-      a4Page.media=format==='A4'?'print':'not all';
-      a5Page.media=format==='A5'?'print':'not all';
-      document.documentElement.dataset.quickQrPrint=format.toLowerCase();
-      document.body.dataset.quickQrPrint=format.toLowerCase();
-      await waitForPrintImage();
-      const cleanup=()=>{
-        delete document.body.dataset.quickQrPrint;
-        delete document.documentElement.dataset.quickQrPrint;
-        a4Page.media=originalA4Media;
-        a5Page.media=originalA5Media;
-      };
-      window.addEventListener('afterprint',cleanup,{once:true});
-      await nextPaintFrame();
+
+      const dataUrl=await new Promise((resolve,reject)=>{
+        const reader=new FileReader();
+        reader.onload=()=>resolve(String(reader.result||''));
+        reader.onerror=()=>reject(reader.error||new Error('poster-read-failed'));
+        reader.readAsDataURL(blob);
+      });
+      const page=format==='A5'?{width:'148mm',height:'210mm'}:{width:'210mm',height:'297mm'};
+      const stylesheet=new URL('./assets/qr-print-'+format.toLowerCase()+'.css',document.baseURI).href;
+      frame=document.createElement('iframe');
+      frame.id='hubaishQrPrintFrame';
+      frame.title='طباعة ملصق دليل حبيش الذكي';
+      frame.setAttribute('aria-hidden','true');
+      frame.tabIndex=-1;
+      frame.style.cssText='position:fixed;left:-'+page.width+';top:0;width:'+page.width+';height:'+page.height+';border:0;opacity:1;visibility:visible;pointer-events:none;';
+      document.body.append(frame);
+
+      const printDocument=frame.contentDocument||frame.contentWindow.document;
+      if(!printDocument)throw new Error('The isolated print document is unavailable.');
+      printDocument.open();
+      printDocument.write('<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="'+stylesheet+'"><style>@page{size:'+format+' portrait;margin:0}html,body{width:'+page.width+';height:'+page.height+';min-width:'+page.width+';min-height:'+page.height+';margin:0!important;padding:0!important;overflow:hidden!important;background:#062C1E!important;print-color-adjust:exact!important;-webkit-print-color-adjust:exact!important}body{display:block!important}img{display:block!important;width:'+page.width+'!important;height:'+page.height+'!important;margin:0!important;padding:0!important;border:0!important;object-fit:fill!important;break-after:avoid!important;page-break-after:avoid!important}</style></head><body><img id="hubaishPrintPoster" alt="ملصق دليل حبيش الذكي" src="'+dataUrl+'"></body></html>');
+      printDocument.close();
+
+      const printImage=printDocument.getElementById('hubaishPrintPoster');
+      if(!printImage)throw new Error('The isolated poster image is missing.');
+      if(typeof printImage.decode==='function')await printImage.decode();
+      else if(!printImage.complete)await new Promise((resolve,reject)=>{
+        printImage.addEventListener('load',resolve,{once:true});
+        printImage.addEventListener('error',()=>reject(new Error('The poster image failed to load.')),{once:true});
+      });
+      if(!printImage.naturalWidth||!printImage.naturalHeight)throw new Error('The print poster image is empty.');
+      await new Promise(resolve=>window.requestAnimationFrame(()=>window.requestAnimationFrame(resolve)));
+
+      frame.contentWindow.addEventListener('afterprint',cleanup,{once:true});
       if(status)status.textContent=t('printOpened');
-      window.print();
-      window.setTimeout(()=>{
-        if(document.body.dataset.quickQrPrint)cleanup();
-      },120000);
+      frame.contentWindow.focus();
+      frame.contentWindow.print();
+      window.setTimeout(cleanup,120000);
     } catch(error) {
-      delete document.body.dataset.quickQrPrint;
-      delete document.documentElement.dataset.quickQrPrint;
+      cleanup();
       if(status)status.textContent=t('printUnavailable');
       console.error('Hubaish QR print failed:',error);
     }
@@ -826,13 +888,24 @@
     const view=$('#view-services');
     if(!view||view.dataset.experienceCollections==='true')return;
     const panels=make('section','experience-service-collections');
+    panels.hidden=true;
     panels.append(make('h2','',t('communityTitle')));
     const targets=['.community-bulletins','.community-activity','#communityLostHub'];
+    const observed=[];
     targets.forEach(selector=>{
       const node=$(selector,view.parentElement||document);
       if(node&&node.parentElement!==panels)panels.append(node);
+      if(node)observed.push(node);
     });
     if(panels.children.length>1)view.append(panels);
+    const syncPublishedState=()=>{
+      const hasPublished=!!panels.querySelector('.community-bulletin,.community-activity-card,.community-lost-report-card');
+      panels.hidden=!hasPublished;
+    };
+    const observer=new MutationObserver(syncPublishedState);
+    observed.forEach(node=>observer.observe(node,{childList:true,subtree:true}));
+    syncPublishedState();
+    window.HubaishRefreshCommunityCollections=syncPublishedState;
     view.dataset.experienceCollections='true';
   }
   function init() {

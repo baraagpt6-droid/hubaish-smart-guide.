@@ -91,7 +91,8 @@
     localStorage.setItem(CACHE_SEARCH_FAVORITES, JSON.stringify(next));
     const counter = $('favCount');
     const appState = window.HubaishGetAppState?.() || {};
-    if (counter) counter.textContent = String((Array.isArray(appState.favs) ? appState.favs.length : 0) + next.length);
+    const total = (Array.isArray(appState.favs) ? appState.favs.length : 0) + next.length;
+    if (counter) { counter.textContent = String(total); counter.hidden = total <= 0; }
     return !exists;
   }
   function renderExternalFavorites(target) {
@@ -149,7 +150,8 @@
         localStorage.setItem(CACHE_SEARCH_FAVORITES, JSON.stringify(next));
         const counter = $('favCount');
         const appState = window.HubaishGetAppState?.() || {};
-        if (counter) counter.textContent = String((Array.isArray(appState.favs) ? appState.favs.length : 0) + next.length);
+        const total = (Array.isArray(appState.favs) ? appState.favs.length : 0) + next.length;
+        if (counter) { counter.textContent = String(total); counter.hidden = total <= 0; }
         renderExternalFavorites(target);
       });
       actions.append(open, remove);
