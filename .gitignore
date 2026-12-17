@@ -39,3 +39,6 @@ cloudflare-worker/.dev.vars
 cloudflare-worker/.dev.vars.*
 .wrangler/
 cloudflare-worker/.wrangler/
+
+# Temporary Social v1 installer backups must never be committed
+.hubaish-social-backup/

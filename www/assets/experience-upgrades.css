@@ -97,10 +97,11 @@ html[data-theme=light] .updates-filter.is-active,html[data-theme=light] .updates
 @media(prefers-reduced-motion:reduce){.experience-portal{animation:none!important;transition:none!important}}
 @media print{
   @page{margin:0}
-  html,body{width:100%;height:100%;margin:0!important;padding:0!important;background:#fff!important}
+  html,body{width:100%;height:100%;margin:0!important;padding:0!important;background:#062C1E!important;print-color-adjust:exact;-webkit-print-color-adjust:exact}
   body[data-quick-qr-print]>*:not(#hubaishQuickQrPrintRoot){display:none!important}
-  body[data-quick-qr-print] #hubaishQuickQrPrintRoot{display:block!important;position:relative!important;inset:auto!important;width:100vw;height:100vh;min-height:100vh;margin:0;padding:0;overflow:hidden!important;background:#fff}
-  body[data-quick-qr-print] .quick-qr-print-image{display:block!important;position:relative!important;width:100%!important;height:100%!important;max-width:100%!important;object-fit:contain}
+  body[data-quick-qr-print] #hubaishQuickQrPrintRoot{display:block!important;position:relative!important;inset:auto!important;width:100vw;height:100vh;min-height:100vh;margin:0;padding:0;overflow:hidden!important;background:#062C1E!important;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  body[data-quick-qr-print] .quick-qr-print-image{display:block!important;position:relative!important;width:100%!important;height:100%!important;max-width:100%!important;object-fit:contain;background:#062C1E!important;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  html,body,#hubaishQuickQrPrintRoot,.quick-qr-print-image{print-color-adjust:exact!important;-webkit-print-color-adjust:exact!important}
   @page{size:A4 portrait;margin:0}
 }
 

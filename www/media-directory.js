@@ -3,9 +3,25 @@
   const KEY = 'hubaish_local_media_directory_v1';
   const groupUrl = 'https://www.facebook.com/share/g/1JMCzDUsdZ/';
   const reference = [
-    {name:'جروب مديرية حُبيش', url:groupUrl, topic:'ملتقى أبناء مديرية حُبيش لمشاركة الأخبار المحلية والفعاليات والتواصل المجتمعي.', kind:'group'},
-    {name:'مرجع إعلامي من مالك الدليل', url:'https://www.facebook.com/share/1HeEGDocc9/',
-      topic:'رابط إعلامي شاركه مالك الدليل للوصول إلى صفحة فيسبوك ومتابعة محتواها.', kind:'page'}
+    {name:'جروب مديرية حُبيش',url:groupUrl,topic:'ملتقى أبناء مديرية حُبيش لمشاركة الأخبار المحلية والفعاليات والتواصل المجتمعي.',kind:'group',platform:'facebook'},
+    {name:'مرجع إعلامي من مالك الدليل',url:'https://www.facebook.com/share/1HeEGDocc9/',
+      topic:'رابط إعلامي شاركه مالك الدليل للوصول إلى صفحة فيسبوك ومتابعة محتواها.',kind:'page',platform:'facebook'},
+    {name:'دليل حبيش الذكي | نبض حبيش',url:'https://whatsapp.com/channel/0029VbEEnV9DuMRfM2Mn1H1n',
+      topic:'قناة واتساب الرسمية للدليل لمتابعة أخبار حبيش ومحتوى نبض حبيش.',kind:'page',platform:'whatsapp',badge:'حساب رسمي للدليل'},
+    {name:'دليل حبيش الذكي على يوتيوب',url:'https://youtube.com/@hubaish_district',
+      topic:'قناة الفيديو الرسمية لدليل حبيش الذكي.',kind:'page',platform:'youtube',badge:'حساب رسمي للدليل'},
+    {name:'دليل حبيش الذكي على إنستغرام',url:'https://www.instagram.com/hubaishguide',
+      topic:'الحساب الرسمي للدليل على إنستغرام.',kind:'page',platform:'instagram',badge:'حساب رسمي للدليل'},
+    {name:'دليل حبيش على فيسبوك',url:'https://www.facebook.com/share/154riUJN65N/',
+      topic:'الصفحة الرسمية لدليل حبيش الذكي على فيسبوك.',kind:'page',platform:'facebook',badge:'حساب رسمي للدليل'},
+    {name:'صادق الناهي على فيسبوك',url:'https://www.facebook.com/share/1ZoAGWTdq2/',
+      topic:'حساب المؤسس الشخصي، مستقل عن صفحات الدليل الرسمية.',kind:'page',platform:'facebook',badge:'حساب المؤسس'},
+    {name:'صادق الناهي على إنستغرام',url:'https://www.instagram.com/sadeq_alnahi',
+      topic:'حساب المؤسس على إنستغرام، مستقل عن صفحات الدليل الرسمية.',kind:'page',platform:'instagram',badge:'حساب المؤسس'},
+    {name:'SN Technologies على فيسبوك',url:'https://www.facebook.com/share/1Cmq2koW29/',
+      topic:'صفحة الشريك التقني، منفصلة عن الحسابات الرسمية للدليل.',kind:'page',platform:'facebook',badge:'الشريك التقني'},
+    {name:'SN Technologies AI على يوتيوب',url:'https://youtube.com/@sntechnologiesai',
+      topic:'قناة الشريك التقني للمحتوى التقني والذكاء الاصطناعي.',kind:'page',platform:'youtube',badge:'الشريك التقني'}
   ];
   const $ = id => document.getElementById(id);
   const el = (tag, cls, text) => {
@@ -94,21 +110,28 @@
     return svg;
   }
   const icon = (node, name) => { node.prepend(mediaIcon(name)); return node; };
-  const validUrl = value => {
+  const socialPlatform = value => {
     try {
       const url = new URL(value);
-      return url.protocol === 'https:' && !url.username && !url.password &&
-        ['facebook.com','www.facebook.com','m.facebook.com','fb.com','www.fb.com'].includes(url.hostname) &&
-        (!url.port || url.port === '443');
-    } catch { return false; }
+      if (url.protocol !== 'https:' || url.username || url.password || (url.port && url.port !== '443')) return '';
+      const host = url.hostname.toLowerCase().replace(/^www\./,'');
+      if (['facebook.com','m.facebook.com','fb.com'].includes(host)) return 'facebook';
+      if (host === 'instagram.com') return 'instagram';
+      if (host === 'youtube.com' || host === 'youtu.be') return 'youtube';
+      if (host === 'whatsapp.com' || host === 'whatsapp.net') return 'whatsapp';
+      return '';
+    } catch { return ''; }
   };
+  const validUrl = value => Boolean(socialPlatform(value));
   const canonical = value => {
     const url = new URL(value);
-    url.hostname = 'www.facebook.com';
+    url.hostname = url.hostname.toLowerCase().replace(/^www\./,'');
     url.hash = '';
     for (const key of [...url.searchParams.keys()]) if (/^(utm_|fbclid$|ref$|mibextid$)/i.test(key)) url.searchParams.delete(key);
     return url.origin + url.pathname.replace(/\/+$/,'') + url.search;
   };
+  const platformNames = {whatsapp:'واتساب',facebook:'فيسبوك',instagram:'إنستغرام',youtube:'يوتيوب'};
+  const platformLabels = row => platformNames[row.platform || socialPlatform(row.url)] || 'رابط خارجي';
   const normalize = text => String(text || '').toLocaleLowerCase('ar')
     .replace(/[\u064B-\u065F\u0670ـ]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').trim();
   const photoValid = value => typeof value === 'string' && value.length < 100000 &&
@@ -128,8 +151,11 @@
   function render() {
     const q = normalize(search.value);
     const rows = [...reference, ...read()].filter(r =>
-      (filter === 'all' || (filter === 'local' ? r.local : r.kind === filter)) &&
-      normalize([r.name,r.topic,r.url].join(' ')).includes(q));
+      (filter === 'all' ||
+        (filter === 'local' ? r.local === true :
+          filter === 'group' || filter === 'page' ? r.kind === filter :
+            (r.platform || socialPlatform(r.url)) === filter)) &&
+      normalize([r.name,r.topic,r.url,r.badge || '',platformLabels(r)].join(' ')).includes(q));
     count.textContent = 'النتائج ' + rows.length;
     list.replaceChildren();
     if (!rows.length) {
@@ -149,11 +175,14 @@
         icon(mark,row.kind === 'group' ? 'group' : 'badge');
       }
       const copy = el('div','hubaish-directory-card-copy');
-      const badge = el('small','hubaish-directory-badge',row.local ? 'اقتراح على هذا الجهاز' : row.kind === 'group' ? 'رابط معتمد في الدليل' : 'مرجع المالك');
+      const badge = el('small','hubaish-directory-badge',
+        row.badge || (row.local ? 'اقتراح على هذا الجهاز' : row.kind === 'group' ? 'رابط معتمد في الدليل' : 'مرجع المالك'));
       if (!row.local && row.kind === 'group') badge.title = 'اعتماد الرابط في الدليل لا يعني توثيق الحساب من فيسبوك';
-      copy.append(badge, el('h3','',row.name), el('p','',row.topic));
+      const platform = el('small','hubaish-directory-platform',platformLabels(row));
+      copy.append(badge,platform,el('h3','',row.name),el('p','',row.topic));
       head.append(mark,copy);
-      const link = el('a','hubaish-gold-action',row.kind === 'group' ? 'الانضمام إلى الجروب' : 'فتح الصفحة');
+      const link = el('a','hubaish-gold-action',
+        row.kind === 'group' ? 'الانضمام إلى الجروب' : (row.platform === 'whatsapp' ? 'فتح قناة واتساب' : 'فتح الحساب'));
       icon(link,row.kind === 'group' ? 'group' : 'external');
       link.href = row.url; link.rel = 'noopener noreferrer';
       // Capacitor handles top-level external navigation with an Android intent.
@@ -201,7 +230,10 @@
     search = el('input','hubaish-styled-input'); search.type = 'search'; search.placeholder = 'ابحث بالاسم أو التخصص أو العزلة';
     search.setAttribute('aria-label','بحث في صفحات وإعلاميي حُبيش'); search.oninput = render;
     filters = el('div','hubaish-directory-filters'); filters.setAttribute('aria-label','تصفية الدليل');
-    for (const [key,label] of [['all','الكل'],['group','الجروب'],['page','الصفحات'],['local','اقتراحاتي']]) {
+    for (const [key,label] of [
+      ['all','الكل'],['whatsapp','واتساب'],['facebook','فيسبوك'],['instagram','إنستغرام'],
+      ['youtube','يوتيوب'],['group','الجروب'],['page','الصفحات'],['local','اقتراحاتي']
+    ]) {
       const b = el('button','',label); b.type = 'button'; b.dataset.filter = key;
       b.setAttribute('aria-pressed',String(key === filter)); b.onclick = () => setFilter(key); filters.append(b);
     }
@@ -210,7 +242,7 @@
     add = el('button','hubaish-gold-action','أضف أو اقترح صفحة / إعلامياً من حُبيش');
     icon(add,'add'); add.type = 'button'; add.setAttribute('aria-expanded','false');
     form = el('form','hubaish-directory-form'); form.hidden = true;
-    form.append(el('p','hubaish-directory-intro','اكتب بيانات الصفحة كما تظهر على فيسبوك. يُحفظ الاقتراح على هذا الجهاز فقط.'));
+    form.append(el('p','hubaish-directory-intro','اكتب بيانات الصفحة أو القناة. يُحفظ الاقتراح على هذا الجهاز فقط.'));
     const field = (label, name, type, max, help) => {
       const wrap = el('label','',label), input = el('input','hubaish-styled-input');
       input.name = name; input.type = type; input.maxLength = max; input.required = true;
@@ -218,7 +250,7 @@
       wrap.append(input,el('small','hubaish-field-help',help)); form.append(wrap);
     };
     field('اسم الصفحة أو الإعلامي','name','text',120,'مثلاً اسم الصفحة الظاهر على فيسبوك.');
-    field('رابط فيسبوك','url','url',500,'انسخ رابط الصفحة أو الجروب من زر المشاركة.');
+    field('رابط الصفحة أو القناة','url','url',500,'يُقبل رابط HTTPS من فيسبوك أو إنستغرام أو يوتيوب أو واتساب.');
     field('التخصص أو العزلة','topic','text',120,'اكتب مجال الإعلام أو اسم العزلة.');
     const photoLabel = el('div','hubaish-photo-field');
     photoLabel.append(el('strong','','صورة الحساب الاختيارية'));
@@ -250,7 +282,7 @@
       const data = new FormData(form), name = String(data.get('name') || '').trim(),
         url = String(data.get('url') || '').trim(), topic = String(data.get('topic') || '').trim();
       if (!name || !topic || !validUrl(url) || (new URL(url).pathname === '/' && !new URL(url).search)) {
-        status.textContent = 'أدخل اسماً وتخصصاً ورابط فيسبوك صالحاً.'; return;
+        status.textContent = 'أدخل اسماً وتخصصاً ورابطاً آمناً من منصة اجتماعية مدعومة.'; return;
       }
       if (save.disabled) { status.textContent = 'انتظر اكتمال تجهيز الصورة.'; return; }
       try {

@@ -3,16 +3,20 @@
   const copy = {
     AR:{morning:'صباح الخير',evening:'مساء الخير',subtitle:'دليل حُبيش الذكي • جولة في المعالم المرجعية • متاح دون إنترنت',
       quick:'وصول سريع',memory:'إطار الذكرى',media:'إعلاميو حُبيش',health:'الطوارئ والصحة',transport:'المواصلات',
-      crafts:'الحرفيون',education:'التعليم',library:'المكتبة',add:'أضف نشاطك',gallery:'معرض الصور',share:'مشاركة التطبيق'},
+      crafts:'الحرفيون',education:'التعليم',library:'المكتبة',add:'أضف نشاطك',gallery:'معرض الصور',share:'مشاركة التطبيق',
+      initiatives:'المبادرات',nabd:'نبض حبيش',atlas:'ملف المديرية',weather:'الطقس',exchange:'حاسبة الصرف',prayer:'مواقيت الصلاة',qibla:'اتجاه القبلة'},
     EN:{morning:'Good morning',evening:'Good evening',subtitle:'Hubaish Smart Guide • A tour of local landmarks • Available offline',
       quick:'Quick access',memory:'Memory frame',media:'Hubaish media',health:'Health & emergency',transport:'Transport',
-      crafts:'Craftspeople',education:'Education',library:'Library',add:'Add an activity',gallery:'Photo gallery',share:'Share the app'},
+      crafts:'Craftspeople',education:'Education',library:'Library',add:'Add an activity',gallery:'Photo gallery',share:'Share the app',
+      initiatives:'Initiatives',nabd:'Nabd Hubaish',atlas:'District profile',weather:'Weather',exchange:'Currency converter',prayer:'Prayer times',qibla:'Qibla direction'},
     TR:{morning:'Günaydın',evening:'İyi akşamlar',subtitle:'Akıllı Hubaish Rehberi • Yerel simgeleri keşfedin • Çevrimdışı kullanılabilir',
       quick:'Hızlı erişim',memory:'Anı çerçevesi',media:'Hubaish medyası',health:'Sağlık ve acil',transport:'Ulaşım',
-      crafts:'Ustalar',education:'Eğitim',library:'Kütüphane',add:'Etkinlik ekle',gallery:'Fotoğraf galerisi',share:'Uygulamayı paylaş'},
+      crafts:'Ustalar',education:'Eğitim',library:'Kütüphane',add:'Etkinlik ekle',gallery:'Fotoğraf galerisi',share:'Uygulamayı paylaş',
+      initiatives:'Girişimler',nabd:'Nabd Hubaish',atlas:'İlçe profili',weather:'Hava durumu',exchange:'Döviz çevirici',prayer:'Namaz vakitleri',qibla:'Kıble yönü'},
     FR:{morning:'Bonjour',evening:'Bonsoir',subtitle:'Guide intelligent de Hubaish • Découvrez les lieux locaux • Disponible hors ligne',
       quick:'Accès rapide',memory:'Cadre souvenir',media:'Médias de Hubaish',health:'Santé et urgences',transport:'Transport',
-      crafts:'Artisans',education:'Éducation',library:'Bibliothèque',add:'Ajouter une activité',gallery:'Galerie photos',share:'Partager l’application'}
+      crafts:'Artisans',education:'Éducation',library:'Bibliothèque',add:'Ajouter une activité',gallery:'Galerie photos',share:'Partager l’application',
+      initiatives:'Initiatives',nabd:'Nabd Hubaish',atlas:'Profil du district',weather:'Météo',exchange:'Convertisseur',prayer:'Horaires de prière',qibla:'Direction de la qibla'}
   };
   const language=()=>({ar:'AR',en:'EN',tr:'TR',fr:'FR'}[String(document.documentElement.lang).slice(0,2).toLowerCase()]||'AR');
   const greetingForHour=hour=>hour>=5&&hour<12?'morning':'evening';
@@ -44,6 +48,27 @@
         document.querySelector('[data-wwh-category="'+(key==='transport'?'delivery':'craft')+'"]')?.click();
         document.getElementById('smartWinWinHub')?.scrollIntoView({block:'start',behavior:motion()});
       });return;
+    }
+    if(key==='initiatives'){
+      window.HubaishNavigateToTab?.('more');
+      afterNavigation(()=>{
+        document.querySelector('.more-tab-button[data-more-tab="contribute"]')?.click();
+        const initiatives=document.querySelector('.community-initiatives')||document.getElementById('knowledgeInitiativesList');
+        initiatives?.scrollIntoView({block:'center',behavior:motion()});
+      });return;
+    }
+    if(key==='nabd'){
+      const link=document.createElement('a');
+      link.href='https://whatsapp.com/channel/0029VbEEnV9DuMRfM2Mn1H1n';
+      link.rel='noopener noreferrer';
+      link.target=window.Capacitor?.getPlatform?.()==='android'?'_self':'_blank';
+      link.hidden=true;document.body.append(link);link.click();link.remove();return;
+    }
+    if(key==='atlas'){
+      document.getElementById('openDistrictAtlasHome')?.click();return;
+    }
+    if(['weather','exchange','prayer','qibla'].includes(key)){
+      window.HubaishOpenDailyTool?.(key);return;
     }
     if(key==='add'){
       window.HubaishNavigateToTab?.('market');

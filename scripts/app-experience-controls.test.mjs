@@ -14,7 +14,7 @@ test('Android and browser back use one dismiss path with a guarded exit', () => 
   assert.match(back, /exitApp/);
   assert.match(back, /اضغط مرة أخرى للخروج من التطبيق/);
 });
-test('local media suggestions validate Facebook URLs and do not use a remote API', () => {
+test('local media suggestions validate supported HTTPS social URLs and do not use a remote API', () => {
   assert.match(media, /1HeEGDocc9/);
   assert.match(media, /localStorage\.setItem/);
   assert.match(media, /validUrl\(url\)/);
@@ -27,6 +27,16 @@ test('local media suggestions validate Facebook URLs and do not use a remote API
   assert.match(media, /linearGradient/);
   assert.match(media, /feDropShadow/);
   assert.ok(media.includes("toDataURL('image/webp'"));
+});
+test('media directory lists the verified guide, founder and technical partner social channels with independent filters',()=>{
+  for(const url of ['whatsapp.com/channel/0029VbEEnV9DuMRfM2Mn1H1n','youtube.com/@hubaish_district','instagram.com/hubaishguide','facebook.com/share/154riUJN65N/','facebook.com/share/1ZoAGWTdq2/','instagram.com/sadeq_alnahi','facebook.com/share/1Cmq2koW29/','youtube.com/@sntechnologiesai'])assert.ok(media.includes(url),'Missing official social destination: '+url);
+  for(const label of ['دليل حبيش الذكي | نبض حبيش','حساب رسمي للدليل','حساب المؤسس','الشريك التقني','واتساب','فيسبوك','إنستغرام','يوتيوب'])assert.ok(media.includes(label),'Missing social ownership or channel label: '+label);
+  for(const filter of ['whatsapp','facebook','instagram','youtube','group','page','local'])assert.ok(media.includes("['"+filter+"'" )||media.includes("'"+filter+"'"),'Missing media filter: '+filter);
+  assert.match(media,/link\.target\s*=.*'_blank'/);
+  assert.match(media,/noopener noreferrer/);
+  assert.match(media,/instagram\.com/);
+  assert.match(media,/youtube\.com/);
+  assert.match(media,/whatsapp\.com/);
 });
 test('memory studio supports four themes, local villages and native PNG actions', () => {
   for (const name of ['ذهبي ملكي','زمردي تراثي','ليلي فاخر','أبيض كلاسيكي']) assert.ok(studio.includes(name));

@@ -254,10 +254,12 @@ html[data-theme="light"] .hubaish-studio .hubaish-outline-action {
 }
 .hubaish-directory-panel .hubaish-styled-input::placeholder {color:var(--directory-muted);opacity:1}
 .hubaish-directory-filters,.hubaish-directory-form-actions {display:flex;flex-wrap:wrap;gap:8px}
+.hubaish-directory-filters {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
 .hubaish-directory-filters button {
-  padding:7px 13px; min-height:40px; border:1px solid var(--directory-border);
-  border-radius:22px; background:var(--directory-field);color:var(--directory-text);
-  font:inherit;font-size:13px;cursor:pointer;
+  min-width:0;padding:7px 5px;min-height:40px;border:1px solid var(--directory-border);
+  border-radius:22px;background:var(--directory-field);color:var(--directory-text);
+  font:inherit;font-size:clamp(10px,2.9vw,12px);font-weight:800;cursor:pointer;
+  white-space:normal;overflow-wrap:anywhere;
 }
 .hubaish-directory-filters button[aria-pressed="true"] {background:#e2bd65;color:#173122;border-color:#e2bd65}
 .hubaish-directory-count {margin:0;font-size:13px}
@@ -270,7 +272,12 @@ html[data-theme="light"] .hubaish-studio .hubaish-outline-action {
   grid-column:1/-1; background:radial-gradient(ellipse at top right,rgba(218,181,91,.22),transparent 65%),var(--directory-card);
 }
 .hubaish-directory-card-head {display:flex;align-items:center;gap:12px;min-width:0}
-.hubaish-directory-card-copy {min-width:0}
+.hubaish-directory-card-copy {display:grid;gap:5px;min-width:0}
+.hubaish-directory-platform {
+  display:inline-flex;align-items:center;width:max-content;max-width:100%;
+  padding:2px 8px;border:1px solid rgba(212,175,55,.42);border-radius:999px;
+  color:var(--directory-muted);font-size:10px;font-weight:800;line-height:1.5;
+}
 .hubaish-directory-card h3 {
   color:var(--directory-text);font-size:19px;line-height:1.55;
   font-family:'Reem Kufi','IBM Plex Sans Arabic',sans-serif;
@@ -302,6 +309,16 @@ html[data-theme="light"] .hubaish-studio .hubaish-outline-action {
 html[data-theme="light"] .hubaish-directory-dialog {
   --directory-card:linear-gradient(145deg,var(--surface),#e8f1eb);--directory-field:var(--surface);
   background:var(--hero);border-color:var(--directory-border);color:var(--directory-text);
+}
+html[data-theme="light"] .hubaish-directory-filters button[aria-pressed="true"] {
+  background:#0B3B2B;color:#FFFFFF;border-color:#C5A059;
+}
+html[data-theme="light"] .hubaish-directory-platform {
+  color:#355B48;background:#F5F0E3;border-color:rgba(184,134,11,.38);
+}
+@media(max-width:360px) {
+  .hubaish-directory-filters {gap:5px}
+  .hubaish-directory-filters button {padding-inline:3px;font-size:10px}
 }
 .hubaish-directory-panel button,.hubaish-directory-panel a {transition:transform .18s ease,box-shadow .18s ease}
 .hubaish-directory-panel button:active,.hubaish-directory-panel a:active {transform:scale(.98)}

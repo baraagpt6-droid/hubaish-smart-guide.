@@ -5,23 +5,28 @@ const read=path=>readFile(new URL('../'+path,import.meta.url),'utf8');
 const [js,css,html,sw,haptics]=await Promise.all([
   'www/home-dashboard.js','www/home-dashboard.css','www/index.html','www/sw.js','www/haptics.js'
 ].map(read));
-const destinations=['memory','media','health','transport','crafts','education','library','gallery','add'];
+const destinations=['memory','media','health','transport','crafts','education','library','gallery','add','initiatives','nabd','atlas','weather','exchange','prayer','qibla'];
 const iconNames=['image','radio','heart-pulse','bus','hammer','graduation-cap','book-open','images','store','share-2'];
 const icons=await Promise.all(iconNames.map(name=>read('www/assets/lucide/'+name+'.svg')));
 const dashboard=html.match(/<section id="homeDashboard"[\s\S]*?<\/section>/)?.[0]||'';
 
-test('Home keeps a static 3x3 grid of the nine requested actions',()=>{
+test('Home keeps a static 4x4 grid with all existing sections and new community entry points',()=>{
   for(const destination of destinations)assert.match(dashboard,new RegExp('data-home-destination="'+destination+'"'));
-  assert.equal((dashboard.match(/class="home-quick-card"/g)||[]).length,9);
-  assert.match(css,/grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
+  assert.equal((dashboard.match(/class="home-quick-card"/g)||[]).length,16);
+  assert.match(css,/grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);
   assert.match(css,/min-height:96px/);
   assert.match(html,/id="globalSearchInput"/);
   assert.equal((html.match(/data-hubaish-quick=/g)||[]).length,4);
   assert.ok(html.indexOf('id="homeDashboard"')>html.indexOf('class="hero-card smart-hero"'));
+  assert.match(js,/window\.HubaishNavigateToTab\?\.\('more'\)/);
+  assert.match(js,/\.more-tab-button\[data-more-tab="contribute"\]/);
+  assert.match(js,/const initiatives=document\.querySelector\('\.community-initiatives'\)\|\|document\.getElementById\('knowledgeInitiativesList'\)/);
+  assert.match(js,/whatsapp\.com\/channel\/0029VbEEnV9DuMRfM2Mn1H1n/);
+  assert.match(js,/noopener noreferrer/);
 });
 
 test('Home cards use local Lucide assets and have no separate favorites or gallery row',()=>{
-  assert.equal((dashboard.match(/class="home-lucide-icon"/g)||[]).length,9);
+  assert.equal((dashboard.match(/class="home-lucide-icon"/g)||[]).length,16);
   for(const name of iconNames)assert.match(dashboard,new RegExp('data-lucide="'+name+'"'));
   for(const icon of icons){
     assert.match(icon,/@license lucide-static v1\.92\.0 - ISC/);
@@ -51,7 +56,7 @@ test('Bottom content clearance is single-counted for navigation and fixed assist
   assert.match(css,/view-section\.active \{padding-bottom:78px!important\}/);
   assert.match(css,/main\.container>#view-home\.active \{padding-bottom:128px!important\}/);
   assert.doesNotMatch(css,/padding-bottom:100px/);
-  assert.match(sw,/offline-v55/);
+  assert.match(sw,/directory-qr-v57/);
   assert.match(sw,/'assets\/lucide\/heart-pulse\.svg'/);
   assert.match(sw,/'haptics\.js'/);
 });

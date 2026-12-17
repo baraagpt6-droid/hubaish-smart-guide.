@@ -89,10 +89,10 @@ test('QR poster uses the official Play URL and both printable formats', () => {
   assert.match(js, /printPoster/);
   assert.match(js, /quick-qr-center-logo/);
   assert.match(js, /@page\{size:/);
-  assert.match(js, /const qrSize=size\.w\*\.50/);
-  assert.match(js, /const qrX=\(size\.w-qrSize\)\/2, qrY=size\.h\*\.405/);
-  const qrBottom = 0.405 * 3508 + 0.50 * 2480;
-  const urlBaseline = 0.82 * 3508;
+  assert.match(js, /const qrSize=size\.w\*\.45/);
+  assert.match(js, /const qrX=\(size\.w-qrSize\)\/2,qrY=size\.h\*\.405,quietZone=/);
+  const qrBottom = 0.405 * 3508 + 0.45 * 2480 + 0.045 * 2480;
+  const urlBaseline = 0.80 * 3508;
   assert.ok(urlBaseline - qrBottom > 150, 'The QR card must leave print-safe space before the Play URL.');
 });
 test('QR poster size is selected with in-dialog buttons instead of a native Android select popup', () => {
@@ -207,10 +207,17 @@ test('QR and A4/A5 posters use the official full light logo inside a white gold-
   const poster=js.slice(posterStart,posterEnd);
   assert.ok(posterStart>=0&&posterEnd>posterStart);
   assert.doesNotMatch(poster,/fillText\(t\('poster'\)/);
-  assert.match(poster,/drawLogoSeal\(ctx,logo/);
+  assert.equal((poster.match(/drawLogoSeal\(ctx,logo/g)||[]).length,1,'The exported poster must have exactly one logo seal centered over the QR.');
   assert.match(poster,/qrY=size\.h\*\.405/);
-  assert.match(poster,/const badgeY=margin\*\.95/);
-  assert.match(poster,/const badgeWidth=size\.w\*\.095/);
+  assert.doesNotMatch(poster,/badgeY|badgeWidth/,'The duplicate logo at the top of the frame must not return.');
+  assert.match(poster,/const renderGeneration=\+\+posterRenderGeneration/);
+  assert.match(poster,/if\(renderGeneration!==posterRenderGeneration\)return/);
   assert.match(poster,/const centerWidth=qrSize\*\.23/);
+  assert.match(poster,/quietZone/);
+  assert.match(poster,/HUBAISH SMART GUIDE/);
+  assert.match(poster,/Scan to download on Google Play/);
+  assert.match(poster,/size\.h\*\.915/);
   assert.match(js,/correctLevel:window\.QRCode\.CorrectLevel\.H/);
+  assert.match(css,/print-color-adjust:exact/);
+  assert.match(css,/-webkit-print-color-adjust:exact/);
 });

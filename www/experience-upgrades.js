@@ -490,7 +490,7 @@
     const posterSub=$('#hubaishPosterSub');if(posterSub)posterSub.textContent=t('posterSub');
   }
 
-  let qrDialog, qrHost, posterCanvas, posterPrintImage, posterFormat, posterRenderAttempts=0;
+  let qrDialog, qrHost, posterCanvas, posterPrintImage, posterFormat, posterRenderAttempts=0, posterRenderGeneration=0;
   function makeQrDialog() {
     if(qrDialog) return qrDialog;
     qrDialog=make('dialog','experience-dialog quick-qr-dialog');
@@ -548,7 +548,7 @@
       const status=$('#hubaishQrStatus');if(status)status.textContent=t('qrMissing');
       return false;
     }
-    new window.QRCode(qrHost,{text:PLAY_URL,width:320,height:320,colorDark:'#062C1E',colorLight:'#FFFFFF',correctLevel:window.QRCode.CorrectLevel.H});
+    new window.QRCode(qrHost,{text:PLAY_URL,width:512,height:512,colorDark:'#062C1E',colorLight:'#FFFFFF',correctLevel:window.QRCode.CorrectLevel.H});
     const logo=make('img','quick-qr-center-logo');
     logo.src='./assets/images/hudhud-v15-logo-header.png';logo.alt=t('appName');logo.draggable=false;
     qrHost.append(logo);
@@ -596,6 +596,7 @@
     const qr=imageFromQr();
     if(!qr){if(posterRenderAttempts++<25)window.setTimeout(renderPoster,120);return;}
     posterRenderAttempts=0;
+    const renderGeneration=++posterRenderGeneration;
     const size=posterFormat?.value==='A5'?{w:1748,h:2480}:{w:2480,h:3508};
     posterCanvas.width=size.w;posterCanvas.height=size.h;posterCanvas.dataset.ready='false';
     const ctx=posterCanvas.getContext('2d');
@@ -607,27 +608,37 @@
     ctx.strokeStyle='rgba(212,175,55,.35)';ctx.lineWidth=size.w*.002;roundedRect(ctx,margin*1.4,margin*1.4,size.w-margin*2.8,size.h-margin*2.8,size.w*.02);ctx.stroke();
     ctx.textAlign='center';ctx.direction='rtl';ctx.fillStyle='#FFFFFF';
     ctx.font='800 '+Math.round(size.w*.052)+'px "IBM Plex Sans Arabic", Arial';
-    ctx.fillText(t('appName'),size.w/2,size.h*.25);
-    ctx.font='700 '+Math.round(size.w*.035)+'px "IBM Plex Sans Arabic", Arial';
-    ctx.fillStyle='#E2B857';ctx.fillText(t('posterLine'),size.w/2,size.h*.305);
-    ctx.font='500 '+Math.round(size.w*.026)+'px "IBM Plex Sans Arabic", Arial';
-    ctx.fillStyle='#CBD5E1';ctx.fillText(t('posterSub'),size.w/2,size.h*.355);
-    const qrSize=size.w*.50;
-    const qrX=(size.w-qrSize)/2, qrY=size.h*.405;
-    ctx.fillStyle='#FFFFFF';roundedRect(ctx,qrX-size.w*.022,qrY-size.w*.022,qrSize+size.w*.044,qrSize+size.w*.044,size.w*.025);ctx.fill();
+    ctx.fillText(t('appName'),size.w/2,size.h*.17);
+    ctx.direction='ltr';ctx.font='700 '+Math.round(size.w*.032)+'px Arial';
+    ctx.fillStyle='#E2B857';ctx.fillText('HUBAISH SMART GUIDE',size.w/2,size.h*.225);
+    ctx.direction='rtl';ctx.font='600 '+Math.round(size.w*.025)+'px "IBM Plex Sans Arabic", Arial';
+    ctx.fillStyle='#FFFFFF';ctx.fillText('امسح الكود وحمّل دليل حبيش الذكي',size.w/2,size.h*.274);
+    ctx.font='500 '+Math.round(size.w*.021)+'px "IBM Plex Sans Arabic", Arial';
+    ctx.fillStyle='#E8EDE9';ctx.fillText('دليلك الشامل للسياحة، التراث، والخدمات',size.w/2,size.h*.312);
+    const qrSize=size.w*.45;
+    const qrX=(size.w-qrSize)/2,qrY=size.h*.405,quietZone=size.w*.045;
+    const cardX=qrX-quietZone,cardY=qrY-quietZone,cardSize=qrSize+quietZone*2;
+    ctx.fillStyle='#FFFFFF';roundedRect(ctx,cardX,cardY,cardSize,cardSize,size.w*.025);ctx.fill();
+    ctx.strokeStyle='#D4AF37';ctx.lineWidth=Math.max(3,size.w*.0025);
+    roundedRect(ctx,cardX+ctx.lineWidth/2,cardY+ctx.lineWidth/2,cardSize-ctx.lineWidth,cardSize-ctx.lineWidth,size.w*.024);
+    ctx.stroke();
     ctx.drawImage(qr,qrX,qrY,qrSize,qrSize);
-    ctx.font='600 '+Math.round(size.w*.021)+'px Arial';ctx.fillStyle='#FFFFFF';ctx.direction='ltr';ctx.fillText(PLAY_URL,size.w/2,size.h*.82);
-    ctx.direction='rtl';ctx.font='700 '+Math.round(size.w*.026)+'px "IBM Plex Sans Arabic", Arial';ctx.fillStyle='#E2B857';ctx.fillText(t('footer'),size.w/2,size.h*.89);
+    ctx.direction='ltr';ctx.font='600 '+Math.round(size.w*.019)+'px Arial';ctx.fillStyle='#FFFFFF';
+    ctx.fillText(PLAY_URL,size.w/2,size.h*.80);
+    ctx.direction='rtl';ctx.font='800 '+Math.round(size.w*.026)+'px "IBM Plex Sans Arabic", Arial';ctx.fillStyle='#E2B857';
+    ctx.fillText('امسح الرمز لتحميل التطبيق',size.w/2,size.h*.85);
+    ctx.direction='ltr';ctx.font='700 '+Math.round(size.w*.021)+'px Arial';ctx.fillStyle='#FFFFFF';
+    ctx.fillText('Scan to download on Google Play',size.w/2,size.h*.895);
+    ctx.direction='rtl';ctx.font='500 '+Math.round(size.w*.019)+'px "IBM Plex Sans Arabic", Arial';ctx.fillStyle='#E8EDE9';
+    ctx.fillText('شارك الدليل مع أهلك وأبناء حُبيش',size.w/2,size.h*.915);
     const logo=new Image();
     logo.onload=()=>{
-      const badgeWidth=size.w*.095,badgeHeight=badgeWidth*.92;
-      const badgeY=margin*.95;
-      drawLogoSeal(ctx,logo,(size.w-badgeWidth)/2,badgeY,badgeWidth,badgeHeight);
+      if(renderGeneration!==posterRenderGeneration)return;
       const centerWidth=qrSize*.23,centerHeight=centerWidth*.92;
       drawLogoSeal(ctx,logo,(size.w-centerWidth)/2,qrY+(qrSize-centerHeight)/2,centerWidth,centerHeight);
       updatePrintImage();
     };
-    logo.onerror=()=>{const status=$('#hubaishQrStatus');if(status)status.textContent=t('qrLogoMissing');};
+    logo.onerror=()=>{if(renderGeneration!==posterRenderGeneration)return;const status=$('#hubaishQrStatus');if(status)status.textContent=t('qrLogoMissing');};
     logo.src='./assets/images/hudhud-v15-logo-header.png';
   }
   function updatePrintImage() {
