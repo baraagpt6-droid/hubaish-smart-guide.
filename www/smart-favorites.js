@@ -69,6 +69,16 @@
     });
   }
 
+  function animateSaveBurst(id) {
+    document.querySelectorAll('[data-smart-fav-id]').forEach(button => {
+      if (button.dataset.smartFavId !== id) return;
+      button.classList.remove('is-saving-burst');
+      void button.getBoundingClientRect();
+      button.classList.add('is-saving-burst');
+      window.setTimeout(() => button.classList.remove('is-saving-burst'), 420);
+    });
+  }
+
   function createButton(id, title, kind = 'heritage') {
     const button = document.createElement('button');
     button.type = 'button';
@@ -104,6 +114,7 @@
         .slice(-MAX_ITEMS);
     }
     if (!write(next)) return { ok: false, saved: index >= 0 };
+    if (saved) animateSaveBurst(key);
     refreshButtons();
     document.dispatchEvent(new CustomEvent('hubaish:smart-favorites-change', {
       detail: { id: key, title: name, kind: clean(kind, 40), saved, count: next.length }
@@ -132,7 +143,26 @@
       TR: result.saved ? 'Bu cihaza kaydedildi' : 'Favorilerden kaldırıldı',
       FR: result.saved ? 'Enregistré sur cet appareil' : 'Retiré des favoris'
     };
-    window.showToast?.(messages[lang] || messages.AR);
+    const undoLabels = { AR: 'تراجع', EN: 'Undo', TR: 'Geri al', FR: 'Annuler' };
+    const undoMessages = {
+      AR: 'أُعيد العنصر إلى المفضلة.', EN: 'Item restored to favorites.',
+      TR: 'Öğe favorilere geri yüklendi.', FR: 'Élément rétabli dans les favoris.'
+    };
+    const toastOptions = result.saved ? { success: true } : {
+      success: true,
+      actionLabel: undoLabels[lang] || undoLabels.AR,
+      onAction: () => {
+        if (!isSaved(button.dataset.smartFavId)) {
+          const restored = toggle(button.dataset.smartFavId, button.dataset.smartFavTitle, button.dataset.smartFavKind);
+          if (!restored.ok) {
+            window.showToast?.('تعذر استعادة العنصر محلياً. تحقق من مساحة التخزين.', { success: false });
+            return;
+          }
+        }
+        window.showToast?.(undoMessages[lang] || undoMessages.AR, { success: true });
+      }
+    };
+    window.showToast?.(messages[lang] || messages.AR, toastOptions);
   }, true);
 
   document.addEventListener('hubaish:languagechange', refreshButtons);

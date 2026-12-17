@@ -56,6 +56,7 @@ window.HubaishSetAppState = value => {
   return state;
 };
 let toastTimer = 0;
+let themeGlyphTimer = 0;
 let navigationReturnState = null;
 let navigationRenderListener = null;
 let navigationMutationObserver = null;
@@ -228,12 +229,46 @@ function saveState() {
   }
 }
 
-function showToast(message) {
+function showToast(message, options = {}) {
   const element = document.getElementById('toast');
-  element.textContent = String(message);
-  element.classList.add('show');
+  if (!element) return;
+  const text = String(message);
+  const successful = options.success === true || /^(?:تم(?:ت)?(?:\s|$)|حُفظ|حفظ|نجح|نجحت|saved\b|copied\b|added\b|shared\b|updated\b|downloaded\b|imported\b|exported\b|completed\b|kaydedildi\b|kopyalandı\b|eklendi\b|paylaşıldı\b|güncellendi\b|enregistré\b|copié\b|ajouté\b|partagé\b|mis à jour\b|terminé\b)/iu.test(text);
   window.clearTimeout(toastTimer);
-  toastTimer = window.setTimeout(() => element.classList.remove('show'), 2400);
+  element.replaceChildren();
+  element.classList.toggle('toast-success', successful);
+  element.classList.toggle('has-action', Boolean(options.actionLabel && typeof options.onAction === 'function'));
+  if (successful) {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('class', 'toast-check-icon');
+    svg.setAttribute('aria-hidden', 'true');
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path.setAttribute('d', 'm5 12 4 4L19 6');
+    svg.append(path);
+    element.append(svg);
+  }
+  const messageNode = document.createElement('span');
+  messageNode.className = 'toast-message';
+  messageNode.textContent = text;
+  element.append(messageNode);
+  if (options.actionLabel && typeof options.onAction === 'function') {
+    const action = document.createElement('button');
+    action.type = 'button';
+    action.className = 'toast-action';
+    action.textContent = String(options.actionLabel);
+    action.addEventListener('click', event => {
+      event.stopPropagation();
+      element.classList.remove('show');
+      options.onAction();
+    }, { once: true });
+    element.append(action);
+  }
+  element.classList.add('show');
+  toastTimer = window.setTimeout(() => {
+    element.classList.remove('show', 'has-action');
+    element.replaceChildren();
+  }, options.actionLabel ? 5000 : 2400);
 }
 
 function syncNativeStatusBar() {
@@ -248,10 +283,7 @@ function applyTheme(theme) {
   state.theme = theme === 'light' ? 'light' : 'dark';
   document.documentElement.dataset.theme = state.theme;
   const themeToggle = document.getElementById('themeToggleBtn');
-  const themeGlyph = themeToggle?.querySelector('#themeGlyph');
-  if (themeGlyph) themeGlyph.setAttribute('d', state.theme === 'dark'
-    ? 'M12 3v2m0 14v2M3 12h2m14 0h2M5.64 5.64l1.42 1.42m9.88 9.88 1.42 1.42m0-12.72-1.42 1.42m-9.88 9.88-1.42 1.42M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z'
-    : 'M20.5 15.5A8.5 8.5 0 0 1 8.5 3.5 8.5 8.5 0 1 0 20.5 15.5Z');
+  if (themeToggle) themeToggle.dataset.themeIcon = state.theme === 'dark' ? 'sun' : 'moon';
   if (themeToggle) themeToggle.setAttribute('aria-label', ({AR:state.theme==='dark'?'التبديل إلى المظهر النهاري':'التبديل إلى المظهر الليلي',EN:state.theme==='dark'?'Switch to light theme':'Switch to dark theme',TR:state.theme==='dark'?'Açık temaya geç':'Koyu temaya geç',FR:state.theme==='dark'?'Passer au thème clair':'Passer au thème sombre'})[state.lang]||'Change theme');
   syncNativeStatusBar();
   saveState();
@@ -262,6 +294,7 @@ function applyLang(lang) {
   const dictionary = I18N[state.lang];
   document.documentElement.lang = state.lang.toLowerCase();
   document.documentElement.dir = dictionary.dir;
+  syncBottomNavIndicator();
   const languageCode = document.getElementById('langCode');
   if (languageCode) languageCode.textContent = state.lang;
   const languageSelect = document.getElementById('langSelect');
@@ -1063,6 +1096,16 @@ function initFiveTabArchitecture() {
   main.dataset.fiveTabReady = 'true';
 }
 
+function syncBottomNavIndicator() {
+  const nav = document.querySelector('.bottom-nav');
+  if (!nav) return;
+  const buttons = [...nav.querySelectorAll('.nav-btn')];
+  const activeIndex = buttons.findIndex(button => button.classList.contains('active'));
+  if (activeIndex < 0 || !buttons.length) return;
+  const direction = document.documentElement.dir === 'rtl' ? -1 : 1;
+  nav.style.setProperty('--nav-indicator-offset', `${direction * activeIndex * 100}%`);
+}
+
 function switchTab(tab) {
   const previousTab = state.tab;
   const legacyPane = LEGACY_HERITAGE_PANE[tab] || null;
@@ -1081,6 +1124,7 @@ function switchTab(tab) {
     if (active) button.setAttribute('aria-current', 'page');
     else button.removeAttribute('aria-current');
   });
+  syncBottomNavIndicator();
   if (nextTab === 'heritage') {
     if (legacyPane) openHeritageRoute(legacyPane, { reset: true, scroll: false });
     else showHeritageLanding({ reset: true, scroll: false });
@@ -1869,7 +1913,17 @@ function bindEvents() {
   }));
   document.getElementById('navigationReturn')?.addEventListener('click', restoreNavigationPosition);
   document.getElementById('homeLogoBtn').addEventListener('click', () => { switchTab('home'); window.scrollTo({ top: 0, behavior: 'smooth' }); });
-  document.getElementById('themeToggleBtn').addEventListener('click', () => applyTheme(state.theme === 'dark' ? 'light' : 'dark'));
+  document.getElementById('themeToggleBtn').addEventListener('click', () => {
+    const glyph = document.querySelector('#themeToggleBtn .theme-glyph');
+    if (glyph) {
+      glyph.classList.remove('is-switching');
+      void glyph.getBoundingClientRect();
+      glyph.classList.add('is-switching');
+      window.clearTimeout(themeGlyphTimer);
+      themeGlyphTimer = window.setTimeout(() => glyph.classList.remove('is-switching'), 260);
+    }
+    applyTheme(state.theme === 'dark' ? 'light' : 'dark');
+  });
   setReaderScale(getReaderScale());
   document.getElementById('readerFontDecrease')?.addEventListener('click',()=>setReaderScale(getReaderScale()-.04));
   document.getElementById('readerFontIncrease')?.addEventListener('click',()=>setReaderScale(getReaderScale()+.04));

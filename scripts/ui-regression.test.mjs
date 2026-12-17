@@ -783,7 +783,7 @@ test("digital library is a first-class heritage pane with seven reader sections 
   assert.ok(!libraryCss.includes(".library-author-card-official"));
   assert.ok(!library.includes("innerHTML"), "reader must render source text with safe DOM nodes");
   assert.ok(sw.includes("'library.js'") && sw.includes("'library.css'") && sw.includes("'reliefweb.js'"));
-  assert.ok(sw.includes("hubaish-guide-v1.0.420-438-header-controls-v65"));
+  assert.ok(sw.includes("hubaish-guide-v1.0.420-438-header-controls-v66"));
 });
 
 test("home shortcut opens the fourth library sub-tab and daily spotlight prefers verified imagery with a sourced fallback", () => {
@@ -1060,7 +1060,7 @@ test("services page uses seven shortcuts including Lost & Found and an isolated 
   assert.match(communityCss, /\.hubaish-expat-category\.is-active/);
   assert.match(communityCss, /\.hubaish-expat-category:focus-visible/);
 
-  assert.ok(serviceWorker.includes("hubaish-guide-v1.0.420-438-header-controls-v65"));
+  assert.ok(serviceWorker.includes("hubaish-guide-v1.0.420-438-header-controls-v66"));
   assert.equal(read("www/ux-polish.js"), read("www/assets/ux-polish.js"));
   assert.equal(read("www/ux-polish.css"), read("www/assets/ux-polish.css"));
 });
@@ -1229,7 +1229,7 @@ test("unified Hubaish community and Gulf portal stays inside the five-tab servic
   assert.match(portalCss, /@media print/);
   assert.deepEqual([...html.matchAll(/<button class="nav-btn(?: active)?" data-tab="([^"]+)"/g)].map(item=>item[1]),
     ["home","heritage","market","services","more"]);
-  assert.ok(sw.includes("hubaish-guide-v1.0.420-438-header-controls-v65"));
+  assert.ok(sw.includes("hubaish-guide-v1.0.420-438-header-controls-v66"));
 });
 
 test("community support motion respects reduced-motion, 35ms stagger and safe areas", () => {
@@ -1252,7 +1252,7 @@ test("community support motion respects reduced-motion, 35ms stagger and safe ar
   assert.ok(communityServices.includes("#districtAtlasPanel .ha-record-card[data-record-id]"));
   assert.ok(communityServices.includes("Math.min(index,9)*35+'ms'"));
 
-  assert.ok(sw.includes("hubaish-guide-v1.0.420-438-header-controls-v65"));
+  assert.ok(sw.includes("hubaish-guide-v1.0.420-438-header-controls-v66"));
   assert.ok(sw.includes("'assets/community-services.js'"));
   assert.ok(sw.includes("'assets/community-services.css'"));
   assert.ok(html.includes('./assets/community-services.js'));
@@ -1338,7 +1338,7 @@ test("admin, services, gallery, More and market-rate updates are wired to live c
   assert.ok(worker.includes("manualUpdatedAt"));
   assert.ok(life.includes("hubaish:daily-rates-updated"));
   assert.ok(life.includes("refreshLocalMarketRates(refreshKey"));
-  assert.ok(read("www/sw.js").includes("header-controls-v65"));
+  assert.ok(read("www/sw.js").includes("header-controls-v66"));
 });
 
 test("privacy policy matches 1.0.420 and describes optional local-only location use", () => {
@@ -1785,4 +1785,27 @@ test("floating assistant really disables its inner touch target while scrolling 
   assert.doesNotMatch(compactUx,/\.ai-fab-wrap\.is-scroll-muted>button\{pointer-events:auto/i);
   assert.match(compactUx,/\.ai-fab-wrap\.ai-fab-wrap\.is-scroll-muted>\.ai-fab-launcher,[\s\S]*?#aiFabWrap\.ai-fab-wrap\.is-scroll-muted>#aiFabOpen\{[\s\S]*?pointer-events:none!important/);
   assert.match(shellStyles,/html body main\.container\{padding-bottom:calc\(104px \+ env\(safe-area-inset-bottom,0px\)\)!important\}/);
+});
+
+test("polished interactions use local palette tokens and respect direction and reduced motion", () => {
+  const interactionStyles = read("www/light-mode-refinement.css");
+  const favoriteMirror = read("www/assets/smart-favorites.js");
+  assert.match(html, /theme-glyph-sun/);
+  assert.match(html, /theme-glyph-moon/);
+  assert.match(app, /themeToggle\.dataset\.themeIcon = state\.theme === 'dark' \? 'sun' : 'moon'/);
+  assert.match(app, /syncBottomNavIndicator\(\)/);
+  assert.match(app, /document\.documentElement\.dir === 'rtl' \? -1 : 1/);
+  assert.match(app, /toast-check-icon/);
+  assert.match(app, /options\.actionLabel \? 5000 : 2400/);
+  assert.match(smartFavorites, /if \(saved\) animateSaveBurst\(key\)/);
+  assert.match(smartFavorites, /actionLabel: undoLabels\[lang\]/);
+  assert.equal(favoriteMirror, smartFavorites);
+  assert.match(notifications, /pulseUnreadArrival\(\);\s*for\(const item of newItems/);
+  assert.match(interactionStyles, /--hb-ui-emerald:#063B2C/);
+  assert.match(interactionStyles, /--hb-ui-gold-champagne:#DFBC64/);
+  assert.match(interactionStyles, /html\[dir="ltr"\].*hubaish-quick-fab-wrap/);
+  assert.match(interactionStyles, /hubaish-quick-fab-wrap\.is-open \.hubaish-quick-fab-toggle::after/);
+  assert.match(interactionStyles, /body:has\(#view-heritage\.active #heritageRouteScreens \[data-heritage-screen\]:not\(\[hidden\]\)\)[\s\S]*?visibility:hidden!important/);
+  assert.match(interactionStyles, /prefers-reduced-motion:reduce/);
+  assert.match(read("www/sw.js"), /header-controls-v66/);
 });

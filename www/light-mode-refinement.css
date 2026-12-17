@@ -954,3 +954,148 @@ html[data-theme="dark"] .hubaish-directory-panel :is(.hubaish-gold-action,.hubai
 html[data-theme="light"] #view-home .home-quick-card{border-color:#B9CBC1!important}
 html[data-theme="light"] #view-home .home-icon-disc{background:#DCEBE3!important}
 html[data-theme="light"] #view-home .home-quick-card:nth-child(even) .home-icon-disc{background:#F3E8CE!important}
+
+/* Shared interaction tokens for the restrained, local-first motion pass. */
+:root {
+  --hb-ui-emerald:#063B2C;
+  --hb-ui-emerald-mid:#0E5A43;
+  --hb-ui-emerald-deep:#084735;
+  --hb-ui-gold:#D9B45A;
+  --hb-ui-gold-champagne:#DFBC64;
+  --hb-ui-gold-light:#E5C97B;
+  --hb-ui-on-gold:#072E22;
+  --hb-ui-motion:cubic-bezier(.22,1,.36,1);
+  --hb-ui-motion-fast:110ms;
+  --hb-ui-motion-standard:220ms;
+  --hb-ui-toast-bg:#0E5A43;
+  --hb-ui-toast-text:#FFFFFF;
+}
+html[data-theme="light"] {--hb-ui-toast-bg:#063B2C}
+html[data-theme="dark"] {--hb-ui-toast-bg:#0E5A43}
+
+/* The logical end keeps both fixed controls away from the leading edge in LTR. */
+html[dir="rtl"] :is(#aiFabWrap.ai-fab-wrap,.hubaish-quick-fab-wrap) {
+  left:max(12px,env(safe-area-inset-left,0px))!important;right:auto!important;
+}
+html[dir="ltr"] :is(#aiFabWrap.ai-fab-wrap,.hubaish-quick-fab-wrap) {
+  left:auto!important;right:max(12px,env(safe-area-inset-right,0px))!important;
+}
+html[dir="rtl"] .hubaish-quick-fab-menu {left:0!important;right:auto!important;transform-origin:bottom left!important}
+html[dir="ltr"] .hubaish-quick-fab-menu {left:auto!important;right:0!important;transform-origin:bottom right!important}
+
+/* The tools glyph quietly gives way to a close mark while its menu is open. */
+.hubaish-quick-fab-toggle {position:relative}
+.hubaish-quick-fab-toggle>svg {
+  transition:opacity 120ms var(--hb-ui-motion),transform 180ms var(--hb-ui-motion);
+}
+.hubaish-quick-fab-toggle::after {
+  content:"×";position:absolute;inset:0;display:grid;place-items:center;
+  font-size:28px;font-weight:700;line-height:1;opacity:0;transform:rotate(-45deg) scale(.68);
+  transition:opacity 120ms var(--hb-ui-motion),transform 180ms var(--hb-ui-motion);pointer-events:none;
+}
+.hubaish-quick-fab-wrap.is-open .hubaish-quick-fab-toggle>svg {opacity:0;transform:scale(.68)}
+.hubaish-quick-fab-wrap.is-open .hubaish-quick-fab-toggle::after {opacity:1;transform:rotate(-45deg) scale(1)}
+
+/* Keep the floating tools clear of dense heritage detail cards; they return on back. */
+body:has(#view-heritage.active #heritageRouteScreens [data-heritage-screen]:not([hidden])) :is(#aiFabWrap,.hubaish-quick-fab-wrap) {
+  opacity:0!important;visibility:hidden!important;pointer-events:none!important;
+  transform:translate3d(0,8px,0) scale(.97)!important;
+  transition:opacity 180ms var(--hb-ui-motion),transform 180ms var(--hb-ui-motion),visibility 180ms linear!important;
+}
+body:has(#view-heritage.active #heritageRouteScreens [data-heritage-screen]:not([hidden])) :is(#aiFabWrap,.hubaish-quick-fab-wrap)>button {pointer-events:none!important}
+
+/* Theme glyphs cross-fade and rotate within a fixed viewBox, so the header never shifts. */
+.theme-toggle-icon .theme-glyph {
+  transform-box:fill-box;transform-origin:center;opacity:0;transform:rotate(-28deg) scale(.78);
+  transition:opacity 120ms var(--hb-ui-motion),transform 240ms var(--hb-ui-motion);
+}
+#themeToggleBtn[data-theme-icon="sun"] .theme-glyph-sun,
+#themeToggleBtn[data-theme-icon="moon"] .theme-glyph-moon {opacity:1;transform:rotate(0) scale(1)}
+.theme-toggle-icon .theme-glyph.is-switching {animation:hb-theme-glyph-switch 260ms var(--hb-ui-motion) both}
+@keyframes hb-theme-glyph-switch {
+  0%{opacity:1;transform:rotate(0) scale(1)}45%,55%{opacity:.08;transform:rotate(86deg) scale(.78)}100%{opacity:1;transform:rotate(180deg) scale(1)}
+}
+
+/* A narrow moving marker clarifies the active destination without resizing the nav. */
+.bottom-nav {position:fixed;isolation:isolate}
+.bottom-nav::before {
+  content:"";position:absolute;inset-block-start:0;inset-inline-start:0;z-index:0;
+  width:20%;height:2px;border-radius:0 0 3px 3px;background:var(--hb-ui-gold-champagne);
+  transform:translate3d(var(--nav-indicator-offset,0%),0,0);
+  transition:transform 220ms var(--hb-ui-motion);pointer-events:none;
+}
+.bottom-nav .nav-btn {position:relative;z-index:1}
+
+/* Success feedback draws a quiet check; the optional action supports safe local undo. */
+#toast {
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  top:calc(68px + env(safe-area-inset-top,0px));
+  width:max-content;max-width:min(92vw,520px);min-height:42px;padding:9px 14px;
+  border-color:var(--hb-ui-gold);border-radius:14px;background:var(--hb-ui-toast-bg);color:var(--hb-ui-toast-text);
+  font-family:inherit;line-height:1.45;text-align:center;
+  transition:opacity 200ms var(--hb-ui-motion),transform 200ms var(--hb-ui-motion);
+}
+#toast .toast-message {min-width:0;overflow-wrap:anywhere}
+#toast .toast-check-icon {flex:none;width:18px;height:18px;overflow:visible;color:var(--hb-ui-gold-champagne)}
+#toast .toast-check-icon path {
+  fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;
+  stroke-dasharray:22;stroke-dashoffset:22;animation:hb-check-draw 220ms var(--hb-ui-motion) forwards;
+}
+@keyframes hb-check-draw {to{stroke-dashoffset:0}}
+#toast .toast-action {
+  flex:none;min-height:28px;padding:3px 8px;border:0;border-inline-start:1px solid color-mix(in srgb,var(--hb-ui-gold-champagne) 45%,transparent);
+  background:transparent;color:var(--hb-ui-gold-light);font:inherit;font-size:12px;font-weight:900;
+}
+#toast.has-action {pointer-events:auto}
+#toast .toast-action:focus-visible {outline:2px solid var(--hb-ui-gold-light);outline-offset:2px}
+
+/* One arrival pulse only; JS adds these classes only when a new unread item arrives. */
+#updatesBell.has-unread-arrival .ui-icon {transform-origin:50% 16%;animation:hb-bell-ring 260ms var(--hb-ui-motion) 1}
+#updatesUnreadCount.has-unread-arrival {animation:hb-badge-pulse 260ms var(--hb-ui-motion) 1}
+@keyframes hb-bell-ring {
+  0%,100%{transform:rotate(0)}25%{transform:rotate(-9deg)}55%{transform:rotate(7deg)}80%{transform:rotate(-3deg)}
+}
+@keyframes hb-badge-pulse {0%,100%{transform:scale(1);opacity:1}45%{transform:scale(1.13);opacity:.92}}
+
+/* Bookmark motion is event-driven: saving only, never on initial render or removal. */
+[data-smart-fav-id][aria-pressed="true"]:not(.is-saving-burst) {animation:none!important}
+[data-smart-fav-id].is-saving-burst {
+  position:relative;overflow:visible;z-index:1;animation:hb-favorite-save 340ms var(--hb-ui-motion) both!important;
+}
+[data-smart-fav-id].is-saving-burst::after {
+  content:"";position:absolute;inset-block-start:50%;inset-inline-start:50%;width:36px;height:36px;
+  margin:-18px 0 0 -18px;border-radius:50%;pointer-events:none;
+  background:conic-gradient(from 8deg,transparent 0 7%,var(--hb-ui-gold-champagne) 7% 10%,transparent 10% 23%,var(--hb-ui-emerald-mid) 23% 26%,transparent 26% 40%,var(--hb-ui-gold-light) 40% 43%,transparent 43% 57%,var(--hb-ui-emerald) 57% 60%,transparent 60% 74%,var(--hb-ui-gold-champagne) 74% 77%,transparent 77% 90%,var(--hb-ui-emerald-mid) 90% 93%,transparent 93% 100%);
+  -webkit-mask:radial-gradient(circle,transparent 0 45%,#000 48% 60%,transparent 63%);
+  mask:radial-gradient(circle,transparent 0 45%,#000 48% 60%,transparent 63%);
+  animation:hb-favorite-rays 340ms var(--hb-ui-motion) both;
+}
+@keyframes hb-favorite-save {0%{transform:scale(.96)}65%{transform:scale(1.15)}100%{transform:scale(1)}}
+@keyframes hb-favorite-rays {0%{opacity:0;transform:scale(.45) rotate(-12deg)}45%{opacity:.9;transform:scale(1) rotate(0)}100%{opacity:0;transform:scale(1.35) rotate(12deg)}}
+
+/* The existing live dot gets a small emerald/gold halo with no change to its data source. */
+.dot-live {position:relative;isolation:isolate}
+.dot-live::after {
+  content:"";position:absolute;inset:-3px;border:1px solid color-mix(in srgb,var(--hb-ui-gold) 70%,transparent);
+  border-radius:50%;opacity:0;transform:scale(.72);pointer-events:none;
+  animation:hb-live-halo 2.4s var(--hb-ui-motion) infinite;
+}
+@keyframes hb-live-halo {0%,100%{opacity:0;transform:scale(.72)}32%{opacity:.5}68%{opacity:0;transform:scale(1.65)}}
+
+/* Core touch targets share a short transform-only press and a tokenized focus ring. */
+body :is(.app-header-control,.nav-btn,.home-quick-card,.home-share-action,.flagship-shortcut,.filter-pill,.fav-filter-tab,.btn-primary,.btn-secondary,.btn-sm,.hubaish-quick-fab-toggle,.ai-fab):active {transform:scale(.97)}
+body :is(button,a,input,select,textarea):focus-visible {outline-color:var(--hb-ui-gold-light)!important;outline-offset:3px}
+@media(prefers-reduced-motion:reduce) {
+  .theme-toggle-icon .theme-glyph,.bottom-nav::before,#toast,#toast .toast-check-icon path,
+  #updatesBell.has-unread-arrival .ui-icon,#updatesUnreadCount.has-unread-arrival,
+  [data-smart-fav-id].is-saving-burst,[data-smart-fav-id].is-saving-burst::after,.dot-live::after,
+  .hubaish-quick-fab-toggle>svg,.hubaish-quick-fab-toggle::after,
+  body:has(#view-heritage.active #heritageRouteScreens [data-heritage-screen]:not([hidden])) :is(#aiFabWrap,.hubaish-quick-fab-wrap) {
+    animation:none!important;transition:none!important;
+  }
+  .theme-toggle-icon .theme-glyph {opacity:0;transform:none}
+  #themeToggleBtn[data-theme-icon="sun"] .theme-glyph-sun,
+  #themeToggleBtn[data-theme-icon="moon"] .theme-glyph-moon {opacity:1;transform:none}
+  #toast .toast-check-icon path {stroke-dashoffset:0}
+  body :is(.app-header-control,.nav-btn,.home-quick-card,.home-share-action,.flagship-shortcut,.filter-pill,.fav-filter-tab,.btn-primary,.btn-secondary,.btn-sm,.hubaish-quick-fab-toggle,.ai-fab):active {transform:none}
+}
