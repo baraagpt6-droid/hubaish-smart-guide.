@@ -73,6 +73,30 @@
       return svg;
     }
     switch (name) {
+      case 'facebook':
+        circle(24,24,18,emerald,rim);
+        path('M27.8 41V26.7h4.8l.8-5.8h-5.6v-3.7c0-1.7.5-2.7 2.9-2.7h3V9.3c-.6-.1-2.4-.3-4.6-.3-4.6 0-7.8 2.8-7.8 8.1v3.8h-5.1v5.8h5.1V41Z',gold);
+        break;
+      case 'whatsapp': {
+        const outline={stroke:gold,'stroke-width':'1.8','stroke-linecap':'round','stroke-linejoin':'round'};
+        path('M39 23.5a15 15 0 0 1-22.1 13.2L9 39l2.4-7.5A15 15 0 1 1 39 23.5Z','none',outline);
+        path('M18.1 15.8c-.8 0-1.7.5-2.2 1.3-.7 1.1-1 2.1-.8 3.4.6 4.6 6 10.2 10.7 11.1 1.3.3 2.4.1 3.5-.6.8-.5 1.3-1.4 1.2-2.2-.1-.5-.5-.8-1-1.1l-2.8-1.5c-.6-.3-1.1-.3-1.6.2l-1.3 1.2c-1.9-.8-3.6-2.5-4.5-4.4l1.2-1.3c.5-.5.5-1 .2-1.6l-1.4-2.8c-.3-.6-.6-.9-1.2-1Z','none',{...outline,'stroke-width':'2.1'});
+        break;
+      }
+      case 'instagram':
+        shape('rect',{x:'7',y:'7',width:'34',height:'34',rx:'11',fill:emerald,stroke:gold,'stroke-width':'2',filter:'url(#' + id + '-shadow)'});
+        circle(24,24,8,'none',{stroke:'#f5d992','stroke-width':'2.4'});
+        circle(34,14,2.2,gold);
+        break;
+      case 'youtube':
+        shape('rect',{x:'5',y:'11',width:'38',height:'26',rx:'8',fill:emerald,stroke:gold,'stroke-width':'1.8',filter:'url(#' + id + '-shadow)'});
+        path('m20 17 12 7-12 7Z',gold);
+        break;
+      case 'megaphone':
+        path('M5 20v8h7l17 9V11l-17 9H5Z',emerald,{...rim,'stroke-width':'2'});
+        path('M12 28l4 10h6l-5-12',gold,rim);
+        path('M32 17c3 2 4 4 4 7s-1 5-4 7M35 12c5 3 7 7 7 12s-2 9-7 12','none',{stroke:'#f5d992','stroke-width':'2','stroke-linecap':'round'});
+        break;
       case 'group':
         path('M5 34c0-5 3-9 8-10 3-1 6 0 8 2l-2 9H6Z', emerald, rim);
         path('M43 34c0-5-3-9-8-10-3-1-6 0-8 2l2 9h13Z', emerald, rim);
@@ -169,10 +193,13 @@
       const card = el('article','hubaish-directory-card' + (row.kind === 'group' ? ' is-group' : ''));
       const head = el('div','hubaish-directory-card-head');
       const mark = el('span','hubaish-directory-mark');
+      const markIcon = (row.platform && platformNames[row.platform] ? row.platform : socialPlatform(row.url)) || (row.kind === 'group' ? 'group' : 'badge');
       if (photoValid(row.photo)) {
-        const img = el('img'); img.src = row.photo; img.alt = ''; mark.append(img);
+        const img = el('img'); img.alt = ''; img.loading = 'lazy';
+        img.addEventListener('error',() => { if (mark.isConnected) { mark.replaceChildren(); icon(mark,markIcon); } },{once:true});
+        mark.append(img); img.src = row.photo;
       } else {
-        icon(mark,row.kind === 'group' ? 'group' : 'badge');
+        icon(mark,markIcon);
       }
       const copy = el('div','hubaish-directory-card-copy');
       const badge = el('small','hubaish-directory-badge',
@@ -313,7 +340,22 @@
   function init() {
     const header = $('hubaishFacebookHeader');
     if (header) {
-      header.setAttribute('aria-label','صفحات وإعلاميو حُبيش'); header.title = 'صفحات وإعلاميو حُبيش';
+      const headerLabels = {
+        ar:'وسائل التواصل وصفحات حُبيش',
+        en:'Social & Hubaish Pages',
+        tr:'Hubaish sosyal medya ve sayfaları',
+        fr:'Réseaux sociaux et pages de Hubaish'
+      };
+      const updateHeaderLabel = () => {
+        const lang = String(document.documentElement.lang || 'ar').toLowerCase().split('-')[0];
+        const label = headerLabels[lang] || headerLabels.ar;
+        header.setAttribute('aria-label',label); header.title = label;
+      };
+      header.replaceChildren(mediaIcon('megaphone'));
+      header.setAttribute('aria-haspopup','dialog');
+      header.setAttribute('aria-controls','hubaishMediaDirectory');
+      updateHeaderLabel();
+      window.addEventListener('hubaish:languagechange',updateHeaderLabel);
       header.addEventListener('click', event => { event.preventDefault(); open(true); });
     }
     const social = $('socialLinksList');

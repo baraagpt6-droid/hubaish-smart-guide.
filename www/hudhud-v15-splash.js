@@ -82,6 +82,8 @@ function scene(t,put){
     if (frame) cancelAnimationFrame(frame);
     frame = 0;
   }
+  // Show the original logo from the first frame; the atlas animation may continue above it.
+  logo.classList.add('is-visible');
   function paint(now) {
     if (disposed || !context) return;
     const elapsed = Math.max(0, (now - started) / 1000);
@@ -106,10 +108,10 @@ function scene(t,put){
     return ({ ar: 'AR', en: 'EN', tr: 'TR', fr: 'FR' })[code] || 'AR';
   };
   const phrases = {
-    AR: { normal: ['مرحباً بك في دليل حبيش الذكي', 'اكتشف تاريخ حبيش ومعالمها وحكايات أهلها'], friday: ['جمعة مباركة من حبيش', 'في كل جمعة لنا من حبيش سلام'], ramadan: ['رمضان مبارك', 'نسأل الله لكم شهراً مليئاً بالخير'], fitr: ['عيد فطر مبارك', 'كل عام وأنتم بخير'], adha: ['أضحى مبارك', 'أعاده الله عليكم بالخير'] },
-    EN: { normal: ['Welcome to the Hubaish Smart Guide', 'Explore Hubaish heritage and local stories'], friday: ['Blessed Friday from Hubaish', 'Warm wishes from Hubaish'], ramadan: ['Ramadan Mubarak', 'Wishing you a month of peace'], fitr: ['Eid Mubarak', 'Wishing you a joyful Eid'], adha: ['Eid al-Adha Mubarak', 'Wishing you peace and goodness'] },
-    TR: { normal: ['Hubaish Akıllı Rehberi’ne hoş geldiniz', 'Hubaish’in tarihini ve hikâyelerini keşfedin'], friday: ['Hayırlı cumalar', 'Hubaish’ten selamlar'], ramadan: ['Ramazan mübarek', 'Huzur dolu bir ay dileriz'], fitr: ['Ramazan Bayramınız kutlu olsun', 'Mutlu bayramlar'], adha: ['Kurban Bayramınız kutlu olsun', 'Bayramınız mübarek olsun'] },
-    FR: { normal: ['Bienvenue dans le guide intelligent de Hubaish', 'Découvrez le patrimoine et les récits de Hubaish'], friday: ['Bon vendredi depuis Hubaish', 'Nos salutations depuis Hubaish'], ramadan: ['Bon ramadan', 'Nous vous souhaitons un mois paisible'], fitr: ['Bonne fête de l’Aïd', 'Très belle fête à vous'], adha: ['Bonne fête de l’Aïd al-Adha', 'Tous nos vœux de paix'] }
+    AR: { normal: ['اكتشف تاريخ حبيش ومعالمها وحكايات أهلها'], friday: ['جمعة مباركة من حبيش', 'في كل جمعة لنا من حبيش سلام'], ramadan: ['رمضان مبارك', 'نسأل الله لكم شهراً مليئاً بالخير'], fitr: ['عيد فطر مبارك', 'كل عام وأنتم بخير'], adha: ['أضحى مبارك', 'أعاده الله عليكم بالخير'] },
+    EN: { normal: ['Explore Hubaish heritage and local stories'], friday: ['Blessed Friday from Hubaish', 'Warm wishes from Hubaish'], ramadan: ['Ramadan Mubarak', 'Wishing you a month of peace'], fitr: ['Eid Mubarak', 'Wishing you a joyful Eid'], adha: ['Eid al-Adha Mubarak', 'Wishing you peace and goodness'] },
+    TR: { normal: ['Hubaish’in tarihini ve hikâyelerini keşfedin'], friday: ['Hayırlı cumalar', 'Hubaish’ten selamlar'], ramadan: ['Ramazan mübarek', 'Huzur dolu bir ay dileriz'], fitr: ['Ramazan Bayramınız kutlu olsun', 'Mutlu bayramlar'], adha: ['Kurban Bayramınız kutlu olsun', 'Bayramınız mübarek olsun'] },
+    FR: { normal: ['Découvrez le patrimoine et les récits de Hubaish'], friday: ['Bon vendredi depuis Hubaish', 'Nos salutations depuis Hubaish'], ramadan: ['Bon ramadan', 'Nous vous souhaitons un mois paisible'], fitr: ['Bonne fête de l’Aïd', 'Très belle fête à vous'], adha: ['Bonne fête de l’Aïd al-Adha', 'Tous nos vœux de paix'] }
   };
   const greeting = document.getElementById('welcomeGreeting');
   let phraseIndex = 0;

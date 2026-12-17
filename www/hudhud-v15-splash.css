@@ -22,7 +22,7 @@ body.is-splash-active #swUpdateBanner {
   background:
     radial-gradient(ellipse at 50% 34%, rgba(19, 104, 68, .52), transparent 48%),
     radial-gradient(ellipse at 50% 100%, rgba(212, 175, 55, .09), transparent 55%),
-    #071710 !important;
+    #063B2C !important;
   color: #F5F2E7;
   transition: opacity .28s cubic-bezier(.22, 1, .36, 1), visibility .28s;
 }
@@ -312,4 +312,57 @@ body.is-splash-active #swUpdateBanner {
     animation: none !important;
     transition: none !important;
   }
+}
+
+/* Stage 3 welcome treatment: original logo, immediately visible, no hard halo edge. */
+#appSplash.hudhud-v15-splash{background-color:#063B2C!important}
+#appSplash.hudhud-v15-splash .hudhud-v15-stage::before{
+  content:"";
+  position:absolute;
+  z-index:0;
+  top:50%;left:50%;
+  width:94%;aspect-ratio:1;
+  transform:translate(-50%,-50%);
+  border-radius:50%;
+  pointer-events:none;
+  background:radial-gradient(circle,
+    rgba(255,250,231,.55) 0%,
+    rgba(255,249,226,.38) 27%,
+    rgba(232,204,120,.18) 48%,
+    rgba(226,195,109,.07) 62%,
+    transparent 75%);
+  filter:blur(12px);
+  opacity:.92;
+}
+#appSplash.hudhud-v15-splash .hudhud-v15-logo{z-index:1}
+#appSplash.hudhud-v15-splash .welcome-kicker{
+  background:linear-gradient(100deg,#FFF3CF 0%,#E2C36D 50%,#F7E8B4 100%);
+  background-clip:text;-webkit-background-clip:text;
+  color:transparent;-webkit-text-fill-color:transparent;
+  letter-spacing:0;line-height:1.65;
+}
+#appSplash.hudhud-v15-splash #welcomeTitle{
+  background:none;
+  color:#FFFFFF;
+  -webkit-text-fill-color:#FFFFFF;
+  text-shadow:0 2px 14px rgba(0,0,0,.22);
+}
+#appSplash.hudhud-v15-splash #welcomeCopy{color:#D8E0DA}
+#appSplash.hudhud-v15-splash .welcome-audio-toggle{
+  border-color:rgba(226,195,109,.52);
+  background:linear-gradient(145deg,rgba(255,255,255,.12),rgba(255,255,255,.045));
+  color:#F0D993;
+  box-shadow:0 6px 20px rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.14);
+  -webkit-backdrop-filter:blur(16px);
+  backdrop-filter:blur(16px);
+}
+#appSplash.hudhud-v15-splash .welcome-audio-toggle[aria-pressed="true"]{
+  border-color:#F0D993;
+  background:linear-gradient(145deg,rgba(226,195,109,.22),rgba(255,255,255,.07));
+}
+#appSplash.hudhud-v15-splash .welcome-skip{
+  background:linear-gradient(135deg,#DFBC64 0%,#C9A145 100%);
+  border-color:#E2C36D;
+  color:#072E22;
+  box-shadow:0 7px 20px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.32);
 }

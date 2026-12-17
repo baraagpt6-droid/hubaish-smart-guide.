@@ -73,10 +73,10 @@ if not style_files:
 system_items = {
     "android:windowLightStatusBar": "false",
     "android:windowLightNavigationBar": "false",
-    "android:windowSplashScreenBackground": "#062C1E",
-    "android:windowBackground": "#062C1E",
+    "android:windowSplashScreenBackground": "#063B2C",
+    "android:windowBackground": "#063B2C",
     "android:windowSplashScreenAnimatedIcon": "@drawable/hubaish_splash_heritage_mark",
-    "android:windowSplashScreenIconBackgroundColor": "#062C1E",
+    "android:windowSplashScreenIconBackgroundColor": "#063B2C",
 }
 no_action_bar_items = {
     "windowActionBar": "false",
@@ -115,7 +115,7 @@ for path in style_files:
             background = next((x for x in style.findall("item") if x.get("name") == "android:background"), None)
             if background is None:
                 background = ET.SubElement(style, "item", {"name": "android:background"})
-            background.text = "#062C1E"
+            background.text = "#063B2C"
     tree.write(path, encoding="utf-8", xml_declaration=True)
 
 # Enable edge-to-edge before Capacitor creates the WebView content.

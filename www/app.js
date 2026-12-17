@@ -2912,9 +2912,16 @@ function initFloatingAssistant() {
   const launchIcon = document.createElementNS('http://www.w3.org/2000/svg','svg');
   launchIcon.setAttribute('viewBox','0 0 24 24');
   launchIcon.setAttribute('aria-hidden','true');
-  const launchPath = document.createElementNS('http://www.w3.org/2000/svg','path');
-  launchPath.setAttribute('d','m12 2 2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4L12 2Z');
-  launchIcon.append(launchPath);
+  launchIcon.setAttribute('fill','none');
+  launchIcon.setAttribute('stroke','currentColor');
+  launchIcon.setAttribute('stroke-width','1.8');
+  launchIcon.setAttribute('stroke-linecap','round');
+  launchIcon.setAttribute('stroke-linejoin','round');
+  const launchBubble = document.createElementNS('http://www.w3.org/2000/svg','path');
+  launchBubble.setAttribute('d','M4 5.5h16v11H9l-5 3.5v-14.5Z');
+  const launchLines = document.createElementNS('http://www.w3.org/2000/svg','path');
+  launchLines.setAttribute('d','M8 10h8M8 13h5');
+  launchIcon.append(launchBubble,launchLines);
   const launchLabel = document.createElement('span');
   launchLabel.className = 'ai-fab-label';
   launch.append(launchIcon,launchLabel);
@@ -2927,7 +2934,7 @@ function initFloatingAssistant() {
   restore.type = 'button';
   restore.className = 'ai-fab-restore';
   restore.setAttribute('aria-label','Show assistant launcher');
-  restore.textContent = '✦';
+  restore.textContent = '+';
   wrap.append(launch,minimize,restore);
   const navigationReturn = document.getElementById('navigationReturn');
   // Keep the contextual return action outside the assistant wrapper. The

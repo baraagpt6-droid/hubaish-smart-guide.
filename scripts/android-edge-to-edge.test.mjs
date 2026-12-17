@@ -129,11 +129,11 @@ test('Android native splash and app theme both suppress the generated ActionBar'
   assert.match(splash, /document\.addEventListener\('DOMContentLoaded', beginWhenVisible/);
   assert.match(patch, /hubaish_splash_heritage_mark/);
   assert.match(patch, /android:src=\"@mipmap\/hubaish_launcher_foreground_layer\"/);
-  assert.match(patch, /#062C1E/);
+  assert.match(patch, /#063B2C/);
   assert.doesNotMatch(patch, /android:width=\"1dp\"/);
   assert.match(patch, /windowSplashScreenAnimatedIcon/);
   assert.doesNotMatch(patch, /copy2\(splash_icon_source/);
-  assert.match(patch, /#062C1E/);
+  assert.match(patch, /#063B2C/);
   assert.match(patch, /@mipmap\/hubaish_launcher_foreground_layer/);
 });
 

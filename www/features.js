@@ -198,6 +198,8 @@
   }
 
   function applyLanguage() {
+    const currentLanguage = String(document.documentElement.lang || 'ar').toLowerCase().split('-')[0].toUpperCase();
+    if (['AR','EN','TR','FR'].includes(currentLanguage)) state.lang = currentLanguage;
     localizeAdminControls();
     renderExplorerProgress();
     renderSmartItineraries();
