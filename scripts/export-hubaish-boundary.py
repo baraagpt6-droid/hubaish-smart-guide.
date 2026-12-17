@@ -25,33 +25,84 @@ def main() -> int:
     except ImportError as exc:
         raise SystemExit("Shapely is required to determine true polygon adjacency.") from exc
 
+    def admin2_source_code(properties: dict) -> str:
+        """Read the Yemen source ID while retaining compatibility with legacy OCHA files."""
+        return str(properties.get("adm2_srcid") or properties.get("adm2_pcode") or "").upper()
+
+    fallback_path = args.output / "hubaish-boundaries.geojson"
+    fallback_adjacent_codes = None
     request = urllib.request.Request(SOURCE_URL, headers={
         "User-Agent": "HubaishSmartGuide/1.0 (OCHA Admin2 boundary extraction)",
         "Accept": "application/zip,application/octet-stream",
     })
-    with tempfile.TemporaryDirectory(prefix="hubaish-ocha-") as temporary:
-        archive_path = Path(temporary) / "ocha-admin2.zip"
-        with urllib.request.urlopen(request, timeout=90) as response:
-            if response.status != 200:
-                raise RuntimeError(f"OCHA download returned HTTP {response.status}")
-            payload = response.read(50 * 1024 * 1024 + 1)
-        if len(payload) > 50 * 1024 * 1024:
-            raise RuntimeError("OCHA GeoJSON archive exceeds the 50 MB safety limit.")
-        archive_path.write_bytes(payload)
-        with zipfile.ZipFile(archive_path) as archive:
-            names = [item for item in archive.namelist()
-                     if item.lower().endswith((".geojson", ".json")) and not item.endswith("/")]
-            admin2_names = [item for item in names if Path(item).name.lower() == "yem_admin2.geojson"]
-            if len(admin2_names) != 1:
-                raise RuntimeError(f"Expected exactly one yem_admin2.geojson layer; found {admin2_names}")
-            with archive.open(admin2_names[0]) as source:
-                data = json.load(source)
+    try:
+        with tempfile.TemporaryDirectory(prefix="hubaish-ocha-") as temporary:
+            archive_path = Path(temporary) / "ocha-admin2.zip"
+            with urllib.request.urlopen(request, timeout=90) as response:
+                if response.status != 200:
+                    raise RuntimeError(f"OCHA download returned HTTP {response.status}")
+                payload = response.read(50 * 1024 * 1024 + 1)
+            if len(payload) > 50 * 1024 * 1024:
+                raise RuntimeError("OCHA GeoJSON archive exceeds the 50 MB safety limit.")
+            archive_path.write_bytes(payload)
+            with zipfile.ZipFile(archive_path) as archive:
+                names = [item for item in archive.namelist()
+                         if item.lower().endswith((".geojson", ".json")) and not item.endswith("/")]
+                admin2_names = [item for item in names if Path(item).name.lower() == "yem_admin2.geojson"]
+                if len(admin2_names) != 1:
+                    raise RuntimeError(f"Expected exactly one yem_admin2.geojson layer; found {admin2_names}")
+                with archive.open(admin2_names[0]) as source:
+                    data = json.load(source)
+        print("Loaded the current OCHA Yemen Admin-2 archive.", file=sys.stderr)
+    except Exception as source_error:
+        if not fallback_path.is_file():
+            raise RuntimeError(
+                "OCHA download failed and no checked-in official boundary fallback is available."
+            ) from source_error
+
+        try:
+            fallback_data = json.loads(fallback_path.read_text(encoding="utf-8"))
+        except (OSError, UnicodeError, json.JSONDecodeError) as fallback_error:
+            raise RuntimeError(
+                "OCHA download failed and the checked-in boundary fallback could not be read."
+            ) from fallback_error
+
+        metadata = fallback_data.get("metadata") if isinstance(fallback_data, dict) else None
+        required_metadata = {
+            "source": "OCHA Yemen / HDX COD-AB",
+            "dataset_url": DATASET_URL,
+            "resource_id": RESOURCE_ID,
+            "target_pcode": TARGET_PCODE,
+            "license": LICENSE,
+            "crs": "EPSG:4326",
+        }
+        if not isinstance(metadata, dict) or any(
+            metadata.get(key) != value for key, value in required_metadata.items()
+        ):
+            raise RuntimeError(
+                "OCHA download failed and the checked-in boundary fallback lacks the required source metadata."
+            ) from source_error
+        if "Original OCHA geometries only" not in str(metadata.get("geometry_policy", "")):
+            raise RuntimeError("Checked-in boundary fallback does not declare original OCHA geometries.") from source_error
+        if "same OCHA Admin-2 dataset" not in str(metadata.get("adjacency_policy", "")):
+            raise RuntimeError("Checked-in boundary fallback does not declare source-based adjacency.") from source_error
+
+        fallback_adjacent_codes = {
+            str(code).upper() for code in metadata.get("adjacent_pcodes", [])
+            if isinstance(code, str) and code.strip()
+        }
+        if not fallback_adjacent_codes:
+            raise RuntimeError("Checked-in boundary fallback has no verified adjacent Admin-2 codes.") from source_error
+
+        data = fallback_data
+        print(
+            "OCHA source unavailable; using the checked-in OCHA GeoJSON after validating source metadata "
+            f"and adjacency ({type(source_error).__name__}: {source_error}).",
+            file=sys.stderr,
+        )
 
     if data.get("type") != "FeatureCollection" or not isinstance(data.get("features"), list):
         raise RuntimeError("OCHA resource is not a GeoJSON FeatureCollection.")
-    def admin2_source_code(properties: dict) -> str:
-        """Read the Yemen source ID while retaining compatibility with legacy OCHA files."""
-        return str(properties.get("adm2_srcid") or properties.get("adm2_pcode") or "").upper()
 
     targets = [f for f in data["features"]
                if admin2_source_code(f.get("properties") or {}) == TARGET_PCODE]
@@ -87,6 +138,12 @@ def main() -> int:
         if shared.length > 1e-5:
             selected.append(feature)
             adjacent_codes.add(pcode)
+
+    if fallback_adjacent_codes is not None and adjacent_codes != fallback_adjacent_codes:
+        raise RuntimeError(
+            "Checked-in OCHA fallback adjacency does not match the shared-boundary geometry check: "
+            f"metadata={sorted(fallback_adjacent_codes)}, geometry={sorted(adjacent_codes)}"
+        )
 
     selected.sort(key=lambda f: (
         admin2_source_code(f.get("properties") or {}) != TARGET_PCODE,
@@ -124,7 +181,7 @@ def main() -> int:
         "targetNameAr": props.get("adm2_name1"), "adjacentPcodes": sorted(adjacent_codes),
         "bounds": target_geometry.bounds, "bytes": output.stat().st_size,
         "source": DATASET_URL, "license": LICENSE,
-    }, ensure_ascii=False))
+    }, ensure_ascii=True))
     return 0
 
 if __name__ == "__main__":
