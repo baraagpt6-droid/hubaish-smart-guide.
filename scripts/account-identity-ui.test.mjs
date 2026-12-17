@@ -85,7 +85,8 @@ test("welcome screen keeps the original parent heritage emblem and the official 
   assert.ok(!splashMarkup.includes('<svg viewBox="0 0 320 150"'));
   assert.ok(html.includes('class="app-header-logo" src="./assets/images/hudhud-v15-logo-header.png"'));
   const splash = read("www/splash.js");
-  assert.ok(splash.includes("const duration = 17900;"));
+  assert.match(splash, /welcomeHoldDuration\s*=\s*3500/);
+  assert.ok(splash.includes("hubaish:hudhud-finalized"));
 });
 
 test("quick FAB exposes weather, exchange, prayer and qibla shortcuts with localized labels", () => {

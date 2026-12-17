@@ -101,7 +101,8 @@ test('splash presentation uses the native launch background, custom heritage art
   assert.match(css, /\.welcome-visual \.welcome-terrace/);
   assert.match(css, /welcomeGoldShimmer/);
   assert.match(css, /\.app-splash\.is-leaving\s*\{[^}]*opacity:\s*0/s);
-  assert.match(splash, /const duration = 17900/);
+  assert.match(splash, /welcomeHoldDuration\s*=\s*3500/);
+  assert.match(splash, /hubaish:hudhud-finalized/);
   assert.ok(splash.includes('window.HubaishStartup.ready();'));
   assert.ok(splash.includes('window.Capacitor?.Plugins?.SplashScreen?.hide'));
   assert.match(splash, /event\.animationName !== 'introEmblemIn'/);
@@ -234,7 +235,7 @@ test('Android launcher, adaptive icons, PWA and native splash use the Hudhud v15
   assert.match(androidGenerator, /ic_launcher_foreground\.png/);
   assert.match(androidGenerator, /mipmap-anydpi-v26/);
   assert.match(androidGenerator, /SAFE_RATIO\s*=\s*0\.68/);
-  assert.match(sw, /header-controls-v64/);
+  assert.match(sw, /header-controls-v65/);
   assert.match(sw, /'mobile-shell\.css'/);
 });
 

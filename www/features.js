@@ -50,18 +50,26 @@
     FR: {'.terrain-strip strong':'Montagnes de l’ouest d’Ibb','.terrain-strip small':'Coordonnées approximatives 14°07′N · 44°05′E','.terrain-strip b':'1 550–2 450 m','.section-heading-inline .section-title':'Découvrez Hubaish','.pulse-bar strong':'Explorer Hubaish','.pulse-bar small':'Choisissez votre prochaine étape','#prayerTitle':'Horaires de prière à Hubaish','.fact-card .tag':'Le saviez-vous ?','.fact-card .text-action':'Autre fait ↻','.spotlight-card .tag':'Monument du jour','#view-history .section-title':'Histoire du district de Hubaish','#view-places .section-title':'Monuments','#view-uzal .section-title':'Sous-districts de Hubaish (22)','#view-more > .section-header .section-title':'Plus','#histSearchInput':'Rechercher dans l’histoire…','#placeSearchInput':'Rechercher un fort, une montagne ou une vallée…','#uzalSearchInput':'Rechercher les sous-districts…',"#assistantMoreTitle":"Assistant intelligent","#assistantMoreDesc":"Posez des questions sur les sites, les sous-districts, l’histoire et les sources.","#itineraryTitle":"Itinéraires suggérés à Hubaish","#itineraryDesc":"Parcours thématiques fondés sur les éléments publiés, sans navigation virage par virage.","#compareTitle":"Comparaison intelligente","#compareDesc":"Comparez deux forts ou monuments selon les données du guide.","#readingSettingsTitle":"Paramètres de lecture","#readingSettingsDesc":"Réglez la taille du texte, le thème et les favoris.","#readerFontDecrease":"A− Réduire le texte","#readerFontIncrease":"A+ Agrandir le texte","#readerFontReset":"Réinitialiser","#readerOpenFavorites":"Favoris","#readerToggleTheme":"Mode sombre / clair","#workerSetupTitle":"Créer le premier administrateur","#workerSetupDesc":"Ce formulaire unique apparaît uniquement lorsqu’aucun administrateur n’existe. Saisissez la clé temporaire configurée dans Cloudflare.","#workerBootstrapKey":"Clé temporaire d’initialisation","#workerSetupUsername":"Nom d’utilisateur","#workerSetupPassword":"Mot de passe (12 caractères minimum)","#workerSetupForm button[type=\"submit\"]":"Créer le premier administrateur","#workerSetupNotice":"Après la création, supprimez immédiatement BOOTSTRAP_KEY des secrets du Worker.",'#unverifiedHistoryTitle':'Documents historiques dont la portée géographique reste à vérifier','#unverifiedHistoryIntro':'Cette section conserve les récits qui mentionnent plusieurs lieux ou nécessitent une vérification géographique indépendante. Ils ne sont pas présentés comme des sites actuels de Hubaish avant vérification.','#globalSearchInput':'Rechercher un sous-district, un village, un fort ou un événement…','[data-query="حصن يريس"]':'Fort de Yaris','[data-query="عزلة شباع"]':'Sous-district de Shaba’a','[data-query="مسجد مروحة"]':'Mosquée de Marwaha','[data-query="مدرسة وحاظة"]':'École de Wuhaza','#saveStatusChip':'Enregistré sur cet appareil','#dataSourceNote':'Deux mesures démographiques distinctes, non additionnées : 105 998 au recensement de 2004 ; 162 023 dans l’estimation HNRP/OCHA de 2025, déplacés internes compris. Superficie publiée : 228 km². La liste des 22 sous-districts attend l’approbation locale.','#view-more > .section-header .section-sub':'Découverte, quiz, itinéraires, références et administration.','#newPlaceTitle':'Nom du monument','#newPlaceLoc':'Sous-district / lieu','#newPlaceDesc':'Description','#newHistoryTitle':'Titre de l’événement','#newHistoryPeriod':'Période','#newHistoryBody':'Détails et source','#newSocialName':'Nom de la plateforme','#newSocialUrl':'https://example.com','#contribTitle':'Titre de la contribution','#contribBody':'Écrivez les détails et la source si disponible','#contribName':'Votre nom (facultatif)','#contribSource':'Lien ou référence source (facultatif)'}
   };
   Object.assign(UI_TEXT.AR, {
+    '#uzalDistrictFilterLabel': 'اختيار العزلة',
+    '#uzalTypeFilterLabel': 'نوع النتائج',
     '#uzalDistrictFilter option[value="all"]': 'كل العزل',
     '#uzalTypeFilter option[value="all"]': 'كل السجلات'
   });
   Object.assign(UI_TEXT.EN, {
+    '#uzalDistrictFilterLabel': 'Choose a sub-district',
+    '#uzalTypeFilterLabel': 'Result type',
     '#uzalDistrictFilter option[value="all"]': 'All sub-districts',
     '#uzalTypeFilter option[value="all"]': 'All records'
   });
   Object.assign(UI_TEXT.TR, {
+    '#uzalDistrictFilterLabel': 'Bucak seçin',
+    '#uzalTypeFilterLabel': 'Sonuç türü',
     '#uzalDistrictFilter option[value="all"]': 'Tüm bucaklar',
     '#uzalTypeFilter option[value="all"]': 'Tüm kayıtlar'
   });
   Object.assign(UI_TEXT.FR, {
+    '#uzalDistrictFilterLabel': 'Choisir un sous-district',
+    '#uzalTypeFilterLabel': 'Type de résultat',
     '#uzalDistrictFilter option[value="all"]': 'Tous les sous-districts',
     '#uzalTypeFilter option[value="all"]': 'Toutes les entrées'
   });
@@ -216,6 +224,12 @@
   function applyLanguage() {
     const currentLanguage = String(document.documentElement.lang || 'ar').toLowerCase().split('-')[0].toUpperCase();
     if (['AR','EN','TR','FR'].includes(currentLanguage)) state.lang = currentLanguage;
+    const filterText = UI_TEXT[state.lang] || UI_TEXT.AR;
+    ['#uzalDistrictFilterLabel','#uzalTypeFilterLabel','#uzalDistrictFilter option[value="all"]','#uzalTypeFilter option[value="all"]'].forEach(selector => {
+      const element = document.querySelector(selector);
+      if (element && filterText[selector]) element.textContent = filterText[selector];
+    });
+    window.HubaishRefreshCustomSelects?.();
     localizeAdminControls();
     renderExplorerProgress();
     renderSmartItineraries();

@@ -383,3 +383,37 @@ body.is-splash-active #appSplash.app-splash.hudhud-v15-splash{
   #appSplash.hudhud-v15-splash .hudhud-v15-logo{opacity:1!important}
   #appSplash.hudhud-v15-splash .hudhud-v15-animation{display:none!important}
 }
+
+/* Stage 3.2: restrained deep emerald backdrop and a padded ivory emblem medallion. */
+body.is-splash-active #appSplash.app-splash.hudhud-v15-splash{
+  background:
+    radial-gradient(ellipse at 50% 34%,rgba(245,226,166,.045),transparent 48%),
+    radial-gradient(ellipse at 50% 100%,rgba(217,180,90,.035),transparent 58%),
+    linear-gradient(145deg,#063B2C 0%,#084735 100%)!important;
+  background-color:#063B2C!important;
+}
+#appSplash.hudhud-v15-splash .hudhud-v15-stage::before{
+  width:88%;
+  background:#FBF8EE;
+  border:1px solid #D9B45A;
+  box-shadow:0 10px 26px rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.9);
+  filter:none;
+  opacity:1;
+}
+#appSplash.hudhud-v15-splash .hudhud-v15-stage::after{
+  width:92%;
+  border-color:rgba(245,226,166,.22);
+  box-shadow:0 0 18px rgba(217,180,90,.12);
+}
+#appSplash.hudhud-v15-splash .hudhud-v15-stage .hudhud-v15-logo{
+  inset:11%;
+  width:78%!important;
+  height:78%!important;
+}
+#appSplash.hudhud-v15-splash .hudhud-v15-animation{
+  inset:7%;
+  width:86%;
+  height:86%;
+  border-radius:50%;
+  padding:0!important;
+}

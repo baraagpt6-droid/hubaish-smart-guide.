@@ -57,7 +57,7 @@ test('official font subsets are local, licensed and included in offline precache
   for (const file of fontFiles) assert.ok(sw.includes(`'fonts/${file}'`), `font not precached: ${file}`);
   assert.ok(existsSync(resolve('www/fonts/OFL-IBM-Plex-Sans-Arabic.txt')));
   assert.ok(existsSync(resolve('www/fonts/OFL-Reem-Kufi.txt')));
-  assert.match(sw, /header-controls-v64/);
+  assert.match(sw, /header-controls-v65/);
   assert.match(index, /application-release" content="1\.0\.420"/);
   assert.match(index, /application-version-code" content="438"/);
 });
@@ -68,4 +68,14 @@ test('heritage bottom clearance and night active navigation respect reduced moti
   assert.match(css, /prefers-reduced-motion:\s*reduce/);
   assert.equal((index.match(/class="heritage-shortcut-icon"/g)||[]).length, 6);
   assert.match(css, /#view-heritage>\.life-hub-heading\[hidden\]\{display:none!important\}/);
+});
+
+test('sub-district filter labels and selected values update with the app language', () => {
+  assert.match(index, /id="uzalDistrictFilterLabel"/);
+  assert.match(index, /id="uzalTypeFilterLabel"/);
+  for (const label of ['All sub-districts','All records','Tous les sous-districts','Tüm kayıtlar']) {
+    assert.ok(read('www/features.js').includes(label), `missing filter translation: ${label}`);
+  }
+  assert.match(read('www/features.js'), /function applyLanguage\(\)[\s\S]*?const filterText = UI_TEXT\[state\.lang\][\s\S]*?window\.HubaishRefreshCustomSelects\?\.\(\)/);
+  assert.match(app, /\['uzalDistrictFilter','uzalTypeFilter'\]\.includes\(select\.id\) && option\.value === 'all'\) return option\.textContent/);
 });

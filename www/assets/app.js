@@ -2774,6 +2774,7 @@ function initCustomSelects() {
     favTypeFilter:{AR:'نوع المفضلة',EN:'Favorite type',TR:'Favoris',FR:'Type de favori'}
   };
   const translateOption = (select,option) => {
+    if (['uzalDistrictFilter','uzalTypeFilter'].includes(select.id) && option.value === 'all') return option.textContent;
     if (['comparePlaceA','comparePlaceB'].includes(select.id)) {
       if (state.lang === 'AR') return option.textContent;
       return window.HubaishReleaseI18n?.text?.(option.textContent) || option.textContent;

@@ -827,3 +827,130 @@ html[data-theme="light"] .updates-item.is-unread .updates-item-dot{background:#F
 @media(prefers-reduced-motion:reduce){
   :is(button,a,.item-card,.market-card,.fact-card,.spotlight-card,.story-card,.service-card,.home-quick-card,.heritage-shortcut,.nav-btn,.filter-pill,.hubaish-directory-card){transition:none!important;animation:none!important}
 }
+
+/* Stage 3.2: pearl day canvas, stronger district controls, and compact media labels. */
+html[data-theme="light"] {
+  --bg:#F7F8F5;
+  background:#F7F8F5!important;
+}
+html[data-theme="light"] body,
+html[data-theme="light"] :is(#view-home,#view-services,#view-market,#view-more,#view-heritage,#view-uzal){
+  background-color:#F7F8F5!important;
+}
+html[data-theme="light"] .uzal-card{
+  background:#FFFFFF!important;
+  border-color:#B9CBC1!important;
+  box-shadow:0 5px 14px rgba(6,59,44,.065)!important;
+}
+html[data-theme="light"] :is(.uzal-filter-select,.uzal-quick-filters>.quick-chip){
+  background:#FFFFFF!important;
+  border-color:#AFC2B8!important;
+  color:#17372B!important;
+}
+html[data-theme="light"] #uzalQuickFilters>[data-uzal-quick="all"].active{
+  background:#063B2C!important;
+  border-color:#D9B45A!important;
+  color:#FFFFFF!important;
+  box-shadow:0 3px 9px rgba(6,59,44,.16)!important;
+}
+html[data-theme="dark"] #uzalQuickFilters>[data-uzal-quick="all"].active{
+  background:#0E5A43!important;
+  border-color:#D9B45A!important;
+  color:#FFF6DC!important;
+}
+html[data-theme="light"] :is(#view-heritage,#view-uzal) .heritage-atlas-open{
+  background:#063B2C!important;
+  border-color:#D9B45A!important;
+  color:#FFFFFF!important;
+}
+html[data-theme="dark"] :is(#view-heritage,#view-uzal) .heritage-atlas-open{
+  background:#0E5A43!important;
+  border-color:#D9B45A!important;
+  color:#FFFFFF!important;
+}
+html[data-theme="light"] .uzlah-highlight-card{
+  background:#FFFFFF!important;
+  border-color:#B9CBC1!important;
+}
+html[data-theme="light"] .uzlah-village-count{
+  background:#F3E8CE!important;
+  border-color:#D2BD83!important;
+  color:#403319!important;
+}
+html[data-theme="light"] #uzalList .village-chip{
+  background:#FFFFFF!important;
+  border-color:#AFC2B8!important;
+  color:#17372B!important;
+}
+html[data-theme="light"] #uzalList .village-chip.matched{
+  background:#DCEBE3!important;
+  border-color:#4E8068!important;
+  color:#063B2C!important;
+}
+html[data-theme="light"] :is(#uzalList .btn-sm,#uzalList .fav-btn,#uzalHighlightContainer .fav-btn){
+  background:#E8F1EC!important;
+  border:1px solid #8DAD9C!important;
+  color:#063B2C!important;
+  box-shadow:0 2px 8px rgba(6,59,44,.08)!important;
+}
+html[data-theme="light"] :is(#uzalList .btn-sm.btn-primary,#uzalList .btn-primary){
+  background:#063B2C!important;
+  border-color:#D9B45A!important;
+  color:#FFFFFF!important;
+}
+html[data-theme="light"] #uzalList .fav-btn.is-saved,
+html[data-theme="light"] #uzalHighlightContainer .fav-btn.is-saved{
+  background:#F3E8CE!important;
+  border-color:#B4954B!important;
+  color:#473914!important;
+}
+
+.hubaish-directory-dialog .hubaish-directory-card-copy :is(.hubaish-directory-badge,.hubaish-directory-platform){
+  display:inline-flex!important;
+  justify-self:start;
+  align-self:start;
+  width:fit-content!important;
+  max-width:100%;
+  white-space:normal;
+  overflow-wrap:anywhere;
+}
+html[data-theme="light"] .hubaish-directory-card-copy .hubaish-directory-badge{
+  background:#F2F6F3!important;
+  border-color:#BDCEC5!important;
+  color:#29483A!important;
+}
+html[data-theme="light"] .hubaish-directory-card-copy .hubaish-directory-platform{
+  background:#F2F6F3!important;
+  border-color:#BDCEC5!important;
+  color:#365448!important;
+}
+html[data-theme="dark"] .hubaish-directory-card-copy :is(.hubaish-directory-badge,.hubaish-directory-platform){
+  background:#102A1F!important;
+  border-color:rgba(210,183,105,.38)!important;
+  color:#E2D7B5!important;
+}
+html[data-theme="light"] .hubaish-directory-filters button[aria-pressed="true"]{
+  background:#063B2C!important;
+  border-color:#D9B45A!important;
+  color:#FFFFFF!important;
+}
+html[data-theme="dark"] .hubaish-directory-filters button[aria-pressed="true"]{
+  background:#0E5A43!important;
+  border-color:#D9B45A!important;
+  color:#FFFFFF!important;
+}
+html[data-theme="light"] .hubaish-directory-panel :is(.hubaish-gold-action,.hubaish-outline-action){
+  background:#063B2C!important;
+  border:1px solid #D9B45A!important;
+  color:#FFFFFF!important;
+  background-image:none!important;
+}
+html[data-theme="dark"] .hubaish-directory-panel :is(.hubaish-gold-action,.hubaish-outline-action){
+  background:#0E5A43!important;
+  border:1px solid #D9B45A!important;
+  color:#FFFFFF!important;
+  background-image:none!important;
+}
+html[data-theme="light"] #view-home .home-quick-card{border-color:#B9CBC1!important}
+html[data-theme="light"] #view-home .home-icon-disc{background:#DCEBE3!important}
+html[data-theme="light"] #view-home .home-quick-card:nth-child(even) .home-icon-disc{background:#F3E8CE!important}
