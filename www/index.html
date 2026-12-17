@@ -15,6 +15,9 @@
   <link rel="icon" href="./icons/icon-192.png" sizes="192x192" type="image/png">
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
   <link rel="stylesheet" href="./styles.css">
+  <link rel="preload" href="./fonts/ibm-plex-sans-arabic-400-arabic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="./fonts/reem-kufi-arabic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="./fonts.css">
   <link rel="stylesheet" href="./ux-polish.css">
   <link rel="stylesheet" href="./account.css">
   <link rel="stylesheet" href="./assets/heritage-frame.css">
@@ -30,6 +33,7 @@
   <link rel="stylesheet" href="./life-hub.css">
   <link rel="stylesheet" href="./market.css">
   <link rel="stylesheet" href="./library.css">
+  <link rel="stylesheet" href="./heritage-navigation.css">
   <link rel="stylesheet" href="./life-tools.css">
   <link rel="stylesheet" href="./assets/community-services.css">
   <link rel="stylesheet" href="./assets/smart-systems.css">
@@ -387,12 +391,23 @@
         <div><h2>التراث والعزل</h2><p>التاريخ، المعالم، والقرى في مساحة واحدة</p></div>
         <span class="tag tag-gold">ذاكرة حبيش</span>
       </header>
-      <nav class="heritage-subnav" aria-label="أقسام التراث والعزل">
+      <section id="heritageLanding" class="heritage-landing" aria-label="أقسام التراث والعزل">
+        <div class="heritage-shortcuts-grid">
+          <button type="button" class="heritage-shortcut" data-heritage-route="stories"><span data-heritage-label="stories">حكايات وصور من حُبيش</span></button>
+          <button type="button" class="heritage-shortcut" data-heritage-route="history"><span data-heritage-label="history">التاريخ والأعلام والأسر</span></button>
+          <button type="button" class="heritage-shortcut" data-heritage-route="places"><span data-heritage-label="places">المعالم والطبيعة</span></button>
+          <button type="button" class="heritage-shortcut" data-heritage-route="districts"><span data-heritage-label="districts">العزل والقرى (22)</span></button>
+          <button type="button" class="heritage-shortcut" data-heritage-route="library"><span data-heritage-label="library">المكتبة الرقمية</span><span class="heritage-new-badge">جديد</span></button>
+          <button type="button" class="heritage-shortcut" data-heritage-route="gallery"><span data-heritage-label="gallery">معرض الصور</span></button>
+        </div>
+      </section>
+      <nav class="heritage-subnav" aria-label="أقسام التراث والعزل" hidden aria-hidden="true">
         <button type="button" data-heritage-pane="library" aria-pressed="false"><span>المكتبة الرقمية</span><span class="heritage-new-badge">جديد</span></button>
         <button type="button" class="active" data-heritage-pane="history" aria-pressed="true">التاريخ والأعلام والأسر</button>
         <button type="button" data-heritage-pane="places" aria-pressed="false">المعالم والطبيعة</button>
         <button type="button" data-heritage-pane="districts" aria-pressed="false">العزل والقرى (22)</button>
       </nav>
+      <div id="heritageRouteScreens" class="heritage-route-screens"></div>
       <div class="heritage-pane" id="heritageLibraryContent" hidden>
       <nav class="library-entry-hub" aria-label="اختصارات المكتبة الرقمية">
         <div class="library-entry-copy"><span class="library-eyebrow">مركز المعرفة</span><strong>ابدأ من القسم الذي تحتاجه</strong><small>فهرس الكتب والقارئ والعزل في مسارات منفصلة.</small></div>

@@ -398,16 +398,15 @@
     const heritageView = $('#view-heritage');
     if (heritageView && extraBlocks.length) {
       let hub = $('#heritageStoriesHub');
+      const storyHost = $('#heritageStoriesContent', heritageView);
       if (!hub) {
         hub = make('section','heritage-stories-hub');
         hub.id='heritageStoriesHub';
         const head=make('div','heritage-stories-head');
         head.append(make('h2','',t('heritageStories')),make('p','',t('heritageStoriesSub')));
         hub.append(head);
-        const navNode=$('.heritage-subnav',heritageView);
-        if (navNode) navNode.insertAdjacentElement('afterend',hub);
-        else heritageView.append(hub);
       }
+      (storyHost || heritageView).append(hub);
       extraBlocks.forEach(node=>hub.append(node));
     }
     const servicesView = $('#view-services');

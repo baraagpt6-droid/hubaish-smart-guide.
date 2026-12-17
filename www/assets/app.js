@@ -743,7 +743,46 @@ function toggleFavorite(id) {
   showToast(isSaved(id) ? 'تمت الإضافة إلى المحفوظات' : 'تمت الإزالة من المحفوظات');
 }
 
-function switchHeritagePane(key) {
+let heritageNavigationReady = false;
+let heritageCurrentRoute = 'landing';
+let heritageRouteStack = [];
+let heritageRouteScreens = {};
+let heritageGalleryRestorePoint = null;
+
+const HERITAGE_NAV_COPY = {
+  AR: { stories:'حكايات وصور من حُبيش', history:'التاريخ والأعلام والأسر', places:'المعالم والطبيعة', districts:'العزل والقرى (22)', library:'المكتبة الرقمية', gallery:'معرض الصور', atlas:'أطلس مديرية حبيش', catalog:'فهرس الكتب', reader:'القارئ التفاعلي', libraryDistricts:'فهرس العزل (22)', back:'رجوع', atlasAction:'فتح أطلس مديرية حبيش' },
+  EN: { stories:'Hubaish stories and photos', history:'History, people and families', places:'Landmarks and nature', districts:'Sub-districts and villages (22)', library:'Digital library', gallery:'Photo gallery', atlas:'Hubaish District atlas', catalog:'Book catalogue', reader:'Interactive reader', libraryDistricts:'Sub-district index (22)', back:'Back', atlasAction:'Open Hubaish District atlas' },
+  TR: { stories:'Hubaish hikâyeleri ve fotoğrafları', history:'Tarih, kişiler ve aileler', places:'Yerler ve doğa', districts:'Bucaklar ve köyler (22)', library:'Dijital kütüphane', gallery:'Fotoğraf galerisi', atlas:'Hubaish İlçe atlası', catalog:'Kitap kataloğu', reader:'Etkileşimli okuyucu', libraryDistricts:'Bucak dizini (22)', back:'Geri', atlasAction:'Hubaish atlasını aç' },
+  FR: { stories:'Récits et photos de Hubaish', history:'Histoire, personnalités et familles', places:'Monuments et nature', districts:'Sous-districts et villages (22)', library:'Bibliothèque numérique', gallery:'Galerie photo', atlas:'Atlas du district de Hubaish', catalog:'Catalogue des livres', reader:'Lecteur interactif', libraryDistricts:'Index des sous-districts (22)', back:'Retour', atlasAction:'Ouvrir l’atlas de Hubaish' }
+};
+
+function heritageNavCopy() {
+  const lang = String(document.documentElement.lang || state.lang || 'ar').slice(0, 2).toUpperCase();
+  return HERITAGE_NAV_COPY[lang] || HERITAGE_NAV_COPY.AR;
+}
+
+function updateHeritageNavigationLabels() {
+  const copy = heritageNavCopy();
+  document.querySelectorAll('[data-heritage-label]').forEach(node => {
+    const value = copy[node.dataset.heritageLabel];
+    if (value) node.textContent = value;
+  });
+  const atlasButton = document.querySelector('[data-heritage-open-atlas]');
+  if (atlasButton) atlasButton.textContent = copy.atlasAction;
+  Object.entries(heritageRouteScreens).forEach(([key, screen]) => {
+    const title = screen?.querySelector('[data-heritage-screen-title]');
+    if (title) title.textContent = copy[key] || copy[screen.dataset.heritageTitle] || copy.history;
+    const back = screen?.querySelector('[data-heritage-back]');
+    if (back) back.textContent = copy.back;
+  });
+  if (heritageCurrentRoute.startsWith('library-')) {
+    const key = heritageCurrentRoute === 'library-catalog' ? 'catalog' : heritageCurrentRoute === 'library-reader' ? 'reader' : 'libraryDistricts';
+    const title = heritageRouteScreens.library?.querySelector('[data-heritage-screen-title]');
+    if (title) title.textContent = copy[key];
+  }
+}
+
+function applyHeritagePane(key) {
   const valid = ['library', 'history', 'places', 'districts'];
   if (!valid.includes(key)) return;
   const root = document.getElementById('view-heritage');
@@ -769,6 +808,115 @@ function switchHeritagePane(key) {
   state.heritagePane = key;
   saveState();
   window.dispatchEvent(new CustomEvent('hubaish:heritage-pane-change', { detail: { pane: key } }));
+}
+
+function heritageScreenKey(route) {
+  return route.startsWith('library-') ? 'library' : route;
+}
+
+function showHeritageRoute(route) {
+  const root = document.getElementById('view-heritage');
+  const landing = document.getElementById('heritageLanding');
+  if (!root || !landing) return false;
+  const key = heritageScreenKey(route);
+  const screen = heritageRouteScreens[key];
+  if (route !== 'landing' && !screen) return false;
+  const heading = root.querySelector('.life-hub-heading');
+  if (heading) heading.hidden = route !== 'landing';
+  landing.hidden = route !== 'landing';
+  Object.values(heritageRouteScreens).forEach(item => { if (item) item.hidden = item !== screen || route === 'landing'; });
+  if (screen) {
+    const copy = heritageNavCopy();
+    const title = screen.querySelector('[data-heritage-screen-title]');
+    const titleKey = route === 'library-catalog' ? 'catalog' : route === 'library-reader' ? 'reader' : route === 'library-districts' ? 'libraryDistricts' : route;
+    if (title) title.textContent = copy[titleKey] || copy[route] || copy.history;
+    screen.classList.remove('is-entering');
+    void screen.offsetWidth;
+    screen.classList.add('is-entering');
+  }
+  const library = document.getElementById('heritageLibraryContent');
+  if (library) {
+    const entryHub = library.querySelector('.library-entry-hub');
+    const shell = library.querySelector('.library-shell');
+    const catalog = document.getElementById('hubaishDigitalLibrary');
+    const reader = document.getElementById('libraryReader');
+    const districtSection = document.getElementById('libraryDistrictGrid')?.closest('.library-section');
+    const isLibraryChild = route.startsWith('library-');
+    if (entryHub) entryHub.hidden = isLibraryChild;
+    if (shell) shell.hidden = !isLibraryChild;
+    if (catalog) catalog.hidden = route !== 'library-catalog';
+    if (reader) reader.hidden = route !== 'library-reader';
+    if (districtSection) districtSection.hidden = route !== 'library-districts';
+  }
+  if (route === 'gallery') mountHeritageGallery();
+  else if (heritageGalleryRestorePoint) restoreHeritageGallery();
+  window.dispatchEvent(new CustomEvent('hubaish:heritage-route-change', { detail: { route } }));
+  return true;
+}
+
+function mountHeritageGallery() {
+  const gallery = document.getElementById('hubaishGallery');
+  const mount = document.getElementById('heritageGalleryMount');
+  if (!gallery || !mount) return;
+  if (gallery.parentElement !== mount && !heritageGalleryRestorePoint) {
+    heritageGalleryRestorePoint = { parent: gallery.parentElement, next: gallery.nextSibling };
+  }
+  mount.append(gallery);
+  window.HubaishGallery?.render?.();
+}
+
+function restoreHeritageGallery() {
+  const gallery = document.getElementById('hubaishGallery');
+  if (!gallery || !heritageGalleryRestorePoint) return;
+  const { parent, next } = heritageGalleryRestorePoint;
+  if (parent?.isConnected) parent.insertBefore(gallery, next?.parentNode === parent ? next : null);
+  else document.querySelector('[data-more-panel="gallery"]')?.append(gallery);
+  heritageGalleryRestorePoint = null;
+}
+
+function openHeritageRoute(route, options = {}) {
+  const allowed = ['landing','stories','history','places','districts','atlas','library','library-catalog','library-reader','library-districts','gallery'];
+  if (!heritageNavigationReady || !allowed.includes(route)) return false;
+  const current = heritageCurrentRoute;
+  if (options.reset) heritageRouteStack = [];
+  else if (options.push !== false && current !== route) heritageRouteStack.push({ route: current, scrollY: window.scrollY });
+  if (options.reset && route !== 'landing') heritageRouteStack.push({ route: 'landing', scrollY: 0 });
+  const pane = route.startsWith('library') ? 'library' : route === 'atlas' ? 'districts' : ['history','places','districts'].includes(route) ? route : '';
+  if (pane) applyHeritagePane(pane);
+  if (!showHeritageRoute(route)) return false;
+  heritageCurrentRoute = route;
+  if (options.scroll !== false) requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+  return true;
+}
+
+function showHeritageLanding(options = {}) {
+  if (!heritageNavigationReady) return false;
+  if (heritageGalleryRestorePoint) restoreHeritageGallery();
+  if (options.reset !== false) heritageRouteStack = [];
+  heritageCurrentRoute = 'landing';
+  showHeritageRoute('landing');
+  if (options.scroll !== false) requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+  return true;
+}
+
+function backHeritageRoute() {
+  if (!heritageNavigationReady || heritageCurrentRoute === 'landing' || !heritageRouteStack.length) return false;
+  if (heritageGalleryRestorePoint) restoreHeritageGallery();
+  const previous = heritageRouteStack.pop();
+  heritageCurrentRoute = previous.route;
+  const pane = previous.route.startsWith('library') ? 'library' : previous.route === 'atlas' ? 'districts' : ['history','places','districts'].includes(previous.route) ? previous.route : '';
+  if (pane) applyHeritagePane(pane);
+  if (!showHeritageRoute(previous.route)) return false;
+  requestAnimationFrame(() => window.scrollTo({ top: Math.max(0, Number(previous.scrollY) || 0), behavior: 'instant' }));
+  return true;
+}
+
+function switchHeritagePane(key) {
+  const valid = ['library', 'history', 'places', 'districts'];
+  if (!valid.includes(key)) return false;
+  if (heritageNavigationReady) return openHeritageRoute(key);
+  applyHeritagePane(key);
+  return true;
 }
 
 function moveToMainView(selector, targetId, closestSelector) {
@@ -799,16 +947,89 @@ function initFiveTabArchitecture() {
     target.append(node);
   });
 
-  moveToMainView('#districtAtlas', 'heritageDistrictsContent');
+  const root = document.getElementById('view-heritage');
+  const screensHost = document.getElementById('heritageRouteScreens');
+  const makeScreen = (key, titleKey) => {
+    const screen = document.createElement('section');
+    screen.className = 'heritage-internal-screen';
+    screen.dataset.heritageScreen = key;
+    screen.dataset.heritageTitle = titleKey;
+    screen.hidden = true;
+    const header = document.createElement('header');
+    header.className = 'heritage-internal-header';
+    const back = document.createElement('button');
+    back.type = 'button';
+    back.className = 'btn-sm heritage-screen-back';
+    back.dataset.heritageBack = 'true';
+    back.textContent = heritageNavCopy().back;
+    back.addEventListener('click', backHeritageRoute);
+    const title = document.createElement('h3');
+    title.className = 'section-title';
+    title.dataset.heritageScreenTitle = 'true';
+    title.textContent = heritageNavCopy()[titleKey] || heritageNavCopy().history;
+    header.append(back, title);
+    const body = document.createElement('div');
+    body.className = 'heritage-internal-body';
+    screen.append(header, body);
+    screensHost?.append(screen);
+    return { screen, body };
+  };
+  const stories = makeScreen('stories', 'stories');
+  const history = makeScreen('history', 'history');
+  const places = makeScreen('places', 'places');
+  const districts = makeScreen('districts', 'districts');
+  const atlas = makeScreen('atlas', 'atlas');
+  const library = makeScreen('library', 'library');
+  const gallery = makeScreen('gallery', 'gallery');
+  heritageRouteScreens = { stories: stories.screen, history: history.screen, places: places.screen, districts: districts.screen, atlas: atlas.screen, library: library.screen, gallery: gallery.screen };
+  const storyMount = document.createElement('div');
+  storyMount.id = 'heritageStoriesContent';
+  stories.body.append(storyMount);
+  const storiesHub = document.getElementById('heritageStoriesHub');
+  if (storiesHub && !storyMount.contains(storiesHub)) storyMount.append(storiesHub);
+  const panelTargets = [
+    ['heritageLibraryContent', library.body],
+    ['heritageHistoryContent', history.body],
+    ['heritagePlacesContent', places.body],
+    ['heritageDistrictsContent', districts.body]
+  ];
+  panelTargets.forEach(([id, target]) => { const panel = document.getElementById(id); if (panel) target.append(panel); });
+  const atlasMount = document.createElement('div');
+  atlasMount.id = 'heritageAtlasMount';
+  atlas.body.append(atlasMount);
+  const galleryMount = document.createElement('div');
+  galleryMount.id = 'heritageGalleryMount';
+  gallery.body.append(galleryMount);
+
+  moveToMainView('#districtAtlas', 'heritageAtlasMount');
   moveToMainView('#hubaishJobsPanel', 'servicesContent');
   moveToMainView('#hubaishServicesPanel', 'servicesContent');
   moveToMainView('#communityLostFormCard', 'communityLostHub');
   moveToMainView('#knowledgeFridayMarket', 'marketFridayContent', '.knowledge-section');
   moveToMainView('#marketListingForm', 'marketFormContent', '.knowledge-submission-panel');
 
-  document.querySelectorAll('[data-heritage-pane]').forEach(button => {
-    button.addEventListener('click', () => switchHeritagePane(button.dataset.heritagePane));
+  root?.querySelector('.heritage-subnav')?.setAttribute('hidden', '');
+  root?.querySelectorAll('[data-heritage-route]').forEach(button => {
+    button.addEventListener('click', () => openHeritageRoute(button.dataset.heritageRoute));
   });
+  const atlasButton = document.createElement('button');
+  atlasButton.type = 'button';
+  atlasButton.className = 'btn-secondary heritage-atlas-open';
+  atlasButton.dataset.heritageOpenAtlas = 'true';
+  atlasButton.textContent = heritageNavCopy().atlasAction;
+  atlasButton.addEventListener('click', () => openHeritageRoute('atlas'));
+  const districtContent = document.getElementById('heritageDistrictsContent');
+  const districtView = districtContent?.querySelector('.heritage-subview');
+  if (districtView) districtView.prepend(atlasButton);
+  const libraryEntries = document.getElementById('heritageLibraryContent');
+  libraryEntries?.addEventListener('click', event => {
+    const entry = event.target.closest('[data-library-entry]');
+    if (!entry) return;
+    event.preventDefault();
+    const route = { catalog: 'library-catalog', reader: 'library-reader', districts: 'library-districts' }[entry.dataset.libraryEntry];
+    if (route) openHeritageRoute(route);
+  });
+  window.addEventListener('hubaish:languagechange', updateHeritageNavigationLabels);
   document.querySelector('[data-services-action="students"]')?.addEventListener('click', event => {
     event.preventDefault();
     switchTab('heritage');
@@ -825,14 +1046,25 @@ function initFiveTabArchitecture() {
     const allowed=['library','history','places','districts'];
     if(!allowed.includes(key))return false;
     switchTab('heritage');
-    window.requestAnimationFrame(()=>switchHeritagePane(key));
-    return true;
+    return openHeritageRoute(key, { reset: true });
   };
+  window.HubaishOpenHeritageRoute = (route, options) => openHeritageRoute(route, options || {});
+  window.HubaishOpenLibraryRoute = entry => {
+    const route = { catalog: 'library-catalog', reader: 'library-reader', districts: 'library-districts' }[entry];
+    if (!route) return false;
+    if (state.tab !== 'heritage') switchTab('heritage');
+    return openHeritageRoute(route);
+  };
+  window.HubaishHeritageNavigation = { back: backHeritageRoute, open: openHeritageRoute, showLanding: showHeritageLanding };
+  applyHeritagePane(state.heritagePane || 'history');
+  heritageNavigationReady = true;
+  updateHeritageNavigationLabels();
+  showHeritageLanding({ reset: true, scroll: false });
   main.dataset.fiveTabReady = 'true';
-  switchHeritagePane(state.heritagePane || 'history');
 }
 
 function switchTab(tab) {
+  const previousTab = state.tab;
   const legacyPane = LEGACY_HERITAGE_PANE[tab] || null;
   const nextTab = LEGACY_TAB_MAP[tab] || tab;
   const valid = ['home', 'heritage', 'market', 'services', 'more'];
@@ -849,7 +1081,12 @@ function switchTab(tab) {
     if (active) button.setAttribute('aria-current', 'page');
     else button.removeAttribute('aria-current');
   });
-  if (nextTab === 'heritage') switchHeritagePane(state.heritagePane || 'history');
+  if (nextTab === 'heritage') {
+    if (legacyPane) openHeritageRoute(legacyPane, { reset: true, scroll: false });
+    else showHeritageLanding({ reset: true, scroll: false });
+  } else if (previousTab === 'heritage') {
+    showHeritageLanding({ reset: true, scroll: false });
+  }
   saveState();
   window.dispatchEvent(new CustomEvent('hubaish:tab-change', { detail: { tab: nextTab, heritagePane: state.heritagePane } }));
 }

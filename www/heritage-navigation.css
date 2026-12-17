@@ -1,0 +1,22 @@
+.heritage-landing{margin:12px 0 0}
+.heritage-shortcuts-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.heritage-shortcut{position:relative;display:flex;align-items:center;justify-content:center;min-width:0;min-height:66px;padding:12px 14px;border:1px solid var(--border);border-radius:16px;background:var(--surface);color:var(--text);box-shadow:var(--shadow);text-align:center;font:inherit;font-size:13px;font-weight:800;line-height:1.55;transition:transform .18s ease,opacity .18s ease,border-color .18s ease,box-shadow .18s ease}
+.heritage-shortcut:active{transform:scale(.97)}
+.heritage-shortcut:focus-visible,.heritage-atlas-open:focus-visible,.heritage-screen-back:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.heritage-shortcut .heritage-new-badge{position:absolute;top:5px;inset-inline-start:6px;margin:0;font-size:9px}
+.heritage-route-screens{min-width:0}
+.heritage-subnav[hidden]{display:none!important}
+.heritage-internal-screen[hidden]{display:none!important}
+.heritage-internal-header{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:10px;padding:10px 0;margin-bottom:10px;border-bottom:1px solid var(--border)}
+.heritage-internal-header .section-title{min-width:0;margin:0;font-size:clamp(16px,4.5vw,20px);line-height:1.5;overflow-wrap:anywhere}
+.heritage-screen-back{min-height:40px;white-space:nowrap}
+.heritage-internal-body{min-width:0;padding-bottom:calc(112px + env(safe-area-inset-bottom,0px))}
+.heritage-internal-screen.is-entering{animation:heritageScreenEnter .24s cubic-bezier(.2,.8,.2,1) both}
+@keyframes heritageScreenEnter{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.heritage-atlas-open{width:100%;margin:0 0 12px}
+.heritage-internal-body>.heritage-pane{min-width:0}
+.heritage-internal-body .heritage-subview{min-width:0}
+html:not([data-theme="light"]) .bottom-nav .nav-btn.active{color:#f0d781!important;background:rgba(212,175,55,.18)!important}
+html:not([data-theme="light"]) .bottom-nav .nav-btn.active .nav-icon{color:currentColor;stroke:currentColor}
+@media(max-width:380px){.heritage-shortcuts-grid{gap:7px}.heritage-shortcut{min-height:62px;padding:10px 9px;font-size:12px}.heritage-internal-header{gap:7px}.heritage-screen-back{padding-inline:9px}}
+@media(prefers-reduced-motion:reduce){.heritage-shortcut,.heritage-internal-screen.is-entering{animation:none!important;transition:none!important}.heritage-shortcut:active{transform:none}}
