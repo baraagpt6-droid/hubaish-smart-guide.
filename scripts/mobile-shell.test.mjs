@@ -235,7 +235,7 @@ test('Android launcher, adaptive icons, PWA and native splash use the Hudhud v15
   assert.match(androidGenerator, /ic_launcher_foreground\.png/);
   assert.match(androidGenerator, /mipmap-anydpi-v26/);
   assert.match(androidGenerator, /SAFE_RATIO\s*=\s*0\.68/);
-  assert.match(sw, /header-controls-v70/);
+  assert.match(sw, /header-controls-v72/);
   assert.match(sw, /'mobile-shell\.css'/);
 });
 

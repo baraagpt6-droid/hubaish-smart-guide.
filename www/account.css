@@ -125,6 +125,11 @@ html[data-theme="dark"] .account-dialog .account-google:disabled{background:#F7F
 @media(prefers-reduced-motion:reduce){.account-kind-choice{transition:none}}
 body.is-more-tab #aiFabWrap,body.is-more-tab .hubaish-quick-fab-wrap{opacity:0!important;visibility:hidden!important;pointer-events:none!important;transform:translate3d(0,10px,0) scale(.97)!important}
 body.is-more-tab #aiFabWrap>*,body.is-more-tab .hubaish-quick-fab-wrap>*{pointer-events:none!important}
+/* Keep both floating actions off every non-home screen so content and controls remain unobstructed. */
+body:has(.bottom-nav [data-tab]:not([data-tab="home"]).active) #aiFabWrap,
+body:has(.bottom-nav [data-tab]:not([data-tab="home"]).active) .hubaish-quick-fab-wrap{opacity:0!important;visibility:hidden!important;pointer-events:none!important;transform:translate3d(0,10px,0) scale(.97)!important}
+body:has(.bottom-nav [data-tab]:not([data-tab="home"]).active) #aiFabWrap>*,
+body:has(.bottom-nav [data-tab]:not([data-tab="home"]).active) .hubaish-quick-fab-wrap>*{pointer-events:none!important}
 /* Avoid fixed launchers covering the visible services shortcut touch targets. */
 body.is-services-shortcuts-visible #aiFabWrap,
 body.is-services-shortcuts-visible .hubaish-quick-fab-wrap{

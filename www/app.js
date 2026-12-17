@@ -781,12 +781,13 @@ let heritageCurrentRoute = 'landing';
 let heritageRouteStack = [];
 let heritageRouteScreens = {};
 let heritageGalleryRestorePoint = null;
+let sharedGalleryEntrySource = null;
 
 const HERITAGE_NAV_COPY = {
-  AR: { stories:'حكايات وصور من حُبيش', history:'التاريخ والأعلام والأسر', places:'المعالم والطبيعة', districts:'العزل والقرى (22)', library:'المكتبة الرقمية', gallery:'معرض الصور', atlas:'أطلس مديرية حبيش', catalog:'فهرس الكتب', reader:'القارئ التفاعلي', libraryDistricts:'فهرس العزل (22)', back:'رجوع', atlasAction:'فتح أطلس مديرية حبيش' },
-  EN: { stories:'Hubaish stories and photos', history:'History, people and families', places:'Landmarks and nature', districts:'Sub-districts and villages (22)', library:'Digital library', gallery:'Photo gallery', atlas:'Hubaish District atlas', catalog:'Book catalogue', reader:'Interactive reader', libraryDistricts:'Sub-district index (22)', back:'Back', atlasAction:'Open Hubaish District atlas' },
-  TR: { stories:'Hubaish hikâyeleri ve fotoğrafları', history:'Tarih, kişiler ve aileler', places:'Yerler ve doğa', districts:'Bucaklar ve köyler (22)', library:'Dijital kütüphane', gallery:'Fotoğraf galerisi', atlas:'Hubaish İlçe atlası', catalog:'Kitap kataloğu', reader:'Etkileşimli okuyucu', libraryDistricts:'Bucak dizini (22)', back:'Geri', atlasAction:'Hubaish atlasını aç' },
-  FR: { stories:'Récits et photos de Hubaish', history:'Histoire, personnalités et familles', places:'Monuments et nature', districts:'Sous-districts et villages (22)', library:'Bibliothèque numérique', gallery:'Galerie photo', atlas:'Atlas du district de Hubaish', catalog:'Catalogue des livres', reader:'Lecteur interactif', libraryDistricts:'Index des sous-districts (22)', back:'Retour', atlasAction:'Ouvrir l’atlas de Hubaish' }
+  AR: { stories:'حكايات وصور من حُبيش', history:'التاريخ والأعلام والأسر', places:'المعالم والطبيعة', districts:'العزل والقرى (22)', library:'المكتبة الرقمية', gallery:'معرض الصور', atlas:'أطلس مديرية حبيش', catalog:'فهرس الكتب', reader:'القارئ التفاعلي', libraryDistricts:'فهرس العزل (22)', back:'← رجوع', atlasAction:'فتح أطلس مديرية حبيش' },
+  EN: { stories:'Hubaish stories and photos', history:'History, people and families', places:'Landmarks and nature', districts:'Sub-districts and villages (22)', library:'Digital library', gallery:'Photo gallery', atlas:'Hubaish District atlas', catalog:'Book catalogue', reader:'Interactive reader', libraryDistricts:'Sub-district index (22)', back:'← Back', atlasAction:'Open Hubaish District atlas' },
+  TR: { stories:'Hubaish hikâyeleri ve fotoğrafları', history:'Tarih, kişiler ve aileler', places:'Yerler ve doğa', districts:'Bucaklar ve köyler (22)', library:'Dijital kütüphane', gallery:'Fotoğraf galerisi', atlas:'Hubaish İlçe atlası', catalog:'Kitap kataloğu', reader:'Etkileşimli okuyucu', libraryDistricts:'Bucak dizini (22)', back:'← Geri', atlasAction:'Hubaish atlasını aç' },
+  FR: { stories:'Récits et photos de Hubaish', history:'Histoire, personnalités et familles', places:'Monuments et nature', districts:'Sous-districts et villages (22)', library:'Bibliothèque numérique', gallery:'Galerie photo', atlas:'Atlas du district de Hubaish', catalog:'Catalogue des livres', reader:'Lecteur interactif', libraryDistricts:'Index des sous-districts (22)', back:'← Retour', atlasAction:'Ouvrir l’atlas de Hubaish' }
 };
 
 function heritageNavCopy() {
@@ -905,11 +906,13 @@ function restoreHeritageGallery() {
   if (parent?.isConnected) parent.insertBefore(gallery, next?.parentNode === parent ? next : null);
   else document.querySelector('[data-more-panel="gallery"]')?.append(gallery);
   heritageGalleryRestorePoint = null;
+  if (sharedGalleryEntrySource === 'heritage') sharedGalleryEntrySource = null;
 }
 
 function openHeritageRoute(route, options = {}) {
   const allowed = ['landing','stories','history','places','districts','atlas','library','library-catalog','library-reader','library-districts','gallery'];
   if (!heritageNavigationReady || !allowed.includes(route)) return false;
+  if (route === 'gallery') sharedGalleryEntrySource = 'heritage';
   const current = heritageCurrentRoute;
   if (options.reset) heritageRouteStack = [];
   else if (options.push !== false && current !== route) heritageRouteStack.push({ route: current, scrollY: window.scrollY });
@@ -935,6 +938,7 @@ function showHeritageLanding(options = {}) {
 function backHeritageRoute() {
   if (!heritageNavigationReady || heritageCurrentRoute === 'landing' || !heritageRouteStack.length) return false;
   if (heritageGalleryRestorePoint) restoreHeritageGallery();
+  else if (heritageCurrentRoute === 'gallery') sharedGalleryEntrySource = null;
   const previous = heritageRouteStack.pop();
   heritageCurrentRoute = previous.route;
   const pane = previous.route.startsWith('library') ? 'library' : previous.route === 'atlas' ? 'districts' : ['history','places','districts'].includes(previous.route) ? previous.route : '';
@@ -1908,7 +1912,12 @@ function setReaderScale(value){
 }
 function bindEvents() {
   document.querySelectorAll('.nav-btn').forEach(button => button.addEventListener('click', () => {
-    switchTab(button.dataset.tab);
+    const tab = button.dataset.tab;
+    if (state.tab === tab) {
+      if (tab === 'heritage') showHeritageLanding();
+      else if (tab === 'services') window.HubaishUXServicesBack?.();
+      else if (tab === 'more') window.HubaishUXMoreBack?.();
+    } else switchTab(tab);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }));
   document.getElementById('navigationReturn')?.addEventListener('click', restoreNavigationPosition);
@@ -2485,7 +2494,13 @@ function initMoreSmartTabs() {
   const profileRole=document.createElement('span');profileRole.className='more-account-role';profileRole.dataset.accountRole='true';profileRole.textContent='زائر';
   profileCopy.append(profileLabel,profileName,profileEmail,profileRole);
   const profileAction=document.createElement('button');profileAction.type='button';profileAction.className='btn-secondary';profileAction.dataset.accountOpen='true';profileAction.textContent='إدارة الحساب';
-  settingsProfile.append(profileAvatar,profileCopy,profileAction);
+  const settingsActions=document.createElement('div');settingsActions.className='more-settings-actions';
+  const languageAction=document.createElement('button');languageAction.type='button';languageAction.className='btn-secondary';languageAction.dataset.settingsLanguage='true';languageAction.textContent='اللغة';
+  languageAction.addEventListener('click',()=>document.getElementById('languagePickerButton')?.click());
+  const appearanceAction=document.createElement('button');appearanceAction.type='button';appearanceAction.className='btn-secondary';appearanceAction.dataset.settingsAppearance='true';appearanceAction.textContent='المظهر';
+  appearanceAction.addEventListener('click',()=>document.getElementById('themeToggleBtn')?.click());
+  settingsActions.append(languageAction,appearanceAction);
+  settingsProfile.append(profileAvatar,profileCopy,profileAction,settingsActions);
   const updateAccountProfile=()=>{
     const user=window.HubaishAccount?.getCurrentUser?.();
     const name=settingsProfile.querySelector('[data-account-name]');
@@ -2631,6 +2646,7 @@ function switchMoreTab(key, options={}) {
   const view=document.getElementById('view-more');if(!view)return;
   const valid=['gallery','assistant','explore','contribute','admin','settings','offline'];if(!valid.includes(key))return;
   const wasOpen=view.dataset.morePageOpen===key;
+  if(key==='gallery')sharedGalleryEntrySource='more';
   view.querySelectorAll('[data-more-tab]').forEach(button=>{
     const active=button.dataset.moreTab===key;button.classList.toggle('active',active);button.setAttribute('aria-current',active?'page':'false');button.setAttribute('aria-selected',String(active));
   });
@@ -2663,7 +2679,9 @@ function showMoreMenu(){
 }
 function backFromMorePage(){
   const view=document.getElementById('view-more');if(!view?.dataset.morePageOpen)return false;
+  if(!view.classList.contains('active'))return false;
   const key=view.dataset.morePageOpen;view.dataset.morePageOpen='';view.classList.remove('more-page-open');
+  if(key==='gallery'&&sharedGalleryEntrySource==='more')sharedGalleryEntrySource=null;
   const panel=view.querySelector('[data-more-panel="'+key+'"]');if(panel){panel.hidden=true;panel.classList.remove('active');panel.setAttribute('aria-hidden','true')}
   view.querySelectorAll('[data-more-tab]').forEach(button=>{button.classList.remove('active');button.setAttribute('aria-current','false');button.setAttribute('aria-selected','false')});
   if(location.hash.startsWith('#more-'))history.replaceState({},'',location.pathname+location.search);
@@ -2672,6 +2690,7 @@ function backFromMorePage(){
   return true;
 }
 window.HubaishUXMoreBack=backFromMorePage;
+window.HubaishGalleryEntrySource=()=>sharedGalleryEntrySource;
 function refreshMoreTabLabels() {
   const t=I18N[state.lang]||I18N.AR;
   const labels={
@@ -2724,6 +2743,8 @@ function refreshMoreTabLabels() {
     if(label)label.textContent=value;else button.textContent=value;
   });
   document.querySelectorAll('[data-open-favorites]').forEach(button=>button.textContent=t.moreFavorites||'Favorites');
+  document.querySelectorAll('[data-settings-language]').forEach(button=>button.textContent=({AR:'اللغة',EN:'Language',TR:'Dil',FR:'Langue'})[language]);
+  document.querySelectorAll('[data-settings-appearance]').forEach(button=>button.textContent=({AR:'المظهر',EN:'Appearance',TR:'Görünüm',FR:'Apparence'})[language]);
   document.querySelectorAll('.more-about-card button').forEach(button=>button.textContent=({AR:'فتح الملف الجغرافي',EN:'Open geographic profile',TR:'Coğrafi profili aç',FR:'Ouvrir le profil géographique'})[state.lang]||'فتح الملف الجغرافي');
   const headerLabels={
     AR:{theme:'تبديل المظهر',language:'اختر اللغة',favorites:'المحفوظات',updates:'إشعارات وتحديثات دليل حبيش'},

@@ -293,6 +293,10 @@ html[data-theme="dark"] #view-more .more-tab-panel :is(.item-card,.hub-panel,.sm
 html[data-theme="light"] #view-more .more-tab-panel :is(.item-card,.hub-panel,.smart-tool-card,.knowledge-panel,.community-links-note,.cloud-editor,.hubaish-offline-section){border-color:#e5e9e2;background:#fff;color:#173c2d}
 #view-more #hubaishGallery .heritage-gallery-count-wrap[hidden]{display:none!important}
 #view-more #hubaishGallery.is-empty .heritage-gallery-invitation{border-color:rgba(184,146,58,.45);box-shadow:0 5px 20px rgba(184,146,58,.1)}
+.more-settings-actions{display:flex;flex-wrap:wrap;gap:8px;grid-column:1/-1;margin-inline-start:58px}
+.more-settings-actions>.btn-secondary{min-height:40px;padding:8px 13px;border:1px solid var(--ux-line);border-radius:11px;background:var(--ux-surface);color:var(--ux-ink);font:inherit;font-size:.84rem;font-weight:800}
+html[dir="ltr"] .heritage-screen-back{text-align:left}
+html[dir="rtl"] .heritage-screen-back{text-align:right}
 html[data-theme="dark"] #view-more .more-tab-button{background:linear-gradient(145deg,#10291f,#0b2019)!important;border-color:rgba(184,146,58,.23)!important;color:#edf3ee!important}
 html[data-theme="dark"] #view-more .more-tab-label,html[data-theme="dark"] #view-more .more-nav-group-title,html[data-theme="dark"] #view-more .more-page-title{color:#edf3ee}
 html[data-theme="dark"] #view-more .more-row-icon{color:#dfc16c;stroke:#dfc16c;background:rgba(6,59,44,.52)}

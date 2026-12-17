@@ -215,14 +215,21 @@
     });
     const addService=create('button','ux-services-add','+ أضف خدمتك أو مساهمتك');addService.type='button';addService.addEventListener('click',()=>openServiceScreen('expat'));
     entry.append(emergencyBar,cardGrid,addService);
-    tabs.nav.remove();tabs.panels.remove();stage.append(entry,screensRoot);
+    tabs.nav.remove();stage.append(entry,screensRoot);
     let activeServiceScreen=null;
-    const serviceTitles={facilities:'Facilities & Services',jobs:'Jobs & Skills',requests:'Trades & Requests',lost:'Lost & Found',community:'Initiatives & News',unified:'Unified Community',expat:'Add a service'};
-    const localizeServiceScreen=()=>{if(!activeServiceScreen)return;const target=screens.get(activeServiceScreen);if(target)target.pageTitle.textContent=/^en(?:-|$)/i.test(document.documentElement.lang||'')?(serviceTitles[activeServiceScreen]||target.title):target.title};
+    const serviceTitles={
+      AR:{facilities:'المرافق والخدمات',jobs:'الوظائف والمهارات',requests:'الحرفيون والطلبات',lost:'المفقودات والموجودات',community:'المبادرات والأخبار',unified:'المنظومة الموحدة',expat:'أضف خدمتك'},
+      EN:{facilities:'Facilities & Services',jobs:'Jobs & Skills',requests:'Trades & Requests',lost:'Lost & Found',community:'Initiatives & News',unified:'Unified Community',expat:'Add a service'}
+    };
+    const localizeServiceScreen=()=>{if(!activeServiceScreen)return;const target=screens.get(activeServiceScreen);if(target)target.pageTitle.textContent=/^en(?:-|$)/i.test(document.documentElement.lang||'')?(serviceTitles.EN[activeServiceScreen]||target.title):(serviceTitles.AR[activeServiceScreen]||target.title)};
     function openServiceScreen(id){
       const target=screens.get(id);if(!target)return;
       activeServiceScreen=id;entry.hidden=true;
-      screens.forEach((item,key)=>{item.screen.hidden=key!==id});
+      screens.forEach((item,key)=>{
+        item.screen.hidden=key!==id;
+        const panel=item.screen.querySelector(':scope > .ux-tab-panel');
+        if(panel){panel.hidden=key!==id;panel.setAttribute('aria-hidden',String(key!==id))}
+      });
       localizeServiceScreen();
       window.history.pushState({hubaishServices:id},'','#services-'+id);
       requestAnimationFrame(()=>window.HubaishScrollServicesTo?.(stage));
@@ -231,6 +238,8 @@
       if(!activeServiceScreen)return false;
       const details=[...screens.get(activeServiceScreen).screen.querySelectorAll('details[open]')].pop();
       if(details){details.open=false;return true}
+      const activePanel=screens.get(activeServiceScreen).screen.querySelector(':scope > .ux-tab-panel');
+      if(activePanel){activePanel.hidden=true;activePanel.setAttribute('aria-hidden','true')}
       screens.get(activeServiceScreen).screen.hidden=true;activeServiceScreen=null;entry.hidden=false;
       if(location.hash.startsWith('#services-'))history.replaceState({},'',location.pathname+location.search);
       requestAnimationFrame(()=>window.HubaishScrollServicesTo?.(stage));return true;

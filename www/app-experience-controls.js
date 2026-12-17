@@ -229,7 +229,10 @@
     window.addEventListener('popstate', () => { try { guard(); } catch {} back(false); });
     const app = window.Capacitor?.Plugins?.App;
     if (window.Capacitor?.getPlatform?.() === 'android' && app?.addListener) {
-      app.addListener('backButton', () => back(true)).catch(() => {});
+      try {
+        const registration = app.addListener('backButton', () => back(true));
+        registration?.catch?.(() => {});
+      } catch {}
     }
   }
   window.HubaishBackNavigation = {back, dismissTop};

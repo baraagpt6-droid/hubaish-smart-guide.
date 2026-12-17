@@ -785,7 +785,7 @@ test("digital library is a first-class heritage pane with seven reader sections 
   assert.ok(!libraryCss.includes(".library-author-card-official"));
   assert.ok(!library.includes("innerHTML"), "reader must render source text with safe DOM nodes");
   assert.ok(sw.includes("'library.js'") && sw.includes("'library.css'") && sw.includes("'reliefweb.js'"));
-  assert.ok(sw.includes("hubaish-guide-v1.0.420-438-header-controls-v70"));
+  assert.ok(sw.includes("hubaish-guide-v1.0.420-438-header-controls-v72"));
 });
 
 test("home shortcut opens the fourth library sub-tab and daily spotlight prefers verified imagery with a sourced fallback", () => {
@@ -1065,7 +1065,7 @@ test("services page uses seven shortcuts including Lost & Found and an isolated 
   assert.match(communityCss, /\.hubaish-expat-category\.is-active/);
   assert.match(communityCss, /\.hubaish-expat-category:focus-visible/);
 
-  assert.ok(serviceWorker.includes("hubaish-guide-v1.0.420-438-header-controls-v70"));
+  assert.ok(serviceWorker.includes("hubaish-guide-v1.0.420-438-header-controls-v72"));
   assert.equal(read("www/ux-polish.js"), read("www/assets/ux-polish.js"));
   assert.equal(read("www/ux-polish.css"), read("www/assets/ux-polish.css"));
 });
@@ -1236,7 +1236,7 @@ test("unified Hubaish community and Gulf portal stays inside the five-tab servic
   assert.match(portalCss, /@media print/);
   assert.deepEqual([...html.matchAll(/<button class="nav-btn(?: active)?" data-tab="([^"]+)"/g)].map(item=>item[1]),
     ["home","heritage","market","services","more"]);
-  assert.ok(sw.includes("hubaish-guide-v1.0.420-438-header-controls-v70"));
+  assert.ok(sw.includes("hubaish-guide-v1.0.420-438-header-controls-v72"));
 });
 
 test("community support motion respects reduced-motion, 35ms stagger and safe areas", () => {
@@ -1259,7 +1259,7 @@ test("community support motion respects reduced-motion, 35ms stagger and safe ar
   assert.ok(communityServices.includes("#districtAtlasPanel .ha-record-card[data-record-id]"));
   assert.ok(communityServices.includes("Math.min(index,9)*35+'ms'"));
 
-  assert.ok(sw.includes("hubaish-guide-v1.0.420-438-header-controls-v70"));
+  assert.ok(sw.includes("hubaish-guide-v1.0.420-438-header-controls-v72"));
   assert.ok(sw.includes("'assets/community-services.js'"));
   assert.ok(sw.includes("'assets/community-services.css'"));
   assert.ok(html.includes('./assets/community-services.js'));
@@ -1345,7 +1345,7 @@ test("admin, services, gallery, More and market-rate updates are wired to live c
   assert.ok(worker.includes("manualUpdatedAt"));
   assert.ok(life.includes("hubaish:daily-rates-updated"));
   assert.ok(life.includes("refreshLocalMarketRates(refreshKey"));
-  assert.ok(read("www/sw.js").includes("header-controls-v70"));
+  assert.ok(read("www/sw.js").includes("header-controls-v72"));
 });
 
 test("privacy policy matches 1.0.420 and describes optional local-only location use", () => {
@@ -1504,7 +1504,7 @@ test("job sources stay visible and cache the latest successful external feed", (
   assert.match(jobs, /make\('section', 'job-portal-group'\)/);
   assert.doesNotMatch(jobs, /make\('details', 'job-portal-group'\)/);
   for (const id of ["portal-yemenhr","portal-unicef-yemen","portal-saudi-bayt","portal-qatar-moi","portal-gulf-bayt","portal-upwork-remote"]) assert.ok(jobs.includes(id), id + " portal remains present");
-  assert.ok(html.includes('تُعرض الفرص المحددة حتى تاريخ إغلاقها مع رابط المصدر وتاريخ النشر. روابط البوابات صفحات بحث وليست ضماناً باستمرار الشاغر أو ملاءمة شروطه. تحقق من الإعلان الأصلي ولا تدفع رسوماً مقابل وعد بالتوظيف.'));
+  assert.ok(jobs.includes('تُعرض الفرص المحددة حتى تاريخ إغلاقها مع رابط المصدر وتاريخ النشر. روابط البوابات صفحات بحث وليست ضماناً باستمرار الشاغر أو ملاءمة شروطه. تحقق من الإعلان الأصلي ولا تدفع رسوماً مقابل وعد بالتوظيف.'));
   assert.match(jobs, /async function refreshAllJobs\(\)\s*\{\s*await Promise\.all\(\[refresh\(\), refreshOpenJobs\(\)\]\)/);
   assert.match(jobs, /Last updated:/);
 });
@@ -1691,7 +1691,7 @@ test("More navigation uses an in-viewport mobile grid so every section remains t
   assert.match(flagship, /\.more-tabs-nav \.more-tab-button\s*\{[^}]*min-width:\s*0/);
   assert.match(app, /button\.addEventListener\('click',\(\)=>switchMoreTab\(def\[0\],\{scroll:true\}\)\)/);
   assert.match(app, /panel\.hidden=!active/);
-  assert.match(finalThemeCss, /#view-more \.more-nav-group-entries\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+  assert.match(finalThemeCss, /#view-more \.more-nav-group-entries\{display:grid;grid-template-columns:minmax\(0,1fr\)/);
   assert.match(finalThemeCss, /#view-more \.more-tab-description/);
   assert.match(uxCss, /#view-more \.more-nav-group-entries\{display:grid;grid-template-columns:minmax\(0,1fr\)/);
   assert.match(uxCss, /#view-more \.more-tab-button\{display:grid!important;grid-template-columns:40px minmax\(0,1fr\) 18px/);
@@ -1864,7 +1864,7 @@ test("polished interactions use local palette tokens and respect direction and r
   assert.match(interactionStyles, /hubaish-quick-fab-wrap\.is-open \.hubaish-quick-fab-toggle::after/);
   assert.match(interactionStyles, /body:has\(#view-heritage\.active #heritageRouteScreens \[data-heritage-screen\]:not\(\[hidden\]\)\)[\s\S]*?visibility:hidden!important/);
   assert.match(interactionStyles, /prefers-reduced-motion:reduce/);
-  assert.match(read("www/sw.js"), /header-controls-v70/);
+  assert.match(read("www/sw.js"), /header-controls-v72/);
 });
 
 test("services landing keeps six balanced cards and prevents Arabic word breaking", () => {
@@ -1886,8 +1886,12 @@ test("services pages expose written back and details close controls", () => {
   assert.match(ux, /create\('button','ux-services-back','← رجوع'\)/);
   assert.match(ux, /english\?'← Back':'← رجوع'/);
   assert.match(ux, /data-services-details-close/);
+  assert.match(ux, /tabs\.nav\.remove\(\);stage\.append\(entry,screensRoot\)/);
+  assert.doesNotMatch(ux, /tabs\.panels\.forEach\(panel=>panel\.remove\(\)\)/);
+  assert.match(ux, /panel\.hidden=key!==id;panel\.setAttribute\('aria-hidden',String\(key!==id\)\)/);
   assert.match(ux, /إغلاق ✕/);
   assert.match(back, /HubaishUXServicesBack\?\.\(\)/);
+  assert.ok(back.includes('registration?.catch?.(() => {})'));
 });
 
 test("community initiatives are separated into three internal panels with one visible panel", () => {
@@ -1903,6 +1907,7 @@ test("community initiatives are separated into three internal panels with one vi
 
 test("job portals remain visible with clear external-source states and local cache", () => {
   const jobs = read("www/jobs.js");
+  const html = read("www/index.html");
   assert.match(jobs, /make\('section', 'job-source-details'\)/);
   assert.doesNotMatch(jobs, /make\('details', 'job-source-details'\)/);
   for (const name of ["YemenHR", "UNICEF", "Upwork", "Bayt"]) assert.ok(jobs.includes(name), name + " portal exists");
@@ -1915,11 +1920,13 @@ test("job portals remain visible with clear external-source states and local cac
   assert.match(jobs, /تعذّر التحديث الآن — أعد المحاولة/);
   assert.match(jobs, /OPEN_JOBS_CACHE_KEY/);
   assert.match(jobs, /officialJobsUpdated/);
+  assert.doesNotMatch(html, /class="small muted job-security-note"/);
 });
 
 test("More uses localized vertical rows and full-page back navigation without dropping protected entries", () => {
   const appSource = read("www/app.js");
   const uxCss = read("www/ux-polish.css");
+  const refinementCss = read("www/light-mode-refinement.css");
   for (const key of ["assistant", "explore", "gallery", "contribute", "settings", "offline", "admin"]) {
     assert.ok(appSource.includes("['" + key + "'"), "protected More entry exists: " + key);
   }
@@ -1931,10 +1938,47 @@ test("More uses localized vertical rows and full-page back navigation without dr
   assert.match(appSource, /'← Back'/);
   assert.match(appSource, /window\.HubaishUXMoreBack=backFromMorePage/);
   assert.match(appSource, /history\.pushState\(\{hubaishMore:key\}/);
+  assert.match(appSource, /if\(!view\.classList\.contains\('active'\)\)return false/);
+  assert.match(appSource, /data-settings-language/);
+  assert.match(appSource, /data-settings-appearance/);
   assert.match(appSource, /moveOfflineStatus/);
   assert.match(uxCss, /#view-more \.more-nav-group-entries\{display:grid;grid-template-columns:minmax\(0,1fr\)/);
+  assert.match(refinementCss, /#view-more \.more-nav-group-entries\{display:grid;grid-template-columns:minmax\(0,1fr\)/);
+  assert.doesNotMatch(refinementCss, /#view-more \.more-nav-group-entries\{[^}]*grid-template-columns:repeat\(2/);
   assert.match(uxCss, /#view-more \.more-tab-label\{[^}]*white-space:nowrap/);
   assert.match(uxCss, /#view-more \.more-details-close/);
+});
+
+test("shared gallery returns to its entry section and reselecting an active bottom tab closes section pages", () => {
+  const appSource = read("www/app.js");
+  const back = read("www/app-experience-controls.js");
+  const accountCss = read("www/account.css");
+  const ux = read("www/ux-polish.js");
+  const uxMirror = read("www/assets/ux-polish.js");
+  assert.match(appSource, /if \(route === 'gallery'\) sharedGalleryEntrySource = 'heritage'/);
+  assert.match(appSource, /if\(key==='gallery'\)sharedGalleryEntrySource='more'/);
+  assert.match(appSource, /window\.HubaishGalleryEntrySource=\(\)=>sharedGalleryEntrySource/);
+  assert.match(appSource, /if\(key==='gallery'&&sharedGalleryEntrySource==='more'\)sharedGalleryEntrySource=null/);
+  assert.match(appSource, /if \(state\.tab === tab\)[\s\S]*?showHeritageLanding\(\)[\s\S]*?HubaishUXServicesBack\?\.\(\)[\s\S]*?HubaishUXMoreBack\?\.\(\)/);
+  assert.match(appSource, /back:'← رجوع'/);
+  assert.match(appSource, /back:'← Back'/);
+  assert.match(back, /HubaishUXMoreBack\?\.\(\)/);
+  assert.match(accountCss, /body:has\(\.bottom-nav \[data-tab\]:not\(\[data-tab="home"\]\)\.active\) #aiFabWrap/);
+  assert.match(ux, /AR:\{facilities:'المرافق والخدمات',jobs:'الوظائف والمهارات'/);
+  assert.equal(uxMirror, ux, "the mirrored UX module remains byte-identical");
+});
+
+test("compact top header controls remain available without horizontal overflow at 360dp", () => {
+  const css = read("www/mobile-shell.css");
+  const htmlSource = read("www/index.html");
+  const account = read("www/account.js");
+  const experience = read("www/experience-upgrades.js");
+  assert.match(css, /@media \(min-width: 360px\) and \(max-width: 412px\)/);
+  assert.match(css, /\.app-header-actions \{[\s\S]*?gap: 2px !important/);
+  for (const id of ["themeToggleBtn", "languagePickerButton", "favOpenBtn", "updatesBell"]) assert.ok(htmlSource.includes('id="' + id + '"'));
+  assert.match(account, /account-header-button/);
+  assert.match(account, /app-header-social/);
+  assert.match(experience, /quick-qr-open/);
 });
 
 test("More and Heritage gallery entry points mount the same media archive, whose empty state invites contributions", () => {

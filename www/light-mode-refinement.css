@@ -1196,7 +1196,7 @@ html[data-theme="dark"] .job-portal-description{color:#D0DBD4}
 #view-more .more-nav-group{display:grid;align-content:start;gap:5px;min-width:0;padding:11px;border:1px solid #D5E0DA;border-radius:15px;background:#FFFFFF}
 #view-more .more-nav-group-title{margin:0;color:#063B2C;font-size:.84rem;line-height:1.45}
 #view-more .more-nav-group-description{margin:0;color:#4C6359;font-size:.72rem;line-height:1.5}
-#view-more .more-nav-group-entries{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:3px}
+#view-more .more-nav-group-entries{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;margin-top:3px}
 #view-more .more-tab-button{display:grid;align-content:center;justify-items:start;gap:3px;min-width:0;min-height:54px;padding:8px 9px;border:1px solid #C7D7CE;border-radius:12px;background:#F7F9F7;color:#173B2E;text-align:start;white-space:normal;line-height:1.4}
 #view-more .more-tab-label{font-size:.76rem;font-weight:900;overflow-wrap:anywhere}
 #view-more .more-tab-description{color:#4C6359;font-size:.67rem;line-height:1.4;font-weight:600;overflow-wrap:anywhere}
@@ -1223,7 +1223,7 @@ html[data-theme="dark"] #view-more .more-tab-panel[hidden]{display:none!importan
   .hubaish-facilities-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}
   .job-view-tabs{gap:5px}.job-view-tab{font-size:.68rem;padding:6px 4px}
   #view-more .more-tabs-nav{grid-template-columns:1fr}
-  #view-more .more-nav-group-entries{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #view-more .more-nav-group-entries{grid-template-columns:minmax(0,1fr)}
   .services-location-filter{grid-template-columns:1fr}
 }
 @media(prefers-reduced-motion:reduce){
