@@ -314,27 +314,40 @@ body.is-splash-active #swUpdateBanner {
   }
 }
 
-/* Stage 3 welcome treatment: original logo, immediately visible, no hard halo edge. */
-#appSplash.hudhud-v15-splash{background-color:#063B2C!important}
+/* Stage 3.1 welcome treatment: hold the final logo until the animated scene finishes. */
+body.is-splash-active #appSplash.app-splash.hudhud-v15-splash{
+  background:
+    radial-gradient(ellipse at 50% 34%,rgba(245,226,166,.075),transparent 48%),
+    radial-gradient(ellipse at 50% 100%,rgba(217,180,90,.08),transparent 58%),
+    linear-gradient(145deg,#063B2C 0%,#084735 100%)!important;
+  background-color:#063B2C!important;
+}
 #appSplash.hudhud-v15-splash .hudhud-v15-stage::before{
   content:"";
   position:absolute;
   z-index:0;
   top:50%;left:50%;
-  width:94%;aspect-ratio:1;
+  width:88%;aspect-ratio:1;
   transform:translate(-50%,-50%);
   border-radius:50%;
   pointer-events:none;
   background:radial-gradient(circle,
-    rgba(255,250,231,.55) 0%,
-    rgba(255,249,226,.38) 27%,
-    rgba(232,204,120,.18) 48%,
-    rgba(226,195,109,.07) 62%,
-    transparent 75%);
-  filter:blur(12px);
-  opacity:.92;
+    rgba(255,250,235,.88) 0%,
+    rgba(255,249,231,.82) 44%,
+    rgba(232,216,176,.58) 64%,
+    rgba(226,195,109,.12) 76%,
+    transparent 82%);
+  filter:blur(5px);
+  opacity:.96;
+}
+#appSplash.hudhud-v15-splash .hudhud-v15-stage::after{
+  content:"";position:absolute;z-index:0;top:50%;left:50%;width:82%;aspect-ratio:1;
+  transform:translate(-50%,-50%);border:1px solid rgba(180,139,43,.52);border-radius:50%;
+  pointer-events:none;box-shadow:0 0 24px rgba(217,180,90,.10),inset 0 0 18px rgba(255,255,255,.08);
 }
 #appSplash.hudhud-v15-splash .hudhud-v15-logo{z-index:1}
+#appSplash.hudhud-v15-splash .hudhud-v15-logo{transition:opacity .72s cubic-bezier(.22,1,.36,1)}
+#appSplash.hudhud-v15-splash .hudhud-v15-animation{transition:opacity .72s cubic-bezier(.22,1,.36,1)}
 #appSplash.hudhud-v15-splash .welcome-kicker{
   background:linear-gradient(100deg,#FFF3CF 0%,#E2C36D 50%,#F7E8B4 100%);
   background-clip:text;-webkit-background-clip:text;
@@ -365,4 +378,8 @@ body.is-splash-active #swUpdateBanner {
   border-color:#E2C36D;
   color:#072E22;
   box-shadow:0 7px 20px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.32);
+}
+@media(prefers-reduced-motion:reduce){
+  #appSplash.hudhud-v15-splash .hudhud-v15-logo{opacity:1!important}
+  #appSplash.hudhud-v15-splash .hudhud-v15-animation{display:none!important}
 }

@@ -82,8 +82,7 @@ function scene(t,put){
     if (frame) cancelAnimationFrame(frame);
     frame = 0;
   }
-  // Show the original logo from the first frame; the atlas animation may continue above it.
-  logo.classList.add('is-visible');
+  // Keep the original logo hidden under the hoopoe scene, then crossfade at the finale.
   function paint(now) {
     if (disposed || !context) return;
     const elapsed = Math.max(0, (now - started) / 1000);

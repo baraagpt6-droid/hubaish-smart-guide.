@@ -78,12 +78,12 @@ html[data-theme="dark"] .ux-daily-heading-copy,
 html[data-theme="dark"] .ux-daily-subtitle{color:#f4f1ea}
 html[data-theme="dark"] .ux-tab-button:not(.is-active){background:#183024!important;border:1px solid rgba(184,146,58,.34)!important;color:#f4f1ea!important}
 html[data-theme="dark"] .ux-tab-button.is-active{background:#b8923a!important;border-color:#b8923a!important;color:#fff!important}
-html[data-theme="light"] .ux-daily-tools{background:#f6f5f0;border:1px solid #dcd8cc;color:#132a1e}
+html[data-theme="light"] .ux-daily-tools{background:#f6f5f0;border:1px solid #BDCEC5;color:#132a1e}
 html[data-theme="light"] .ux-daily-heading-copy,
 html[data-theme="light"] .ux-daily-subtitle{color:#132a1e}
-html[data-theme="light"] .ux-tab-button:not(.is-active){background:#ebe7dc!important;border:1px solid #dcd8cc!important;color:#132a1e!important}
+html[data-theme="light"] .ux-tab-button:not(.is-active){background:#F2F6F3!important;border:1px solid #BDCEC5!important;color:#132a1e!important}
 html[data-theme="light"] .ux-tab-button.is-active{background:#b8923a!important;border-color:#b8923a!important;color:#fff!important}
-html[data-theme="light"] .ux-daily-tools .life-tool-card{background:#fff!important;border-color:#dcd8cc!important;color:#132a1e!important}
+html[data-theme="light"] .ux-daily-tools .life-tool-card{background:#fff!important;border-color:#BDCEC5!important;color:#132a1e!important}
 html[data-theme="dark"] .ux-daily-tools .life-tool-card{background:#183024!important;border-color:rgba(184,146,58,.3)!important;color:#f4f1ea!important}
 @media(max-width:700px){
  .ux-services-tabs{grid-template-columns:repeat(2,minmax(0,1fr))!important}
@@ -215,4 +215,4 @@ html[data-theme="light"] #view-services #knowledgeInitiativesList>.knowledge-emp
 #view-more .more-preferences-controls #languagePickerButton{min-height:42px;padding:8px 12px;border:1px solid var(--ux-line);border-radius:12px;background:var(--ux-surface);color:var(--ux-ink);font:inherit;font-weight:800}
 #view-more .more-preferences-controls #themeToggleBtn{min-width:46px;min-height:42px;margin:0;padding:8px 12px;border:1px solid var(--ux-line);border-radius:12px;background:var(--ux-surface);color:var(--ux-ink)}
 html[data-theme="dark"] #view-more .more-preferences{background:#13261d;border-color:rgba(184,146,58,.32)}
-html[data-theme="light"] #view-more .more-preferences{background:#fff;border-color:#dcd8cc}
+html[data-theme="light"] #view-more .more-preferences{background:#fff;border-color:#BDCEC5}

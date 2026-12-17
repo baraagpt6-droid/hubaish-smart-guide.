@@ -104,7 +104,7 @@ test('Android native splash and app theme both suppress the generated ActionBar'
   assert.match(patch, /core-splashscreen:\$coreSplashScreenVersion/);
   assert.match(patch, /main_activity_node\.set\("\{" \+ ANDROID_NS \+ "\}theme", "@style\/AppTheme\.NoActionBar"\)/);
   assert.match(patch, /AppTheme\.NoActionBar/);
-  assert.equal(capacitor.plugins.SplashScreen.backgroundColor, '#062C1E');
+  assert.equal(capacitor.plugins.SplashScreen.backgroundColor, '#063B2C');
   assert.equal(capacitor.plugins.SplashScreen.launchAutoHide, false);
   assert.equal(capacitor.plugins.SplashScreen.launchFadeOutDuration, 220);
   assert.match(patch, /AtomicBoolean hubaishStartupReady/);

@@ -212,8 +212,8 @@ test('Android launcher, adaptive icons, PWA and native splash use the Hudhud v15
   assert.ok(manifest.icons.some(item => item.src.endsWith('icon-192.png')));
   assert.ok(manifest.icons.some(item => item.src.endsWith('icon-512.png')));
   assert.ok(manifest.icons.some(item => item.src.endsWith('icon-512-maskable.png') && item.purpose === 'maskable'));
-  assert.equal(manifest.theme_color, '#062C1E');
-  assert.equal(manifest.background_color, '#062C1E');
+  assert.equal(manifest.theme_color, '#063B2C');
+  assert.equal(manifest.background_color, '#063B2C');
   assert.equal(jsonManifest.theme_color, manifest.theme_color);
   assert.equal(jsonManifest.background_color, manifest.background_color);
   assert.match(generator, /hudhud-v15-logo-transparent\.png/);
@@ -234,7 +234,7 @@ test('Android launcher, adaptive icons, PWA and native splash use the Hudhud v15
   assert.match(androidGenerator, /ic_launcher_foreground\.png/);
   assert.match(androidGenerator, /mipmap-anydpi-v26/);
   assert.match(androidGenerator, /SAFE_RATIO\s*=\s*0\.68/);
-  assert.match(sw, /header-controls-v63/);
+  assert.match(sw, /header-controls-v64/);
   assert.match(sw, /'mobile-shell\.css'/);
 });
 

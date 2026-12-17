@@ -74,7 +74,7 @@ test('integration keeps the approved splash template and places the daily story 
 });
 
 test('v56 service worker caches the added offline integration and advances the cache generation', () => {
-  assert.match(worker, /header-controls-v63/);
+  assert.match(worker, /header-controls-v64/);
   assert.match(worker, /'hudhud-integration\.js'/);
   assert.match(worker, /'hudhud-integration\.css'/);
 });
@@ -118,6 +118,9 @@ test('the original v15 logo and moving hoopoe scene are mounted in the splash wi
   assert.match(splash, /hudhud-v15-atlas\.png/);
   assert.match(splash, /function scene\(t,put\)/);
   assert.match(splash, /requestAnimationFrame/);
+  assert.match(splash, /Keep the original logo hidden under the hoopoe scene/);
+  assert.doesNotMatch(splash, /logo\.classList\.add\('is-visible'\);\s*function paint/);
+  assert.match(splash, /elapsed >= 13\.63[\s\S]*?revealLogo\(\)/);
   assert.match(splashStyles, /hudhud-v15-stage/);
   assert.doesNotMatch(splashStyles, /@font-face|fonts\.googleapis|fonts\.gstatic/i);
   for (const asset of ['www/assets/images/hudhud-v15-logo.png', 'www/assets/images/hudhud-v15-logo-transparent.png', 'www/assets/images/hudhud-v15-logo-header.png', 'www/assets/images/hudhud-v15-atlas.png']) {
@@ -174,7 +177,7 @@ test('the existing Hudhud voice engine exposes the splash greeting toggle withou
 });
 
 test('the v56 app shell keeps the original splash assets and new scene script cached', () => {
-  assert.match(worker, /header-controls-v63/);
+  assert.match(worker, /header-controls-v64/);
   for (const entry of ['hudhud-v15-splash.js', 'hudhud-v15-splash.css', 'hudhud-v15-logo.png', 'hudhud-v15-logo-transparent.png', 'hudhud-v15-logo-header.png', 'hudhud-v15-atlas.png']) {
     assert.ok(worker.includes(entry), entry + ' must remain available after an offline launch');
   }

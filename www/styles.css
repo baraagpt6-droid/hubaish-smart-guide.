@@ -1209,22 +1209,22 @@ html[data-theme="dark"] .services-tab-button.active{
   border-color:#b8923a!important;
   color:#fff!important;
 }
-html[data-theme="light"] .life-tools-grid{background:#f6f5f0;border:1px solid #dcd8cc}
+html[data-theme="light"] .life-tools-grid{background:#f6f5f0;border:1px solid #BDCEC5}
 html[data-theme="light"] .life-tool-card,
 html[data-theme="light"] .weather-card{
   background:#fff!important;
-  border:1px solid #dcd8cc!important;
+  border:1px solid #BDCEC5!important;
   color:#132a1e!important;
   box-shadow:0 8px 22px rgba(19,42,30,.06);
 }
 html[data-theme="light"] .life-tool-card :is(h2,h3,strong,label,p,span){color:#132a1e}
 html[data-theme="light"] .life-tool-card .life-tool-eyebrow{color:#72591f}
-html[data-theme="light"] .life-tool-card .life-tool-live{background:#ebe7dc;color:#132a1e}
+html[data-theme="light"] .life-tool-card .life-tool-live{background:#F2F6F3;color:#132a1e}
 html[data-theme="light"] .more-tab-button:not(.active),
 html[data-theme="light"] .admin-subtab-button:not(.active),
 html[data-theme="light"] .services-tab-button:not(.active){
-  background:#ebe7dc!important;
-  border:1px solid #dcd8cc!important;
+  background:#F2F6F3!important;
+  border:1px solid #BDCEC5!important;
   color:#132a1e!important;
 }
 html[data-theme="light"] .more-tab-button.active,
@@ -1252,10 +1252,10 @@ html[data-theme="light"] .services-tab-button.active{
 .search-result-actions{display:flex;flex-wrap:wrap;gap:6px}
 .search-result-actions .btn-sm{min-height:34px}
 .external-favorite-card{margin:8px 0}
-html[data-theme="light"] .market-rate-card{background:#f6f5f0;border-color:#dcd8cc}
+html[data-theme="light"] .market-rate-card{background:#f6f5f0;border-color:#BDCEC5}
 html[data-theme="light"] .market-rate-card>strong,
 html[data-theme="light"] .market-rate-card>div{color:#132a1e}
-html[data-theme="light"] .exchange-market-switch button:not(.active){background:#ebe7dc;color:#132a1e;border-color:#dcd8cc}
+html[data-theme="light"] .exchange-market-switch button:not(.active){background:#F2F6F3;color:#132a1e;border-color:#BDCEC5}
 html[data-theme="dark"] .exchange-market-switch button:not(.active){background:#183024;color:#f4f1ea}
 @media(max-width:700px){
   .services-tabs{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}

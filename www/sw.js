@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'hubaish-guide-v1.0.420-438-header-controls-v63';
+const CACHE_NAME = 'hubaish-guide-v1.0.420-438-header-controls-v64';
 // v46 improved separate video preview mode and removed the empty photo canvas in the video form.
 // v48 refreshes the welcome, library navigation, account modal and local market shell.
 // Preserve live facility duty controls, visitor assistant access, and gold-partner administration contact.

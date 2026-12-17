@@ -57,13 +57,15 @@ test('official font subsets are local, licensed and included in offline precache
   for (const file of fontFiles) assert.ok(sw.includes(`'fonts/${file}'`), `font not precached: ${file}`);
   assert.ok(existsSync(resolve('www/fonts/OFL-IBM-Plex-Sans-Arabic.txt')));
   assert.ok(existsSync(resolve('www/fonts/OFL-Reem-Kufi.txt')));
-  assert.match(sw, /header-controls-v63/);
+  assert.match(sw, /header-controls-v64/);
   assert.match(index, /application-release" content="1\.0\.420"/);
   assert.match(index, /application-version-code" content="438"/);
 });
 
 test('heritage bottom clearance and night active navigation respect reduced motion', () => {
-  assert.match(css, /padding-bottom:\s*calc\(112px \+ env\(safe-area-inset-bottom/);
+  assert.match(css, /\.heritage-internal-body\{min-width:0;padding-bottom:12px\}/);
   assert.match(css, /html:not\(\[data-theme="light"\]\) \.bottom-nav \.nav-btn\.active/);
   assert.match(css, /prefers-reduced-motion:\s*reduce/);
+  assert.equal((index.match(/class="heritage-shortcut-icon"/g)||[]).length, 6);
+  assert.match(css, /#view-heritage>\.life-hub-heading\[hidden\]\{display:none!important\}/);
 });
