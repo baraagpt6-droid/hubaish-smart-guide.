@@ -258,3 +258,46 @@ html[data-theme="light"] #view-services #knowledgeInitiativesList>.knowledge-emp
 #view-more .more-preferences-controls #themeToggleBtn{min-width:46px;min-height:42px;margin:0;padding:8px 12px;border:1px solid var(--ux-line);border-radius:12px;background:var(--ux-surface);color:var(--ux-ink)}
 html[data-theme="dark"] #view-more .more-preferences{background:#13261d;border-color:rgba(184,146,58,.32)}
 html[data-theme="light"] #view-more .more-preferences{background:#fff;border-color:#BDCEC5}
+
+/* More is a short menu whose destinations open one full-page panel at a time. */
+#view-more .more-progress-entry{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:14px;width:100%;min-height:62px;margin:8px 0 16px;padding:10px 13px;border:1px solid var(--ux-line);border-radius:15px;background:var(--ux-surface);color:var(--ux-ink);text-align:start;box-shadow:0 3px 12px rgba(0,0,0,.045)}
+#view-more .more-progress-copy{display:grid;gap:3px;min-width:0}
+#view-more .more-progress-copy>strong{font-size:.88rem;line-height:1.35}
+#view-more .more-progress-meta{display:block;overflow:hidden;color:var(--ux-muted);font-size:.72rem;line-height:1.4;text-overflow:ellipsis;white-space:nowrap}
+#view-more .more-progress-value{color:var(--ux-accent);font-size:.9rem;font-variant-numeric:tabular-nums}
+#view-more .more-progress-meter{width:100%;height:4px;margin-top:2px;accent-color:#b99b53}
+#view-more .more-tabs-nav{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:16px!important;overflow:visible!important;margin:0;padding:0;border:0;border-radius:0;background:transparent;scroll-snap-type:none!important}
+#view-more .more-nav-group{min-width:0;margin:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none}
+#view-more .more-nav-group-title{margin:0 0 2px;color:var(--ux-ink);font-size:.97rem;font-weight:850;line-height:1.45}
+#view-more .more-nav-group-description{margin:0 0 8px;color:var(--ux-muted);font-size:.73rem;line-height:1.5}
+#view-more .more-nav-group-entries{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+#view-more .more-tab-button{display:grid!important;grid-template-columns:40px minmax(0,1fr) 18px!important;align-items:center;justify-content:initial!important;gap:11px;width:100%;min-width:0;min-height:70px;padding:10px 12px;border:1px solid var(--ux-line)!important;border-radius:15px;background:var(--ux-surface)!important;color:var(--ux-ink)!important;text-align:start;white-space:normal!important;overflow-wrap:normal!important;word-break:normal!important;box-shadow:0 3px 12px rgba(0,0,0,.045);transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease}
+#view-more .more-tab-button:active{transform:scale(.985)}
+#view-more .more-tab-button:hover,#view-more .more-tab-button:focus-visible{border-color:var(--ux-accent)!important;box-shadow:0 5px 16px rgba(6,59,44,.12)}
+#view-more .more-row-icon{display:block;width:38px;height:38px;padding:8px;border:1px solid color-mix(in srgb,var(--ux-accent) 28%,var(--ux-line));border-radius:12px;background:color-mix(in srgb,var(--ux-accent) 9%,var(--ux-surface));fill:none;stroke:var(--ux-accent);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#view-more .more-tab-copy{display:grid;gap:3px;min-width:0}
+#view-more .more-tab-label{display:block;overflow:hidden;color:var(--ux-ink);font-size:.91rem;font-weight:820;line-height:1.4;text-overflow:ellipsis;white-space:nowrap}
+#view-more .more-tab-description{display:-webkit-box;overflow:hidden;color:var(--ux-muted);font-size:.72rem;font-weight:500;line-height:1.4;white-space:normal;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+#view-more .more-row-arrow{color:var(--ux-accent);font-size:1.45rem;line-height:1;text-align:center}
+#view-more.more-page-open .more-progress-entry,#view-more.more-page-open .more-tabs-nav{display:none!important}
+#view-more .more-tab-panel[hidden]{display:none!important}
+#view-more .more-tab-panel.active{display:block!important;animation:morePageIn .2s ease both}
+#view-more .more-page-head{position:sticky;top:calc(var(--app-header-height,60px) + 5px);z-index:18;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:12px;margin:0 0 13px;padding:10px 12px;border:1px solid var(--ux-line);border-radius:15px;background:var(--ux-surface);box-shadow:0 4px 16px rgba(0,0,0,.1)}
+#view-more .more-page-back{min-width:88px;min-height:42px;padding:7px 12px;border:1px solid var(--ux-line);border-radius:11px;background:transparent;color:var(--ux-ink);font:inherit;font-size:.87rem;font-weight:800;white-space:nowrap}
+#view-more .more-page-title{min-width:0;margin:0;color:var(--ux-ink);font-size:1.05rem;line-height:1.4}
+#view-more .more-tab-panel>:not(.more-page-head){margin-top:10px}
+#view-more .more-tab-panel :is(.item-card,.hub-panel,.smart-tool-card,.knowledge-panel,.community-links-note,.cloud-editor,.hubaish-offline-section){border:1px solid var(--ux-line);border-radius:16px;background:var(--ux-surface);color:var(--ux-ink);box-shadow:0 4px 14px rgba(0,0,0,.055)}
+#view-more .more-details-close{display:inline-flex;align-items:center;justify-content:center;min-height:36px;margin:0 0 9px;padding:7px 12px;border:1px solid var(--ux-line);border-radius:10px;background:var(--ux-surface);color:var(--ux-ink);font:inherit;font-size:.82rem;font-weight:800}
+#view-more .more-tab-panel details:not([open])>.more-details-close{display:none}
+html[data-theme="dark"] #view-more .more-tab-panel :is(.item-card,.hub-panel,.smart-tool-card,.knowledge-panel,.community-links-note,.cloud-editor,.hubaish-offline-section){border-color:rgba(184,146,58,.23);background:#10291f;color:#edf3ee}
+html[data-theme="light"] #view-more .more-tab-panel :is(.item-card,.hub-panel,.smart-tool-card,.knowledge-panel,.community-links-note,.cloud-editor,.hubaish-offline-section){border-color:#e5e9e2;background:#fff;color:#173c2d}
+#view-more #hubaishGallery .heritage-gallery-count-wrap[hidden]{display:none!important}
+#view-more #hubaishGallery.is-empty .heritage-gallery-invitation{border-color:rgba(184,146,58,.45);box-shadow:0 5px 20px rgba(184,146,58,.1)}
+html[data-theme="dark"] #view-more .more-tab-button{background:linear-gradient(145deg,#10291f,#0b2019)!important;border-color:rgba(184,146,58,.23)!important;color:#edf3ee!important}
+html[data-theme="dark"] #view-more .more-tab-label,html[data-theme="dark"] #view-more .more-nav-group-title,html[data-theme="dark"] #view-more .more-page-title{color:#edf3ee}
+html[data-theme="dark"] #view-more .more-row-icon{color:#dfc16c;stroke:#dfc16c;background:rgba(6,59,44,.52)}
+html[data-theme="light"] #view-more .more-tab-button,html[data-theme="light"] #view-more .more-progress-entry,html[data-theme="light"] #view-more .more-page-head{background:#fff!important;border-color:#e5e9e2!important;color:#173c2d!important}
+html[data-theme="light"] #view-more .more-tab-label,html[data-theme="light"] #view-more .more-nav-group-title,html[data-theme="light"] #view-more .more-page-title{color:#173c2d}
+html[data-theme="light"] #view-more .more-row-icon{color:#14533c;stroke:#14533c;background:#edf4ef}
+@keyframes morePageIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){#view-more .more-tab-panel.active{animation:none}#view-more .more-tab-button{transition:none}}

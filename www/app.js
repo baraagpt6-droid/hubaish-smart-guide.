@@ -2367,24 +2367,32 @@ function initMoreSmartTabs() {
   const tabs=document.createElement('div');tabs.className='more-tabs-nav';tabs.setAttribute('role','navigation');
   tabs.setAttribute('aria-label',(I18N[state.lang]||I18N.AR).moreSections);
   const panels=document.createElement('div');panels.className='more-tabs-panels';
-  const defs=[['gallery','moreGallery'],['assistant','moreAssistant'],['explore','moreExplore'],['contribute','moreContribute'],['admin','moreAdmin'],['settings','moreSettings']];
+  const defs=[['assistant','moreAssistant'],['explore','moreExplore'],['gallery','moreGallery'],['contribute','moreContribute'],['settings','moreSettings'],['offline','moreOffline'],['admin','moreAdmin']];
+  const rowIcons={assistant:'M12 3a9 9 0 1 0 9 9 9 9 0 0 0-9-9Zm-3 7h6m-6 4h4m-1 8v-4',explore:'M4 19 9 5l6 14 5-14M3 21h18',gallery:'M3 5h18v14H3zM7 15l3-3 2 2 3-4 3 5M8 9h.01',contribute:'M12 5v14m-7-7h14M5 5h14v14H5z',settings:'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm0-5v2m0 14v2M3 12h2m14 0h2M5.6 5.6 7 7m10 10 1.4 1.4m0-12.8L17 7M7 17l-1.4 1.4',offline:'M3 8a14 14 0 0 1 18 0M6 11a9 9 0 0 1 12 0m-9 3a4 4 0 0 1 6 0m-3 4h.01',admin:'M12 3 4 7v5c0 5 3.5 8 8 9 4.5-1 8-4 8-9V7l-8-4Zm-3 9 2 2 4-4'};
   const buttonsByKey=new Map();
-  defs.forEach((def,index)=>{
+  defs.forEach((def)=>{
     const button=document.createElement('button');button.type='button';button.className='more-tab-button';
-    button.dataset.moreTab=def[0];button.dataset.i18n=def[1];button.setAttribute('aria-current',index===0?'page':'false');button.setAttribute('aria-controls','more-panel-'+def[0]);
+    button.dataset.moreTab=def[0];button.dataset.i18n=def[1];button.setAttribute('aria-current','false');button.setAttribute('aria-controls','more-panel-'+def[0]);
+    const icon=document.createElementNS('http://www.w3.org/2000/svg','svg');icon.setAttribute('viewBox','0 0 24 24');icon.setAttribute('aria-hidden','true');icon.classList.add('more-row-icon');
+    const path=document.createElementNS('http://www.w3.org/2000/svg','path');path.setAttribute('d',rowIcons[def[0]]);icon.append(path);
     const label=document.createElement('span');label.className='more-tab-label';label.dataset.moreLabel='true';
     const itemDescription=document.createElement('small');itemDescription.className='more-tab-description';itemDescription.dataset.moreDescription='true';
-    button.append(label,itemDescription);
+    const copy=document.createElement('span');copy.className='more-tab-copy';copy.append(label,itemDescription);
+    const arrow=document.createElement('span');arrow.className='more-row-arrow';arrow.setAttribute('aria-hidden','true');arrow.textContent='‹';
+    button.append(icon,copy,arrow);
     button.addEventListener('click',()=>switchMoreTab(def[0],{scroll:true}));buttonsByKey.set(def[0],button);
-    const panel=document.createElement('div');panel.className='more-tab-panel'+(index===0?' active':'');
-    panel.dataset.morePanel=def[0];panel.id='more-panel-'+def[0];panel.setAttribute('role','region');panel.setAttribute('aria-labelledby','more-tab-'+def[0]);panel.hidden=index!==0;panels.append(panel);
+    const panel=document.createElement('div');panel.className='more-tab-panel';
+    panel.dataset.morePanel=def[0];panel.id='more-panel-'+def[0];panel.setAttribute('role','region');panel.setAttribute('aria-labelledby','more-tab-'+def[0]);panel.hidden=true;
+    const pageHead=document.createElement('header');pageHead.className='more-page-head';
+    const back=document.createElement('button');back.type='button';back.className='more-page-back';back.dataset.moreBack='true';back.textContent='← رجوع';
+    const pageTitle=document.createElement('h2');pageTitle.className='more-page-title';pageTitle.dataset.morePageTitle=def[0];
+    pageHead.append(back,pageTitle);panel.append(pageHead);back.addEventListener('click',()=>window.HubaishUXMoreBack?.());panels.append(panel);
     button.id='more-tab-'+def[0];
   });
   const groupDefs=[
-    {id:'references',items:['gallery','explore']},
-    {id:'guide',items:['assistant']},
+    {id:'guide',items:['assistant','explore','gallery']},
     {id:'community',items:['contribute']},
-    {id:'settings',items:['admin','settings']}
+    {id:'app',items:['settings','offline','admin']}
   ];
   groupDefs.forEach(groupDef=>{
     const group=document.createElement('section');group.className='more-nav-group';group.dataset.moreGroup=groupDef.id;
@@ -2394,81 +2402,16 @@ function initMoreSmartTabs() {
     groupDef.items.forEach(key=>{const button=buttonsByKey.get(key);if(button)entries.append(button)});
     group.append(heading,description,entries);tabs.append(group);
   });
-  header.after(tabs,panels);
-  const quickNav=document.createElement('details');
-  quickNav.className='more-guide-shortcuts';
-  quickNav.setAttribute('aria-label','اختصارات دليل حبيش');
-  const quickNavTitle=document.createElement('summary');
-  quickNavTitle.className='more-guide-shortcuts-title';
-  const quickNavGrid=document.createElement('div');
-  quickNavGrid.className='more-guide-shortcuts-grid';
-  quickNav.append(quickNavTitle,quickNavGrid);
-  tabs.before(quickNav);
-  const quickCopy={
-    AR:{title:'انتقل مباشرة',catalog:'فهرس الكتب',reader:'القارئ التفاعلي',history:'التاريخ والأعلام',places:'المعالم والطبيعة',districts:'العزل والقرى',market:'سوق حبيش',services:'الخدمات والوظائف'},
-    EN:{title:'Go directly to',catalog:'Book catalogue',reader:'Digital reader',history:'History and people',places:'Landmarks and nature',districts:'Sub-districts and villages',market:'Hubaish Market',services:'Services and jobs'},
-    TR:{title:'Doğrudan git',catalog:'Kitap kataloğu',reader:'Dijital okuyucu',history:'Tarih ve kişiler',places:'Yerler ve doğa',districts:'Alt bölgeler ve köyler',market:'Hubaish Pazarı',services:'Hizmetler ve işler'},
-    FR:{title:'Accès direct',catalog:'Catalogue des livres',reader:'Lecteur numérique',history:'Histoire et personnalités',places:'Monuments et nature',districts:'Sous-districts et villages',market:'Marché de Hubaish',services:'Services et emplois'}
-  };
-  const quickDestinations=[
-    {key:'catalog',tab:'heritage',pane:'library',target:'libraryCoverGrid'},
-    {key:'reader',tab:'heritage',pane:'library',target:'libraryReader'},
-    {key:'history',tab:'heritage',pane:'history',target:'heritageHistoryContent'},
-    {key:'places',tab:'heritage',pane:'places',target:'heritagePlacesContent'},
-    {key:'districts',tab:'heritage',pane:'districts',target:'heritageDistrictsContent'},
-    {key:'market',tab:'market',target:'marketDirectory'},
-    {key:'services',tab:'services',target:'smartWinWinHub'}
-  ];
-  const renderGuideShortcuts=()=>{
-    const lang=String(document.documentElement.lang||'ar').toLowerCase();
-    const labels=quickCopy[lang.startsWith('en')?'EN':lang.startsWith('tr')?'TR':lang.startsWith('fr')?'FR':'AR'];
-    quickNavTitle.textContent=labels.title;
-    quickNav.setAttribute('aria-label',labels.title);
-    quickNavGrid.replaceChildren();
-    quickDestinations.forEach((destination,index)=>{
-      const button=document.createElement('button');
-      button.type='button';
-      button.className='more-guide-shortcut';
-      button.dataset.moreDestination=destination.key;
-      button.style.setProperty('--shortcut-index',String(index));
-      button.setAttribute('aria-label',labels[destination.key]);
-      const icon=document.createElementNS('http://www.w3.org/2000/svg','svg');
-      icon.setAttribute('viewBox','0 0 24 24');icon.setAttribute('aria-hidden','true');
-      icon.setAttribute('focusable','false');
-      const path=document.createElementNS('http://www.w3.org/2000/svg','path');
-      const shapes={
-        catalog:'M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21V5.5ZM4 17.5A2.5 2.5 0 0 1 6.5 15H20',
-        reader:'M4 4.5A2.5 2.5 0 0 1 6.5 2H20v18H6.5A2.5 2.5 0 0 0 4 22V4.5ZM8 7h8M8 11h8M8 15h6',
-        history:'M3 12a9 9 0 1 0 2.6-6.4L3 8m0-5v5h5M12 7v5l3 2',
-        places:'M12 21s7-6.4 7-12a7 7 0 1 0-14 0c0 5.6 7 12 7 12Zm0-9a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z',
-        districts:'M3 10 12 3l9 7M5 9.5V21h14V9.5M9 21v-7h6v7',
-        market:'M3 10h18l-2-6H5l-2 6Zm2 0v10h14V10M9 20v-6h6v6M3 10a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0',
-        services:'M4 5h16v4H4zM4 12h7v7H4zM14 12h6v7h-6z'
-      };
-      path.setAttribute('d',shapes[destination.key]);path.setAttribute('fill','none');
-      path.setAttribute('stroke','currentColor');path.setAttribute('stroke-width','1.7');
-      path.setAttribute('stroke-linecap','round');path.setAttribute('stroke-linejoin','round');
-      icon.append(path);
-      const label=document.createElement('span');label.textContent=labels[destination.key];
-      button.append(icon,label);
-      button.addEventListener('click',()=>{
-        if(destination.tab==='heritage'){
-          window.HubaishOpenHeritagePane?.(destination.pane);
-        }else switchTab(destination.tab);
-        const scrollToTarget=()=>{
-          const target=document.getElementById(destination.target);
-          if(target&&!target.closest('[hidden]'))target.scrollIntoView({
-            behavior:window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',
-            block:'start'
-          });
-        };
-        window.requestAnimationFrame(()=>window.requestAnimationFrame(scrollToTarget));
-      });
-      quickNavGrid.append(button);
-    });
-  };
-  renderGuideShortcuts();
-  window.addEventListener('hubaish:languagechange',renderGuideShortcuts);
+  const progressEntry=document.createElement('button');progressEntry.type='button';progressEntry.className='more-progress-entry';
+  progressEntry.setAttribute('aria-label','تقدّمك في الاستكشاف');
+  const progressCopy=document.createElement('span');progressCopy.className='more-progress-copy';
+  const progressHeading=document.createElement('strong');progressHeading.dataset.moreProgressHeading='true';progressHeading.textContent='تقدّمك في الاستكشاف';
+  const progressMeta=document.createElement('small');progressMeta.dataset.explorerProgressMeta='true';progressMeta.className='more-progress-meta';
+  const progressValue=document.createElement('strong');progressValue.dataset.explorerProgressText='true';progressValue.className='more-progress-value';progressValue.textContent='0%';
+  const progressMeter=document.createElement('progress');progressMeter.dataset.explorerProgressMeter='true';progressMeter.className='more-progress-meter';progressMeter.max=100;
+  progressCopy.append(progressHeading,progressMeta,progressMeter);progressEntry.append(progressCopy,progressValue);
+  progressEntry.addEventListener('click',()=>switchMoreTab('explore',{scroll:true}));
+  header.after(progressEntry,tabs,panels);
   const pane=key=>panels.querySelector('[data-more-panel="'+key+'"]');
   const move=(selector,target,closestSelector)=>{
     const node=view.querySelector(selector);if(!node)return null;
@@ -2481,9 +2424,9 @@ function initMoreSmartTabs() {
   move('#flagshipOverviewTitle',pane('explore'),'section');
   move('.related-region-panel',pane('explore'));
   move('#hubaishGallery',pane('gallery'));
-  move('.smart-tool-grid',pane('gallery'));
+  move('.smart-tool-grid',pane('explore'));
   move('#assistantMoreTitle',pane('assistant'),'article');
-  move('.community-links-accordion',pane('gallery'));
+  move('.community-links-accordion',pane('contribute'));
   move('#peopleList',pane('explore'),'article');
   move('#heritageKnowledgePanel',pane('explore'));
   const collapseKnowledgeSection=(selector,label)=>{
@@ -2504,7 +2447,7 @@ function initMoreSmartTabs() {
   collapseKnowledgeSection('#knowledgeHonorRoll','لوحة الشرف');
   collapseKnowledgeSection('#knowledgeArchiveList','الأرشيف الوثائقي');
   move('#referenceList',pane('gallery'),'article');
-  move('#socialLinksList',pane('gallery'),'article');
+  move('#socialLinksList',pane('contribute'),'article');
   const contributeCard=move('#contributionSectionTitle',pane('contribute'),'article');
   if(contributeCard)contributeCard.classList.add('community-contribute-panel');
   const initiatives=document.createElement('section');initiatives.className='item-card hub-panel community-initiatives';
@@ -2562,6 +2505,14 @@ function initMoreSmartTabs() {
   window.addEventListener('hubaish:languagechange',updateAccountProfile);
   pane('settings').prepend(settingsProfile);
   updateAccountProfile();
+
+  panels.addEventListener('toggle',event=>{
+    const details=event.target;if(!details.matches?.('details')||!details.open||!details.closest('.more-tab-panel'))return;
+    if(details.querySelector(':scope > [data-more-details-close]'))return;
+    const close=document.createElement('button');close.type='button';close.className='more-details-close';close.dataset.moreDetailsClose='true';
+    close.textContent=({AR:'إغلاق ✕',EN:'Close ✕',TR:'Kapat ✕',FR:'Fermer ✕'})[state.lang]||'إغلاق ✕';
+    close.addEventListener('click',()=>{details.open=false});details.insertBefore(close,details.children[1]||null);
+  },true);
 
   const footer=document.querySelector('.site-footer');
   if(footer)pane('settings').append(footer);
@@ -2648,13 +2599,38 @@ function initMoreSmartTabs() {
     openModal('contributionModal');
     return true;
   };
-  const fixed=new Set([header,tabs,panels,quickNav]);
+  const fixed=new Set([header,progressEntry,tabs,panels]);
   [...view.children].forEach(child=>{if(!fixed.has(child)&&!panels.contains(child))pane('gallery').append(child)});
-  view.dataset.smartTabsReady='true';refreshMoreTabLabels();switchMoreTab('gallery',{scroll:false});
+  const moveOfflineStatus=()=>{
+    const section=pane('gallery')?.querySelector('.hubaish-offline-section');
+    const offlinePane=pane('offline');
+    if(section&&offlinePane&&section.parentElement!==offlinePane)offlinePane.append(section);
+    return !!section;
+  };
+  const syncMoreGalleryEmptyState=()=>{
+    const gallery=document.getElementById('hubaishGallery');if(!gallery)return false;
+    const count=gallery.querySelector('#heritageGalleryCount');
+    const countWrap=gallery.querySelector('.heritage-gallery-count-wrap');
+    if(!gallery.closest('#view-more')){if(countWrap)countWrap.hidden=false;gallery.classList.remove('is-empty');return true}
+    if(countWrap)countWrap.hidden=!(Number(count?.textContent||0)>0);
+    gallery.classList.toggle('is-empty',Number(count?.textContent||0)===0);
+    return true;
+  };
+  if(!syncMoreGalleryEmptyState()){
+    const galleryObserver=new MutationObserver(()=>{if(syncMoreGalleryEmptyState())galleryObserver.disconnect()});
+    galleryObserver.observe(pane('gallery'),{childList:true,subtree:true});
+  }
+  new MutationObserver(syncMoreGalleryEmptyState).observe(pane('gallery'),{childList:true,subtree:true,characterData:true});
+  if(!moveOfflineStatus()){
+    const observer=new MutationObserver(()=>{if(moveOfflineStatus())observer.disconnect()});
+    observer.observe(pane('gallery'),{childList:true,subtree:true});
+  }
+  view.dataset.smartTabsReady='true';refreshMoreTabLabels();showMoreMenu();
 }
 function switchMoreTab(key, options={}) {
   const view=document.getElementById('view-more');if(!view)return;
-  const valid=['gallery','assistant','explore','contribute','admin','settings'];if(!valid.includes(key))return;
+  const valid=['gallery','assistant','explore','contribute','admin','settings','offline'];if(!valid.includes(key))return;
+  const wasOpen=view.dataset.morePageOpen===key;
   view.querySelectorAll('[data-more-tab]').forEach(button=>{
     const active=button.dataset.moreTab===key;button.classList.toggle('active',active);button.setAttribute('aria-current',active?'page':'false');button.setAttribute('aria-selected',String(active));
   });
@@ -2662,35 +2638,59 @@ function switchMoreTab(key, options={}) {
     const active=panel.dataset.morePanel===key;
     panel.classList.toggle('active',active);panel.hidden=!active;panel.setAttribute('aria-hidden',String(!active));
   });
-  view.dataset.activeMoreTab=key;
+  view.dataset.activeMoreTab=key;view.dataset.morePageOpen=key;view.classList.add('more-page-open');
+  const label=view.querySelector('[data-more-tab="'+key+'"] [data-more-label]')?.textContent||'';
+  const english=String(document.documentElement.lang||'').toLowerCase().startsWith('en');
+  view.querySelectorAll('[data-more-back]').forEach(button=>button.textContent=english?'← Back':'← رجوع');
+  const pageTitle=view.querySelector('[data-more-page-title="'+key+'"]');if(pageTitle)pageTitle.textContent=label;
+  if(!wasOpen&&options.push!==false)history.pushState({hubaishMore:key},'','#more-'+key);
   window.dispatchEvent(new CustomEvent('hubaish:more-tab-change',{detail:{tab:key}}));
   if(key==='admin')window.HubaishCloud?.refreshAdminConnection?.();
   if(options.scroll!==false)requestAnimationFrame(()=>{
-    const target=view.querySelector('.more-tabs-nav');if(!target)return;
+    const target=view.querySelector('[data-more-panel="'+key+'"] .more-page-head');if(!target)return;
     const header=document.getElementById('appHeader');
     const offset=Math.max(52,header?.getBoundingClientRect().height||0)+10;
     window.scrollTo({top:Math.max(0,target.getBoundingClientRect().top+window.scrollY-offset),behavior:window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
   });
 }
+function showMoreMenu(){
+  const view=document.getElementById('view-more');if(!view)return false;
+  view.dataset.morePageOpen='';view.dataset.activeMoreTab='';view.classList.remove('more-page-open');
+  view.querySelectorAll('[data-more-panel]').forEach(panel=>{panel.classList.remove('active');panel.hidden=true;panel.setAttribute('aria-hidden','true')});
+  view.querySelectorAll('[data-more-tab]').forEach(button=>{button.classList.remove('active');button.setAttribute('aria-current','false');button.setAttribute('aria-selected','false')});
+  if(location.hash.startsWith('#more-'))history.replaceState({},'',location.pathname+location.search);
+  return true;
+}
+function backFromMorePage(){
+  const view=document.getElementById('view-more');if(!view?.dataset.morePageOpen)return false;
+  const key=view.dataset.morePageOpen;view.dataset.morePageOpen='';view.classList.remove('more-page-open');
+  const panel=view.querySelector('[data-more-panel="'+key+'"]');if(panel){panel.hidden=true;panel.classList.remove('active');panel.setAttribute('aria-hidden','true')}
+  view.querySelectorAll('[data-more-tab]').forEach(button=>{button.classList.remove('active');button.setAttribute('aria-current','false');button.setAttribute('aria-selected','false')});
+  if(location.hash.startsWith('#more-'))history.replaceState({},'',location.pathname+location.search);
+  window.dispatchEvent(new CustomEvent('hubaish:more-tab-change',{detail:{tab:null}}));
+  requestAnimationFrame(()=>window.scrollTo({top:0,behavior:window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'}));
+  return true;
+}
+window.HubaishUXMoreBack=backFromMorePage;
 function refreshMoreTabLabels() {
   const t=I18N[state.lang]||I18N.AR;
   const labels={
-    AR:{moreGallery:'المعرض والإعلام',moreAssistant:'مساعد حبيش الذكي',moreExplore:'الاختبار والاستكشاف',moreContribute:'شارك بمعرفتك',moreAdmin:'بوابة المشرفين',moreSettings:'الإعدادات'},
-    EN:{moreGallery:'Gallery & Media',moreAssistant:'Hubaish Assistant',moreExplore:'Explore & Quiz',moreContribute:'Contribute',moreAdmin:'Admin Portal',moreSettings:'Settings'},
-    TR:{moreGallery:'Galeri ve Medya',moreAssistant:'Hubaish Asistanı',moreExplore:'Keşif ve Test',moreContribute:'Katkıda Bulun',moreAdmin:'Yönetici Portalı',moreSettings:'Ayarlar'},
-    FR:{moreGallery:'Galerie et médias',moreAssistant:'Assistant Hubaish',moreExplore:'Explorer et tester',moreContribute:'Contribuer',moreAdmin:'Portail admin',moreSettings:'Paramètres'}
+    AR:{moreGallery:'المعرض والإعلام',moreAssistant:'مساعد حبيش الذكي',moreExplore:'الاختبار والاستكشاف',moreContribute:'شارك بمعرفتك',moreAdmin:'بوابة المشرفين',moreSettings:'الإعدادات',moreOffline:'حالة البيانات المحلية'},
+    EN:{moreGallery:'Gallery & Media',moreAssistant:'Hubaish Assistant',moreExplore:'Explore & Quiz',moreContribute:'Share your knowledge',moreAdmin:'Admin Portal',moreSettings:'Settings',moreOffline:'Local data status'},
+    TR:{moreGallery:'Galeri ve Medya',moreAssistant:'Hubaish Asistanı',moreExplore:'Keşif ve Test',moreContribute:'Bilginizi paylaşın',moreAdmin:'Yönetici Portalı',moreSettings:'Ayarlar',moreOffline:'Yerel veri durumu'},
+    FR:{moreGallery:'Galerie et médias',moreAssistant:'Assistant Hubaish',moreExplore:'Explorer et tester',moreContribute:'Partager votre savoir',moreAdmin:'Portail admin',moreSettings:'Paramètres',moreOffline:'État des données locales'}
   };
   const descriptions={
-    AR:{gallery:'المعرض وحالة البيانات المحلية',assistant:'اسأل عن حبيش ومرجعها المحلي',explore:'المعالم والاختبارات الجغرافية',contribute:'مساهمات الدليل والمجتمع',admin:'أدوات المراجعة والإدارة',settings:'الحساب واللغة والمظهر والسياسات'},
-    EN:{gallery:'Gallery and local data status',assistant:'Ask about Hubaish and local references',explore:'Landmarks and geography quizzes',contribute:'Guide and community contributions',admin:'Review and administration tools',settings:'Account, language, theme and policies'},
-    TR:{gallery:'Galeri ve yerel veri durumu',assistant:'Hubaish ve yerel kaynaklar hakkında sorun',explore:'Yerler ve coğrafya testleri',contribute:'Rehber ve topluluk katkıları',admin:'İnceleme ve yönetim araçları',settings:'Hesap, dil, tema ve politikalar'},
-    FR:{gallery:'Galerie et état des données locales',assistant:'Questions sur Hubaish et ses références',explore:'Sites et quiz géographiques',contribute:'Contributions au guide et à la communauté',admin:'Outils de modération et de gestion',settings:'Compte, langue, thème et politiques'}
+    AR:{gallery:'أرشيف الصور والمرئيات والروابط الإعلامية',assistant:'اسأل عن حبيش ومرجعها المحلي',explore:'المعالم والاختبارات الجغرافية',contribute:'مساهمات الدليل وروابط المجتمع',admin:'أدوات المراجعة والإدارة',settings:'الحساب واللغة والمظهر والسياسات',offline:'حالة الاتصال والبيانات المحفوظة على الجهاز'},
+    EN:{gallery:'Photo archive, media and community links',assistant:'Ask about Hubaish and local references',explore:'Landmarks and geography quizzes',contribute:'Guide contributions and community links',admin:'Review and administration tools',settings:'Account, language, theme and policies',offline:'Connection and data saved on this device'},
+    TR:{gallery:'Fotoğraf arşivi, medya ve topluluk bağlantıları',assistant:'Hubaish ve yerel kaynaklar hakkında sorun',explore:'Yerler ve coğrafya testleri',contribute:'Rehber katkıları ve topluluk bağlantıları',admin:'İnceleme ve yönetim araçları',settings:'Hesap, dil, tema ve politikalar',offline:'Bağlantı ve cihazda saklanan veriler'},
+    FR:{gallery:'Archives photo, médias et liens communautaires',assistant:'Questions sur Hubaish et ses références',explore:'Sites et quiz géographiques',contribute:'Contributions au guide et liens communautaires',admin:'Outils de modération et de gestion',settings:'Compte, langue, thème et politiques',offline:'Connexion et données enregistrées sur cet appareil'}
   };
   const groups={
-    AR:{references:['أدوات ومرجعيات','المعرض، المكتبة، والبيانات المتاحة دون اتصال.'],guide:['الدليل الذكي','المساعد المحلي والاستكشاف الجغرافي.'],community:['التواصل والمساهمات','روابط المجتمع ونماذج الإضافة.'],settings:['التطبيق والإدارة','إعدادات الحساب وأدوات المشرفين.']},
-    EN:{references:['Tools and references','Gallery, library and offline data.'],guide:['Smart guide','Local assistant and geographic exploration.'],community:['Community and contributions','Community links and contribution forms.'],settings:['App and administration','Account settings and administrator tools.']},
-    TR:{references:['Araçlar ve kaynaklar','Galeri, kütüphane ve çevrimdışı veriler.'],guide:['Akıllı rehber','Yerel asistan ve coğrafi keşif.'],community:['Topluluk ve katkılar','Topluluk bağlantıları ve katkı formları.'],settings:['Uygulama ve yönetim','Hesap ayarları ve yönetici araçları.']},
-    FR:{references:['Outils et références','Galerie, bibliothèque et données hors ligne.'],guide:['Guide intelligent','Assistant local et exploration géographique.'],community:['Communauté et contributions','Liens communautaires et formulaires.'],settings:['Application et administration','Compte et outils d’administration.']}
+    AR:{guide:['الدليل والاستكشاف','المساعد، الاختبار، ومعرض الصور والإعلام.'],community:['المجتمع والمشاركة','المعرفة والمساهمات والروابط المجتمعية.'],app:['التطبيق والإدارة','الإعدادات والبيانات المحلية وبوابة المشرفين.']},
+    EN:{guide:['Guide & exploration','Assistant, quiz, and gallery and media.'],community:['Community & participation','Knowledge, contributions, and community links.'],app:['App & administration','Settings, local data, and administrator portal.']},
+    TR:{guide:['Rehber ve keşif','Asistan, test ve medya galerisi.'],community:['Topluluk ve katılım','Bilgi, katkılar ve topluluk bağlantıları.'],app:['Uygulama ve yönetim','Ayarlar, yerel veriler ve yönetici portalı.']},
+    FR:{guide:['Guide et exploration','Assistant, quiz, galerie et médias.'],community:['Communauté et participation','Savoirs, contributions et liens communautaires.'],app:['Application et administration','Paramètres, données locales et portail admin.']}
   };
   const language=labels[state.lang]?state.lang:'AR';
   document.querySelectorAll('[data-more-tab]').forEach(button=>{
@@ -2705,12 +2705,13 @@ function refreshMoreTabLabels() {
     const description=group.querySelector('[data-more-group-description]');
     if(heading)heading.textContent=copy[0];if(description)description.textContent=copy[1];
   });
-  const quickTitle=document.querySelector('.more-guide-shortcuts-title');
-  if(quickTitle){
-    const quickLabels={AR:'انتقل مباشرة',EN:'Go directly to',TR:'Doğrudan git',FR:'Accès direct'};
-    quickTitle.textContent=quickLabels[language];
-    quickTitle.parentElement?.setAttribute('aria-label',quickLabels[language]);
-  }
+  const progressHead=document.querySelector('[data-more-progress-heading]');
+  if(progressHead){progressHead.textContent=({AR:'تقدّمك في الاستكشاف',EN:'Your exploration progress',TR:'Keşif ilerlemeniz',FR:'Votre progression d’exploration'})[language];progressHead.closest('.more-progress-entry')?.setAttribute('aria-label',progressHead.textContent)}
+  document.querySelectorAll('[data-more-back]').forEach(button=>button.textContent=({AR:'← رجوع',EN:'← Back',TR:'← Geri',FR:'← Retour'})[language]);
+  document.querySelectorAll('[data-more-page-title]').forEach(title=>{const key=title.dataset.morePageTitle;const labelKey={gallery:'moreGallery',assistant:'moreAssistant',explore:'moreExplore',contribute:'moreContribute',admin:'moreAdmin',settings:'moreSettings',offline:'moreOffline'}[key];title.textContent=labels[language]?.[labelKey]||''});
+  document.querySelectorAll('[data-more-details-close]').forEach(button=>button.textContent=({AR:'إغلاق ✕',EN:'Close ✕',TR:'Kapat ✕',FR:'Fermer ✕'})[language]);
+  const moreSubtitle=document.querySelector('#view-more > .section-header .section-sub');
+  if(moreSubtitle)moreSubtitle.textContent=({AR:'مجتمع حبيش، الأعلام، المراجع، الاختبار والمساهمات',EN:'Hubaish community, heritage, references, exploration and contributions',TR:'Hubaish topluluğu, miras, kaynaklar, keşif ve katkılar',FR:'Communauté de Hubaish, patrimoine, références, exploration et contributions'})[language];
   const adminLabels={
     AR:{content:'المحتوى',media:'الوسائط',community:'المجتمع',admins:'المشرفون'},
     EN:{content:'Content',media:'Media',community:'Community',admins:'Administrators'},

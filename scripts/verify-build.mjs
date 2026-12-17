@@ -85,7 +85,7 @@ if(!homeDashboardMarkup||!homeDashboardMarkup.includes('home-share-action')||
    !homeDashboardCss.includes('grid-column:span 2')||
    !homeDashboardCss.includes('padding-bottom:78px!important')||
    !homeDashboardCss.includes('padding-bottom:128px!important')||
-   !sw.includes('hubaish-guide-v1.0.420-438-header-controls-v69')||
+   !sw.includes('hubaish-guide-v1.0.420-438-header-controls-v70')||
    homeIconAssets.some(asset=>!asset.includes('viewBox="0 0 24 24"')||!asset.includes('stroke-width="1.75"'))||
    homeLucideAssets.some(asset=>!asset.includes('@license lucide-static v1.92.0 - ISC'))||
    homeIconFiles.some(path=>!sw.includes("'assets/"+path+"'"))||
@@ -98,7 +98,7 @@ if(!html.includes('assets/admin-command-center.js')||!sw.includes("'assets/admin
   throw new Error('Admin command center must be linked, offline-cached, and wired to protected moderation and price-refresh APIs.');
 }
 if(!html.includes('id="unifiedCommunityGulf"')||!html.includes('./assets/unified-community-gulf.js')||!html.includes('./assets/unified-community-gulf.css')||!html.includes('./assets/ux-compact.js')||!html.includes('./assets/ux-compact.css')||!compactUxJs.includes('ug-modal-backdrop')||!compactUxJs.includes('hb_unified_gulf_profile_v1')||!compactUxCss.includes('ai-fab-wrap')||
-   !sw.includes('hubaish-guide-v1.0.420-438-header-controls-v69')||
+   !sw.includes('hubaish-guide-v1.0.420-438-header-controls-v70')||
    !sw.includes("'assets/unified-community-gulf.js'")||!sw.includes("'assets/unified-community-gulf.css'")||
    !gulfPortalJs.includes('/public/gulf-community')||!gulfPortalJs.includes('/public/gulf-certificates')||
    !gulfPortalJs.includes('SpeechSynthesisUtterance')||!gulfPortalJs.includes('window.print')||
@@ -203,7 +203,7 @@ if(districtProfile.records.some(x=>x.phone||x.whatsapp||x.openNow||x.hours||x.bu
 if(!districtProfile.unknowns?.some(x=>x.includes('محلات'))||!districtProfile.geography?.boundaryNote)throw new Error('Factbook must disclose missing commercial data and geographic boundary limits.');
 if(!districtAtlasJs.includes("fetch(DATA_URL")||!districtAtlasJs.includes("renderError")||!districtAtlasJs.includes("setActiveTab")||!districtAtlasJs.includes("noopener noreferrer"))throw new Error('District atlas must use local fetch, error handling, navigation tabs and safe external links.');
 if(!html.includes('id="districtAtlas"')||!html.includes('id="districtAtlasPanel"')||!html.includes('id="districtAtlasSearch"')||!html.includes('id="openDistrictAtlasHome"'))throw new Error('District atlas interface or Home shortcut is incomplete.');
-if(!sw.includes("'flagship.css'")||!sw.includes("'jobs.js'")||!sw.includes("'smart-favorites.js'")||!sw.includes("'district-villages.js'")||!sw.includes("'assets/smart-favorites.js'")||!sw.includes("'assets/district-villages.js'")||!sw.includes("'assets/image-compressor.js'")||!sw.includes("'assets/smart-systems.js'")||!sw.includes("'assets/smart-systems.css'")||!sw.includes("'assets/unified-community-gulf.js'")||!sw.includes("'assets/unified-community-gulf.css'")||!sw.includes("'haptics.js'")||!sw.includes("hubaish-guide-v1.0.420-438-header-controls-v69")||!sw.includes("'assets/images/library/book-memory-of-clouds.webp'")||!sw.includes("'assets/images/library/book-atlas-22.webp'")||!sw.includes("'assets/images/library/book-coffee-terraces.webp'")||sw.includes("'assets/images/library/author-sadeq-alnahi.webp'")||!sw.includes("'library.css'")||!sw.includes("'library.js'")||!sw.includes("'reliefweb.js'")||!sw.includes("'life-hub.css'")||!sw.includes("'market.css'")||!sw.includes("'market.js'")||!sw.includes("'district-atlas.js'")||!sw.includes("'district-atlas.css'")||!sw.includes("'data/district-profile.json'")||!sw.includes("'services.js'")||!sw.includes("'services.css'")||!sw.includes("'data/services.json'")||!sw.includes("'data/hubaish-boundaries.geojson'")||!sw.includes("'smart-win-win-hub.js'")||!sw.includes("'smart-win-win-hub.css'")||!sw.includes("'assets/smart-win-win-hub.js'")||!sw.includes("'assets/smart-win-win-hub.css'")||!sw.includes("'ux-polish.js'")||!sw.includes("'ux-polish.css'")||!sw.includes("'assets/ux-polish.js'")||!sw.includes("'assets/ux-polish.css'"))throw new Error('Five-tab, marketplace, district atlas, services and smart win-win portal resources must be cached offline under the current cache identity.');
+if(!sw.includes("'flagship.css'")||!sw.includes("'jobs.js'")||!sw.includes("'smart-favorites.js'")||!sw.includes("'district-villages.js'")||!sw.includes("'assets/smart-favorites.js'")||!sw.includes("'assets/district-villages.js'")||!sw.includes("'assets/image-compressor.js'")||!sw.includes("'assets/smart-systems.js'")||!sw.includes("'assets/smart-systems.css'")||!sw.includes("'assets/unified-community-gulf.js'")||!sw.includes("'assets/unified-community-gulf.css'")||!sw.includes("'haptics.js'")||!sw.includes("hubaish-guide-v1.0.420-438-header-controls-v70")||!sw.includes("'assets/images/library/book-memory-of-clouds.webp'")||!sw.includes("'assets/images/library/book-atlas-22.webp'")||!sw.includes("'assets/images/library/book-coffee-terraces.webp'")||sw.includes("'assets/images/library/author-sadeq-alnahi.webp'")||!sw.includes("'library.css'")||!sw.includes("'library.js'")||!sw.includes("'reliefweb.js'")||!sw.includes("'life-hub.css'")||!sw.includes("'market.css'")||!sw.includes("'market.js'")||!sw.includes("'district-atlas.js'")||!sw.includes("'district-atlas.css'")||!sw.includes("'data/district-profile.json'")||!sw.includes("'services.js'")||!sw.includes("'services.css'")||!sw.includes("'data/services.json'")||!sw.includes("'data/hubaish-boundaries.geojson'")||!sw.includes("'smart-win-win-hub.js'")||!sw.includes("'smart-win-win-hub.css'")||!sw.includes("'assets/smart-win-win-hub.js'")||!sw.includes("'assets/smart-win-win-hub.css'")||!sw.includes("'ux-polish.js'")||!sw.includes("'ux-polish.css'")||!sw.includes("'assets/ux-polish.js'")||!sw.includes("'assets/ux-polish.css'"))throw new Error('Five-tab, marketplace, district atlas, services and smart win-win portal resources must be cached offline under the current cache identity.');
 
 const dataDeletionPage = await read('www/data-deletion.html');
 if(!dataDeletionPage.includes('mailto:baraagpt6@gmail.com')||
@@ -286,7 +286,7 @@ const smartHubMirror = smartWinWinJs === assets.smartWinWin && smartWinWinCss ==
 const districtList = JSON.parse(await read('www/data/district-profile.json')).subDistricts;
 if (!smartHubHtml || !smartHubJs || !smartHubWorker || !smartHubMirror || !worker.includes('path==="/admin/direct-requests"') ||
     !Array.isArray(districtList) || districtList.length !== 22 ||
-    !sw.includes("hubaish-guide-v1.0.420-438-header-controls-v69") ||
+    !sw.includes("hubaish-guide-v1.0.420-438-header-controls-v70") ||
     !sw.includes("'assets/smart-win-win-hub.js'") ||
     !sw.includes("'assets/smart-win-win-hub.css'") ||
     smartWinWinJs.includes("967770000000") || html.includes("967770000000") ||
@@ -299,7 +299,7 @@ if(!worker.startsWith('import { handleSmartSystemsRoute } from "./smart-systems.
    !worker.includes('["/api/alerts",20]')||!worker.includes('["/api/verified",30]')||
    !worker.includes('value.publicContact===true')||!worker.includes('value.contactPublic===true')||
    !html.includes('id="smartAdminAlertForm"')||!html.includes('id="smartAdminVerifiedForm"')||
-   !sw.includes("hubaish-guide-v1.0.420-438-header-controls-v69")) {
+   !sw.includes("hubaish-guide-v1.0.420-438-header-controls-v70")) {
   throw new Error('D1 smart routes, alert/verification admin controls, or Service Worker v9 integration is incomplete.');
 }
 
@@ -1167,13 +1167,13 @@ if(!html.includes('id="workerHealthStatus"')||!html.includes('id="workerHealthRe
 const primaryTabs=[...html.matchAll(/<button class="nav-btn(?: active)?" data-tab="([^"]+)"/g)].map(match=>match[1]);
 if(JSON.stringify(primaryTabs)!==JSON.stringify(['home','heritage','market','services','more']))throw new Error('Primary navigation must expose the five approved life-centred tabs.');
 if(!html.includes('id="view-heritage"')||!html.includes('id="view-market"')||!html.includes('id="view-services"'))throw new Error('A primary life-hub view is missing.');
-if(!app.includes("const defs=[['gallery','moreGallery'],['assistant','moreAssistant'],['explore','moreExplore'],['contribute','moreContribute'],['admin','moreAdmin'],['settings','moreSettings']]")||
+if(!app.includes("const defs=[['assistant','moreAssistant'],['explore','moreExplore'],['gallery','moreGallery'],['contribute','moreContribute'],['settings','moreSettings'],['offline','moreOffline'],['admin','moreAdmin']]")||
    !app.includes("move('#hubaishGallery',pane('gallery'))")||
    !app.includes("move('#assistantMoreTitle',pane('assistant'),'article')")||
    !app.includes("move('.reading-settings',pane('settings'))")||
    !app.includes("moveToMainView('#hubaishJobsPanel', 'servicesContent')")||
    !app.includes("moveToMainView('#hubaishServicesPanel', 'servicesContent')")||
-   !app.includes("const valid=['gallery','assistant','explore','contribute','admin','settings'];")||
+   !app.includes("const valid=['gallery','assistant','explore','contribute','admin','settings','offline'];")||
    !app.includes("refreshAdminConnection"))throw new Error('Five-tab content ownership or More subnavigation is incomplete.');
 if(!html.includes('id="hubaishDigitalLibrary"')||!html.includes('id="libraryReader"')||!html.includes('id="libraryPrivacyCover"')||!html.includes('id="librarySearchInput"')||!html.includes('id="libraryFontScale"')||!html.includes('id="libraryLineSpacing"')||!html.includes('id="libraryDistrictGrid"')||!html.includes('id="bookStoreGrid"')||!html.includes('id="bookBasketWhatsapp"')||!html.includes('id="reliefwebItems"'))throw new Error('Digital library reader, privacy curtain, book basket or ReliefWeb panel is incomplete.');
 if(!libraryJs.includes("landmarkRecords")||!libraryJs.includes("additionalMosques")||!libraryJs.includes("researchNotes")||!libraryJs.includes("bookMode")||!libraryJs.includes("marketplace-loaded")||!libraryJs.includes("let covered = false")||!libraryJs.includes("privacy(false);")||libraryJs.includes("window.addEventListener('blur'")||!libraryCss.includes(".library-reader-stage{position:relative"))throw new Error('Library seven-section catalogue, book listing shelf, default-visible reader or manual contained privacy curtain behavior is incomplete.');
@@ -1209,7 +1209,7 @@ if(!html.includes('aria-label="إحصاءات دليل حبيش"')||
    !html.includes('data-count="22"')||!html.includes('data-count="54"')||!html.includes('data-count="17"')||!html.includes('data-count="105998"')||
    !html.includes('data-open-assistant="true"')||!html.includes('id="navigationReturn"')||
    !app.includes('window.HubaishNavigateToRecord')||!app.includes("scrollIntoView({ behavior: 'smooth', block: 'center' })")||
-   !app.includes("move('.community-links-accordion',pane('gallery'))")||
+   !app.includes("move('.community-links-accordion',pane('contribute'))")||
    !knowledgeJs.includes('window.HubaishKnowledgeSetPublicPlaceFilter')||!knowledgeJs.includes("x.category==='school'")||
    !catalog.includes('rows.slice(0,8)')||!catalog.includes('عرض باقي المعالم')||
    !css.includes('.view-section{display:none;animation:none!important}')||!css.includes('padding-bottom:calc(96px')||

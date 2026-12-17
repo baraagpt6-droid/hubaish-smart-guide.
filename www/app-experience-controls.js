@@ -168,6 +168,7 @@
   }
   function back(native = false) {
     if (dismissTop()) { lastExit = 0; return; }
+    if (window.HubaishUXMoreBack?.()) { lastExit = 0; return; }
     if (window.HubaishUXServicesBack?.()) { lastExit = 0; return; }
     if (window.HubaishHeritageNavigation?.back?.()) { lastExit = 0; return; }
     const home = $('#view-home');

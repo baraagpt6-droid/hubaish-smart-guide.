@@ -30,6 +30,21 @@ async function waitForServer() {
   throw new Error('Local preview server did not start. ' + serverOutput);
 }
 
+async function openMorePage(page, key) {
+  const view = page.locator('#view-more');
+  if (!await view.evaluate(node => node.classList.contains('active'))) {
+    await page.locator('.nav-btn[data-tab="more"]').click();
+    await view.waitFor({ state: 'visible', timeout: 5000 });
+  }
+  let current = await view.getAttribute('data-more-page-open');
+  if (current && current !== key) {
+    await view.locator('.more-page-back').click();
+    current = await view.getAttribute('data-more-page-open');
+  }
+  if (current !== key) await view.locator('.more-tab-button[data-more-tab="' + key + '"]').click();
+  await view.locator('[data-more-panel="' + key + '"]').waitFor({ state: 'visible', timeout: 5000 });
+}
+
 async function checkWorker(path) {
   let lastError;
   for (let attempt = 1; attempt <= 6; attempt++) {
@@ -1589,7 +1604,7 @@ try {
   await page.locator('.nav-btn[data-tab="more"]').click();
   await expect(page.locator('#libraryReader')).toHaveClass(/is-covered/);
   await page.locator('#view-more.active').waitFor({state:'visible',timeout:5000});
-  await page.locator('#view-more .more-tab-button[data-more-tab="explore"]').click();
+  await openMorePage(page, 'explore');
   await page.locator('#view-more [data-more-panel="explore"].active').waitFor({state:'visible',timeout:5000});
   await page.locator('#flagshipOverviewTitle').click();
   const geoSummary=await page.locator('#geoProfileIntro').evaluate(node=>({clamp:getComputedStyle(node).webkitLineClamp,lines:node.getBoundingClientRect().height/parseFloat(getComputedStyle(node).lineHeight)}));
@@ -1633,19 +1648,19 @@ try {
   await page.locator('#view-more.active').waitFor({ state: 'visible', timeout: 5000 });
   const moreTabButtons = page.locator('#view-more .more-tab-button');
   const morePanelKeys = await page.locator('#view-more [data-more-panel]').evaluateAll(nodes => nodes.map(node => node.dataset.morePanel));
-  if (await moreTabButtons.count() !== 6 ||
-      JSON.stringify(morePanelKeys) !== JSON.stringify(['gallery','assistant','explore','contribute','admin','settings'])) {
-    throw new Error('More view must expose gallery, assistant, explore, contributions, admin and settings in order. ' +
+  if (await moreTabButtons.count() !== 7 ||
+      JSON.stringify(morePanelKeys) !== JSON.stringify(['assistant','explore','gallery','contribute','settings','offline','admin'])) {
+    throw new Error('More view must preserve the seven requested guide, community and application destinations. ' +
       JSON.stringify({ buttons: await moreTabButtons.count(), panels: morePanelKeys }));
   }
-  await page.locator('#view-more .more-tab-button[data-more-tab="explore"]').click();
+  await openMorePage(page, 'explore');
   const explorePanel = page.locator('#view-more [data-more-panel="explore"]');
   await explorePanel.waitFor({ state: 'visible', timeout: 5000 });
   await expect(explorePanel.locator('#hubaishGallery')).toHaveCount(0);
   await expect(explorePanel.locator('#unverifiedHistoricalRecordsList')).toHaveCount(1);
   await expect(explorePanel.locator('.related-region-panel')).toContainText('سجلات تاريخية');
   await expect(explorePanel.locator('#cloudAdminCard')).toHaveCount(0);
-  await page.locator('#view-more .more-tab-button[data-more-tab="gallery"]').click();
+  await openMorePage(page, 'gallery');
   const galleryPanel = page.locator('#view-more [data-more-panel="gallery"]');
   await galleryPanel.waitFor({ state: 'visible', timeout: 5000 });
   await expect(galleryPanel.locator('#hubaishGallery')).toHaveCount(1);
@@ -1803,7 +1818,7 @@ try {
   await page.locator('#view-more.active').waitFor({state:'visible',timeout:5000});
   await page.locator('.nav-btn[data-tab="more"]').click();
   await page.locator('#view-more.active').waitFor({state:'visible',timeout:5000});
-  await page.locator('#view-more .more-tab-button[data-more-tab="gallery"]').click();
+  await openMorePage(page, 'gallery');
   await page.locator('#view-more [data-more-panel="gallery"].active').waitFor({state:'visible',timeout:5000});
   await page.locator('#languagePickerButton').click();
   await page.locator('[data-language="EN"]').click();
@@ -1983,7 +1998,7 @@ try {
   await page.locator('#globalSearchInput').fill('');
   await page.locator('.nav-btn[data-tab="more"]').click();
   await page.locator('#view-more.active').waitFor({ state: 'visible', timeout: 5000 });
-  await page.locator('#view-more .more-tab-button[data-more-tab="gallery"]').click();
+  await openMorePage(page, 'gallery');
   await page.locator('#view-more [data-more-panel="gallery"].active').waitFor({ state: 'visible', timeout: 5000 });
 
   // Gallery must hide the withdrawn Marwaha image and support a responsive video lightbox.
@@ -2000,7 +2015,7 @@ try {
   }
   const imageWidths=await galleryImages.evaluateAll(nodes=>nodes.map(node=>({src:node.currentSrc||node.src,naturalWidth:node.naturalWidth,complete:node.complete})));
   if(imageWidths.some(image=>!image.complete||image.naturalWidth===0))throw new Error('A visible gallery image is broken (naturalWidth === 0): '+JSON.stringify(imageWidths));
-  await page.locator('#view-more .more-tab-button[data-more-tab="explore"]').click();
+  await openMorePage(page, 'explore');
   await page.locator('#view-more [data-more-panel="explore"].active').waitFor({state:'visible',timeout:5000});
   await expect(page.locator('#view-more [data-more-panel="explore"] #heritageKnowledgePanel')).toHaveCount(1);
   const landmarkList=page.locator('#knowledgeLandmarksList');
@@ -2011,7 +2026,7 @@ try {
   const landmarkArchiveText=await landmarkList.innerText();
   if (!landmarkArchiveText.includes('مسجد مروحة')) throw new Error('The Marwaha Mosque landmark record must remain available after opening the Explore knowledge accordion.');
   await expect(landmarkList.locator('[data-knowledge-id="marwaha-mosque"]')).toHaveCount(1);
-  await page.locator('#view-more .more-tab-button[data-more-tab="gallery"]').click();
+  await openMorePage(page, 'gallery');
   await page.locator('#view-more [data-more-panel="gallery"].active').waitFor({state:'visible',timeout:5000});
   await page.locator('#hubaishGallery [data-gallery-filter="photos"]').click();
   if (await galleryCards.count() !== 1) throw new Error('The Photos filter must show the single isolated QA photo fixture.');
@@ -2113,7 +2128,7 @@ try {
   await page.locator('.heritage-lightbox').waitFor({ state: 'hidden', timeout: 5000 });
   await page.locator('#hubaishGallery [data-gallery-filter="all"]').click();
   if (await galleryCards.count() !== 2) throw new Error('The All filter must restore the QA photo and video fixtures.');
-  await page.locator('#view-more .more-tab-button[data-more-tab="explore"]').click();
+  await openMorePage(page, 'explore');
   await page.locator('#view-more [data-more-panel="explore"].active').waitFor({state:'visible',timeout:5000});
   await expect(page.locator('#view-more [data-more-panel="gallery"] #heritageKnowledgePanel')).toHaveCount(0);
   await expect(page.locator('#view-more [data-more-panel="explore"] #heritageKnowledgePanel')).toHaveCount(1);
@@ -2125,7 +2140,7 @@ try {
   await peopleList.waitFor({state:'visible',timeout:5000});
   const sadiqText = await peopleList.innerText();
   if (!sadiqText.includes('صادق محمد محمد الناهي')) throw new Error('The sourced Sadiq profile must remain available after opening the People knowledge accordion.');
-  await page.locator('#view-more .more-tab-button[data-more-tab="assistant"]').click();
+  await openMorePage(page, 'assistant');
   await page.locator('#view-more [data-more-panel="assistant"].active').waitFor({ state: 'visible', timeout: 10000 });
   const assistantButtonState = await page.locator('#openAiBtn').evaluate(node => {
     const rect = node.getBoundingClientRect();
@@ -2282,7 +2297,7 @@ try {
   await page.waitForFunction(() => document.querySelector('#workerHealthStatus')?.textContent?.includes('متصل بسحابة دليل حبيش'), null, { timeout: 8000 });
   await page.locator('#workerHealthRefresh').click();
   await page.waitForFunction(() => document.querySelector('#workerHealthStatus')?.textContent?.includes('متصل بسحابة دليل حبيش'), null, { timeout: 8000 });
-  await page.locator('#view-more .more-tab-button[data-more-tab="assistant"]').click();
+  await openMorePage(page, 'assistant');
   await page.locator('#view-more [data-more-panel="assistant"].active').waitFor({ state: 'visible', timeout: 5000 });
   await page.locator('#openAiBtn').click();
   await page.locator('#aiModal.open').waitFor({ state: 'visible', timeout: 5000 });
@@ -2403,7 +2418,7 @@ try {
   await page.locator('#contributionModal').waitFor({ state: 'hidden', timeout: 5000 });
   await page.locator('.nav-btn[data-tab="more"]').click();
   await page.locator('#view-more.active').waitFor({ state: 'visible', timeout: 5000 });
-  await page.locator('#view-more .more-tab-button[data-more-tab="contribute"]').click();
+  await openMorePage(page, 'contribute');
   await page.locator('#view-more [data-more-panel="contribute"].active').waitFor({ state: 'visible', timeout: 5000 });
   await page.locator('.more-legacy-forms').waitFor({ state: 'visible', timeout: 5000 });
   if (!(await page.locator('.more-legacy-forms').evaluate(node => node.open))) await page.locator('.more-legacy-forms > summary').click();
@@ -2471,7 +2486,7 @@ try {
   // Keeping one shared form avoids two competing upload and rights-consent paths.
   await page.locator('.nav-btn[data-tab="more"]').click();
   await page.locator('#view-more.active').waitFor({ state: 'visible', timeout: 5000 });
-  await page.locator('#view-more .more-tab-button[data-more-tab="gallery"]').click();
+  await openMorePage(page, 'gallery');
   const galleryRoot = page.locator('#hubaishGallery');
   await expect(galleryRoot).toHaveCount(1);
   const galleryAddMedia = galleryRoot.locator('[data-gallery-add-media]');
@@ -2513,7 +2528,7 @@ try {
         layouts.push({ width, theme, tab, overflowPx: overflow });
         if (overflow > 0) throw new Error('Horizontal overflow ' + overflow + 'px at viewport ' + width + 'px in ' + theme + '/' + tab + '.');
         if (tab === 'more') {
-          await page.locator('#view-more .more-tab-button[data-more-tab="gallery"]').click();
+          await openMorePage(page, 'gallery');
           await page.locator('#view-more [data-more-panel="gallery"].active').waitFor({ state: 'visible', timeout: 10000 });
           const servicesSize = await page.evaluate(() => ({
             viewport: document.documentElement.clientWidth,

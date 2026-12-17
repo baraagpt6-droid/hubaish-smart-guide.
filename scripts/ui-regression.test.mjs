@@ -493,13 +493,15 @@ test("mobile home branding uses one global castle header and removes duplicate c
 });
 
 
-test("More keeps gallery first, then assistant, explore, contributions, administration and settings", () => {
+test("More keeps the requested guide, community and app-management entry groups", () => {
   const app = read("www/app.js");
-  assert.ok(app.includes("const defs=[['gallery','moreGallery'],['assistant','moreAssistant'],['explore','moreExplore'],['contribute','moreContribute'],['admin','moreAdmin'],['settings','moreSettings']]"));
+  assert.ok(app.includes("const defs=[['assistant','moreAssistant'],['explore','moreExplore'],['gallery','moreGallery'],['contribute','moreContribute'],['settings','moreSettings'],['offline','moreOffline'],['admin','moreAdmin']]"));
   assert.ok(app.includes("move('#flagshipOverviewTitle',pane('explore'),'section')"));
   assert.ok(app.includes("move('#assistantMoreTitle',pane('assistant'),'article')"));
   assert.ok(app.includes("move('.reading-settings',pane('settings'))"));
-  assert.ok(app.includes("const valid=['gallery','assistant','explore','contribute','admin','settings'];"));
+  assert.ok(app.includes("const valid=['gallery','assistant','explore','contribute','admin','settings','offline'];"));
+  assert.ok(app.includes("{id:'guide',items:['assistant','explore','gallery']}"));
+  assert.ok(app.includes("{id:'app',items:['settings','offline','admin']}"));
   assert.ok(app.includes("refreshAdminConnection"));
 });
 
@@ -646,8 +648,8 @@ test("gallery photos are tested through GLightbox and the branded internal fallb
     "the runtime test must verify actual app theme tokens without requiring the fixed dark viewer surface to recolor");
 });
 
-test("More starts with the gallery and keeps assistant, admin and settings as separate panels", () => {
-  assert.match(app, /const defs=\[\['gallery','moreGallery'\],\['assistant','moreAssistant'\],\['explore','moreExplore'\],\['contribute','moreContribute'\],\['admin','moreAdmin'\],\['settings','moreSettings'\]\]/);
+test("More preserves complete gallery, assistant, admin and settings page content", () => {
+  assert.match(app, /const defs=\[\['assistant','moreAssistant'\],\['explore','moreExplore'\],\['gallery','moreGallery'\],\['contribute','moreContribute'\],\['settings','moreSettings'\],\['offline','moreOffline'\],\['admin','moreAdmin'\]\]/);
   assert.match(app, /move\('#assistantMoreTitle',pane\('assistant'\),'article'\)/);
   assert.match(app, /move\('.reading-settings',pane\('settings'\)\)/);
 });
@@ -783,7 +785,7 @@ test("digital library is a first-class heritage pane with seven reader sections 
   assert.ok(!libraryCss.includes(".library-author-card-official"));
   assert.ok(!library.includes("innerHTML"), "reader must render source text with safe DOM nodes");
   assert.ok(sw.includes("'library.js'") && sw.includes("'library.css'") && sw.includes("'reliefweb.js'"));
-  assert.ok(sw.includes("hubaish-guide-v1.0.420-438-header-controls-v69"));
+  assert.ok(sw.includes("hubaish-guide-v1.0.420-438-header-controls-v70"));
 });
 
 test("home shortcut opens the fourth library sub-tab and daily spotlight prefers verified imagery with a sourced fallback", () => {
@@ -1063,7 +1065,7 @@ test("services page uses seven shortcuts including Lost & Found and an isolated 
   assert.match(communityCss, /\.hubaish-expat-category\.is-active/);
   assert.match(communityCss, /\.hubaish-expat-category:focus-visible/);
 
-  assert.ok(serviceWorker.includes("hubaish-guide-v1.0.420-438-header-controls-v69"));
+  assert.ok(serviceWorker.includes("hubaish-guide-v1.0.420-438-header-controls-v70"));
   assert.equal(read("www/ux-polish.js"), read("www/assets/ux-polish.js"));
   assert.equal(read("www/ux-polish.css"), read("www/assets/ux-polish.css"));
 });
@@ -1234,7 +1236,7 @@ test("unified Hubaish community and Gulf portal stays inside the five-tab servic
   assert.match(portalCss, /@media print/);
   assert.deepEqual([...html.matchAll(/<button class="nav-btn(?: active)?" data-tab="([^"]+)"/g)].map(item=>item[1]),
     ["home","heritage","market","services","more"]);
-  assert.ok(sw.includes("hubaish-guide-v1.0.420-438-header-controls-v69"));
+  assert.ok(sw.includes("hubaish-guide-v1.0.420-438-header-controls-v70"));
 });
 
 test("community support motion respects reduced-motion, 35ms stagger and safe areas", () => {
@@ -1257,7 +1259,7 @@ test("community support motion respects reduced-motion, 35ms stagger and safe ar
   assert.ok(communityServices.includes("#districtAtlasPanel .ha-record-card[data-record-id]"));
   assert.ok(communityServices.includes("Math.min(index,9)*35+'ms'"));
 
-  assert.ok(sw.includes("hubaish-guide-v1.0.420-438-header-controls-v69"));
+  assert.ok(sw.includes("hubaish-guide-v1.0.420-438-header-controls-v70"));
   assert.ok(sw.includes("'assets/community-services.js'"));
   assert.ok(sw.includes("'assets/community-services.css'"));
   assert.ok(html.includes('./assets/community-services.js'));
@@ -1343,7 +1345,7 @@ test("admin, services, gallery, More and market-rate updates are wired to live c
   assert.ok(worker.includes("manualUpdatedAt"));
   assert.ok(life.includes("hubaish:daily-rates-updated"));
   assert.ok(life.includes("refreshLocalMarketRates(refreshKey"));
-  assert.ok(read("www/sw.js").includes("header-controls-v69"));
+  assert.ok(read("www/sw.js").includes("header-controls-v70"));
 });
 
 test("privacy policy matches 1.0.420 and describes optional local-only location use", () => {
@@ -1558,7 +1560,9 @@ test("library entry hub separates books, reader and districts with direct destin
   assert.match(html, /data-library-entry="districts"/);
   assert.match(library, /data-library-entry/);
   assert.ok(app.includes("function initMoreSmartTabs()"));
-  assert.match(app, /more-guide-shortcuts/);
+  assert.match(app, /more-progress-entry/);
+  assert.doesNotMatch(app, /more-guide-shortcuts|quickDestinations|انتقل مباشرة/);
+  assert.match(app, /more-nav-group-entries/);
   assert.match(app, /is-more-tab/);
 });
 
@@ -1680,6 +1684,7 @@ test("verified market filter keeps verified directory places and approved commun
 test("More navigation uses an in-viewport mobile grid so every section remains tappable", () => {
   const flagship = read("www/flagship.css");
   const finalThemeCss = read("www/light-mode-refinement.css");
+  const uxCss = read("www/ux-polish.css");
   assert.match(flagship, /\.more-tabs-nav\s*\{[^}]*display:\s*grid\s*!important/);
   assert.match(flagship, /\.more-tabs-nav\s*\{[^}]*grid-template-columns:\s*repeat\(3,minmax\(0,1fr\)\)/);
   assert.match(flagship, /@media\s*\(max-width:\s*700px\)\s*\{\s*\.more-tabs-nav\s*\{[^}]*grid-template-columns:\s*repeat\(2,minmax\(0,1fr\)\)/);
@@ -1688,6 +1693,9 @@ test("More navigation uses an in-viewport mobile grid so every section remains t
   assert.match(app, /panel\.hidden=!active/);
   assert.match(finalThemeCss, /#view-more \.more-nav-group-entries\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
   assert.match(finalThemeCss, /#view-more \.more-tab-description/);
+  assert.match(uxCss, /#view-more \.more-nav-group-entries\{display:grid;grid-template-columns:minmax\(0,1fr\)/);
+  assert.match(uxCss, /#view-more \.more-tab-button\{display:grid!important;grid-template-columns:40px minmax\(0,1fr\) 18px/);
+  assert.match(uxCss, /#view-more\.more-page-open \.more-tabs-nav\{display:none!important/);
 });
 
 test("heritage knowledge and people archives belong to Explore, never the media gallery", () => {
@@ -1856,7 +1864,7 @@ test("polished interactions use local palette tokens and respect direction and r
   assert.match(interactionStyles, /hubaish-quick-fab-wrap\.is-open \.hubaish-quick-fab-toggle::after/);
   assert.match(interactionStyles, /body:has\(#view-heritage\.active #heritageRouteScreens \[data-heritage-screen\]:not\(\[hidden\]\)\)[\s\S]*?visibility:hidden!important/);
   assert.match(interactionStyles, /prefers-reduced-motion:reduce/);
-  assert.match(read("www/sw.js"), /header-controls-v69/);
+  assert.match(read("www/sw.js"), /header-controls-v70/);
 });
 
 test("services landing keeps six balanced cards and prevents Arabic word breaking", () => {
@@ -1907,4 +1915,35 @@ test("job portals remain visible with clear external-source states and local cac
   assert.match(jobs, /تعذّر التحديث الآن — أعد المحاولة/);
   assert.match(jobs, /OPEN_JOBS_CACHE_KEY/);
   assert.match(jobs, /officialJobsUpdated/);
+});
+
+test("More uses localized vertical rows and full-page back navigation without dropping protected entries", () => {
+  const appSource = read("www/app.js");
+  const uxCss = read("www/ux-polish.css");
+  for (const key of ["assistant", "explore", "gallery", "contribute", "settings", "offline", "admin"]) {
+    assert.ok(appSource.includes("['" + key + "'"), "protected More entry exists: " + key);
+  }
+  assert.doesNotMatch(appSource, /more-guide-shortcuts|quickDestinations|انتقل مباشرة/);
+  assert.match(appSource, /more-progress-entry/);
+  assert.match(appSource, /تقدّمك في الاستكشاف/);
+  assert.match(appSource, /Your exploration progress/);
+  assert.match(appSource, /'← رجوع'/);
+  assert.match(appSource, /'← Back'/);
+  assert.match(appSource, /window\.HubaishUXMoreBack=backFromMorePage/);
+  assert.match(appSource, /history\.pushState\(\{hubaishMore:key\}/);
+  assert.match(appSource, /moveOfflineStatus/);
+  assert.match(uxCss, /#view-more \.more-nav-group-entries\{display:grid;grid-template-columns:minmax\(0,1fr\)/);
+  assert.match(uxCss, /#view-more \.more-tab-label\{[^}]*white-space:nowrap/);
+  assert.match(uxCss, /#view-more \.more-details-close/);
+});
+
+test("More and Heritage gallery entry points mount the same media archive, whose empty state invites contributions", () => {
+  const appSource = read("www/app.js");
+  const gallerySource = read("www/gallery.js");
+  assert.match(appSource, /move\('#hubaishGallery',pane\('gallery'\)\)/);
+  assert.match(appSource, /const gallery = document\.getElementById\('hubaishGallery'\)/);
+  assert.match(appSource, /mount\.append\(gallery\)/);
+  assert.match(appSource, /syncMoreGalleryEmptyState/);
+  assert.match(gallerySource, /t\(\)\.invitation/);
+  assert.match(gallerySource, /data-gallery-add-media/);
 });

@@ -90,7 +90,7 @@ test("services and admin navigation use the current seven-section and six-sectio
   }
   assert.match(tabs, /move\('#reliefwebUpdates', 'community'\)/);
   assert.match(tabs, /move\('\.community-initiatives', 'community'\)/);
-  assert.match(tabs, /window\.HubaishUXOpenServices = id => uxServicesTabs\?\.select\(id \|\| 'facilities', true\)/);
+  assert.match(tabs, /window\.HubaishUXOpenServices\s*=\s*id\s*=>\s*openServiceScreen\(id\|\|'facilities'\)/);
   assert.doesNotMatch(app, /initAdminSubtabs\(\);/);
   assert.doesNotMatch(app, /initServicesSubtabs\(\);/);
   assert.match(uxStyles, /\.ux-services-tabs\{[^}]*grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);
