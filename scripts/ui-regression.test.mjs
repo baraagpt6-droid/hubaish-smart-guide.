@@ -783,7 +783,7 @@ test("digital library is a first-class heritage pane with seven reader sections 
   assert.ok(!libraryCss.includes(".library-author-card-official"));
   assert.ok(!library.includes("innerHTML"), "reader must render source text with safe DOM nodes");
   assert.ok(sw.includes("'library.js'") && sw.includes("'library.css'") && sw.includes("'reliefweb.js'"));
-  assert.ok(sw.includes("hubaish-guide-v1.0.420-438-header-controls-v66"));
+  assert.ok(sw.includes("hubaish-guide-v1.0.420-438-header-controls-v68"));
 });
 
 test("home shortcut opens the fourth library sub-tab and daily spotlight prefers verified imagery with a sourced fallback", () => {
@@ -996,7 +996,7 @@ test("interactive UX polish exposes focused admin hubs, services, daily tools, r
 
   assert.ok(ambassador.includes("https://baraagpt6-droid.github.io/hubaish-smart-guide./index.html?ref="));
   assert.ok(ambassador.includes("window.HubaishUXOpenServices?.('requests')"));
-  assert.ok(ux.includes("window.HubaishUXOpenServices = id => uxServicesTabs?.select(id || 'facilities')"));
+  assert.ok(ux.includes("window.HubaishUXOpenServices = id => uxServicesTabs?.select(id || 'facilities', true)"));
   assert.ok(runtimeAudit.includes("window.HubaishUXOpenServices('jobs')") && runtimeAudit.includes("window.HubaishUXOpenServices('community')"));
   assert.ok(ambassador.includes("buildAmbassadorInvite"));
   assert.ok(html.includes('id="wwhCopyInvite"'));
@@ -1012,6 +1012,7 @@ test("interactive UX polish exposes focused admin hubs, services, daily tools, r
 test("services page uses seven shortcuts including Lost & Found and an isolated expatriate family-request panel", () => {
   const ux = read("www/ux-polish.js");
   const uxCss = read("www/ux-polish.css");
+  const finalThemeCss = read("www/light-mode-refinement.css");
   const community = read("www/assets/community-services.js");
   const communityCss = read("www/assets/community-services.css");
   const serviceWorker = read("www/sw.js");
@@ -1037,12 +1038,14 @@ test("services page uses seven shortcuts including Lost & Found and an isolated 
   assert.ok(ux.includes("tabs.nav.setAttribute('aria-label', 'اختصارات الخدمات والوظائف')"));
   assert.ok(ux.includes("move('#expatHub', 'expat')"), "the family request portal must live in its own tab");
   assert.ok(ux.includes("move('#hubaishFieldServices', 'facilities')"), "facilities and emergency services must stay in their own tab");
-  assert.ok(ux.includes("window.HubaishUXOpenServices = id => uxServicesTabs?.select(id || 'facilities')"));
+  assert.ok(ux.includes("window.HubaishUXOpenServices = id => uxServicesTabs?.select(id || 'facilities', true)"));
 
   assert.match(uxCss, /#view-services \.ux-services-hub>\.ux-services-page-heading[\s\S]*?display:block/);
-  assert.match(uxCss, /\.ux-services-tabs\{[\s\S]*?display:grid!important[\s\S]*?grid-template-columns:repeat\(2,minmax\(0,1fr\)\)!important[\s\S]*?overflow:visible!important/);
+  assert.match(finalThemeCss, /#view-services \.ux-services-tabs\{grid-template-columns:repeat\(4,minmax\(0,1fr\)\)!important/);
+  assert.match(finalThemeCss, /@media\(max-width:380px\)\{[\s\S]*?#view-services \.ux-services-tabs\{grid-template-columns:repeat\(3,minmax\(0,1fr\)\)!important/);
+  assert.match(finalThemeCss, /\[data-ux-tab="unified"\]\{grid-column:span 2\}/);
   assert.match(uxCss, /\.ux-services-tabs \.ux-tab-button\{[\s\S]*?min-width:0!important[\s\S]*?white-space:normal!important/);
-  assert.match(uxCss, /@media\(min-width:760px\)[\s\S]*?grid-template-columns:repeat\(3,minmax\(0,1fr\)\)!important/);
+  assert.match(finalThemeCss, /\.ux-services-tabs \.ux-tab-button\.is-active\{background:#063B2C!important;border:1px solid #DFBC64!important;color:#FFFFFF!important/);
   assert.doesNotMatch(uxCss.slice(uxCss.indexOf('/* Services navigation:'), uxCss.indexOf('/* A persistent page heading')), /overflow-x:auto!important|flex-wrap:nowrap!important/);
   assert.match(uxCss, /#view-services #servicesContent:empty[\s\S]*?display:none!important/);
 
@@ -1060,7 +1063,7 @@ test("services page uses seven shortcuts including Lost & Found and an isolated 
   assert.match(communityCss, /\.hubaish-expat-category\.is-active/);
   assert.match(communityCss, /\.hubaish-expat-category:focus-visible/);
 
-  assert.ok(serviceWorker.includes("hubaish-guide-v1.0.420-438-header-controls-v66"));
+  assert.ok(serviceWorker.includes("hubaish-guide-v1.0.420-438-header-controls-v68"));
   assert.equal(read("www/ux-polish.js"), read("www/assets/ux-polish.js"));
   assert.equal(read("www/ux-polish.css"), read("www/assets/ux-polish.css"));
 });
@@ -1207,7 +1210,9 @@ test("offline-first data helpers use guarded JSON parsing and five-second fetch 
   assert.ok(app.includes("JSON.parse(raw)"));
   assert.ok(app.includes("async function fetchJSONWithTimeout(url, options = {}, timeoutMs = 5000)"));
   assert.ok(app.includes("window.HubaishOffline = Object.freeze"));
-  assert.ok(knowledgeSource.includes("if(data&&typeof data==='object')render()"));
+  assert.ok(knowledgeSource.includes('function hasCompleteBaseData(value)'));
+  assert.ok(knowledgeSource.includes("const cachedData=hasCompleteBaseData(cachedBase)?scrubHiddenPublicData(cachedBase):null"));
+  assert.ok(knowledgeSource.includes("if(data&&renderChanged)render()"));
   assert.ok(knowledgeSource.includes("Promise.allSettled(sources.map(refreshOne))"));
   assert.ok(knowledgeSource.includes("},5000)"));
   assert.ok(app.includes("timeoutMs: 5000"));
@@ -1229,7 +1234,7 @@ test("unified Hubaish community and Gulf portal stays inside the five-tab servic
   assert.match(portalCss, /@media print/);
   assert.deepEqual([...html.matchAll(/<button class="nav-btn(?: active)?" data-tab="([^"]+)"/g)].map(item=>item[1]),
     ["home","heritage","market","services","more"]);
-  assert.ok(sw.includes("hubaish-guide-v1.0.420-438-header-controls-v66"));
+  assert.ok(sw.includes("hubaish-guide-v1.0.420-438-header-controls-v68"));
 });
 
 test("community support motion respects reduced-motion, 35ms stagger and safe areas", () => {
@@ -1252,7 +1257,7 @@ test("community support motion respects reduced-motion, 35ms stagger and safe ar
   assert.ok(communityServices.includes("#districtAtlasPanel .ha-record-card[data-record-id]"));
   assert.ok(communityServices.includes("Math.min(index,9)*35+'ms'"));
 
-  assert.ok(sw.includes("hubaish-guide-v1.0.420-438-header-controls-v66"));
+  assert.ok(sw.includes("hubaish-guide-v1.0.420-438-header-controls-v68"));
   assert.ok(sw.includes("'assets/community-services.js'"));
   assert.ok(sw.includes("'assets/community-services.css'"));
   assert.ok(html.includes('./assets/community-services.js'));
@@ -1338,7 +1343,7 @@ test("admin, services, gallery, More and market-rate updates are wired to live c
   assert.ok(worker.includes("manualUpdatedAt"));
   assert.ok(life.includes("hubaish:daily-rates-updated"));
   assert.ok(life.includes("refreshLocalMarketRates(refreshKey"));
-  assert.ok(read("www/sw.js").includes("header-controls-v66"));
+  assert.ok(read("www/sw.js").includes("header-controls-v68"));
 });
 
 test("privacy policy matches 1.0.420 and describes optional local-only location use", () => {
@@ -1468,6 +1473,47 @@ test("unverified book-description status is localized and the Zahira review reco
   assert.match(knowledgeJs, /بانتظار التحقق الميداني/);
   assert.equal(geography.records.some(item => item.id === "dhuhrah-historical-geographic-review"), false);
   assert.doesNotMatch(JSON.stringify(geography), /مدينة الظاهرة/);
+});
+
+test("public place records render only when the heritage places screen is visible", () => {
+  const knowledgeJs = read("www/knowledge.js");
+  assert.match(knowledgeJs, /function knowledgePlacesViewIsActive\(\)\{/);
+  assert.match(knowledgeJs, /if\(knowledgePlacesViewIsActive\(\)\)renderPublicPlaces\(\)/);
+  assert.match(knowledgeJs, /if\(!knowledgePanelIsActive\(\)\)return/);
+  const passBody = knowledgeJs.match(/async function renderKnowledgePass\(\)\{([\s\S]*?)\r?\n  \}\r?\n  function openArchiveViewer/)?.[1] || "";
+  assert.ok(passBody, "knowledge render pass must remain identifiable");
+  assert.doesNotMatch(passBody, /renderPublicPlaces\(\)/);
+  assert.match(knowledgeJs, /addEventListener\('hubaish:heritage-route-change',render\)/);
+});
+
+test("community initiative empty-state observer does not rewrite identical text", () => {
+  const app = read("www/app.js");
+  assert.equal(read("www/assets/app.js"), app, "the application mirror must stay in sync");
+  assert.match(app, /if\(empty\)\{if\(empty\.textContent!=='لا توجد مبادرات معتمدة حالياً\.'\)empty\.textContent='لا توجد مبادرات معتمدة حالياً\.'/);
+  assert.match(app, /new MutationObserver\(syncInitiativeEmptyState\)\.observe\(initiativesList,\{childList:true,subtree:true\}\)/);
+});
+
+test("job sources stay visible and cache the latest successful external feed", () => {
+  const jobs = read("www/jobs.js");
+  const html = read("www/index.html");
+  assert.match(jobs, /const OPEN_JOBS_CACHE_KEY/);
+  assert.match(jobs, /writeOpenJobsCache\(\{ items: payload\.items, updatedAt:/);
+  assert.match(jobs, /const externalSource = Array\.isArray\(payload\?\.items\) \? payload\.items : cachedOpenJobs\.items/);
+  assert.match(jobs, /make\('section', 'job-portal-group'\)/);
+  assert.doesNotMatch(jobs, /make\('details', 'job-portal-group'\)/);
+  for (const id of ["portal-yemenhr","portal-unicef-yemen","portal-saudi-bayt","portal-qatar-moi","portal-gulf-bayt","portal-upwork-remote"]) assert.ok(jobs.includes(id), id + " portal remains present");
+  assert.ok(html.includes('تُعرض الفرص المحددة حتى تاريخ إغلاقها مع رابط المصدر وتاريخ النشر. روابط البوابات صفحات بحث وليست ضماناً باستمرار الشاغر أو ملاءمة شروطه. تحقق من الإعلان الأصلي ولا تدفع رسوماً مقابل وعد بالتوظيف.'));
+  assert.match(jobs, /async function refreshAllJobs\(\)\s*\{\s*await Promise\.all\(\[refresh\(\), refreshOpenJobs\(\)\]\)/);
+  assert.match(jobs, /Last updated:/);
+});
+
+test("unchanged knowledge snapshots do not rebuild the full panel during refresh polling", () => {
+  const knowledgeJs = read("www/knowledge.js");
+  assert.match(knowledgeJs, /function sameContent\(left,right\)/);
+  assert.match(knowledgeJs, /function sameKnowledgeSnapshot\(left,right\)/);
+  assert.match(knowledgeJs, /if\(sameKnowledgeSnapshot\(snapshot,knowledgeRenderedSnapshot\)\)return/);
+  assert.match(knowledgeJs, /if\(data&&renderChanged\)render\(\)/);
+  assert.match(knowledgeJs, /if\(!Array\.isArray\(next\)\|\|sameContent\(published,next\)\)return/);
 });
 
 test("rights-report actions are absent from public heritage, landmark and library cards", () => {
@@ -1633,12 +1679,15 @@ test("verified market filter keeps verified directory places and approved commun
 
 test("More navigation uses an in-viewport mobile grid so every section remains tappable", () => {
   const flagship = read("www/flagship.css");
+  const finalThemeCss = read("www/light-mode-refinement.css");
   assert.match(flagship, /\.more-tabs-nav\s*\{[^}]*display:\s*grid\s*!important/);
   assert.match(flagship, /\.more-tabs-nav\s*\{[^}]*grid-template-columns:\s*repeat\(3,minmax\(0,1fr\)\)/);
   assert.match(flagship, /@media\s*\(max-width:\s*700px\)\s*\{\s*\.more-tabs-nav\s*\{[^}]*grid-template-columns:\s*repeat\(2,minmax\(0,1fr\)\)/);
   assert.match(flagship, /\.more-tabs-nav \.more-tab-button\s*\{[^}]*min-width:\s*0/);
-  assert.match(app, /button\.addEventListener\('click',\(\)=>switchMoreTab\(def\[0\]\)\)/);
-  assert.match(app, /view\.querySelectorAll\('\[data-more-panel\]'\)\.forEach\(panel=>panel\.classList\.toggle\('active',panel\.dataset\.morePanel===key\)\)/);
+  assert.match(app, /button\.addEventListener\('click',\(\)=>switchMoreTab\(def\[0\],\{scroll:true\}\)\)/);
+  assert.match(app, /panel\.hidden=!active/);
+  assert.match(finalThemeCss, /#view-more \.more-nav-group-entries\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+  assert.match(finalThemeCss, /#view-more \.more-tab-description/);
 });
 
 test("heritage knowledge and people archives belong to Explore, never the media gallery", () => {
@@ -1807,5 +1856,5 @@ test("polished interactions use local palette tokens and respect direction and r
   assert.match(interactionStyles, /hubaish-quick-fab-wrap\.is-open \.hubaish-quick-fab-toggle::after/);
   assert.match(interactionStyles, /body:has\(#view-heritage\.active #heritageRouteScreens \[data-heritage-screen\]:not\(\[hidden\]\)\)[\s\S]*?visibility:hidden!important/);
   assert.match(interactionStyles, /prefers-reduced-motion:reduce/);
-  assert.match(read("www/sw.js"), /header-controls-v66/);
+  assert.match(read("www/sw.js"), /header-controls-v68/);
 });

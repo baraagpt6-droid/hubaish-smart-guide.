@@ -2364,22 +2364,41 @@ function initMoreSmartTabs() {
   const view=document.getElementById('view-more');
   if(!view||view.dataset.smartTabsReady==='true')return;
   const header=view.querySelector(':scope > .section-header');if(!header)return;
-  const tabs=document.createElement('div');tabs.className='more-tabs-nav';tabs.setAttribute('role','tablist');
+  const tabs=document.createElement('div');tabs.className='more-tabs-nav';tabs.setAttribute('role','navigation');
   tabs.setAttribute('aria-label',(I18N[state.lang]||I18N.AR).moreSections);
   const panels=document.createElement('div');panels.className='more-tabs-panels';
   const defs=[['gallery','moreGallery'],['assistant','moreAssistant'],['explore','moreExplore'],['contribute','moreContribute'],['admin','moreAdmin'],['settings','moreSettings']];
+  const buttonsByKey=new Map();
   defs.forEach((def,index)=>{
     const button=document.createElement('button');button.type='button';button.className='more-tab-button';
-    button.dataset.moreTab=def[0];button.dataset.i18n=def[1];button.setAttribute('role','tab');button.setAttribute('aria-selected',String(index===0));
-    button.addEventListener('click',()=>switchMoreTab(def[0]));tabs.append(button);
+    button.dataset.moreTab=def[0];button.dataset.i18n=def[1];button.setAttribute('aria-current',index===0?'page':'false');button.setAttribute('aria-controls','more-panel-'+def[0]);
+    const label=document.createElement('span');label.className='more-tab-label';label.dataset.moreLabel='true';
+    const itemDescription=document.createElement('small');itemDescription.className='more-tab-description';itemDescription.dataset.moreDescription='true';
+    button.append(label,itemDescription);
+    button.addEventListener('click',()=>switchMoreTab(def[0],{scroll:true}));buttonsByKey.set(def[0],button);
     const panel=document.createElement('div');panel.className='more-tab-panel'+(index===0?' active':'');
-    panel.dataset.morePanel=def[0];panel.setAttribute('role','tabpanel');panels.append(panel);
+    panel.dataset.morePanel=def[0];panel.id='more-panel-'+def[0];panel.setAttribute('role','region');panel.setAttribute('aria-labelledby','more-tab-'+def[0]);panel.hidden=index!==0;panels.append(panel);
+    button.id='more-tab-'+def[0];
+  });
+  const groupDefs=[
+    {id:'references',items:['gallery','explore']},
+    {id:'guide',items:['assistant']},
+    {id:'community',items:['contribute']},
+    {id:'settings',items:['admin','settings']}
+  ];
+  groupDefs.forEach(groupDef=>{
+    const group=document.createElement('section');group.className='more-nav-group';group.dataset.moreGroup=groupDef.id;
+    const heading=document.createElement('h3');heading.className='more-nav-group-title';heading.dataset.moreGroupTitle=groupDef.id;
+    const description=document.createElement('p');description.className='more-nav-group-description';description.dataset.moreGroupDescription=groupDef.id;
+    const entries=document.createElement('div');entries.className='more-nav-group-entries';
+    groupDef.items.forEach(key=>{const button=buttonsByKey.get(key);if(button)entries.append(button)});
+    group.append(heading,description,entries);tabs.append(group);
   });
   header.after(tabs,panels);
-  const quickNav=document.createElement('section');
+  const quickNav=document.createElement('details');
   quickNav.className='more-guide-shortcuts';
   quickNav.setAttribute('aria-label','اختصارات دليل حبيش');
-  const quickNavTitle=document.createElement('h3');
+  const quickNavTitle=document.createElement('summary');
   quickNavTitle.className='more-guide-shortcuts-title';
   const quickNavGrid=document.createElement('div');
   quickNavGrid.className='more-guide-shortcuts-grid';
@@ -2404,6 +2423,7 @@ function initMoreSmartTabs() {
     const lang=String(document.documentElement.lang||'ar').toLowerCase();
     const labels=quickCopy[lang.startsWith('en')?'EN':lang.startsWith('tr')?'TR':lang.startsWith('fr')?'FR':'AR'];
     quickNavTitle.textContent=labels.title;
+    quickNav.setAttribute('aria-label',labels.title);
     quickNavGrid.replaceChildren();
     quickDestinations.forEach((destination,index)=>{
       const button=document.createElement('button');
@@ -2499,7 +2519,7 @@ function initMoreSmartTabs() {
   initiatives.append(initiativesTitle,initiativesList,suggestInitiative);pane('contribute').append(initiatives);
   const syncInitiativeEmptyState=()=>{
     const empty=initiativesList.querySelector('.knowledge-empty');
-    if(empty){empty.textContent='لا توجد مبادرات معتمدة حالياً.';empty.setAttribute('role','status');}
+    if(empty){if(empty.textContent!=='لا توجد مبادرات معتمدة حالياً.')empty.textContent='لا توجد مبادرات معتمدة حالياً.';empty.setAttribute('role','status');}
     suggestInitiative.hidden=!empty;
   };
   new MutationObserver(syncInitiativeEmptyState).observe(initiativesList,{childList:true,subtree:true});
@@ -2630,17 +2650,27 @@ function initMoreSmartTabs() {
   };
   const fixed=new Set([header,tabs,panels,quickNav]);
   [...view.children].forEach(child=>{if(!fixed.has(child)&&!panels.contains(child))pane('gallery').append(child)});
-  view.dataset.smartTabsReady='true';refreshMoreTabLabels();switchMoreTab('gallery');
+  view.dataset.smartTabsReady='true';refreshMoreTabLabels();switchMoreTab('gallery',{scroll:false});
 }
-function switchMoreTab(key) {
+function switchMoreTab(key, options={}) {
   const view=document.getElementById('view-more');if(!view)return;
   const valid=['gallery','assistant','explore','contribute','admin','settings'];if(!valid.includes(key))return;
   view.querySelectorAll('[data-more-tab]').forEach(button=>{
-    const active=button.dataset.moreTab===key;button.classList.toggle('active',active);button.setAttribute('aria-selected',String(active));
+    const active=button.dataset.moreTab===key;button.classList.toggle('active',active);button.setAttribute('aria-current',active?'page':'false');button.setAttribute('aria-selected',String(active));
   });
-  view.querySelectorAll('[data-more-panel]').forEach(panel=>panel.classList.toggle('active',panel.dataset.morePanel===key));
+  view.querySelectorAll('[data-more-panel]').forEach(panel=>{
+    const active=panel.dataset.morePanel===key;
+    panel.classList.toggle('active',active);panel.hidden=!active;panel.setAttribute('aria-hidden',String(!active));
+  });
   view.dataset.activeMoreTab=key;
+  window.dispatchEvent(new CustomEvent('hubaish:more-tab-change',{detail:{tab:key}}));
   if(key==='admin')window.HubaishCloud?.refreshAdminConnection?.();
+  if(options.scroll!==false)requestAnimationFrame(()=>{
+    const target=view.querySelector('.more-tabs-nav');if(!target)return;
+    const header=document.getElementById('appHeader');
+    const offset=Math.max(52,header?.getBoundingClientRect().height||0)+10;
+    window.scrollTo({top:Math.max(0,target.getBoundingClientRect().top+window.scrollY-offset),behavior:window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+  });
 }
 function refreshMoreTabLabels() {
   const t=I18N[state.lang]||I18N.AR;
@@ -2650,7 +2680,37 @@ function refreshMoreTabLabels() {
     TR:{moreGallery:'Galeri ve Medya',moreAssistant:'Hubaish Asistanı',moreExplore:'Keşif ve Test',moreContribute:'Katkıda Bulun',moreAdmin:'Yönetici Portalı',moreSettings:'Ayarlar'},
     FR:{moreGallery:'Galerie et médias',moreAssistant:'Assistant Hubaish',moreExplore:'Explorer et tester',moreContribute:'Contribuer',moreAdmin:'Portail admin',moreSettings:'Paramètres'}
   };
-  document.querySelectorAll('[data-more-tab]').forEach(button=>{const key=button.dataset.i18n,label=labels[state.lang]?.[key]||t[key];if(label)button.textContent=label});
+  const descriptions={
+    AR:{gallery:'المعرض وحالة البيانات المحلية',assistant:'اسأل عن حبيش ومرجعها المحلي',explore:'المعالم والاختبارات الجغرافية',contribute:'مساهمات الدليل والمجتمع',admin:'أدوات المراجعة والإدارة',settings:'الحساب واللغة والمظهر والسياسات'},
+    EN:{gallery:'Gallery and local data status',assistant:'Ask about Hubaish and local references',explore:'Landmarks and geography quizzes',contribute:'Guide and community contributions',admin:'Review and administration tools',settings:'Account, language, theme and policies'},
+    TR:{gallery:'Galeri ve yerel veri durumu',assistant:'Hubaish ve yerel kaynaklar hakkında sorun',explore:'Yerler ve coğrafya testleri',contribute:'Rehber ve topluluk katkıları',admin:'İnceleme ve yönetim araçları',settings:'Hesap, dil, tema ve politikalar'},
+    FR:{gallery:'Galerie et état des données locales',assistant:'Questions sur Hubaish et ses références',explore:'Sites et quiz géographiques',contribute:'Contributions au guide et à la communauté',admin:'Outils de modération et de gestion',settings:'Compte, langue, thème et politiques'}
+  };
+  const groups={
+    AR:{references:['أدوات ومرجعيات','المعرض، المكتبة، والبيانات المتاحة دون اتصال.'],guide:['الدليل الذكي','المساعد المحلي والاستكشاف الجغرافي.'],community:['التواصل والمساهمات','روابط المجتمع ونماذج الإضافة.'],settings:['التطبيق والإدارة','إعدادات الحساب وأدوات المشرفين.']},
+    EN:{references:['Tools and references','Gallery, library and offline data.'],guide:['Smart guide','Local assistant and geographic exploration.'],community:['Community and contributions','Community links and contribution forms.'],settings:['App and administration','Account settings and administrator tools.']},
+    TR:{references:['Araçlar ve kaynaklar','Galeri, kütüphane ve çevrimdışı veriler.'],guide:['Akıllı rehber','Yerel asistan ve coğrafi keşif.'],community:['Topluluk ve katkılar','Topluluk bağlantıları ve katkı formları.'],settings:['Uygulama ve yönetim','Hesap ayarları ve yönetici araçları.']},
+    FR:{references:['Outils et références','Galerie, bibliothèque et données hors ligne.'],guide:['Guide intelligent','Assistant local et exploration géographique.'],community:['Communauté et contributions','Liens communautaires et formulaires.'],settings:['Application et administration','Compte et outils d’administration.']}
+  };
+  const language=labels[state.lang]?state.lang:'AR';
+  document.querySelectorAll('[data-more-tab]').forEach(button=>{
+    const key=button.dataset.i18n,label=labels[language]?.[key]||t[key];
+    const labelNode=button.querySelector('[data-more-label]');if(labelNode&&label)labelNode.textContent=label;
+    const description=button.querySelector('[data-more-description]');
+    if(description)description.textContent=descriptions[language]?.[button.dataset.moreTab]||'';
+  });
+  document.querySelectorAll('[data-more-group]').forEach(group=>{
+    const copy=groups[language]?.[group.dataset.moreGroup];if(!copy)return;
+    const heading=group.querySelector('[data-more-group-title]');
+    const description=group.querySelector('[data-more-group-description]');
+    if(heading)heading.textContent=copy[0];if(description)description.textContent=copy[1];
+  });
+  const quickTitle=document.querySelector('.more-guide-shortcuts-title');
+  if(quickTitle){
+    const quickLabels={AR:'انتقل مباشرة',EN:'Go directly to',TR:'Doğrudan git',FR:'Accès direct'};
+    quickTitle.textContent=quickLabels[language];
+    quickTitle.parentElement?.setAttribute('aria-label',quickLabels[language]);
+  }
   const adminLabels={
     AR:{content:'المحتوى',media:'الوسائط',community:'المجتمع',admins:'المشرفون'},
     EN:{content:'Content',media:'Media',community:'Community',admins:'Administrators'},
@@ -2664,6 +2724,15 @@ function refreshMoreTabLabels() {
   });
   document.querySelectorAll('[data-open-favorites]').forEach(button=>button.textContent=t.moreFavorites||'Favorites');
   document.querySelectorAll('.more-about-card button').forEach(button=>button.textContent=({AR:'فتح الملف الجغرافي',EN:'Open geographic profile',TR:'Coğrafi profili aç',FR:'Ouvrir le profil géographique'})[state.lang]||'فتح الملف الجغرافي');
+  const headerLabels={
+    AR:{theme:'تبديل المظهر',language:'اختر اللغة',favorites:'المحفوظات',updates:'إشعارات وتحديثات دليل حبيش'},
+    EN:{theme:'Toggle appearance',language:'Choose language',favorites:'Saved items',updates:'Hubaish Guide updates'},
+    TR:{theme:'Görünümü değiştir',language:'Dil seçin',favorites:'Kaydedilenler',updates:'Hubaish Rehber güncellemeleri'},
+    FR:{theme:'Changer le thème',language:'Choisir la langue',favorites:'Éléments enregistrés',updates:'Mises à jour du guide Hubaish'}
+  }[state.lang]||{theme:'تبديل المظهر',language:'اختر اللغة',favorites:'المحفوظات',updates:'إشعارات وتحديثات دليل حبيش'};
+  [['themeToggleBtn','theme'],['languagePickerButton','language'],['favOpenBtn','favorites'],['updatesBell','updates']].forEach(([id,key])=>{
+    const control=document.getElementById(id);if(control){control.setAttribute('aria-label',headerLabels[key]);control.title=headerLabels[key];}
+  });
   syncAdminSubtabsVisibility();
 }
 function initAdminSubtabs() {

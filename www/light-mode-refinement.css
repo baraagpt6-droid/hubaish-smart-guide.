@@ -1099,3 +1099,134 @@ body :is(button,a,input,select,textarea):focus-visible {outline-color:var(--hb-u
   #toast .toast-check-icon path {stroke-dashoffset:0}
   body :is(.app-header-control,.nav-btn,.home-quick-card,.home-share-action,.flagship-shortcut,.filter-pill,.fav-filter-tab,.btn-primary,.btn-secondary,.btn-sm,.hubaish-quick-fab-toggle,.ai-fab):active {transform:none}
 }
+
+/* Phase 4.1: balanced services navigation and compact service groups. */
+#view-services .ux-services-tabs{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:8px!important}
+#view-services .ux-services-tabs .ux-tab-button{min-height:58px;padding:8px 6px;border-radius:14px;font-size:.78rem;font-weight:850;line-height:1.35}
+#view-services .ux-services-tabs .ux-tab-button:not(.is-active){background:#FFFFFF!important;border:1px solid #B9CBC1!important;color:#15382C!important}
+#view-services .ux-services-tabs .ux-tab-button.is-active{background:#063B2C!important;border:1px solid #DFBC64!important;color:#FFFFFF!important;box-shadow:0 5px 14px rgba(6,59,44,.17)!important}
+html[data-theme="dark"] #view-services .ux-services-tabs .ux-tab-button:not(.is-active){background:#142820!important;border-color:rgba(223,188,100,.35)!important;color:#EAF0EB!important}
+html[data-theme="dark"] #view-services .ux-services-tabs .ux-tab-button.is-active{background:#0E5A43!important;border-color:#DFBC64!important;color:#FFFFFF!important}
+.hubaish-facilities-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;min-width:0;margin-block:10px;padding:0}
+.hubaish-facilities-tab{min-width:0;min-height:44px;padding:8px 5px;border:1px solid #B9CBC1;border-radius:13px;background:#FFFFFF;color:#173B2E;font:inherit;font-size:.76rem;font-weight:850;line-height:1.4;overflow-wrap:anywhere;transition:transform 160ms ease,border-color 160ms ease,background-color 160ms ease}
+.hubaish-facilities-tab.is-active{background:#063B2C;border-color:#DFBC64;color:#FFFFFF;box-shadow:0 4px 12px rgba(6,59,44,.16)}
+html[data-theme="dark"] .hubaish-facilities-tab{background:#142820;border-color:rgba(223,188,100,.35);color:#EAF0EB}
+html[data-theme="dark"] .hubaish-facilities-tab.is-active{background:#0E5A43;border-color:#DFBC64;color:#FFFFFF}
+.hubaish-facilities-panels,.hubaish-facilities-panel{display:grid;gap:10px;min-width:0}
+.hubaish-facilities-panel[hidden],.job-view-panel[hidden]{display:none!important}
+.hubaish-emergency-top,.hubaish-offline-section{display:grid;gap:9px;min-width:0;padding:12px;border:1px solid #B9CBC1;border-radius:16px;background:#FFFFFF;color:#173B2E}
+.hubaish-emergency-top>h4{margin:0;color:#063B2C;font-size:.92rem}
+.hubaish-emergency-top .hubaish-emergency-numbers{margin:0}
+html[data-theme="dark"] .hubaish-emergency-top,html[data-theme="dark"] .hubaish-offline-section{background:#13271F;border-color:rgba(223,188,100,.32);color:#EAF0EB}
+html[data-theme="dark"] .hubaish-emergency-top>h4{color:#F1D98F}
+.hubaish-health-row{display:grid!important;gap:9px!important;padding:12px!important;border-color:#B9CBC1!important;background:#FFFFFF!important;color:#173B2E!important}
+html[data-theme="dark"] .hubaish-health-row{border-color:rgba(223,188,100,.32)!important;background:#142820!important;color:#EAF0EB!important}
+.hubaish-health-copy{display:grid;gap:5px;min-width:0}
+.hubaish-health-copy>strong{font-size:.94rem;line-height:1.5;overflow-wrap:anywhere}
+.hubaish-health-copy>p{margin:0;color:#39564B;font-size:.8rem;line-height:1.55}
+html[data-theme="dark"] .hubaish-health-copy>p{color:#D0DBD4}
+.hubaish-health-copy .hubaish-facility-category{color:#365A49;font-size:.72rem;font-weight:800}
+html[data-theme="dark"] .hubaish-health-copy .hubaish-facility-category{color:#D6C27C}
+.hubaish-duty-state{width:max-content;max-width:100%;padding:3px 8px;border:1px solid #A8C4B4;border-radius:99px;background:#EDF4EF;color:#173B2E!important;font-size:.72rem;font-weight:900}
+html[data-theme="dark"] .hubaish-duty-state{border-color:rgba(223,188,100,.36);background:#0D3226;color:#F0DB9D!important}
+.hubaish-health-actions{display:flex;gap:7px;flex-wrap:wrap;align-items:center;min-width:0}
+.hubaish-health-actions>*{flex:1 1 140px;min-width:0}
+.hubaish-health-details{min-width:0;border-top:1px solid #DDE7E1;padding-top:8px}
+.hubaish-health-details>summary,.services-intro-details>summary,.services-map-details>summary,.job-card-details>summary,.job-source-details>summary,.job-portal-group>summary{cursor:pointer;color:#0B4A36;font-weight:850;line-height:1.5;overflow-wrap:anywhere}
+html[data-theme="dark"] :is(.hubaish-health-details>summary,.services-intro-details>summary,.services-map-details>summary,.job-card-details>summary,.job-source-details>summary,.job-portal-group>summary){color:#E4CB7D}
+.hubaish-health-details-body{display:grid;gap:7px;padding-top:8px;min-width:0}
+.hubaish-health-details-body>small{overflow-wrap:anywhere}
+.hubaish-health-details-actions>*{flex:1 1 145px}
+.services-intro-details,.services-map-details{margin-block:8px;padding:10px 12px;border:1px solid #D5E0DA;border-radius:13px;background:#F7F9F7}
+html[data-theme="dark"] :is(.services-intro-details,.services-map-details){border-color:rgba(223,188,100,.28);background:#10251D}
+.services-map-details[open]{display:grid;gap:10px}
+.services-map-details .services-map-card{margin:0}
+.hubaish-offline-section-title{margin:0;color:#063B2C;font-size:.94rem}
+.hubaish-offline-section-description{margin:0;color:#405B50;font-size:.78rem;line-height:1.6}
+html[data-theme="dark"] :is(.hubaish-offline-section-title,.hubaish-offline-section-description){color:#E4EAE5}
+#hubaishOfflineReady{min-width:0;overflow-wrap:anywhere}
+.services-location-filter{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:8px}
+.services-location-filter label{grid-column:1/-1}
+#serviceVillageReset[hidden]{display:none!important}
+#view-services #serviceCategoryFilters{display:flex;gap:7px;max-width:100%;overflow-x:auto;padding:4px 1px 8px;scrollbar-width:thin;overscroll-behavior-inline:contain}
+#view-services #serviceCategoryFilters .service-filter{flex:0 0 auto;min-height:38px;padding:7px 12px;border:1px solid #BCCDC4;border-radius:99px;background:#FFFFFF;color:#23483A;font:inherit;font-size:.76rem;font-weight:800;white-space:nowrap}
+#view-services #serviceCategoryFilters .service-filter.is-active{background:#063B2C;border-color:#DFBC64;color:#FFFFFF}
+html[data-theme="dark"] #view-services #serviceCategoryFilters .service-filter{background:#142820;border-color:rgba(223,188,100,.34);color:#E8EEE9}
+html[data-theme="dark"] #view-services #serviceCategoryFilters .service-filter.is-active{background:#0E5A43;border-color:#DFBC64;color:#FFFFFF}
+
+/* Job browsing is split into compact, locally filterable views. */
+.job-view-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;min-width:0;margin:10px 0}
+.job-view-tab{min-width:0;min-height:46px;padding:7px 6px;border:1px solid #B9CBC1;border-radius:13px;background:#FFFFFF;color:#173B2E;font:inherit;font-size:.75rem;font-weight:850;line-height:1.35;overflow-wrap:anywhere;transition:transform 150ms ease,background-color 150ms ease,border-color 150ms ease}
+.job-view-tab.is-active{background:#063B2C;border-color:#DFBC64;color:#FFFFFF}
+html[data-theme="dark"] .job-view-tab{background:#142820;border-color:rgba(223,188,100,.34);color:#EAF0EB}
+html[data-theme="dark"] .job-view-tab.is-active{background:#0E5A43;border-color:#DFBC64;color:#FFFFFF}
+.job-view-panels,.job-view-panel{display:grid;gap:9px;min-width:0}
+.job-view-description,.job-add-intro{margin:0;color:#405B50;font-size:.8rem;line-height:1.6}
+html[data-theme="dark"] :is(.job-view-description,.job-add-intro){color:#D0DBD4}
+.hubaish-jobs-panel .job-section-heading{gap:8px}
+.hubaish-jobs-panel .job-section-heading #jobsRefreshButton{flex:none;min-height:38px;margin-inline-start:auto}
+.jobs-filter-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.jobs-filter-grid>label:last-of-type{grid-column:1/-1}
+.job-filter-reset{justify-self:start;min-height:38px;padding:7px 12px;border:1px solid #0E5A43;border-radius:11px;background:#063B2C;color:#FFFFFF;font:inherit;font-size:.76rem;font-weight:850}
+.job-filter-reset[hidden]{display:none!important}
+html[data-theme="dark"] .job-filter-reset{background:#0E5A43;border-color:#DFBC64;color:#FFFFFF}
+.job-card-compact-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;min-width:0}
+.job-card-compact-heading .job-card-title{min-width:0;margin:2px 0 0;overflow-wrap:anywhere}
+.job-save-action{flex:none;min-height:34px;padding:6px 10px;border:1px solid #0E5A43;border-radius:10px;background:#FFFFFF;color:#063B2C;font:inherit;font-size:.72rem;font-weight:850}
+.job-save-action.is-saved{background:#063B2C;border-color:#DFBC64;color:#FFFFFF}
+html[data-theme="dark"] .job-save-action{background:#102A1F;border-color:rgba(223,188,100,.45);color:#F0E0AE}
+html[data-theme="dark"] .job-save-action.is-saved{background:#0E5A43;border-color:#DFBC64;color:#FFFFFF}
+.job-card-details,.job-source-details,.job-portal-group{min-width:0;padding-top:7px;border-top:1px solid #DDE7E1}
+html[data-theme="dark"] :is(.job-card-details,.job-source-details,.job-portal-group){border-color:rgba(223,188,100,.24)}
+.job-card-details-body{display:grid;gap:8px;padding-top:8px;min-width:0}
+.job-card-details-body .job-card-body{margin:0}
+.job-portal-description{color:#405B50;font-size:.78rem;line-height:1.6}
+html[data-theme="dark"] .job-portal-description{color:#D0DBD4}
+.job-empty-actions,.job-add-actions{display:flex;gap:8px;flex-wrap:wrap;min-width:0;margin-top:8px}
+.job-empty-action,.job-add-actions>*{flex:1 1 145px;min-width:0}
+.job-empty-action{min-height:40px}
+.job-source-details .job-open-source-panel{margin-top:8px}
+
+/* More is organized as short, descriptive groups with the full shortcut list retained. */
+#view-more .more-guide-shortcuts{margin-block:10px;padding:0;border:1px solid #C4D3CA;border-radius:15px;background:#FFFFFF;color:#183B2F;overflow:hidden}
+#view-more .more-guide-shortcuts-title{display:flex;align-items:center;justify-content:space-between;min-height:44px;padding:10px 13px;cursor:pointer;font-size:.84rem;font-weight:900;list-style:none}
+#view-more .more-guide-shortcuts-title::-webkit-details-marker{display:none}
+#view-more .more-guide-shortcuts[open] .more-guide-shortcuts-title{border-bottom:1px solid #DDE7E1}
+#view-more .more-tabs-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;min-width:0;margin-block:10px;padding:0;background:transparent}
+#view-more .more-nav-group{display:grid;align-content:start;gap:5px;min-width:0;padding:11px;border:1px solid #D5E0DA;border-radius:15px;background:#FFFFFF}
+#view-more .more-nav-group-title{margin:0;color:#063B2C;font-size:.84rem;line-height:1.45}
+#view-more .more-nav-group-description{margin:0;color:#4C6359;font-size:.72rem;line-height:1.5}
+#view-more .more-nav-group-entries{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:3px}
+#view-more .more-tab-button{display:grid;align-content:center;justify-items:start;gap:3px;min-width:0;min-height:54px;padding:8px 9px;border:1px solid #C7D7CE;border-radius:12px;background:#F7F9F7;color:#173B2E;text-align:start;white-space:normal;line-height:1.4}
+#view-more .more-tab-label{font-size:.76rem;font-weight:900;overflow-wrap:anywhere}
+#view-more .more-tab-description{color:#4C6359;font-size:.67rem;line-height:1.4;font-weight:600;overflow-wrap:anywhere}
+#view-more .more-tab-button.active,#view-more .more-tab-button[aria-current="page"]{background:#063B2C;border-color:#DFBC64;color:#FFFFFF}
+#view-more .more-tab-button.active .more-tab-description,#view-more .more-tab-button[aria-current="page"] .more-tab-description{color:#F1E4B8}
+#view-more .more-tab-panel[hidden]{display:none!important}
+#view-more .hubaish-offline-section{margin-block:12px}
+#view-more .more-guide-shortcuts-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding:10px}
+#view-more .more-guide-shortcut{min-width:0;min-height:42px;overflow-wrap:anywhere}
+html[data-theme="dark"] #view-more .more-guide-shortcuts{background:#10251D;border-color:rgba(223,188,100,.3);color:#EDF2EE}
+html[data-theme="dark"] #view-more .more-guide-shortcuts[open] .more-guide-shortcuts-title{border-color:rgba(223,188,100,.24)}
+html[data-theme="dark"] #view-more .more-nav-group{background:#13271F;border-color:rgba(223,188,100,.28)}
+html[data-theme="dark"] #view-more .more-nav-group-title{color:#F1D98F}
+html[data-theme="dark"] #view-more .more-nav-group-description{color:#CAD6CF}
+html[data-theme="dark"] #view-more .more-tab-button{background:#10251D;border-color:rgba(223,188,100,.3);color:#EAF0EB}
+html[data-theme="dark"] #view-more .more-tab-description{color:#C8D4CC}
+html[data-theme="dark"] #view-more .more-tab-button.active,html[data-theme="dark"] #view-more .more-tab-button[aria-current="page"]{background:#0E5A43;border-color:#DFBC64;color:#FFFFFF}
+html[data-theme="dark"] #view-more .more-tab-button.active .more-tab-description,html[data-theme="dark"] #view-more .more-tab-button[aria-current="page"] .more-tab-description{color:#F3E5B9}
+html[data-theme="dark"] #view-more .more-tab-panel[hidden]{display:none!important}
+@media(max-width:380px){
+  #view-services .ux-services-tabs{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px!important}
+  #view-services .ux-services-tabs [data-ux-tab="unified"]{grid-column:span 2}
+  #view-services .ux-services-tabs .ux-tab-button{font-size:.68rem;min-height:54px;padding:6px 3px}
+  .hubaish-facilities-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .job-view-tabs{gap:5px}.job-view-tab{font-size:.68rem;padding:6px 4px}
+  #view-more .more-tabs-nav{grid-template-columns:1fr}
+  #view-more .more-nav-group-entries{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .services-location-filter{grid-template-columns:1fr}
+}
+@media(prefers-reduced-motion:reduce){
+  .hubaish-facilities-tab,.job-view-tab,.job-save-action{transition:none!important}
+  .hubaish-facilities-tab:active,.job-view-tab:active,.job-save-action:active{transform:none!important}
+}

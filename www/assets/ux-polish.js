@@ -65,9 +65,9 @@
       nav.append(tab);
       host.append(panel);
       panels.set(item.id, panel);
-      tab.addEventListener('click', () => select(item.id));
+      tab.addEventListener('click', () => select(item.id, true));
     });
-    function select(id) {
+    function select(id, shouldScroll = false) {
       if (!panels.has(id)) return;
       items.forEach(item => {
         const tab = nav.querySelector('[data-ux-tab="' + item.id + '"]');
@@ -81,12 +81,8 @@
         if (active) requestAnimationFrame(() => panel.classList.add('ux-tab-enter'));
       });
       nav.dataset.activeTab = id;
+      if (shouldScroll && className === 'ux-services-tabs') requestAnimationFrame(() => window.HubaishScrollServicesTo?.(host));
     }
-    nav.addEventListener('click', event => {
-      const tab = event.target.closest('[data-ux-tab]');
-      if (!tab || !nav.contains(tab)) return;
-      select(tab.dataset.uxTab);
-    });
     nav.addEventListener('keydown', event => {
       if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
       const tabs = [...nav.querySelectorAll('[role="tab"]')];
@@ -165,7 +161,17 @@
     const lostHub = $('#communityLostHub');
     if (lostHub) lostHub.dataset.servicesSection = 'lost';
     uxServicesTabs = tabs;
-    window.HubaishUXOpenServices = id => uxServicesTabs?.select(id || 'facilities');
+    window.HubaishScrollServicesTo = node => {
+      const target = stage || node;
+      if (!target) return;
+      const headerBar = $('#appHeader');
+      const offset = Math.max(52, headerBar?.getBoundingClientRect().height || 0) + 10;
+      window.scrollTo({
+        top: Math.max(0, target.getBoundingClientRect().top + window.scrollY - offset),
+        behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
+      });
+    };
+    window.HubaishUXOpenServices = id => uxServicesTabs?.select(id || 'facilities', true);
     tabs.select('facilities');
     const localizeServices = () => {
       const english = /^en(?:-|$)/i.test(document.documentElement.lang || '');
@@ -189,6 +195,151 @@
     };
     localizeServices();
     window.addEventListener('hubaish:languagechange', localizeServices);
+  }
+
+  function buildFacilitiesExperience() {
+    const field = $('#hubaishFieldServices');
+    const servicePanel = $('#hubaishServicesPanel');
+    const stage = $('#view-services .ux-services-hub');
+    if (!field || !servicePanel || !stage || field.dataset.facilitiesExperience === 'true') return;
+    const emergency = field.querySelector('.hubaish-emergency-panel');
+    const emergencyTitle = emergency?.querySelector('h4');
+    const numbers = emergency?.querySelector('.hubaish-emergency-numbers');
+    const headings = emergency ? [...emergency.querySelectorAll('h4')] : [];
+    const healthTitle = headings[1] || null;
+    const healthNote = emergency?.querySelector('.hubaish-data-note') || null;
+    const healthList = emergency?.querySelector('#hubaishEmergencyList') || null;
+    const headNote = field.querySelector('.hubaish-community-card-head > p');
+    const routes = field.querySelector('.hubaish-routes-panel');
+    const offline = $('#hubaishOfflineReady');
+    const education = servicePanel.querySelector('.services-community-cta');
+    const students = stage.querySelector('[data-services-action="students"]');
+    const intro = servicePanel.querySelector('.services-intro');
+    const mapCard = servicePanel.querySelector('.services-map-card');
+    const directory = servicePanel.querySelector('.services-list-card');
+
+    const emergencyTop = create('section', 'hubaish-emergency-top');
+    if (emergencyTitle) emergencyTop.append(emergencyTitle);
+    if (numbers) emergencyTop.append(numbers);
+    if (emergency) emergency.remove();
+    field.append(emergencyTop);
+
+    const tabs = create('nav', 'hubaish-facilities-tabs');
+    tabs.setAttribute('role', 'tablist');
+    tabs.setAttribute('aria-label', 'مجموعات المرافق والخدمات');
+    const panels = create('div', 'hubaish-facilities-panels');
+    const definitions = [
+      ['health', 'صحة ومناوبة', 'Health and on-call'],
+      ['transport', 'نقل وفرزات', 'Transport'],
+      ['education', 'تعليم ومدارس', 'Education and schools'],
+      ['directory', 'الدليل والخريطة', 'Directory and map']
+    ];
+    const panelMap = new Map();
+    definitions.forEach(([key, ar, en], index) => {
+      const button = create('button', 'hubaish-facilities-tab', /^en(?:-|$)/i.test(document.documentElement.lang || '') ? en : ar);
+      button.type = 'button';
+      button.dataset.facilitiesTab = key;
+      button.setAttribute('role', 'tab');
+      button.setAttribute('aria-selected', String(index === 0));
+      button.tabIndex = index === 0 ? 0 : -1;
+      const panel = create('section', 'hubaish-facilities-panel');
+      panel.dataset.facilitiesPanel = key;
+      panel.id = 'hubaish-facilities-' + key;
+      panel.setAttribute('role', 'tabpanel');
+      panel.setAttribute('aria-labelledby', 'hubaish-facilities-tab-' + key);
+      panel.hidden = index !== 0;
+      button.id = 'hubaish-facilities-tab-' + key;
+      button.setAttribute('aria-controls', panel.id);
+      button.addEventListener('click', () => selectFacilitiesPanel(key, true));
+      tabs.append(button);
+      panels.append(panel);
+      panelMap.set(key, panel);
+    });
+    const healthPanel = panelMap.get('health');
+    if (healthTitle) healthPanel.append(healthTitle);
+    if (healthNote) healthPanel.append(healthNote);
+    if (healthList) healthPanel.append(healthList);
+    if (headNote) {
+      const sourceDetails = create('details', 'hubaish-health-source-note');
+      sourceDetails.append(create('summary', '', 'حدود معلومات المناوبة'), headNote);
+      healthPanel.append(sourceDetails);
+    }
+    if (routes) panelMap.get('transport').append(routes);
+    if (education) panelMap.get('education').append(education);
+    if (students) panelMap.get('education').append(students);
+    if (intro) {
+      const longDescription = [...intro.querySelectorAll('p')].find(node => node.id !== 'hubaishServicesStatus');
+      if (longDescription) {
+        const about = create('details', 'services-intro-details');
+        about.append(create('summary', '', /^en(?:-|$)/i.test(document.documentElement.lang || '') ? 'About this directory' : 'عن دليل الخدمات'), longDescription);
+        intro.append(about);
+      }
+    }
+    if (mapCard) {
+      const mapDetails = create('details', 'services-map-details');
+      const mapHeading = mapCard.querySelector('h4');
+      mapDetails.append(create('summary', '', mapHeading?.textContent || 'الخريطة ومصدرها'), mapCard);
+      servicePanel.append(mapDetails);
+    }
+    if (directory) servicePanel.append(directory);
+    panelMap.get('directory').append(servicePanel);
+    field.append(tabs, panels);
+    if (offline) {
+      const morePanel = $('#view-more [data-more-panel="gallery"]');
+      if (morePanel) {
+        const offlineSection = create('section', 'hubaish-offline-section');
+        const titleId = 'hubaishOfflineSectionTitle';
+        const title = create('h3', 'hubaish-offline-section-title', /^en(?:-|$)/i.test(document.documentElement.lang || '') ? 'Local data and offline status' : 'حالة البيانات المحلية والأوفلاين');
+        title.id = titleId;
+        offlineSection.setAttribute('aria-labelledby', titleId);
+        offlineSection.append(title, create('p', 'hubaish-offline-section-description', /^en(?:-|$)/i.test(document.documentElement.lang || '') ? 'Availability of saved guide data and network connection.' : 'حالة توفر بيانات الدليل المحفوظة واتصال الشبكة.'), offline);
+        morePanel.append(offlineSection);
+      }
+    }
+    field.dataset.facilitiesExperience = 'true';
+    const localize = () => {
+      const english = /^en(?:-|$)/i.test(document.documentElement.lang || '');
+      tabs.setAttribute('aria-label', english ? 'Facilities and services groups' : 'مجموعات المرافق والخدمات');
+      definitions.forEach(([key, ar, en]) => {
+        const button = tabs.querySelector('[data-facilities-tab="' + key + '"]');
+        if (button) button.textContent = english ? en : ar;
+      });
+      const aboutSummary = servicePanel.querySelector('.services-intro-details > summary');
+      if (aboutSummary) aboutSummary.textContent = english ? 'About this directory' : 'عن دليل الخدمات';
+      const mapSummary = servicePanel.querySelector('.services-map-details > summary');
+      if (mapSummary && mapCard?.querySelector('h4')) mapSummary.textContent = mapCard.querySelector('h4').textContent;
+      const offlineTitle = $('#hubaishOfflineSectionTitle');
+      if (offlineTitle) offlineTitle.textContent = english ? 'Local data and offline status' : 'حالة البيانات المحلية والأوفلاين';
+      const offlineDescription = $('.hubaish-offline-section-description');
+      if (offlineDescription) offlineDescription.textContent = english ? 'Availability of saved guide data and network connection.' : 'حالة توفر بيانات الدليل المحفوظة واتصال الشبكة.';
+    };
+    window.addEventListener('hubaish:languagechange', localize);
+    localize();
+    selectFacilitiesPanel('health', false);
+
+    function selectFacilitiesPanel(key, shouldScroll) {
+      if (!panelMap.has(key)) return;
+      tabs.querySelectorAll('[data-facilities-tab]').forEach(button => {
+        const active = button.dataset.facilitiesTab === key;
+        button.classList.toggle('is-active', active);
+        button.setAttribute('aria-selected', String(active));
+        button.tabIndex = active ? 0 : -1;
+      });
+      panelMap.forEach((panel, panelKey) => {
+        const active = key === panelKey;
+        panel.hidden = !active;
+        panel.setAttribute('aria-hidden', String(!active));
+        panel.classList.toggle('ux-tab-enter', active);
+      });
+      if (shouldScroll) requestAnimationFrame(() => window.HubaishScrollServicesTo?.(stage));
+    }
+  }
+
+  function localizeJobContributionTrigger() {
+    const trigger = $('#uxOpenSeekerForm');
+    if (!trigger) return;
+    const english = /^en(?:-|$)/i.test(document.documentElement.lang || '');
+    trigger.textContent = english ? 'Submit your skills' : 'سجّل سيرتك ومهاراتك';
   }
 
   function buildGalleryShortcuts() {
@@ -404,7 +555,7 @@
     if (listing) openDrawer(listing, 'أعلن عن وظيفة شاغرة', [$('#jobAddButton')]);
     const seeker = $('#jobSeekerForm')?.closest('details');
     if (seeker) {
-      const actions = $('#hubaishJobsPanel')?.querySelector('.job-section-actions');
+      const actions = $('#hubaishJobsPanel')?.querySelector('.job-add-actions, .job-section-actions');
       const trigger = create('button', 'btn-secondary ux-form-launch', 'سجّل سيرتك ومهاراتك');
       trigger.type = 'button';
       trigger.id = 'uxOpenSeekerForm';
@@ -500,6 +651,7 @@
 
   function initialize() {
     buildServicesTabs();
+    buildFacilitiesExperience();
     buildGalleryShortcuts();
     buildDailyTools();
     buildAdminTabs();
@@ -508,6 +660,8 @@
     setupAdminAdvancedFields();
     setupFooterAssistantVisibility();
     setupMotion();
+    localizeJobContributionTrigger();
+    window.addEventListener('hubaish:languagechange', localizeJobContributionTrigger);
   }
   // Base app.js re-parents the legacy panels during DOMContentLoaded.
   // Wait for that pass before building the new service tabs, otherwise app.js

@@ -139,3 +139,9 @@
 - تحذير Node غير الحاجب عن `MODULE_TYPELESS_PACKAGE_JSON` في ملفات Worker ما زال قائماً. إعداد Pixel_7 نفسه لا يطلب تقليل الحركة؛ قواعد CSS المقابلة مغطاة باختبار ثابت ولم تُفرض محاكاتها الحية.
 - بقيت التغييرات محلية على `codex-layout`، ولم تُدفع إلى GitHub. لم تُمس `main` أو `dev` أو Production أو Cloudflare/Worker/D1 أو بيانات المستخدمين أو الشعار/الأيقونة/الخطوط المحلية أو أصول شاشة الترحيب.
 - APK المحلي: `android/app/build/outputs/apk/debug/app-debug.apk`. لقطات المراجعة المحلية: الرئيسية النهارية `C:\Users\baraa\AppData\Local\Temp\hubaish-codex-home-light-final.png`، التراث بعرض 360 `C:\Users\baraa\AppData\Local\Temp\hubaish-heritage-no-overlap-360.png`، والتراث بعرض 411 `C:\Users\baraa\AppData\Local\Temp\hubaish-heritage-no-overlap-411.png`.
+
+## 18 ديسمبر 2026 — نقطة أمان قبل إعادة تنظيم الخدمات والوظائف
+
+- Checkpoint محلي على `codex-layout`: يتضمن حارس حلقة مراقب مبادرات المجتمع في `app.js` و`www/assets/app.js`، وتأجيل رسم بيانات الأماكن في `www/knowledge.js`، والبوابات الست الظاهرة في قسم الوظائف مع كاش محلي لآخر جلب ناجح ومفتاح Service Worker `v68`.
+- لم تُنفذ بعد إعادة تصميم صفحات «الخدمات والوظائف»، ولا فحوص 360/411 أو اللغتين والمظهرين لهذه الواجهات. لم يُعد بناء APK ضمن هذا checkpoint.
+- مرآة `www/assets/app.js` مطابقة لـ`www/app.js`؛ لا توجد مرايا جذرية لـ`jobs.js` أو`index.html` ولا مرآة لـ`www/knowledge.js`.
