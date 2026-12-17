@@ -96,13 +96,59 @@ html[data-theme=light] .updates-filter.is-active,html[data-theme=light] .updates
 @media(max-width:390px){.experience-portals{gap:7px!important}.experience-portal{grid-template-columns:34px minmax(0,1fr);gap:7px;min-height:74px;padding:8px}.experience-portal-icon{width:34px;height:34px}.experience-portal-copy strong{font-size:11px}.experience-portal-copy small{font-size:9px}.memory-fields{grid-template-columns:1fr}.memory-file-label{grid-column:auto}}
 @media(prefers-reduced-motion:reduce){.experience-portal{animation:none!important;transition:none!important}}
 @media print{
-  @page{margin:0}
-  html,body{width:100%;height:100%;margin:0!important;padding:0!important;background:#062C1E!important;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  html,body{
+    margin:0!important;padding:0!important;
+    min-width:0!important;min-height:0!important;
+    background:#fff!important;
+    print-color-adjust:exact!important;-webkit-print-color-adjust:exact!important;
+  }
+  html[data-quick-qr-print="a4"]{
+    width:210mm!important;height:297mm!important;min-width:210mm!important;min-height:297mm!important;
+    max-width:210mm!important;max-height:297mm!important;margin:0!important;padding:0!important;background:#fff!important;
+  }
+  html[data-quick-qr-print="a5"]{
+    width:148mm!important;height:210mm!important;min-width:148mm!important;min-height:210mm!important;
+    max-width:148mm!important;max-height:210mm!important;margin:0!important;padding:0!important;background:#fff!important;
+  }
+  html[data-quick-qr-print="a4"] body[data-quick-qr-print="a4"]{
+    width:210mm!important;height:297mm!important;min-width:210mm!important;min-height:297mm!important;
+    max-width:210mm!important;max-height:297mm!important;margin:0!important;padding:0!important;background:#fff!important;
+  }
+  html[data-quick-qr-print="a5"] body[data-quick-qr-print="a5"]{
+    width:148mm!important;height:210mm!important;min-width:148mm!important;min-height:210mm!important;
+    max-width:148mm!important;max-height:210mm!important;margin:0!important;padding:0!important;background:#fff!important;
+  }
+  html[data-theme][data-quick-qr-print="a4"],html[data-theme][data-quick-qr-print="a5"],
+  html[data-theme][data-quick-qr-print="a4"] body[data-quick-qr-print="a4"],
+  html[data-theme][data-quick-qr-print="a5"] body[data-quick-qr-print="a5"]{
+    background:#fff!important;color:#111!important;
+    print-color-adjust:exact!important;-webkit-print-color-adjust:exact!important;
+  }
   body[data-quick-qr-print]>*:not(#hubaishQuickQrPrintRoot){display:none!important}
-  body[data-quick-qr-print] #hubaishQuickQrPrintRoot{display:block!important;position:relative!important;inset:auto!important;width:100vw;height:100vh;min-height:100vh;margin:0;padding:0;overflow:hidden!important;background:#062C1E!important;print-color-adjust:exact;-webkit-print-color-adjust:exact}
-  body[data-quick-qr-print] .quick-qr-print-image{display:block!important;position:relative!important;width:100%!important;height:100%!important;max-width:100%!important;object-fit:contain;background:#062C1E!important;print-color-adjust:exact;-webkit-print-color-adjust:exact}
-  html,body,#hubaishQuickQrPrintRoot,.quick-qr-print-image{print-color-adjust:exact!important;-webkit-print-color-adjust:exact!important}
-  @page{size:A4 portrait;margin:0}
+  body[data-quick-qr-print] #hubaishQuickQrPrintRoot{
+    display:block!important;visibility:visible!important;
+    position:absolute!important;top:0!important;left:auto!important;right:0!important;bottom:auto!important;
+    width:210mm!important;height:297mm!important;min-width:0!important;min-height:0!important;
+    max-width:none!important;max-height:none!important;
+    margin:0!important;padding:0!important;overflow:hidden!important;
+    background:#062C1E!important;
+    print-color-adjust:exact!important;-webkit-print-color-adjust:exact!important;
+  }
+  body[data-quick-qr-print="a5"] #hubaishQuickQrPrintRoot{
+    width:148mm!important;height:210mm!important;
+  }
+  html[data-quick-qr-print="a4"],html[data-quick-qr-print="a5"]{
+    print-color-adjust:exact!important;-webkit-print-color-adjust:exact!important;
+  }
+  body[data-quick-qr-print] .quick-qr-print-image{
+    display:block!important;visibility:visible!important;position:absolute!important;inset:0!important;
+    width:210mm!important;height:297mm!important;min-width:0!important;min-height:0!important;
+    max-width:none!important;max-height:none!important;object-fit:fill!important;
+    margin:0!important;padding:0!important;border:0!important;
+    background:#062C1E!important;
+    print-color-adjust:exact!important;-webkit-print-color-adjust:exact!important;
+  }
+  body[data-quick-qr-print="a5"] .quick-qr-print-image{width:148mm!important;height:210mm!important}
 }
 
 /* Daily utilities live in one accessible sheet instead of occupying the home feed. */

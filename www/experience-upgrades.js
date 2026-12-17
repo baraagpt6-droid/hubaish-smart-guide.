@@ -636,24 +636,50 @@
       if(renderGeneration!==posterRenderGeneration)return;
       const centerWidth=qrSize*.23,centerHeight=centerWidth*.92;
       drawLogoSeal(ctx,logo,(size.w-centerWidth)/2,qrY+(qrSize-centerHeight)/2,centerWidth,centerHeight);
-      updatePrintImage();
+      void updatePrintImage(renderGeneration);
     };
     logo.onerror=()=>{if(renderGeneration!==posterRenderGeneration)return;const status=$('#hubaishQrStatus');if(status)status.textContent=t('qrLogoMissing');};
     logo.src='./assets/images/hudhud-v15-logo-header.png';
   }
-  function updatePrintImage() {
+  function nextPaintFrame() {
+    return new Promise(resolve=>window.requestAnimationFrame(()=>window.requestAnimationFrame(resolve)));
+  }
+  async function waitForPrintImage() {
+    if(!posterPrintImage)throw new Error('The poster print image is unavailable.');
+    if(typeof posterPrintImage.decode==='function') {
+      await posterPrintImage.decode();
+    } else if(!posterPrintImage.complete) {
+      await new Promise((resolve,reject)=>{
+        posterPrintImage.addEventListener('load',resolve,{once:true});
+        posterPrintImage.addEventListener('error',()=>reject(new Error('The poster print image failed to load.')),{once:true});
+      });
+    }
+    if(!posterPrintImage.naturalWidth||!posterPrintImage.naturalHeight)throw new Error('The poster print image is empty.');
+    await nextPaintFrame();
+    return true;
+  }
+  async function updatePrintImage(renderGeneration=posterRenderGeneration) {
     if(!posterCanvas||!posterPrintImage)return;
     posterCanvas.dataset.ready='false';
+    let url='';
     try {
       const blob=canvasToBlob(posterCanvas,'image/png');
       if(!blob||!blob.size)throw new Error('The poster image is empty.');
-      const url=URL.createObjectURL(blob);
-      const old=posterPrintImage.dataset.objectUrl;
-      posterPrintImage.src=url;posterPrintImage.dataset.objectUrl=url;
+      url=URL.createObjectURL(blob);
+      const old=posterPrintImage.dataset.objectUrl||'';
+      posterPrintImage.src=url;
+      await waitForPrintImage();
+      if(renderGeneration!==posterRenderGeneration) {
+        URL.revokeObjectURL(url);
+        return;
+      }
+      posterPrintImage.dataset.objectUrl=url;
       posterCanvas.dataset.ready='true';
       const status=$('#hubaishQrStatus');if(status)status.textContent=t('posterReady');
-      if(old)URL.revokeObjectURL(old);
+      if(old&&old!==url)URL.revokeObjectURL(old);
     } catch(error) {
+      if(url)URL.revokeObjectURL(url);
+      if(renderGeneration===posterRenderGeneration)posterCanvas.dataset.ready='false';
       const status=$('#hubaishQrStatus');if(status)status.textContent=t('shareUnavailable');
       console.error('Hubaish QR poster export failed:',error);
     }
@@ -707,29 +733,51 @@
   }
   async function printPoster() {
     const blob=await posterBlob();if(!blob)return;
-    document.body.dataset.quickQrPrint=posterFormat.value.toLowerCase();
-    let pageStyle=$('#hubaishQuickQrPrintPage');
-    if(!pageStyle){pageStyle=make('style');pageStyle.id='hubaishQuickQrPrintPage';document.head.append(pageStyle);}
-    pageStyle.textContent='@page{size:'+(posterFormat.value==='A5'?'A5':'A4')+' portrait;margin:0}';
+    const format=posterFormat?.value==='A5'?'A5':'A4';
     const status=$('#hubaishQrStatus');
-    if(window.HubaishNativeFiles?.printPoster) {
-      try {
+    try {
+      await waitForPrintImage();
+      if(window.HubaishNativeFiles?.printPoster) {
         const dataUrl=await new Promise((resolve,reject)=>{
           const reader=new FileReader();
           reader.onload=()=>resolve(String(reader.result||''));
           reader.onerror=()=>reject(reader.error||new Error('poster-read-failed'));
           reader.readAsDataURL(blob);
         });
-        const result=JSON.parse(window.HubaishNativeFiles.printPoster(posterFormat.value,dataUrl));
+        const result=JSON.parse(window.HubaishNativeFiles.printPoster(format,dataUrl));
         if(!result?.ok)throw new Error(result?.code||'print-failed');
         if(status)status.textContent=t('printOpened');
-      } catch(error) {
-        if(status)status.textContent=t('printUnavailable');
-        console.error('Hubaish native print failed:',error);
+        return;
       }
-      return;
+      const printRoot=$('#hubaishQuickQrPrintRoot');
+      const a4Page=$('#hubaishQrPrintA4Page'),a5Page=$('#hubaishQrPrintA5Page');
+      if(!printRoot||!posterPrintImage?.naturalWidth||!a4Page||!a5Page)throw new Error('The prepared QR print page is unavailable.');
+      if(!a4Page.sheet||!a5Page.sheet)throw new Error('The QR paper-size stylesheets are not ready.');
+      const originalA4Media=a4Page.media,originalA5Media=a5Page.media;
+      a4Page.media=format==='A4'?'print':'not all';
+      a5Page.media=format==='A5'?'print':'not all';
+      document.documentElement.dataset.quickQrPrint=format.toLowerCase();
+      document.body.dataset.quickQrPrint=format.toLowerCase();
+      await waitForPrintImage();
+      const cleanup=()=>{
+        delete document.body.dataset.quickQrPrint;
+        delete document.documentElement.dataset.quickQrPrint;
+        a4Page.media=originalA4Media;
+        a5Page.media=originalA5Media;
+      };
+      window.addEventListener('afterprint',cleanup,{once:true});
+      await nextPaintFrame();
+      if(status)status.textContent=t('printOpened');
+      window.print();
+      window.setTimeout(()=>{
+        if(document.body.dataset.quickQrPrint)cleanup();
+      },120000);
+    } catch(error) {
+      delete document.body.dataset.quickQrPrint;
+      delete document.documentElement.dataset.quickQrPrint;
+      if(status)status.textContent=t('printUnavailable');
+      console.error('Hubaish QR print failed:',error);
     }
-    window.setTimeout(()=>window.print(),150);
   }
   async function shareQr() {
     const status=$('#hubaishQrStatus');

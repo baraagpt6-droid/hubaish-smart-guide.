@@ -50,11 +50,19 @@
       });return;
     }
     if(key==='initiatives'){
-      window.HubaishNavigateToTab?.('more');
+      window.HubaishNavigateToTab?.('services');
       afterNavigation(()=>{
-        document.querySelector('.more-tab-button[data-more-tab="contribute"]')?.click();
-        const initiatives=document.querySelector('.community-initiatives')||document.getElementById('knowledgeInitiativesList');
-        initiatives?.scrollIntoView({block:'center',behavior:motion()});
+        const view=document.getElementById('view-services');
+        if(!view?.classList.contains('active'))window.HubaishNavigateToTab?.('services');
+        if(typeof window.HubaishUXOpenServices==='function')window.HubaishUXOpenServices('community');
+        else view?.querySelector('.ux-tab-button[data-ux-tab="community"]')?.click();
+        afterNavigation(()=>{
+          const initiatives=view?.querySelector('.community-initiatives');
+          if(!initiatives)return;
+          initiatives.dataset.homeInitiativesDestination='true';
+          initiatives.scrollIntoView({block:'center',behavior:motion()});
+          initiatives.focus?.({preventScroll:true});
+        });
       });return;
     }
     if(key==='nabd'){

@@ -24,7 +24,10 @@ jobs:
         shell: bash
         run: |
           node --input-type=module <<'NODE'
-          const pagesUrl = 'https://baraagpt6-droid.github.io/hubaish-smart-guide./index.html';
+          const pagesUrls = [
+            'https://baraagpt6-droid.github.io/hubaish-smart-guide./',
+            'https://baraagpt6-droid.github.io/hubaish-smart-guide./index.html'
+          ];
           const pagesOrigin = 'https://baraagpt6-droid.github.io';
           const workerBase = 'https://hubaish-cms.baraagpt6.workers.dev';
 
@@ -50,13 +53,15 @@ jobs:
             throw lastError || new Error('Request failed: ' + url);
           }
 
-          const page = await request(pagesUrl, { Accept: 'text/html' });
-          if (!page.body.includes('application-version-code" content="436"') ||
-              !page.body.includes('data-version-name="1.0.418"') ||
-              !page.body.includes('id="appVersion"')) {
-            throw new Error('Pages returned HTTP 200 but did not serve the expected Hubaish 1.0.418 / Build 436 application shell.');
+          for (const pagesUrl of pagesUrls) {
+            const page = await request(pagesUrl, { Accept: 'text/html' });
+            if (!page.body.includes('application-version-code" content="436"') ||
+                !page.body.includes('data-version-name="1.0.418"') ||
+                !page.body.includes('id="appVersion"')) {
+              throw new Error('Pages returned HTTP 200 but did not serve the expected Hubaish 1.0.418 / Build 436 application shell at ' + pagesUrl + '.');
+            }
+            console.log('PASS GitHub Pages HTTP ' + page.response.status + ' — ' + pagesUrl + ' (attempt ' + page.attempt + ')');
           }
-          console.log('PASS GitHub Pages HTTP ' + page.response.status + ' — ' + pagesUrl + ' (attempt ' + page.attempt + ')');
 
           const originHeaders = { Accept: 'application/json', Origin: pagesOrigin };
           const healthResult = await request(workerBase + '/health', originHeaders);

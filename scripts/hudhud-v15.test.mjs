@@ -74,7 +74,7 @@ test('integration keeps the approved splash template and places the daily story 
 });
 
 test('v55 service worker caches the added offline integration and advances the cache generation', () => {
-  assert.match(worker, /pages-social-directory-qr-v57/);
+  assert.match(worker, /pages-social-directory-qr-v58/);
   assert.match(worker, /'hudhud-integration\.js'/);
   assert.match(worker, /'hudhud-integration\.css'/);
 });
@@ -174,7 +174,7 @@ test('the existing Hudhud voice engine exposes the splash greeting toggle withou
 });
 
 test('the v55 app shell keeps the original splash assets and new scene script cached', () => {
-  assert.match(worker, /pages-social-directory-qr-v57/);
+  assert.match(worker, /pages-social-directory-qr-v58/);
   for (const entry of ['hudhud-v15-splash.js', 'hudhud-v15-splash.css', 'hudhud-v15-logo.png', 'hudhud-v15-logo-transparent.png', 'hudhud-v15-logo-header.png', 'hudhud-v15-atlas.png']) {
     assert.ok(worker.includes(entry), entry + ' must remain available after an offline launch');
   }

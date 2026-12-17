@@ -12,6 +12,9 @@ const app = await readFile(new URL('../www/app.js', import.meta.url), 'utf8');
 const memoryStudio = await readFile(new URL('../www/memory-studio.js', import.meta.url), 'utf8');
 const compact = await readFile(new URL('../www/assets/ux-compact.js', import.meta.url), 'utf8');
 const releaseI18n = await readFile(new URL('../www/assets/release-i18n-436.js', import.meta.url), 'utf8');
+const unifiedCss = await readFile(new URL('../www/assets/unified-community-gulf.css', import.meta.url), 'utf8');
+const qrPrintA4 = await readFile(new URL('../www/assets/qr-print-a4.css', import.meta.url), 'utf8');
+const qrPrintA5 = await readFile(new URL('../www/assets/qr-print-a5.css', import.meta.url), 'utf8');
 
 test('experience upgrades are loaded from the app shell', () => {
   assert.match(html, /experience-upgrades\.js/);
@@ -88,7 +91,11 @@ test('QR poster uses the official Play URL and both printable formats', () => {
   assert.match(js, /downloadPoster/);
   assert.match(js, /printPoster/);
   assert.match(js, /quick-qr-center-logo/);
-  assert.match(js, /@page\{size:/);
+  assert.match(qrPrintA4, /@page\{size:A4 portrait;margin:0\}/);
+  assert.match(qrPrintA5, /@page\{size:A5 portrait;margin:0\}/);
+  assert.match(html, /id="hubaishQrPrintA4Page"[^>]*href="\.\/assets\/qr-print-a4\.css" media="print"/);
+  assert.match(html, /id="hubaishQrPrintA5Page"[^>]*href="\.\/assets\/qr-print-a5\.css" media="screen"/);
+  assert.match(js, /await waitForPrintImage\(\)/);
   assert.match(js, /const qrSize=size\.w\*\.45/);
   assert.match(js, /const qrX=\(size\.w-qrSize\)\/2,qrY=size\.h\*\.405,quietZone=/);
   const qrBottom = 0.405 * 3508 + 0.45 * 2480 + 0.045 * 2480;
@@ -120,7 +127,7 @@ test('QR poster becomes ready only after its complete canvas has been rendered a
   assert.match(source, /logo\.onload=\(\)=>\{/);
   assert.match(source, /logo\.onerror=\(\)=>\{/);
   assert.doesNotMatch(source, /logo\.src=.*?\n\s*updatePrintImage\(\);/s);
-  const exportBlock = source.match(/function updatePrintImage\(\)\s*\{([\s\S]*?)\n  \}/)?.[1] || '';
+  const exportBlock = source.match(/async function updatePrintImage\([^)]*\)\s*\{([\s\S]*?)\n  \}/)?.[1] || '';
   assert.match(exportBlock, /posterCanvas\.dataset\.ready='false'/);
   assert.match(exportBlock, /posterCanvas\.dataset\.ready='true'/);
   assert.match(js, /function canvasToBlob\(canvas,type='image\/png'\)/);
@@ -152,10 +159,28 @@ test('QR share and print route through native Android actions when available', (
   assert.match(print, /window\.HubaishNativeFiles\?\.printPoster/);
   assert.match(print, /printOpened/);
   assert.match(print, /FileReader/);
-  assert.match(print, /printPoster\(posterFormat\.value,dataUrl\)/);
-  assert.match(css, /position:relative!important/);
-  assert.match(css, /quick-qr-print-image\{display:block!important/);
+  assert.match(print, /printPoster\(format,dataUrl\)/);
+  assert.match(css, /position:absolute!important/);
+  assert.match(css, /quick-qr-print-image\{[\s\S]*?display:block!important/);
   assert.match(print, /window\.print\(\)/);
+  assert.match(qrPrintA4,/@page\{size:A4 portrait;margin:0\}/);
+  assert.match(qrPrintA5,/@page\{size:A5 portrait;margin:0\}/);
+  assert.match(print,/a4Page\.media=format==='A4'\?'print':'not all'/);
+  assert.match(print,/a5Page\.media=format==='A5'\?'print':'not all'/);
+  assert.doesNotMatch(print,/make\('style'\)|pageStyle/);
+  assert.match(print,/await nextPaintFrame\(\)/);
+  assert.match(print,/afterprint/);
+  assert.match(css,/width:210mm!important;height:297mm!important/);
+  assert.match(css,/width:148mm!important;height:210mm!important/);
+  assert.match(css,/body\[data-quick-qr-print\]\>\*:not\(#hubaishQuickQrPrintRoot\)\{display:none!important\}/);
+  assert.match(css,/background:#fff!important/);
+  assert.match(css,/print-color-adjust:exact!important/);
+  assert.match(css,/background:#062C1E!important/);
+  assert.match(css,/print-color-adjust:exact!important/);
+  assert.match(css,/-webkit-print-color-adjust:exact!important/);
+  assert.match(unifiedCss,/body:not\(\[data-quick-qr-print\]\) \*\{visibility:hidden!important\}/);
+  assert.match(unifiedCss,/@page ug-certificate\{size:A4 landscape;margin:15mm\}/);
+  assert.doesNotMatch(unifiedCss,/^\s*body \*\{visibility:hidden!important\}/m);
 });
 test('memory card uses the existing moderated photo contribution form', () => {
   assert.match(memoryStudio, /photoContributionForm/);
@@ -203,7 +228,7 @@ test('QR and A4/A5 posters use the official full light logo inside a white gold-
   assert.match(js, /drawLogoSeal\(ctx,logo/);
   assert.match(css, /\.quick-qr-code \.quick-qr-center-logo[\s\S]*?border:1px solid #D4AF37/i);
   const posterStart=js.indexOf('function renderPoster()');
-  const posterEnd=js.indexOf('function updatePrintImage()',posterStart);
+  const posterEnd=js.indexOf('async function updatePrintImage(',posterStart);
   const poster=js.slice(posterStart,posterEnd);
   assert.ok(posterStart>=0&&posterEnd>posterStart);
   assert.doesNotMatch(poster,/fillText\(t\('poster'\)/);
