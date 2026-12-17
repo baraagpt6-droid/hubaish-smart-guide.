@@ -312,10 +312,9 @@
     if (seekersHeading) skillsPanel.append(seekersHeading);
     if (seekers) skillsPanel.append(seekers);
     if (sourcePanel) {
-      const sourceDetails = make('details', 'job-source-details');
-      const sourceSummary = make('summary', '', language() === 'EN' ? 'Published opportunities and trusted sources' : 'الفرص المنشورة ومصادر التوظيف');
-      sourceDetails.append(sourceSummary, sourcePanel);
-      jobsPanel.append(sourceDetails);
+      const sourceSection = make('section', 'job-source-details');
+      sourceSection.append(make('h3', 'job-source-heading', language() === 'EN' ? 'Published opportunities and trusted sources' : 'الفرص المنشورة ومصادر التوظيف'), sourcePanel);
+      jobsPanel.append(sourceSection);
     }
 
     const jobsReset = make('button', 'job-filter-reset', text('reset'));
@@ -389,7 +388,7 @@
     const skillsTitle = jobViewTabs.panelMap.get('skills')?.querySelector('.jobs-section-title');
     if (jobsTitle) jobsTitle.firstChild.textContent = text('titleJob') + ' ';
     if (skillsTitle) skillsTitle.firstChild.textContent = text('titleSkills') + ' ';
-    const refreshButton = $('jobsRefreshButton'); if (refreshButton) refreshButton.textContent = text('refresh');
+    const refreshButton = $('jobsRefreshButton'); if (refreshButton) refreshButton.textContent = language() === 'EN' ? 'Refresh now' : 'تحديث الآن';
     const addJobButton = $('jobAddButton'); if (addJobButton) addJobButton.textContent = text('jobAction');
     const addSkillButton = $('uxOpenSeekerForm'); if (addSkillButton) addSkillButton.textContent = text('skillAction');
     const sourceSummary = $('.job-source-details > summary');
@@ -556,6 +555,9 @@
     }
   }
   function renderOpenJobs(payload) {
+    return renderOpenJobsState(payload, false);
+  }
+  function renderOpenJobsState(payload, refreshFailed) {
     const root = $('officialJobListings');
     const status = $('officialJobsStatus');
     if (!root) return;
@@ -637,6 +639,7 @@
       portalGrid.append(card);
     });
     portalDetails.append(portalGrid);
+    portalDetails.append(make('p', 'job-security-note', JOBS_SECURITY_NOTE));
     root.append(portalDetails);
     let updated = $('officialJobsUpdated');
     if (!updated) { updated = make('p', 'job-open-updated'); updated.id = 'officialJobsUpdated'; root.prepend(updated); }
@@ -644,10 +647,19 @@
     updated.textContent = updatedAt
       ? (language() === 'EN' ? 'Last updated: ' : 'آخر تحديث: ') + formatDate(updatedAt)
       : (language() === 'EN' ? 'No successful update recorded yet' : 'لم يُسجل تحديث ناجح بعد');
+    let sourceState=$('officialSourceState');
+    if(!sourceState){sourceState=make('p','job-source-state');sourceState.id='officialSourceState';root.prepend(sourceState)}
+    sourceState.dataset.state=refreshFailed?'error':payload?.status==='external_source_deferred'?'deferred':'ready';
+    sourceState.textContent=refreshFailed
+      ? (language()==='EN'?'Could not refresh now — retry.':'تعذّر التحديث الآن — أعد المحاولة.')
+      : payload?.status==='external_source_deferred'
+        ? (language()==='EN'?'External source temporarily deferred.':'المصدر الخارجي مؤجّل مؤقتاً.')
+        : (language()==='EN'?'External source status updated.':'تم تحديث حالة المصدر الخارجي.');
 
     if (!activeSeed.length && !external.length) {
-      root.prepend(make('p', 'job-empty-state',
-        'لا توجد حالياً فرصة محلية محددة مؤكدة داخل حبيش أو إب أو صنعاء في السجل الاحتياطي. استخدم بوابات البحث أعلاه، وتابع إعلانات المجتمع المعتمدة.'));
+      root.prepend(make('p', 'job-empty-state',language()==='EN'
+        ? 'No specific opportunities are currently available. Browse the six portals or approved community listings.'
+        : 'لا توجد فرص محددة حالياً. تصفح بوابات التوظيف الست أو إعلانات المجتمع المعتمدة.'));
     } else {
       root.prepend(make('p', 'job-open-source-note',
         'تاريخ مراجعة الإعلانات الاحتياطية: 6 ديسمبر 2026. قد يُغلق الإعلان أو يتغير قبل تحديث الدليل. الروابط العامة تفتح صفحة المصدر، وليست رابط تقديم مضموناً.'));
@@ -662,13 +674,15 @@
     try {
       const payload = await fetchJson('/api/open-jobs');
       if (!payload || !Array.isArray(payload.items)) throw new Error('Invalid jobs feed');
-      writeOpenJobsCache({ items: payload.items, updatedAt: payload.updatedAt || new Date().toISOString() });
-      renderOpenJobs(payload);
+      const cached = readOpenJobsCache();
+      const deferredWithoutResults = payload.status === 'external_source_deferred' && payload.items.length === 0;
+      if (!deferredWithoutResults) writeOpenJobsCache({ items: payload.items, updatedAt: payload.updatedAt || new Date().toISOString() });
+      renderOpenJobs(deferredWithoutResults ? { ...payload, items: cached.items, updatedAt: cached.updatedAt } : payload);
     } catch {
-      renderOpenJobs(null);
+      renderOpenJobsState(null,true);
       if ($('officialJobsStatus')) $('officialJobsStatus').textContent = language() === 'EN'
-        ? 'Could not refresh opportunities now — retry. Saved listings and all portals remain available.'
-        : 'تعذّر تحديث الفرص الآن — أعد المحاولة. تبقى الفرص المحفوظة والبوابات متاحة.';
+        ? 'Saved listings and all six portals remain available.'
+        : 'تبقى الفرص المحفوظة والبوابات الست متاحة.';
     }
   }
   async function refreshAllJobs() { await Promise.all([refresh(), refreshOpenJobs()]); }

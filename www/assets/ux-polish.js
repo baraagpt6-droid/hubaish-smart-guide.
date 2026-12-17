@@ -158,6 +158,106 @@
     move('#communityLostHub', 'lost');
     move('#reliefwebUpdates', 'community');
     move('#unifiedCommunityGulf', 'unified');
+    const communityPanel=tabs.panels.get('community');
+    const communityContent={
+      news:[communityPanel.querySelector('.community-bulletins')],
+      activity:[communityPanel.querySelector('.community-activity'),communityPanel.querySelector('.community-initiatives'),communityPanel.querySelector('#reliefwebUpdates')],
+      contribute:[communityPanel.querySelector('#communityContributePanel')]
+    };
+    const communityNav=create('div','ux-services-community-tabs');communityNav.setAttribute('role','tablist');communityNav.setAttribute('aria-label','أقسام المبادرات والأخبار');
+    const communityPanels=create('div','ux-services-community-panels');
+    const communityLabels={news:['الإعلانات والأخبار','Notices & News'],activity:['النشاط والمبادرات','Activities & Initiatives'],contribute:['ساهم معنا','Contribute']};
+    Object.entries(communityContent).forEach(([id,nodes],index)=>{
+      const tab=create('button','ux-services-community-tab',communityLabels[id][0]);tab.type='button';tab.dataset.communityServiceTab=id;tab.setAttribute('role','tab');tab.setAttribute('aria-selected',String(index===0));tab.tabIndex=index===0?0:-1;
+      const panel=create('section','ux-services-community-panel');panel.dataset.communityServicePanel=id;panel.hidden=index!==0;panel.setAttribute('role','tabpanel');
+      nodes.filter(Boolean).forEach(node=>panel.append(node));communityNav.append(tab);communityPanels.append(panel);
+      tab.addEventListener('click',()=>{communityNav.querySelectorAll('[data-community-service-tab]').forEach(item=>{const active=item===tab;item.classList.toggle('is-active',active);item.setAttribute('aria-selected',String(active));item.tabIndex=active?0:-1});communityPanels.querySelectorAll('[data-community-service-panel]').forEach(item=>{item.hidden=item.dataset.communityServicePanel!==id})});
+    });
+    communityNav.querySelector('[data-community-service-tab="news"]')?.classList.add('is-active');communityPanel.replaceChildren(communityNav,communityPanels);
+    tabs.nav.hidden = true;
+    tabs.nav.setAttribute('aria-hidden', 'true');
+    const entry = create('section', 'ux-services-entry');
+    entry.setAttribute('aria-label', 'الخدمات والوظائف');
+    const emergencyBar = create('div', 'ux-services-emergency');
+    emergencyBar.append(create('strong', '', 'اتصال طوارئ'));
+    [['191','اتصال سريع 191'],['199','اتصال سريع 199']].forEach(([number,label])=>{
+      const link=create('a','ux-services-emergency-link',number);link.href='tel:'+number;link.setAttribute('aria-label',label);emergencyBar.append(link);
+    });
+    const cardGrid=create('div','ux-services-entry-grid');
+    const entryItems=[
+      ['facilities','المرافق والخدمات','صحة، نقل، تعليم، الدليل والخريطة','home','Facilities & Services','Health, transport, education, directory and map'],
+      ['jobs','الوظائف والمهارات','فرص العمل، بوابات التوظيف والمهارات','book','Jobs & Skills','Job listings, portals and skills'],
+      ['requests','الحرفيون والطلبات','فنيون وخدمات أهلية وطلبات محلية','tools','Trades & Requests','Local tradespeople, services and requests'],
+      ['lost','المفقودات والموجودات','بلاغات المفقودات والمعثورات','search','Lost & Found','Report lost and found items'],
+      ['community','المبادرات والأخبار','إعلانات وأنشطة ومبادرات المجتمع','activity','Initiatives & News','Community notices, activities and initiatives'],
+      ['unified','المنظومة الموحدة','مسار يجمع مبادرات المجتمع وخيرات حبيش والتأهيل المهني وفرص المشاركة والرعاية.','network','Unified Community','A hub for community initiatives, Hubaish products, career training and participation.']
+    ];
+    const screensRoot=create('div','ux-services-screens');
+    const screens=new Map();
+    entryItems.concat([['expat','أضف خدمتك','أرسل خدمة أو مساهمة للمراجعة','plus']]).forEach(([id,title,description,icon])=>{
+      const screen=create('section','ux-services-screen');screen.dataset.serviceScreen=id;screen.hidden=true;
+      const pageHead=create('header','ux-services-screen-head');
+      const back=create('button','ux-services-back','← رجوع');back.type='button';back.setAttribute('data-services-back','');
+      const pageTitle=create('h2','ux-services-screen-title',title);pageHead.append(back,pageTitle);screen.append(pageHead);
+      const panel=tabs.panels.get(id);if(panel){panel.classList.add('ux-services-screen-content');screen.append(panel)}
+      screensRoot.append(screen);screens.set(id,{screen,pageTitle,title});
+      if(id==='expat')return;
+      const button=create('button','ux-services-entry-card');button.type='button';button.dataset.servicesOpen=id;
+      const badge=create('span','ux-services-entry-icon');badge.append(iconNode(icon));
+      const copy=create('span','ux-services-entry-copy');copy.append(create('strong','',title),create('small','',description));
+      button.append(badge,copy,create('span','ux-services-entry-arrow','‹'));
+      if(id==='jobs'){
+        const count=document.getElementById('jobListingsCount');const badgeCount=create('span','ux-services-live-count');badgeCount.hidden=true;button.append(badgeCount);
+        const updateCount=()=>{const value=Number(count?.textContent||0);badgeCount.hidden=!(value>0);badgeCount.textContent=value>0?value.toLocaleString()+' فرصة متاحة الآن':''};
+        if(count){new MutationObserver(updateCount).observe(count,{childList:true,characterData:true,subtree:true});updateCount()}
+      }
+      button.addEventListener('click',()=>openServiceScreen(id));cardGrid.append(button);
+    });
+    const addService=create('button','ux-services-add','+ أضف خدمتك أو مساهمتك');addService.type='button';addService.addEventListener('click',()=>openServiceScreen('expat'));
+    entry.append(emergencyBar,cardGrid,addService);
+    tabs.nav.remove();tabs.panels.remove();stage.append(entry,screensRoot);
+    let activeServiceScreen=null;
+    const serviceTitles={facilities:'Facilities & Services',jobs:'Jobs & Skills',requests:'Trades & Requests',lost:'Lost & Found',community:'Initiatives & News',unified:'Unified Community',expat:'Add a service'};
+    const localizeServiceScreen=()=>{if(!activeServiceScreen)return;const target=screens.get(activeServiceScreen);if(target)target.pageTitle.textContent=/^en(?:-|$)/i.test(document.documentElement.lang||'')?(serviceTitles[activeServiceScreen]||target.title):target.title};
+    function openServiceScreen(id){
+      const target=screens.get(id);if(!target)return;
+      activeServiceScreen=id;entry.hidden=true;
+      screens.forEach((item,key)=>{item.screen.hidden=key!==id});
+      localizeServiceScreen();
+      window.history.pushState({hubaishServices:id},'','#services-'+id);
+      requestAnimationFrame(()=>window.HubaishScrollServicesTo?.(stage));
+    }
+    function showServicesEntry(){
+      if(!activeServiceScreen)return false;
+      const details=[...screens.get(activeServiceScreen).screen.querySelectorAll('details[open]')].pop();
+      if(details){details.open=false;return true}
+      screens.get(activeServiceScreen).screen.hidden=true;activeServiceScreen=null;entry.hidden=false;
+      if(location.hash.startsWith('#services-'))history.replaceState({},'',location.pathname+location.search);
+      requestAnimationFrame(()=>window.HubaishScrollServicesTo?.(stage));return true;
+    }
+    stage.addEventListener('click',event=>{if(event.target.closest('[data-services-back]'))showServicesEntry()});
+    stage.addEventListener('toggle',event=>{
+      const details=event.target;
+      if(!details.matches?.('details')||!details.open||!details.closest('.ux-services-screen'))return;
+      if(details.querySelector(':scope > [data-services-details-close]'))return;
+      const close=create('button','ux-services-details-close',/^en(?:-|$)/i.test(document.documentElement.lang||'')?'Close ✕':'إغلاق ✕');
+      close.type='button';close.dataset.servicesDetailsClose='';close.addEventListener('click',()=>{details.open=false});
+      details.insertBefore(close,details.children[1]||null);
+    },true);
+    stage.addEventListener('click',event=>{if(event.target.closest('[data-services-details-close]')){event.preventDefault();event.stopPropagation()}});
+    window.HubaishUXServicesBack=showServicesEntry;
+    window.HubaishUXOpenServices=id=>openServiceScreen(id||'facilities');
+    window.addEventListener('hubaish:languagechange',()=>{
+      const english=/^en(?:-|$)/i.test(document.documentElement.lang||'');
+      const backText=english?'← Back':'← رجوع';stage.querySelectorAll('[data-services-back]').forEach(button=>button.textContent=backText);localizeServiceScreen();
+      emergencyBar.querySelector('strong').textContent=english?'Emergency':'اتصال طوارئ';
+      addService.textContent=english?'+ Add a service or contribution':'+ أضف خدمتك أو مساهمتك';
+      entryItems.forEach(([id,ar,desc,,enTitle,enDesc])=>{const button=cardGrid.querySelector('[data-services-open="'+id+'"]');if(button){button.querySelector('strong').textContent=english?enTitle:ar;button.querySelector('small').textContent=english?enDesc:desc;button.querySelector('.ux-services-entry-arrow').textContent=english?'›':'‹';}});
+      communityNav.setAttribute('aria-label',english?'Initiatives and news sections':'أقسام المبادرات والأخبار');communityNav.querySelectorAll('[data-community-service-tab]').forEach(tab=>{tab.textContent=communityLabels[tab.dataset.communityServiceTab][english?1:0]});
+    });
+    const points=$('#wwhPoints');
+    const wallet=points?.closest('.wwh-wallet');
+    if(points&&wallet){const syncWallet=()=>{wallet.hidden=!(Number(points.textContent||0)>0)};new MutationObserver(syncWallet).observe(points,{childList:true,characterData:true,subtree:true});syncWallet()}
     const lostHub = $('#communityLostHub');
     if (lostHub) lostHub.dataset.servicesSection = 'lost';
     uxServicesTabs = tabs;
@@ -171,7 +271,6 @@
         behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
       });
     };
-    window.HubaishUXOpenServices = id => uxServicesTabs?.select(id || 'facilities', true);
     tabs.select('facilities');
     const localizeServices = () => {
       const english = /^en(?:-|$)/i.test(document.documentElement.lang || '');

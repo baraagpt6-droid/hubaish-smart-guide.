@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-const read = path => readFileSync(resolve(process.cwd(), path), "utf8");
+const read = path => readFileSync(resolve(process.cwd(), path), "utf8").replace(/\r\n/g, "\n");
 const styles = read("www/styles.css");
 const assetStyles = read("www/assets/styles.css");
 const accountStyles = read("www/account.css");
@@ -729,7 +729,7 @@ test("job gateway fallback shows dated vacancies and regional portals without in
   assert.ok(jobs.includes("function openJobListingForm()"));
   assert.ok(html.includes('id="jobAddButton"'));
   assert.ok(jobs.includes("jobAddButton"));
-  assert.ok(jobs.includes("renderOpenJobs(null)"), "job portals and verified opportunities must render when the Worker feed fails");
+  assert.ok(jobs.includes("renderOpenJobsState(null,true)"), "saved opportunities and portals render with a distinct refresh-failure state");
   assert.ok(!jobs.includes("innerHTML ="));
 });
 
@@ -783,7 +783,7 @@ test("digital library is a first-class heritage pane with seven reader sections 
   assert.ok(!libraryCss.includes(".library-author-card-official"));
   assert.ok(!library.includes("innerHTML"), "reader must render source text with safe DOM nodes");
   assert.ok(sw.includes("'library.js'") && sw.includes("'library.css'") && sw.includes("'reliefweb.js'"));
-  assert.ok(sw.includes("hubaish-guide-v1.0.420-438-header-controls-v68"));
+  assert.ok(sw.includes("hubaish-guide-v1.0.420-438-header-controls-v69"));
 });
 
 test("home shortcut opens the fourth library sub-tab and daily spotlight prefers verified imagery with a sourced fallback", () => {
@@ -996,7 +996,7 @@ test("interactive UX polish exposes focused admin hubs, services, daily tools, r
 
   assert.ok(ambassador.includes("https://baraagpt6-droid.github.io/hubaish-smart-guide./index.html?ref="));
   assert.ok(ambassador.includes("window.HubaishUXOpenServices?.('requests')"));
-  assert.ok(ux.includes("window.HubaishUXOpenServices = id => uxServicesTabs?.select(id || 'facilities', true)"));
+  assert.match(ux, /window\.HubaishUXOpenServices\s*=\s*id\s*=>\s*openServiceScreen\(id\|\|'facilities'\)/);
   assert.ok(runtimeAudit.includes("window.HubaishUXOpenServices('jobs')") && runtimeAudit.includes("window.HubaishUXOpenServices('community')"));
   assert.ok(ambassador.includes("buildAmbassadorInvite"));
   assert.ok(html.includes('id="wwhCopyInvite"'));
@@ -1038,7 +1038,7 @@ test("services page uses seven shortcuts including Lost & Found and an isolated 
   assert.ok(ux.includes("tabs.nav.setAttribute('aria-label', 'اختصارات الخدمات والوظائف')"));
   assert.ok(ux.includes("move('#expatHub', 'expat')"), "the family request portal must live in its own tab");
   assert.ok(ux.includes("move('#hubaishFieldServices', 'facilities')"), "facilities and emergency services must stay in their own tab");
-  assert.ok(ux.includes("window.HubaishUXOpenServices = id => uxServicesTabs?.select(id || 'facilities', true)"));
+  assert.match(ux, /window\.HubaishUXOpenServices\s*=\s*id\s*=>\s*openServiceScreen\(id\|\|'facilities'\)/);
 
   assert.match(uxCss, /#view-services \.ux-services-hub>\.ux-services-page-heading[\s\S]*?display:block/);
   assert.match(finalThemeCss, /#view-services \.ux-services-tabs\{grid-template-columns:repeat\(4,minmax\(0,1fr\)\)!important/);
@@ -1063,7 +1063,7 @@ test("services page uses seven shortcuts including Lost & Found and an isolated 
   assert.match(communityCss, /\.hubaish-expat-category\.is-active/);
   assert.match(communityCss, /\.hubaish-expat-category:focus-visible/);
 
-  assert.ok(serviceWorker.includes("hubaish-guide-v1.0.420-438-header-controls-v68"));
+  assert.ok(serviceWorker.includes("hubaish-guide-v1.0.420-438-header-controls-v69"));
   assert.equal(read("www/ux-polish.js"), read("www/assets/ux-polish.js"));
   assert.equal(read("www/ux-polish.css"), read("www/assets/ux-polish.css"));
 });
@@ -1234,7 +1234,7 @@ test("unified Hubaish community and Gulf portal stays inside the five-tab servic
   assert.match(portalCss, /@media print/);
   assert.deepEqual([...html.matchAll(/<button class="nav-btn(?: active)?" data-tab="([^"]+)"/g)].map(item=>item[1]),
     ["home","heritage","market","services","more"]);
-  assert.ok(sw.includes("hubaish-guide-v1.0.420-438-header-controls-v68"));
+  assert.ok(sw.includes("hubaish-guide-v1.0.420-438-header-controls-v69"));
 });
 
 test("community support motion respects reduced-motion, 35ms stagger and safe areas", () => {
@@ -1257,7 +1257,7 @@ test("community support motion respects reduced-motion, 35ms stagger and safe ar
   assert.ok(communityServices.includes("#districtAtlasPanel .ha-record-card[data-record-id]"));
   assert.ok(communityServices.includes("Math.min(index,9)*35+'ms'"));
 
-  assert.ok(sw.includes("hubaish-guide-v1.0.420-438-header-controls-v68"));
+  assert.ok(sw.includes("hubaish-guide-v1.0.420-438-header-controls-v69"));
   assert.ok(sw.includes("'assets/community-services.js'"));
   assert.ok(sw.includes("'assets/community-services.css'"));
   assert.ok(html.includes('./assets/community-services.js'));
@@ -1343,7 +1343,7 @@ test("admin, services, gallery, More and market-rate updates are wired to live c
   assert.ok(worker.includes("manualUpdatedAt"));
   assert.ok(life.includes("hubaish:daily-rates-updated"));
   assert.ok(life.includes("refreshLocalMarketRates(refreshKey"));
-  assert.ok(read("www/sw.js").includes("header-controls-v68"));
+  assert.ok(read("www/sw.js").includes("header-controls-v69"));
 });
 
 test("privacy policy matches 1.0.420 and describes optional local-only location use", () => {
@@ -1856,5 +1856,55 @@ test("polished interactions use local palette tokens and respect direction and r
   assert.match(interactionStyles, /hubaish-quick-fab-wrap\.is-open \.hubaish-quick-fab-toggle::after/);
   assert.match(interactionStyles, /body:has\(#view-heritage\.active #heritageRouteScreens \[data-heritage-screen\]:not\(\[hidden\]\)\)[\s\S]*?visibility:hidden!important/);
   assert.match(interactionStyles, /prefers-reduced-motion:reduce/);
-  assert.match(read("www/sw.js"), /header-controls-v68/);
+  assert.match(read("www/sw.js"), /header-controls-v69/);
+});
+
+test("services landing keeps six balanced cards and prevents Arabic word breaking", () => {
+  const ux = read("www/ux-polish.js");
+  const css = read("www/ux-polish.css");
+  assert.match(ux, /const entryItems=\[/);
+  assert.equal((ux.match(/\['(?:facilities|jobs|requests|lost|community|unified)'/g) || []).length, 6);
+  assert.match(css, /\.ux-services-entry-grid\{[^}]*grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+  assert.match(css, /\.ux-services-entry-copy[\s\S]*?overflow-wrap:normal!important;word-break:normal!important;hyphens:none!important/);
+  assert.doesNotMatch(css, /\.ux-services-entry-copy[^}]*overflow-wrap:anywhere/);
+  assert.match(ux, /مسار يجمع مبادرات المجتمع وخيرات حبيش والتأهيل المهني وفرص المشاركة والرعاية/);
+  assert.match(ux, /value>0/);
+  assert.match(ux, /wallet\.hidden=!?\(?Number\(points\.textContent\|\|0\)>0\)?/);
+});
+
+test("services pages expose written back and details close controls", () => {
+  const ux = read("www/ux-polish.js");
+  const back = read("www/app-experience-controls.js");
+  assert.match(ux, /create\('button','ux-services-back','← رجوع'\)/);
+  assert.match(ux, /english\?'← Back':'← رجوع'/);
+  assert.match(ux, /data-services-details-close/);
+  assert.match(ux, /إغلاق ✕/);
+  assert.match(back, /HubaishUXServicesBack\?\.\(\)/);
+});
+
+test("community initiatives are separated into three internal panels with one visible panel", () => {
+  const ux = read("www/ux-polish.js");
+  const css = read("www/ux-polish.css");
+  for (const key of ["news", "activity", "contribute"]) {
+    assert.ok(ux.includes(key + ":["), "community panel mapping includes " + key);
+    assert.ok(ux.includes("data-community-service-tab"), "community panel has a visible control");
+  }
+  assert.match(ux, /communityPanels\.querySelectorAll\('\[data-community-service-panel\]'\)\.forEach\(item=>\{item\.hidden=item\.dataset\.communityServicePanel!==id\}\)/);
+  assert.match(css, /\.ux-services-community-tabs\{display:grid;grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
+});
+
+test("job portals remain visible with clear external-source states and local cache", () => {
+  const jobs = read("www/jobs.js");
+  assert.match(jobs, /make\('section', 'job-source-details'\)/);
+  assert.doesNotMatch(jobs, /make\('details', 'job-source-details'\)/);
+  for (const name of ["YemenHR", "UNICEF", "Upwork", "Bayt"]) assert.ok(jobs.includes(name), name + " portal exists");
+  assert.match(jobs, /JOBS_SECURITY_NOTE/);
+  assert.match(jobs, /portalDetails\.append\(make\('p', 'job-security-note', JOBS_SECURITY_NOTE\)\)/);
+  assert.match(jobs, /external_source_deferred/);
+  assert.match(jobs, /deferredWithoutResults/);
+  assert.match(jobs, /cached\.items, updatedAt: cached\.updatedAt/);
+  assert.match(jobs, /لا توجد فرص محددة حالياً/);
+  assert.match(jobs, /تعذّر التحديث الآن — أعد المحاولة/);
+  assert.match(jobs, /OPEN_JOBS_CACHE_KEY/);
+  assert.match(jobs, /officialJobsUpdated/);
 });

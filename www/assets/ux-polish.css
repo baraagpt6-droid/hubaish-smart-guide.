@@ -151,6 +151,48 @@ html[data-theme="dark"] .ux-admin-shortcut{background:#102219;color:#e9dfc7;bord
   scroll-snap-align:none;
 }
 .ux-services-tabs .ux-tab-label{min-width:0;overflow-wrap:anywhere}
+.ux-services-entry-grid .ux-services-entry-copy,
+.ux-services-entry-grid .ux-services-entry-copy strong,
+.ux-services-entry-grid .ux-services-entry-copy small,
+.ux-services-screen-title,
+.ux-services-add,
+.ux-services-back,
+.ux-services-live-count{overflow-wrap:normal!important;word-break:normal!important;hyphens:none!important}
+.ux-services-entry{display:grid;gap:12px;margin-block:8px 18px}
+.ux-services-emergency{display:flex;align-items:center;gap:10px;min-height:42px;padding:6px 12px;border:1px solid var(--ux-line);border-radius:14px;background:var(--ux-surface);color:var(--ux-ink)}
+.ux-services-emergency strong{margin-inline-end:auto;font-size:.88rem}
+.ux-services-emergency-link{display:grid;place-items:center;min-width:58px;min-height:34px;padding-inline:10px;border:1px solid var(--ux-accent);border-radius:11px;color:var(--ux-accent);font-weight:800;text-decoration:none}
+.ux-services-entry-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.ux-services-entry-card{position:relative;display:grid;grid-template-columns:42px minmax(0,1fr) 18px;align-items:center;gap:10px;min-width:0;min-height:92px;padding:12px;border:1px solid var(--ux-line);border-radius:17px;background:var(--ux-surface);color:var(--ux-ink);text-align:start;box-shadow:0 4px 14px rgba(0,0,0,.06);transition:transform .16s ease,box-shadow .16s ease}
+.ux-services-entry-card:active{transform:scale(.98)}
+.ux-services-entry-card:focus-visible,.ux-services-add:focus-visible,.ux-services-back:focus-visible{outline:2px solid var(--ux-accent);outline-offset:2px}
+.ux-services-entry-icon{display:grid;place-items:center;width:40px;height:40px;border-radius:13px;background:color-mix(in srgb,var(--ux-accent) 12%,transparent);color:var(--ux-accent)}
+.ux-services-entry-icon svg{width:22px;height:22px}
+.ux-services-entry-copy{display:grid;gap:4px;min-width:0}
+.ux-services-entry-copy strong{font-size:.92rem;line-height:1.35;white-space:normal}
+.ux-services-entry-copy small{font-size:.72rem;line-height:1.45;color:var(--ux-muted)}
+.ux-services-entry-arrow{font-size:1.4rem;color:var(--ux-accent)}
+.ux-services-live-count{position:absolute;inset-block-start:5px;inset-inline-start:7px;padding:2px 6px;border-radius:99px;background:var(--ux-accent);color:#fff;font-size:.63rem}
+.ux-services-add{min-height:48px;border:0;border-radius:14px;background:var(--ux-accent);color:#fff;font-weight:800;font-size:.95rem}
+.ux-services-screen-head{position:sticky;top:calc(var(--app-header-height,60px) + 6px);z-index:18;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:12px;margin:0 0 12px;padding:10px;border:1px solid var(--ux-line);border-radius:15px;background:var(--ux-surface);box-shadow:0 5px 18px rgba(0,0,0,.1)}
+.ux-services-back{min-height:42px;padding:8px 12px;border:1px solid var(--ux-line);border-radius:12px;background:transparent;color:var(--ux-ink);font-weight:700;white-space:nowrap}
+.ux-services-screen-title{margin:0;font-size:1.05rem;line-height:1.4}
+.ux-services-screen-content{min-width:0}
+.ux-services-community-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:0 0 12px}
+.ux-services-community-tab{min-width:0;min-height:42px;padding:7px 5px;border:1px solid var(--ux-line);border-radius:12px;background:var(--ux-surface);color:var(--ux-ink);font:inherit;font-size:.78rem;font-weight:750;line-height:1.35}
+.ux-services-community-tab.is-active{border-color:var(--ux-accent);background:color-mix(in srgb,var(--ux-accent) 12%,var(--ux-surface));box-shadow:0 0 0 1px color-mix(in srgb,var(--ux-accent) 25%,transparent)}
+.ux-services-community-panel[hidden]{display:none!important}
+.ux-services-screen[hidden],.ux-services-entry[hidden]{display:none!important}
+.ux-services-details-close{display:inline-flex;align-items:center;justify-content:center;min-height:36px;margin:0 0 10px;padding:7px 12px;border:1px solid var(--ux-line);border-radius:11px;background:var(--ux-surface);color:var(--ux-ink);font:inherit;font-size:.84rem;font-weight:800}
+.ux-services-screen details:not([open])>.ux-services-details-close{display:none}
+.wwh-wallet[hidden]{display:none!important}
+.job-source-state{margin:8px 0;padding:9px 11px;border-inline-start:3px solid var(--ux-accent);border-radius:9px;background:color-mix(in srgb,var(--ux-accent) 8%,transparent);color:var(--ux-ink);font-weight:700;line-height:1.6}
+.job-source-state[data-state="error"]{border-inline-start-color:#b32624}
+.job-source-state[data-state="deferred"]{border-inline-start-color:#a67c23}
+.ux-services-emergency-link:focus-visible,.ux-services-entry-card:focus-visible,.ux-services-add:focus-visible,.ux-services-back:focus-visible{outline:3px solid color-mix(in srgb,var(--ux-accent) 55%,transparent);outline-offset:2px}
+html[dir="ltr"] .ux-services-back{justify-self:start}
+html[dir="rtl"] .ux-services-back{justify-self:start}
+@media(max-width:360px){.ux-services-entry-grid{gap:7px}.ux-services-entry-card{grid-template-columns:34px minmax(0,1fr) 14px;gap:7px;padding:9px;min-height:88px}.ux-services-entry-icon{width:34px;height:34px}.ux-services-entry-copy strong{font-size:.82rem}.ux-services-entry-copy small{font-size:.67rem}}
 #view-services #servicesContent:empty,
 #view-services .ux-tab-panel>.community-bulletins:empty,
 #view-services .ux-tab-panel>.community-activity:empty,
