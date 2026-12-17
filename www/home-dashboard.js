@@ -1,19 +1,19 @@
 'use strict';
 (() => {
   const copy = {
-    AR:{morning:'صباح الخير',evening:'مساء الخير',subtitle:'دليل حُبيش الذكي • جولة في المعالم المرجعية • متاح دون إنترنت',
+    AR:{morning:'صباح الخير',evening:'مساء الخير',subtitle:'مديرية حُبيش • محافظة إب',offline:'دون اتصال',
       quick:'وصول سريع',districts:'العزل والتراث',places:'المعالم',library:'المكتبة',market:'سوق حبيش',
       services:'الخدمات والوظائف',gallery:'معرض الصور',media:'صفحات وإعلاميو حبيش',initiatives:'المبادرات',
       nabd:'نبض حبيش',memory:'إطار الذكرى',share:'مشاركة التطبيق'},
-    EN:{morning:'Good morning',evening:'Good evening',subtitle:'Hubaish Smart Guide • A tour of local landmarks • Available offline',
+    EN:{morning:'Good morning',evening:'Good evening',subtitle:'Hubaish District • Ibb Governorate',offline:'Offline',
       quick:'Quick access',districts:'Districts & heritage',places:'Landmarks',library:'Library',market:'Hubaish Market',
       services:'Services & jobs',gallery:'Photo gallery',media:'Hubaish pages & media',initiatives:'Initiatives',
       nabd:'Nabd Hubaish',memory:'Memory frame',share:'Share the app'},
-    TR:{morning:'Günaydın',evening:'İyi akşamlar',subtitle:'Akıllı Hubaish Rehberi • Yerel simgeleri keşfedin • Çevrimdışı kullanılabilir',
+    TR:{morning:'Günaydın',evening:'İyi akşamlar',subtitle:'Hubaish İlçesi • İbb Valiliği',offline:'Çevrimdışı',
       quick:'Hızlı erişim',districts:'Bölgeler ve miras',places:'Yerler',library:'Kütüphane',market:'Hubaish Pazarı',
       services:'Hizmetler ve işler',gallery:'Fotoğraf galerisi',media:'Hubaish sayfaları ve medya',initiatives:'Girişimler',
       nabd:'Nabd Hubaish',memory:'Anı çerçevesi',share:'Uygulamayı paylaş'},
-    FR:{morning:'Bonjour',evening:'Bonsoir',subtitle:'Guide intelligent de Hubaish • Découvrez les lieux locaux • Disponible hors ligne',
+    FR:{morning:'Bonjour',evening:'Bonsoir',subtitle:'District de Hubaish • Gouvernorat d’Ibb',offline:'Hors ligne',
       quick:'Accès rapide',districts:'Districts et patrimoine',places:'Monuments',library:'Bibliothèque',market:'Marché de Hubaish',
       services:'Services et emplois',gallery:'Galerie photos',media:'Pages et médias de Hubaish',initiatives:'Initiatives',
       nabd:'Nabd Hubaish',memory:'Cadre souvenir',share:'Partager l’application'}
@@ -29,6 +29,8 @@
     const subtitle=document.getElementById('homeWelcomeSubtitle');
     if(greeting)greeting.textContent=c[greetingForHour(new Date().getHours())];
     if(subtitle)subtitle.textContent=c.subtitle;
+    const offlineStatus=document.getElementById('homeOfflineStatus');
+    if(offlineStatus){offlineStatus.textContent=c.offline;offlineStatus.hidden=navigator.onLine;}
     dashboard?.querySelectorAll('[data-home-label]').forEach(node=>{
       node.textContent=c[node.dataset.homeLabel]||'';
     });
@@ -156,6 +158,8 @@
     });
     guardFloatingCardOverlap();
     localize();
+    window.addEventListener('online',()=>{const status=document.getElementById('homeOfflineStatus');if(status)status.hidden=true;});
+    window.addEventListener('offline',()=>{const status=document.getElementById('homeOfflineStatus');if(status){status.textContent=copy[language()].offline;status.hidden=false;}});
     window.addEventListener('hubaish:languagechange',localize);
     document.addEventListener('visibilitychange',()=>{if(!document.hidden)localize();});
     window.setInterval(localize,60000);

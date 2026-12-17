@@ -119,7 +119,7 @@
       </button>
       <div class="app-header-copy">
         <h1 class="app-header-title" data-i18n="appName">دليل حبيش الذكي</h1>
-        <p class="app-header-subtitle" data-i18n="appSub">دليل شامل لخدمات وتراث ومجتمع حبيش</p>
+        <p class="app-header-subtitle" data-i18n="appSub">خدمات • تراث • مجتمع</p>
       </div>
     </div>
     <div class="top-actions app-header-actions" dir="rtl" aria-label="أدوات التطبيق">
@@ -164,7 +164,10 @@
         <div class="mist mist-one"></div><div class="mist mist-two"></div>
         <div class="home-welcome">
           <h1 id="homeGreeting">صباح الخير</h1>
-          <p id="homeWelcomeSubtitle">دليل حُبيش الذكي • جولة في المعالم المرجعية • متاح دون إنترنت</p>
+          <div class="home-welcome-meta">
+            <p id="homeWelcomeSubtitle">مديرية حُبيش • محافظة إب</p>
+            <span id="homeOfflineStatus" class="home-offline-status" role="status" aria-live="polite" hidden>دون اتصال</span>
+          </div>
         </div>
         <label class="search-box"><span aria-hidden="true">⌕</span><input id="globalSearchInput" class="search-input" type="search" placeholder="ابحث عن عزلة أو قرية أو حصن أو حدث..." data-i18n-placeholder="searchPlaceholder"><button class="mic-btn" id="globalMicBtn" type="button" aria-label="بحث صوتي"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3m-4 0h8"/></svg></button></label>
         <div id="globalSearchResults" class="search-results-dock" aria-live="polite"></div>
@@ -195,16 +198,16 @@
           </button>
         </div>
         <div class="home-quick-grid" aria-label="اختصارات دليل حُبيش">
-          <button class="home-quick-card" type="button" data-home-destination="districts"><span class="home-icon-disc"><span class="home-lucide-icon" data-lucide="book-open" aria-hidden="true"></span></span><span class="home-quick-label" data-home-label="districts">العزل والتراث</span></button>
-          <button class="home-quick-card" type="button" data-home-destination="places"><span class="home-icon-disc"><span class="home-lucide-icon" data-lucide="image" aria-hidden="true"></span></span><span class="home-quick-label" data-home-label="places">المعالم</span></button>
+          <button class="home-quick-card" type="button" data-home-destination="districts"><span class="home-icon-disc"><span class="home-lucide-icon" data-lucide="map" aria-hidden="true"></span></span><span class="home-quick-label" data-home-label="districts">العزل والتراث</span></button>
+          <button class="home-quick-card" type="button" data-home-destination="places"><span class="home-icon-disc"><span class="home-lucide-icon" data-lucide="landmark" aria-hidden="true"></span></span><span class="home-quick-label" data-home-label="places">المعالم</span></button>
           <button class="home-quick-card" type="button" data-home-destination="library"><span class="home-icon-disc"><span class="home-lucide-icon" data-lucide="book-open" aria-hidden="true"></span></span><span class="home-quick-label" data-home-label="library">المكتبة</span></button>
           <button class="home-quick-card" type="button" data-home-destination="market"><span class="home-icon-disc"><span class="home-lucide-icon" data-lucide="store" aria-hidden="true"></span></span><span class="home-quick-label" data-home-label="market">سوق حبيش</span></button>
-          <button class="home-quick-card" type="button" data-home-destination="services"><span class="home-icon-disc"><span class="home-lucide-icon" data-lucide="heart-pulse" aria-hidden="true"></span></span><span class="home-quick-label" data-home-label="services">الخدمات والوظائف</span></button>
+          <button class="home-quick-card" type="button" data-home-destination="services"><span class="home-icon-disc"><span class="home-lucide-icon" data-lucide="briefcase" aria-hidden="true"></span></span><span class="home-quick-label" data-home-label="services">الخدمات والوظائف</span></button>
           <button class="home-quick-card" type="button" data-home-destination="gallery"><span class="home-icon-disc"><span class="home-lucide-icon" data-lucide="images" aria-hidden="true"></span></span><span class="home-quick-label" data-home-label="gallery">معرض الصور</span></button>
-          <button class="home-quick-card" type="button" data-home-destination="media"><span class="home-icon-disc"><span class="home-lucide-icon" data-lucide="radio" aria-hidden="true"></span></span><span class="home-quick-label" data-home-label="media">صفحات وإعلاميو حبيش</span></button>
-          <button class="home-quick-card" type="button" data-home-destination="initiatives"><span class="home-icon-disc"><span class="home-lucide-icon" data-lucide="heart-pulse" aria-hidden="true"></span></span><span class="home-quick-label" data-home-label="initiatives">المبادرات</span></button>
+          <button class="home-quick-card" type="button" data-home-destination="media"><span class="home-icon-disc"><span class="home-lucide-icon" data-lucide="megaphone" aria-hidden="true"></span></span><span class="home-quick-label" data-home-label="media">صفحات وإعلاميو حبيش</span></button>
+          <button class="home-quick-card" type="button" data-home-destination="initiatives"><span class="home-icon-disc"><span class="home-lucide-icon" data-lucide="sprout" aria-hidden="true"></span></span><span class="home-quick-label" data-home-label="initiatives">المبادرات</span></button>
           <button class="home-quick-card" type="button" data-home-destination="nabd"><span class="home-icon-disc"><span class="home-lucide-icon" data-lucide="radio" aria-hidden="true"></span></span><span class="home-quick-label" data-home-label="nabd">نبض حبيش</span></button>
-          <button class="home-quick-card" type="button" data-home-destination="memory"><span class="home-icon-disc"><span class="home-lucide-icon" data-lucide="image" aria-hidden="true"></span></span><span class="home-quick-label" data-home-label="memory">إطار الذكرى</span></button>
+          <button class="home-quick-card" type="button" data-home-destination="memory"><span class="home-icon-disc"><span class="home-lucide-icon" data-lucide="frame" aria-hidden="true"></span></span><span class="home-quick-label" data-home-label="memory">إطار الذكرى</span></button>
         </div>
       </section>
 

@@ -7,7 +7,7 @@ const root = resolve(fileURLToPath(new URL('../', import.meta.url)));
 const required = [
   'www/experience-upgrades.js','www/assets/experience-upgrades.css','www/haptics.js','scripts/experience-upgrades.test.mjs',
   'www/heritage-frame.js','www/assets/heritage-frame.css','scripts/heritage-gallery-media.test.mjs',
-  'www/index.html','www/light-mode-refinement.css','scripts/light-mode-contrast.test.mjs','scripts/android_tts_audio.py','scripts/test-android-tts-audio.py','scripts/android_secure_storage.py','scripts/test-android-secure-storage.py','scripts/local-auth-worker-smoke.mjs','scripts/auth-market-access.test.mjs','cloudflare-worker/wrangler.auth-local.toml','www/home-dashboard.js','www/home-dashboard.css','www/hudhud-integration.js','www/hudhud-integration.css','www/hudhud-v15-splash.js','www/hudhud-v15-splash.css','www/assets/images/hudhud-v15-logo.png','www/assets/images/hudhud-v15-logo-transparent.png','www/assets/images/hudhud-v15-logo-header.png','www/assets/images/hudhud-v15-atlas.png','scripts/hudhud-v15.test.mjs','scripts/home-dashboard.test.mjs','www/assets/lucide/README.md','www/assets/lucide/LICENSE','www/assets/lucide/image.svg','www/assets/lucide/radio.svg','www/assets/lucide/heart-pulse.svg','www/assets/lucide/bus.svg','www/assets/lucide/hammer.svg','www/assets/lucide/graduation-cap.svg','www/assets/lucide/book-open.svg','www/assets/lucide/images.svg','www/assets/lucide/store.svg','www/assets/lucide/share-2.svg','www/account.js','www/account.css','www/mobile-shell.css','www/api-client.js','www/library.js','www/library.css','www/ux-polish.js','www/ux-polish.css','www/assets/ux-polish.js','www/assets/ux-polish.css','www/reliefweb.js','www/lifecycle.js','www/styles.css','www/flagship.css','www/life-hub.css','www/market.css','www/market.js','www/jobs.js','www/app.js','www/smart-favorites.js','www/district-villages.js','www/upgrade-400.js','www/catalog.js','www/features.js','www/district-atlas.js','www/district-atlas.css','www/services.js','www/services.css','www/smart-win-win-hub.js','www/smart-win-win-hub.css','www/data/services.json','www/data/hubaish-boundaries.geojson','www/data/district-profile.json',
+  'www/index.html','www/light-mode-refinement.css','scripts/light-mode-contrast.test.mjs','scripts/android_tts_audio.py','scripts/test-android-tts-audio.py','scripts/android_secure_storage.py','scripts/test-android-secure-storage.py','scripts/local-auth-worker-smoke.mjs','scripts/auth-market-access.test.mjs','cloudflare-worker/wrangler.auth-local.toml','www/home-dashboard.js','www/home-dashboard.css','www/assets/home-icons/district-map.svg','www/assets/home-icons/fort.svg','www/assets/home-icons/briefcase.svg','www/assets/home-icons/megaphone.svg','www/assets/home-icons/sprout.svg','www/assets/home-icons/memory-frame.svg','www/hudhud-integration.js','www/hudhud-integration.css','www/hudhud-v15-splash.js','www/hudhud-v15-splash.css','www/assets/images/hudhud-v15-logo.png','www/assets/images/hudhud-v15-logo-transparent.png','www/assets/images/hudhud-v15-logo-header.png','www/assets/images/hudhud-v15-atlas.png','scripts/hudhud-v15.test.mjs','scripts/home-dashboard.test.mjs','www/assets/lucide/README.md','www/assets/lucide/LICENSE','www/assets/lucide/image.svg','www/assets/lucide/radio.svg','www/assets/lucide/heart-pulse.svg','www/assets/lucide/bus.svg','www/assets/lucide/hammer.svg','www/assets/lucide/graduation-cap.svg','www/assets/lucide/book-open.svg','www/assets/lucide/images.svg','www/assets/lucide/store.svg','www/assets/lucide/share-2.svg','www/account.js','www/account.css','www/mobile-shell.css','www/api-client.js','www/library.js','www/library.css','www/ux-polish.js','www/ux-polish.css','www/assets/ux-polish.js','www/assets/ux-polish.css','www/reliefweb.js','www/lifecycle.js','www/styles.css','www/flagship.css','www/life-hub.css','www/market.css','www/market.js','www/jobs.js','www/app.js','www/smart-favorites.js','www/district-villages.js','www/upgrade-400.js','www/catalog.js','www/features.js','www/district-atlas.js','www/district-atlas.css','www/services.js','www/services.css','www/smart-win-win-hub.js','www/smart-win-win-hub.css','www/data/services.json','www/data/hubaish-boundaries.geojson','www/data/district-profile.json',
   'www/github-cms.js','www/gallery.js','www/library.js','www/library.css','www/reliefweb.js','www/knowledge.js','www/notifications.js','www/splash.js','www/data/live-content.json','www/data/heritage-knowledge.json','www/data/verified-sources.json','www/more-sources-references.html','www/sources-editor.html','www/athar_hobeish_book.html','www/hobeish_book.html','www/contribution-form-fix.css','www/contribution-form-fix.js','www/assets/images/library/book-athar-hobeish.svg','scripts/sources-library-regression.test.mjs','www/data/geography-review.json','www/sw.js',
   'www/manifest.json','www/manifest.webmanifest','www/icons/icon.svg',
   'www/icons/icon-192.png','www/icons/icon-512.png','www/icons/icon-512-maskable.png','www/icons/apple-touch-icon.png',
@@ -68,24 +68,31 @@ const gulfWorker = await read('cloudflare-worker/gulf-community.js');
 const gulfSchema = await read('cloudflare-worker/schema.sql');
 const homeDashboardJs = await read('www/home-dashboard.js');
 const homeDashboardCss = await read('www/home-dashboard.css');
-const homeLucideIcons = ['image','radio','heart-pulse','book-open','images','store','share-2'];
-const homeLucideAssets = await Promise.all(homeLucideIcons.map(name=>read('www/assets/lucide/'+name+'.svg')));
+const homeIconMap = [['districts','map'],['places','landmark'],['library','book-open'],['market','store'],['services','briefcase'],['gallery','images'],['media','megaphone'],['initiatives','sprout'],['nabd','radio'],['memory','frame']];
+const homeIconFiles = ['home-icons/district-map.svg','home-icons/fort.svg','lucide/book-open.svg','lucide/store.svg','home-icons/briefcase.svg','lucide/images.svg','home-icons/megaphone.svg','home-icons/sprout.svg','lucide/radio.svg','home-icons/memory-frame.svg','lucide/share-2.svg'];
+const homeIconAssets = await Promise.all(homeIconFiles.map(path=>read('www/assets/'+path)));
+const homeLucideAssets = await Promise.all(['book-open','images','radio','store','share-2'].map(name=>read('www/assets/lucide/'+name+'.svg')));
 const accountClient = await read('www/account.js');
 const accountCss = await read('www/account.css');
 const identityModule = await read('cloudflare-worker/account-identity.js');
 const identitySchema = await read('cloudflare-worker/account-identity.sql');
 const homeDashboardMarkup = html.match(/<section id="homeDashboard"[\s\S]*?<\/section>/)?.[0]||'';
+const homeShortcutCards = [...homeDashboardMarkup.matchAll(/<button class="home-quick-card"[\s\S]*?<\/button>/g)].map(([markup])=>markup);
 if(!homeDashboardMarkup||!homeDashboardMarkup.includes('home-share-action')||
    (homeDashboardMarkup.match(/class="home-quick-card"/g)||[]).length!==10||
+   homeShortcutCards.length!==10||homeIconMap.some(([destination,icon],index)=>!homeShortcutCards[index]?.includes('data-home-destination="'+destination+'"')||!homeShortcutCards[index]?.includes('data-lucide="'+icon+'"'))||
    !homeDashboardCss.includes('grid-template-columns:repeat(4,minmax(0,1fr))')||
+   !homeDashboardCss.includes('grid-column:span 2')||
    !homeDashboardCss.includes('padding-bottom:78px!important')||
    !homeDashboardCss.includes('padding-bottom:128px!important')||
    !sw.includes('hubaish-guide-v1.0.420-438-header-controls-v62')||
-   homeLucideAssets.some(asset=>!asset.includes('@license lucide-static v1.92.0 - ISC')||!asset.includes('stroke-width="1.75"'))||
-   homeLucideIcons.some(name=>!sw.includes("'assets/lucide/"+name+".svg'"))||
+   homeIconAssets.some(asset=>!asset.includes('viewBox="0 0 24 24"')||!asset.includes('stroke-width="1.75"'))||
+   homeLucideAssets.some(asset=>!asset.includes('@license lucide-static v1.92.0 - ISC'))||
+   homeIconFiles.some(path=>!sw.includes("'assets/"+path+"'"))||
    homeDashboardJs.includes('createElementNS')||!homeDashboardJs.includes('guardFloatingCardOverlap')||
-   !homeDashboardJs.includes('is-home-card-obstructed')) {
-  throw new Error('The static Home 4×4 Lucide grid, offline icon assets, or measured bottom clearance is incomplete.');
+   !homeDashboardJs.includes('is-home-card-obstructed')||!homeDashboardJs.includes('navigator.onLine')||
+   !homeDashboardJs.includes("addEventListener('offline'")||!homeDashboardJs.includes("addEventListener('online'")) {
+  throw new Error('The Home shortcut grid, distinct offline SVG assets, connectivity badge, or measured bottom clearance is incomplete.');
 }
 if(!html.includes('assets/admin-command-center.js')||!sw.includes("'assets/admin-command-center.js'")||!adminCommandCenter.includes('/admin/moderation')||!adminCommandCenter.includes('/admin/market-rates/refresh')){
   throw new Error('Admin command center must be linked, offline-cached, and wired to protected moderation and price-refresh APIs.');

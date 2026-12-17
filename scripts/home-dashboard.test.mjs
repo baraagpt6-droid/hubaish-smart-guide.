@@ -6,15 +6,19 @@ const [js,css,html,sw,haptics,app,lifeTools]=await Promise.all([
   'www/home-dashboard.js','www/home-dashboard.css','www/index.html','www/sw.js','www/haptics.js','www/app.js','www/life-tools.js'
 ].map(read));
 const destinations=['districts','places','library','market','services','gallery','media','initiatives','nabd','memory'];
-const iconNames=['image','radio','heart-pulse','book-open','images','store','share-2'];
-const icons=await Promise.all(iconNames.map(name=>read('www/assets/lucide/'+name+'.svg')));
+const iconFiles=['home-icons/district-map.svg','home-icons/fort.svg','lucide/book-open.svg','lucide/store.svg','home-icons/briefcase.svg','lucide/images.svg','home-icons/megaphone.svg','home-icons/sprout.svg','lucide/radio.svg','home-icons/memory-frame.svg','lucide/share-2.svg'];
+const icons=await Promise.all(iconFiles.map(path=>read('www/assets/'+path)));
 const dashboard=html.match(/<section id="homeDashboard"[\s\S]*?<\/section>/)?.[0]||'';
 
-test('Home keeps only ten distinct customer shortcuts in a four-column grid',()=>{
+test('Home keeps ten unique shortcut icons, with the last pair balanced in four columns',()=>{
   for(const destination of destinations)assert.match(dashboard,new RegExp('data-home-destination="'+destination+'"'));
   assert.equal((dashboard.match(/class="home-quick-card"/g)||[]).length,10);
+  const cardIcons=[...dashboard.matchAll(/class="home-quick-card"[^>]*data-home-destination="([^"]+)"[\s\S]*?data-lucide="([^"]+)"/g)].map(([,destination,icon])=>[destination,icon]);
+  assert.deepEqual(cardIcons,[['districts','map'],['places','landmark'],['library','book-open'],['market','store'],['services','briefcase'],['gallery','images'],['media','megaphone'],['initiatives','sprout'],['nabd','radio'],['memory','frame']]);
+  assert.equal(new Set(cardIcons.map(([,icon])=>icon)).size,10);
   for(const internal of ['health','transport','crafts','education','add','atlas','weather','exchange','prayer','qibla'])assert.doesNotMatch(dashboard,new RegExp('data-home-destination="'+internal+'"'));
   assert.match(css,/grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);
+  assert.match(css,/\.home-quick-card:nth-child\(n\+9\) \{grid-column:span 2/);
   assert.match(css,/min-height:96px/);
   assert.match(html,/id="globalSearchInput"/);
   assert.equal((html.match(/data-hubaish-quick=/g)||[]).length,4);
@@ -33,13 +37,14 @@ test('Home keeps only ten distinct customer shortcuts in a four-column grid',()=
   assert.match(js,/noopener noreferrer/);
 });
 
-test('Home cards use local Lucide assets and have no separate favorites or gallery row',()=>{
+test('Home cards use distinct local SVG artwork and have no separate favorites or gallery row',()=>{
   assert.equal((dashboard.match(/class="home-lucide-icon"/g)||[]).length,10);
-  for(const name of iconNames)assert.match(dashboard,new RegExp('data-lucide="'+name+'"'));
+  for(const name of ['map','landmark','book-open','store','briefcase','images','megaphone','sprout','radio','frame','share-2'])assert.match(dashboard,new RegExp('data-lucide="'+name+'"'));
   for(const icon of icons){
-    assert.match(icon,/@license lucide-static v1\.92\.0 - ISC/);
+    assert.match(icon,/viewBox="0 0 24 24"/);
     assert.match(icon,/stroke-width="1\.75"/);
   }
+  for(const path of ['district-map.svg','fort.svg','briefcase.svg','megaphone.svg','sprout.svg','memory-frame.svg'])assert.match(css,new RegExp('mask-image:url\\("\\.\\/assets\\/home-icons\\/'+path+'"\\)'));
   assert.match(css,/mask-image:url\("\.\/assets\/lucide\/images\.svg"\)/);
   assert.doesNotMatch(dashboard,/<svg|home-utility-links|favorites/);
   assert.match(html,/class="hero-shortcuts"[^>]*hidden/);
@@ -57,6 +62,21 @@ test('Home labels localize, and the greeting follows local device time',()=>{
   assert.match(js,/hubaish:languagechange/);
   assert.match(js,/window\.setInterval\(localize,60000\)/);
   assert.match(js,/data-home-label/);
+  assert.match(js,/subtitle:'مديرية حُبيش • محافظة إب'/);
+  assert.match(js,/subtitle:'Hubaish District • Ibb Governorate'/);
+  assert.match(js,/navigator\.onLine/);
+  assert.match(js,/addEventListener\('online'/);
+  assert.match(js,/addEventListener\('offline'/);
+  assert.match(html,/id="homeOfflineStatus"[^>]+hidden>دون اتصال/);
+  assert.match(app,/appSub: 'خدمات • تراث • مجتمع'/);
+  assert.match(app,/appSub: 'Services • Heritage • Community'/);
+});
+
+test('Home uses warm day surfaces and soft press feedback without forced motion',()=>{
+  assert.match(css,/html\[data-theme="light"\] #view-home\.active \{background:#F6F7F4\}/);
+  assert.match(css,/background:#FFFFFF/);
+  assert.match(css,/transform:scale\(\.97\)/);
+  assert.match(css,/prefers-reduced-motion:reduce/);
 });
 
 test('Bottom content clearance is single-counted for navigation and fixed assistant controls',()=>{

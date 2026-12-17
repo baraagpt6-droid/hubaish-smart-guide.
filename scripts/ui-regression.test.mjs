@@ -481,7 +481,7 @@ test("mobile home branding uses one global castle header and removes duplicate c
   assert.ok(headerStart >= 0 && headerEnd > headerStart);
   const header = html.slice(headerStart, headerEnd);
   assert.match(header, /data-i18n="appName">دليل حبيش الذكي<\/h1>/);
-  assert.match(header, /data-i18n="appSub">دليل شامل لخدمات وتراث ومجتمع حبيش<\/p>/);
+  assert.match(header, /data-i18n="appSub">خدمات • تراث • مجتمع<\/p>/);
   assert.match(header, /class="app-header-logo"[^>]+src="\.\/assets\/images\/hudhud-v15-logo-header\.png"/);
   assert.match(mobileShell, /\.app-header-logo\s*\{[^}]*object-fit:\s*contain/);
   assert.doesNotMatch(html, /class="home-brand-heading"/);
