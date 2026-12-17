@@ -39,6 +39,7 @@ test('mobile header gives the complete brand its own row and distributes all con
   assert.match(css, /\.app-header-title\s*\{[^}]*-webkit-line-clamp:\s*2/);
   assert.match(css, /\.app-header-actions\s*\{[^}]*width:\s*100%\s*!important/s);
   assert.match(css, /\.app-header-actions\s*>\s*\*\s*\{[^}]*flex:\s*1\s+1\s+0/s);
+  assert.match(css, /\.app-header-actions #favCount\[hidden\]\s*\{\s*display:\s*none\s*!important;/);
   assert.match(css, /hubaishHeaderBrandIn/);
   assert.match(css, /hubaishHeaderItemIn/);
   assert.match(css, /prefers-reduced-motion:\s*reduce/);
@@ -224,14 +225,14 @@ test('Android launcher, adaptive icons, PWA and native splash use the Hudhud v15
   assert.match(androidGenerator, /ic_launcher_foreground\.png/);
   assert.match(androidGenerator, /mipmap-anydpi-v26/);
   assert.match(androidGenerator, /SAFE_RATIO\s*=\s*0\.68/);
-  assert.match(sw, /pages-social-directory-qr-v59/);
+  assert.match(sw, /pages-social-directory-qr-v60/);
   assert.match(sw, /'mobile-shell\.css'/);
 });
 
-test('the 1.0.419 release refresh exposes the app identity', async () => {
+test('the 1.0.420 release refresh exposes the app identity', async () => {
   const html = await read('www/index.html');
   const version = (await read('release-version.txt')).trim();
-  assert.equal(version, '1.0.419');
-  assert.match(html, /application-version-code" content="437"/);
-  assert.match(html, /data-build="437" data-version-name="1\.0.419"/);
+  assert.equal(version, '1.0.420');
+  assert.match(html, /application-version-code" content="438"/);
+  assert.match(html, /data-build="438" data-version-name="1\.0.420"/);
 });

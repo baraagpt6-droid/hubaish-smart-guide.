@@ -140,4 +140,4 @@ Author, CV/family, archive, and marketplace forms submit to the Cloudflare Worke
 
 ## Cloudflare D1 and Push Notifications
 
-The optional D1 database and Web Push layer keeps the existing KV storage as a compatibility and recovery path. See [Cloudflare D1 and Web Push setup](docs/cloudflare-d1-push-setup.md) before binding `DB` or adding VAPID variables. The current direct-download Android candidate is `1.0.419 / versionCode 437`, distributed through GitHub Releases only. This direct-download build is not a Google Play release. The separate Production/AAB workflow remains locked to its approved `1.0.418 / versionCode 436` identity.
+The optional D1 database and Web Push layer keeps the existing KV storage as a compatibility and recovery path. See [Cloudflare D1 and Web Push setup](docs/cloudflare-d1-push-setup.md) before binding `DB` or adding VAPID variables. The current direct-download Android candidate is `1.0.420 / versionCode 438`, distributed through GitHub Releases only. This direct-download build is not a Google Play release. The separate Production/AAB workflow remains locked to its approved `1.0.418 / versionCode 436` identity.

@@ -444,6 +444,10 @@ body.is-splash-active #aiFabWrap {
   line-height: 1;
 }
 
+.app-header-actions #favCount[hidden] {
+  display: none !important;
+}
+
 .app-header-language {
   position: relative;
   flex: 0 0 auto;

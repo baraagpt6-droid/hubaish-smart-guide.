@@ -265,11 +265,11 @@ test("seeded health facilities have source URLs, coordinates and a verified Huba
   assert.match(read("www/services.js"), /service-map-facility-point/);
 });
 
-test("the public app release identity is 1.0.419 / versionCode 437", () => {
-  assert.equal(release, "1.0.419");
-  assert.match(html, /application-release" content="1\.0\.419"/);
-  assert.match(html, /application-version-code" content="437"/);
-  assert.match(html, /data-build="437" data-version-name="1\.0\.419"/);
+test("the public app release identity is 1.0.420 / versionCode 438", () => {
+  assert.equal(release, "1.0.420");
+  assert.match(html, /application-release" content="1\.0\.420"/);
+  assert.match(html, /application-version-code" content="438"/);
+  assert.match(html, /data-build="438" data-version-name="1\.0\.420"/);
 });
 
 
@@ -783,7 +783,7 @@ test("digital library is a first-class heritage pane with seven reader sections 
   assert.ok(!libraryCss.includes(".library-author-card-official"));
   assert.ok(!library.includes("innerHTML"), "reader must render source text with safe DOM nodes");
   assert.ok(sw.includes("'library.js'") && sw.includes("'library.css'") && sw.includes("'reliefweb.js'"));
-  assert.ok(sw.includes("hubaish-guide-v1.0.419-437-pages-social-directory-qr-v59"));
+  assert.ok(sw.includes("hubaish-guide-v1.0.420-438-pages-social-directory-qr-v60"));
 });
 
 test("home shortcut opens the fourth library sub-tab and daily spotlight prefers verified imagery with a sourced fallback", () => {
@@ -835,13 +835,13 @@ test("market shows official covers, one-touch sale and exchange filters, and wor
   assert.ok(library.includes("addBook({"));
 });
 
-test("splash screen appears at every app entry and the current 1.0.419 / 437 identity is exposed", () => {
+test("splash screen appears at every app entry and the current 1.0.420 / 438 identity is exposed", () => {
   const splash = read("www/splash.js");
   assert.ok(!splash.includes("hubaishIntroSeenSessionV3"));
   assert.match(splash, /const duration = 17900/);
   assert.ok(splash.includes("params.has('intro-test')"));
-  assert.equal(release, "1.0.419");
-  assert.match(html, /application-version-code" content="437"/);
+  assert.equal(release, "1.0.420");
+  assert.match(html, /application-version-code" content="438"/);
   assert.ok(!html.includes('versionCode="435"'));
   for (const path of [".publish-418", ".publish-420"]) {
     const marker = read(path);
@@ -1059,7 +1059,7 @@ test("services page uses seven shortcuts including Lost & Found and an isolated 
   assert.match(communityCss, /\.hubaish-expat-category\.is-active/);
   assert.match(communityCss, /\.hubaish-expat-category:focus-visible/);
 
-  assert.ok(serviceWorker.includes("hubaish-guide-v1.0.419-437-pages-social-directory-qr-v59"));
+  assert.ok(serviceWorker.includes("hubaish-guide-v1.0.420-438-pages-social-directory-qr-v60"));
   assert.equal(read("www/ux-polish.js"), read("www/assets/ux-polish.js"));
   assert.equal(read("www/ux-polish.css"), read("www/assets/ux-polish.css"));
 });
@@ -1228,7 +1228,7 @@ test("unified Hubaish community and Gulf portal stays inside the five-tab servic
   assert.match(portalCss, /@media print/);
   assert.deepEqual([...html.matchAll(/<button class="nav-btn(?: active)?" data-tab="([^"]+)"/g)].map(item=>item[1]),
     ["home","heritage","market","services","more"]);
-  assert.ok(sw.includes("hubaish-guide-v1.0.419-437-pages-social-directory-qr-v59"));
+  assert.ok(sw.includes("hubaish-guide-v1.0.420-438-pages-social-directory-qr-v60"));
 });
 
 test("community support motion respects reduced-motion, 35ms stagger and safe areas", () => {
@@ -1251,7 +1251,7 @@ test("community support motion respects reduced-motion, 35ms stagger and safe ar
   assert.ok(communityServices.includes("#districtAtlasPanel .ha-record-card[data-record-id]"));
   assert.ok(communityServices.includes("Math.min(index,9)*35+'ms'"));
 
-  assert.ok(sw.includes("hubaish-guide-v1.0.419-437-pages-social-directory-qr-v59"));
+  assert.ok(sw.includes("hubaish-guide-v1.0.420-438-pages-social-directory-qr-v60"));
   assert.ok(sw.includes("'assets/community-services.js'"));
   assert.ok(sw.includes("'assets/community-services.css'"));
   assert.ok(html.includes('./assets/community-services.js'));
@@ -1337,13 +1337,13 @@ test("admin, services, gallery, More and market-rate updates are wired to live c
   assert.ok(worker.includes("manualUpdatedAt"));
   assert.ok(life.includes("hubaish:daily-rates-updated"));
   assert.ok(life.includes("refreshLocalMarketRates(refreshKey"));
-  assert.ok(read("www/sw.js").includes("pages-social-directory-qr-v59"));
+  assert.ok(read("www/sw.js").includes("pages-social-directory-qr-v60"));
 });
 
-test("privacy policy matches 1.0.419 and describes optional local-only location use", () => {
+test("privacy policy matches 1.0.420 and describes optional local-only location use", () => {
   const policy = read("www/privacy-policy.html");
   const community = read("www/community.js");
-  assert.ok(policy.includes("v1.0.419"));
+  assert.ok(policy.includes("v1.0.420"));
   assert.ok(policy.includes("17 December 2026"));
   assert.ok(policy.includes("الموقع التقريبي"));
   assert.ok(policy.includes("رتّب حسب موقعي"));
@@ -1393,13 +1393,13 @@ test("Open-Meteo uses source observation time, separate metric badges and a sing
   assert.match(community,/document\.querySelectorAll\('\.community-weather'\)/);
 });
 
-test("release 1.0.419 / 437 is the only current public build identity", () => {
+test("release 1.0.420 / 438 is the only current public build identity", () => {
   const html = read("www/index.html");
   const version = read("release-version.txt").trim();
-  assert.equal(version, "1.0.419");
-  assert.match(html, /application-release" content="1\.0\.419"/);
-  assert.match(html, /application-version-code" content="437"/);
-  assert.match(html, /data-build="437" data-version-name="1\.0\.419"/);
+  assert.equal(version, "1.0.420");
+  assert.match(html, /application-release" content="1\.0\.420"/);
+  assert.match(html, /application-version-code" content="438"/);
+  assert.match(html, /data-build="438" data-version-name="1\.0\.420"/);
 });
 
 test("Lost & Found has a dedicated Services tab, dated reports and status filters", () => {

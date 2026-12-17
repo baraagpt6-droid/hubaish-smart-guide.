@@ -142,7 +142,7 @@ jobs:
         run: python3 scripts/apply-android-icons.py
       - name: Apply free Google Maven Central mirror to generated Gradle repositories
         run: python3 scripts/android_gradle_repositories.py android
-      - name: Set Android version 1.0.419 / 437 and build signed APK only
+      - name: Set Android version 1.0.420 / 438 and build signed APK only
         id: apk
         shell: bash
         env:
@@ -153,8 +153,8 @@ jobs:
         run: |
           set -euo pipefail
           VERSION_NAME="$(tr -d '[:space:]' < release-version.txt)"
-          if [[ "${VERSION_NAME}" != "1.0.419" ]]; then
-            echo "::error::This direct-download release workflow is locked to versionName 1.0.419."
+          if [[ "${VERSION_NAME}" != "1.0.420" ]]; then
+            echo "::error::This direct-download release workflow is locked to versionName 1.0.420."
             exit 1
           fi
           export VERSION_NAME
@@ -165,7 +165,7 @@ jobs:
           source = gradle.read_text()
           source, code_count = re.subn(
               r"(?m)^(\s*versionCode\s*(?:=\s*)?).+$",
-              lambda match: match.group(1) + "437",
+              lambda match: match.group(1) + "438",
               source,
               count=1
           )
@@ -177,15 +177,15 @@ jobs:
           )
           if code_count != 1 or name_count != 1:
               raise SystemExit("Could not safely set generated Android versionCode/versionName.")
-          if not re.search(r"(?m)^\s*versionCode\s+437\s*$", source):
-              raise SystemExit("Generated Android versionCode did not resolve to 437.")
-          if 'versionName "1.0.419"' not in source:
-              raise SystemExit("Generated Android versionName did not resolve to 1.0.419.")
+          if not re.search(r"(?m)^\s*versionCode\s+438\s*$", source):
+              raise SystemExit("Generated Android versionCode did not resolve to 438.")
+          if 'versionName "1.0.420"' not in source:
+              raise SystemExit("Generated Android versionName did not resolve to 1.0.420.")
           gradle.write_text(source)
           PY
-          VERSION_CODE=437
-          if [[ "${VERSION_CODE}" != "437" ]]; then
-            echo "::error::This direct-download release workflow is locked to versionCode 437."
+          VERSION_CODE=438
+          if [[ "${VERSION_CODE}" != "438" ]]; then
+            echo "::error::This direct-download release workflow is locked to versionCode 438."
             exit 1
           fi
           echo "version_name=${VERSION_NAME}" >> "$GITHUB_OUTPUT"
