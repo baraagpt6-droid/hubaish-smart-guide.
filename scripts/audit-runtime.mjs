@@ -818,7 +818,7 @@ try {
   const communityJoin = page.locator('#view-more #communityJoinLink');
   await expect(communityJoin).toHaveCount(1);
   await expect(communityJoin).toHaveAttribute('href','https://www.facebook.com/share/g/1JMCzDUsdZ/');
-  await page.locator('#view-home [data-hubaish-portal="services"]').click();
+  await page.locator('#homeDashboard [data-home-destination="services"]').click();
   await page.locator('#view-services.active').waitFor({ state: 'visible', timeout: 5000 });
   await page.locator('.nav-btn[data-tab="home"]').click();
   await page.locator('#view-home.active').waitFor({ state: 'visible', timeout: 5000 });
@@ -957,7 +957,8 @@ try {
   }
   await page.locator('.nav-btn[data-tab="home"]').click();
   await page.locator('#view-home.active').waitFor({state:'visible',timeout:5000});
-  await page.locator('#view-home [data-hubaish-portal="assistant"]').click();
+  await page.locator('#hubaishQuickFabToggle').click();
+  await page.locator('#hubaishQuickFabMenu [data-speed-dial-action="assistant"]').click();
   await page.locator('#aiModal.open').waitFor({state:'visible',timeout:5000});
   await page.locator('#aiModal [data-close="aiModal"]').click();
   await page.locator('#aiModal').waitFor({state:'hidden',timeout:5000});
@@ -1348,9 +1349,8 @@ try {
   await expect(page.locator('dialog.ux-drawer[open]')).toHaveCount(0);
   await page.locator('.nav-btn[data-tab="home"]').click();
   await page.locator('#view-home.active').waitFor({state:'visible',timeout:5000});
-  await page.locator('#view-home [data-hubaish-portal="heritage"]').click();
+  await page.locator('#homeDashboard [data-home-destination="districts"]').click();
   await page.locator('#view-heritage.active').waitFor({ state: 'visible', timeout: 5000 });
-  await page.locator('#view-heritage [data-heritage-pane="districts"]').click();
   await page.locator('#heritageDistrictsContent #view-uzal.active').waitFor({ state: 'visible', timeout: 5000 });
   await page.locator('.nav-btn[data-tab="home"]').click();
   await page.locator('#view-home.active').waitFor({ state: 'visible', timeout: 5000 });

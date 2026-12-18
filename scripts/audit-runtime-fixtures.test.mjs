@@ -63,3 +63,17 @@ test('Home share audit clicks the visible dashboard control and treats the legac
   assert.match(dashboardSource, /dashboard\.querySelector\('\.home-share-action'\)\?\.addEventListener\('click',\(\)=>document\.querySelector\('\[data-home-share\]'\)\?\.click\(\)\)/);
   assert.match(dashboardMarkup, /class="home-share-action"[^>]*aria-label="مشاركة التطبيق"/);
 });
+
+test('Home navigation audit uses visible dashboard cards and the current Speed Dial assistant action', async () => {
+  const auditSource = await readFile(resolve(root, 'scripts/audit-runtime.mjs'), 'utf8');
+  const dashboardSource = await readFile(resolve(root, 'www/home-dashboard.js'), 'utf8');
+  const accountSource = await readFile(resolve(root, 'www/account.js'), 'utf8');
+
+  assert.match(auditSource, /#homeDashboard \[data-home-destination="services"\]/);
+  assert.match(auditSource, /#homeDashboard \[data-home-destination="districts"\]/);
+  assert.match(auditSource, /#hubaishQuickFabMenu \[data-speed-dial-action="assistant"\]/);
+  assert.doesNotMatch(auditSource, /#view-home \[data-hubaish-portal=/);
+  assert.match(dashboardSource, /dashboard\.querySelectorAll\('\[data-home-destination\]'\)/);
+  assert.match(accountSource, /item\.dataset\.speedDialAction='assistant'/);
+  assert.match(accountSource, /menu\.append\(toolsGrid,makeAssistantItem\(labels\.assistant\)\)/);
+});
