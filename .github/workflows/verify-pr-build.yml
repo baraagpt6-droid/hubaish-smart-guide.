@@ -178,6 +178,33 @@ jobs:
             echo "::warning::/dev/kvm is unavailable. Enabling the Android Emulator TCG software CPU fallback."
           fi
 
+      - name: Preinstall Android 14 and 15 emulator images with retry
+        shell: bash
+        run: |
+          set -euo pipefail
+          command -v sdkmanager >/dev/null
+          for api in 35 34; do
+            package="system-images;android-${api};google_apis;x86_64"
+            image_dir="$ANDROID_HOME/system-images/android-${api}/google_apis/x86_64"
+            installed=false
+            for attempt in 1 2 3; do
+              echo "Installing ${package} (attempt ${attempt}/3)"
+              yes | sdkmanager --install "$package" --channel=0 || true
+              if [[ -s "$image_dir/source.properties" ]]; then
+                installed=true
+                break
+              fi
+              echo "::warning::Android API ${api} system image was incomplete; clearing only its partial package and retrying."
+              rm -rf "$image_dir"
+              rm -rf "$ANDROID_HOME/temp"/*
+              sleep $((attempt * 10))
+            done
+            if [[ "$installed" != true ]]; then
+              echo "::error::Could not install a valid Android API ${api} emulator image after three attempts."
+              exit 1
+            fi
+          done
+
       - name: Launch APK on Android 15 emulator and inspect logcat
         uses: reactivecircus/android-emulator-runner@v2
         with:
