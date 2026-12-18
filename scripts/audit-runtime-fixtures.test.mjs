@@ -303,3 +303,21 @@ test('runtime audit follows the separate library catalog and interactive reader 
   assert.ok(readerVisible > readerEntry);
   assert.ok(readerTabsVisible > readerVisible);
 });
+
+
+test('Heritage library child routes keep their shared shell visible and hide only inactive sections', async () => {
+  const appSource = await readFile(resolve(root, 'www/app.js'), 'utf8');
+  const start = appSource.indexOf("const library = document.getElementById('heritageLibraryContent');");
+  const end = appSource.indexOf("if (route === 'gallery') mountHeritageGallery();", start);
+  const routeBlock = appSource.slice(start, end);
+
+  assert.ok(start >= 0);
+  assert.ok(end > start);
+  assert.match(routeBlock, /const shell = library\.querySelector\('\.library-shell'\);/);
+  assert.match(routeBlock, /const catalog = shell\?\.querySelector\(':scope > \.library-section:first-child'\);/);
+  assert.match(routeBlock, /if \(shell\) shell\.hidden = !isLibraryChild;/);
+  assert.match(routeBlock, /if \(catalog\) catalog\.hidden = route !== 'library-catalog';/);
+  assert.match(routeBlock, /if \(reader\) reader\.hidden = route !== 'library-reader';/);
+  assert.match(routeBlock, /if \(districtSection\) districtSection\.hidden = route !== 'library-districts';/);
+  assert.doesNotMatch(routeBlock, /const catalog = document\.getElementById\('hubaishDigitalLibrary'\)/);
+});

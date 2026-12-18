@@ -872,7 +872,7 @@ function showHeritageRoute(route) {
   if (library) {
     const entryHub = library.querySelector('.library-entry-hub');
     const shell = library.querySelector('.library-shell');
-    const catalog = document.getElementById('hubaishDigitalLibrary');
+    const catalog = shell?.querySelector(':scope > .library-section:first-child');
     const reader = document.getElementById('libraryReader');
     const districtSection = document.getElementById('libraryDistrictGrid')?.closest('.library-section');
     const isLibraryChild = route.startsWith('library-');
