@@ -52,3 +52,14 @@ test('Home runtime audit follows the visible welcome card and ten-card dashboard
   assert.match(dashboardSource, /#view-home > :not\(\.hero-card\):not\(\.home-dashboard\) \{display:none!important\}/);
   assert.ok(dashboardTests.includes('class="hero-shortcuts"[^>]*hidden'));
 });
+
+test('Home share audit clicks the visible dashboard control and treats the legacy trigger as hidden', async () => {
+  const auditSource = await readFile(resolve(root, 'scripts/audit-runtime.mjs'), 'utf8');
+  const dashboardSource = await readFile(resolve(root, 'www/home-dashboard.js'), 'utf8');
+  const dashboardMarkup = await readFile(resolve(root, 'www/index.html'), 'utf8');
+
+  assert.match(auditSource, /#homeDashboard \.home-share-action/);
+  assert.match(auditSource, /legacyShareTrigger\)\.toBeHidden\(\)/);
+  assert.match(dashboardSource, /dashboard\.querySelector\('\.home-share-action'\)\?\.addEventListener\('click',\(\)=>document\.querySelector\('\[data-home-share\]'\)\?\.click\(\)\)/);
+  assert.match(dashboardMarkup, /class="home-share-action"[^>]*aria-label="مشاركة التطبيق"/);
+});
