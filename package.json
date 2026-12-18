@@ -27,6 +27,7 @@
   },
   "devDependencies": {
     "@capacitor/cli": "8.6.2",
-    "@capacitor/assets": "4.0.0"
+    "@capacitor/assets": "4.0.0",
+    "glightbox": "3.3.1"
   }
 }
