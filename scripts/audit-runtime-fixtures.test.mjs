@@ -461,3 +461,31 @@ test('runtime audit selects the Contributions subtab before opening community fo
     assert.ok(visibleAt > selectAt, 'the Contributions panel is confirmed visible before using its form controls');
   }
 });
+
+test('final Speed Dial runtime audit measures the active page, the real toggle and a guaranteed scroll event', async () => {
+  const auditSource = await readFile(resolve(root, 'scripts/audit-runtime.mjs'), 'utf8');
+  const start = auditSource.indexOf('  const fabScrollPrep = await page.evaluate(() => {');
+  const end = auditSource.indexOf('  const fabRestored=await page.locator', start);
+  const restoreEnd = auditSource.indexOf('  const instantTabs=', end);
+  const block = auditSource.slice(start, end);
+  const restoreBlock = auditSource.slice(end, restoreEnd);
+
+  assert.ok(start >= 0);
+  assert.ok(end > start);
+  assert.ok(restoreEnd > end);
+  assert.match(auditSource, /const fabScrollPrep = await page\.evaluate\(\(\) =>/);
+  assert.match(block, /const activeView=main\?\.querySelector\('\.view-section\.active'\)/);
+  assert.match(block, /getComputedStyle\(activeView\)\.paddingBottom/);
+  assert.match(block, /getElementById\('hubaishQuickFabToggle'\)/);
+  assert.match(block, /data-runtime-scroll-spacer/);
+  assert.match(block, /await expect\.poll\(\(\) => page\.evaluate\(\(\) => window\.scrollY > 0\)\)\.toBe\(true\)/);
+  assert.match(block, /await expect\.poll\(\(\) => page\.locator\('#hubaishQuickFabWrap'\)\.evaluate\(node => node\.classList\.contains\('is-scroll-hidden'\)\)\)\.toBe\(true\)/);
+  assert.match(block, /getComputedStyle\(toggle\)\.pointerEvents==='none'/);
+  assert.match(block, /data-runtime-scroll-spacer/);
+  assert.match(block, /getComputedStyle\(toggle\)\.pointerEvents==='auto'/);
+  assert.doesNotMatch(block, /fab\?\.querySelector\('button'\)/);
+  assert.doesNotMatch(block, /getComputedStyle\(main\)\.paddingBottom/);
+  assert.match(restoreBlock, /node\.querySelector\('\.hubaish-quick-fab-toggle'\)/);
+  assert.match(restoreBlock, /togglePointerEvents/);
+  assert.match(restoreBlock, /data-runtime-scroll-spacer/);
+});

@@ -2891,35 +2891,76 @@ try {
   if(!fallbackResult.hidden||!fallbackResult.fallback)throw new Error('Broken images must hide the failed frame and display the heritage SVG fallback.');
 
 
-  const fabCheck = await page.evaluate(async () => {
-    const main=document.querySelector('.container'),fab=document.getElementById('hubaishQuickFabWrap');
-    const bottomPadding=parseFloat(getComputedStyle(main).paddingBottom||'0');
-    window.scrollTo(0,Math.min(480,Math.max(0,document.body.scrollHeight-innerHeight)));
-    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
-    // Allow the scroll-mute opacity transition to reach its final state before sampling.
-    await new Promise(resolve=>setTimeout(resolve,240));
-    const button=fab?.querySelector('button');
+  await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
+  await expect.poll(() => page.locator('#hubaishQuickFabWrap').evaluate(node => {
+    const toggle=node.querySelector('.hubaish-quick-fab-toggle');
+    return !node.classList.contains('is-scroll-hidden') && Number(getComputedStyle(node).opacity)>=.85 && getComputedStyle(node).pointerEvents==='auto' && toggle && getComputedStyle(toggle).pointerEvents==='auto';
+  })).toBe(true);
+  const fabScrollPrep = await page.evaluate(() => {
+    const main=document.querySelector('.container');
+    const activeView=main?.querySelector('.view-section.active');
+    const fab=document.getElementById('hubaishQuickFabWrap');
+    const pageBottomPadding=parseFloat(getComputedStyle(activeView).paddingBottom||'0');
+    const requiredBottomPadding=activeView?.id==='view-home'?48:78;
+    const spacer=document.createElement('div');
+    spacer.setAttribute('data-runtime-scroll-spacer','true');
+    spacer.setAttribute('aria-hidden','true');
+    spacer.style.cssText='display:block;width:1px;height:720px;min-height:720px;visibility:hidden;pointer-events:none;';
+    document.body.append(spacer);
+    const scrollTarget=Math.min(480,Math.max(160,document.scrollingElement.scrollHeight-innerHeight));
+    window.scrollTo({top:scrollTarget,behavior:'instant'});
     return {
-      bottomPadding,
+      activeView:activeView?.id||null,
+      pageBottomPadding,
+      requiredBottomPadding,
+      scrollTarget,
+      maxScroll:document.scrollingElement.scrollHeight-innerHeight,
+      hasFab:!!fab
+    };
+  });
+  if(!fabScrollPrep.activeView||fabScrollPrep.pageBottomPadding<fabScrollPrep.requiredBottomPadding||!fabScrollPrep.hasFab) {
+    throw new Error('The active page must reserve its current Speed Dial clearance before scrolling: '+JSON.stringify(fabScrollPrep));
+  }
+  await expect.poll(() => page.evaluate(() => window.scrollY > 0)).toBe(true);
+  await expect.poll(() => page.locator('#hubaishQuickFabWrap').evaluate(node => node.classList.contains('is-scroll-hidden'))).toBe(true);
+  await expect.poll(() => page.locator('#hubaishQuickFabWrap').evaluate(node => {
+    const toggle=node.querySelector('.hubaish-quick-fab-toggle');
+    return Number(getComputedStyle(node).opacity)<=.2 && getComputedStyle(node).pointerEvents==='none' && toggle && getComputedStyle(toggle).pointerEvents==='none';
+  })).toBe(true);
+  const fabCheck = await page.evaluate(() => {
+    const fab=document.getElementById('hubaishQuickFabWrap');
+    const toggle=document.getElementById('hubaishQuickFabToggle');
+    return {
+      activeView:document.querySelector('main.container .view-section.active')?.id||null,
+      pageBottomPadding:parseFloat(getComputedStyle(document.querySelector('main.container .view-section.active')).paddingBottom||'0'),
+      scrollY,
       muted:fab?.classList.contains('is-scroll-hidden')===true,
       opacity:fab?Number(getComputedStyle(fab).opacity):1,
       wrapperPointerEvents:fab?getComputedStyle(fab).pointerEvents:'auto',
-      buttonPointerEvents:button?getComputedStyle(button).pointerEvents:'auto'
+      togglePointerEvents:toggle?getComputedStyle(toggle).pointerEvents:'auto'
     };
   });
-  if(fabCheck.bottomPadding<96||!fabCheck.muted||fabCheck.opacity>.2||fabCheck.wrapperPointerEvents!=='none'||fabCheck.buttonPointerEvents!=='none')throw new Error('Speed Dial must fade and disable its button while scrolling: '+JSON.stringify(fabCheck));
-  await page.waitForTimeout(700);
+  if(!fabCheck.muted||fabCheck.opacity>.2||fabCheck.wrapperPointerEvents!=='none'||fabCheck.togglePointerEvents!=='none')throw new Error('Speed Dial must fade and disable its actual toggle while scrolling: '+JSON.stringify(fabCheck));
+  await expect.poll(() => page.locator('#hubaishQuickFabWrap').evaluate(node => {
+    const toggle=node.querySelector('.hubaish-quick-fab-toggle');
+    return !node.classList.contains('is-scroll-hidden') && Number(getComputedStyle(node).opacity)>=.85 && getComputedStyle(node).pointerEvents==='auto' && toggle && getComputedStyle(toggle).pointerEvents==='auto';
+  })).toBe(true);
   const fabRestored=await page.locator('#hubaishQuickFabWrap').evaluate(node=>{
-    const button=node.querySelector('button');
+    const toggle=node.querySelector('.hubaish-quick-fab-toggle');
     return {
       muted:node.classList.contains('is-scroll-hidden'),
       opacity:Number(getComputedStyle(node).opacity),
       wrapperPointerEvents:getComputedStyle(node).pointerEvents,
-      buttonPointerEvents:button?getComputedStyle(button).pointerEvents:'none'
+      togglePointerEvents:toggle?getComputedStyle(toggle).pointerEvents:'none'
     };
   });
-  if(fabRestored.muted||fabRestored.opacity<.85||fabRestored.wrapperPointerEvents==='none'||fabRestored.buttonPointerEvents!=='auto')throw new Error('Speed Dial must restore its button after scrolling stops: '+JSON.stringify(fabRestored));
-  await page.evaluate(()=>window.scrollTo(0,0));
+  if(fabRestored.muted||fabRestored.opacity<.85||fabRestored.wrapperPointerEvents==='none'||fabRestored.togglePointerEvents!=='auto')throw new Error('Speed Dial must restore its actual toggle after scrolling stops: '+JSON.stringify(fabRestored));
+  await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
+  await expect.poll(() => page.locator('#hubaishQuickFabWrap').evaluate(node => {
+    const toggle=node.querySelector('.hubaish-quick-fab-toggle');
+    return !node.classList.contains('is-scroll-hidden') && Number(getComputedStyle(node).opacity)>=.85 && getComputedStyle(node).pointerEvents==='auto' && toggle && getComputedStyle(toggle).pointerEvents==='auto';
+  })).toBe(true);
+  await page.evaluate(()=>document.querySelector('[data-runtime-scroll-spacer="true"]')?.remove());
 
   const instantTabs=await page.evaluate(()=>{
     const order=['history','places','uzal','more','home'];
