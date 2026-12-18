@@ -1,6 +1,7 @@
 name: Verify Hubaish Pages and Worker Live Endpoints
 
 on:
+  workflow_dispatch:
   push:
     branches: [main]
     paths:
@@ -16,14 +17,53 @@ permissions:
 
 jobs:
   verify-live-endpoints:
-    if: ${{ (github.event_name == 'push' && contains(github.event.head_commit.message, '[pages-only]')) || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success') }}
+    if: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[pages-only]')) || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success') }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Verify exact GitHub Pages and Cloudflare Worker URLs
+      - name: Checkout current main release metadata
+        uses: actions/checkout@v7
+        with:
+          ref: main
+
+      - name: Resolve expected release identity and offline cache from source
+        id: release
         shell: bash
         run: |
+          set -euo pipefail
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import re
+          from pathlib import Path
+
+          version = Path("release-version.txt").read_text(encoding="utf-8").strip()
+          html = Path("www/index.html").read_text(encoding="utf-8")
+          sw = Path("www/sw.js").read_text(encoding="utf-8")
+          release = re.search(r'<meta name="application-release" content="([^"]+)">', html)
+          code = re.search(r'<meta name="application-version-code" content="([0-9]+)">', html)
+          cache = re.search(r"""const CACHE_NAME\s*=\s*['"]([^'"]+)['"]""", sw)
+          if not release or release.group(1) != version or not code or not cache:
+              raise SystemExit("Main release metadata or offline cache identity is inconsistent.")
+          print(f"version={version}")
+          print(f"code={code.group(1)}")
+          print(f"cache_name={cache.group(1)}")
+          PY
+          echo "Resolved current main release identity and offline cache outputs."
+
+      - name: Verify exact GitHub Pages and Cloudflare Worker URLs
+        shell: bash
+        env:
+          EXPECTED_VERSION: ${{ steps.release.outputs.version }}
+          EXPECTED_VERSION_CODE: ${{ steps.release.outputs.code }}
+          EXPECTED_CACHE_NAME: ${{ steps.release.outputs.cache_name }}
+        run: |
           node --input-type=module <<'NODE'
+          import { readFileSync } from 'node:fs';
+          const expectedVersion = process.env.EXPECTED_VERSION;
+          const expectedVersionCode = process.env.EXPECTED_VERSION_CODE;
+          const expectedCacheName = process.env.EXPECTED_CACHE_NAME;
+          if (!expectedVersion || !expectedVersionCode || !expectedCacheName) {
+            throw new Error('Expected release and cache metadata was not supplied.');
+          }
           const pagesUrls = [
             'https://baraagpt6-droid.github.io/hubaish-smart-guide./',
             'https://baraagpt6-droid.github.io/hubaish-smart-guide./index.html'
@@ -55,12 +95,35 @@ jobs:
 
           for (const pagesUrl of pagesUrls) {
             const page = await request(pagesUrl, { Accept: 'text/html' });
-            if (!page.body.includes('application-version-code" content="436"') ||
-                !page.body.includes('data-version-name="1.0.418"') ||
+            if (!page.body.includes('application-version-code" content="' + expectedVersionCode + '"') ||
+                !page.body.includes('data-version-name="' + expectedVersion + '"') ||
+                !page.body.includes('v' + expectedVersion + ' • Build ' + expectedVersionCode) ||
                 !page.body.includes('id="appVersion"')) {
-              throw new Error('Pages returned HTTP 200 but did not serve the expected Hubaish 1.0.418 / Build 436 application shell at ' + pagesUrl + '.');
+              throw new Error('Pages returned HTTP 200 but did not serve the current Hubaish ' + expectedVersion + ' / Build ' + expectedVersionCode + ' application shell at ' + pagesUrl + '.');
             }
             console.log('PASS GitHub Pages HTTP ' + page.response.status + ' — ' + pagesUrl + ' (attempt ' + page.attempt + ')');
+          }
+
+          const serviceWorker = await request(new URL('sw.js', pagesUrls[0]).toString(), {
+            Accept: 'text/javascript'
+          });
+          if (!serviceWorker.body.includes(expectedCacheName)) {
+            throw new Error('Live service worker does not serve the expected cache: ' + expectedCacheName);
+          }
+          console.log('PASS live service worker cache — ' + expectedCacheName);
+
+          for (const [livePath, sourcePath] of [
+            ['schools-hub.js', 'www/schools-hub.js'],
+            ['schools-hub.css', 'www/schools-hub.css'],
+            ['data/schools-hub.json', 'www/data/schools-hub.json']
+          ]) {
+            const asset = await request(new URL(livePath, pagesUrls[0]).toString());
+            const source = readFileSync(sourcePath, 'utf8');
+            const normalizeText = value => value.replace(/\r\n/g, '\n');
+            if (normalizeText(asset.body) !== normalizeText(source)) {
+              throw new Error('Live Pages asset differs from main source after line-ending normalization: ' + livePath);
+            }
+            console.log('PASS live Schools Hub asset — ' + livePath + ' (line endings normalized)');
           }
 
           const originHeaders = { Accept: 'application/json', Origin: pagesOrigin };
