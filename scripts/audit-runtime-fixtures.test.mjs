@@ -120,3 +120,17 @@ test('runtime audit closes the notification overlay before interacting with the 
   assert.match(auditSource, /#hubaishQuickFabToggle'\)\)\.toHaveAttribute\('aria-expanded','true'\)/);
   assert.match(overlayCss, /body\.hubaish-overlay-open #hubaishQuickFabWrap/);
 });
+
+test('marketplace Playwright publication uses a local authenticated buyer fixture without weakening guest protection', async () => {
+  const auditSource = await readFile(resolve(root, 'scripts/audit-runtime.mjs'), 'utf8');
+  const marketSource = await readFile(resolve(root, 'www/market.js'), 'utf8');
+  const accountSource = await readFile(resolve(root, 'www/account.js'), 'utf8');
+
+  assert.match(marketSource, /if \(!window\.HubaishAccount\?\.requireLogin\?\.\(\)\)/);
+  assert.match(accountSource, /function requireLogin\(\)\{if\(currentUser&&session\)return true;openDialog\(\);return false;\}/);
+  assert.match(auditSource, /page\.route\(workerUrl \+ '\/identity\/me'/);
+  assert.match(auditSource, /localStorage\.setItem\('hubaish_identity_session_v1','runtime-test-session'\)/);
+  assert.match(auditSource, /localStorage\.setItem\('hubaish_identity_user_v1'/);
+  assert.match(auditSource, /getCurrentUser\?\.\(\)\?\.id === 'runtime-test-buyer'/);
+  assert.match(auditSource, /mockedMarketplaceSubmissions\[0\]\.path !== '\/api\/marketplace'/);
+});
