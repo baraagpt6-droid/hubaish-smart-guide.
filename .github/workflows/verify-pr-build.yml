@@ -101,7 +101,17 @@ jobs:
         run: |
           set -euo pipefail
           grep -Fq 'android.permission.POST_NOTIFICATIONS' android/app/src/main/AndroidManifest.xml
-          grep -Fq 'implementation "androidx.core:core:1.16.0"' android/app/build.gradle
+          grep -Fq 'implementation "androidx.core:core:$androidxCoreVersion"' android/app/build.gradle
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          variables = Path("android/variables.gradle").read_text(encoding="utf-8")
+          match = re.search(r"androidxCoreVersion\s*=\s*['\"]([^'\"]+)['\"]", variables)
+          assert match, "androidxCoreVersion must be defined in android/variables.gradle"
+          version = tuple(int(part) for part in match.group(1).split("."))
+          assert version >= (1, 16, 0), f"AndroidX Core {match.group(1)} is below the supported minimum 1.16.0"
+          print(f"PASS: AndroidX Core {match.group(1)} is configured through the shared Gradle version variable.")
+          PY
           test -f "$(find android/app/src/main/java -name HubaishNotificationBridge.java -print -quit)"
           test -f "$(find android/app/src/main/java -name HubaishUpdatesJobService.java -print -quit)"
           grep -Fq 'تحديثات دليل حبيش' "$(find android/app/src/main/java -name HubaishNotificationBridge.java -print -quit)"
