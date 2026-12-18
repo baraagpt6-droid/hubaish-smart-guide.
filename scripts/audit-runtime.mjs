@@ -896,8 +896,20 @@ try {
   const quickSearchLabels=(await page.locator('#view-home .quick-searches [data-query]').allTextContents()).map(x=>x.trim());
   if(JSON.stringify(quickSearchLabels)!==JSON.stringify(['حصن بريس','عزلة شباع','مسجد بين الدور','مصنعة وحاظة']))throw new Error('Home quick-search suggestions do not match the approved four local destinations.');
   await page.locator('#view-home.active').waitFor({state:'visible',timeout:5000});
+  await page.locator('#homeDashboard [data-home-destination="services"]').click();
+  await page.locator('#view-services.active').waitFor({state:'visible',timeout:5000});
+  await page.locator('#view-services .ux-services-entry-card[data-services-open="facilities"]').click();
+  await expect(page.locator('#view-services [data-service-screen="facilities"]')).toBeVisible();
+  await expect(page.locator('#view-services [data-facilities-panel="health"]')).toBeVisible();
+  await expect(page.locator('#hubaishEmergencyList')).toBeVisible();
+  await page.locator('.nav-btn[data-tab="home"]').click();
+  await page.locator('#view-home.active').waitFor({state:'visible',timeout:5000});
   const popupCountBeforeHealth=openedPopups.length;
-  await page.locator('#view-home .flagship-shortcut[data-community-action="health"]').click();
+  await page.evaluate(() => {
+    const compatibilityTrigger = document.querySelector('#view-home .flagship-shortcut[data-community-action="health"]');
+    if (!compatibilityTrigger) throw new Error('The legacy health compatibility event is missing.');
+    compatibilityTrigger.click();
+  });
   await page.locator('#communityNearbyPanel:not([hidden])').waitFor({state:'visible',timeout:10000});
   await expect(page.locator('#communityNearbyTitle')).toContainText('الخدمات الصحية القريبة');
   await expect.poll(() => page.locator('#communityNearbyResults .community-nearby-result').count(), { timeout: 10000, message: 'The internal health sheet should load the seven source-backed health facility and historical project records.' }).toBe(7);
