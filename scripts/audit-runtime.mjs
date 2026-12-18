@@ -1259,9 +1259,19 @@ try {
       throw new Error('The Speed Dial must return after scrolling stops: ' + JSON.stringify(restoredServicesSpeedDial));
     }
   }
-  await page.locator('#hubaishQuickFabToggle').click();
-  await expect(page.locator('#hubaishQuickFabWrap')).toHaveClass(/is-open/);
-  await page.locator('#hubaishQuickFabToggle').click();
+  const servicesSpeedDialToggle = page.locator('#hubaishQuickFabToggle');
+  await expect.poll(() => servicesSpeedDial.evaluate(node => {
+    const style = getComputedStyle(node);
+    return !node.classList.contains('is-scroll-hidden') &&
+      style.visibility === 'visible' && Number(style.opacity) >= 0.99;
+  })).toBe(true);
+  await expect(servicesSpeedDialToggle).toBeVisible();
+  await servicesSpeedDialToggle.click();
+  await expect(servicesSpeedDialToggle).toHaveAttribute('aria-expanded', 'true');
+  await expect(servicesSpeedDial).toHaveClass(/is-open/);
+  await servicesSpeedDialToggle.click();
+  await expect(servicesSpeedDialToggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(servicesSpeedDial).not.toHaveClass(/is-open/);
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
   await expect.poll(() => page.locator('body').evaluate(node =>
     node.classList.contains('is-services-shortcuts-visible')
