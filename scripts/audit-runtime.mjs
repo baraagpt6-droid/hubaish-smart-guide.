@@ -793,9 +793,12 @@ try {
         homeOrder.legacyPortalsHidden && homeOrder.legacyDiscoverHidden)) {
     throw new Error('Home must show the compact welcome card followed by the ten-card dashboard, while legacy portal/discover rails stay hidden: ' + JSON.stringify(homeOrder));
   }
-  const communityShare = page.locator('#view-home [data-home-share="true"]');
+  const communityShare = page.locator('#homeDashboard .home-share-action');
+  const legacyShareTrigger = page.locator('#view-home [data-home-share="true"]');
   await expect(communityShare).toHaveCount(1);
   await expect(communityShare).toBeVisible();
+  await expect(legacyShareTrigger).toHaveCount(1);
+  await expect(legacyShareTrigger).toBeHidden();
   await page.evaluate(() => {
     window.__hubaishSharePayloads = [];
     Object.defineProperty(navigator, 'share', {
