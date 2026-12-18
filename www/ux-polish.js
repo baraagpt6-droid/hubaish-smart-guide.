@@ -20,6 +20,26 @@
     svg.append(path);return svg;
   }
 
+  function setupHeaderHeightVariable() {
+    const header = $('#appHeader');
+    if (!header) return;
+    const root = document.documentElement;
+    const update = () => {
+      const height = Math.ceil(header.getBoundingClientRect().height);
+      if (height > 0) root.style.setProperty('--app-header-height', height + 'px');
+    };
+    update();
+    if (header.dataset.uxHeaderHeightReady === 'true') return;
+    header.dataset.uxHeaderHeightReady = 'true';
+    if ('ResizeObserver' in window) {
+      const observer = new ResizeObserver(update);
+      observer.observe(header);
+      header.uxHeaderHeightObserver = observer;
+    } else {
+      window.addEventListener('resize', update, { passive: true });
+      window.addEventListener('orientationchange', update, { passive: true });
+    }
+  }
   function applyResponsiveTabGrid(nav, className) {
     if (!nav || className !== 'ux-admin-tabs') return;
     const updateColumns = () => {
@@ -758,6 +778,7 @@
   }
 
   function initialize() {
+    setupHeaderHeightVariable();
     buildServicesTabs();
     buildFacilitiesExperience();
     buildGalleryShortcuts();
