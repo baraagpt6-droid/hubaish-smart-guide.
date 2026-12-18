@@ -261,7 +261,7 @@ try {
       // Keep gallery browser tests deterministic and isolated from the live KV snapshot.
       const live = JSON.parse(await readFile(resolve(root, 'www/data/live-content.json'), 'utf8'));
       live.landmarks = Array.isArray(live.landmarks) ? live.landmarks.filter(row => row.id !== 'runtime-gallery-video-test') : [];
-      const galleryTestPhoto = await readFile(resolve(root, 'qa-output/gallery-runtime-photo.png'));
+      const galleryTestPhoto = await readFile(resolve(root, 'scripts/fixtures/gallery-runtime-photo.png'));
       const galleryTestPhotoUrl = 'data:image/png;base64,' + galleryTestPhoto.toString('base64');
       live.landmarks.push({
         id: 'runtime-gallery-photo-test', category: 'gallery_media', gallery_only: true, scope: 'hubaish_district',
@@ -684,14 +684,14 @@ try {
     return route.fulfill({ status: 200, contentType: 'text/javascript; charset=utf-8', body: '/* optional CDN helper omitted in QA */' });
   });
   // GLightbox is required by the photo-viewer runtime tests. Serve the exact
-  // pinned 3.3.1 assets from the local QA cache, while all other CDN requests
+  // pinned 3.3.1 assets from the installed dev dependency, while all other CDN requests
   // remain offline and deterministic.
   await page.route('https://cdn.jsdelivr.net/npm/glightbox@3.3.1/dist/js/glightbox.min.js', async route => {
-    const body = await readFile(resolve(root, 'qa-output/glightbox-3.3.1.min.js'));
+    const body = await readFile(resolve(root, 'node_modules/glightbox/dist/js/glightbox.min.js'));
     return route.fulfill({ status: 200, contentType: 'text/javascript; charset=utf-8', body });
   });
   await page.route('https://cdn.jsdelivr.net/npm/glightbox@3.3.1/dist/css/glightbox.min.css', async route => {
-    const body = await readFile(resolve(root, 'qa-output/glightbox-3.3.1.min.css'));
+    const body = await readFile(resolve(root, 'node_modules/glightbox/dist/css/glightbox.min.css'));
     return route.fulfill({ status: 200, contentType: 'text/css; charset=utf-8', body });
   });
 
