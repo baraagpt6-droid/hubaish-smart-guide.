@@ -245,3 +245,19 @@ test('runtime audit checks the current localized mobile header subtitle', async 
   assert.ok(appSource.includes(`appSub: '${currentSubtitle}'`));
   assert.ok(auditSource.includes(`topbarState.subtitle.includes('${currentSubtitle}')`));
 });
+
+test('runtime audit opens the visible Heritage places route instead of the hidden legacy subnav', async () => {
+  const auditSource = await readFile(resolve(root, 'scripts/audit-runtime.mjs'), 'utf8');
+  const openHeritage = auditSource.indexOf(`await page.locator('.nav-btn[data-tab="heritage"]').click()`);
+  const heritageVisible = auditSource.indexOf("await page.locator('#view-heritage.active').waitFor", openHeritage);
+  const visiblePlacesRoute = auditSource.indexOf(`await page.locator('#view-heritage .heritage-shortcut[data-heritage-route="places"]').click()`, heritageVisible);
+  const placesVisible = auditSource.indexOf("await page.locator('#heritagePlacesContent #view-places.active').waitFor", visiblePlacesRoute);
+  const hiddenLegacySubnav = auditSource.indexOf(`await page.locator('#view-heritage [data-heritage-pane="places"]').click()`, heritageVisible);
+
+  assert.ok(openHeritage >= 0);
+  assert.ok(heritageVisible > openHeritage);
+  assert.equal(hiddenLegacySubnav, -1);
+  assert.doesNotMatch(auditSource, /await page\.locator\('#view-heritage \[data-heritage-pane=/);
+  assert.ok(visiblePlacesRoute > heritageVisible);
+  assert.ok(placesVisible > visiblePlacesRoute);
+});

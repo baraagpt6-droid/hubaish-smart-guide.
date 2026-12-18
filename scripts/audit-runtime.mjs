@@ -1496,7 +1496,7 @@ try {
   await page.waitForFunction(() => window.HubaishKnowledge?.getLiveData?.()?.landmarks?.some(item => item.id === 'qubbat-al-zum'), null, { timeout: 15000 });
   await page.locator('.nav-btn[data-tab="heritage"]').click();
   await page.locator('#view-heritage.active').waitFor({ state: 'visible', timeout: 5000 });
-  await page.locator('#view-heritage [data-heritage-pane="places"]').click();
+  await page.locator('#view-heritage .heritage-shortcut[data-heritage-route="places"]').click();
   await page.locator('#heritagePlacesContent #view-places.active').waitFor({ state: 'visible', timeout: 10000 });
   await page.waitForFunction(() => document.querySelectorAll('#knowledgePublicPlacesList .knowledge-card').length >= 15, null, { timeout: 10000 });
   await page.locator('#placeFilters [data-pcat="school"]').click();
@@ -1635,7 +1635,7 @@ try {
   }
   await globalSearch.fill('');
   await page.locator('.nav-btn[data-tab="heritage"]').click();
-  await page.locator('#view-heritage [data-heritage-pane="districts"]').click();
+  await page.locator('#view-heritage .heritage-shortcut[data-heritage-route="districts"]').click();
   await page.locator('#view-uzal.active').waitFor({ state: 'visible', timeout: 5000 });
   await page.locator('#uzalSearchInput').fill('عزله');
   if (await page.locator('#uzalList .uzal-card').count() !== 22) throw new Error('Standalone عزله in the district tab must restore all 22 entries.');
@@ -1648,10 +1648,10 @@ try {
   await page.locator('[data-language="EN"]').click();
   await page.waitForFunction(() => document.documentElement.lang.toLowerCase() === 'en', null, { timeout: 10000 });
   await page.locator('.nav-btn[data-tab="heritage"]').click();
-  await page.locator('#view-heritage [data-heritage-pane="history"]').click();
+  await page.locator('#view-heritage .heritage-shortcut[data-heritage-route="history"]').click();
   await page.locator('#view-history.active').waitFor({ state: 'visible', timeout: 10000 });
   await page.locator('.nav-btn[data-tab="heritage"]').click();
-  await page.locator('#view-heritage [data-heritage-pane="places"]').click();
+  await page.locator('#view-heritage .heritage-shortcut[data-heritage-route="places"]').click();
   await page.locator('#view-places.active').waitFor({ state: 'visible', timeout: 10000 });
   await page.locator('.nav-btn[data-tab="home"]').click();
   await page.locator('#view-home.active').waitFor({ state: 'visible', timeout: 10000 });
@@ -1661,7 +1661,7 @@ try {
 
   // Check all twenty-two districts, the local assistant, and the protected archive viewer.
   await page.locator('.nav-btn[data-tab="heritage"]').click();
-  await page.locator('#view-heritage [data-heritage-pane="districts"]').click();
+  await page.locator('#view-heritage .heritage-shortcut[data-heritage-route="districts"]').click();
   await page.locator('#view-uzal.active').waitFor({ state: 'visible', timeout: 10000 });
   const districtCount = await page.locator('#uzalList .uzal-card').count();
   if (districtCount !== 22) throw new Error('Expected 22 sub-district cards; received ' + districtCount + '.');
@@ -1672,10 +1672,10 @@ try {
 
   await page.locator('.nav-btn[data-tab="heritage"]').click();
   await page.locator('#view-heritage.active').waitFor({ state: 'visible', timeout: 5000 });
-  const libraryTab = page.locator('#view-heritage [data-heritage-pane="library"]');
+  const libraryTab = page.locator('#view-heritage .heritage-shortcut[data-heritage-route="library"]');
   await expect(libraryTab).toBeVisible();
   await libraryTab.click();
-  await expect(libraryTab).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#heritageLibraryContent')).toBeVisible();
   await page.locator('#heritageLibraryContent').waitFor({ state: 'visible', timeout: 5000 });
   await expect(page.locator('#libraryCoverGrid .library-cover-card')).toHaveCount(4);
   await expect(page.locator('#libraryAuthorCard')).toHaveCount(0);
@@ -1759,7 +1759,7 @@ try {
   if(geoSummary.clamp!=='3'||geoSummary.lines>3.2)throw new Error('The geographic profile summary must show only three lines in the encyclopedia: '+JSON.stringify(geoSummary));
   await page.locator('.nav-btn[data-tab="heritage"]').click();
   await page.locator('#view-heritage.active').waitFor({ state: 'visible', timeout: 5000 });
-  await page.locator('#view-heritage [data-heritage-pane="districts"]').click();
+  await page.locator('#view-heritage .heritage-shortcut[data-heritage-route="districts"]').click();
   await page.locator('#heritageDistrictsContent:not([hidden])').waitFor({ state: 'visible', timeout: 5000 });
   await page.locator('#districtAtlas').scrollIntoViewIfNeeded();
   await page.locator('#districtAtlas').waitFor({ state: 'visible', timeout: 5000 });
