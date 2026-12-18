@@ -1216,6 +1216,9 @@ try {
   await expect.poll(() => page.locator('body').evaluate(node =>
     node.classList.contains('is-services-shortcuts-visible')
   )).toBe(true);
+  await expect.poll(() => page.locator('#hubaishQuickFabWrap').evaluate(node =>
+    !node.classList.contains('is-scroll-hidden')
+  )).toBe(true);
   const visibleServicesSpeedDial = await page.evaluate(() => {
     const read = id => {
       const node = document.querySelector(id);

@@ -140,7 +140,8 @@ test('marketplace Playwright publication uses a local authenticated buyer fixtur
   const servicesRootReset = auditSource.indexOf("window.HubaishUXServicesBack?.();", returnHome);
   const noVisibleServiceChild = auditSource.indexOf("await expect.poll(() => page.locator('#view-services .ux-services-screen:not([hidden])').count()).toBe(0)", servicesRootReset);
   const contextRestored = auditSource.indexOf("node.classList.contains('is-speed-dial-context-hidden'))).toBe(true)", servicesRootReset);
-  const fabMeasurement = auditSource.indexOf("const visibleServicesSpeedDial = await page.evaluate", contextRestored);
+  const scrollRevealWait = auditSource.indexOf("await expect.poll(() => page.locator('#hubaishQuickFabWrap').evaluate(node =>", contextRestored);
+  const fabMeasurement = auditSource.indexOf("const visibleServicesSpeedDial = await page.evaluate", scrollRevealWait);
   assert.ok(secondMarketplaceSubmission >= 0);
   assert.ok(closedDrawer > secondMarketplaceSubmission);
   assert.ok(clearedOverlay > closedDrawer);
@@ -148,7 +149,9 @@ test('marketplace Playwright publication uses a local authenticated buyer fixtur
   assert.ok(servicesRootReset > returnHome);
   assert.ok(noVisibleServiceChild > servicesRootReset);
   assert.ok(contextRestored > noVisibleServiceChild);
-  assert.ok(fabMeasurement > contextRestored);
+  assert.ok(scrollRevealWait > contextRestored);
+  assert.ok(fabMeasurement > scrollRevealWait);
+  assert.match(auditSource, /!node\.classList\.contains\('is-scroll-hidden'\)/);
   assert.match(auditSource, /window\.HubaishUXServicesBack\?\.\(\)/);
   assert.match(auditSource, /window\.HubaishCloseQuickFab\?\.\(\)/);
 });
