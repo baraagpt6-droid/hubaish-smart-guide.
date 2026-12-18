@@ -68,12 +68,19 @@ test('Home navigation audit uses visible dashboard cards and the current Speed D
   const auditSource = await readFile(resolve(root, 'scripts/audit-runtime.mjs'), 'utf8');
   const dashboardSource = await readFile(resolve(root, 'www/home-dashboard.js'), 'utf8');
   const accountSource = await readFile(resolve(root, 'www/account.js'), 'utf8');
+  const communitySource = await readFile(resolve(root, 'www/community.js'), 'utf8');
+  const facilitiesSource = await readFile(resolve(root, 'www/assets/ux-polish.js'), 'utf8');
 
   assert.match(auditSource, /#homeDashboard \[data-home-destination="services"\]/);
   assert.match(auditSource, /#homeDashboard \[data-home-destination="districts"\]/);
   assert.match(auditSource, /#hubaishQuickFabMenu \[data-speed-dial-action="assistant"\]/);
+  assert.match(auditSource, /#view-services \[data-facilities-panel="health"\]/);
+  assert.match(auditSource, /compatibilityTrigger\.click\(\)/);
   assert.doesNotMatch(auditSource, /#view-home \[data-hubaish-portal=/);
+  assert.doesNotMatch(auditSource, /await page\.locator\('#view-home \.flagship-shortcut/);
   assert.match(dashboardSource, /dashboard\.querySelectorAll\('\[data-home-destination\]'\)/);
   assert.match(accountSource, /item\.dataset\.speedDialAction='assistant'/);
   assert.match(accountSource, /menu\.append\(toolsGrid,makeAssistantItem\(labels\.assistant\)\)/);
+  assert.match(communitySource, /showNearby\('health'\)/);
+  assert.match(facilitiesSource, /\['health', 'صحة ومناوبة', 'Health and on-call'\]/);
 });
