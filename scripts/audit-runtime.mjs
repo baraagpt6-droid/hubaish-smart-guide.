@@ -890,6 +890,8 @@ try {
   await expect(page.locator('#notificationSettingsBtn')).toBeVisible();
   await page.locator('#notificationSettingsBtn').click();
   await expect.poll(() => page.evaluate(() => window.__notificationSettingsCalls)).toBe(1);
+  await page.locator('#updatesPanelClose').click();
+  await page.locator('#updatesPanel').waitFor({state:'hidden',timeout:5000});
   await page.evaluate(() => { window.__nativeNotificationPermission = 'granted'; window.HubaishNotifications.refreshPermissionStatus(); });
   await page.locator('.nav-btn[data-tab="home"]').click();
   await page.locator('#view-home.active').waitFor({state:'visible',timeout:5000});
@@ -970,7 +972,13 @@ try {
   }
   await page.locator('.nav-btn[data-tab="home"]').click();
   await page.locator('#view-home.active').waitFor({state:'visible',timeout:5000});
+  const speedDialWrap=page.locator('#hubaishQuickFabWrap');
+  await page.evaluate(()=>window.HubaishCloseQuickFab?.());
+  await expect(speedDialWrap).toBeVisible();
+  await expect(speedDialWrap).not.toHaveClass(/is-open/);
   await page.locator('#hubaishQuickFabToggle').click();
+  await expect(speedDialWrap).toHaveClass(/is-open/);
+  await expect(page.locator('#hubaishQuickFabMenu')).toBeVisible();
   await page.locator('#hubaishQuickFabMenu [data-speed-dial-action="assistant"]').click();
   await page.locator('#aiModal.open').waitFor({state:'visible',timeout:5000});
   await page.locator('#aiModal [data-close="aiModal"]').click();

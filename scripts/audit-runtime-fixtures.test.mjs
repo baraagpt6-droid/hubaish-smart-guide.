@@ -74,6 +74,10 @@ test('Home navigation audit uses visible dashboard cards and the current Speed D
   assert.match(auditSource, /#homeDashboard \[data-home-destination="services"\]/);
   assert.match(auditSource, /#homeDashboard \[data-home-destination="districts"\]/);
   assert.match(auditSource, /#hubaishQuickFabMenu \[data-speed-dial-action="assistant"\]/);
+  assert.match(auditSource, /window\.HubaishCloseQuickFab\?\.\(\)/);
+  assert.match(auditSource, /expect\(speedDialWrap\)\.not\.toHaveClass\(\/is-open\/\)/);
+  assert.match(auditSource, /expect\(speedDialWrap\)\.toHaveClass\(\/is-open\/\)/);
+  assert.match(auditSource, /expect\(page\.locator\('#hubaishQuickFabMenu'\)\)\.toBeVisible\(\)/);
   assert.match(auditSource, /#view-services \[data-facilities-panel="health"\]/);
   assert.match(auditSource, /compatibilityTrigger\.click\(\)/);
   assert.doesNotMatch(auditSource, /#view-home \[data-hubaish-portal=/);
@@ -98,4 +102,19 @@ test('runtime audit header colors match the fixed emerald-and-gold palette in bo
   assert.match(auditSource, /palette\.title!=='rgb\(245, 226, 166\)'/);
   assert.match(auditSource, /name==='dark'\?'rgb\(226, 197, 120\)':'rgb\(245, 226, 166\)'/);
   assert.match(auditSource, /palette\.borderBottom\.includes\('217, 180, 90'\)/);
+});
+
+test('runtime audit closes the notification overlay before interacting with the floating Speed Dial', async () => {
+  const auditSource = await readFile(resolve(root, 'scripts/audit-runtime.mjs'), 'utf8');
+  const overlayCss = await readFile(resolve(root, 'www/app-experience-controls.css'), 'utf8');
+  const closePanel = auditSource.indexOf("await page.locator('#updatesPanelClose').click()");
+  const hiddenPanel = auditSource.indexOf("await page.locator('#updatesPanel').waitFor({state:'hidden',timeout:5000})", closePanel);
+  const returnHome = auditSource.indexOf("await page.locator('.nav-btn[data-tab=\"home\"]').click()", hiddenPanel);
+  const openFab = auditSource.indexOf("await page.locator('#hubaishQuickFabToggle').click()", returnHome);
+
+  assert.ok(closePanel >= 0);
+  assert.ok(hiddenPanel > closePanel);
+  assert.ok(returnHome > hiddenPanel);
+  assert.ok(openFab > returnHome);
+  assert.match(overlayCss, /body\.hubaish-overlay-open #hubaishQuickFabWrap/);
 });
