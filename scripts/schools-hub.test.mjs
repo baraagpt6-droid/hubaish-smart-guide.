@@ -108,6 +108,11 @@ test('all seeded books are pinned to Osama school and award points there once', 
   assert.equal(hub.completeBook(db, 'b2'), true);
   assert.equal(db.schools.find(school => school.id === 'osama').points, beforeOsama + 20);
   assert.deepEqual(db.bookCompletions.sort(), ['osama:b1', 'osama:b2']);
+  const legacy = clone(seed);
+  delete legacy.books[2].schoolId;
+  assert.equal(hub.completeBook(legacy, 'b3'), true);
+  assert.equal(legacy.schools.find(school => school.id === 'osama').points, seed.schools.find(school => school.id === 'osama').points + 10);
+  assert.deepEqual(legacy.bookCompletions, ['osama:b3']);
 });
 
 test('book completion is locked to Osama in the UI without a school override picker', () => {

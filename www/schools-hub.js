@@ -149,7 +149,7 @@
   function completeBook(database, bookId, schoolId) {
     const book = (database.books || []).find(item => item.id === bookId);
     if (!book) return false;
-    const targetSchoolId = book.schoolId || schoolId;
+    const targetSchoolId = book.schoolId || schoolId || 'osama';
     if (!getSchool(database, targetSchoolId)) return false;
     database.bookCompletions = Array.isArray(database.bookCompletions) ? database.bookCompletions : [];
     const key = completionKey(targetSchoolId, bookId);
