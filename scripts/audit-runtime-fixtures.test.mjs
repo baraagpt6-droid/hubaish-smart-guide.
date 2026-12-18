@@ -269,10 +269,16 @@ test('runtime audit opens More Explore before counting the deferred landmark kno
   const exploreVisible = auditSource.indexOf("await expect(page.locator('#view-more [data-more-panel=\"explore\"].active')).toBeVisible()", openExplore);
   const deferredCount = auditSource.indexOf("await expect.poll(() => page.locator('#knowledgeLandmarksList .knowledge-card').count()).toBeGreaterThanOrEqual(15)", exploreVisible);
   const knowledgeCount = auditSource.indexOf("const knowledgeCardCount = await page.locator('#knowledgeLandmarksList .knowledge-card').count()", deferredCount);
+  const returnHome = auditSource.indexOf(`await page.locator('.nav-btn[data-tab="home"]').click()`, knowledgeCount);
+  const homeRestored = auditSource.indexOf("await page.locator('#view-home.active').waitFor({ state: 'visible', timeout: 5000 })", returnHome);
+  const globalSearch = auditSource.indexOf("await globalSearch.fill(query)", homeRestored);
 
   assert.ok(homeVisible >= 0);
   assert.ok(openExplore > homeVisible);
   assert.ok(exploreVisible > openExplore);
   assert.ok(deferredCount > exploreVisible);
   assert.ok(knowledgeCount > deferredCount);
+  assert.ok(returnHome > knowledgeCount);
+  assert.ok(homeRestored > returnHome);
+  assert.ok(globalSearch > homeRestored);
 });

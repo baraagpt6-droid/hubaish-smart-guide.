@@ -1528,6 +1528,8 @@ try {
   await expect.poll(() => page.locator('#knowledgeLandmarksList .knowledge-card').count()).toBeGreaterThanOrEqual(15);
   const knowledgeCardCount = await page.locator('#knowledgeLandmarksList .knowledge-card').count();
   if (knowledgeCardCount < 15) throw new Error('Expected at least 15 in-district core landmark cards; received ' + knowledgeCardCount + '.');
+  await page.locator('.nav-btn[data-tab="home"]').click();
+  await page.locator('#view-home.active').waitFor({ state: 'visible', timeout: 5000 });
   const globalSearch = page.locator('#globalSearchInput');
   const resetGlobalResults = async () => page.locator('#globalSearchResults').evaluate(host => {
     host.replaceChildren();
