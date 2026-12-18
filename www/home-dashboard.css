@@ -5,6 +5,10 @@
   min-height:0!important; padding:9px 18px!important; margin:8px 0 10px!important;
   border-radius:var(--r-xl,24px); overflow:visible;
 }
+.smart-hero > .topographic {overflow:hidden;}
+.smart-hero > .mist {width:45%}
+.smart-hero > .mist-one {right:8%}
+.smart-hero > .mist-two {left:6%}
 #view-home .home-welcome {
   position:relative; display:block; min-width:0; margin:0 0 6px; padding:0;
   text-align:start; overflow:visible;

@@ -791,7 +791,7 @@ test("digital library is a first-class heritage pane with seven reader sections 
   assert.ok(!libraryCss.includes(".library-author-card-official"));
   assert.ok(!library.includes("innerHTML"), "reader must render source text with safe DOM nodes");
   assert.ok(sw.includes("'library.js'") && sw.includes("'library.css'") && sw.includes("'reliefweb.js'"));
-  assert.ok(sw.includes("hubaish-guide-v1.0.420-438-header-controls-v76"));
+  assert.ok(sw.includes("hubaish-guide-v1.0.420-438-header-controls-v77"));
 });
 
 test("home shortcut opens the fourth library sub-tab and daily spotlight prefers verified imagery with a sourced fallback", () => {
@@ -1071,7 +1071,7 @@ test("services page uses seven shortcuts including Lost & Found and an isolated 
   assert.match(communityCss, /\.hubaish-expat-category\.is-active/);
   assert.match(communityCss, /\.hubaish-expat-category:focus-visible/);
 
-  assert.ok(serviceWorker.includes("hubaish-guide-v1.0.420-438-header-controls-v76"));
+  assert.ok(serviceWorker.includes("hubaish-guide-v1.0.420-438-header-controls-v77"));
   assert.equal(read("www/ux-polish.js"), read("www/assets/ux-polish.js"));
   assert.equal(read("www/ux-polish.css"), read("www/assets/ux-polish.css"));
 });
@@ -1242,7 +1242,7 @@ test("unified Hubaish community and Gulf portal stays inside the five-tab servic
   assert.match(portalCss, /@media print/);
   assert.deepEqual([...html.matchAll(/<button class="nav-btn(?: active)?" data-tab="([^"]+)"/g)].map(item=>item[1]),
     ["home","heritage","market","services","more"]);
-  assert.ok(sw.includes("hubaish-guide-v1.0.420-438-header-controls-v76"));
+  assert.ok(sw.includes("hubaish-guide-v1.0.420-438-header-controls-v77"));
 });
 
 test("community support motion respects reduced-motion, 35ms stagger and safe areas", () => {
@@ -1265,7 +1265,7 @@ test("community support motion respects reduced-motion, 35ms stagger and safe ar
   assert.ok(communityServices.includes("#districtAtlasPanel .ha-record-card[data-record-id]"));
   assert.ok(communityServices.includes("Math.min(index,9)*35+'ms'"));
 
-  assert.ok(sw.includes("hubaish-guide-v1.0.420-438-header-controls-v76"));
+  assert.ok(sw.includes("hubaish-guide-v1.0.420-438-header-controls-v77"));
   assert.ok(sw.includes("'assets/community-services.js'"));
   assert.ok(sw.includes("'assets/community-services.css'"));
   assert.ok(html.includes('./assets/community-services.js'));
@@ -1351,7 +1351,7 @@ test("admin, services, gallery, More and market-rate updates are wired to live c
   assert.ok(worker.includes("manualUpdatedAt"));
   assert.ok(life.includes("hubaish:daily-rates-updated"));
   assert.ok(life.includes("refreshLocalMarketRates(refreshKey"));
-  assert.ok(read("www/sw.js").includes("header-controls-v76"));
+  assert.ok(read("www/sw.js").includes("header-controls-v77"));
 });
 
 test("privacy policy matches 1.0.420 and describes optional local-only location use", () => {
@@ -1933,7 +1933,7 @@ test("polished interactions use local palette tokens and respect direction and r
   assert.doesNotMatch(interactionStyles, /\.hubaish-quick-fab-toggle::after\{\s*content:"×"/);
   assert.match(interactionStyles, /body:has\(#view-heritage\.active #heritageRouteScreens \[data-heritage-screen\]:not\(\[hidden\]\)\)[\s\S]*?visibility:hidden!important/);
   assert.match(interactionStyles, /prefers-reduced-motion:reduce/);
-  assert.match(read("www/sw.js"), /header-controls-v76/);
+  assert.match(read("www/sw.js"), /header-controls-v77/);
 });
 
 test("services landing keeps six balanced cards and prevents Arabic word breaking", () => {

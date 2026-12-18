@@ -107,7 +107,7 @@ test('Bottom content clearance is single-counted for navigation and fixed assist
   assert.match(css,/view-section\.active \{padding-bottom:78px!important\}/);
   assert.match(css,/main\.container>#view-home\.active \{padding-bottom:48px!important\}/);
   assert.doesNotMatch(css,/padding-bottom:100px/);
-  assert.match(sw,/header-controls-v76/);
+  assert.match(sw,/header-controls-v77/);
   assert.match(sw,/'assets\/lucide\/heart-pulse\.svg'/);
   assert.match(sw,/'haptics\.js'/);
 });
@@ -130,4 +130,15 @@ test('theme and language controls stay in the global header without a duplicate 
   assert.doesNotMatch(app,/preferencesControls\.append\(languagePicker\)|preferencesControls\.append\(themeToggle\)/);
   assert.doesNotMatch(app,/غيّر لغة العرض أو المظهر من هنا/);
   assert.doesNotMatch(app,/more-preferences/);
+});
+
+
+test('Home decorative artwork stays within narrow mobile viewport bounds', () => {
+  assert.match(css, /\.smart-hero > \.topographic\s*\{[^}]*overflow:hidden;/);
+  assert.match(css, /\.smart-hero > \.mist\s*\{width:45%/);
+  assert.match(css, /\.smart-hero > \.mist-one\s*\{right:8%/);
+  assert.match(css, /\.smart-hero > \.mist-two\s*\{left:6%/);
+  assert.match(html, /class="hero-card smart-hero"[\s\S]*?class="topographic"/);
+  assert.match(html, /class="mist mist-one"/);
+  assert.match(html, /class="mist mist-two"/);
 });
