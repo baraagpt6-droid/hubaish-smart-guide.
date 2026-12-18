@@ -170,8 +170,8 @@ test('marketplace Playwright publication uses a local authenticated buyer fixtur
   assert.ok(expandedSpeedDial > openSpeedDialClick);
   assert.ok(closeSpeedDialClick > expandedSpeedDial);
   assert.ok(collapsedSpeedDial > closeSpeedDialClick);
-  assert.match(auditSource, /await expect\\(servicesSpeedDial\\)\\.toHaveClass\\(\\/is-open\\/\\)/);
-  assert.match(auditSource, /await expect\\(servicesSpeedDial\\)\\.not\\.toHaveClass\\(\\/is-open\\/\\)/);
+  assert.ok(auditSource.includes("await expect(servicesSpeedDial).toHaveClass(/is-open/)"));
+  assert.ok(auditSource.includes("await expect(servicesSpeedDial).not.toHaveClass(/is-open/)"));
   assert.match(auditSource, /node\.classList\.contains\('is-scroll-hidden'\)\s*\)\)\.toBe\(true\)/);
   assert.match(auditSource, /!node\.classList\.contains\('is-scroll-hidden'\)\s*\)\)\.toBe\(true\)/);
   assert.match(auditSource, /window\.HubaishUXServicesBack\?\.\(\)/);
