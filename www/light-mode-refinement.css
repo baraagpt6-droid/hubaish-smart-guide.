@@ -1229,3 +1229,34 @@ html[data-theme="dark"] #view-more .more-tab-panel[hidden]{display:none!importan
   .hubaish-facilities-tab,.job-view-tab,.job-save-action{transition:none!important}
   .hubaish-facilities-tab:active,.job-view-tab:active,.job-save-action:active{transform:none!important}
 }
+
+/* Preserve the pre-existing exchange and daily-tools surfaces in both themes. */
+html[data-theme="light"] .life-tools-grid{background:#f6f5f0!important;border:1px solid #dcd8cc!important}
+html[data-theme="light"] .life-tool-card:not(.smart-hero):not(.market-local-directory-intro),
+html[data-theme="light"] .weather-card{background:#fff!important;border:1px solid #dcd8cc!important;color:#132a1e!important;box-shadow:0 8px 22px rgba(19,42,30,.06)!important}
+html[data-theme="light"] .life-tool-card :is(h2,h3,p,span,label,strong){color:#132a1e!important}
+html[data-theme="light"] .life-tool-card .life-tool-live{background:#ebe7dc!important;color:#132a1e!important}
+html[data-theme="light"] .market-rate-card:not(.smart-hero):not(.market-local-directory-intro){background:#f6f5f0!important;border:1px solid #dcd8cc!important;color:#132a1e!important;box-shadow:none!important}
+html[data-theme="light"] .market-rate-card>strong,
+html[data-theme="light"] .market-rate-card>div{color:#132a1e!important}
+html[data-theme="light"] .exchange-market-switch button:not(.active){background:#ebe7dc!important;color:#132a1e!important;border:1px solid #dcd8cc!important}
+html[data-theme="light"] .exchange-input-row label{color:var(--muted,#9aaba0)!important}
+html[data-theme="light"] .exchange-input-row input,
+html[data-theme="light"] .exchange-input-row select{background:#fff!important;color:#132a1e!important;border:1px solid #dcd8cc!important}
+html[data-theme="light"] .ux-daily-tools:not(.smart-hero):not(.market-local-directory-intro){background:#f6f5f0!important;border:1px solid #dcd8cc!important;color:#132a1e!important;box-shadow:none!important}
+html[data-theme="light"] .ux-tab-button:not(.is-active){background:#ebe7dc!important;border:1px solid #dcd8cc!important;color:#132a1e!important}
+html[data-theme="light"] .ux-daily-tools .life-tool-card{background:#fff!important;border-color:#dcd8cc!important;color:#132a1e!important}
+
+html[data-theme="dark"] .life-tools-grid{background:#13261d!important;border:1px solid rgba(184,146,58,.3)!important}
+html[data-theme="dark"] .life-tool-card:not(.smart-hero):not(.market-local-directory-intro),
+html[data-theme="dark"] .weather-card{background:#183024!important;border:1px solid rgba(184,146,58,.32)!important;color:#f4f1ea!important;box-shadow:none!important}
+html[data-theme="dark"] .life-tool-card :is(h2,h3,p,span,label,strong){color:inherit!important}
+html[data-theme="dark"] .life-tool-card .life-tool-live{background:rgba(197,155,58,.12)!important;color:#dfc77f!important}
+html[data-theme="dark"] .market-rate-card:not(.smart-hero):not(.market-local-directory-intro){background:rgba(184,146,58,.06)!important;border:1px solid rgba(184,146,58,.25)!important;color:var(--text)!important;box-shadow:none!important}
+html[data-theme="dark"] .exchange-market-switch button:not(.active){background:#183024!important;color:#f4f1ea!important;border:1px solid rgba(184,146,58,.32)!important}
+html[data-theme="dark"] .exchange-input-row label{color:var(--muted,#9aaba0)!important}
+html[data-theme="dark"] .exchange-input-row input,
+html[data-theme="dark"] .exchange-input-row select{background:#13261d!important;color:#f4f1ea!important;border:1px solid rgba(184,146,58,.4)!important}
+html[data-theme="dark"] .ux-daily-tools:not(.smart-hero):not(.market-local-directory-intro){background:#13261d!important;border:1px solid rgba(184,146,58,.32)!important;color:#f4f1ea!important;box-shadow:none!important}
+html[data-theme="dark"] .ux-tab-button:not(.is-active){background:#183024!important;border:1px solid rgba(184,146,58,.34)!important;color:#f4f1ea!important}
+html[data-theme="dark"] .ux-daily-tools .life-tool-card{background:#183024!important;border-color:rgba(184,146,58,.3)!important;color:#f4f1ea!important}

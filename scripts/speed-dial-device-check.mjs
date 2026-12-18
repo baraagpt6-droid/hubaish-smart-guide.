@@ -79,7 +79,7 @@ try {
   console.log('CDP renderer ping:', await evaluate('1+1'));
   await send('Page.enable');
   const cacheReset=await evaluate("(async()=>{const registrations=await navigator.serviceWorker?.getRegistrations?.()||[];await Promise.all(registrations.map(registration=>registration.unregister()));const keys=await caches?.keys?.()||[];await Promise.all(keys.map(key=>caches.delete(key)));return {unregistered:registrations.length,clearedCaches:keys.length}})()");
-  console.log('Previous WebView cache cleared for fresh v74 asset verification:',JSON.stringify(cacheReset));
+  console.log('Previous WebView cache cleared for fresh v75 asset verification:',JSON.stringify(cacheReset));
   await setViewport(480); // Pixel_7 at 360 CSS dp for the Arabic dark Home review.
   await send('Page.navigate', { url: 'https://localhost/' });
   await waitFor("!!document.getElementById('hubaishQuickFabToggle')", 'app shell and Speed Dial startup');
