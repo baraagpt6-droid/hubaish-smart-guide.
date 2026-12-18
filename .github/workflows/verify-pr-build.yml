@@ -218,10 +218,25 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          [[ "$(tr -d '[:space:]' < release-version.txt)" == "1.0.413" ]]
-          grep -Fq '<meta name="application-release" content="1.0.413">' www/index.html
-          grep -Fq '<meta name="application-version-code" content="431">' www/index.html
-          grep -Fq 'v1.0.413 • Build 431' www/index.html
+          VERSION="$(tr -d '[:space:]' < release-version.txt)"
+          python3 - "$VERSION" <<'PY'
+          import re
+          import sys
+          from pathlib import Path
+
+          version = sys.argv[1]
+          html = Path("www/index.html").read_text(encoding="utf-8")
+          gradle = Path("android/app/build.gradle").read_text(encoding="utf-8")
+          release = re.search(r'<meta name="application-release" content="([^"]+)">', html)
+          code = re.search(r'<meta name="application-version-code" content="([0-9]+)">', html)
+          gradle_version = re.search(r'^\s*versionName\s+"([^"]+)"', gradle, re.MULTILINE)
+          gradle_code = re.search(r'^\s*versionCode\s+([0-9]+)', gradle, re.MULTILINE)
+          assert release and release.group(1) == version, "release-version.txt and HTML release metadata must match"
+          assert code and gradle_code and code.group(1) == gradle_code.group(1), "HTML and Android versionCode must match"
+          assert gradle_version and gradle_version.group(1) == version, "HTML and Android versionName must match"
+          assert f'v{version} • Build {code.group(1)}' in html, "visible release label must match the release metadata"
+          print(f"PASS: release metadata is aligned at {version} / {code.group(1)} across release-version.txt, HTML and Android Gradle.")
+          PY
           ! test -e .publish-430
           ! test -e .publish-429
           ! test -e .publish-428
@@ -229,4 +244,4 @@ jobs:
           ! test -e .publish-425
           ! test -e .publish-426
           ! test -e .publish-427
-          echo "PASS: release metadata is 1.0.413 / 431 and no publish marker was committed in the feature PR."
+          echo "PASS: release identity is internally aligned and no publish marker was committed in the feature PR."
