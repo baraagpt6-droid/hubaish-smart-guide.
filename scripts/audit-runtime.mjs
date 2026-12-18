@@ -1861,6 +1861,9 @@ try {
     await expect(marker).toHaveCount(1);
     await expect(marker.locator('title')).toContainText(coordinates);
   }
+  await page.locator('#view-services [data-facilities-tab="education"]').click();
+  await expect(page.locator('#view-services [data-facilities-panel="education"]')).toBeVisible();
+  await expect(page.locator('#openServiceContribution')).toBeVisible();
   await page.locator('#openServiceContribution').click();
   const serviceDrawer=page.locator('dialog.ux-drawer[open]');
   await expect(serviceDrawer).toBeVisible();

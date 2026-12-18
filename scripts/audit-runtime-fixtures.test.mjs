@@ -368,3 +368,18 @@ test('runtime audit restores the Services entry state before opening Facilities 
   assert.ok(facilitiesClick > facilitiesVisible);
   assert.ok(facilitiesScreen > facilitiesClick);
 });
+
+test('runtime audit switches to the Education facilities tab before opening its service contribution trigger', async () => {
+  const auditSource = await readFile(resolve(root, 'scripts/audit-runtime.mjs'), 'utf8');
+  const mapChecks = auditSource.indexOf("for(const [id,coordinates] of expectedFacilityPoints)");
+  const educationTab = auditSource.indexOf(`await page.locator('#view-services [data-facilities-tab="education"]').click()`, mapChecks);
+  const educationVisible = auditSource.indexOf(`await expect(page.locator('#view-services [data-facilities-panel="education"]')).toBeVisible()`, educationTab);
+  const contributionVisible = auditSource.indexOf("await expect(page.locator('#openServiceContribution')).toBeVisible()", educationVisible);
+  const contributionClick = auditSource.indexOf("await page.locator('#openServiceContribution').click()", contributionVisible);
+
+  assert.ok(mapChecks >= 0);
+  assert.ok(educationTab > mapChecks);
+  assert.ok(educationVisible > educationTab);
+  assert.ok(contributionVisible > educationVisible);
+  assert.ok(contributionClick > contributionVisible);
+});
