@@ -165,6 +165,10 @@ test('marketplace Playwright publication uses a local authenticated buyer fixtur
   assert.ok(normalizeExistingOpen > restoredSpeedDialCheck);
   const openSpeedDialClick = auditSource.indexOf("await servicesSpeedDialToggle.click()", fullyRevealedSpeedDial);
   const expandedSpeedDial = auditSource.indexOf("toHaveAttribute('aria-expanded', 'true')", openSpeedDialClick);
+  const speedDialClickProbe = auditSource.indexOf("window.__servicesFabClickProbe", openSpeedDialClick);
+  const speedDialProbeAssertion = auditSource.indexOf("servicesFabClickProbe?.buttonClicks !== 1", speedDialClickProbe);
+  assert.ok(speedDialClickProbe > openSpeedDialClick);
+  assert.ok(speedDialProbeAssertion > speedDialClickProbe);
   const closeSpeedDialClick = auditSource.indexOf("await servicesSpeedDialToggle.click()", expandedSpeedDial);
   const collapsedSpeedDial = auditSource.indexOf("toHaveAttribute('aria-expanded', 'false')", closeSpeedDialClick);
   assert.ok(fullyRevealedSpeedDial > restoredSpeedDialCheck);
