@@ -1329,6 +1329,8 @@ try {
   await expect(page.locator('#jobSeekers .job-card')).toHaveCount(1);
   await page.evaluate(() => window.HubaishUXOpenServices('community'));
   await expect(page.locator('#view-services [data-service-screen="community"]')).toBeVisible();
+  await page.locator('#view-services [data-community-service-tab="activity"]').click();
+  await expect(page.locator('#view-services [data-community-service-panel="activity"]')).toBeVisible();
   await page.locator('#reliefwebItems .book-store-card').first().waitFor({state:'visible',timeout:5000});
   await expect(page.locator('#reliefwebItems')).toContainText('تقرير إنساني تجريبي');
   await page.evaluate(() => window.HubaishUXOpenServices('jobs'));
