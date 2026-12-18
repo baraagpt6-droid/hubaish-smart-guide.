@@ -93,8 +93,13 @@ jobs:
       - name: Verify generated Android web assets match PWA sources
         run: python3 scripts/verify-android-web-assets.py
 
-      - name: Validate Android emulator test script syntax
-        run: bash -n scripts/test-android-emulator.sh
+      - name: Validate Android emulator test syntax and ADB recovery
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash -n scripts/test-android-emulator.sh
+          bash -n scripts/test-android-emulator-recovery.sh
+          bash scripts/test-android-emulator-recovery.sh
 
       - name: Stamp generated Android project with the repository release identity
         shell: bash

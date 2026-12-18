@@ -70,8 +70,47 @@ if ! adb shell monkey -p "$PACKAGE_NAME" 1; then
   exit 1
 fi
 
+recover_adb_transport() {
+  local attempt
+  for attempt in $(seq 1 3); do
+    echo "Recovering ADB transport (attempt $attempt/3) on Android API $API_LEVEL."
+    adb reconnect device >/dev/null 2>&1 || true
+    if timeout 20s adb wait-for-device >/dev/null 2>&1 && wait_for_package_manager; then
+      echo "PASS: ADB transport recovered on Android API $API_LEVEL."
+      return 0
+    fi
+    if [[ "$attempt" -lt 3 ]]; then
+      echo "::warning::Restarting only the ADB server after a transport failure."
+      adb kill-server >/dev/null 2>&1 || true
+      adb start-server >/dev/null 2>&1 || true
+      sleep 3
+    fi
+  done
+  return 1
+}
+
+capture_logcat_with_retry() {
+  local attempt
+  for attempt in $(seq 1 3); do
+    if timeout 30s adb logcat -d -v threadtime > "$LOG_PATH" 2>&1; then
+      return 0
+    fi
+    echo "::warning::ADB logcat capture failed (attempt $attempt/3) on Android API $API_LEVEL."
+    if [[ "$attempt" -lt 3 ]]; then
+      recover_adb_transport || true
+      sleep 2
+    fi
+  done
+  return 1
+}
+
 sleep 10
-adb logcat -d -v threadtime > "$LOG_PATH" 2>&1
+if ! capture_logcat_with_retry; then
+  echo "::error::Unable to capture Android logcat after ADB recovery attempts on API $API_LEVEL."
+  adb devices -l || true
+  tail -n 500 "$LOG_PATH" 2>/dev/null || true
+  exit 1
+fi
 
 TARGET_FATAL_BLOCK="$(
   awk '
@@ -95,7 +134,48 @@ TARGET_FATAL_BLOCK="$(
   ' "$LOG_PATH" 2>/dev/null || true
 )"
 
-PID="$(adb shell pidof "$PACKAGE_NAME" | tr -d '\r' || true)"
+PID=""
+for attempt in $(seq 1 3); do
+  PID="$(timeout 15s adb shell pidof "$PACKAGE_NAME" 2>/dev/null | tr -d '\r' || true)"
+  if [[ -n "$PID" ]]; then
+    break
+  fi
+  if [[ "$attempt" -lt 3 ]]; then
+    echo "::warning::Could not read $PACKAGE_NAME PID (attempt $attempt/3); recovering ADB."
+    recover_adb_transport || true
+    if ! capture_logcat_with_retry; then
+      echo "::error::Unable to refresh logcat after ADB recovery on API $API_LEVEL."
+      adb devices -l || true
+      tail -n 500 "$LOG_PATH" 2>/dev/null || true
+      exit 1
+    fi
+    sleep 3
+  fi
+done
+
+# Refresh the crash scan after any ADB reconnection and second logcat capture.
+TARGET_FATAL_BLOCK="$(
+  awk '
+    /AndroidRuntime: FATAL EXCEPTION/ {
+      collecting = 1
+      block = $0 ORS
+      next
+    }
+    collecting {
+      block = block $0 ORS
+      if ($0 ~ /AndroidRuntime: Process: /) {
+        if ($0 ~ /AndroidRuntime: Process: com[.]hubaish[.]guide([,[:space:]]|$)/) {
+          printf "%s", block
+          found = 1
+        }
+        collecting = 0
+        block = ""
+      }
+    }
+    END { exit(found ? 0 : 1) }
+  ' "$LOG_PATH" 2>/dev/null || true
+)"
+
 if [[ -n "$TARGET_FATAL_BLOCK" ]]; then
   echo "::error::Android runtime crash detected in $PACKAGE_NAME on API $API_LEVEL."
   printf '%s\n' "$TARGET_FATAL_BLOCK"
