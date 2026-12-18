@@ -409,12 +409,13 @@ test('openMorePage centers the nested Back control in the viewport before a real
   const helperEnd = auditSource.indexOf('\nasync function checkWorker', helperStart);
   const helper = auditSource.slice(helperStart, helperEnd);
   const backControl = helper.indexOf('const backButton = view.locator(');
-  const centerScroll = helper.indexOf("window.scrollTo({ top: Math.max(0, top), behavior: 'instant' })", backControl);
+  const centerScroll = helper.indexOf("node.scrollIntoView({ block: 'start', inline: 'nearest', behavior: 'instant' })", backControl);
   const realClick = helper.indexOf("await backButton.click()", centerScroll);
 
   assert.ok(helperStart >= 0);
   assert.ok(helperEnd > helperStart);
   assert.ok(backControl >= 0);
+  assert.ok(helper.indexOf("node.style.scrollMarginTop = (headerHeight + 24) + 'px'", backControl) > backControl);
   assert.ok(centerScroll > backControl);
   assert.ok(realClick > centerScroll);
   assert.doesNotMatch(helper, /backButton\.click\(\{\s*force:\s*true/);

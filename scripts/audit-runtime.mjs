@@ -45,9 +45,10 @@ async function openMorePage(page, key) {
     }
     const backButton = view.locator('[data-more-panel="' + current + '"] .more-page-back');
     await backButton.evaluate(node => {
-      const rect = node.getBoundingClientRect();
-      const top = window.scrollY + rect.top - (window.innerHeight - rect.height) / 2;
-      window.scrollTo({ top: Math.max(0, top), behavior: 'instant' });
+      const header = document.getElementById('appHeader');
+      const headerHeight = Math.ceil(header?.getBoundingClientRect().height || 0);
+      node.style.scrollMarginTop = (headerHeight + 24) + 'px';
+      node.scrollIntoView({ block: 'start', inline: 'nearest', behavior: 'instant' });
     });
     await backButton.click();
     current = await view.getAttribute('data-more-page-open');
