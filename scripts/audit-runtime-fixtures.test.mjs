@@ -346,7 +346,8 @@ test('openMorePage clicks Back only inside the currently active More child panel
 
   assert.ok(helperStart >= 0);
   assert.ok(helperEnd > helperStart);
-  assert.match(helper, /view\.locator\('\[data-more-panel="' \+ current \+ '"\] \.more-page-back'\)\.click\(\)/);
+  assert.match(helper, /const backButton = view\.locator\('\[data-more-panel="' \+ current \+ '"\] \.more-page-back'\);/);
+  assert.match(helper, /await backButton\.click\(\);/);
   assert.doesNotMatch(helper, /view\.locator\('\.more-page-back'\)\.click\(\)/);
 });
 
@@ -392,7 +393,7 @@ test('openMorePage dismisses the visible header language menu before tapping Mor
   const languageVisible = helper.indexOf("if (await languageMenu.isVisible())");
   const closeLanguage = helper.indexOf("await page.locator('#languagePickerButton').click()", languageVisible);
   const languageHidden = helper.indexOf("await languageMenu.waitFor({ state: 'hidden', timeout: 3000 })", closeLanguage);
-  const backClick = helper.indexOf(".more-page-back').click()", languageHidden);
+  const backClick = helper.indexOf("await backButton.click()", languageHidden);
 
   assert.ok(helperStart >= 0);
   assert.ok(helperEnd > helperStart);
@@ -400,4 +401,21 @@ test('openMorePage dismisses the visible header language menu before tapping Mor
   assert.ok(closeLanguage > languageVisible);
   assert.ok(languageHidden > closeLanguage);
   assert.ok(backClick > languageHidden);
+});
+
+test('openMorePage centers the nested Back control in the viewport before a real click', async () => {
+  const auditSource = await readFile(resolve(root, 'scripts/audit-runtime.mjs'), 'utf8');
+  const helperStart = auditSource.indexOf('async function openMorePage');
+  const helperEnd = auditSource.indexOf('\nasync function checkWorker', helperStart);
+  const helper = auditSource.slice(helperStart, helperEnd);
+  const backControl = helper.indexOf('const backButton = view.locator(');
+  const centerScroll = helper.indexOf("window.scrollTo({ top: Math.max(0, top), behavior: 'instant' })", backControl);
+  const realClick = helper.indexOf("await backButton.click()", centerScroll);
+
+  assert.ok(helperStart >= 0);
+  assert.ok(helperEnd > helperStart);
+  assert.ok(backControl >= 0);
+  assert.ok(centerScroll > backControl);
+  assert.ok(realClick > centerScroll);
+  assert.doesNotMatch(helper, /backButton\.click\(\{\s*force:\s*true/);
 });

@@ -43,7 +43,13 @@ async function openMorePage(page, key) {
       await page.locator('#languagePickerButton').click();
       await languageMenu.waitFor({ state: 'hidden', timeout: 3000 });
     }
-    await view.locator('[data-more-panel="' + current + '"] .more-page-back').click();
+    const backButton = view.locator('[data-more-panel="' + current + '"] .more-page-back');
+    await backButton.evaluate(node => {
+      const rect = node.getBoundingClientRect();
+      const top = window.scrollY + rect.top - (window.innerHeight - rect.height) / 2;
+      window.scrollTo({ top: Math.max(0, top), behavior: 'instant' });
+    });
+    await backButton.click();
     current = await view.getAttribute('data-more-page-open');
   }
   if (current !== key) await view.locator('.more-tab-button[data-more-tab="' + key + '"]').click();
