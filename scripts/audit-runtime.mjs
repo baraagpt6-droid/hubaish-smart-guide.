@@ -38,6 +38,11 @@ async function openMorePage(page, key) {
   }
   let current = await view.getAttribute('data-more-page-open');
   if (current && current !== key) {
+    const languageMenu = page.locator('#languagePickerMenu');
+    if (await languageMenu.isVisible()) {
+      await page.locator('#languagePickerButton').click();
+      await languageMenu.waitFor({ state: 'hidden', timeout: 3000 });
+    }
     await view.locator('[data-more-panel="' + current + '"] .more-page-back').click();
     current = await view.getAttribute('data-more-page-open');
   }

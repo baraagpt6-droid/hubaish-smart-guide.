@@ -383,3 +383,21 @@ test('runtime audit switches to the Education facilities tab before opening its 
   assert.ok(contributionVisible > educationVisible);
   assert.ok(contributionClick > contributionVisible);
 });
+
+test('openMorePage dismisses the visible header language menu before tapping More Back', async () => {
+  const auditSource = await readFile(resolve(root, 'scripts/audit-runtime.mjs'), 'utf8');
+  const helperStart = auditSource.indexOf('async function openMorePage');
+  const helperEnd = auditSource.indexOf('\nasync function checkWorker', helperStart);
+  const helper = auditSource.slice(helperStart, helperEnd);
+  const languageVisible = helper.indexOf("if (await languageMenu.isVisible())");
+  const closeLanguage = helper.indexOf("await page.locator('#languagePickerButton').click()", languageVisible);
+  const languageHidden = helper.indexOf("await languageMenu.waitFor({ state: 'hidden', timeout: 3000 })", closeLanguage);
+  const backClick = helper.indexOf(".more-page-back').click()", languageHidden);
+
+  assert.ok(helperStart >= 0);
+  assert.ok(helperEnd > helperStart);
+  assert.ok(languageVisible >= 0);
+  assert.ok(closeLanguage > languageVisible);
+  assert.ok(languageHidden > closeLanguage);
+  assert.ok(backClick > languageHidden);
+});
