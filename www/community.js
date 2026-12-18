@@ -352,9 +352,7 @@
       return;
     }
     if(name==='education'){
-      window.HubaishNavigateToTab?.('heritage');
-      window.HubaishSetHeritagePane?.('districts');
-      window.setTimeout(()=>document.querySelector('#districtAtlas [data-atlas-tab="education"]')?.click(),120);
+      window.HubaishOpenSchoolsHub?.();
       return;
     }
     if(name==='exchange'){window.HubaishOpenDailyTool?.('exchange');return}

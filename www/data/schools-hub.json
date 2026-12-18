@@ -1,0 +1,560 @@
+{
+  "schemaVersion": 1,
+  "title": "مدارس حُبيش الذكية",
+  "source": "madaris-hubaysh-smart-v5 (1).html",
+  "mode": "offline-first",
+  "schoolAliases": {
+    "تقيل العقاب": [
+      "نقيل العقاب"
+    ]
+  },
+  "schools": [
+    {
+      "id": "osama",
+      "name": "مدرسة أسامة بن زيد الأساسية",
+      "type": "حكومية",
+      "scope": "local",
+      "district": "مديرية حُبيش – إب",
+      "area": "الميليح – جبل عميقة – مديرية حُبيش",
+      "areaCanonical": "الميليح – جبل عميقة – مديرية حُبيش",
+      "system": "مختلط (بنين وبنات) – الفترة الصباحية",
+      "manager": "خالد عبدالله سيف محمد",
+      "vice": "ياسر صالح حمود عازب",
+      "specialist": "أحمد علي قاسم",
+      "council": "الشيخ صالح عبدالله الأرحبي",
+      "phone": "713309032",
+      "showPhone": true,
+      "map": "https://maps.google.com/?q=مديرية+حبيش+الميليح+جبل+عميقة",
+      "fb": "https://www.facebook.com/groups/663561813834334/?ref=share&mibextid=NSMWBT",
+      "fbNote": "مجموعة فيسبوك (2.5k عضو) – مشرف: خالد سيف بديل",
+      "points": 135,
+      "status": "مفعّلة",
+      "dataAwarded": true
+    },
+    {
+      "id": "khadija",
+      "name": "مدرسة أم المؤمنين خديجة الأساسية",
+      "type": "حكومية",
+      "scope": "local",
+      "district": "مديرية حُبيش – إب",
+      "area": "الشرف – عزلة المشيرق",
+      "system": "فترة صباحية",
+      "manager": "بانتظار الاستكمال",
+      "vice": "",
+      "specialist": "",
+      "council": "",
+      "phone": "",
+      "showPhone": false,
+      "map": "https://maps.google.com/?q=عزلة+المشيرق+مديرية+حبيش",
+      "fb": "",
+      "fbNote": "",
+      "points": 45,
+      "status": "بانتظار الاستكمال"
+    },
+    {
+      "id": "omar_aziz",
+      "name": "مدرسة عمر بن عبدالعزيز",
+      "type": "حكومية",
+      "scope": "local",
+      "district": "مديرية حُبيش – إب",
+      "area": "الرونة – عزلة الوادي",
+      "system": "بانتظار الاستكمال",
+      "manager": "بانتظار الاستكمال",
+      "vice": "",
+      "specialist": "",
+      "council": "",
+      "phone": "",
+      "showPhone": false,
+      "map": "https://maps.google.com/?q=عزلة+الوادي+مديرية+حبيش",
+      "fb": "",
+      "fbNote": "",
+      "points": 40,
+      "status": "بانتظار الاستكمال"
+    },
+    {
+      "id": "shaab",
+      "name": "مدرسة الشعب",
+      "type": "حكومية",
+      "scope": "local",
+      "district": "مديرية حُبيش – إب",
+      "area": "نقيل العقاب",
+      "areaCanonical": "تقيل العقاب",
+      "aliases": [
+        "تقيل العقاب"
+      ],
+      "system": "بانتظار الاستكمال",
+      "manager": "بانتظار الاستكمال",
+      "vice": "",
+      "specialist": "",
+      "council": "",
+      "phone": "",
+      "showPhone": false,
+      "map": "https://maps.google.com/?q=نقيل+العقاب+مديرية+حبيش",
+      "fb": "",
+      "fbNote": "",
+      "points": 30,
+      "status": "بانتظار الاستكمال"
+    },
+    {
+      "id": "nahda",
+      "name": "مدرسة النهضة الأساسية الثانوية",
+      "type": "حكومية",
+      "scope": "local",
+      "district": "مديرية حُبيش – إب",
+      "area": "مديرية حُبيش",
+      "system": "أساسي وثانوي",
+      "manager": "بانتظار الاستكمال",
+      "vice": "",
+      "specialist": "",
+      "council": "",
+      "phone": "",
+      "showPhone": false,
+      "map": "https://maps.google.com/?q=مديرية+حبيش+إب",
+      "fb": "",
+      "fbNote": "",
+      "points": 60,
+      "status": "بانتظار الاستكمال"
+    },
+    {
+      "id": "jeel",
+      "name": "مدرسة الجيل الجديد الخاصة (نموذج)",
+      "type": "خاصة",
+      "scope": "local",
+      "district": "مديرية حُبيش – إب",
+      "area": "مديرية حُبيش",
+      "system": "تمهيدي / أساسي – باصات متاحة",
+      "manager": "بانتظار الاستكمال",
+      "vice": "",
+      "specialist": "",
+      "council": "",
+      "phone": "",
+      "showPhone": false,
+      "map": "https://maps.google.com/?q=مديرية+حبيش+إب",
+      "fb": "",
+      "fbNote": "",
+      "points": 55,
+      "status": "مفعّلة"
+    },
+    {
+      "id": "guest_ibb",
+      "name": "مدرسة ضيفة – نموذج التحدي المفتوح",
+      "type": "حكومية",
+      "scope": "guest",
+      "district": "مديرية الظهار – محافظة إب",
+      "area": "خارج مديرية حُبيش",
+      "system": "أساسي وثانوي",
+      "manager": "بانتظار الاستكمال",
+      "vice": "",
+      "specialist": "",
+      "council": "",
+      "phone": "",
+      "showPhone": false,
+      "map": "",
+      "fb": "",
+      "fbNote": "مدرسة ضيفة مشاركة في مسابقة الأصوات والتحدي المفتوح",
+      "points": 50,
+      "status": "مفعّلة"
+    },
+    {
+      "id": "hamza",
+      "name": "مدرسة حمزة بن عبدالمطلب",
+      "type": "حكومية",
+      "scope": "local",
+      "district": "مديرية حُبيش – إب",
+      "area": "مديرية حُبيش",
+      "system": "بانتظار الاستكمال",
+      "manager": "بانتظار الاستكمال",
+      "vice": "",
+      "specialist": "",
+      "council": "",
+      "phone": "",
+      "showPhone": false,
+      "map": "https://maps.google.com/?q=مديرية+حبيش+إب",
+      "fb": "",
+      "fbNote": "",
+      "points": 25,
+      "status": "بانتظار الاستكمال"
+    },
+    {
+      "id": "qadisiyah",
+      "name": "مدرسة القادسية",
+      "type": "حكومية",
+      "scope": "local",
+      "district": "مديرية حُبيش – إب",
+      "area": "مديرية حُبيش",
+      "system": "بانتظار الاستكمال",
+      "manager": "بانتظار الاستكمال",
+      "vice": "",
+      "specialist": "",
+      "council": "",
+      "phone": "",
+      "showPhone": false,
+      "map": "https://maps.google.com/?q=مديرية+حبيش+إب",
+      "fb": "",
+      "fbNote": "",
+      "points": 25,
+      "status": "بانتظار الاستكمال"
+    },
+    {
+      "id": "yarmouk",
+      "name": "مدرسة اليرموك",
+      "type": "حكومية",
+      "scope": "local",
+      "district": "مديرية حُبيش – إب",
+      "area": "مديرية حُبيش",
+      "system": "بانتظار الاستكمال",
+      "manager": "بانتظار الاستكمال",
+      "vice": "",
+      "specialist": "",
+      "council": "",
+      "phone": "",
+      "showPhone": false,
+      "map": "https://maps.google.com/?q=مديرية+حبيش+إب",
+      "fb": "",
+      "fbNote": "",
+      "points": 25,
+      "status": "بانتظار الاستكمال"
+    },
+    {
+      "id": "salam",
+      "name": "مدرسة السلام",
+      "type": "حكومية",
+      "scope": "local",
+      "district": "مديرية حُبيش – إب",
+      "area": "مديرية حُبيش",
+      "system": "بانتظار الاستكمال",
+      "manager": "بانتظار الاستكمال",
+      "vice": "",
+      "specialist": "",
+      "council": "",
+      "phone": "",
+      "showPhone": false,
+      "map": "https://maps.google.com/?q=مديرية+حبيش+إب",
+      "fb": "",
+      "fbNote": "",
+      "points": 25,
+      "status": "بانتظار الاستكمال"
+    },
+    {
+      "id": "fath",
+      "name": "مدرسة الفتح",
+      "type": "حكومية",
+      "scope": "local",
+      "district": "مديرية حُبيش – إب",
+      "area": "مديرية حُبيش",
+      "system": "بانتظار الاستكمال",
+      "manager": "بانتظار الاستكمال",
+      "vice": "",
+      "specialist": "",
+      "council": "",
+      "phone": "",
+      "showPhone": false,
+      "map": "https://maps.google.com/?q=مديرية+حبيش+إب",
+      "fb": "",
+      "fbNote": "",
+      "points": 25,
+      "status": "بانتظار الاستكمال"
+    },
+    {
+      "id": "guest_badan",
+      "name": "مدرسة ضيفة – بعدان التعليمية",
+      "type": "حكومية",
+      "scope": "guest",
+      "district": "مديرية بعدان – محافظة إب",
+      "area": "خارج مديرية حُبيش",
+      "system": "أساسي وثانوي",
+      "manager": "بانتظار الاستكمال",
+      "vice": "",
+      "specialist": "",
+      "council": "",
+      "phone": "",
+      "showPhone": false,
+      "map": "",
+      "fb": "",
+      "fbNote": "مدرسة ضيفة مشاركة في التحدي المفتوح",
+      "points": 35,
+      "status": "مفعّلة"
+    },
+    {
+      "id": "alnoor_alaya",
+      "name": "مدرسة النور",
+      "type": "حكومية",
+      "scope": "local",
+      "district": "مديرية حُبيش – إب",
+      "area": "قرية العلاية – مديرية حُبيش",
+      "system": "بانتظار الاستكمال",
+      "manager": "بانتظار الاستكمال",
+      "vice": "",
+      "specialist": "",
+      "council": "",
+      "phone": "",
+      "showPhone": false,
+      "map": "https://maps.google.com/?q=قرية+العلاية+مديرية+حبيش",
+      "fb": "",
+      "fbNote": "",
+      "points": 25,
+      "status": "بانتظار الاستكمال"
+    },
+    {
+      "id": "khalid_duman",
+      "name": "مدرسة خالد بن الوليد",
+      "type": "حكومية",
+      "scope": "local",
+      "district": "مديرية حُبيش – إب",
+      "area": "قرية ذي دومان – مديرية حُبيش",
+      "system": "بانتظار الاستكمال",
+      "manager": "بانتظار الاستكمال",
+      "vice": "",
+      "specialist": "",
+      "council": "",
+      "phone": "",
+      "showPhone": false,
+      "map": "https://maps.google.com/?q=قرية+ذي+دومان+مديرية+حبيش",
+      "fb": "",
+      "fbNote": "",
+      "points": 25,
+      "status": "بانتظار الاستكمال"
+    },
+    {
+      "id": "zubairi_hadar",
+      "name": "مدرسة الشهيد الزبيري",
+      "type": "حكومية",
+      "scope": "local",
+      "district": "مديرية حُبيش – إب",
+      "area": "قرية حضار معدن – مديرية حُبيش",
+      "system": "بانتظار الاستكمال",
+      "manager": "بانتظار الاستكمال",
+      "vice": "",
+      "specialist": "",
+      "council": "",
+      "phone": "",
+      "showPhone": false,
+      "map": "https://maps.google.com/?q=قرية+حضار+معدن+مديرية+حبيش",
+      "fb": "",
+      "fbNote": "",
+      "points": 25,
+      "status": "بانتظار الاستكمال"
+    }
+  ],
+  "schedule": [
+    {
+      "id": "sc1",
+      "day": "السبت",
+      "p1": "قرآن كريم",
+      "p2": "لغة عربية",
+      "p3": "رياضيات",
+      "p4": "علوم"
+    },
+    {
+      "id": "sc2",
+      "day": "الأحد",
+      "p1": "لغة عربية",
+      "p2": "إنجليزي",
+      "p3": "رياضيات",
+      "p4": "اجتماعيات"
+    },
+    {
+      "id": "sc3",
+      "day": "الإثنين",
+      "p1": "إسلامية",
+      "p2": "علوم",
+      "p3": "لغة عربية",
+      "p4": "نشاط / إذاعة"
+    }
+  ],
+  "exams": [
+    {
+      "id": "ex1",
+      "type": "اختبار",
+      "title": "اختبار الرياضيات – الوحدة الأولى",
+      "grade": "الأساسية العليا",
+      "date": "2026-12-24",
+      "note": "مراجعة الأسس والمعادلات الخطية من ملخص الأكاديمية."
+    },
+    {
+      "id": "ex2",
+      "type": "واجب",
+      "title": "تلخيص درس الخلية النباتية والحيوانية",
+      "grade": "الأساسية العليا",
+      "date": "2026-12-20",
+      "note": "كتابة الفروق الأساسية في الدفتر."
+    }
+  ],
+  "results": [
+    {
+      "id": "res1",
+      "schoolId": "osama",
+      "term": "اختبار الشهر الأول",
+      "grade": "التاسع الأساسي",
+      "summary": "نسبة النجاح 92% — تم تكريم الأوائل في طابور الصباح.",
+      "date": "2026-12-15"
+    }
+  ],
+  "notices": [
+    {
+      "id": "ntc1",
+      "schoolId": "osama",
+      "title": "متابعة الحضور المبكر للطابور الصباحي",
+      "date": "2026-12-17",
+      "body": "نرجو من أولياء الأمور التأكد من وصول الطلاب قبل الساعة 7:45 صباحاً لتعزيز الانضباط."
+    }
+  ],
+  "activities": [
+    {
+      "id": "act1",
+      "schoolId": "osama",
+      "title": "الإذاعة المدرسية – فقرة التميز العلمي",
+      "date": "2026-12-20",
+      "desc": "تلاوة، كلمة الصباح، ومسابقة ثقافية سريعة بين الصفوف."
+    }
+  ],
+  "teachers": [
+    {
+      "id": "t1",
+      "name": "خالد عبدالله سيف محمد",
+      "schoolId": "osama",
+      "role": "مدير المدرسة",
+      "subject": "إدارة تربوية",
+      "phone": "713309032",
+      "showPhone": true,
+      "fb": "https://www.facebook.com/groups/663561813834334/",
+      "ig": "",
+      "yt": "",
+      "tg": "",
+      "tt": ""
+    },
+    {
+      "id": "t2",
+      "name": "ياسر صالح حمود عازب",
+      "schoolId": "osama",
+      "role": "وكيل المدرسة",
+      "subject": "إدارة وإشراف",
+      "phone": "",
+      "showPhone": false,
+      "fb": "",
+      "ig": "",
+      "yt": "",
+      "tg": "",
+      "tt": ""
+    }
+  ],
+  "courses": [
+    {
+      "id": "c1",
+      "title": "الذكاء الاصطناعي التعليمي للطلاب",
+      "category": "طلاب",
+      "pts": 25,
+      "desc": "كيف تلخص الدروس وتفهم المسائل خطوة بخطوة.",
+      "url": "https://sntechnologiesai.com"
+    },
+    {
+      "id": "c2",
+      "title": "الذكاء الاصطناعي في تحضير الدروس والاختبارات",
+      "category": "معلمون",
+      "pts": 30,
+      "desc": "تأهيل المعلمين لإعداد أوراق العمل والاختبارات بسرعة.",
+      "url": "https://sntechnologiesai.com"
+    },
+    {
+      "id": "c3",
+      "title": "اللغة الإنجليزية التأسيسية للمدارس",
+      "category": "طلاب",
+      "pts": 25,
+      "desc": "مفردات ومحادثات يومية مبسّطة.",
+      "url": "https://sntechnologiesai.com"
+    },
+    {
+      "id": "c4",
+      "title": "المهارات الناعمة والمذاكرة الذكية",
+      "category": "طلاب",
+      "pts": 25,
+      "desc": "إدارة الوقت، العرض أمام الصف، والعمل الجماعي.",
+      "url": "https://sntechnologiesai.com"
+    }
+  ],
+  "books": [
+    {
+      "id": "b1",
+      "title": "تبسيط الرياضيات – الأسس والجبر",
+      "grade": "الأساسية العليا",
+      "summary": "شرح مبسّط للمعادلات الخطية وخطوات الحل بدون تعقيد.",
+      "url": "https://sntechnologiesai.com"
+    },
+    {
+      "id": "b2",
+      "title": "ملخص العلوم – الخلية والكائنات الحية",
+      "grade": "الأساسية العليا",
+      "summary": "مقارنة سريعة بين الخلية النباتية والحيوانية مع نقاط الحفظ الأساسية.",
+      "url": "https://sntechnologiesai.com"
+    },
+    {
+      "id": "b3",
+      "title": "اللغة الإنجليزية – الأزمنة الأساسية",
+      "grade": "الثانوية",
+      "summary": "المضارع البسيط والماضي البسيط مع أمثلة يومية من الواقع.",
+      "url": "https://sntechnologiesai.com"
+    }
+  ],
+  "voices": [
+    {
+      "id": "v1",
+      "name": "مشاركة نموذجية – تلاوة خاشعة",
+      "schoolId": "osama",
+      "category": "تلاوة القرآن الكريم",
+      "title": "تلاوة من سورة الكهف",
+      "url": "",
+      "votes": 15,
+      "juryNote": "مخارج حروف ممتازة وأداء هادئ (9/10)"
+    },
+    {
+      "id": "v2",
+      "name": "مشاركة نموذجية – شعر",
+      "schoolId": "osama",
+      "category": "الشعر والقصيد",
+      "title": "قصيدة في حب حُبيش والعلم",
+      "url": "",
+      "votes": 10,
+      "juryNote": "إلقاء قوي ووزن سليم (8.5/10)"
+    },
+    {
+      "id": "v3",
+      "name": "مشارك ضيف – التحدي المفتوح",
+      "schoolId": "guest_ibb",
+      "category": "حفظ القرآن الكريم",
+      "title": "مراجعة جزء عمّ",
+      "url": "",
+      "votes": 12,
+      "juryNote": "بانتظار تقييم لجنة التحكيم"
+    }
+  ],
+  "needs": [
+    {
+      "id": "n1",
+      "schoolId": "osama",
+      "title": "منظومة طاقة شمسية للفصول والإدارة",
+      "priority": "عاجل",
+      "status": "قيد التنسيق"
+    },
+    {
+      "id": "n2",
+      "schoolId": "khadija",
+      "title": "مقاعد دراسية وسبورات بيضاء",
+      "priority": "عاجل",
+      "status": "مفتوح"
+    }
+  ],
+  "pride": [
+    {
+      "id": "p1",
+      "author": "إدارة مدرسة أسامة بن زيد الأساسية",
+      "role": "مدرسة شريكة",
+      "text": "نفتخر بانضمام مدرستنا إلى منصة مدارس حُبيش الذكية وتعاون طاقم دليل حبيش الذكي و SN Technologies."
+    }
+  ],
+  "courseCompletions": [],
+  "bookCompletions": [],
+  "votedVoices": [],
+  "settings": {
+    "showPhone": true
+  }
+}

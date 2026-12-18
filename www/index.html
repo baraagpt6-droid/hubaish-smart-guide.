@@ -50,6 +50,7 @@
   <link rel="stylesheet" href="./hudhud-integration.css">
   <link rel="stylesheet" href="./hudhud-v15-splash.css">
   <link rel="stylesheet" href="./light-mode-refinement.css">
+  <link rel="stylesheet" href="./schools-hub.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/glightbox@3.3.1/dist/css/glightbox.min.css">
   <script src="./api-client.js" defer></script>
   <script src="./assets/image-compressor.js" defer></script>
@@ -88,6 +89,7 @@
   <script src="./assets/release-i18n-436.js" defer></script>
   <script src="./account.js" defer></script>
   <script src="./hudhud-integration.js" defer></script>
+  <script src="./schools-hub.js" defer></script>
 </head>
 <body class="is-splash-active">
   <div id="appSplash" class="app-splash" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle" aria-describedby="welcomeCopy">
@@ -267,7 +269,7 @@
           </button>
           <button type="button" class="flagship-shortcut" data-community-action="education">
             <svg class="flagship-shortcut-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9-4 9 4-9 4-9-4Zm3 3v6c4 3 8 3 12 0v-6M21 8v8"/></svg>
-            <strong>المدارس والتعليم</strong><small>مدارس ومعاهد حبيش</small>
+            <strong>مدارس حُبيش الذكية</strong><small>الدوري • المدارس • أكاديمية SN</small>
           </button>
           <button type="button" class="flagship-shortcut" data-community-action="exchange">
             <svg class="flagship-shortcut-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h15m0 0-4-4m4 4-4 4M20 17H5m0 0 4-4m-4 4 4 4"/></svg>
@@ -643,11 +645,214 @@
         <header class="library-section-head"><div><span class="library-eyebrow">RELIEFWEB • YEMEN</span><h3 id="reliefwebTitle">المستجدات الإنسانية في اليمن</h3><p class="library-intro">تقارير إنسانية منشورة من مصدرها الأصلي.</p></div></header>
         <div id="reliefwebItems" class="book-store-grid" aria-live="polite"></div>
       </section>
-      <a class="life-hub-feature-link" href="#view-heritage" data-services-action="students">
-        <div><strong>ركن الطلاب والمعلمين</strong><span>افتح بيانات التعليم والمدارس المتاحة ضمن ملف المديرية</span></div>
+      <a class="life-hub-feature-link" href="#view-schools-hub" data-services-action="students">
+        <div><strong>مدارس حُبيش الذكية</strong><span>بوابة المدارس والطلاب والمعلمين وأولياء الأمور والدوري المدرسي</span></div>
         <span aria-hidden="true">←</span>
       </a>
       <div id="servicesContent"></div>
+    </section>
+
+    <section id="view-schools-hub" class="view-section">
+      <div id="schoolsHubView" class="schools-hub-shell">
+        <header class="sh-header">
+          <div class="sh-brand">
+            <span class="sh-brand-mark" aria-hidden="true">ح</span>
+            <div class="sh-brand-copy">
+              <p class="sh-kicker">دليل حُبيش الذكي × SN Technologies</p>
+              <h1>مدارس حُبيش الذكية</h1>
+              <p>بوابة المدارس والطلاب والمعلمين وأولياء الأمور</p>
+            </div>
+          </div>
+          <div class="sh-header-actions">
+            <button id="schoolsHubBack" class="btn-sm" type="button">عودة</button>
+            <button id="shExport" class="btn-sm" type="button">تصدير JSON</button>
+            <button id="shImport" class="btn-sm" type="button">استيراد JSON</button>
+          </div>
+        </header>
+
+        <p class="sh-offline-note" role="status">
+          حفظ محلي: النقاط والتصويت والتعديلات تُحفظ على هذا الجهاز فقط في هذه المرحلة، ولا تُرفع إلى خادم ولا تتم مزامنتها مع أجهزة أخرى.
+        </p>
+
+        <section id="schoolsHubHudHud" class="sh-hudhud" aria-label="مرشد الهدهد">
+          <img src="./assets/images/hudhud-v15-logo-transparent.png" alt="مرشد الهدهد" width="1254" height="1254">
+          <div class="sh-hudhud-copy">
+            <strong>الهدهد معك في مدارس حُبيش</strong>
+            <p id="shHudMessage" aria-live="polite">يا أهل حُبيش ومغتربيها.. أنا الهدهد! هنا تتلاقى مدارسنا في مكان واحد؛ شجّع مدرستك وتابع تقدمها نحو لقب المدرسة النموذجية.</p>
+          </div>
+          <div class="sh-hudhud-actions">
+            <button id="shHudToggle" class="btn-sm" type="button">تصغير</button>
+            <button id="shHudClose" class="btn-sm" type="button">إخفاء</button>
+          </div>
+        </section>
+        <div id="shHudRestore" class="sh-hud-restore" hidden>
+          <button id="shHudRestoreButton" class="btn-sm" type="button">إظهار مرشد الهدهد</button>
+        </div>
+
+        <nav class="sh-tabs" role="tablist" aria-label="أقسام مدارس حُبيش الذكية">
+          <button class="sh-tab active" type="button" role="tab" aria-selected="true" data-sh-tab="league">الدوري والمنافسة</button>
+          <button class="sh-tab" type="button" role="tab" aria-selected="false" data-sh-tab="schools">دليل المدارس</button>
+          <button class="sh-tab" type="button" role="tab" aria-selected="false" data-sh-tab="study">الجدول والنتائج</button>
+          <button class="sh-tab" type="button" role="tab" aria-selected="false" data-sh-tab="parents">أولياء الأمور والأنشطة</button>
+          <button class="sh-tab" type="button" role="tab" aria-selected="false" data-sh-tab="teachers">المعلمون وتأهيلهم</button>
+          <button class="sh-tab" type="button" role="tab" aria-selected="false" data-sh-tab="academy">أكاديمية SN والكتب</button>
+          <button class="sh-tab" type="button" role="tab" aria-selected="false" data-sh-tab="voices">حناجر حُبيش</button>
+          <button class="sh-tab" type="button" role="tab" aria-selected="false" data-sh-tab="needs">الاحتياجات والتنسيق</button>
+          <button class="sh-tab" type="button" role="tab" aria-selected="false" data-sh-tab="pride">الفخر والامتنان</button>
+        </nav>
+
+        <p id="schoolsHubStatus" class="small muted" role="status" aria-live="polite"></p>
+
+        <section class="sh-panel active" data-sh-panel="league" role="tabpanel">
+          <div class="sh-panel-heading">
+            <div><h2>الدوري والمنافسة</h2><p>تقدم المدارس نحو لقب المدرسة النموذجية</p></div>
+            <select id="shLeagueScope" class="input-field" aria-label="تصفية نطاق الدوري">
+              <option value="all">كل المدارس</option>
+              <option value="local">داخل حُبيش</option>
+              <option value="guest">المدارس الضيفة</option>
+            </select>
+          </div>
+          <div id="shQuickStats" class="sh-stats"></div>
+          <section class="sh-criteria">
+            <h3>معايير المدرسة النموذجية — الهدف 100 نقطة</h3>
+            <div class="sh-criteria-grid">
+              <div class="sh-criteria-item">استكمال بيانات المدرسة والكادر<br><strong>+20 نقطة</strong></div>
+              <div class="sh-criteria-item">إتمام دورة في أكاديمية SN<br><strong>+25 إلى +30 نقطة</strong></div>
+              <div class="sh-criteria-item">مشاركة في حناجر حُبيش<br><strong>+30 نقطة</strong></div>
+              <div class="sh-criteria-item">تشجيع المجتمع<br><strong>+10 نقاط</strong></div>
+            </div>
+          </section>
+          <h3 class="sh-section-label">منصة التتويج</h3>
+          <div id="shPodium" class="sh-podium"></div>
+          <h3 class="sh-section-label">ترتيب المدارس</h3>
+          <div id="shLeagueList" class="sh-grid"></div>
+        </section>
+
+        <section class="sh-panel" data-sh-panel="schools" role="tabpanel" hidden>
+          <div class="sh-panel-heading">
+            <div><h2>دليل المدارس ومؤشر الجاهزية</h2><p>ستة حقول تساعد على استكمال بطاقة كل مدرسة</p></div>
+            <button id="shAddSchool" class="btn-primary" type="button">إضافة مدرسة</button>
+          </div>
+          <div class="sh-filter-row">
+            <input id="shSchoolSearch" class="input-field" type="search" placeholder="ابحث باسم المدرسة أو الموقع أو المدير" aria-label="البحث في دليل المدارس">
+            <select id="shSchoolScope" class="input-field" aria-label="نطاق المدارس">
+              <option value="all">كل النطاقات</option>
+              <option value="local">داخل حُبيش</option>
+              <option value="guest">مدارس ضيفة</option>
+            </select>
+            <select id="shSchoolType" class="input-field sh-type-filter" aria-label="نوع المدرسة">
+              <option value="all">حكومية وخاصة</option>
+              <option value="حكومية">حكومية</option>
+              <option value="خاصة">خاصة</option>
+            </select>
+          </div>
+          <div id="shSchoolsGrid" class="sh-grid"></div>
+        </section>
+
+        <section class="sh-panel" data-sh-panel="study" role="tabpanel" hidden>
+          <div class="sh-panel-heading">
+            <div><h2>الجدول والنتائج</h2><p>جدول أسبوعي واختبارات وواجبات وسجل تقديرات</p></div>
+            <div class="sh-toolbar">
+              <button id="shAddSchedule" class="btn-primary" type="button">إضافة حصة</button>
+              <button id="shAddExam" class="btn-sm" type="button">إضافة اختبار أو واجب</button>
+              <button id="shAddResult" class="btn-sm" type="button">إضافة نتيجة</button>
+            </div>
+          </div>
+          <h3 class="sh-section-label">الجدول الأسبوعي</h3>
+          <div id="shSchedule" class="sh-table-wrap"></div>
+          <h3 class="sh-section-label">الاختبارات والواجبات</h3>
+          <div id="shExams" class="sh-grid"></div>
+          <h3 class="sh-section-label">النتائج والتقديرات</h3>
+          <div id="shResults" class="sh-grid"></div>
+        </section>
+
+        <section class="sh-panel" data-sh-panel="parents" role="tabpanel" hidden>
+          <div class="sh-panel-heading">
+            <div><h2>أولياء الأمور والأنشطة</h2><p>تنبيهات مجلس الآباء والإذاعة والأنشطة المدرسية</p></div>
+            <div class="sh-toolbar">
+              <button id="shAddNotice" class="btn-primary" type="button">تنبيه لولي الأمر</button>
+              <button id="shAddActivity" class="btn-sm" type="button">إضافة نشاط</button>
+            </div>
+          </div>
+          <h3 class="sh-section-label">التنبيهات ومجلس الآباء</h3>
+          <div id="shNotices" class="sh-grid"></div>
+          <h3 class="sh-section-label">الإذاعة والأنشطة المدرسية</h3>
+          <div id="shActivities" class="sh-grid"></div>
+        </section>
+
+        <section class="sh-panel" data-sh-panel="teachers" role="tabpanel" hidden>
+          <div class="sh-panel-heading">
+            <div><h2>المعلمون وتأهيلهم</h2><p>بطاقات الكادر والصفة والتخصص وروابط التواصل</p></div>
+            <button id="shAddTeacher" class="btn-primary" type="button">إضافة معلم</button>
+          </div>
+          <div id="shTeachers" class="sh-grid"></div>
+        </section>
+
+        <section class="sh-panel" data-sh-panel="academy" role="tabpanel" hidden>
+          <div class="sh-panel-heading">
+            <div><h2>أكاديمية SN والكتب</h2><p>ملخصات محلية ودورات للطلاب والمعلمين</p></div>
+            <button id="shAddCourse" class="btn-primary" type="button">إضافة دورة</button>
+          </div>
+          <article class="item-card sh-card">
+            <div class="sh-panel-heading">
+              <div><h3>بوابة التعلم والتدريب</h3><p>ملخصات هذه البوابة تعمل دون إنترنت، والمصادر الكاملة تفتح عند توفر الاتصال.</p></div>
+              <a class="btn-sm" href="https://sntechnologiesai.com" target="_blank" rel="noopener noreferrer">زيارة SN Technologies</a>
+            </div>
+          </article>
+          <h3 class="sh-section-label">الدورات التدريبية</h3>
+          <div id="shCourses" class="sh-grid"></div>
+          <h3 class="sh-section-label">ملخصات وتبسيط الكتب المدرسية</h3>
+          <p class="sh-panel-intro">اختر المدرسة قبل تسجيل إنجاز المذاكرة. لا تُسند النقاط تلقائياً إلى مدرسة محددة.</p>
+          <div id="shBooks" class="sh-grid"></div>
+        </section>
+
+        <section class="sh-panel" data-sh-panel="voices" role="tabpanel" hidden>
+          <div class="sh-panel-heading">
+            <div><h2>حناجر حُبيش</h2><p>التلاوة والحفظ والشعر والزامل والإنشاد</p></div>
+            <button id="shAddVoice" class="btn-primary" type="button">إضافة مشاركة</button>
+          </div>
+          <div class="sh-filter-row">
+            <select id="shVoiceScope" class="input-field" aria-label="نطاق المشاركات">
+              <option value="all">كل النطاقات</option>
+              <option value="local">داخل حُبيش</option>
+              <option value="guest">مدارس ضيفة</option>
+            </select>
+            <select id="shVoiceCategory" class="input-field" aria-label="فئة المشاركة">
+              <option value="all">كل الفئات</option>
+              <option value="تلاوة القرآن الكريم">تلاوة القرآن الكريم</option>
+              <option value="حفظ القرآن الكريم">حفظ القرآن الكريم</option>
+              <option value="الشعر والقصيد">الشعر والقصيد</option>
+              <option value="الزامل والإنشاد">الزامل والإنشاد</option>
+            </select>
+          </div>
+          <div id="shVoices" class="sh-grid"></div>
+        </section>
+
+        <section class="sh-panel" data-sh-panel="needs" role="tabpanel" hidden>
+          <div class="sh-panel-heading">
+            <div><h2>الاحتياجات والتنسيق</h2><p>الأولوية والحالة من مفتوح إلى قيد التنسيق ثم تم التنفيذ</p></div>
+            <button id="shAddNeed" class="btn-primary" type="button">إضافة احتياج</button>
+          </div>
+          <div id="shNeeds" class="sh-grid"></div>
+        </section>
+
+        <section class="sh-panel" data-sh-panel="pride" role="tabpanel" hidden>
+          <div class="sh-panel-heading">
+            <div><h2>الفخر والامتنان</h2><p>كلمات الشكر وشهادات التقدير والدروع</p></div>
+            <button id="shAddPride" class="btn-primary" type="button">إضافة كلمة شكر أو درع</button>
+          </div>
+          <div id="shPride" class="sh-grid"></div>
+        </section>
+        <div class="modal-backdrop" id="schoolsHubModal" aria-hidden="true">
+          <section class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="shModalTitle">
+            <header class="modal-head">
+              <strong id="shModalTitle">مدارس حُبيش الذكية</strong>
+              <button id="schoolsHubModalClose" class="btn-sm" type="button" aria-label="إغلاق النافذة">إغلاق</button>
+            </header>
+            <div id="shModalContent"></div>
+          </section>
+        </div>
+      </div>
     </section>
 
     <section id="view-history" class="view-section">
