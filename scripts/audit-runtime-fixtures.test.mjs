@@ -221,3 +221,27 @@ test('runtime audit opens the Skills panel before using the job-seeker custom re
   assert.ok(jobsPanelVisible > openJobs);
   assert.ok(officialJobsAssertion > jobsPanelVisible);
 });
+
+test('runtime audit opens the Add panel before hit-testing the announce-job CTA', async () => {
+  const auditSource = await readFile(resolve(root, 'scripts/audit-runtime.mjs'), 'utf8');
+  const openJobs = auditSource.indexOf("window.HubaishJobsSwitchView('jobs')");
+  const openAdd = auditSource.indexOf("window.HubaishJobsSwitchView('add')", openJobs);
+  const addPanelVisible = auditSource.indexOf(`data-job-view-panel="add"]')).toBeVisible()`, openAdd);
+  const buttonHitTest = auditSource.indexOf('const jobButtonHit', addPanelVisible);
+  const buttonClick = auditSource.indexOf('await jobAddButton.click()', buttonHitTest);
+
+  assert.ok(openJobs >= 0);
+  assert.ok(openAdd > openJobs);
+  assert.ok(addPanelVisible > openAdd);
+  assert.ok(buttonHitTest > addPanelVisible);
+  assert.ok(buttonClick > buttonHitTest);
+});
+
+test('runtime audit checks the current localized mobile header subtitle', async () => {
+  const appSource = await readFile(resolve(root, 'www/assets/app.js'), 'utf8');
+  const auditSource = await readFile(resolve(root, 'scripts/audit-runtime.mjs'), 'utf8');
+  const currentSubtitle = '\u062e\u062f\u0645\u0627\u062a \u2022 \u062a\u0631\u0627\u062b \u2022 \u0645\u062c\u062a\u0645\u0639';
+
+  assert.ok(appSource.includes(`appSub: '${currentSubtitle}'`));
+  assert.ok(auditSource.includes(`topbarState.subtitle.includes('${currentSubtitle}')`));
+});

@@ -1354,6 +1354,9 @@ try {
   await expect(page.locator('#officialJobListings .job-open-source-card')).toHaveCount(0);
   await expect(page.locator('#officialJobListings .job-empty-state')).toContainText('لا توجد فرص محددة حالياً');
   await expect(page.locator('#officialJobListings .job-portal-card')).toHaveCount(6);
+  await page.evaluate(() => window.HubaishJobsSwitchView('add'));
+  await expect(page.locator('#hubaishJobsPanel .job-view-panel[data-job-view-panel="add"]')).toBeVisible();
+  await expect(page.locator('#jobAddButton')).toBeVisible();
   const jobAddButton = page.locator('#jobAddButton');
   await jobAddButton.evaluate(node => node.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' }));
   const jobButtonHit = await jobAddButton.evaluate(node => {
@@ -1486,7 +1489,7 @@ try {
     overflow: getComputedStyle(node).overflow,
     subtitle: node.querySelector('.app-header-subtitle')?.textContent || ''
   }));
-  if (!topbarState.subtitle.includes('دليل شامل') || topbarState.overflow === 'hidden' || topbarState.height < 68) {
+  if (!topbarState.subtitle.includes('خدمات • تراث • مجتمع') || topbarState.overflow === 'hidden' || topbarState.height < 68) {
     throw new Error('The mobile Smart Guide fixed header is clipped or its service/community subtitle is missing: ' + JSON.stringify(topbarState));
   }
   await page.waitForFunction(() => (window.HubaishKnowledge?.getData?.()?.landmarkRecords?.length || 0) >= 15, null, { timeout: 15000 });
