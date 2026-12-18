@@ -88,11 +88,14 @@ test('Home navigation audit uses visible dashboard cards and the current Speed D
 test('runtime audit header colors match the fixed emerald-and-gold palette in both themes', async () => {
   const auditSource = await readFile(resolve(root, 'scripts/audit-runtime.mjs'), 'utf8');
   const refinementCss = await readFile(resolve(root, 'www/light-mode-refinement.css'), 'utf8');
+  const dashboardCss = await readFile(resolve(root, 'www/home-dashboard.css'), 'utf8');
 
   assert.match(refinementCss, /#appHeader\.app-header\s*\{[^}]*background:linear-gradient\(115deg,#063B2C 0%,#084735 100%\)!important/);
   assert.match(refinementCss, /#appHeader :is\(\.app-header-title,\.app-header-subtitle,\.app-header-copy,\.app-header-copy strong,\.app-header-copy small\)\{color:#F5E2A6!important\}/);
   assert.match(refinementCss, /border-bottom:1px solid rgba\(217,180,90,\.38\)!important/);
+  assert.match(dashboardCss, /html\[data-theme="dark"\] #appHeader \.app-header-copy \.app-header-subtitle \{color:#E2C578!important\}/);
+  assert.match(dashboardCss, /html\[data-theme="light"\] #appHeader \.app-header-copy \.app-header-subtitle \{color:#F5E2A6!important\}/);
   assert.match(auditSource, /palette\.title!=='rgb\(245, 226, 166\)'/);
-  assert.match(auditSource, /palette\.subtitle!=='rgb\(245, 226, 166\)'/);
+  assert.match(auditSource, /name==='dark'\?'rgb\(226, 197, 120\)':'rgb\(245, 226, 166\)'/);
   assert.match(auditSource, /palette\.borderBottom\.includes\('217, 180, 90'\)/);
 });
