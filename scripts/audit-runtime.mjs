@@ -764,12 +764,12 @@ try {
   const homeStats = await page.locator('#view-more .flagship-overview .bento-stats [data-count]').evaluateAll(nodes => nodes.map(node => Number(node.dataset.count)));
   if (JSON.stringify(homeStats) !== JSON.stringify([22,54,17,105998])) throw new Error('The 22 sub-districts, 54 landmarks, 17 history entries and 2004 population must live in the More encyclopedia overview.');
   if (await page.locator('#view-home .bento-stats').count() !== 0) throw new Error('Historical statistics must not clutter the Home screen.');
-  const serviceShortcuts = page.locator('#view-services .flagship-shortcuts .flagship-shortcut');
-  await expect(serviceShortcuts).toHaveCount(6);
-  const serviceKeys = await serviceShortcuts.evaluateAll(nodes => nodes.map(node => node.dataset.communityAction));
-  const expectedServiceKeys = ['health','education','driver','artisan','jobs','lost'];
+  const serviceEntryCards = page.locator('#view-services .ux-services-entry-grid > .ux-services-entry-card[data-services-open]');
+  await expect(serviceEntryCards).toHaveCount(6);
+  const serviceKeys = await serviceEntryCards.evaluateAll(nodes => nodes.map(node => node.dataset.servicesOpen));
+  const expectedServiceKeys = ['facilities','jobs','requests','lost','community','unified'];
   if (JSON.stringify(serviceKeys) !== JSON.stringify(expectedServiceKeys)) {
-    throw new Error('The six community service shortcuts must stay in their dedicated Services view: ' + JSON.stringify(serviceKeys));
+    throw new Error('The six current Services destinations must appear in their approved order: ' + JSON.stringify(serviceKeys));
   }
   const homeOrder = await page.locator('#view-home').evaluate(node => {
     const top = selector => node.querySelector(selector)?.getBoundingClientRect().top ?? -1;
@@ -877,10 +877,9 @@ try {
   await page.locator('#view-home.active').waitFor({state:'visible',timeout:5000});
   const quickSearchLabels=(await page.locator('#view-home .quick-searches [data-query]').allTextContents()).map(x=>x.trim());
   if(JSON.stringify(quickSearchLabels)!==JSON.stringify(['حصن بريس','عزلة شباع','مسجد بين الدور','مصنعة وحاظة']))throw new Error('Home quick-search suggestions do not match the approved four local destinations.');
-  await page.locator('.nav-btn[data-tab="services"]').click();
-  await page.locator('#view-services.active').waitFor({state:'visible',timeout:5000});
+  await page.locator('#view-home.active').waitFor({state:'visible',timeout:5000});
   const popupCountBeforeHealth=openedPopups.length;
-  await page.locator('#view-services .flagship-shortcut[data-community-action="health"]').click();
+  await page.locator('#view-home .flagship-shortcut[data-community-action="health"]').click();
   await page.locator('#communityNearbyPanel:not([hidden])').waitFor({state:'visible',timeout:10000});
   await expect(page.locator('#communityNearbyTitle')).toContainText('الخدمات الصحية القريبة');
   await expect.poll(() => page.locator('#communityNearbyResults .community-nearby-result').count(), { timeout: 10000, message: 'The internal health sheet should load the seven source-backed health facility and historical project records.' }).toBe(7);
@@ -1118,18 +1117,21 @@ try {
   await expect(servicesHeading).toContainText('الخدمات والوظائف');
   const headingOrder = await page.locator('#view-services .ux-services-hub').evaluate(stage => {
     const heading = stage.querySelector(':scope > .ux-services-page-heading');
-    const shortcuts = stage.querySelector(':scope > .flagship-shortcuts');
-    const nav = stage.querySelector(':scope > .ux-services-tabs');
+    const entry = stage.querySelector(':scope > .ux-services-entry');
+    const grid = entry?.querySelector(':scope > .ux-services-entry-grid');
+    const screens = stage.querySelector(':scope > .ux-services-screens');
+    const entryKeys = Array.from(grid?.querySelectorAll(':scope > .ux-services-entry-card') || []).map(node => node.dataset.servicesOpen);
     return {
       hasHeading: Boolean(heading?.querySelector('h2')?.textContent.trim() === 'الخدمات والوظائف'),
-      shortcutsCount: shortcuts?.querySelectorAll('.flagship-shortcut').length ?? 0,
-      headingBeforeShortcuts: Boolean(heading && shortcuts && heading.nextElementSibling === shortcuts),
-      shortcutsBeforeTabs: Boolean(shortcuts && nav && shortcuts.nextElementSibling === nav)
+      entryKeys,
+      headingBeforeEntry: Boolean(heading && entry && heading.nextElementSibling === entry),
+      entryBeforeScreens: Boolean(entry && screens && entry.nextElementSibling === screens)
     };
   });
-  if (!headingOrder.hasHeading || headingOrder.shortcutsCount !== 6 ||
-      !headingOrder.headingBeforeShortcuts || !headingOrder.shortcutsBeforeTabs) {
-    throw new Error('The Services view must place its title, six quick shortcuts, then tabs in that order: ' + JSON.stringify(headingOrder));
+  const expectedServiceScreens = ['facilities','jobs','requests','lost','community','unified'];
+  if (!headingOrder.hasHeading || JSON.stringify(headingOrder.entryKeys) !== JSON.stringify(expectedServiceScreens) ||
+      !headingOrder.headingBeforeEntry || !headingOrder.entryBeforeScreens) {
+    throw new Error('The Services root must place its title, six destination cards, then the destination screens in that order: ' + JSON.stringify(headingOrder));
   }
 
   // The one Speed Dial remains available on the Services root and returns after scroll.
@@ -1151,7 +1153,7 @@ try {
       throw new Error('The single Speed Dial must remain available on the Services root: ' + JSON.stringify(visibleServicesSpeedDial));
     }
   }
-  const servicesShortcutScrollTop = await page.locator('#view-services .ux-services-tabs').evaluate(node => {
+  const servicesShortcutScrollTop = await page.locator('#view-services .ux-services-entry').evaluate(node => {
     const rect = node.getBoundingClientRect();
     return Math.max(0, window.scrollY + rect.bottom + 48);
   });
@@ -1186,16 +1188,16 @@ try {
     if (typeof window.HubaishUXOpenServices !== 'function') throw new Error('The services tab controller is not initialized.');
     window.HubaishUXOpenServices('jobs');
   });
-  await expect(page.locator('#view-services .ux-services-tabs [data-ux-tab="jobs"]')).toHaveAttribute('aria-selected','true');
+  await expect(page.locator('#view-services [data-service-screen="jobs"]')).toBeVisible();
   await page.locator('#view-services #hubaishJobsPanel').waitFor({state:'visible',timeout:5000});
   await expect(page.locator('#jobListings .job-card')).toHaveCount(1);
   await expect(page.locator('#jobSeekers .job-card')).toHaveCount(1);
   await page.evaluate(() => window.HubaishUXOpenServices('community'));
-  await expect(page.locator('#view-services .ux-services-tabs [data-ux-tab="community"]')).toHaveAttribute('aria-selected','true');
+  await expect(page.locator('#view-services [data-service-screen="community"]')).toBeVisible();
   await page.locator('#reliefwebItems .book-store-card').first().waitFor({state:'visible',timeout:5000});
   await expect(page.locator('#reliefwebItems')).toContainText('تقرير إنساني تجريبي');
   await page.evaluate(() => window.HubaishUXOpenServices('jobs'));
-  await expect(page.locator('#view-services .ux-services-tabs [data-ux-tab="jobs"]')).toHaveAttribute('aria-selected','true');
+  await expect(page.locator('#view-services [data-service-screen="jobs"]')).toBeVisible();
   await page.locator('#view-services #hubaishJobsPanel').waitFor({state:'visible',timeout:5000});
   await page.locator('#jobRegionFilter').selectOption('saudi');
   await page.locator('#jobCategoryFilter').selectOption('construction');
@@ -1670,7 +1672,11 @@ try {
   const servicesPane=page.locator('#view-services.active');
   await servicesPane.waitFor({state:'visible',timeout:5000});
   await expect(servicesPane.locator('#hubaishServicesPanel')).toHaveCount(1);
-  await page.locator('#view-services .ux-services-tabs [data-ux-tab="facilities"]').click();
+  await page.locator('#view-services .ux-services-entry-card[data-services-open="facilities"]').click();
+  await expect(page.locator('#view-services [data-service-screen="facilities"]')).toBeVisible();
+  await page.locator('#view-services [data-facilities-tab="directory"]').click();
+  const servicesMapDetails = page.locator('#view-services .services-map-details');
+  if (!(await servicesMapDetails.evaluate(node => node.open))) await servicesMapDetails.locator(':scope > summary').click();
   await page.locator('#hubaishServicesMap svg .is-hubaish').waitFor({state:'visible',timeout:15000});
   if(await page.locator('#hubaishServicesMap svg .service-map-region').count()!==6)throw new Error('OCHA Hubaish map must display YE1108 plus its five directly touching Admin-2 neighbours.');
   const neighbourNames=(await page.locator('#hubaishServicesMap .service-map-neighbour-chip').allTextContents()).join(' ');
@@ -1905,7 +1911,7 @@ try {
     const originalTheme = root.dataset.theme;
     const daily = document.querySelector('#hubaishDailyToolsDialog');
     const dailyTab = daily?.querySelector('.hubaish-now-tab:not(.is-active)');
-    const services = document.querySelector('#view-services .ux-services-tabs');
+    const services = document.querySelector('#view-services .ux-services-entry-grid');
     const admin = document.querySelector('#cloudAdminPanel .ux-admin-tabs');
     root.dataset.theme = 'dark';
     const dark = {
@@ -2334,7 +2340,7 @@ try {
   // Exercise four fast modal submissions from the community service tab. Requests are mocked.
   await page.locator('.nav-btn[data-tab="services"]').click();
   await page.locator('#view-services.active').waitFor({ state: 'visible', timeout: 5000 });
-  await page.locator('#view-services .ux-services-tabs [data-ux-tab="community"]').click();
+  await page.locator('#view-services .ux-services-entry-card[data-services-open="community"]').click();
   await page.locator('#view-services [data-ux-panel="community"] #communityContributePanel').waitFor({ state: 'visible', timeout: 5000 });
   const modalForms = [
     { selector: '#landmarkContributionForm', type: 'landmark' },
@@ -2393,7 +2399,7 @@ try {
   }
   await page.locator('.nav-btn[data-tab="services"]').click();
   await page.locator('#view-services.active').waitFor({ state: 'visible', timeout: 5000 });
-  await page.locator('#view-services .ux-services-tabs [data-ux-tab="community"]').click();
+  await page.locator('#view-services .ux-services-entry-card[data-services-open="community"]').click();
   await page.locator('#view-services [data-ux-panel="community"] [data-contribution-open="photo"]').click();
   const visitorVideoForm = page.locator('#photoContributionForm');
   await visitorVideoForm.waitFor({ state: 'visible', timeout: 5000 });
