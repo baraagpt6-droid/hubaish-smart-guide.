@@ -152,6 +152,16 @@ test('marketplace Playwright publication uses a local authenticated buyer fixtur
   assert.ok(scrollRevealWait > contextRestored);
   assert.ok(fabMeasurement > scrollRevealWait);
   assert.match(auditSource, /!node\.classList\.contains\('is-scroll-hidden'\)/);
+  const scrollStart = auditSource.indexOf("const servicesShortcutScrollTop = await page.locator('#view-services .ux-services-entry')");
+  const scrollHideWait = auditSource.indexOf("node.classList.contains('is-scroll-hidden')", scrollStart);
+  const scrollReveal = auditSource.indexOf("!node.classList.contains('is-scroll-hidden')", scrollHideWait);
+  const restoredSpeedDialCheck = auditSource.indexOf("const restoredServicesSpeedDial = await page.evaluate", scrollReveal);
+  assert.ok(scrollStart > fabMeasurement);
+  assert.ok(scrollHideWait > scrollStart);
+  assert.ok(scrollReveal > scrollHideWait);
+  assert.ok(restoredSpeedDialCheck > scrollReveal);
+  assert.match(auditSource, /node\.classList\.contains\('is-scroll-hidden'\)\s*\)\)\.toBe\(true\)/);
+  assert.match(auditSource, /!node\.classList\.contains\('is-scroll-hidden'\)\s*\)\)\.toBe\(true\)/);
   assert.match(auditSource, /window\.HubaishUXServicesBack\?\.\(\)/);
   assert.match(auditSource, /window\.HubaishCloseQuickFab\?\.\(\)/);
 });

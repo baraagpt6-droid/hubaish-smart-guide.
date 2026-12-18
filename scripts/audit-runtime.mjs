@@ -1238,9 +1238,12 @@ try {
     return Math.max(0, window.scrollY + rect.bottom + 48);
   });
   await page.evaluate(top => window.scrollTo({ top, behavior: 'instant' }), servicesShortcutScrollTop);
-  await page.waitForTimeout(950);
-  await expect.poll(() => page.locator('body').evaluate(node =>
-    !node.classList.contains('is-services-shortcuts-visible')
+  const servicesSpeedDial = page.locator('#hubaishQuickFabWrap');
+  await expect.poll(() => servicesSpeedDial.evaluate(node =>
+    node.classList.contains('is-scroll-hidden')
+  )).toBe(true);
+  await expect.poll(() => servicesSpeedDial.evaluate(node =>
+    !node.classList.contains('is-scroll-hidden')
   )).toBe(true);
   const restoredServicesSpeedDial = await page.evaluate(() => {
     const read = id => {
