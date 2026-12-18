@@ -1059,7 +1059,10 @@
     toggle.id='hubaishQuickFabToggle';toggle.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg>';toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-controls','hubaishQuickFabMenu');toggle.setAttribute('aria-haspopup','true');toggle.setAttribute('aria-label',labels.fab);toggle.title=labels.fab;
     const navigationReturn=$('#navigationReturn');if(navigationReturn)document.body.append(navigationReturn);
     wrap.append(backdrop,menu,toggle);document.body.append(wrap);applyQuickFabLabels();
-    document.addEventListener('click',event=>{if(wrap.classList.contains('is-open')&&!wrap.contains(event.target))closeQuickFab();});
+    document.addEventListener('click',event=>{
+      const path=event.composedPath?.()||[];
+      if(wrap.classList.contains('is-open')&&!path.includes(wrap)&&!wrap.contains(event.target))closeQuickFab();
+    });
     document.addEventListener('keydown',event=>{if(event.key==='Escape'&&wrap.classList.contains('is-open')){event.preventDefault();closeQuickFab(true);}});
     document.addEventListener('focusin',event=>{if(event.target instanceof HTMLElement&&event.target.closest('form')&&event.target.matches('input,textarea,select,[contenteditable="true"]'))syncQuickFabContext();});
     document.addEventListener('focusout',event=>{if(event.target instanceof HTMLElement&&event.target.closest('form'))window.requestAnimationFrame(syncQuickFabContext);});

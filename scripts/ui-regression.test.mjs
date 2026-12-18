@@ -1686,7 +1686,8 @@ test("Speed Dial closes on its close control, the outside layer, Escape and nati
   const controls = read("www/app-experience-controls.js");
   assert.match(account, /dataset\.speedDialAction/);
   assert.match(account, /hubaishQuickFabBackdrop/);
-  assert.match(account, /wrap\.contains\(event\.target\)\)closeQuickFab\(\)/);
+  assert.match(account, /const path=event\.composedPath\?\.\(\)\|\|\[\]/);
+  assert.match(account, /!path\.includes\(wrap\)&&!wrap\.contains\(event\.target\)\)closeQuickFab\(\)/);
   assert.match(account, /event\.key==='Escape'&&wrap\.classList\.contains\('is-open'\)/);
   assert.match(account, /toggle\.innerHTML=next\?'<svg[^']*M6 6l12 12M18 6 6 18/);
   assert.match(controls, /if\s*\(window\.HubaishCloseQuickFab\?\.\(\)\)\s*\{\s*lastExit=0;\s*return;\s*\}/);
