@@ -160,6 +160,18 @@ test('marketplace Playwright publication uses a local authenticated buyer fixtur
   assert.ok(scrollHideWait > scrollStart);
   assert.ok(scrollReveal > scrollHideWait);
   assert.ok(restoredSpeedDialCheck > scrollReveal);
+  const fullyRevealedSpeedDial = auditSource.indexOf("Number(style.opacity) >= 0.99", restoredSpeedDialCheck);
+  const openSpeedDialClick = auditSource.indexOf("await servicesSpeedDialToggle.click()", fullyRevealedSpeedDial);
+  const expandedSpeedDial = auditSource.indexOf("toHaveAttribute('aria-expanded', 'true')", openSpeedDialClick);
+  const closeSpeedDialClick = auditSource.indexOf("await servicesSpeedDialToggle.click()", expandedSpeedDial);
+  const collapsedSpeedDial = auditSource.indexOf("toHaveAttribute('aria-expanded', 'false')", closeSpeedDialClick);
+  assert.ok(fullyRevealedSpeedDial > restoredSpeedDialCheck);
+  assert.ok(openSpeedDialClick > fullyRevealedSpeedDial);
+  assert.ok(expandedSpeedDial > openSpeedDialClick);
+  assert.ok(closeSpeedDialClick > expandedSpeedDial);
+  assert.ok(collapsedSpeedDial > closeSpeedDialClick);
+  assert.ok(auditSource.includes("await expect(servicesSpeedDial).toHaveClass(/is-open/)"));
+  assert.ok(auditSource.includes("await expect(servicesSpeedDial).not.toHaveClass(/is-open/)"));
   assert.match(auditSource, /node\.classList\.contains\('is-scroll-hidden'\)\s*\)\)\.toBe\(true\)/);
   assert.match(auditSource, /!node\.classList\.contains\('is-scroll-hidden'\)\s*\)\)\.toBe\(true\)/);
   assert.match(auditSource, /window\.HubaishUXServicesBack\?\.\(\)/);
