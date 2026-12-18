@@ -321,3 +321,19 @@ test('Heritage library child routes keep their shared shell visible and hide onl
   assert.match(routeBlock, /if \(districtSection\) districtSection\.hidden = route !== 'library-districts';/);
   assert.doesNotMatch(routeBlock, /const catalog = document\.getElementById\('hubaishDigitalLibrary'\)/);
 });
+
+
+test('runtime audit opens the Atlas subroute before scrolling its deferred factbook panel', async () => {
+  const auditSource = await readFile(resolve(root, 'scripts/audit-runtime.mjs'), 'utf8');
+  const districtsRoute = auditSource.indexOf(`await page.locator('#view-heritage .heritage-shortcut[data-heritage-route="districts"]').click()`);
+  const districtsVisible = auditSource.indexOf("await page.locator('#heritageDistrictsContent:not([hidden])').waitFor", districtsRoute);
+  const openAtlas = auditSource.indexOf("await page.locator('#heritageDistrictsContent [data-heritage-open-atlas]').click()", districtsVisible);
+  const atlasVisible = auditSource.indexOf("await page.locator('#districtAtlas').waitFor({ state: 'visible', timeout: 5000 })", openAtlas);
+  const atlasScroll = auditSource.indexOf("await page.locator('#districtAtlas').scrollIntoViewIfNeeded()", atlasVisible);
+
+  assert.ok(districtsRoute >= 0);
+  assert.ok(districtsVisible > districtsRoute);
+  assert.ok(openAtlas > districtsVisible);
+  assert.ok(atlasVisible > openAtlas);
+  assert.ok(atlasScroll > atlasVisible);
+});

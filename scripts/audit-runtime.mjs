@@ -1775,8 +1775,9 @@ try {
   await page.locator('#view-heritage.active').waitFor({ state: 'visible', timeout: 5000 });
   await page.locator('#view-heritage .heritage-shortcut[data-heritage-route="districts"]').click();
   await page.locator('#heritageDistrictsContent:not([hidden])').waitFor({ state: 'visible', timeout: 5000 });
-  await page.locator('#districtAtlas').scrollIntoViewIfNeeded();
+  await page.locator('#heritageDistrictsContent [data-heritage-open-atlas]').click();
   await page.locator('#districtAtlas').waitFor({ state: 'visible', timeout: 5000 });
+  await page.locator('#districtAtlas').scrollIntoViewIfNeeded();
   await page.waitForFunction(() => document.querySelector('#districtAtlasStatus')?.textContent?.includes('آخر مراجعة للبيانات'), null, { timeout: 10000 });
   if (await page.locator('#districtAtlas .ha-stat-card').count() !== 6) throw new Error('District factbook must render six source-backed administrative and demographic statistics.');
   if (await page.locator('#districtAtlas .ha-subdistrict-chips > .ha-subdistrict-chip, #districtAtlas .ha-subdistrict-chips > [data-atlas-subdistrict-card="true"]').count() !== 22) throw new Error('District factbook must render all 22 reference sub-districts, including enhanced cards, without asserting official approval.');
