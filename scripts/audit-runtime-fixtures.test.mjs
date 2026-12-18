@@ -133,4 +133,12 @@ test('marketplace Playwright publication uses a local authenticated buyer fixtur
   assert.match(auditSource, /localStorage\.setItem\('hubaish_identity_user_v1'/);
   assert.match(auditSource, /user\?\.email==='buyer@playwright\.invalid'&&user\.type==='buyer'&&user\.authenticated===true/);
   assert.match(auditSource, /mockedMarketplaceSubmissions\[0\]\.path !== '\/api\/marketplace'/);
+  const secondMarketplaceSubmission = auditSource.indexOf("await expect.poll(() => mockedMarketplaceSubmissions.length).toBe(2)");
+  const closedDrawer = auditSource.indexOf("await expect(page.locator('dialog.ux-drawer[open]')).toHaveCount(0)", secondMarketplaceSubmission);
+  const clearedOverlay = auditSource.indexOf("node.classList.contains('hubaish-overlay-open'))).toBe(false)", secondMarketplaceSubmission);
+  const returnHome = auditSource.indexOf("await page.locator('.nav-btn[data-tab=\"home\"]').click()", clearedOverlay);
+  assert.ok(secondMarketplaceSubmission >= 0);
+  assert.ok(closedDrawer > secondMarketplaceSubmission);
+  assert.ok(clearedOverlay > closedDrawer);
+  assert.ok(returnHome > clearedOverlay);
 });
