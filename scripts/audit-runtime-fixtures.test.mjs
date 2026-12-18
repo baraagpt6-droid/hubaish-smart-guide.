@@ -337,3 +337,15 @@ test('runtime audit opens the Atlas subroute before scrolling its deferred factb
   assert.ok(atlasVisible > openAtlas);
   assert.ok(atlasScroll > atlasVisible);
 });
+
+test('openMorePage clicks Back only inside the currently active More child panel', async () => {
+  const auditSource = await readFile(resolve(root, 'scripts/audit-runtime.mjs'), 'utf8');
+  const helperStart = auditSource.indexOf('async function openMorePage');
+  const helperEnd = auditSource.indexOf('\nasync function checkWorker', helperStart);
+  const helper = auditSource.slice(helperStart, helperEnd);
+
+  assert.ok(helperStart >= 0);
+  assert.ok(helperEnd > helperStart);
+  assert.match(helper, /view\.locator\('\[data-more-panel="' \+ current \+ '"\] \.more-page-back'\)\.click\(\)/);
+  assert.doesNotMatch(helper, /view\.locator\('\.more-page-back'\)\.click\(\)/);
+});

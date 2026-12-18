@@ -38,7 +38,7 @@ async function openMorePage(page, key) {
   }
   let current = await view.getAttribute('data-more-page-open');
   if (current && current !== key) {
-    await view.locator('.more-page-back').click();
+    await view.locator('[data-more-panel="' + current + '"] .more-page-back').click();
     current = await view.getAttribute('data-more-page-open');
   }
   if (current !== key) await view.locator('.more-tab-button[data-more-tab="' + key + '"]').click();
