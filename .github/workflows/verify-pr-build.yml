@@ -96,6 +96,50 @@ jobs:
       - name: Validate Android emulator test script syntax
         run: bash -n scripts/test-android-emulator.sh
 
+      - name: Stamp generated Android project with the repository release identity
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+
+          version = Path("release-version.txt").read_text(encoding="utf-8").strip()
+          html = Path("www/index.html").read_text(encoding="utf-8")
+          gradle_path = Path("android/app/build.gradle")
+          gradle = gradle_path.read_text(encoding="utf-8")
+
+          release = re.search(r'<meta name="application-release" content="([^"]+)">', html)
+          code = re.search(r'<meta name="application-version-code" content="([0-9]+)">', html)
+          if not release or release.group(1) != version or not code:
+              raise SystemExit("Repository release metadata is incomplete or inconsistent.")
+
+          gradle, code_count = re.subn(
+              r"(?m)^(\s*versionCode\s*(?:=\s*)?).+$",
+              lambda match: match.group(1) + code.group(1),
+              gradle,
+              count=1,
+          )
+          gradle, name_count = re.subn(
+              r'(?m)^(\s*versionName\s*(?:=\s*)?).+$',
+              lambda match: match.group(1) + '"' + version + '"',
+              gradle,
+              count=1,
+          )
+          if code_count != 1 or name_count != 1:
+              raise SystemExit("Generated Android Gradle version fields were not found exactly once.")
+
+          actual_code = re.search(r"(?m)^\s*versionCode\s+([0-9]+)", gradle)
+          actual_name = re.search(r'(?m)^\s*versionName\s+"([^"]+)"', gradle)
+          if not actual_code or actual_code.group(1) != code.group(1):
+              raise SystemExit("Generated Android versionCode does not match the repository release metadata.")
+          if not actual_name or actual_name.group(1) != version:
+              raise SystemExit("Generated Android versionName does not match release-version.txt.")
+
+          gradle_path.write_text(gradle, encoding="utf-8")
+          print(f"PASS: generated Android identity stamped from repository metadata: {version} / {code.group(1)}.")
+          PY
+
       - name: Compile generated Android app and verify notification permission
         shell: bash
         run: |
