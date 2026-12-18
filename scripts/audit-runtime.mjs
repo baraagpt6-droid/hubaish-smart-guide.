@@ -1260,6 +1260,11 @@ try {
     }
   }
   const servicesSpeedDialToggle = page.locator('#hubaishQuickFabToggle');
+  if (await servicesSpeedDial.evaluate(node => node.classList.contains('is-open'))) {
+    await servicesSpeedDialToggle.click();
+    await expect(servicesSpeedDialToggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(servicesSpeedDial).not.toHaveClass(/is-open/);
+  }
   await expect.poll(() => servicesSpeedDial.evaluate(node => {
     const style = getComputedStyle(node);
     return !node.classList.contains('is-scroll-hidden') &&
