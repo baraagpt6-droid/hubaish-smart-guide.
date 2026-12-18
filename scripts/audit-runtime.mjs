@@ -1271,7 +1271,44 @@ try {
       style.visibility === 'visible' && Number(style.opacity) >= 0.99;
   })).toBe(true);
   await expect(servicesSpeedDialToggle).toBeVisible();
+  await servicesSpeedDialToggle.evaluate(node => {
+    const wrap = document.getElementById('hubaishQuickFabWrap');
+    window.__servicesFabClickProbe = {
+      buttonClicks: 0,
+      documentClick: null,
+      before: null
+    };
+    const rect = node.getBoundingClientRect();
+    const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+    window.__servicesFabClickProbe.before = {
+      wrapperClass: wrap?.className || '',
+      expanded: node.getAttribute('aria-expanded'),
+      hitInsideButton: hit === node || node.contains(hit),
+      hitTag: hit?.tagName || '',
+      hitId: hit?.id || '',
+      hitClass: typeof hit?.className === 'string' ? hit.className : ''
+    };
+    node.addEventListener('click', () => {
+      window.__servicesFabClickProbe.buttonClicks += 1;
+    });
+    document.addEventListener('click', event => {
+      window.__servicesFabClickProbe.documentClick = {
+        targetTag: event.target?.tagName || '',
+        targetId: event.target?.id || '',
+        targetClass: typeof event.target?.className === 'string' ? event.target.className : '',
+        insideWrapper: Boolean(wrap?.contains(event.target)),
+        wrapperClass: wrap?.className || '',
+        expanded: node.getAttribute('aria-expanded')
+      };
+    }, { once: true });
+  });
   await servicesSpeedDialToggle.click();
+  const servicesFabClickProbe = await page.evaluate(() => window.__servicesFabClickProbe || null);
+  if (servicesFabClickProbe?.buttonClicks !== 1 ||
+      servicesFabClickProbe?.documentClick?.expanded !== 'true' ||
+      !servicesFabClickProbe?.documentClick?.wrapperClass.includes('is-open')) {
+    throw new Error('Speed Dial click did not persist its open state: ' + JSON.stringify(servicesFabClickProbe));
+  }
   await expect(servicesSpeedDialToggle).toHaveAttribute('aria-expanded', 'true');
   await expect(servicesSpeedDial).toHaveClass(/is-open/);
   await servicesSpeedDialToggle.click();
