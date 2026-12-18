@@ -349,3 +349,22 @@ test('openMorePage clicks Back only inside the currently active More child panel
   assert.match(helper, /view\.locator\('\[data-more-panel="' \+ current \+ '"\] \.more-page-back'\)\.click\(\)/);
   assert.doesNotMatch(helper, /view\.locator\('\.more-page-back'\)\.click\(\)/);
 });
+
+test('runtime audit restores the Services entry state before opening Facilities after prior nested navigation', async () => {
+  const auditSource = await readFile(resolve(root, 'scripts/audit-runtime.mjs'), 'utf8');
+  const servicesNav = auditSource.indexOf(`await page.locator('.nav-btn[data-tab="services"]').click()`);
+  const servicesVisible = auditSource.indexOf("await servicesPane.waitFor({state:'visible',timeout:5000})", servicesNav);
+  const resetNestedScreen = auditSource.indexOf("window.HubaishUXServicesBack?.()", servicesVisible);
+  const entryVisible = auditSource.indexOf("await expect(page.locator('#view-services .ux-services-entry')).toBeVisible()", resetNestedScreen);
+  const facilitiesVisible = auditSource.indexOf("await expect(facilitiesEntry).toBeVisible()", entryVisible);
+  const facilitiesClick = auditSource.indexOf("await facilitiesEntry.click()", facilitiesVisible);
+  const facilitiesScreen = auditSource.indexOf(`await expect(page.locator('#view-services [data-service-screen="facilities"]')).toBeVisible()`, facilitiesClick);
+
+  assert.ok(servicesNav >= 0);
+  assert.ok(servicesVisible > servicesNav);
+  assert.ok(resetNestedScreen > servicesVisible);
+  assert.ok(entryVisible > resetNestedScreen);
+  assert.ok(facilitiesVisible > entryVisible);
+  assert.ok(facilitiesClick > facilitiesVisible);
+  assert.ok(facilitiesScreen > facilitiesClick);
+});

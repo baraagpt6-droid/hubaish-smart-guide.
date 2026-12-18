@@ -1834,7 +1834,13 @@ try {
   const servicesPane=page.locator('#view-services.active');
   await servicesPane.waitFor({state:'visible',timeout:5000});
   await expect(servicesPane.locator('#hubaishServicesPanel')).toHaveCount(1);
-  await page.locator('#view-services .ux-services-entry-card[data-services-open="facilities"]').click();
+  await page.evaluate(() => {
+    for (let attempts = 0; attempts < 10 && window.HubaishUXServicesBack?.(); attempts += 1) {}
+  });
+  await expect(page.locator('#view-services .ux-services-entry')).toBeVisible();
+  const facilitiesEntry = page.locator('#view-services .ux-services-entry-card[data-services-open="facilities"]');
+  await expect(facilitiesEntry).toBeVisible();
+  await facilitiesEntry.click();
   await expect(page.locator('#view-services [data-service-screen="facilities"]')).toBeVisible();
   await page.locator('#view-services [data-facilities-tab="directory"]').click();
   const servicesMapDetails = page.locator('#view-services .services-map-details');
