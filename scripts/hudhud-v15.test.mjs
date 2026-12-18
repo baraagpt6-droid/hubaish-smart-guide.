@@ -73,8 +73,8 @@ test('integration keeps the approved splash template and places the daily story 
   assert.match(html, /href="\.\/hudhud-integration\.css"/);
 });
 
-test('v55 service worker caches the added offline integration and advances the cache generation', () => {
-  assert.match(worker, /header-controls-v61/);
+test('v67 service worker caches the added offline integration and advances the cache generation', () => {
+  assert.match(worker, /header-controls-v77/);
   assert.match(worker, /'hudhud-integration\.js'/);
   assert.match(worker, /'hudhud-integration\.css'/);
 });
@@ -118,6 +118,9 @@ test('the original v15 logo and moving hoopoe scene are mounted in the splash wi
   assert.match(splash, /hudhud-v15-atlas\.png/);
   assert.match(splash, /function scene\(t,put\)/);
   assert.match(splash, /requestAnimationFrame/);
+  assert.match(splash, /Keep the original logo hidden under the hoopoe scene/);
+  assert.doesNotMatch(splash, /logo\.classList\.add\('is-visible'\);\s*function paint/);
+  assert.match(splash, /elapsed >= 13\.63[\s\S]*?revealLogo\(\)/);
   assert.match(splashStyles, /hudhud-v15-stage/);
   assert.doesNotMatch(splashStyles, /@font-face|fonts\.googleapis|fonts\.gstatic/i);
   for (const asset of ['www/assets/images/hudhud-v15-logo.png', 'www/assets/images/hudhud-v15-logo-transparent.png', 'www/assets/images/hudhud-v15-logo-header.png', 'www/assets/images/hudhud-v15-atlas.png']) {
@@ -135,16 +138,35 @@ test('the original v15 logo and moving hoopoe scene are mounted in the splash wi
   assert.equal(headerLogo.readUInt32BE(20), 939);
 });
 
-test('the welcome screen keeps its audio toggle, animated scene and full entry action while hiding app launchers', () => {
+test('the welcome screen waits for the atlas scene, crossfade and logo hold before it closes', () => {
   const splash = read('www/splash.js');
   const splashUi = read('www/hudhud-v15-splash.js');
   const shell = read('www/hudhud-v15-splash.css');
-  assert.match(splash, /17900|18000/);
+  assert.match(splash, /progressDuration\s*=\s*14350/);
+  assert.match(splash, /welcomeHoldDuration\s*=\s*3500/);
+  assert.match(splash, /hubaish:hudhud-finalized/);
+  assert.doesNotMatch(splash, /17900|18000|صباح الخير من مرتفعات حبيش/);
   assert.match(splashUi, /playWelcomeAudio/);
   assert.match(splashUi, /getOccasion/);
+  assert.match(splashUi, /elapsed >= 13\.63[\s\S]*?revealLogo\(\)/);
+  assert.match(splashUi, /setTimeout\(\(\) => publishFinalized\(imageFailed\), reducedMotion \? 0 : 720\)/);
+  assert.match(splashUi, /setTimeout\(\(\) => revealLogo\(true\), 30000\)/);
+  assert.match(shell, /transition:opacity \.72s/);
+  assert.match(shell, /background:#FBF8EE/);
+  assert.match(shell, /border:1px solid #D9B45A/);
   assert.match(html, /id="welcomeSkipBtn"/);
   assert.match(splash, /welcomeSkipBtn/);
   assert.match(shell, /is-splash-active[\s\S]*hubaish-quick-fab-wrap/);
+});
+
+test('stage 3.2 keeps day controls readable and media badges compact in both themes', () => {
+  const styles = read('www/light-mode-refinement.css');
+  assert.match(styles, /--bg:#F7F8F5/);
+  assert.match(styles, /#uzalQuickFilters>\[data-uzal-quick="all"\]\.active[\s\S]*?background:#063B2C/);
+  assert.match(styles, /html\[data-theme="dark"\] #uzalQuickFilters>\[data-uzal-quick="all"\]\.active[\s\S]*?background:#0E5A43/);
+  assert.match(styles, /hubaish-directory-card-copy :is\(\.hubaish-directory-badge,\.hubaish-directory-platform\)[\s\S]*?width:fit-content/);
+  assert.match(styles, /html\[data-theme="light"\] \.hubaish-directory-panel :is\(\.hubaish-gold-action,\.hubaish-outline-action\)[\s\S]*?background:#063B2C/);
+  assert.match(styles, /html\[data-theme="dark"\] \.hubaish-directory-panel :is\(\.hubaish-gold-action,\.hubaish-outline-action\)[\s\S]*?background:#0E5A43/);
 });
 
 test('More exposes only the Arabic welcome-audio preference and keeps assistant read-aloud separate', () => {
@@ -173,8 +195,8 @@ test('the existing Hudhud voice engine exposes the splash greeting toggle withou
   assert.match(source, /speakText\(currentWelcomeText\(\)/);
 });
 
-test('the v55 app shell keeps the original splash assets and new scene script cached', () => {
-  assert.match(worker, /header-controls-v61/);
+test('the v67 app shell keeps the original splash assets and new scene script cached', () => {
+  assert.match(worker, /header-controls-v77/);
   for (const entry of ['hudhud-v15-splash.js', 'hudhud-v15-splash.css', 'hudhud-v15-logo.png', 'hudhud-v15-logo-transparent.png', 'hudhud-v15-logo-header.png', 'hudhud-v15-atlas.png']) {
     assert.ok(worker.includes(entry), entry + ' must remain available after an offline launch');
   }

@@ -16,7 +16,7 @@
   let order = 0, scheduled = false, previousOverlays = new Set();
   const dirtyRoots = new Set();
   const translatedText = new Map(), translatedAttrs = new Map();
-  const overlays = 'dialog[open],.modal-backdrop.open,.ug-modal-backdrop:not([hidden]),' +
+  const overlays = 'dialog[open],.ux-drawer[open],.modal-backdrop.open,.ug-modal-backdrop:not([hidden]),' +
     '.ug-profile-backdrop:not([hidden]),.heritage-lightbox:not([hidden]),' +
     '#communityNearbyPanel:not([hidden]),#updatesPanel:not([hidden]),' +
     '#languagePickerMenu:not([hidden]),.custom-select-backdrop:not([hidden]),.hubaish-quick-fab-wrap.is-open';
@@ -167,7 +167,11 @@
     clearTimeout(toastTimer); toastTimer = setTimeout(() => toast.classList.remove('show'), 2200);
   }
   function back(native = false) {
+    if (window.HubaishCloseQuickFab?.()) { lastExit=0; return; }
     if (dismissTop()) { lastExit = 0; return; }
+    if (window.HubaishUXMoreBack?.()) { lastExit = 0; return; }
+    if (window.HubaishUXServicesBack?.()) { lastExit = 0; return; }
+    if (window.HubaishHeritageNavigation?.back?.()) { lastExit = 0; return; }
     const home = $('#view-home');
     if (home && !home.classList.contains('active')) {
       if (typeof window.switchTab === 'function') window.switchTab('home');
@@ -226,7 +230,10 @@
     window.addEventListener('popstate', () => { try { guard(); } catch {} back(false); });
     const app = window.Capacitor?.Plugins?.App;
     if (window.Capacitor?.getPlatform?.() === 'android' && app?.addListener) {
-      app.addListener('backButton', () => back(true)).catch(() => {});
+      try {
+        const registration = app.addListener('backButton', () => back(true));
+        registration?.catch?.(() => {});
+      } catch {}
     }
   }
   window.HubaishBackNavigation = {back, dismissTop};

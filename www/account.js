@@ -787,8 +787,25 @@
   }
   let shopId='';
   const QUICK_SEARCH_COPY={AR:{fort:'حصن بريس',uzlah:'عزلة شباع',mosque:'مسجد بين الدور',village:'مصنعة وحاظة'},EN:{fort:'Hisn Brays Fort',uzlah:'Shaba Sub-district',mosque:'Bayn al-Dur Mosque',village:'Musanna’a Wuhaza'},TR:{fort:'Hisn Brays Kalesi',uzlah:'Shaba Alt Bölgesi',mosque:'Bayn al-Dur Camii',village:'Musanna’a Wuhaza'},FR:{fort:'Fort de Brays',uzlah:'Sous-district de Shaba',mosque:'Mosquée de Bayn al-Dur',village:'Musanna’a Wuhaza'}};
-  const QUICK_ACTION_COPY={AR:{fab:'الاختصارات السريعة',weather:'الطقس',rates:'أسعار الصرف',prayer:'مواقيت الصلاة',qibla:'بوصلة القبلة'},EN:{fab:'Quick shortcuts',weather:'Weather',rates:'Exchange rates',prayer:'Prayer times',qibla:'Qibla compass'},TR:{fab:'Hızlı kısayollar',weather:'Hava durumu',rates:'Döviz kurları',prayer:'Namaz vakitleri',qibla:'Kıble pusulası'},FR:{fab:'Raccourcis rapides',weather:'Météo',rates:'Taux de change',prayer:'Heures de prière',qibla:'Boussole de la qibla'}};
-  function applyQuickFabLabels(){const labels=QUICK_ACTION_COPY[lang()]||QUICK_ACTION_COPY.AR;const toggle=$('#hubaishQuickFabToggle');if(toggle){toggle.setAttribute('aria-label',labels.fab);toggle.title=labels.fab;}document.querySelectorAll('[data-quick-target]').forEach(node=>{const key=node.dataset.quickTarget;if(!labels[key])return;const label=$('span',node);if(label)label.textContent=labels[key];else node.textContent=labels[key];});}
+  const QUICK_ACTION_COPY={
+    AR:{fab:'فتح القائمة السريعة',close:'إغلاق القائمة السريعة',menu:'الوصول السريع',assistant:'مساعد حبيش الذكي',weather:'الطقس',exchange:'أسعار الصرف',prayer:'مواقيت الصلاة',qibla:'بوصلة القبلة'},
+    EN:{fab:'Open quick access',close:'Close quick access',menu:'Quick access',assistant:'Smart Assistant',weather:'Weather',exchange:'Exchange rates',prayer:'Prayer times',qibla:'Qibla compass'},
+    TR:{fab:'Hızlı erişimi aç',close:'Hızlı erişimi kapat',menu:'Hızlı erişim',assistant:'Hubaish Akıllı Asistan',weather:'Hava durumu',exchange:'Döviz kurları',prayer:'Namaz vakitleri',qibla:'Kıble pusulası'},
+    FR:{fab:'Ouvrir l’accès rapide',close:'Fermer l’accès rapide',menu:'Accès rapide',assistant:'Assistant intelligent Hubaish',weather:'Météo',exchange:'Taux de change',prayer:'Heures de prière',qibla:'Boussole de la qibla'}
+  };
+  function applyQuickFabLabels(){
+    const labels=QUICK_ACTION_COPY[lang()]||QUICK_ACTION_COPY.AR;
+    const toggle=$('#hubaishQuickFabToggle'),menu=$('#hubaishQuickFabMenu');
+    if(toggle){const opened=$('#hubaishQuickFabWrap')?.classList.contains('is-open');toggle.setAttribute('aria-label',opened?labels.close:labels.fab);toggle.title=opened?labels.close:labels.fab;}
+    if(!menu)return;
+    menu.setAttribute('aria-label',labels.menu);
+    const assistant=menu.querySelector('[data-speed-dial-action="assistant"] .hubaish-speed-dial-title');
+    if(assistant)assistant.textContent=labels.assistant;
+    menu.querySelectorAll('[data-daily-tool]').forEach(node=>{
+      const title=node.querySelector('.hubaish-speed-dial-title');
+      if(title&&labels[node.dataset.dailyTool])title.textContent=labels[node.dataset.dailyTool];
+    });
+  }
   function localizeQuickSearches(){const labels=QUICK_SEARCH_COPY[lang()]||QUICK_SEARCH_COPY.AR;document.querySelectorAll('[data-hubaish-quick]').forEach(node=>{const key=node.dataset.hubaishQuick;if(labels[key])node.textContent=labels[key];});applyQuickFabLabels();}
   async function previewShop(){
     try{
@@ -1001,58 +1018,81 @@
   function addQuickFab(){
     if($('#hubaishQuickFabWrap'))return;
     const wrap=make('div','hubaish-quick-fab-wrap');wrap.id='hubaishQuickFabWrap';
-    const toggle=button('⌘','hubaish-quick-fab-toggle',()=>{
-      const opened=wrap.classList.toggle('is-open');toggle.setAttribute('aria-expanded',String(opened));
-    });
-    toggle.id='hubaishQuickFabToggle';toggle.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6 5.6 18.4"/></svg>';toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-controls','hubaishQuickFabMenu');toggle.setAttribute('aria-label',(QUICK_ACTION_COPY[lang()]||QUICK_ACTION_COPY.AR).fab);
-    const menu=make('div','hubaish-quick-fab-menu');menu.id='hubaishQuickFabMenu';menu.setAttribute('role','group');menu.setAttribute('aria-label','الطقس والصرف والصلاة والقبلة');
-    const paths={
-      weather:'M6 18h11a4 4 0 0 0 .4-8A5.5 5.5 0 0 0 7 9a4.5 4.5 0 0 0-1 9Z',
-      rates:'M4 7h15m0 0-4-4m4 4-4 4M20 17H5m0 0 4-4m-4 4 4 4',
-      prayer:'M4 20h16M6 20V9l6-5 6 5v11m-9-5h6',
-      qibla:'M12 2.8 14.7 9l6.5 3-6.5 3-2.7 6.2L9.3 15 2.8 12l6.5-3 2.7-6.2Z'
-    };
-    [['weather','الطقس'],['rates','أسعار الصرف'],['prayer','مواقيت الصلاة'],['qibla','بوصلة القبلة']].forEach(([key,label])=>{
-      const item=button(label,'hubaish-quick-fab-item',()=>{
-        wrap.classList.remove('is-open');
-        toggle.setAttribute('aria-expanded','false');
-        const target=key==='rates'?'exchange':key;
-        if(typeof window.HubaishOpenDailyTool==='function'){
-          window.HubaishOpenDailyTool(target);
-        }else{
-          window.showToast?.('الأداة غير جاهزة حالياً. أعد فتح التطبيق.');
-        }
-      });
+    const initialLabels=QUICK_ACTION_COPY[lang()]||QUICK_ACTION_COPY.AR;
+    const backdrop=button('','hubaish-speed-dial-backdrop',()=>closeQuickFab());backdrop.id='hubaishQuickFabBackdrop';backdrop.hidden=true;backdrop.setAttribute('aria-label',initialLabels.close);backdrop.tabIndex=-1;
+    const menu=make('div','hubaish-quick-fab-menu');menu.id='hubaishQuickFabMenu';menu.setAttribute('role','group');menu.setAttribute('aria-label',initialLabels.menu);
+    const appendIcon=(item,pathData)=>{
       const icon=document.createElementNS('http://www.w3.org/2000/svg','svg');
       icon.setAttribute('viewBox','0 0 24 24');icon.setAttribute('aria-hidden','true');icon.setAttribute('focusable','false');
-      const path=document.createElementNS('http://www.w3.org/2000/svg','path');path.setAttribute('d',paths[key]);icon.append(path);
-      item.replaceChildren(icon,make('span','',label));item.dataset.quickTarget=key;menu.append(item);
+      const path=document.createElementNS('http://www.w3.org/2000/svg','path');path.setAttribute('d',pathData);icon.append(path);item.append(icon);
+    };
+    const makeToolItem=(key,title,iconPath)=>{
+      const item=button('','hubaish-speed-dial-item hubaish-speed-dial-tool',()=>{
+        closeQuickFab();
+        if(typeof window.HubaishOpenDailyTool==='function')window.HubaishOpenDailyTool(key);
+        else window.showToast?.('الأداة غير جاهزة حالياً. أعد فتح التطبيق.');
+      });
+      item.dataset.speedDialAction='tool';item.dataset.dailyTool=key;
+      appendIcon(item,iconPath);
+      item.append(make('strong','hubaish-speed-dial-title',title));
+      return item;
+    };
+    const makeAssistantItem=(title)=>{
+      const item=button('','hubaish-speed-dial-item hubaish-speed-dial-assistant',()=>{
+        closeQuickFab();
+        if(typeof window.openModal==='function')window.openModal('aiModal');
+        else $('#openAiBtn')?.click();
+      });
+      item.dataset.speedDialAction='assistant';
+      appendIcon(item,'M12 2.5 14.5 9l7 3-7 3-2.5 6.5L9.5 15 2.5 12l7-3L12 2.5Z');
+      item.append(make('strong','hubaish-speed-dial-title',title));
+      return item;
+    };
+    const labels=QUICK_ACTION_COPY[lang()]||QUICK_ACTION_COPY.AR;
+    const toolsGrid=make('div','hubaish-speed-dial-tools-grid');
+    toolsGrid.append(makeToolItem('weather',labels.weather,'M6 18h11a4 4 0 0 0 .4-8A5.5 5.5 0 0 0 7 9a4.5 4.5 0 0 0-1 9Z'));
+    toolsGrid.append(makeToolItem('exchange',labels.exchange,'M4 7h15m0 0-4-4m4 4-4 4M20 17H5m0 0 4-4m-4 4 4 4'));
+    toolsGrid.append(makeToolItem('prayer',labels.prayer,'M4 20h16M6 20V9l6-5 6 5v11m-9-5h6'));
+    toolsGrid.append(makeToolItem('qibla',labels.qibla,'M12 2.8 14.7 9l6.5 3-6.5 3-2.7 6.2L9.3 15 2.8 12l6.5-3 2.7-6.2Z'));
+    menu.append(toolsGrid,makeAssistantItem(labels.assistant));
+    const toggle=button('','hubaish-quick-fab-toggle',()=>setQuickFabOpen(!wrap.classList.contains('is-open')));
+    toggle.id='hubaishQuickFabToggle';toggle.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg>';toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-controls','hubaishQuickFabMenu');toggle.setAttribute('aria-haspopup','true');toggle.setAttribute('aria-label',labels.fab);toggle.title=labels.fab;
+    const navigationReturn=$('#navigationReturn');if(navigationReturn)document.body.append(navigationReturn);
+    wrap.append(backdrop,menu,toggle);document.body.append(wrap);applyQuickFabLabels();
+    document.addEventListener('click',event=>{
+      const path=event.composedPath?.()||[];
+      if(wrap.classList.contains('is-open')&&!path.includes(wrap)&&!wrap.contains(event.target))closeQuickFab();
     });
-    wrap.append(menu,toggle);document.body.append(wrap);applyQuickFabLabels();
-    document.addEventListener('click',event=>{if(!wrap.contains(event.target)){wrap.classList.remove('is-open');toggle.setAttribute('aria-expanded','false');}});
-    document.addEventListener('keydown',event=>{if(event.key==='Escape'){wrap.classList.remove('is-open');toggle.setAttribute('aria-expanded','false');toggle.focus();}});
+    document.addEventListener('keydown',event=>{if(event.key==='Escape'&&wrap.classList.contains('is-open')){event.preventDefault();closeQuickFab(true);}});
+    document.addEventListener('focusin',event=>{if(event.target instanceof HTMLElement&&event.target.closest('form')&&event.target.matches('input,textarea,select,[contenteditable="true"]'))syncQuickFabContext();});
+    document.addEventListener('focusout',event=>{if(event.target instanceof HTMLElement&&event.target.closest('form'))window.requestAnimationFrame(syncQuickFabContext);});
+    const viewport=window.visualViewport;
+    if(viewport){const updateKeyboard=()=>{document.body.classList.toggle('is-speed-dial-keyboard-open',window.innerHeight-viewport.height>130);syncQuickFabContext();};viewport.addEventListener('resize',updateKeyboard,{passive:true});viewport.addEventListener('scroll',updateKeyboard,{passive:true});updateKeyboard();}
+    new MutationObserver(scheduleQuickFabContext).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden','class','open']});
   }
+  function setQuickFabOpen(open){const wrap=$('#hubaishQuickFabWrap'),toggle=$('#hubaishQuickFabToggle'),backdrop=$('#hubaishQuickFabBackdrop');if(!wrap||!toggle)return;const next=Boolean(open);wrap.classList.toggle('is-open',next);backdrop.hidden=!next;toggle.innerHTML=next?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg>';toggle.setAttribute('aria-expanded',String(next));toggle.setAttribute('aria-label',(QUICK_ACTION_COPY[lang()]||QUICK_ACTION_COPY.AR)[next?'close':'fab']);toggle.title=toggle.getAttribute('aria-label');if(next){wrap.classList.remove('is-scroll-hidden');toggle.focus({preventScroll:true});}}
+  function closeQuickFab(returnFocus=false){if(!$('#hubaishQuickFabWrap')?.classList.contains('is-open'))return false;setQuickFabOpen(false);if(returnFocus)$('#hubaishQuickFabToggle')?.focus({preventScroll:true});return true;}
+  window.HubaishCloseQuickFab=closeQuickFab;
+  function syncQuickFabContext(){const tab=document.querySelector('.bottom-nav [data-tab].active')?.dataset.tab;const child=(tab==='heritage'&&document.querySelector('#view-heritage #heritageRouteScreens [data-heritage-screen]:not([hidden])'))||(tab==='services'&&document.querySelector('#view-services .ux-services-screen:not([hidden])'))||(tab==='more'&&document.querySelector('#view-more.more-page-open'));const focused=document.activeElement instanceof HTMLElement&&document.activeElement.closest('form')&&document.activeElement.matches('input,textarea,select,[contenteditable="true"]');document.body.classList.toggle('is-speed-dial-context-hidden',Boolean(child||focused||document.body.classList.contains('is-speed-dial-keyboard-open')));}
+  let quickFabContextTimer=0;
+  function scheduleQuickFabContext(){if(quickFabContextTimer)return;quickFabContextTimer=window.setTimeout(()=>{quickFabContextTimer=0;syncQuickFabContext();},64);}
   function setupFloatingControlsAutoHide(){
     if(window.__hubaishFloatingControlsAutoHide)return;
     window.__hubaishFloatingControlsAutoHide=true;
     let revealTimer=0,scrollFrame=0;
-    const controls=()=>[$('#hubaishQuickFabWrap'),$('#aiFabWrap')].filter(Boolean);
+    const controls=()=>[$('#hubaishQuickFabWrap')].filter(Boolean);
     const attachServicesShortcutGuard=()=>{
-      const nav=$('#view-services .ux-services-tabs');
-      if(!nav||nav.dataset.floatingGuardReady==='true')return Boolean(nav);
-      nav.dataset.floatingGuardReady='true';
+      const entry=$('#view-services .ux-services-entry');
+      if(!entry||entry.dataset.floatingGuardReady==='true')return Boolean(entry);
+      entry.dataset.floatingGuardReady='true';
       if(!('IntersectionObserver'in window))return false;
       const observer=new IntersectionObserver(entries=>{
-        const visible=entries.some(entry=>entry.isIntersecting&&entry.intersectionRatio>0.02);
+        const visible=entries.some(item=>item.isIntersecting&&item.intersectionRatio>0.02);
         const active=$('#view-services')?.classList.contains('active')===true;
         document.body.classList.toggle('is-services-shortcuts-visible',visible&&active);
-        if(visible&&active){
-          const quick=$('#hubaishQuickFabWrap');
-          quick?.classList.remove('is-open');
-          $('#hubaishQuickFabToggle')?.setAttribute('aria-expanded','false');
-        }
+        syncQuickFabContext();
       },{threshold:[0,0.02]});
-      observer.observe(nav);
+      observer.observe(entry);
       return true;
     };
     if(!attachServicesShortcutGuard()&&'MutationObserver'in window){
@@ -1063,17 +1103,14 @@
     }
     document.addEventListener('hubaish:tab-change',event=>{
       if(event.detail?.tab!=='services')document.body.classList.remove('is-services-shortcuts-visible');
+      syncQuickFabContext();
     });
     const revealFloatingControls=()=>{
       window.clearTimeout(revealTimer);revealTimer=0;
       controls().forEach(node=>node.classList.remove('is-scroll-hidden'));
     };
     const hideFloatingControls=()=>{
-      const quick=$('#hubaishQuickFabWrap');
-      if(quick?.classList.contains('is-open')){
-        quick.classList.remove('is-open');
-        $('#hubaishQuickFabToggle')?.setAttribute('aria-expanded','false');
-      }
+      if($('#hubaishQuickFabWrap')?.classList.contains('is-open'))return;
       controls().forEach(node=>node.classList.add('is-scroll-hidden'));
     };
     const onScroll=()=>{
@@ -1096,6 +1133,7 @@
       revealTimer=window.setTimeout(revealFloatingControls,420);
     },{passive:true});
     window.addEventListener('pageshow',revealFloatingControls,{passive:true});
+    syncQuickFabContext();
   }
   function refreshOpenAccountForm(){
     if(!dialog?.open||currentUser||adminUser||otpStage)return;
