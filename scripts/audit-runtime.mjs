@@ -2528,6 +2528,8 @@ try {
   });
   await expect(page.locator('#view-services .ux-services-entry')).toBeVisible();
   await page.locator('#view-services .ux-services-entry-card[data-services-open="community"]').click();
+  await page.locator('#view-services [data-community-service-tab="contribute"]').click();
+  await expect(page.locator('#view-services [data-community-service-panel="contribute"]')).toBeVisible();
   await page.locator('#view-services [data-ux-panel="community"] #communityContributePanel').waitFor({ state: 'visible', timeout: 5000 });
   const modalForms = [
     { selector: '#landmarkContributionForm', type: 'landmark' },
@@ -2591,6 +2593,8 @@ try {
   });
   await expect(page.locator('#view-services .ux-services-entry')).toBeVisible();
   await page.locator('#view-services .ux-services-entry-card[data-services-open="community"]').click();
+  await page.locator('#view-services [data-community-service-tab="contribute"]').click();
+  await expect(page.locator('#view-services [data-community-service-panel="contribute"]')).toBeVisible();
   await page.locator('#view-services [data-ux-panel="community"] [data-contribution-open="photo"]').click();
   const visitorVideoForm = page.locator('#photoContributionForm');
   await visitorVideoForm.waitFor({ state: 'visible', timeout: 5000 });

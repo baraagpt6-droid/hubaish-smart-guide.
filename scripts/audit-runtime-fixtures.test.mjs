@@ -436,3 +436,28 @@ test('runtime audit restores the Services root before opening community contribu
     assert.ok(rootVisible > backReset, 'entry grid visibility is checked after returning');
   }
 });
+
+test('runtime audit selects the Contributions subtab before opening community forms', async () => {
+  const auditSource = await readFile(resolve(root, 'scripts/audit-runtime.mjs'), 'utf8');
+  const routeMarker = '// Exercise four fast modal submissions from the community service tab. Requests are mocked.';
+  const routeStart = auditSource.indexOf(routeMarker);
+  const routeEnd = auditSource.indexOf("await page.locator('#view-more.active')", routeStart);
+  const route = auditSource.slice(routeStart, routeEnd);
+  const communityOpens = [...route.matchAll(/await page\.locator\('#view-services \.ux-services-entry-card\[data-services-open="community"\]'\)\.click\(\);/g)];
+  const contributeSelects = [...route.matchAll(/await page\.locator\('#view-services \[data-community-service-tab="contribute"\]'\)\.click\(\);/g)];
+  const contributeVisible = [...route.matchAll(/await expect\(page\.locator\('#view-services \[data-community-service-panel="contribute"\]'\)\)\.toBeVisible\(\);/g)];
+
+  assert.ok(routeStart >= 0);
+  assert.ok(routeEnd > routeStart);
+  assert.equal(communityOpens.length, 2);
+  assert.equal(contributeSelects.length, 2);
+  assert.equal(contributeVisible.length, 2);
+
+  for (let index = 0; index < communityOpens.length; index += 1) {
+    const openAt = communityOpens[index].index;
+    const selectAt = contributeSelects[index].index;
+    const visibleAt = contributeVisible[index].index;
+    assert.ok(selectAt > openAt, 'Contributions is selected after opening the Community service');
+    assert.ok(visibleAt > selectAt, 'the Contributions panel is confirmed visible before using its form controls');
+  }
+});
