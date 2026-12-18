@@ -772,11 +772,26 @@ try {
     throw new Error('The six current Services destinations must appear in their approved order: ' + JSON.stringify(serviceKeys));
   }
   const homeOrder = await page.locator('#view-home').evaluate(node => {
-    const top = selector => node.querySelector(selector)?.getBoundingClientRect().top ?? -1;
-    return { hero: top('.smart-hero'), portals: top('.experience-portals'), discover: top('.home-discover-rail') };
+    const hero = node.querySelector(':scope > .hero-card.smart-hero');
+    const dashboard = node.querySelector(':scope > #homeDashboard');
+    const legacyPortals = hero?.querySelector('.experience-portals');
+    const legacyDiscover = node.querySelector(':scope > .home-discover-rail');
+    const heroRect = hero?.getBoundingClientRect();
+    const dashboardRect = dashboard?.getBoundingClientRect();
+    return {
+      heroTop: heroRect?.top ?? -1,
+      heroBottom: heroRect?.bottom ?? -1,
+      dashboardTop: dashboardRect?.top ?? -1,
+      dashboardCards: dashboard?.querySelectorAll(':scope > .home-quick-grid > .home-quick-card').length ?? 0,
+      legacyPortalsCount: legacyPortals?.querySelectorAll('.experience-portal').length ?? 0,
+      legacyPortalsHidden: Boolean(legacyPortals && (legacyPortals.hidden || getComputedStyle(legacyPortals).display === 'none')),
+      legacyDiscoverHidden: !legacyDiscover || legacyDiscover.hidden || getComputedStyle(legacyDiscover).display === 'none'
+    };
   });
-  if (!(homeOrder.hero < homeOrder.portals && homeOrder.portals < homeOrder.discover)) {
-    throw new Error('Home must place its identity and nine portals before the discover rail: ' + JSON.stringify(homeOrder));
+  if (!(homeOrder.heroTop >= 0 && homeOrder.heroBottom <= homeOrder.dashboardTop &&
+        homeOrder.dashboardCards === 10 && homeOrder.legacyPortalsCount === 9 &&
+        homeOrder.legacyPortalsHidden && homeOrder.legacyDiscoverHidden)) {
+    throw new Error('Home must show the compact welcome card followed by the ten-card dashboard, while legacy portal/discover rails stay hidden: ' + JSON.stringify(homeOrder));
   }
   const communityShare = page.locator('#view-home [data-home-share="true"]');
   await expect(communityShare).toHaveCount(1);
