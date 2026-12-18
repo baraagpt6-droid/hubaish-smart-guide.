@@ -14,6 +14,7 @@ DATASET_URL = "https://data.humdata.org/dataset/cod-ab-yem"
 RESOURCE_ID = "5111a5a4-9f4d-4af1-af57-9ef779af287e"
 TARGET_PCODE = "YE1108"
 LICENSE = "CC BY-IGO"
+FALLBACK_PATH = Path(__file__).resolve().parent / "data" / "hubaish-boundaries.geojson"
 
 def main() -> int:
     parser = argparse.ArgumentParser()
@@ -29,7 +30,7 @@ def main() -> int:
         """Read the Yemen source ID while retaining compatibility with legacy OCHA files."""
         return str(properties.get("adm2_srcid") or properties.get("adm2_pcode") or "").upper()
 
-    fallback_path = args.output / "hubaish-boundaries.geojson"
+    fallback_path = FALLBACK_PATH
     fallback_adjacent_codes = None
     request = urllib.request.Request(SOURCE_URL, headers={
         "User-Agent": "HubaishSmartGuide/1.0 (OCHA Admin2 boundary extraction)",
