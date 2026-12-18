@@ -183,3 +183,41 @@ test('marketplace Playwright publication uses a local authenticated buyer fixtur
   assert.match(auditSource, /window\.HubaishUXServicesBack\?\.\(\)/);
   assert.match(auditSource, /window\.HubaishCloseQuickFab\?\.\(\)/);
 });
+
+test('runtime audit selects the Community activity subtab before checking ReliefWeb', async () => {
+  const auditSource = await readFile(resolve(root, 'scripts/audit-runtime.mjs'), 'utf8');
+  const openCommunity = auditSource.indexOf("window.HubaishUXOpenServices('community')");
+  const communityVisible = auditSource.indexOf("await expect(page.locator('#view-services [data-service-screen=\"community\"]')).toBeVisible()", openCommunity);
+  const activityTabClick = auditSource.indexOf("await page.locator('#view-services [data-community-service-tab=\"activity\"]').click()", communityVisible);
+  const activityPanelVisible = auditSource.indexOf("await expect(page.locator('#view-services [data-community-service-panel=\"activity\"]')).toBeVisible()", activityTabClick);
+  const reliefWebCardVisible = auditSource.indexOf("await page.locator('#reliefwebItems .book-store-card').first().waitFor", activityPanelVisible);
+  assert.ok(openCommunity >= 0);
+  assert.ok(communityVisible > openCommunity);
+  assert.ok(activityTabClick > communityVisible);
+  assert.ok(activityPanelVisible > activityTabClick);
+  assert.ok(reliefWebCardVisible > activityPanelVisible);
+});
+
+test('runtime audit opens the Skills panel before using the job-seeker custom region filter', async () => {
+  const auditSource = await readFile(resolve(root, 'scripts/audit-runtime.mjs'), 'utf8');
+  const hiddenNativeSelect = auditSource.indexOf("await page.locator('#jobSeekerRegionFilter').selectOption('hubaish_ibb')");
+  const openSkills = auditSource.indexOf("window.HubaishJobsSwitchView('skills')");
+  const skillsPanelVisible = auditSource.indexOf("data-job-view-panel=\"skills\"]')).toBeVisible()", openSkills);
+  const customSelectReady = auditSource.indexOf("await expect(jobSeekerRegion).toHaveAttribute('data-custom-select-ready','true')", skillsPanelVisible);
+  const triggerClick = auditSource.indexOf("await jobSeekerRegion.locator('xpath=..').locator('.custom-select-trigger').click()", customSelectReady);
+  const optionClick = auditSource.indexOf("await page.locator('.custom-select-backdrop:not([hidden]) .custom-select-option').filter({hasText:'حبيش وإب'}).click()", triggerClick);
+  const selectedValue = auditSource.indexOf("await expect(jobSeekerRegion).toHaveValue('hubaish_ibb')", optionClick);
+  const openJobs = auditSource.indexOf("window.HubaishJobsSwitchView('jobs')", selectedValue);
+  const jobsPanelVisible = auditSource.indexOf("data-job-view-panel=\"jobs\"]')).toBeVisible()", openJobs);
+  const officialJobsAssertion = auditSource.indexOf("await expect(page.locator('#officialJobListings .job-open-source-card')).toHaveCount(0)", jobsPanelVisible);
+  assert.equal(hiddenNativeSelect, -1);
+  assert.ok(openSkills >= 0);
+  assert.ok(skillsPanelVisible > openSkills);
+  assert.ok(customSelectReady > skillsPanelVisible);
+  assert.ok(triggerClick > customSelectReady);
+  assert.ok(optionClick > triggerClick);
+  assert.ok(selectedValue > optionClick);
+  assert.ok(openJobs > selectedValue);
+  assert.ok(jobsPanelVisible > openJobs);
+  assert.ok(officialJobsAssertion > jobsPanelVisible);
+});

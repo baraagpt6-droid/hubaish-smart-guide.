@@ -1329,6 +1329,8 @@ try {
   await expect(page.locator('#jobSeekers .job-card')).toHaveCount(1);
   await page.evaluate(() => window.HubaishUXOpenServices('community'));
   await expect(page.locator('#view-services [data-service-screen="community"]')).toBeVisible();
+  await page.locator('#view-services [data-community-service-tab="activity"]').click();
+  await expect(page.locator('#view-services [data-community-service-panel="activity"]')).toBeVisible();
   await page.locator('#reliefwebItems .book-store-card').first().waitFor({state:'visible',timeout:5000});
   await expect(page.locator('#reliefwebItems')).toContainText('تقرير إنساني تجريبي');
   await page.evaluate(() => window.HubaishUXOpenServices('jobs'));
@@ -1340,9 +1342,17 @@ try {
   await expect(page.locator('#jobListings .job-card')).toHaveCount(1);
   await page.locator('#jobSearchInput').fill('');
   await page.locator('#jobRegionFilter').selectOption('hubaish_ibb');
-  await page.locator('#jobSeekerRegionFilter').selectOption('hubaish_ibb');
+  await page.evaluate(() => window.HubaishJobsSwitchView('skills'));
+  await expect(page.locator('#hubaishJobsPanel .job-view-panel[data-job-view-panel="skills"]')).toBeVisible();
+  const jobSeekerRegion = page.locator('#jobSeekerRegionFilter');
+  await expect(jobSeekerRegion).toHaveAttribute('data-custom-select-ready','true');
+  await jobSeekerRegion.locator('xpath=..').locator('.custom-select-trigger').click();
+  await page.locator('.custom-select-backdrop:not([hidden]) .custom-select-option').filter({hasText:'حبيش وإب'}).click();
+  await expect(jobSeekerRegion).toHaveValue('hubaish_ibb');
+  await page.evaluate(() => window.HubaishJobsSwitchView('jobs'));
+  await expect(page.locator('#hubaishJobsPanel .job-view-panel[data-job-view-panel="jobs"]')).toBeVisible();
   await expect(page.locator('#officialJobListings .job-open-source-card')).toHaveCount(0);
-  await expect(page.locator('#officialJobListings .job-empty-state')).toContainText('لا توجد حالياً فرصة محلية محددة مؤكدة');
+  await expect(page.locator('#officialJobListings .job-empty-state')).toContainText('لا توجد فرص محددة حالياً');
   await expect(page.locator('#officialJobListings .job-portal-card')).toHaveCount(6);
   const jobAddButton = page.locator('#jobAddButton');
   await jobAddButton.evaluate(node => node.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' }));
