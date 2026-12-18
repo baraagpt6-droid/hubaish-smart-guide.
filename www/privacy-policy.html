@@ -109,6 +109,12 @@
     <p>نستخدم وسائل حماية مناسبة لطبيعة الخدمات، ومنها الاتصالات المشفرة عبر HTTPS، وآليات آمنة للتحقق من كلمات مرور المشرفين، وتقييد الوصول إلى أدوات الإدارة، والحد من محاولات تسجيل الدخول المتكررة.</p>
     <p>لا توجد وسيلة إلكترونية تضمن الأمان المطلق، لكننا نسعى إلى حماية المعلومات من الوصول أو الاستخدام أو التعديل غير المصرح به.</p>
 
+    <h2>مدارس حُبيش الذكية والتخزين المحلي</h2>
+    <p>تتيح بوابة مدارس حُبيش الذكية إدارة بيانات المدارس وأفراد الكادر والجداول والاختبارات والنتائج والتنبيهات والأنشطة والاحتياجات والمشاركات التعليمية ونقاط المنافسة على الجهاز المستخدم. في المرحلة الأولى تُحفظ هذه البيانات محلياً باستخدام تخزين المتصفح (localStorage) داخل التطبيق، ولا تُرفع إلى خادم حُبيش ولا تتم مزامنتها مع أجهزة أو مستخدمين آخرين.</p>
+    <p>تشمل البيانات التي قد يدخلها المستخدم أسماء المدارس وأفراد الكادر والصفات والتخصصات وبيانات الإدارة ومجلس الآباء وأرقام الاتصال وروابط الخرائط وفيسبوك وبيانات المشاركات والأنشطة. أرقام الاتصال لا تظهر كنص داخل بطاقات البوابة؛ وعند تفعيل خيار الإظهار يظهر زرا «واتساب» و«اتصال» فقط. مع ذلك تظل البيانات المدخلة موجودة في التخزين المحلي ونسخة JSON المصدّرة، ويُرسل رقم الاتصال إلى التطبيق الخارجي عند طلب الاتصال أو فتح واتساب.</p>
+    <p>يمكن فتح روابط اختيارية خارجية إلى sntechnologiesai.com والخرائط وفيسبوك وواتساب، أو إجراء اتصال هاتفي. عند فتح أي رابط أو الانتقال إلى تطبيق خارجي، تخضع المعالجة لسياسة الجهة الخارجية وإعدادات الجهاز. لا ترفع البوابة في هذه المرحلة ملفات الصوت أو الفيديو أو التسجيلات إلى خوادمنا؛ ويُحفظ رابط المشاركة الذي يدخله المستخدم محلياً فقط.</p>
+    <p>يمكن للمستخدم تصدير نسخة احتياطية بصيغة JSON أو استيراد نسخة سابقة. يتحمل المستخدم مسؤولية حماية النسخة المصدّرة لأنها قد تتضمن معلومات الاتصال والبيانات التي أدخلها. تبقى السجلات المحلية حتى حذف بيانات التطبيق أو مسح بيانات الموقع/المتصفح أو إزالة التطبيق.</p>
+
     <h2>13. الاحتفاظ بالمعلومات وحذفها</h2>
     <ul>
       <li>تبقى المفضلة وتفضيلات القراءة وتقدم الاستكشاف على جهازك حتى تمسح بيانات التطبيق أو تلغي تثبيته. وقد تبقى المساهمة غير المرسلة في قائمة محلية حتى إرسالها أو مسح بيانات التطبيق.</li>
@@ -187,6 +193,12 @@
     <h2>12. Information Security</h2>
     <p>We use safeguards appropriate to the services, including HTTPS-encrypted connections, secure administrator-password verification mechanisms, restricted access to management tools and controls to limit repeated sign-in attempts.</p>
     <p>No electronic system can guarantee absolute security. We nevertheless work to protect information against unauthorised access, use or alteration.</p>
+
+    <h2>Hubaish Smart Schools and Local Storage</h2>
+    <p>The Hubaish Smart Schools portal lets users manage school records, staff details, timetables, exams, results, notices, activities, needs, educational entries and competition points on the device in use. In this first phase, the portal stores these records locally in the app's browser storage (localStorage). It does not upload this portal data to Hubaish servers or synchronise it with other devices or users.</p>
+    <p>Records may include school and staff names, roles, subjects, school management and parent-council details, contact numbers, map and Facebook links, activities and participation details. Phone numbers are not rendered as visible text in school or teacher cards; when phone display is enabled, the interface shows only “WhatsApp” and “Call” actions. The underlying number remains in locally stored records and exported JSON, and is passed to the external app or phone handler when the user chooses to contact someone.</p>
+    <p>The portal may open optional external links to sntechnologiesai.com, maps, Facebook and WhatsApp, or initiate a phone call. Once an external service or app is opened, its own privacy policy and the device settings apply. In this phase, the portal does not upload audio, video or voice-recording files to our servers; a media URL entered by a user is stored locally only.</p>
+    <p>Users can export a JSON backup or import a previous backup. Users are responsible for protecting exported files because they may contain contact information and other entered records. Local records remain until the app data, website storage or browser data is cleared, or the app is uninstalled.</p>
 
     <h2>13. Retention and Deletion</h2>
     <ul>

@@ -1069,12 +1069,7 @@ function initFiveTabArchitecture() {
   window.addEventListener('hubaish:languagechange', updateHeritageNavigationLabels);
   document.querySelector('[data-services-action="students"]')?.addEventListener('click', event => {
     event.preventDefault();
-    switchTab('heritage');
-    switchHeritagePane('districts');
-    window.setTimeout(() => {
-      document.querySelector('#districtAtlas [data-atlas-tab="education"]')?.click();
-      document.getElementById('districtAtlas')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }, 100);
+    window.HubaishOpenSchoolsHub?.();
   });
 
   window.HubaishNavigateToTab = tab => switchTab(tab);
@@ -1114,11 +1109,12 @@ function switchTab(tab) {
   const previousTab = state.tab;
   const legacyPane = LEGACY_HERITAGE_PANE[tab] || null;
   const nextTab = LEGACY_TAB_MAP[tab] || tab;
-  const valid = ['home', 'heritage', 'market', 'services', 'more'];
+  const valid = ['home', 'heritage', 'market', 'services', 'more', 'schools-hub'];
   if (!valid.includes(nextTab)) return;
   if (legacyPane) state.heritagePane = legacyPane;
   state.tab = nextTab;
   document.body.classList.toggle('is-more-tab', nextTab === 'more');
+  document.body.classList.toggle('is-schools-hub', nextTab === 'schools-hub');
   document.querySelectorAll('.view-section').forEach(section => {
     section.classList.toggle('active', section.id === `view-${nextTab}`);
   });
@@ -1168,6 +1164,12 @@ function closeModal(id) {
 function navigateByVoiceIntent(command) {
   const q=normalizeArabic(command);
   if(!/(افتح|انتقل|اذهب|روح|اعرض)/.test(q))return false;
+  if(/المدارس|مدرسه|مدارس حبيش|التعليم/.test(q)){
+    if(document.getElementById('aiModal')?.classList.contains('open'))closeModal('aiModal');
+    window.HubaishOpenSchoolsHub?.();
+    window.showToast?.('تم فتح مدارس حُبيش الذكية.');
+    return true;
+  }
   let tab=null,target=null,label='';
   if(/بوابه المشرفين|المشرفين|لوحه الاداره/.test(q)){tab='more';target='cloudAdminCard';label='بوابة المشرفين';}
   else if(/المعرض|معرض الصور|الصور/.test(q)){tab='more';target='hubaishGallery';label='معرض الصور';}

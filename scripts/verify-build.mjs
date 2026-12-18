@@ -8,7 +8,7 @@ const required = [
   'www/experience-upgrades.js','www/assets/experience-upgrades.css','www/haptics.js','scripts/experience-upgrades.test.mjs',
   'www/heritage-frame.js','www/assets/heritage-frame.css','scripts/heritage-gallery-media.test.mjs',
   'www/index.html','www/light-mode-refinement.css','scripts/light-mode-contrast.test.mjs','scripts/android_tts_audio.py','scripts/test-android-tts-audio.py','scripts/android_secure_storage.py','scripts/test-android-secure-storage.py','scripts/local-auth-worker-smoke.mjs','scripts/auth-market-access.test.mjs','cloudflare-worker/wrangler.auth-local.toml','www/home-dashboard.js','www/home-dashboard.css','www/assets/home-icons/district-map.svg','www/assets/home-icons/fort.svg','www/assets/home-icons/briefcase.svg','www/assets/home-icons/megaphone.svg','www/assets/home-icons/sprout.svg','www/assets/home-icons/memory-frame.svg','www/hudhud-integration.js','www/hudhud-integration.css','www/hudhud-v15-splash.js','www/hudhud-v15-splash.css','www/assets/images/hudhud-v15-logo.png','www/assets/images/hudhud-v15-logo-transparent.png','www/assets/images/hudhud-v15-logo-header.png','www/assets/images/hudhud-v15-atlas.png','scripts/hudhud-v15.test.mjs','scripts/home-dashboard.test.mjs','www/assets/lucide/README.md','www/assets/lucide/LICENSE','www/assets/lucide/image.svg','www/assets/lucide/radio.svg','www/assets/lucide/heart-pulse.svg','www/assets/lucide/bus.svg','www/assets/lucide/hammer.svg','www/assets/lucide/graduation-cap.svg','www/assets/lucide/book-open.svg','www/assets/lucide/images.svg','www/assets/lucide/store.svg','www/assets/lucide/share-2.svg','www/account.js','www/account.css','www/mobile-shell.css','www/api-client.js','www/library.js','www/library.css','www/ux-polish.js','www/ux-polish.css','www/assets/ux-polish.js','www/assets/ux-polish.css','www/reliefweb.js','www/lifecycle.js','www/styles.css','www/flagship.css','www/life-hub.css','www/market.css','www/market.js','www/jobs.js','www/app.js','www/smart-favorites.js','www/district-villages.js','www/upgrade-400.js','www/catalog.js','www/features.js','www/district-atlas.js','www/district-atlas.css','www/services.js','www/services.css','www/smart-win-win-hub.js','www/smart-win-win-hub.css','www/data/services.json','www/data/hubaish-boundaries.geojson','www/data/district-profile.json',
-  'www/github-cms.js','www/gallery.js','www/library.js','www/library.css','www/reliefweb.js','www/knowledge.js','www/notifications.js','www/splash.js','www/data/live-content.json','www/data/heritage-knowledge.json','www/data/verified-sources.json','www/more-sources-references.html','www/sources-editor.html','www/athar_hobeish_book.html','www/hobeish_book.html','www/contribution-form-fix.css','www/contribution-form-fix.js','www/assets/images/library/book-athar-hobeish.svg','scripts/sources-library-regression.test.mjs','www/data/geography-review.json','www/sw.js',
+  'www/github-cms.js','www/gallery.js','www/library.js','www/library.css','www/reliefweb.js','www/knowledge.js','www/notifications.js','www/splash.js','www/data/live-content.json','www/data/heritage-knowledge.json','www/data/verified-sources.json','www/more-sources-references.html','www/sources-editor.html','www/athar_hobeish_book.html','www/hobeish_book.html','www/contribution-form-fix.css','www/contribution-form-fix.js','www/assets/images/library/book-athar-hobeish.svg','scripts/sources-library-regression.test.mjs','www/data/geography-review.json','www/sw.js','www/schools-hub.js','www/schools-hub.css','www/data/schools-hub.json','scripts/schools-hub.test.mjs',
   'www/manifest.json','www/manifest.webmanifest','www/icons/icon.svg',
   'www/icons/icon-192.png','www/icons/icon-512.png','www/icons/icon-512-maskable.png','www/icons/apple-touch-icon.png',
   'www/icons/favicon-32.png','www/icons/hubaish-logo-source.webp','www/icons/photo-fallback.svg','www/assets/app.js','www/assets/smart-favorites.js','www/assets/district-villages.js',
@@ -76,6 +76,9 @@ const accountClient = await read('www/account.js');
 const accountCss = await read('www/account.css');
 const identityModule = await read('cloudflare-worker/account-identity.js');
 const identitySchema = await read('cloudflare-worker/account-identity.sql');
+const schoolsHubJs = await read('www/schools-hub.js');
+const schoolsHubCss = await read('www/schools-hub.css');
+const schoolsHubData = JSON.parse(await read('www/data/schools-hub.json'));
 const homeDashboardMarkup = html.match(/<section id="homeDashboard"[\s\S]*?<\/section>/)?.[0]||'';
 const homeShortcutCards = [...homeDashboardMarkup.matchAll(/<button class="home-quick-card"[\s\S]*?<\/button>/g)].map(([markup])=>markup);
 if(!homeDashboardMarkup||!homeDashboardMarkup.includes('home-share-action')||
@@ -85,7 +88,7 @@ if(!homeDashboardMarkup||!homeDashboardMarkup.includes('home-share-action')||
    !homeDashboardCss.includes('grid-column:span 2')||
    !homeDashboardCss.includes('padding-bottom:78px!important')||
    !homeDashboardCss.includes('padding-bottom:48px!important')||
-   !sw.includes('hubaish-guide-v1.0.420-438-header-controls-v77')||
+   !sw.includes('hubaish-guide-v1.0.420-438-header-controls-v78')||
    homeIconAssets.some(asset=>!asset.includes('viewBox="0 0 24 24"')||!asset.includes('stroke-width="1.75"'))||
    homeLucideAssets.some(asset=>!asset.includes('@license lucide-static v1.92.0 - ISC'))||
    homeIconFiles.some(path=>!sw.includes("'assets/"+path+"'"))||
@@ -100,8 +103,20 @@ if(!homeDashboardMarkup||!homeDashboardMarkup.includes('home-share-action')||
 if(!html.includes('assets/admin-command-center.js')||!sw.includes("'assets/admin-command-center.js'")||!adminCommandCenter.includes('/admin/moderation')||!adminCommandCenter.includes('/admin/market-rates/refresh')){
   throw new Error('Admin command center must be linked, offline-cached, and wired to protected moderation and price-refresh APIs.');
 }
+if(schoolsHubData.schools.length!==16||schoolsHubData.schools.filter(school=>school.scope==='local').length!==14||schoolsHubData.schools.filter(school=>school.scope==='guest').length!==2||
+   !schoolsHubData.schoolAliases?.['تقيل العقاب']?.includes('نقيل العقاب')||
+   !html.includes('id="view-schools-hub"')||!html.includes('./schools-hub.css')||!html.includes('./schools-hub.js')||
+   !html.includes('data-services-action="students"')||!html.includes('data-community-action="education"')||
+   !sw.includes("'schools-hub.js'")||!sw.includes("'schools-hub.css'")||!sw.includes("'data/schools-hub.json'")||
+   !schoolsHubJs.includes('HubaishOffline')||!schoolsHubJs.includes('root.HubaishHudHud')||!app.includes("classList.toggle('is-schools-hub', nextTab === 'schools-hub')")||!schoolsHubCss.includes('body.is-schools-hub #hubaishQuickFabWrap')||
+   schoolsHubJs.includes('.innerHTML')||schoolsHubJs.includes('onclick=')||schoolsHubJs.includes('confirm(')||schoolsHubJs.includes('alert(')||
+   !schoolsHubJs.includes('new URL(')||!schoolsHubCss.includes("'IBM Plex Sans Arabic'")||
+   !schoolsHubCss.includes("font-family:'Reem Kufi'")||!schoolsHubCss.includes('var(--shadow)')||
+   !schoolsHubCss.includes('var(--r-xl')||!schoolsHubCss.includes('var(--surface)')) {
+  throw new Error('Schools Hub data, nine-tab offline bundle, safe rendering, navigation or native Hubaish theme integration is incomplete.');
+}
 if(!html.includes('id="unifiedCommunityGulf"')||!html.includes('./assets/unified-community-gulf.js')||!html.includes('./assets/unified-community-gulf.css')||!html.includes('./assets/ux-compact.js')||!html.includes('./assets/ux-compact.css')||!compactUxJs.includes('ug-modal-backdrop')||!compactUxJs.includes('hb_unified_gulf_profile_v1')||!compactUxCss.includes('ai-fab-wrap')||
-   !sw.includes('hubaish-guide-v1.0.420-438-header-controls-v77')||
+   !sw.includes('hubaish-guide-v1.0.420-438-header-controls-v78')||
    !sw.includes("'assets/unified-community-gulf.js'")||!sw.includes("'assets/unified-community-gulf.css'")||
    !gulfPortalJs.includes('/public/gulf-community')||!gulfPortalJs.includes('/public/gulf-certificates')||
    !gulfPortalJs.includes('SpeechSynthesisUtterance')||!gulfPortalJs.includes('window.print')||
@@ -136,7 +151,7 @@ const servicesCss=await read('www/services.css');
 const servicesProfile=JSON.parse(await read('www/data/services.json'));
 const hubaishBoundaries=JSON.parse(await read('www/data/hubaish-boundaries.geojson'));
 const boundaryExporter=await read('scripts/export-hubaish-boundary.py');
-if (!boundaryExporter.includes('459e6961-fe89-47e4-ae26-2c3ef3a5c2cc') || !boundaryExporter.includes('properties.get("adm2_srcid") or properties.get("adm2_pcode")') || boundaryExporter.includes('c79a3728-44cd-4d20-8ea4-ecfab88c1450')) throw new Error('The official OCHA Admin-2 export must use the active HDX GeoJSON resource and resolve both current and legacy source-code fields.');
+if (!boundaryExporter.includes('5111a5a4-9f4d-4af1-af57-9ef779af287e') || !boundaryExporter.includes('properties.get("adm2_srcid") or properties.get("adm2_pcode")') || boundaryExporter.includes('c79a3728-44cd-4d20-8ea4-ecfab88c1450')) throw new Error('The official OCHA Admin-2 export must use the active HDX GeoJSON resource and resolve both current and legacy source-code fields.');
 const playReleaseWorkflow=await read('.github/workflows/google-play-closed-testing.yml');
 const geographyPayload=JSON.stringify(data)+"\\n"+JSON.stringify(knowledge)+"\\n"+readme;
 if (html.includes('<select <input') || html.includes('<select <select')) throw new Error('HTML form markup must not nest an input or another select element inside a select.');
@@ -146,7 +161,7 @@ const serviceCategories=new Set(['health','education','food','shopping','mainten
 const evidenceTiers=new Set(['official_data','historical_ref','dated_project','public_map','unverified']);
 if(servicesProfile.categories.some(item=>!serviceCategories.has(item.id))||servicesProfile.evidenceTiers.some(item=>!evidenceTiers.has(item.id)))throw new Error('Hubaish services contains an unrecognized category or evidence tier.');
 if(hubaishBoundaries.type!=='FeatureCollection'||hubaishBoundaries.metadata?.source!=='OCHA Yemen / HDX COD-AB'||hubaishBoundaries.metadata?.admin_level!==2||hubaishBoundaries.metadata?.target_pcode!=='YE1108'||!String(hubaishBoundaries.metadata?.license||'').includes('CC BY')||!String(hubaishBoundaries.metadata?.dataset_url||'').startsWith('https://data.humdata.org/'))throw new Error('OCHA Hubaish Admin-2 GeoJSON provenance or metadata is invalid.');
-if(!boundaryExporter.includes('459e6961-fe89-47e4-ae26-2c3ef3a5c2cc')||!boundaryExporter.includes('properties.get("adm2_srcid")')||!boundaryExporter.includes('properties.get("adm2_pcode")'))throw new Error('OCHA boundary exporter must use the current HDX GeoJSON resource and prefer the stable Yemen Admin-2 source code.');
+if(!boundaryExporter.includes('5111a5a4-9f4d-4af1-af57-9ef779af287e')||!boundaryExporter.includes('properties.get("adm2_srcid")')||!boundaryExporter.includes('properties.get("adm2_pcode")'))throw new Error('OCHA boundary exporter must use the current HDX GeoJSON resource and prefer the stable Yemen Admin-2 source code.');
 const hubaishBoundaryFeatures=hubaishBoundaries.features.filter(feature=>String(feature.properties?.adm2_srcid||feature.properties?.adm2_pcode||'').toUpperCase()==='YE1108');
 if(hubaishBoundaryFeatures.length!==1||!['Polygon','MultiPolygon'].includes(hubaishBoundaryFeatures[0].geometry?.type))throw new Error('GeoJSON must contain exactly one Hubaish YE1108 Admin-2 polygon.');
 if(hubaishBoundaries.features.some(feature=>!['Polygon','MultiPolygon'].includes(feature.geometry?.type)))throw new Error('Only original Admin-2 polygon geometries are permitted in the Hubaish boundary layer.');
@@ -206,7 +221,7 @@ if(districtProfile.records.some(x=>x.phone||x.whatsapp||x.openNow||x.hours||x.bu
 if(!districtProfile.unknowns?.some(x=>x.includes('محلات'))||!districtProfile.geography?.boundaryNote)throw new Error('Factbook must disclose missing commercial data and geographic boundary limits.');
 if(!districtAtlasJs.includes("fetch(DATA_URL")||!districtAtlasJs.includes("renderError")||!districtAtlasJs.includes("setActiveTab")||!districtAtlasJs.includes("noopener noreferrer"))throw new Error('District atlas must use local fetch, error handling, navigation tabs and safe external links.');
 if(!html.includes('id="districtAtlas"')||!html.includes('id="districtAtlasPanel"')||!html.includes('id="districtAtlasSearch"')||!html.includes('id="openDistrictAtlasHome"'))throw new Error('District atlas interface or Home shortcut is incomplete.');
-if(!sw.includes("'flagship.css'")||!sw.includes("'jobs.js'")||!sw.includes("'smart-favorites.js'")||!sw.includes("'district-villages.js'")||!sw.includes("'assets/smart-favorites.js'")||!sw.includes("'assets/district-villages.js'")||!sw.includes("'assets/image-compressor.js'")||!sw.includes("'assets/smart-systems.js'")||!sw.includes("'assets/smart-systems.css'")||!sw.includes("'assets/unified-community-gulf.js'")||!sw.includes("'assets/unified-community-gulf.css'")||!sw.includes("'haptics.js'")||!sw.includes("hubaish-guide-v1.0.420-438-header-controls-v77")||!sw.includes("'assets/images/library/book-memory-of-clouds.webp'")||!sw.includes("'assets/images/library/book-atlas-22.webp'")||!sw.includes("'assets/images/library/book-coffee-terraces.webp'")||sw.includes("'assets/images/library/author-sadeq-alnahi.webp'")||!sw.includes("'library.css'")||!sw.includes("'library.js'")||!sw.includes("'reliefweb.js'")||!sw.includes("'life-hub.css'")||!sw.includes("'market.css'")||!sw.includes("'market.js'")||!sw.includes("'district-atlas.js'")||!sw.includes("'district-atlas.css'")||!sw.includes("'data/district-profile.json'")||!sw.includes("'services.js'")||!sw.includes("'services.css'")||!sw.includes("'data/services.json'")||!sw.includes("'data/hubaish-boundaries.geojson'")||!sw.includes("'smart-win-win-hub.js'")||!sw.includes("'smart-win-win-hub.css'")||!sw.includes("'assets/smart-win-win-hub.js'")||!sw.includes("'assets/smart-win-win-hub.css'")||!sw.includes("'ux-polish.js'")||!sw.includes("'ux-polish.css'")||!sw.includes("'assets/ux-polish.js'")||!sw.includes("'assets/ux-polish.css'"))throw new Error('Five-tab, marketplace, district atlas, services and smart win-win portal resources must be cached offline under the current cache identity.');
+if(!sw.includes("'flagship.css'")||!sw.includes("'jobs.js'")||!sw.includes("'smart-favorites.js'")||!sw.includes("'district-villages.js'")||!sw.includes("'assets/smart-favorites.js'")||!sw.includes("'assets/district-villages.js'")||!sw.includes("'assets/image-compressor.js'")||!sw.includes("'assets/smart-systems.js'")||!sw.includes("'assets/smart-systems.css'")||!sw.includes("'assets/unified-community-gulf.js'")||!sw.includes("'assets/unified-community-gulf.css'")||!sw.includes("'haptics.js'")||!sw.includes("hubaish-guide-v1.0.420-438-header-controls-v78")||!sw.includes("'assets/images/library/book-memory-of-clouds.webp'")||!sw.includes("'assets/images/library/book-atlas-22.webp'")||!sw.includes("'assets/images/library/book-coffee-terraces.webp'")||sw.includes("'assets/images/library/author-sadeq-alnahi.webp'")||!sw.includes("'library.css'")||!sw.includes("'library.js'")||!sw.includes("'reliefweb.js'")||!sw.includes("'life-hub.css'")||!sw.includes("'market.css'")||!sw.includes("'market.js'")||!sw.includes("'district-atlas.js'")||!sw.includes("'district-atlas.css'")||!sw.includes("'data/district-profile.json'")||!sw.includes("'services.js'")||!sw.includes("'services.css'")||!sw.includes("'data/services.json'")||!sw.includes("'data/hubaish-boundaries.geojson'")||!sw.includes("'smart-win-win-hub.js'")||!sw.includes("'smart-win-win-hub.css'")||!sw.includes("'assets/smart-win-win-hub.js'")||!sw.includes("'assets/smart-win-win-hub.css'")||!sw.includes("'ux-polish.js'")||!sw.includes("'ux-polish.css'")||!sw.includes("'assets/ux-polish.js'")||!sw.includes("'assets/ux-polish.css'"))throw new Error('Five-tab, marketplace, district atlas, services and smart win-win portal resources must be cached offline under the current cache identity.');
 
 const dataDeletionPage = await read('www/data-deletion.html');
 if(!dataDeletionPage.includes('mailto:baraagpt6@gmail.com')||
@@ -289,7 +304,7 @@ const smartHubMirror = smartWinWinJs === assets.smartWinWin && smartWinWinCss ==
 const districtList = JSON.parse(await read('www/data/district-profile.json')).subDistricts;
 if (!smartHubHtml || !smartHubJs || !smartHubWorker || !smartHubMirror || !worker.includes('path==="/admin/direct-requests"') ||
     !Array.isArray(districtList) || districtList.length !== 22 ||
-    !sw.includes("hubaish-guide-v1.0.420-438-header-controls-v77") ||
+    !sw.includes("hubaish-guide-v1.0.420-438-header-controls-v78") ||
     !sw.includes("'assets/smart-win-win-hub.js'") ||
     !sw.includes("'assets/smart-win-win-hub.css'") ||
     smartWinWinJs.includes("967770000000") || html.includes("967770000000") ||
@@ -302,7 +317,7 @@ if(!worker.startsWith('import { handleSmartSystemsRoute } from "./smart-systems.
    !worker.includes('["/api/alerts",20]')||!worker.includes('["/api/verified",30]')||
    !worker.includes('value.publicContact===true')||!worker.includes('value.contactPublic===true')||
    !html.includes('id="smartAdminAlertForm"')||!html.includes('id="smartAdminVerifiedForm"')||
-   !sw.includes("hubaish-guide-v1.0.420-438-header-controls-v77")) {
+   !sw.includes("hubaish-guide-v1.0.420-438-header-controls-v78")) {
   throw new Error('D1 smart routes, alert/verification admin controls, or Service Worker v9 integration is incomplete.');
 }
 
@@ -313,6 +328,9 @@ console.log(workerUnitTests.stdout.trim());
 const smartSystemsClientTests=spawnSync(process.execPath,['--test',resolve(root,'scripts/smart-systems-client.test.mjs')],{encoding:'utf8'});
 if(smartSystemsClientTests.status!==0)throw new Error('Smart system client regression tests failed: '+(smartSystemsClientTests.stdout||'')+(smartSystemsClientTests.stderr||''));
 console.log(smartSystemsClientTests.stdout.trim());
+const schoolsHubTests=spawnSync(process.execPath,['--test',resolve(root,'scripts/schools-hub.test.mjs')],{encoding:'utf8'});
+if(schoolsHubTests.status!==0)throw new Error('Schools Hub data, scoring, privacy and navigation tests failed: '+(schoolsHubTests.stdout||'')+(schoolsHubTests.stderr||''));
+console.log(schoolsHubTests.stdout.trim());
 const edgeToEdgeTests=spawnSync(process.execPath,['--test',resolve(root,'scripts/android-edge-to-edge.test.mjs')],{encoding:'utf8'});
 if(edgeToEdgeTests.status!==0)throw new Error('Android 15 edge-to-edge regression tests failed: '+(edgeToEdgeTests.stdout||'')+(edgeToEdgeTests.stderr||''));
 console.log(edgeToEdgeTests.stdout.trim());
