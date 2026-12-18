@@ -1523,6 +1523,9 @@ try {
   await page.locator('.nav-btn[data-tab="home"]').click();
   await page.locator('#view-home.active').waitFor({ state: 'visible', timeout: 10000 });
 
+  await openMorePage(page, 'explore');
+  await expect(page.locator('#view-more [data-more-panel="explore"].active')).toBeVisible();
+  await expect.poll(() => page.locator('#knowledgeLandmarksList .knowledge-card').count()).toBeGreaterThanOrEqual(15);
   const knowledgeCardCount = await page.locator('#knowledgeLandmarksList .knowledge-card').count();
   if (knowledgeCardCount < 15) throw new Error('Expected at least 15 in-district core landmark cards; received ' + knowledgeCardCount + '.');
   const globalSearch = page.locator('#globalSearchInput');

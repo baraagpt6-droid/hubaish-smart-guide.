@@ -261,3 +261,18 @@ test('runtime audit opens the visible Heritage places route instead of the hidde
   assert.ok(visiblePlacesRoute > heritageVisible);
   assert.ok(placesVisible > visiblePlacesRoute);
 });
+
+test('runtime audit opens More Explore before counting the deferred landmark knowledge cards', async () => {
+  const auditSource = await readFile(resolve(root, 'scripts/audit-runtime.mjs'), 'utf8');
+  const homeVisible = auditSource.indexOf("await page.locator('#view-home.active').waitFor({ state: 'visible', timeout: 10000 });", auditSource.indexOf("await page.locator('#placeFilters [data-pcat=\"all\"]').click()"));
+  const openExplore = auditSource.indexOf("await openMorePage(page, 'explore');", homeVisible);
+  const exploreVisible = auditSource.indexOf("await expect(page.locator('#view-more [data-more-panel=\"explore\"].active')).toBeVisible()", openExplore);
+  const deferredCount = auditSource.indexOf("await expect.poll(() => page.locator('#knowledgeLandmarksList .knowledge-card').count()).toBeGreaterThanOrEqual(15)", exploreVisible);
+  const knowledgeCount = auditSource.indexOf("const knowledgeCardCount = await page.locator('#knowledgeLandmarksList .knowledge-card').count()", deferredCount);
+
+  assert.ok(homeVisible >= 0);
+  assert.ok(openExplore > homeVisible);
+  assert.ok(exploreVisible > openExplore);
+  assert.ok(deferredCount > exploreVisible);
+  assert.ok(knowledgeCount > deferredCount);
+});
