@@ -1174,6 +1174,8 @@ try {
   const bookSubmission=mockedMarketplaceSubmissions[1].payload;
   if(bookSubmission.marketCategory!=='book'||bookSubmission.bookMode!=='exchange'||bookSubmission.bookPrice!==0||bookSubmission.bookCurrency!=='YER'||bookSubmission.publicContact!==false||bookSubmission.publishConsent!==true)throw new Error('Book exchange form must submit its sale/exchange metadata and preserve private seller contact.');
   await expect(page.locator('#bookListingFields')).toBeHidden();
+  await expect(page.locator('dialog.ux-drawer[open]')).toHaveCount(0);
+  await expect.poll(() => page.locator('body').evaluate(node => node.classList.contains('hubaish-overlay-open'))).toBe(false);
 
   await page.locator('.nav-btn[data-tab="home"]').click();
   await page.locator('#view-home.active').waitFor({state:'visible',timeout:5000});
