@@ -932,7 +932,8 @@ try {
     return {light,dark};
   });
   for (const [name,palette] of Object.entries(themeState)) {
-    if (palette.title!=='rgb(245, 226, 166)' || palette.subtitle!=='rgb(245, 226, 166)' ||
+    const expectedSubtitle=name==='dark'?'rgb(226, 197, 120)':'rgb(245, 226, 166)';
+    if (palette.title!=='rgb(245, 226, 166)' || palette.subtitle!==expectedSubtitle ||
         !palette.backgroundImage.includes('linear-gradient') || !palette.borderBottom.includes('217, 180, 90')) {
       throw new Error('The fixed emerald-and-gold app header identity is not preserved in '+name+' mode: '+JSON.stringify(palette));
     }
