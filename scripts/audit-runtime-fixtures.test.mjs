@@ -183,3 +183,17 @@ test('marketplace Playwright publication uses a local authenticated buyer fixtur
   assert.match(auditSource, /window\.HubaishUXServicesBack\?\.\(\)/);
   assert.match(auditSource, /window\.HubaishCloseQuickFab\?\.\(\)/);
 });
+
+test('runtime audit selects the Community activity subtab before checking ReliefWeb', async () => {
+  const auditSource = await readFile(resolve(root, 'scripts/audit-runtime.mjs'), 'utf8');
+  const openCommunity = auditSource.indexOf("window.HubaishUXOpenServices('community')");
+  const communityVisible = auditSource.indexOf("await expect(page.locator('#view-services [data-service-screen=\"community\"]')).toBeVisible()", openCommunity);
+  const activityTabClick = auditSource.indexOf("await page.locator('#view-services [data-community-service-tab=\"activity\"]').click()", communityVisible);
+  const activityPanelVisible = auditSource.indexOf("await expect(page.locator('#view-services [data-community-service-panel=\"activity\"]')).toBeVisible()", activityTabClick);
+  const reliefWebCardVisible = auditSource.indexOf("await page.locator('#reliefwebItems .book-store-card').first().waitFor", activityPanelVisible);
+  assert.ok(openCommunity >= 0);
+  assert.ok(communityVisible > openCommunity);
+  assert.ok(activityTabClick > communityVisible);
+  assert.ok(activityPanelVisible > activityTabClick);
+  assert.ok(reliefWebCardVisible > activityPanelVisible);
+});
