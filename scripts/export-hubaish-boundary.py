@@ -7,11 +7,11 @@ from pathlib import Path
 
 SOURCE_URL = (
     "https://data.humdata.org/dataset/6b2656e2-b915-4671-bfed-468d5edcd80a/"
-    "resource/459e6961-fe89-47e4-ae26-2c3ef3a5c2cc/download/"
+    "resource/5111a5a4-9f4d-4af1-af57-9ef779af287e/download/"
     "yem_admin_boundaries.geojson.zip"
 )
 DATASET_URL = "https://data.humdata.org/dataset/cod-ab-yem"
-RESOURCE_ID = "459e6961-fe89-47e4-ae26-2c3ef3a5c2cc"
+RESOURCE_ID = "5111a5a4-9f4d-4af1-af57-9ef779af287e"
 TARGET_PCODE = "YE1108"
 LICENSE = "CC BY-IGO"
 
