@@ -1079,17 +1079,17 @@
     let revealTimer=0,scrollFrame=0;
     const controls=()=>[$('#hubaishQuickFabWrap')].filter(Boolean);
     const attachServicesShortcutGuard=()=>{
-      const nav=$('#view-services .ux-services-tabs');
-      if(!nav||nav.dataset.floatingGuardReady==='true')return Boolean(nav);
-      nav.dataset.floatingGuardReady='true';
+      const entry=$('#view-services .ux-services-entry');
+      if(!entry||entry.dataset.floatingGuardReady==='true')return Boolean(entry);
+      entry.dataset.floatingGuardReady='true';
       if(!('IntersectionObserver'in window))return false;
       const observer=new IntersectionObserver(entries=>{
-        const visible=entries.some(entry=>entry.isIntersecting&&entry.intersectionRatio>0.02);
+        const visible=entries.some(item=>item.isIntersecting&&item.intersectionRatio>0.02);
         const active=$('#view-services')?.classList.contains('active')===true;
         document.body.classList.toggle('is-services-shortcuts-visible',visible&&active);
         syncQuickFabContext();
       },{threshold:[0,0.02]});
-      observer.observe(nav);
+      observer.observe(entry);
       return true;
     };
     if(!attachServicesShortcutGuard()&&'MutationObserver'in window){

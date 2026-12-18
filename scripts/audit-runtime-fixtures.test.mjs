@@ -24,3 +24,16 @@ test('runtime audit uses reproducible tracked fixtures instead of ignored qa-out
     access(resolve(root, 'node_modules/glightbox/dist/css/glightbox.min.css'))
   ]);
 });
+
+test('floating Speed Dial observes the current Services entry instead of the removed tab bar', async () => {
+  const accountSource = await readFile(resolve(root, 'www/account.js'), 'utf8');
+  const auditSource = await readFile(resolve(root, 'scripts/audit-runtime.mjs'), 'utf8');
+
+  assert.match(accountSource, /const entry=\$\('#view-services \.ux-services-entry'\)/);
+  assert.match(accountSource, /observer\.observe\(entry\)/);
+  assert.doesNotMatch(accountSource, /const nav=\$\('#view-services \.ux-services-tabs'\)/);
+  assert.match(auditSource, /\.ux-services-entry-grid > \.ux-services-entry-card\[data-services-open\]/);
+  assert.match(auditSource, /#view-services \.ux-services-entry-card\[data-services-open="facilities"\]/);
+  assert.match(auditSource, /#view-home \.flagship-shortcut\[data-community-action="health"\]/);
+  assert.doesNotMatch(auditSource, /#view-services \.ux-services-tabs \[data-ux-tab=/);
+});
