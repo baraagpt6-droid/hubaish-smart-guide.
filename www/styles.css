@@ -1223,8 +1223,8 @@ html[data-theme="light"] .life-tool-card .life-tool-live{background:#ebe7dc;colo
 html[data-theme="light"] .more-tab-button:not(.active),
 html[data-theme="light"] .admin-subtab-button:not(.active),
 html[data-theme="light"] .services-tab-button:not(.active){
-  background:#ebe7dc!important;
-  border:1px solid #dcd8cc!important;
+  background:#F2F6F3!important;
+  border:1px solid #BDCEC5!important;
   color:#132a1e!important;
 }
 html[data-theme="light"] .more-tab-button.active,

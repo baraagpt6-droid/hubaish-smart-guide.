@@ -63,7 +63,7 @@ body {
   width:43px; height:43px;
 }
 .hubaish-directory-dialog .hubaish-gold-action .hb-media-icon :is(path,circle) {
-  fill:none; stroke:#164832; stroke-width:2.2;
+  fill:none; stroke:#F5E2A6; stroke-width:2.2;
 }
 
 html[data-theme="light"] {

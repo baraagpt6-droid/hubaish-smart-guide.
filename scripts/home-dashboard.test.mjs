@@ -6,15 +6,19 @@ const [js,css,html,sw,haptics,app,lifeTools]=await Promise.all([
   'www/home-dashboard.js','www/home-dashboard.css','www/index.html','www/sw.js','www/haptics.js','www/app.js','www/life-tools.js'
 ].map(read));
 const destinations=['districts','places','library','market','services','gallery','media','initiatives','nabd','memory'];
-const iconNames=['image','radio','heart-pulse','book-open','images','store','share-2'];
-const icons=await Promise.all(iconNames.map(name=>read('www/assets/lucide/'+name+'.svg')));
+const iconFiles=['home-icons/district-map.svg','home-icons/fort.svg','lucide/book-open.svg','lucide/store.svg','home-icons/briefcase.svg','lucide/images.svg','home-icons/megaphone.svg','home-icons/sprout.svg','lucide/radio.svg','home-icons/memory-frame.svg','lucide/share-2.svg'];
+const icons=await Promise.all(iconFiles.map(path=>read('www/assets/'+path)));
 const dashboard=html.match(/<section id="homeDashboard"[\s\S]*?<\/section>/)?.[0]||'';
 
-test('Home keeps only ten distinct customer shortcuts in a four-column grid',()=>{
+test('Home keeps ten unique shortcut icons, with the last pair balanced in four columns',()=>{
   for(const destination of destinations)assert.match(dashboard,new RegExp('data-home-destination="'+destination+'"'));
   assert.equal((dashboard.match(/class="home-quick-card"/g)||[]).length,10);
+  const cardIcons=[...dashboard.matchAll(/class="home-quick-card"[^>]*data-home-destination="([^"]+)"[\s\S]*?data-lucide="([^"]+)"/g)].map(([,destination,icon])=>[destination,icon]);
+  assert.deepEqual(cardIcons,[['districts','map'],['places','landmark'],['library','book-open'],['market','store'],['services','briefcase'],['gallery','images'],['media','megaphone'],['initiatives','sprout'],['nabd','radio'],['memory','frame']]);
+  assert.equal(new Set(cardIcons.map(([,icon])=>icon)).size,10);
   for(const internal of ['health','transport','crafts','education','add','atlas','weather','exchange','prayer','qibla'])assert.doesNotMatch(dashboard,new RegExp('data-home-destination="'+internal+'"'));
   assert.match(css,/grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);
+  assert.match(css,/\.home-quick-card:nth-child\(n\+9\) \{grid-column:span 2/);
   assert.match(css,/min-height:96px/);
   assert.match(html,/id="globalSearchInput"/);
   assert.equal((html.match(/data-hubaish-quick=/g)||[]).length,4);
@@ -33,23 +37,46 @@ test('Home keeps only ten distinct customer shortcuts in a four-column grid',()=
   assert.match(js,/noopener noreferrer/);
 });
 
-test('Home cards use local Lucide assets and have no separate favorites or gallery row',()=>{
+test('Home cards use distinct local SVG artwork and have no separate favorites or gallery row',()=>{
   assert.equal((dashboard.match(/class="home-lucide-icon"/g)||[]).length,10);
-  for(const name of iconNames)assert.match(dashboard,new RegExp('data-lucide="'+name+'"'));
+  for(const name of ['map','landmark','book-open','store','briefcase','images','megaphone','sprout','radio','frame','share-2'])assert.match(dashboard,new RegExp('data-lucide="'+name+'"'));
   for(const icon of icons){
-    assert.match(icon,/@license lucide-static v1\.92\.0 - ISC/);
+    assert.match(icon,/viewBox="0 0 24 24"/);
     assert.match(icon,/stroke-width="1\.75"/);
   }
+  for(const path of ['district-map.svg','fort.svg','briefcase.svg','megaphone.svg','sprout.svg','memory-frame.svg'])assert.match(css,new RegExp('mask-image:url\\("\\.\\/assets\\/home-icons\\/'+path+'"\\)'));
   assert.match(css,/mask-image:url\("\.\/assets\/lucide\/images\.svg"\)/);
   assert.doesNotMatch(dashboard,/<svg|home-utility-links|favorites/);
   assert.match(html,/class="hero-shortcuts"[^>]*hidden/);
   assert.doesNotMatch(js,/createElementNS|home-utility-links|favOpenBtn/);
-  assert.match(js,/guardFloatingCardOverlap/);
-  assert.match(css,/body\.is-home-card-obstructed #aiFabWrap/);
+  assert.match(js,/guardSpeedDialCardOverlap/);
+  assert.match(js,/classList\.remove\('is-home-card-obstructed'\)/);
+  assert.doesNotMatch(css,/is-home-card-obstructed/);
   assert.match(js,/HubaishGallery\?\.open\?\./);
   assert.match(dashboard,/home-dashboard-heading-row/);
   assert.match(dashboard,/home-share-action/);
   assert.doesNotMatch(html,/footerDailyTools|footerAssistant|libraryAuthorCard/);
+});
+
+test('Home overlap guard does not reserve space or dismiss an open Speed Dial',()=>{
+  assert.match(js,/function guardSpeedDialCardOverlap\(\)/);
+  assert.match(js,/classList\.remove\('is-home-card-obstructed'\)/);
+  assert.doesNotMatch(js,/classList\.toggle\('is-home-card-obstructed'/);
+  assert.doesNotMatch(js,/getBoundingClientRect\(\)/);
+  assert.doesNotMatch(css,/is-home-card-obstructed/);
+  assert.match(css,/main\.container>#view-home\.active \{padding-bottom:48px!important\}/);
+  assert.doesNotMatch(css,/padding-bottom:128px!important/);
+});
+
+test('Home welcome card is compact and quick-search chips stay in one horizontal touch rail',()=>{
+  assert.match(css,/#view-home > \.smart-hero \{\s*min-height:0!important; padding:9px 18px!important; margin:8px 0 10px!important;/);
+  assert.match(css,/#view-home \.home-welcome \{[^}]*margin:0 0 6px; padding:0;/);
+  assert.match(css,/#view-home \.home-welcome h1 \{[^}]*min-height:0;[^}]*line-height:1\.35;/);
+  assert.match(css,/#view-home \.home-welcome p \{[^}]*min-height:0;[^}]*line-height:1\.5;/);
+  assert.match(css,/#view-home \.search-box \{[^}]*margin-bottom:6px;/);
+  assert.match(css,/#view-home \.quick-searches \{[^}]*display:flex;[^}]*flex-wrap:nowrap;[^}]*overflow-x:auto;/);
+  assert.match(css,/#view-home \.quick-searches \.quick-chip \{[^}]*flex:0 0 auto;[^}]*min-height:36px;[^}]*white-space:nowrap;/);
+  assert.match(css,/main\.container>#view-home\.active \{padding-bottom:48px!important\}/);
 });
 
 test('Home labels localize, and the greeting follows local device time',()=>{
@@ -57,15 +84,30 @@ test('Home labels localize, and the greeting follows local device time',()=>{
   assert.match(js,/hubaish:languagechange/);
   assert.match(js,/window\.setInterval\(localize,60000\)/);
   assert.match(js,/data-home-label/);
+  assert.match(js,/subtitle:'مديرية حُبيش • محافظة إب'/);
+  assert.match(js,/subtitle:'Hubaish District • Ibb Governorate'/);
+  assert.match(js,/navigator\.onLine/);
+  assert.match(js,/addEventListener\('online'/);
+  assert.match(js,/addEventListener\('offline'/);
+  assert.match(html,/id="homeOfflineStatus"[^>]+hidden>دون اتصال/);
+  assert.match(app,/appSub: 'خدمات • تراث • مجتمع'/);
+  assert.match(app,/appSub: 'Services • Heritage • Community'/);
+});
+
+test('Home uses warm day surfaces and soft press feedback without forced motion',()=>{
+  assert.match(css,/html\[data-theme="light"\] #view-home\.active \{background:#F6F7F4\}/);
+  assert.match(css,/background:#FFFFFF/);
+  assert.match(css,/transform:scale\(\.97\)/);
+  assert.match(css,/prefers-reduced-motion:reduce/);
 });
 
 test('Bottom content clearance is single-counted for navigation and fixed assistant controls',()=>{
   assert.match(css,/body \{padding-bottom:calc\(var\(--app-nav-height,68px\) \+ var\(--hubaish-safe-area-bottom,0px\)\)!important\}/);
   assert.match(css,/main\.container \{padding-bottom:0!important\}/);
   assert.match(css,/view-section\.active \{padding-bottom:78px!important\}/);
-  assert.match(css,/main\.container>#view-home\.active \{padding-bottom:128px!important\}/);
+  assert.match(css,/main\.container>#view-home\.active \{padding-bottom:48px!important\}/);
   assert.doesNotMatch(css,/padding-bottom:100px/);
-  assert.match(sw,/header-controls-v61/);
+  assert.match(sw,/header-controls-v75/);
   assert.match(sw,/'assets\/lucide\/heart-pulse\.svg'/);
   assert.match(sw,/'haptics\.js'/);
 });

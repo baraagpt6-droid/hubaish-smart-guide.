@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#062C1E">
+  <meta name="theme-color" content="#063B2C">
   <meta name="application-release" content="1.0.420">
   <meta name="application-version-code" content="438">
   <meta name="description" content="دليل مديرية حبيش، موسوعة جغرافية وتاريخية للعزل والمعالم والتاريخ والمجتمع ومواقيت الصلاة ومعرض الصور الموثقة والأرشيف الوثائقي.">
@@ -15,6 +15,9 @@
   <link rel="icon" href="./icons/icon-192.png" sizes="192x192" type="image/png">
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
   <link rel="stylesheet" href="./styles.css">
+  <link rel="preload" href="./fonts/ibm-plex-sans-arabic-400-arabic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="./fonts/reem-kufi-arabic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="./fonts.css">
   <link rel="stylesheet" href="./ux-polish.css">
   <link rel="stylesheet" href="./account.css">
   <link rel="stylesheet" href="./assets/heritage-frame.css">
@@ -30,6 +33,7 @@
   <link rel="stylesheet" href="./life-hub.css">
   <link rel="stylesheet" href="./market.css">
   <link rel="stylesheet" href="./library.css">
+  <link rel="stylesheet" href="./heritage-navigation.css">
   <link rel="stylesheet" href="./life-tools.css">
   <link rel="stylesheet" href="./assets/community-services.css">
   <link rel="stylesheet" href="./assets/smart-systems.css">
@@ -101,7 +105,7 @@
       <span class="welcome-kicker">ذاكرة وتراث حبيش</span>
       <strong id="welcomeTitle">دليل حبيش الذكي</strong>
       <p id="welcomeCopy">موسوعة رقمية لتاريخ ومعالم وعُزل مديرية حبيش — إب</p>
-      <p id="welcomeGreeting" class="welcome-greeting" aria-live="polite">أهلاً بك في رحاب جبل حبيش التاريخي</p>
+      <p id="welcomeGreeting" class="welcome-greeting" aria-live="polite">اكتشف تاريخ حبيش ومعالمها وحكايات أهلها</p>
       <div class="welcome-progress" role="progressbar" aria-label="تقدم شاشة الترحيب" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="welcomeProgressBar"></span></div>
       <div class="hudhud-v15-actions">
         <button id="welcomeSkipBtn" class="welcome-skip" type="button" aria-label="الدخول إلى الدليل" title="الدخول إلى الدليل">الدخول إلى الدليل</button>
@@ -115,12 +119,12 @@
       </button>
       <div class="app-header-copy">
         <h1 class="app-header-title" data-i18n="appName">دليل حبيش الذكي</h1>
-        <p class="app-header-subtitle" data-i18n="appSub">دليل شامل لخدمات وتراث ومجتمع حبيش</p>
+        <p class="app-header-subtitle" data-i18n="appSub">خدمات • تراث • مجتمع</p>
       </div>
     </div>
     <div class="top-actions app-header-actions" dir="rtl" aria-label="أدوات التطبيق">
       <button class="icon-pill app-header-control app-header-theme" id="themeToggleBtn" type="button" aria-label="تبديل المظهر">
-        <svg class="ui-icon theme-toggle-icon" viewBox="0 0 24 24" aria-hidden="true"><path id="themeGlyph" d="M12 3v2m0 14v2M3 12h2m14 0h2M5.64 5.64l1.42 1.42m9.88 9.88 1.42 1.42m0-12.72-1.42 1.42m-9.88 9.88-1.42 1.42M12 8a4 4 0 1 0 0 8 4 4 0 0 0-8 0Z"/></svg>
+        <svg class="ui-icon theme-toggle-icon" viewBox="0 0 24 24" aria-hidden="true"><g class="theme-glyph theme-glyph-sun"><path d="M12 3v2m0 14v2M3 12h2m14 0h2M5.64 5.64l1.42 1.42m9.88 9.88 1.42 1.42m0-12.72-1.42 1.42m-9.88 9.88-1.42 1.42M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z"/></g><g class="theme-glyph theme-glyph-moon"><path d="M20.5 15.5A8.5 8.5 0 0 1 8.5 3.5 8.5 8.5 0 1 0 20.5 15.5Z"/></g></svg>
       </button>
       <div class="language-picker app-header-language">
         <button class="language-picker-trigger app-header-control" id="languagePickerButton" type="button" aria-haspopup="listbox" aria-expanded="false" aria-label="اختر اللغة"><span id="languageCurrentCode">AR</span><span aria-hidden="true">▾</span></button>
@@ -160,7 +164,10 @@
         <div class="mist mist-one"></div><div class="mist mist-two"></div>
         <div class="home-welcome">
           <h1 id="homeGreeting">صباح الخير</h1>
-          <p id="homeWelcomeSubtitle">دليل حُبيش الذكي • جولة في المعالم المرجعية • متاح دون إنترنت</p>
+          <div class="home-welcome-meta">
+            <p id="homeWelcomeSubtitle">مديرية حُبيش • محافظة إب</p>
+            <span id="homeOfflineStatus" class="home-offline-status" role="status" aria-live="polite" hidden>دون اتصال</span>
+          </div>
         </div>
         <label class="search-box"><span aria-hidden="true">⌕</span><input id="globalSearchInput" class="search-input" type="search" placeholder="ابحث عن عزلة أو قرية أو حصن أو حدث..." data-i18n-placeholder="searchPlaceholder"><button class="mic-btn" id="globalMicBtn" type="button" aria-label="بحث صوتي"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3m-4 0h8"/></svg></button></label>
         <div id="globalSearchResults" class="search-results-dock" aria-live="polite"></div>
@@ -191,16 +198,16 @@
           </button>
         </div>
         <div class="home-quick-grid" aria-label="اختصارات دليل حُبيش">
-          <button class="home-quick-card" type="button" data-home-destination="districts"><span class="home-icon-disc"><span class="home-lucide-icon" data-lucide="book-open" aria-hidden="true"></span></span><span class="home-quick-label" data-home-label="districts">العزل والتراث</span></button>
-          <button class="home-quick-card" type="button" data-home-destination="places"><span class="home-icon-disc"><span class="home-lucide-icon" data-lucide="image" aria-hidden="true"></span></span><span class="home-quick-label" data-home-label="places">المعالم</span></button>
+          <button class="home-quick-card" type="button" data-home-destination="districts"><span class="home-icon-disc"><span class="home-lucide-icon" data-lucide="map" aria-hidden="true"></span></span><span class="home-quick-label" data-home-label="districts">العزل والتراث</span></button>
+          <button class="home-quick-card" type="button" data-home-destination="places"><span class="home-icon-disc"><span class="home-lucide-icon" data-lucide="landmark" aria-hidden="true"></span></span><span class="home-quick-label" data-home-label="places">المعالم</span></button>
           <button class="home-quick-card" type="button" data-home-destination="library"><span class="home-icon-disc"><span class="home-lucide-icon" data-lucide="book-open" aria-hidden="true"></span></span><span class="home-quick-label" data-home-label="library">المكتبة</span></button>
           <button class="home-quick-card" type="button" data-home-destination="market"><span class="home-icon-disc"><span class="home-lucide-icon" data-lucide="store" aria-hidden="true"></span></span><span class="home-quick-label" data-home-label="market">سوق حبيش</span></button>
-          <button class="home-quick-card" type="button" data-home-destination="services"><span class="home-icon-disc"><span class="home-lucide-icon" data-lucide="heart-pulse" aria-hidden="true"></span></span><span class="home-quick-label" data-home-label="services">الخدمات والوظائف</span></button>
+          <button class="home-quick-card" type="button" data-home-destination="services"><span class="home-icon-disc"><span class="home-lucide-icon" data-lucide="briefcase" aria-hidden="true"></span></span><span class="home-quick-label" data-home-label="services">الخدمات والوظائف</span></button>
           <button class="home-quick-card" type="button" data-home-destination="gallery"><span class="home-icon-disc"><span class="home-lucide-icon" data-lucide="images" aria-hidden="true"></span></span><span class="home-quick-label" data-home-label="gallery">معرض الصور</span></button>
-          <button class="home-quick-card" type="button" data-home-destination="media"><span class="home-icon-disc"><span class="home-lucide-icon" data-lucide="radio" aria-hidden="true"></span></span><span class="home-quick-label" data-home-label="media">صفحات وإعلاميو حبيش</span></button>
-          <button class="home-quick-card" type="button" data-home-destination="initiatives"><span class="home-icon-disc"><span class="home-lucide-icon" data-lucide="heart-pulse" aria-hidden="true"></span></span><span class="home-quick-label" data-home-label="initiatives">المبادرات</span></button>
+          <button class="home-quick-card" type="button" data-home-destination="media"><span class="home-icon-disc"><span class="home-lucide-icon" data-lucide="megaphone" aria-hidden="true"></span></span><span class="home-quick-label" data-home-label="media">صفحات وإعلاميو حبيش</span></button>
+          <button class="home-quick-card" type="button" data-home-destination="initiatives"><span class="home-icon-disc"><span class="home-lucide-icon" data-lucide="sprout" aria-hidden="true"></span></span><span class="home-quick-label" data-home-label="initiatives">المبادرات</span></button>
           <button class="home-quick-card" type="button" data-home-destination="nabd"><span class="home-icon-disc"><span class="home-lucide-icon" data-lucide="radio" aria-hidden="true"></span></span><span class="home-quick-label" data-home-label="nabd">نبض حبيش</span></button>
-          <button class="home-quick-card" type="button" data-home-destination="memory"><span class="home-icon-disc"><span class="home-lucide-icon" data-lucide="image" aria-hidden="true"></span></span><span class="home-quick-label" data-home-label="memory">إطار الذكرى</span></button>
+          <button class="home-quick-card" type="button" data-home-destination="memory"><span class="home-icon-disc"><span class="home-lucide-icon" data-lucide="frame" aria-hidden="true"></span></span><span class="home-quick-label" data-home-label="memory">إطار الذكرى</span></button>
         </div>
       </section>
 
@@ -387,12 +394,23 @@
         <div><h2>التراث والعزل</h2><p>التاريخ، المعالم، والقرى في مساحة واحدة</p></div>
         <span class="tag tag-gold">ذاكرة حبيش</span>
       </header>
-      <nav class="heritage-subnav" aria-label="أقسام التراث والعزل">
+      <section id="heritageLanding" class="heritage-landing" aria-label="أقسام التراث والعزل">
+        <div class="heritage-shortcuts-grid">
+          <button type="button" class="heritage-shortcut" data-heritage-route="stories"><span class="heritage-shortcut-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21V5.5Z"/><path d="M8 7h8M8 11h8M8 15h5"/></svg></span><span data-heritage-label="stories">حكايات وصور من حُبيش</span></button>
+          <button type="button" class="heritage-shortcut" data-heritage-route="history"><span class="heritage-shortcut-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 2.64-6.36L3 8"/><path d="M3 3v5h5m4-1v5l3 2"/></svg></span><span data-heritage-label="history">التاريخ والأعلام والأسر</span></button>
+          <button type="button" class="heritage-shortcut" data-heritage-route="places"><span class="heritage-shortcut-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m3 20 6-15 4 9 3-6 5 12H3Z"/><path d="M9 5 7.5 9M16 8l-1 2"/></svg></span><span data-heritage-label="places">المعالم والطبيعة</span></button>
+          <button type="button" class="heritage-shortcut" data-heritage-route="districts"><span class="heritage-shortcut-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 4h18v16H3zM8 4v16m8-16v16M3 12h18"/></svg></span><span data-heritage-label="districts">العزل والقرى (22)</span></button>
+          <button type="button" class="heritage-shortcut" data-heritage-route="library"><span class="heritage-shortcut-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 3h14v18H5zM8 7h8M8 11h8M8 15h5"/></svg></span><span data-heritage-label="library">المكتبة الرقمية</span><span class="heritage-new-badge">جديد</span></button>
+          <button type="button" class="heritage-shortcut" data-heritage-route="gallery"><span class="heritage-shortcut-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9" r="1.5"/><path d="m21 15-5-5L5 20"/></svg></span><span data-heritage-label="gallery">معرض الصور</span></button>
+        </div>
+      </section>
+      <nav class="heritage-subnav" aria-label="أقسام التراث والعزل" hidden aria-hidden="true">
         <button type="button" data-heritage-pane="library" aria-pressed="false"><span>المكتبة الرقمية</span><span class="heritage-new-badge">جديد</span></button>
         <button type="button" class="active" data-heritage-pane="history" aria-pressed="true">التاريخ والأعلام والأسر</button>
         <button type="button" data-heritage-pane="places" aria-pressed="false">المعالم والطبيعة</button>
         <button type="button" data-heritage-pane="districts" aria-pressed="false">العزل والقرى (22)</button>
       </nav>
+      <div id="heritageRouteScreens" class="heritage-route-screens"></div>
       <div class="heritage-pane" id="heritageLibraryContent" hidden>
       <nav class="library-entry-hub" aria-label="اختصارات المكتبة الرقمية">
         <div class="library-entry-copy"><span class="library-eyebrow">مركز المعرفة</span><strong>ابدأ من القسم الذي تحتاجه</strong><small>فهرس الكتب والقارئ والعزل في مسارات منفصلة.</small></div>
@@ -576,7 +594,7 @@
 
         <section id="wwhPanelAmbassadors" class="wwh-panel" role="tabpanel" hidden>
           <article class="wwh-ambassador-card">
-            <div class="wwh-panel-heading"><div><span class="wwh-section-kicker">ساهم في نشر خدمات مجتمعك</span><h4>سفراء حبيش</h4></div><span class="wwh-star-mark">✦</span></div>
+            <div class="wwh-panel-heading"><div><span class="wwh-section-kicker">ساهم في نشر خدمات مجتمعك</span><h4>سفراء حبيش</h4></div><span class="wwh-star-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"></circle><path d="M3.5 19c.4-3.3 2.2-5 5.5-5s5.1 1.7 5.5 5M16 11a3 3 0 1 0 0-6M17 14c2.2.5 3.3 2 3.5 5"></path></svg></span></div>
             <div class="wwh-code-card">
               <div><span>كود السفير الشخصي</span><strong id="wwhReferralCode">HB-———</strong></div>
               <button id="wwhCopyCode" type="button" class="wwh-copy-button">نسخ الكود</button>
@@ -676,8 +694,8 @@
       <div class="section-header"><h2 class="section-title" data-i18n="navUzal">عزل مديرية حبيش (22 عزلة)</h2><p class="section-sub" id="uzalProfileIntro">تضم المديرية 22 عزلة وتعرض ملفاتها موضوعات جغرافية وزراعية للاستكشاف.</p></div>
       <label class="search-box"><span>⌕</span><input id="uzalSearchInput" class="search-input" type="search" placeholder="ابحث باسم العزلة أو القرية..."><button class="mic-btn" id="uzalMicBtn" type="button" aria-label="بحث صوتي"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3m-4 0h8"/></svg></button></label>
       <div class="uzal-filter-bar" id="uzalFilterBar">
-        <label class="uzal-filter-field"><span>اختيار العزلة</span><select id="uzalDistrictFilter" class="uzal-filter-select"><option value="all">كل العزل</option></select></label>
-        <label class="uzal-filter-field"><span>نوع النتائج</span><select id="uzalTypeFilter" class="uzal-filter-select"><option value="all">كل السجلات</option><option value="villages">العزل ذات القرى المسجلة</option><option value="heritage">العزل ذات المراجع</option></select></label>
+        <label class="uzal-filter-field"><span id="uzalDistrictFilterLabel">اختيار العزلة</span><select id="uzalDistrictFilter" class="uzal-filter-select"><option value="all">كل العزل</option></select></label>
+        <label class="uzal-filter-field"><span id="uzalTypeFilterLabel">نوع النتائج</span><select id="uzalTypeFilter" class="uzal-filter-select"><option value="all">كل السجلات</option><option value="villages">العزل ذات القرى المسجلة</option><option value="heritage">العزل ذات المراجع</option></select></label>
         <div id="uzalQuickFilters" class="uzal-quick-filters" role="group" aria-label="تصفية سريعة للعزل">
           <button type="button" class="quick-chip active" data-uzal-quick="all" aria-pressed="true">كل العزل</button>
           <button type="button" class="quick-chip" data-uzal-quick="favorites" aria-pressed="false">المفضلة</button>
@@ -753,7 +771,7 @@
           </select>
         </label>
         <div id="jobSeekers" class="job-list" aria-live="polite"><p class="job-form-note">يجري تحميل ملفات الباحثين…</p></div>
-        <section class="job-open-source-panel"><div class="job-open-source-head"><h3>فرص عمل ومصادر توظيف</h3><span id="officialJobsStatus" role="status" aria-live="polite">يجري التحقق من المصادر</span></div><div id="officialJobListings" class="job-list" aria-live="polite"></div><p class="small muted">تُعرض الفرص المحددة حتى تاريخ إغلاقها، مع رابط المصدر وتاريخ النشر. روابط البوابات صفحات بحث وليست ضماناً باستمرار الشاغر أو ملاءمة شروطه. تحقّق من الإعلان الأصلي ولا تدفع رسوماً مقابل وعد بالتوظيف.</p></section>
+        <section class="job-open-source-panel"><div class="job-open-source-head"><h3>فرص عمل ومصادر توظيف</h3><span id="officialJobsStatus" role="status" aria-live="polite">يجري التحقق من المصادر</span></div><div id="officialJobListings" class="job-list" aria-live="polite"></div></section>
         <details class="job-form-disclosure">
           <summary>+ أعلن عن وظيفة شاغرة</summary>
           <form id="jobListingForm" class="job-form" novalidate>

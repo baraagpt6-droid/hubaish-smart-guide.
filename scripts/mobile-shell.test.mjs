@@ -54,11 +54,13 @@ test('mobile header keeps seven controls fitted across 360px to 412px in Arabic 
   assert.match(css, /prefers-reduced-motion:\s*reduce/);
 });
 
-test('splash hides the global header and floating assistant until the splash exit event', async () => {
+test('splash hides the global header and single Speed Dial until the splash exit event', async () => {
   const html = await read('www/index.html');
   const css = await read('www/mobile-shell.css');
   const sourceCss = await read('www/styles.css');
   const app = await read('www/app.js');
+  const account = await read('www/account.js');
+  const accountCss = await read('www/account.css');
   const splash = await read('www/splash.js');
   const splashStart = html.indexOf('<div id="appSplash"');
   const splashEnd = html.indexOf('<header id="appHeader"', splashStart);
@@ -73,12 +75,14 @@ test('splash hides the global header and floating assistant until the splash exi
   assert.match(splash, /hubaish:splashhidden/);
   assert.match(splash, /splash\.remove\(\)/);
   assert.match(css, /body\.is-splash-active\s+#appHeader\s*\{[^}]*opacity:\s*0\s*!important/i);
-  assert.match(css, /body\.is-splash-active\s+#aiFabWrap\s*\{[^}]*opacity:\s*0\s*!important/i);
+  assert.match(accountCss, /body\.is-splash-active \.hubaish-quick-fab-wrap\{opacity:0/);
   assert.doesNotMatch(css, /body\.is-splash-active\s+#appHeader\s*\{[^}]*display:\s*none/i);
   assert.ok(sourceCss.includes('.app-header,#aiFabWrap{') && sourceCss.includes('transition:opacity .24s'));
-  assert.match(app, /wrap\.hidden\s*=\s*true/);
-  assert.match(app, /hubaish:splashhidden/);
-  assert.match(app, /wrap\.hidden\s*=\s*false/);
+  assert.match(account, /wrap\.append\(backdrop,menu,toggle\);document\.body\.append\(wrap\)/);
+  assert.match(accountCss, /body\.is-splash-active \.hubaish-quick-fab-wrap/);
+  assert.doesNotMatch(app, /wrap\.id = 'aiFabWrap'/);
+  assert.doesNotMatch(app, /HubaishAuth|authchange|authenticatedSession/i);
+  assert.doesNotMatch(splash, /HubaishAuth|authchange|authenticatedSession/i);
 });
 
 test('splash presentation uses the native launch background, custom heritage artwork and short cross-fade', async () => {
@@ -101,7 +105,8 @@ test('splash presentation uses the native launch background, custom heritage art
   assert.match(css, /\.welcome-visual \.welcome-terrace/);
   assert.match(css, /welcomeGoldShimmer/);
   assert.match(css, /\.app-splash\.is-leaving\s*\{[^}]*opacity:\s*0/s);
-  assert.match(splash, /const duration = 17900/);
+  assert.match(splash, /welcomeHoldDuration\s*=\s*3500/);
+  assert.match(splash, /hubaish:hudhud-finalized/);
   assert.ok(splash.includes('window.HubaishStartup.ready();'));
   assert.ok(splash.includes('window.Capacitor?.Plugins?.SplashScreen?.hide'));
   assert.match(splash, /event\.animationName !== 'introEmblemIn'/);
@@ -110,12 +115,12 @@ test('splash presentation uses the native launch background, custom heritage art
   assert.doesNotMatch(splash, /window\.addEventListener\('load', beginWhenVisible/);
   assert.match(splash, /splash\.classList\.add\('is-leaving'\)/);
   assert.match(splash, /setTimeout\([\s\S]*?260/);
-  assert.match(patch, /#062C1E/);
+  assert.match(patch, /#063B2C/);
   assert.match(patch, /windowSplashScreenAnimatedIcon/);
   assert.match(patch, /hubaish_splash_heritage_mark/);
   assert.match(patch, /@mipmap\/hubaish_launcher_foreground_layer/);
   assert.match(mobile, /body\.is-splash-active\s+#appHeader/);
-  assert.match(mobile, /body\.is-splash-active\s+#aiFabWrap/);
+  assert.match(await read('www/account.css'), /body\.is-splash-active \.hubaish-quick-fab-wrap/);
 });
 
 test('all pages keep the footer close to content and reserve the navigation safe area after it', async () => {
@@ -158,24 +163,25 @@ test('splash preserves the original parent emblem and announces a completed exit
   assert.match(splash, /splash\.remove\(\)/);
 });
 
-test('floating assistant hides only while the legal footer is visible and returns afterward', async () => {
-  const source = await read('www/ux-polish.js');
-  const css = await read('www/mobile-shell.css');
-  assert.ok(source.includes('function setupFooterAssistantVisibility()'));
-  assert.ok(source.includes('new IntersectionObserver'));
-  assert.ok(source.includes('is-footer-visible'));
-  assert.ok(source.includes('setupFooterAssistantVisibility();'));
-  assert.ok(css.includes('body.is-footer-visible #aiFabWrap{'));
-  assert.ok(css.includes('visibility:hidden!important'));
+test('single floating Speed Dial retains its scroll fade and is not coupled to legacy footer hiding', async () => {
+  const account = await read('www/account.js');
+  const css = await read('www/account.css');
+  assert.ok(account.includes('function setupFloatingControlsAutoHide()'));
+  assert.ok(account.includes("$('#hubaishQuickFabWrap')"));
+  assert.ok(css.includes('.hubaish-quick-fab-wrap.is-scroll-hidden'));
+  assert.ok(!css.includes('body.is-footer-visible #aiFabWrap{'));
 });
 
-test('floating assistant is available to all visitors immediately after the splash closes', async () => {
+test('single Speed Dial is available to all visitors after splash while preserving assistant entry', async () => {
   const app = await read('www/app.js');
   const splash = await read('www/splash.js');
-  assert.match(app, /wrap\.hidden\s*=\s*true/);
-  assert.match(app, /hubaish:splashhidden/);
-  assert.match(app, /is-splash-active/);
-  assert.match(app, /wrap\.hidden\s*=\s*false/);
+  const account = await read('www/account.js');
+  const accountCss = await read('www/account.css');
+  assert.match(account, /wrap\.id='hubaishQuickFabWrap'/);
+  assert.match(account, /wrap\.append\(backdrop,menu,toggle\)/);
+  assert.match(accountCss, /body\.is-splash-active \.hubaish-quick-fab-wrap/);
+  assert.match(app, /openModal\('aiModal'\)/);
+  assert.doesNotMatch(app, /wrap\.id = 'aiFabWrap'/);
   assert.doesNotMatch(app, /HubaishAuth|authchange|authenticatedSession/i);
   assert.doesNotMatch(splash, /HubaishAuth|authchange|authenticatedSession/i);
 });
@@ -212,8 +218,8 @@ test('Android launcher, adaptive icons, PWA and native splash use the Hudhud v15
   assert.ok(manifest.icons.some(item => item.src.endsWith('icon-192.png')));
   assert.ok(manifest.icons.some(item => item.src.endsWith('icon-512.png')));
   assert.ok(manifest.icons.some(item => item.src.endsWith('icon-512-maskable.png') && item.purpose === 'maskable'));
-  assert.equal(manifest.theme_color, '#062C1E');
-  assert.equal(manifest.background_color, '#062C1E');
+  assert.equal(manifest.theme_color, '#063B2C');
+  assert.equal(manifest.background_color, '#063B2C');
   assert.equal(jsonManifest.theme_color, manifest.theme_color);
   assert.equal(jsonManifest.background_color, manifest.background_color);
   assert.match(generator, /hudhud-v15-logo-transparent\.png/);
@@ -234,7 +240,7 @@ test('Android launcher, adaptive icons, PWA and native splash use the Hudhud v15
   assert.match(androidGenerator, /ic_launcher_foreground\.png/);
   assert.match(androidGenerator, /mipmap-anydpi-v26/);
   assert.match(androidGenerator, /SAFE_RATIO\s*=\s*0\.68/);
-  assert.match(sw, /header-controls-v61/);
+  assert.match(sw, /header-controls-v75/);
   assert.match(sw, /'mobile-shell\.css'/);
 });
 

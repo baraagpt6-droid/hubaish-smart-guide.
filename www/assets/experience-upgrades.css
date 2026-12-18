@@ -224,6 +224,10 @@ html[data-theme=light] .updates-filter.is-active,html[data-theme=light] .updates
 .hubaish-daily-tool-panel>.weather-card,
 .hubaish-daily-tool-panel>.prayer-card,
 .hubaish-daily-tool-panel>.qibla-card{width:100%;margin:0;min-width:0}
+@media(max-width:370px){
+  .hubaish-daily-tool-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible}
+  .hubaish-daily-tool-tabs .hubaish-now-tab{min-width:0;padding:8px 6px;white-space:normal;line-height:1.35}
+}
 .hubaish-daily-tool-panel>.community-rates{
   padding:11px;
   border:1px solid var(--border);

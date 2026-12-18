@@ -269,6 +269,29 @@
     closed: 'مغلق',
     unknown: 'المناوبة غير مؤكدة حالياً'
   });
+  function localizeEmergencyCards(root=document) {
+    const english=/^en(?:-|$)/i.test(document.documentElement.lang||'');
+    const dutyEnglish={on_duty:'On call now',available:'Available',closed:'Closed',unknown:'Duty status is unverified'};
+    root.querySelectorAll('.hubaish-health-row').forEach(row=>{
+      const category=row.querySelector('.hubaish-facility-category');
+      if(category)category.textContent=english?(category.dataset.category==='pharmacy'?'Pharmacy':'Health facility'):(category.dataset.category==='pharmacy'?'صيدلية':'منشأة صحية');
+      const duty=row.querySelector('.hubaish-duty-state');
+      if(duty)duty.textContent=english?(dutyEnglish[duty.dataset.dutyStatus]||dutyEnglish.unknown):(DUTY_LABELS[duty.dataset.dutyStatus]||DUTY_LABELS.unknown);
+      const summary=row.querySelector('.hubaish-health-details>summary');
+      if(summary)summary.textContent=english?'Source, status and updates':'المصدر والحالة والتحديثات';
+      const updated=row.querySelector('.hubaish-duty-updated');
+      if(updated){
+        const date=updated.dataset.updatedAt;
+        if(date){const parsed=new Date(date);updated.textContent=Number.isNaN(parsed.getTime())?(english?'Update time unavailable':'وقت التحديث غير متاح'):(english?'Last update: ':'آخر تحديث تلقائي: ')+parsed.toLocaleString(english?'en-GB':'ar-YE',{timeZone:'Asia/Aden',dateStyle:'short',timeStyle:'short'});}
+        else updated.textContent=english?'No live duty update recorded yet':'لم يُسجل تحديث مناوبة مباشر بعد';
+      }
+      const call=row.querySelector('.hubaish-call-link');
+      if(call){call.textContent=english?'Call':'اتصال مباشر';call.setAttribute('aria-label',(english?'Call ':'اتصال بـ ')+(call.dataset.facilityName||''));}
+      const noPhone=row.querySelector('.hubaish-phone-unverified');if(noPhone)noPhone.textContent=english?'No verified phone number':'رقم اتصال غير منشور';
+      const update=row.querySelector('.hubaish-facility-update');if(update)update.textContent=english?'Suggest a duty or contact update':'تحديث رقم المناوبة أو التواصل مباشرة';
+      const report=row.querySelector('.hubaish-facility-report');if(report)report.textContent=english?'Report an incorrect number':'إبلاغ عن رقم غير صحيح';
+    });
+  }
   let facilityDutyById = Object.create(null);
   let sheet = null;
   let legalDialog = null;
@@ -960,6 +983,7 @@
     if(!facilities.length){root.append(make('p','hubaish-village-empty','لا توجد سجلات صحية أو صيدليات محفوظة بعد. أرسل مساهمة موثقة لإضافتها.'));return;}
     facilities.forEach(item=>{
       const row=make('article','hubaish-health-row');
+      row.dataset.serviceRecordId=String(item.id||'');
       const copy=make('div','hubaish-health-copy');
       const current=facilityDutyById[String(item.id)]||null;
       const statusKey=current?.dutyStatus||'unknown';
@@ -973,33 +997,46 @@
       }else{
         timestamp.textContent='لم يُسجل تحديث مناوبة مباشر بعد';
       }
+      timestamp.dataset.updatedAt=current?.updatedAt||'';
       const category=current?.category||item.serviceCategory||item.category||'health';
       const categoryLabel=category==='pharmacy'?'صيدلية':'منشأة صحية';
+      const categoryNode=make('small','hubaish-facility-category',categoryLabel);categoryNode.dataset.category=category;
+      statusNode.dataset.dutyStatus=statusKey;
       copy.append(
         make('strong','',item.title||item.name||'مرفق صحي'),
         make('p','',item.location||current?.location||'الموقع بحاجة إلى مطابقة'),
-        make('small','hubaish-facility-category',categoryLabel),
-        source,statusNode,timestamp
+        categoryNode,
+        statusNode
       );
-      row.append(copy);
       const actions=make('div','hubaish-health-actions');
       const phone=String(current?.phone||item.phone||item.telephone||'').replace(/[^\d+]/g,'');
       if(/^\+?[1-9]\d{7,14}$/.test(phone)){
         const call=make('a','hubaish-call-link','اتصال مباشر');
         call.href='tel:'+(phone.startsWith('+')?phone:'+'+phone);
+        call.dataset.facilityName=item.title||item.name||'المرفق الصحي';
         call.setAttribute('aria-label','اتصال بـ '+(item.title||item.name||'المرفق الصحي'));
         actions.append(call);
       }else{
         actions.append(make('span','hubaish-phone-unverified','رقم اتصال غير منشور'));
       }
+      const details=document.createElement('details');
+      details.className='hubaish-health-details';
+      const english=/^en(?:-|$)/i.test(document.documentElement.lang||'');
+      details.append(make('summary','',english?'Source, status and updates':'المصدر والحالة والتحديثات'));
+      const detailsBody=make('div','hubaish-health-details-body');
+      detailsBody.append(source,timestamp);
+      const secondaryActions=make('div','hubaish-health-actions hubaish-health-details-actions');
       const update=make('button','hubaish-facility-update','تحديث رقم المناوبة أو التواصل مباشرة');
       update.type='button';update.addEventListener('click',()=>showFacilityDutyDialog(item,current));
       const report=make('button','hubaish-facility-report','إبلاغ عن رقم غير صحيح');
       report.type='button';report.addEventListener('click',()=>showFacilityReportDialog(item,current));
-      actions.append(update,report);
-      row.append(actions);
+      secondaryActions.append(update,report);
+      detailsBody.append(secondaryActions);
+      details.append(detailsBody);
+      row.append(copy,actions,details);
       root.append(row);
     });
+    localizeEmergencyCards(root);
   }
   async function loadEmergencyData() {
     const cached=readJSON(CACHE.services,null);
@@ -1024,14 +1061,15 @@
     const services=serviceSnapshot||readJSON(CACHE.services,null);
     const districtsReady=Array.isArray(directory?.districts)&&directory.districts.length===22;
     const servicesReady=Array.isArray(services?.services);
-    const network=navigator.onLine?'متصل':'دون اتصال';
-    const signature=[districtsReady,servicesReady,network].join('|');
+    const english=/^en(?:-|$)/i.test(document.documentElement.lang||'');
+    const network=navigator.onLine?(english?'Online':'متصل'):(english?'Offline':'دون اتصال');
+    const signature=[districtsReady,servicesReady,network,english?'en':'ar'].join('|');
     if(node.dataset.snapshot===signature)return;
     node.dataset.snapshot=signature;
     node.replaceChildren(
-      make('strong','',districtsReady?'بيانات العُزل الـ22 محفوظة محلياً':'يجري تجهيز بيانات العُزل'),
-      make('span','',servicesReady?'دليل المرافق الصحية محفوظ محلياً':'بيانات المرافق الصحية ستُحفظ بعد أول اتصال ناجح'),
-      make('small','', 'حالة الشبكة: '+network)
+      make('strong','',english?(districtsReady?'22 sub-districts are saved on this device':'Preparing sub-district data'):(districtsReady?'بيانات العُزل الـ22 محفوظة محلياً':'يجري تجهيز بيانات العُزل')),
+      make('span','',english?(servicesReady?'Health facility directory is saved locally':'Facility data will be saved after a successful connection'):(servicesReady?'دليل المرافق الصحية محفوظ محلياً':'بيانات المرافق الصحية ستُحفظ بعد أول اتصال ناجح')),
+      make('small','', (english?'Network status: ':'حالة الشبكة: ')+network)
     );
     node.classList.toggle('is-ready',districtsReady&&servicesReady);
   }
@@ -1255,6 +1293,7 @@
       try { task(); }
       catch(error){ console.error('Hubaish community setup failed:', error); }
     });
+    localizeEmergencyCards();
     let enhancementScheduled=false;
     const observer=new MutationObserver(records=>{
       if(!records.some(record=>record.addedNodes.length>0)||enhancementScheduled)return;
@@ -1266,6 +1305,8 @@
     });
     observer.observe(document.body,{childList:true,subtree:true});
     document.addEventListener('hubaish:knowledge-ready',()=>{updateDirectoryIndex();enhanceCards();});
+    window.addEventListener('hubaish:languagechange',()=>localizeEmergencyCards());
+    window.addEventListener('hubaish:languagechange',updateOfflineStatus);
     window.addEventListener('online',()=>{loadEmergencyData();});
     window.addEventListener('offline',updateOfflineStatus);
   }

@@ -48,24 +48,20 @@
   const skip = splash.querySelector('#welcomeSkipBtn');
   const progress = splash.querySelector('.welcome-progress');
   const bar = splash.querySelector('#welcomeProgressBar');
-  const greeting = splash.querySelector('#welcomeGreeting');
   const params = new URLSearchParams(location.search);
-  const duration = 17900;
+  const progressDuration = 14350;
+  const welcomeHoldDuration = 3500;
   let finished = false;
   let started = false;
+  let finalizationStarted = false;
   let frame = 0;
-  const hour = new Date().getHours();
-  if (greeting) greeting.textContent = hour >= 5 && hour < 11
-    ? 'صباح الخير من مرتفعات حبيش'
-    : hour >= 11 && hour < 17
-      ? 'نهارك جميل بين قرى ومدرجات حبيش'
-      : hour >= 17 && hour < 23
-        ? 'مساء الخير من رحاب حبيش'
-        : 'أهلاً بك في رحاب جبل حبيش التاريخي';
+  let completionTimer = 0;
   const finish = (instant = false) => {
     if (finished) return;
     finished = true;
     if (frame) window.cancelAnimationFrame(frame);
+    if (completionTimer) window.clearTimeout(completionTimer);
+    completionTimer = 0;
     if (progress) progress.setAttribute('aria-valuenow', '100');
     if (bar) bar.style.width = '100%';
     splash.classList.add('is-leaving');
@@ -82,17 +78,27 @@
       splash.remove();
     }, 260);
   };
+  const finishAfterLogoHold = () => {
+    if (finished || finalizationStarted) return;
+    finalizationStarted = true;
+    if (frame) window.cancelAnimationFrame(frame);
+    frame = 0;
+    if (progress) progress.setAttribute('aria-valuenow', '100');
+    if (bar) bar.style.width = '100%';
+    completionTimer = window.setTimeout(() => finish(false), welcomeHoldDuration);
+  };
+  document.addEventListener('hubaish:hudhud-finalized', finishAfterLogoHold, { once: true });
+  if (splash.querySelector('.hudhud-v15-stage')?.dataset.hudhudFinalized === '1') finishAfterLogoHold();
   if ((navigator.webdriver && !params.has('intro-test')) || params.has('e2e')) {
     if (!params.has('intro-test')) { finish(true); return; }
   }
   skip?.addEventListener('click', () => finish(true), { once: true });
   const update = now => {
-    if (finished) return;
-    const value = Math.min(1, Math.max(0, (now - started) / duration));
+    if (finished || finalizationStarted) return;
+    const value = Math.min(.92, Math.max(0, ((now - started) / progressDuration) * .92));
     if (bar) bar.style.width = (value * 100).toFixed(1) + '%';
     if (progress) progress.setAttribute('aria-valuenow', String(Math.round(value * 100)));
-    if (value >= 1) finish(false);
-    else frame = window.requestAnimationFrame(update);
+    frame = window.requestAnimationFrame(update);
   };
   let nativeStartupReadyTimer = 0;
   const welcomeVisual = splash.querySelector('.welcome-visual');

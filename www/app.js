@@ -38,10 +38,10 @@ const DEFAULT_PLACES = [
 const DEFAULT_SOCIALS = [{ name: 'مديرية حبيش HUBAISH DISTRICT', url: 'https://www.facebook.com/share/g/1JMCzDUsdZ/' }, { name: 'المركز الوطني للمعلومات اليمني', url: 'https://yemen-nic.info/contents/Brief/detail.php?ID=7617&phrase_id=1191776&print=Y' }];
 
 const I18N = {
-  AR: { dir: 'rtl', appName: 'دليل حبيش الذكي', appSub: 'دليل شامل لخدمات وتراث ومجتمع حبيش', govBadge: 'محافظة إب • الجمهورية اليمنية', statCenter: 'مركز المديرية', heroTitle: 'دليل حبيش', heroDesc: 'موسوعة رقمية لتاريخ حبيش وعزلها وقراها وحصونها ومعالمها ومواقيت الصلاة.', statUzal: 'عزلة إدارية', statArea: 'كم² المساحة', statPop: 'نسمة (تعداد)', spotlightTitle: 'معلم مختار من حبيش', navHome: 'الرئيسية', navHistory: 'التاريخ', navPlaces: 'المعالم', navUzal: 'العزل', navMore: 'المزيد', moreExplore: "الاستكشاف والاختبار", moreTools: "الأدوات والمقارنة", morePersonal: "المفضلة والإعدادات", moreAdmin: "بوابة المشرفين", moreJobs:"الوظائف والمهارات", moreServices:"خدمات حبيش", moreFavorites: "فتح المفضلة", moreDistrict: "حول المديرية", adminTabEdit: "إضافة / تعديل محتوى", adminTabList: "قائمة المحتوى الحالي", adminTabUsers: "المشرفون والصلاحيات", adminTabAudit: "سجل التدقيق والنسخ الاحتياطي", cloudLocaleSummary: "إضافة ترجمات EN / TR / FR", geoProfileTag: "ملف جغرافي", geoProfileTitle: "الموقع والحدود والطبيعة", geoProfileIntro: "تقع حبيش في الجزء الشمالي الغربي من محافظة إب. ويصف المرجع المحلي حدودها شمالاً بالقفر، وشرقاً بالمخادر، وغرباً بحزم العدين، وجنوباً بإب والعدين. يذكر المرجع نفسه مسافتين مختلفتين عن مدينة إب، 42 كم في مقدمة النص و27 كم في خاتمته؛ لذلك لا نعتمد مسافة ثابتة قبل مطابقتها بخريطة رسمية. هذه حدود وصفية من مرجع ثانوي وليست بديلاً عن الخريطة الإدارية المعتمدة.", geoTerrain: "التضاريس", geoTerrainText: "مرتفعات جبلية وسفوح ومدرجات زراعية؛ ومن أشهر الأسماء المحلية جبل الخضراء وجبل حبيش.", geoAgriculture: "الزراعة", geoAgricultureText: "مدرجات وحقول ريفية. وتشير مصادر محلية إلى البن والحبوب، بينما تعد الحبوب والخضروات من محاصيل محافظة إب الرئيسة.", geoWater: "المياه", geoWaterText: "تصف المصادر صهاريج وكروفاً محفورة في الصخر عند مواقع تاريخية مثل قلعة خدد ومصنعة وحاظة. لا تتوفر خريطة منشورة كاملة للغيول والأودية في هذه النسخة.", geoClimate: "المناخ", geoClimateText: "يتغير المشهد الزراعي والغطاء النباتي مع الارتفاع وموسم المطر. لا نعرض درجات حرارة أو معدلات أمطار محلية دون محطة أرصاد موثقة.", geoSourcesLabel: "مصادر الملف:", geoDataCaveat: "يورد جدول OCHA/HNRP 2025 مساحة 228 كم² وتعداداً تقديرياً 162,023 يشمل السكان والنازحين. أما 105,998 فهو رقم تعداد 2004، فلا يُعرضان بوصفهما القياس نفسه. بيانات الارتفاعات نطاق تقريبي وليست قياساً مساحياً.", storiesTitle: "استكشف حبيش في لحظات", storiesTag: "قصص بصرية", pulseTitle: "نبض حبيش الاستكشافي", pulseSubtitle: "اختر وجهتك التالية", westIbbMountains: "جبال إب الغربية", searchPlaceholder: "ابحث عن عزلة أو قرية أو حصن أو حدث...", dataSourceNote: "عدد السكان وفق تعداد 2004. تُستخدم مساحة 228 كم² في بيانات OCHA/Local Governance، بينما يذكر مرجع محلي آخر 330 كم²؛ لذلك يبقى رقم المساحة بحاجة إلى حسم رسمي. بيانات الارتفاعات نطاق تقريبي وليست قياساً مساحياً.", moreSections: "أقسام المزيد", openGeoProfile: "فتح الملف الجغرافي", galleryExploreCta:"معرض صور حبيش التراثي",galleryHomeDescription:"شاهد صوراً موثقة من حصون حبيش وقراها ووديانها.",galleryOpenLabel:"افتح المعرض",photoEditorTitle:"توثيق صورة المعلم",photoUploadLabel:"رفع صورة من الجهاز مع ضغط تلقائي",photoUploadHint:"يُضغط الملف قبل حفظه في سجل المحتوى. الحد الأقصى للنسخة المضغوطة 180 كيلوبايت.",photoUrlLabel:"أو رابط صورة موثق",photoCategoryLabel:"تصنيف الصورة في المعرض",photoCategoryForts:"الحصون والقلاع",photoCategoryValleys:"الوديان والمدرجات",photoCategoryVillages:"القرى والعزل",photoCategoryHeritage:"الآثار والمساجد",photoPhotographerLabel:"اسم المصور",photoAltArLabel:"النص البديل AR",photoAltEnLabel:"النص البديل EN",photoAltTrLabel:"النص البديل TR",photoAltFrLabel:"النص البديل FR",photoCaptionArLabel:"وصف الصورة AR",photoCaptionEnLabel:"وصف الصورة EN",photoCaptionTrLabel:"وصف الصورة TR",photoCaptionFrLabel:"وصف الصورة FR",photoCreditLabel:"نسبة الصورة / الجهة الناشرة",photoLicenseLabel:"الرخصة",photoSourceLabel:"رابط صفحة المصدر",photoVerifiedLabel:"أؤكد أن الصورة تخص مديرية حبيش وأن بيانات نسبها ومصدرها صحيحة" },
-  EN: { dir: 'ltr', appName: 'Hubaish Guide', appSub: 'A local services, heritage and community guide', govBadge: 'Ibb Governorate • Yemen', statCenter: 'District center', heroTitle: 'Hubaish Guide', heroDesc: 'A local guide to Hubaish history, sub-districts, villages, forts, landmarks and prayer times.', statUzal: 'Sub-districts', statArea: 'Area in km²', statPop: 'Population', spotlightTitle: 'Featured landmark', navHome: 'Home', navHistory: 'History', navPlaces: 'Landmarks', navUzal: 'Sub-districts', navMore: 'More', moreExplore: "Explore and quiz", moreTools: "Tools and comparison", morePersonal: "Favorites and settings", moreAdmin: "Admin portal", moreJobs:"Jobs & Skills", moreServices:"Hubaish Services", moreFavorites: "Open favorites", moreDistrict: "About the district", adminTabEdit: "Add / edit content", adminTabList: "Current content", adminTabUsers: "Administrators and roles", adminTabAudit: "Audit log and backups", cloudLocaleSummary: "Add EN / TR / FR translations", geoProfileTag: "Geographic profile", geoProfileTitle: "Location, boundaries and nature", geoProfileIntro: "Hubaish lies in the northwestern part of Ibb Governorate. A local reference describes its borders as Al-Qafr to the north, Al-Makhadir to the east, Hazm Al-Udayn to the west, and Ibb and Al-Udayn to the south. The same reference gives two different distances from Ibb city, 42 km in its introduction and 27 km in its conclusion, so this guide does not adopt a fixed distance until it is checked against an official map. These are descriptive boundaries from a secondary source, not a substitute for the approved administrative map.", geoTerrain: "Terrain", geoTerrainText: "Mountain highlands, slopes and agricultural terraces. Local place names include Jabal Al-Khadra and Jabal Hubaish.", geoAgriculture: "Agriculture", geoAgricultureText: "Rural terraces and fields. Local sources mention coffee and grain, while grain and vegetables are among the main crops of Ibb Governorate.", geoWater: "Water", geoWaterText: "Sources describe cisterns and rock-cut reservoirs at historical sites such as Khudad Fort, Masna'a and Haza. This edition does not include a complete published map of springs and valleys.", geoClimate: "Climate", geoClimateText: "Agriculture and vegetation vary with elevation and the rainy season. Local temperatures and rainfall rates are not shown without a documented weather station.", geoSourcesLabel: "Profile sources:", geoDataCaveat: "The OCHA/HNRP 2025 table lists an area of 228 km² and an estimated population of 162,023 including residents and displaced people. The figure 105,998 is from the 2004 census; the two figures do not describe the same measurement. Elevation values are approximate ranges, not a land survey.", storiesTitle: "Explore Hubaish in moments", storiesTag: "Visual stories", pulseTitle: "Hubaish explorer pulse", pulseSubtitle: "Choose your next destination", westIbbMountains: "Western Ibb Mountains", searchPlaceholder: "Search a sub-district, village, fort or event...", dataSourceNote: "Population uses the 2004 census. The OCHA/Local Governance dataset lists 228 km², while another local reference lists 330 km², so the area still needs official confirmation. Elevations are approximate ranges, not survey measurements.", moreSections: "More sections", openGeoProfile: "Open geographic profile", galleryExploreCta:"Hubaish Heritage Photo Gallery",galleryHomeDescription:"Browse attributed photographs of Hubaish forts, villages and wadis.",galleryOpenLabel:"Open photo gallery",photoEditorTitle:"Document a landmark photo",photoUploadLabel:"Upload a photo with automatic compression",photoUploadHint:"The image is compressed before it is saved. Maximum compressed size: 180 KB.",photoUrlLabel:"Or provide a verified image URL",photoCategoryLabel:"Gallery category",photoCategoryForts:"Forts and castles",photoCategoryValleys:"Wadis and terraces",photoCategoryVillages:"Villages and sub-districts",photoCategoryHeritage:"Heritage and mosques",photoPhotographerLabel:"Photographer name",photoAltArLabel:"Alternative text AR",photoAltEnLabel:"Alternative text EN",photoAltTrLabel:"Alternative text TR",photoAltFrLabel:"Alternative text FR",photoCaptionArLabel:"Photo description AR",photoCaptionEnLabel:"Photo description EN",photoCaptionTrLabel:"Photo description TR",photoCaptionFrLabel:"Photo description FR",photoCreditLabel:"Photo credit / publisher",photoLicenseLabel:"Licence",photoSourceLabel:"Source page URL",photoVerifiedLabel:"I confirm that this photo depicts Hubaish District and its attribution and source details are correct" },
-  TR: { dir: 'ltr', appName: 'Hubaish Akıllı Rehberi', appSub: 'Yerel hizmetler, miras ve topluluk rehberi', govBadge: 'İbb Valiliği • Yemen', statCenter: 'İlçe merkezi', heroTitle: 'Hubaish Rehberi', heroDesc: 'Hubeyş tarihi, bucakları, köyleri, kaleleri, tarihi yerleri ve namaz vakitleri için yerel rehber.', statUzal: 'Bucak', statArea: 'Alan km²', statPop: 'Nüfus', spotlightTitle: 'Öne çıkan eser', navHome: 'Ana Sayfa', navHistory: 'Tarih', navPlaces: 'Yerler', navUzal: 'Bucaklar', navMore: 'Daha Fazla', moreExplore: "Keşif ve bilgi testi", moreTools: "Araçlar ve karşılaştırma", morePersonal: "Favoriler ve ayarlar", moreAdmin: "Yönetici kapısı", moreJobs:"İşler ve Beceriler", moreServices:"Hubaish Hizmetleri", moreFavorites: "Favorileri aç", moreDistrict: "İlçe hakkında", adminTabEdit: "İçerik ekle / düzenle", adminTabList: "Mevcut içerik listesi", adminTabUsers: "Yöneticiler ve yetkiler", adminTabAudit: "Denetim kaydı ve yedekler", cloudLocaleSummary: "EN / TR / FR çevirilerini ekle", geoProfileTag: "Coğrafi profil", geoProfileTitle: "Konum, sınırlar ve doğa", geoProfileIntro: "Hubaish, İbb Valiliği'nin kuzeybatı bölümünde yer alır. Yerel bir kaynak sınırlarını kuzeyde El-Kafr, doğuda El-Mahadir, batıda Hazm El-Udeyn, güneyde ise İbb ve El-Udeyn olarak tanımlar. Aynı kaynak İbb şehrine uzaklık için girişte 42 km, sonuç bölümünde 27 km olmak üzere iki farklı değer verir. Bu nedenle resmî haritayla doğrulanmadan sabit bir mesafe kullanılmaz. Bunlar ikincil bir kaynaktan alınan betimleyici sınırlardır ve onaylı idarî haritanın yerine geçmez.", geoTerrain: "Yer şekilleri", geoTerrainText: "Dağlık yükseltiler, yamaçlar ve tarım terasları bulunur. Yerel adlar arasında Cebel el-Hadra ve Cebel Hubaish yer alır.", geoAgriculture: "Tarım", geoAgricultureText: "Kırsal teraslar ve tarlalar vardır. Yerel kaynaklar kahve ve tahıldan söz eder; tahıl ve sebzeler İbb Valiliği'nin başlıca ürünleri arasındadır.", geoWater: "Su kaynakları", geoWaterText: "Kaynaklarda Hudud Kalesi, Masna'a ve Haza gibi tarihî alanlarda sarnıçlar ve kayaya oyulmuş su depoları anlatılır. Bu sürümde pınarları ve vadileri gösteren eksiksiz bir yayımlanmış harita bulunmaz.", geoClimate: "İklim", geoClimateText: "Tarım ve bitki örtüsü yükseltiye ve yağış mevsimine göre değişir. Belgelenmiş bir meteoroloji istasyonu olmadan yerel sıcaklık ve yağış oranları gösterilmez.", geoSourcesLabel: "Profil kaynakları:", geoDataCaveat: "OCHA/HNRP 2025 tablosu 228 km² alan ve yerleşik nüfus ile yerinden edilmiş kişileri kapsayan 162.023 tahmini nüfus bildirir. 105.998 sayısı 2004 nüfus sayımındandır; bu iki sayı aynı ölçümü ifade etmez. Yükseklikler arazi ölçümü değil, yaklaşık aralıklardır.", storiesTitle: "Hubaish'i anlar içinde keşfedin", storiesTag: "Görsel hikâyeler", pulseTitle: "Hubaish keşif akışı", pulseSubtitle: "Bir sonraki hedefinizi seçin", westIbbMountains: "Batı İbb Dağları", searchPlaceholder: "Bucak, köy, kale veya olay arayın...", dataSourceNote: "Nüfus için 2004 sayımı kullanılmıştır. OCHA/Yerel Yönetim verileri 228 km², başka bir yerel kaynak ise 330 km² bildirir; bu nedenle alanın resmî olarak doğrulanması gerekir. Yükseklikler ölçüm değil, yaklaşık aralıklardır.", moreSections: "Diğer bölümler", openGeoProfile: "Coğrafi profili aç", galleryExploreCta:"Hubaish Miras Fotoğraf Galerisi",galleryHomeDescription:"Hubaish kaleleri, köyleri ve vadilerinden kaynaklı fotoğraflara göz atın.",galleryOpenLabel:"Fotoğraf galerisini aç",photoEditorTitle:"Yer fotoğrafını belgele",photoUploadLabel:"Otomatik sıkıştırmayla cihazdan fotoğraf yükle",photoUploadHint:"Dosya içerik kaydına eklenmeden önce sıkıştırılır. En yüksek sıkıştırılmış boyut 180 KB.",photoUrlLabel:"Veya doğrulanmış bir fotoğraf bağlantısı girin",photoCategoryLabel:"Galeri kategorisi",photoCategoryForts:"Kaleler",photoCategoryValleys:"Vadiler ve teraslar",photoCategoryVillages:"Köyler ve bucaklar",photoCategoryHeritage:"Miras ve camiler",photoPhotographerLabel:"Fotoğrafçı adı",photoAltArLabel:"Alternatif metin AR",photoAltEnLabel:"Alternatif metin EN",photoAltTrLabel:"Alternatif metin TR",photoAltFrLabel:"Alternatif metin FR",photoCaptionArLabel:"Fotoğraf açıklaması AR",photoCaptionEnLabel:"Fotoğraf açıklaması EN",photoCaptionTrLabel:"Fotoğraf açıklaması TR",photoCaptionFrLabel:"Fotoğraf açıklaması FR",photoCreditLabel:"Fotoğraf kredisi / yayıncı",photoLicenseLabel:"Lisans",photoSourceLabel:"Kaynak sayfası bağlantısı",photoVerifiedLabel:"Bu fotoğrafın Hubaish ilçesine ait olduğunu ve kaynak bilgilerinin doğru olduğunu onaylıyorum" },
-  FR: { dir: 'ltr', appName: 'Guide intelligent de Hubaish', appSub: 'Services locaux, patrimoine et communauté', govBadge: 'Gouvernorat d’Ibb • Yémen', statCenter: 'Centre du district', heroTitle: 'Guide de Hubaish', heroDesc: 'Guide local de l’histoire, des sous-districts, villages, forts, monuments et horaires de prière de Hubaish.', statUzal: 'Sous-districts', statArea: 'Superficie km²', statPop: 'Population', spotlightTitle: 'Monument à la une', navHome: 'Accueil', navHistory: 'Histoire', navPlaces: 'Monuments', navUzal: 'Sous-districts', navMore: 'Plus', moreExplore: "Explorer et tester", moreTools: "Outils et comparaison", morePersonal: "Favoris et paramètres", moreAdmin: "Portail administrateur", moreJobs:"Emplois et compétences", moreServices:"Services de Hubaish", moreFavorites: "Ouvrir les favoris", moreDistrict: "À propos du district", adminTabEdit: "Ajouter / modifier le contenu", adminTabList: "Contenu actuel", adminTabUsers: "Administrateurs et rôles", adminTabAudit: "Journal d’audit et sauvegardes", cloudLocaleSummary: "Ajouter les traductions EN / TR / FR", geoProfileTag: "Profil géographique", geoProfileTitle: "Situation, limites et nature", geoProfileIntro: "Hubaish se situe dans la partie nord-ouest du gouvernorat d’Ibb. Une source locale décrit ses limites ainsi : Al-Qafr au nord, Al-Makhadir à l’est, Hazm Al-Udayn à l’ouest, et Ibb et Al-Udayn au sud. La même source donne deux distances différentes de la ville d’Ibb, 42 km dans son introduction et 27 km dans sa conclusion. Ce guide ne retient donc pas de distance fixe avant vérification sur une carte officielle. Il s’agit de limites descriptives issues d’une source secondaire, et non d’un remplacement de la carte administrative approuvée.", geoTerrain: "Relief", geoTerrainText: "Des hautes terres montagneuses, des versants et des terrasses agricoles. Parmi les noms locaux figurent Jabal Al-Khadra et Jabal Hubaish.", geoAgriculture: "Agriculture", geoAgricultureText: "Des terrasses et des champs ruraux. Des sources locales mentionnent le café et les céréales, tandis que les céréales et les légumes comptent parmi les principales cultures du gouvernorat d’Ibb.", geoWater: "Eau", geoWaterText: "Les sources décrivent des citernes et des réservoirs creusés dans la roche sur des sites historiques comme le fort de Khudad, Masna'a et Haza. Cette édition ne comprend pas de carte publiée complète des sources et des vallées.", geoClimate: "Climat", geoClimateText: "L’agriculture et la couverture végétale varient selon l’altitude et la saison des pluies. Aucune température ni moyenne pluviométrique locale n’est affichée sans station météorologique documentée.", geoSourcesLabel: "Sources du profil :", geoDataCaveat: "Le tableau OCHA/HNRP 2025 indique une superficie de 228 km² et une population estimée à 162 023 personnes, comprenant résidents et déplacés. Le chiffre de 105 998 provient du recensement de 2004 ; ces deux chiffres ne décrivent pas la même mesure. Les altitudes sont des fourchettes approximatives, pas un relevé topographique.", storiesTitle: "Explorer Hubaish en quelques instants", storiesTag: "Récits visuels", pulseTitle: "Parcours exploratoire de Hubaish", pulseSubtitle: "Choisissez votre prochaine destination", westIbbMountains: "Montagnes de l’ouest d’Ibb", searchPlaceholder: "Rechercher un sous-district, village, fort ou événement...", dataSourceNote: "La population indiquée provient du recensement de 2004. Les données OCHA/administration locale indiquent 228 km², tandis qu’une autre référence locale mentionne 330 km² ; la superficie doit donc être confirmée officiellement. Les altitudes sont approximatives et non issues d’un relevé.", moreSections: "Autres rubriques", openGeoProfile: "Ouvrir le profil géographique", galleryExploreCta:"Galerie photo patrimoniale de Hubaish",galleryHomeDescription:"Consultez des photos attribuées des forts, villages et vallées de Hubaish.",galleryOpenLabel:"Ouvrir la galerie",photoEditorTitle:"Documenter une photo de site",photoUploadLabel:"Téléverser une photo avec compression automatique",photoUploadHint:"L’image est compressée avant son enregistrement. Taille compressée maximale : 180 Ko.",photoUrlLabel:"Ou saisir une URL d’image vérifiée",photoCategoryLabel:"Catégorie de la galerie",photoCategoryForts:"Forts et châteaux",photoCategoryValleys:"Vallées et terrasses",photoCategoryVillages:"Villages et sous-districts",photoCategoryHeritage:"Patrimoine et mosquées",photoPhotographerLabel:"Nom du photographe",photoAltArLabel:"Texte alternatif AR",photoAltEnLabel:"Texte alternatif EN",photoAltTrLabel:"Texte alternatif TR",photoAltFrLabel:"Texte alternatif FR",photoCaptionArLabel:"Description de la photo AR",photoCaptionEnLabel:"Description de la photo EN",photoCaptionTrLabel:"Description de la photo TR",photoCaptionFrLabel:"Description de la photo FR",photoCreditLabel:"Crédit photo / éditeur",photoLicenseLabel:"Licence",photoSourceLabel:"URL de la page source",photoVerifiedLabel:"Je confirme que cette photo représente le district de Hubaish et que sa source et son attribution sont exactes" }
+  AR: { dir: 'rtl', appName: 'دليل حبيش الذكي', appSub: 'خدمات • تراث • مجتمع', govBadge: 'محافظة إب • الجمهورية اليمنية', statCenter: 'مركز المديرية', heroTitle: 'دليل حبيش', heroDesc: 'موسوعة رقمية لتاريخ حبيش وعزلها وقراها وحصونها ومعالمها ومواقيت الصلاة.', statUzal: 'عزلة إدارية', statArea: 'كم² المساحة', statPop: 'نسمة (تعداد)', spotlightTitle: 'معلم مختار من حبيش', navHome: 'الرئيسية', navHistory: 'التاريخ', navPlaces: 'المعالم', navUzal: 'العزل', navMore: 'المزيد', moreExplore: "الاستكشاف والاختبار", moreTools: "الأدوات والمقارنة", morePersonal: "المفضلة والإعدادات", moreAdmin: "بوابة المشرفين", moreJobs:"الوظائف والمهارات", moreServices:"خدمات حبيش", moreFavorites: "فتح المفضلة", moreDistrict: "حول المديرية", adminTabEdit: "إضافة / تعديل محتوى", adminTabList: "قائمة المحتوى الحالي", adminTabUsers: "المشرفون والصلاحيات", adminTabAudit: "سجل التدقيق والنسخ الاحتياطي", cloudLocaleSummary: "إضافة ترجمات EN / TR / FR", geoProfileTag: "ملف جغرافي", geoProfileTitle: "الموقع والحدود والطبيعة", geoProfileIntro: "تقع حبيش في الجزء الشمالي الغربي من محافظة إب. ويصف المرجع المحلي حدودها شمالاً بالقفر، وشرقاً بالمخادر، وغرباً بحزم العدين، وجنوباً بإب والعدين. يذكر المرجع نفسه مسافتين مختلفتين عن مدينة إب، 42 كم في مقدمة النص و27 كم في خاتمته؛ لذلك لا نعتمد مسافة ثابتة قبل مطابقتها بخريطة رسمية. هذه حدود وصفية من مرجع ثانوي وليست بديلاً عن الخريطة الإدارية المعتمدة.", geoTerrain: "التضاريس", geoTerrainText: "مرتفعات جبلية وسفوح ومدرجات زراعية؛ ومن أشهر الأسماء المحلية جبل الخضراء وجبل حبيش.", geoAgriculture: "الزراعة", geoAgricultureText: "مدرجات وحقول ريفية. وتشير مصادر محلية إلى البن والحبوب، بينما تعد الحبوب والخضروات من محاصيل محافظة إب الرئيسة.", geoWater: "المياه", geoWaterText: "تصف المصادر صهاريج وكروفاً محفورة في الصخر عند مواقع تاريخية مثل قلعة خدد ومصنعة وحاظة. لا تتوفر خريطة منشورة كاملة للغيول والأودية في هذه النسخة.", geoClimate: "المناخ", geoClimateText: "يتغير المشهد الزراعي والغطاء النباتي مع الارتفاع وموسم المطر. لا نعرض درجات حرارة أو معدلات أمطار محلية دون محطة أرصاد موثقة.", geoSourcesLabel: "مصادر الملف:", geoDataCaveat: "يورد جدول OCHA/HNRP 2025 مساحة 228 كم² وتعداداً تقديرياً 162,023 يشمل السكان والنازحين. أما 105,998 فهو رقم تعداد 2004، فلا يُعرضان بوصفهما القياس نفسه. بيانات الارتفاعات نطاق تقريبي وليست قياساً مساحياً.", storiesTitle: "استكشف حبيش في لحظات", storiesTag: "قصص بصرية", pulseTitle: "نبض حبيش الاستكشافي", pulseSubtitle: "اختر وجهتك التالية", westIbbMountains: "جبال إب الغربية", searchPlaceholder: "ابحث عن عزلة أو قرية أو حصن أو حدث...", dataSourceNote: "عدد السكان وفق تعداد 2004. تُستخدم مساحة 228 كم² في بيانات OCHA/Local Governance، بينما يذكر مرجع محلي آخر 330 كم²؛ لذلك يبقى رقم المساحة بحاجة إلى حسم رسمي. بيانات الارتفاعات نطاق تقريبي وليست قياساً مساحياً.", moreSections: "أقسام المزيد", openGeoProfile: "فتح الملف الجغرافي", galleryExploreCta:"معرض صور حبيش التراثي",galleryHomeDescription:"شاهد صوراً موثقة من حصون حبيش وقراها ووديانها.",galleryOpenLabel:"افتح المعرض",photoEditorTitle:"توثيق صورة المعلم",photoUploadLabel:"رفع صورة من الجهاز مع ضغط تلقائي",photoUploadHint:"يُضغط الملف قبل حفظه في سجل المحتوى. الحد الأقصى للنسخة المضغوطة 180 كيلوبايت.",photoUrlLabel:"أو رابط صورة موثق",photoCategoryLabel:"تصنيف الصورة في المعرض",photoCategoryForts:"الحصون والقلاع",photoCategoryValleys:"الوديان والمدرجات",photoCategoryVillages:"القرى والعزل",photoCategoryHeritage:"الآثار والمساجد",photoPhotographerLabel:"اسم المصور",photoAltArLabel:"النص البديل AR",photoAltEnLabel:"النص البديل EN",photoAltTrLabel:"النص البديل TR",photoAltFrLabel:"النص البديل FR",photoCaptionArLabel:"وصف الصورة AR",photoCaptionEnLabel:"وصف الصورة EN",photoCaptionTrLabel:"وصف الصورة TR",photoCaptionFrLabel:"وصف الصورة FR",photoCreditLabel:"نسبة الصورة / الجهة الناشرة",photoLicenseLabel:"الرخصة",photoSourceLabel:"رابط صفحة المصدر",photoVerifiedLabel:"أؤكد أن الصورة تخص مديرية حبيش وأن بيانات نسبها ومصدرها صحيحة" },
+  EN: { dir: 'ltr', appName: 'Hubaish Guide', appSub: 'Services • Heritage • Community', govBadge: 'Ibb Governorate • Yemen', statCenter: 'District center', heroTitle: 'Hubaish Guide', heroDesc: 'A local guide to Hubaish history, sub-districts, villages, forts, landmarks and prayer times.', statUzal: 'Sub-districts', statArea: 'Area in km²', statPop: 'Population', spotlightTitle: 'Featured landmark', navHome: 'Home', navHistory: 'History', navPlaces: 'Landmarks', navUzal: 'Sub-districts', navMore: 'More', moreExplore: "Explore and quiz", moreTools: "Tools and comparison", morePersonal: "Favorites and settings", moreAdmin: "Admin portal", moreJobs:"Jobs & Skills", moreServices:"Hubaish Services", moreFavorites: "Open favorites", moreDistrict: "About the district", adminTabEdit: "Add / edit content", adminTabList: "Current content", adminTabUsers: "Administrators and roles", adminTabAudit: "Audit log and backups", cloudLocaleSummary: "Add EN / TR / FR translations", geoProfileTag: "Geographic profile", geoProfileTitle: "Location, boundaries and nature", geoProfileIntro: "Hubaish lies in the northwestern part of Ibb Governorate. A local reference describes its borders as Al-Qafr to the north, Al-Makhadir to the east, Hazm Al-Udayn to the west, and Ibb and Al-Udayn to the south. The same reference gives two different distances from Ibb city, 42 km in its introduction and 27 km in its conclusion, so this guide does not adopt a fixed distance until it is checked against an official map. These are descriptive boundaries from a secondary source, not a substitute for the approved administrative map.", geoTerrain: "Terrain", geoTerrainText: "Mountain highlands, slopes and agricultural terraces. Local place names include Jabal Al-Khadra and Jabal Hubaish.", geoAgriculture: "Agriculture", geoAgricultureText: "Rural terraces and fields. Local sources mention coffee and grain, while grain and vegetables are among the main crops of Ibb Governorate.", geoWater: "Water", geoWaterText: "Sources describe cisterns and rock-cut reservoirs at historical sites such as Khudad Fort, Masna'a and Haza. This edition does not include a complete published map of springs and valleys.", geoClimate: "Climate", geoClimateText: "Agriculture and vegetation vary with elevation and the rainy season. Local temperatures and rainfall rates are not shown without a documented weather station.", geoSourcesLabel: "Profile sources:", geoDataCaveat: "The OCHA/HNRP 2025 table lists an area of 228 km² and an estimated population of 162,023 including residents and displaced people. The figure 105,998 is from the 2004 census; the two figures do not describe the same measurement. Elevation values are approximate ranges, not a land survey.", storiesTitle: "Explore Hubaish in moments", storiesTag: "Visual stories", pulseTitle: "Hubaish explorer pulse", pulseSubtitle: "Choose your next destination", westIbbMountains: "Western Ibb Mountains", searchPlaceholder: "Search a sub-district, village, fort or event...", dataSourceNote: "Population uses the 2004 census. The OCHA/Local Governance dataset lists 228 km², while another local reference lists 330 km², so the area still needs official confirmation. Elevations are approximate ranges, not survey measurements.", moreSections: "More sections", openGeoProfile: "Open geographic profile", galleryExploreCta:"Hubaish Heritage Photo Gallery",galleryHomeDescription:"Browse attributed photographs of Hubaish forts, villages and wadis.",galleryOpenLabel:"Open photo gallery",photoEditorTitle:"Document a landmark photo",photoUploadLabel:"Upload a photo with automatic compression",photoUploadHint:"The image is compressed before it is saved. Maximum compressed size: 180 KB.",photoUrlLabel:"Or provide a verified image URL",photoCategoryLabel:"Gallery category",photoCategoryForts:"Forts and castles",photoCategoryValleys:"Wadis and terraces",photoCategoryVillages:"Villages and sub-districts",photoCategoryHeritage:"Heritage and mosques",photoPhotographerLabel:"Photographer name",photoAltArLabel:"Alternative text AR",photoAltEnLabel:"Alternative text EN",photoAltTrLabel:"Alternative text TR",photoAltFrLabel:"Alternative text FR",photoCaptionArLabel:"Photo description AR",photoCaptionEnLabel:"Photo description EN",photoCaptionTrLabel:"Photo description TR",photoCaptionFrLabel:"Photo description FR",photoCreditLabel:"Photo credit / publisher",photoLicenseLabel:"Licence",photoSourceLabel:"Source page URL",photoVerifiedLabel:"I confirm that this photo depicts Hubaish District and its attribution and source details are correct" },
+  TR: { dir: 'ltr', appName: 'Hubaish Akıllı Rehberi', appSub: 'Hizmetler • Miras • Topluluk', govBadge: 'İbb Valiliği • Yemen', statCenter: 'İlçe merkezi', heroTitle: 'Hubaish Rehberi', heroDesc: 'Hubeyş tarihi, bucakları, köyleri, kaleleri, tarihi yerleri ve namaz vakitleri için yerel rehber.', statUzal: 'Bucak', statArea: 'Alan km²', statPop: 'Nüfus', spotlightTitle: 'Öne çıkan eser', navHome: 'Ana Sayfa', navHistory: 'Tarih', navPlaces: 'Yerler', navUzal: 'Bucaklar', navMore: 'Daha Fazla', moreExplore: "Keşif ve bilgi testi", moreTools: "Araçlar ve karşılaştırma", morePersonal: "Favoriler ve ayarlar", moreAdmin: "Yönetici kapısı", moreJobs:"İşler ve Beceriler", moreServices:"Hubaish Hizmetleri", moreFavorites: "Favorileri aç", moreDistrict: "İlçe hakkında", adminTabEdit: "İçerik ekle / düzenle", adminTabList: "Mevcut içerik listesi", adminTabUsers: "Yöneticiler ve yetkiler", adminTabAudit: "Denetim kaydı ve yedekler", cloudLocaleSummary: "EN / TR / FR çevirilerini ekle", geoProfileTag: "Coğrafi profil", geoProfileTitle: "Konum, sınırlar ve doğa", geoProfileIntro: "Hubaish, İbb Valiliği'nin kuzeybatı bölümünde yer alır. Yerel bir kaynak sınırlarını kuzeyde El-Kafr, doğuda El-Mahadir, batıda Hazm El-Udeyn, güneyde ise İbb ve El-Udeyn olarak tanımlar. Aynı kaynak İbb şehrine uzaklık için girişte 42 km, sonuç bölümünde 27 km olmak üzere iki farklı değer verir. Bu nedenle resmî haritayla doğrulanmadan sabit bir mesafe kullanılmaz. Bunlar ikincil bir kaynaktan alınan betimleyici sınırlardır ve onaylı idarî haritanın yerine geçmez.", geoTerrain: "Yer şekilleri", geoTerrainText: "Dağlık yükseltiler, yamaçlar ve tarım terasları bulunur. Yerel adlar arasında Cebel el-Hadra ve Cebel Hubaish yer alır.", geoAgriculture: "Tarım", geoAgricultureText: "Kırsal teraslar ve tarlalar vardır. Yerel kaynaklar kahve ve tahıldan söz eder; tahıl ve sebzeler İbb Valiliği'nin başlıca ürünleri arasındadır.", geoWater: "Su kaynakları", geoWaterText: "Kaynaklarda Hudud Kalesi, Masna'a ve Haza gibi tarihî alanlarda sarnıçlar ve kayaya oyulmuş su depoları anlatılır. Bu sürümde pınarları ve vadileri gösteren eksiksiz bir yayımlanmış harita bulunmaz.", geoClimate: "İklim", geoClimateText: "Tarım ve bitki örtüsü yükseltiye ve yağış mevsimine göre değişir. Belgelenmiş bir meteoroloji istasyonu olmadan yerel sıcaklık ve yağış oranları gösterilmez.", geoSourcesLabel: "Profil kaynakları:", geoDataCaveat: "OCHA/HNRP 2025 tablosu 228 km² alan ve yerleşik nüfus ile yerinden edilmiş kişileri kapsayan 162.023 tahmini nüfus bildirir. 105.998 sayısı 2004 nüfus sayımındandır; bu iki sayı aynı ölçümü ifade etmez. Yükseklikler arazi ölçümü değil, yaklaşık aralıklardır.", storiesTitle: "Hubaish'i anlar içinde keşfedin", storiesTag: "Görsel hikâyeler", pulseTitle: "Hubaish keşif akışı", pulseSubtitle: "Bir sonraki hedefinizi seçin", westIbbMountains: "Batı İbb Dağları", searchPlaceholder: "Bucak, köy, kale veya olay arayın...", dataSourceNote: "Nüfus için 2004 sayımı kullanılmıştır. OCHA/Yerel Yönetim verileri 228 km², başka bir yerel kaynak ise 330 km² bildirir; bu nedenle alanın resmî olarak doğrulanması gerekir. Yükseklikler ölçüm değil, yaklaşık aralıklardır.", moreSections: "Diğer bölümler", openGeoProfile: "Coğrafi profili aç", galleryExploreCta:"Hubaish Miras Fotoğraf Galerisi",galleryHomeDescription:"Hubaish kaleleri, köyleri ve vadilerinden kaynaklı fotoğraflara göz atın.",galleryOpenLabel:"Fotoğraf galerisini aç",photoEditorTitle:"Yer fotoğrafını belgele",photoUploadLabel:"Otomatik sıkıştırmayla cihazdan fotoğraf yükle",photoUploadHint:"Dosya içerik kaydına eklenmeden önce sıkıştırılır. En yüksek sıkıştırılmış boyut 180 KB.",photoUrlLabel:"Veya doğrulanmış bir fotoğraf bağlantısı girin",photoCategoryLabel:"Galeri kategorisi",photoCategoryForts:"Kaleler",photoCategoryValleys:"Vadiler ve teraslar",photoCategoryVillages:"Köyler ve bucaklar",photoCategoryHeritage:"Miras ve camiler",photoPhotographerLabel:"Fotoğrafçı adı",photoAltArLabel:"Alternatif metin AR",photoAltEnLabel:"Alternatif metin EN",photoAltTrLabel:"Alternatif metin TR",photoAltFrLabel:"Alternatif metin FR",photoCaptionArLabel:"Fotoğraf açıklaması AR",photoCaptionEnLabel:"Fotoğraf açıklaması EN",photoCaptionTrLabel:"Fotoğraf açıklaması TR",photoCaptionFrLabel:"Fotoğraf açıklaması FR",photoCreditLabel:"Fotoğraf kredisi / yayıncı",photoLicenseLabel:"Lisans",photoSourceLabel:"Kaynak sayfası bağlantısı",photoVerifiedLabel:"Bu fotoğrafın Hubaish ilçesine ait olduğunu ve kaynak bilgilerinin doğru olduğunu onaylıyorum" },
+  FR: { dir: 'ltr', appName: 'Guide intelligent de Hubaish', appSub: 'Services • Patrimoine • Communauté', govBadge: 'Gouvernorat d’Ibb • Yémen', statCenter: 'Centre du district', heroTitle: 'Guide de Hubaish', heroDesc: 'Guide local de l’histoire, des sous-districts, villages, forts, monuments et horaires de prière de Hubaish.', statUzal: 'Sous-districts', statArea: 'Superficie km²', statPop: 'Population', spotlightTitle: 'Monument à la une', navHome: 'Accueil', navHistory: 'Histoire', navPlaces: 'Monuments', navUzal: 'Sous-districts', navMore: 'Plus', moreExplore: "Explorer et tester", moreTools: "Outils et comparaison", morePersonal: "Favoris et paramètres", moreAdmin: "Portail administrateur", moreJobs:"Emplois et compétences", moreServices:"Services de Hubaish", moreFavorites: "Ouvrir les favoris", moreDistrict: "À propos du district", adminTabEdit: "Ajouter / modifier le contenu", adminTabList: "Contenu actuel", adminTabUsers: "Administrateurs et rôles", adminTabAudit: "Journal d’audit et sauvegardes", cloudLocaleSummary: "Ajouter les traductions EN / TR / FR", geoProfileTag: "Profil géographique", geoProfileTitle: "Situation, limites et nature", geoProfileIntro: "Hubaish se situe dans la partie nord-ouest du gouvernorat d’Ibb. Une source locale décrit ses limites ainsi : Al-Qafr au nord, Al-Makhadir à l’est, Hazm Al-Udayn à l’ouest, et Ibb et Al-Udayn au sud. La même source donne deux distances différentes de la ville d’Ibb, 42 km dans son introduction et 27 km dans sa conclusion. Ce guide ne retient donc pas de distance fixe avant vérification sur une carte officielle. Il s’agit de limites descriptives issues d’une source secondaire, et non d’un remplacement de la carte administrative approuvée.", geoTerrain: "Relief", geoTerrainText: "Des hautes terres montagneuses, des versants et des terrasses agricoles. Parmi les noms locaux figurent Jabal Al-Khadra et Jabal Hubaish.", geoAgriculture: "Agriculture", geoAgricultureText: "Des terrasses et des champs ruraux. Des sources locales mentionnent le café et les céréales, tandis que les céréales et les légumes comptent parmi les principales cultures du gouvernorat d’Ibb.", geoWater: "Eau", geoWaterText: "Les sources décrivent des citernes et des réservoirs creusés dans la roche sur des sites historiques comme le fort de Khudad, Masna'a et Haza. Cette édition ne comprend pas de carte publiée complète des sources et des vallées.", geoClimate: "Climat", geoClimateText: "L’agriculture et la couverture végétale varient selon l’altitude et la saison des pluies. Aucune température ni moyenne pluviométrique locale n’est affichée sans station météorologique documentée.", geoSourcesLabel: "Sources du profil :", geoDataCaveat: "Le tableau OCHA/HNRP 2025 indique une superficie de 228 km² et une population estimée à 162 023 personnes, comprenant résidents et déplacés. Le chiffre de 105 998 provient du recensement de 2004 ; ces deux chiffres ne décrivent pas la même mesure. Les altitudes sont des fourchettes approximatives, pas un relevé topographique.", storiesTitle: "Explorer Hubaish en quelques instants", storiesTag: "Récits visuels", pulseTitle: "Parcours exploratoire de Hubaish", pulseSubtitle: "Choisissez votre prochaine destination", westIbbMountains: "Montagnes de l’ouest d’Ibb", searchPlaceholder: "Rechercher un sous-district, village, fort ou événement...", dataSourceNote: "La population indiquée provient du recensement de 2004. Les données OCHA/administration locale indiquent 228 km², tandis qu’une autre référence locale mentionne 330 km² ; la superficie doit donc être confirmée officiellement. Les altitudes sont approximatives et non issues d’un relevé.", moreSections: "Autres rubriques", openGeoProfile: "Ouvrir le profil géographique", galleryExploreCta:"Galerie photo patrimoniale de Hubaish",galleryHomeDescription:"Consultez des photos attribuées des forts, villages et vallées de Hubaish.",galleryOpenLabel:"Ouvrir la galerie",photoEditorTitle:"Documenter une photo de site",photoUploadLabel:"Téléverser une photo avec compression automatique",photoUploadHint:"L’image est compressée avant son enregistrement. Taille compressée maximale : 180 Ko.",photoUrlLabel:"Ou saisir une URL d’image vérifiée",photoCategoryLabel:"Catégorie de la galerie",photoCategoryForts:"Forts et châteaux",photoCategoryValleys:"Vallées et terrasses",photoCategoryVillages:"Villages et sous-districts",photoCategoryHeritage:"Patrimoine et mosquées",photoPhotographerLabel:"Nom du photographe",photoAltArLabel:"Texte alternatif AR",photoAltEnLabel:"Texte alternatif EN",photoAltTrLabel:"Texte alternatif TR",photoAltFrLabel:"Texte alternatif FR",photoCaptionArLabel:"Description de la photo AR",photoCaptionEnLabel:"Description de la photo EN",photoCaptionTrLabel:"Description de la photo TR",photoCaptionFrLabel:"Description de la photo FR",photoCreditLabel:"Crédit photo / éditeur",photoLicenseLabel:"Licence",photoSourceLabel:"URL de la page source",photoVerifiedLabel:"Je confirme que cette photo représente le district de Hubaish et que sa source et son attribution sont exactes" }
 };
 
 const LEGACY_TAB_MAP = Object.freeze({ history: 'heritage', places: 'heritage', uzal: 'heritage' });
@@ -56,6 +56,7 @@ window.HubaishSetAppState = value => {
   return state;
 };
 let toastTimer = 0;
+let themeGlyphTimer = 0;
 let navigationReturnState = null;
 let navigationRenderListener = null;
 let navigationMutationObserver = null;
@@ -228,12 +229,46 @@ function saveState() {
   }
 }
 
-function showToast(message) {
+function showToast(message, options = {}) {
   const element = document.getElementById('toast');
-  element.textContent = String(message);
-  element.classList.add('show');
+  if (!element) return;
+  const text = String(message);
+  const successful = options.success === true || /^(?:تم(?:ت)?(?:\s|$)|حُفظ|حفظ|نجح|نجحت|saved\b|copied\b|added\b|shared\b|updated\b|downloaded\b|imported\b|exported\b|completed\b|kaydedildi\b|kopyalandı\b|eklendi\b|paylaşıldı\b|güncellendi\b|enregistré\b|copié\b|ajouté\b|partagé\b|mis à jour\b|terminé\b)/iu.test(text);
   window.clearTimeout(toastTimer);
-  toastTimer = window.setTimeout(() => element.classList.remove('show'), 2400);
+  element.replaceChildren();
+  element.classList.toggle('toast-success', successful);
+  element.classList.toggle('has-action', Boolean(options.actionLabel && typeof options.onAction === 'function'));
+  if (successful) {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('class', 'toast-check-icon');
+    svg.setAttribute('aria-hidden', 'true');
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path.setAttribute('d', 'm5 12 4 4L19 6');
+    svg.append(path);
+    element.append(svg);
+  }
+  const messageNode = document.createElement('span');
+  messageNode.className = 'toast-message';
+  messageNode.textContent = text;
+  element.append(messageNode);
+  if (options.actionLabel && typeof options.onAction === 'function') {
+    const action = document.createElement('button');
+    action.type = 'button';
+    action.className = 'toast-action';
+    action.textContent = String(options.actionLabel);
+    action.addEventListener('click', event => {
+      event.stopPropagation();
+      element.classList.remove('show');
+      options.onAction();
+    }, { once: true });
+    element.append(action);
+  }
+  element.classList.add('show');
+  toastTimer = window.setTimeout(() => {
+    element.classList.remove('show', 'has-action');
+    element.replaceChildren();
+  }, options.actionLabel ? 5000 : 2400);
 }
 
 function syncNativeStatusBar() {
@@ -248,10 +283,7 @@ function applyTheme(theme) {
   state.theme = theme === 'light' ? 'light' : 'dark';
   document.documentElement.dataset.theme = state.theme;
   const themeToggle = document.getElementById('themeToggleBtn');
-  const themeGlyph = themeToggle?.querySelector('#themeGlyph');
-  if (themeGlyph) themeGlyph.setAttribute('d', state.theme === 'dark'
-    ? 'M12 3v2m0 14v2M3 12h2m14 0h2M5.64 5.64l1.42 1.42m9.88 9.88 1.42 1.42m0-12.72-1.42 1.42m-9.88 9.88-1.42 1.42M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z'
-    : 'M20.5 15.5A8.5 8.5 0 0 1 8.5 3.5 8.5 8.5 0 1 0 20.5 15.5Z');
+  if (themeToggle) themeToggle.dataset.themeIcon = state.theme === 'dark' ? 'sun' : 'moon';
   if (themeToggle) themeToggle.setAttribute('aria-label', ({AR:state.theme==='dark'?'التبديل إلى المظهر النهاري':'التبديل إلى المظهر الليلي',EN:state.theme==='dark'?'Switch to light theme':'Switch to dark theme',TR:state.theme==='dark'?'Açık temaya geç':'Koyu temaya geç',FR:state.theme==='dark'?'Passer au thème clair':'Passer au thème sombre'})[state.lang]||'Change theme');
   syncNativeStatusBar();
   saveState();
@@ -262,6 +294,7 @@ function applyLang(lang) {
   const dictionary = I18N[state.lang];
   document.documentElement.lang = state.lang.toLowerCase();
   document.documentElement.dir = dictionary.dir;
+  syncBottomNavIndicator();
   const languageCode = document.getElementById('langCode');
   if (languageCode) languageCode.textContent = state.lang;
   const languageSelect = document.getElementById('langSelect');
@@ -743,7 +776,47 @@ function toggleFavorite(id) {
   showToast(isSaved(id) ? 'تمت الإضافة إلى المحفوظات' : 'تمت الإزالة من المحفوظات');
 }
 
-function switchHeritagePane(key) {
+let heritageNavigationReady = false;
+let heritageCurrentRoute = 'landing';
+let heritageRouteStack = [];
+let heritageRouteScreens = {};
+let heritageGalleryRestorePoint = null;
+let sharedGalleryEntrySource = null;
+
+const HERITAGE_NAV_COPY = {
+  AR: { stories:'حكايات وصور من حُبيش', history:'التاريخ والأعلام والأسر', places:'المعالم والطبيعة', districts:'العزل والقرى (22)', library:'المكتبة الرقمية', gallery:'معرض الصور', atlas:'أطلس مديرية حبيش', catalog:'فهرس الكتب', reader:'القارئ التفاعلي', libraryDistricts:'فهرس العزل (22)', back:'← رجوع', atlasAction:'فتح أطلس مديرية حبيش' },
+  EN: { stories:'Hubaish stories and photos', history:'History, people and families', places:'Landmarks and nature', districts:'Sub-districts and villages (22)', library:'Digital library', gallery:'Photo gallery', atlas:'Hubaish District atlas', catalog:'Book catalogue', reader:'Interactive reader', libraryDistricts:'Sub-district index (22)', back:'← Back', atlasAction:'Open Hubaish District atlas' },
+  TR: { stories:'Hubaish hikâyeleri ve fotoğrafları', history:'Tarih, kişiler ve aileler', places:'Yerler ve doğa', districts:'Bucaklar ve köyler (22)', library:'Dijital kütüphane', gallery:'Fotoğraf galerisi', atlas:'Hubaish İlçe atlası', catalog:'Kitap kataloğu', reader:'Etkileşimli okuyucu', libraryDistricts:'Bucak dizini (22)', back:'← Geri', atlasAction:'Hubaish atlasını aç' },
+  FR: { stories:'Récits et photos de Hubaish', history:'Histoire, personnalités et familles', places:'Monuments et nature', districts:'Sous-districts et villages (22)', library:'Bibliothèque numérique', gallery:'Galerie photo', atlas:'Atlas du district de Hubaish', catalog:'Catalogue des livres', reader:'Lecteur interactif', libraryDistricts:'Index des sous-districts (22)', back:'← Retour', atlasAction:'Ouvrir l’atlas de Hubaish' }
+};
+
+function heritageNavCopy() {
+  const lang = String(document.documentElement.lang || state.lang || 'ar').slice(0, 2).toUpperCase();
+  return HERITAGE_NAV_COPY[lang] || HERITAGE_NAV_COPY.AR;
+}
+
+function updateHeritageNavigationLabels() {
+  const copy = heritageNavCopy();
+  document.querySelectorAll('[data-heritage-label]').forEach(node => {
+    const value = copy[node.dataset.heritageLabel];
+    if (value) node.textContent = value;
+  });
+  const atlasButton = document.querySelector('[data-heritage-open-atlas]');
+  if (atlasButton) atlasButton.textContent = copy.atlasAction;
+  Object.entries(heritageRouteScreens).forEach(([key, screen]) => {
+    const title = screen?.querySelector('[data-heritage-screen-title]');
+    if (title) title.textContent = copy[key] || copy[screen.dataset.heritageTitle] || copy.history;
+    const back = screen?.querySelector('[data-heritage-back]');
+    if (back) back.textContent = copy.back;
+  });
+  if (heritageCurrentRoute.startsWith('library-')) {
+    const key = heritageCurrentRoute === 'library-catalog' ? 'catalog' : heritageCurrentRoute === 'library-reader' ? 'reader' : 'libraryDistricts';
+    const title = heritageRouteScreens.library?.querySelector('[data-heritage-screen-title]');
+    if (title) title.textContent = copy[key];
+  }
+}
+
+function applyHeritagePane(key) {
   const valid = ['library', 'history', 'places', 'districts'];
   if (!valid.includes(key)) return;
   const root = document.getElementById('view-heritage');
@@ -769,6 +842,118 @@ function switchHeritagePane(key) {
   state.heritagePane = key;
   saveState();
   window.dispatchEvent(new CustomEvent('hubaish:heritage-pane-change', { detail: { pane: key } }));
+}
+
+function heritageScreenKey(route) {
+  return route.startsWith('library-') ? 'library' : route;
+}
+
+function showHeritageRoute(route) {
+  const root = document.getElementById('view-heritage');
+  const landing = document.getElementById('heritageLanding');
+  if (!root || !landing) return false;
+  const key = heritageScreenKey(route);
+  const screen = heritageRouteScreens[key];
+  if (route !== 'landing' && !screen) return false;
+  const heading = root.querySelector('.life-hub-heading');
+  if (heading) heading.hidden = route !== 'landing';
+  landing.hidden = route !== 'landing';
+  Object.values(heritageRouteScreens).forEach(item => { if (item) item.hidden = item !== screen || route === 'landing'; });
+  if (screen) {
+    const copy = heritageNavCopy();
+    const title = screen.querySelector('[data-heritage-screen-title]');
+    const titleKey = route === 'library-catalog' ? 'catalog' : route === 'library-reader' ? 'reader' : route === 'library-districts' ? 'libraryDistricts' : route;
+    if (title) title.textContent = copy[titleKey] || copy[route] || copy.history;
+    screen.classList.remove('is-entering');
+    void screen.offsetWidth;
+    screen.classList.add('is-entering');
+  }
+  const library = document.getElementById('heritageLibraryContent');
+  if (library) {
+    const entryHub = library.querySelector('.library-entry-hub');
+    const shell = library.querySelector('.library-shell');
+    const catalog = document.getElementById('hubaishDigitalLibrary');
+    const reader = document.getElementById('libraryReader');
+    const districtSection = document.getElementById('libraryDistrictGrid')?.closest('.library-section');
+    const isLibraryChild = route.startsWith('library-');
+    if (entryHub) entryHub.hidden = isLibraryChild;
+    if (shell) shell.hidden = !isLibraryChild;
+    if (catalog) catalog.hidden = route !== 'library-catalog';
+    if (reader) reader.hidden = route !== 'library-reader';
+    if (districtSection) districtSection.hidden = route !== 'library-districts';
+  }
+  if (route === 'gallery') mountHeritageGallery();
+  else if (heritageGalleryRestorePoint) restoreHeritageGallery();
+  window.dispatchEvent(new CustomEvent('hubaish:heritage-route-change', { detail: { route } }));
+  return true;
+}
+
+function mountHeritageGallery() {
+  const gallery = document.getElementById('hubaishGallery');
+  const mount = document.getElementById('heritageGalleryMount');
+  if (!gallery || !mount) return;
+  if (gallery.parentElement !== mount && !heritageGalleryRestorePoint) {
+    heritageGalleryRestorePoint = { parent: gallery.parentElement, next: gallery.nextSibling };
+  }
+  mount.append(gallery);
+  window.HubaishGallery?.render?.();
+}
+
+function restoreHeritageGallery() {
+  const gallery = document.getElementById('hubaishGallery');
+  if (!gallery || !heritageGalleryRestorePoint) return;
+  const { parent, next } = heritageGalleryRestorePoint;
+  if (parent?.isConnected) parent.insertBefore(gallery, next?.parentNode === parent ? next : null);
+  else document.querySelector('[data-more-panel="gallery"]')?.append(gallery);
+  heritageGalleryRestorePoint = null;
+  if (sharedGalleryEntrySource === 'heritage') sharedGalleryEntrySource = null;
+}
+
+function openHeritageRoute(route, options = {}) {
+  const allowed = ['landing','stories','history','places','districts','atlas','library','library-catalog','library-reader','library-districts','gallery'];
+  if (!heritageNavigationReady || !allowed.includes(route)) return false;
+  if (route === 'gallery') sharedGalleryEntrySource = 'heritage';
+  const current = heritageCurrentRoute;
+  if (options.reset) heritageRouteStack = [];
+  else if (options.push !== false && current !== route) heritageRouteStack.push({ route: current, scrollY: window.scrollY });
+  if (options.reset && route !== 'landing') heritageRouteStack.push({ route: 'landing', scrollY: 0 });
+  const pane = route.startsWith('library') ? 'library' : route === 'atlas' ? 'districts' : ['history','places','districts'].includes(route) ? route : '';
+  if (pane) applyHeritagePane(pane);
+  if (!showHeritageRoute(route)) return false;
+  heritageCurrentRoute = route;
+  if (options.scroll !== false) requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+  return true;
+}
+
+function showHeritageLanding(options = {}) {
+  if (!heritageNavigationReady) return false;
+  if (heritageGalleryRestorePoint) restoreHeritageGallery();
+  if (options.reset !== false) heritageRouteStack = [];
+  heritageCurrentRoute = 'landing';
+  showHeritageRoute('landing');
+  if (options.scroll !== false) requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+  return true;
+}
+
+function backHeritageRoute() {
+  if (!heritageNavigationReady || heritageCurrentRoute === 'landing' || !heritageRouteStack.length) return false;
+  if (heritageGalleryRestorePoint) restoreHeritageGallery();
+  else if (heritageCurrentRoute === 'gallery') sharedGalleryEntrySource = null;
+  const previous = heritageRouteStack.pop();
+  heritageCurrentRoute = previous.route;
+  const pane = previous.route.startsWith('library') ? 'library' : previous.route === 'atlas' ? 'districts' : ['history','places','districts'].includes(previous.route) ? previous.route : '';
+  if (pane) applyHeritagePane(pane);
+  if (!showHeritageRoute(previous.route)) return false;
+  requestAnimationFrame(() => window.scrollTo({ top: Math.max(0, Number(previous.scrollY) || 0), behavior: 'instant' }));
+  return true;
+}
+
+function switchHeritagePane(key) {
+  const valid = ['library', 'history', 'places', 'districts'];
+  if (!valid.includes(key)) return false;
+  if (heritageNavigationReady) return openHeritageRoute(key);
+  applyHeritagePane(key);
+  return true;
 }
 
 function moveToMainView(selector, targetId, closestSelector) {
@@ -799,16 +984,89 @@ function initFiveTabArchitecture() {
     target.append(node);
   });
 
-  moveToMainView('#districtAtlas', 'heritageDistrictsContent');
+  const root = document.getElementById('view-heritage');
+  const screensHost = document.getElementById('heritageRouteScreens');
+  const makeScreen = (key, titleKey) => {
+    const screen = document.createElement('section');
+    screen.className = 'heritage-internal-screen';
+    screen.dataset.heritageScreen = key;
+    screen.dataset.heritageTitle = titleKey;
+    screen.hidden = true;
+    const header = document.createElement('header');
+    header.className = 'heritage-internal-header';
+    const back = document.createElement('button');
+    back.type = 'button';
+    back.className = 'btn-sm heritage-screen-back';
+    back.dataset.heritageBack = 'true';
+    back.textContent = heritageNavCopy().back;
+    back.addEventListener('click', backHeritageRoute);
+    const title = document.createElement('h3');
+    title.className = 'section-title';
+    title.dataset.heritageScreenTitle = 'true';
+    title.textContent = heritageNavCopy()[titleKey] || heritageNavCopy().history;
+    header.append(back, title);
+    const body = document.createElement('div');
+    body.className = 'heritage-internal-body';
+    screen.append(header, body);
+    screensHost?.append(screen);
+    return { screen, body };
+  };
+  const stories = makeScreen('stories', 'stories');
+  const history = makeScreen('history', 'history');
+  const places = makeScreen('places', 'places');
+  const districts = makeScreen('districts', 'districts');
+  const atlas = makeScreen('atlas', 'atlas');
+  const library = makeScreen('library', 'library');
+  const gallery = makeScreen('gallery', 'gallery');
+  heritageRouteScreens = { stories: stories.screen, history: history.screen, places: places.screen, districts: districts.screen, atlas: atlas.screen, library: library.screen, gallery: gallery.screen };
+  const storyMount = document.createElement('div');
+  storyMount.id = 'heritageStoriesContent';
+  stories.body.append(storyMount);
+  const storiesHub = document.getElementById('heritageStoriesHub');
+  if (storiesHub && !storyMount.contains(storiesHub)) storyMount.append(storiesHub);
+  const panelTargets = [
+    ['heritageLibraryContent', library.body],
+    ['heritageHistoryContent', history.body],
+    ['heritagePlacesContent', places.body],
+    ['heritageDistrictsContent', districts.body]
+  ];
+  panelTargets.forEach(([id, target]) => { const panel = document.getElementById(id); if (panel) target.append(panel); });
+  const atlasMount = document.createElement('div');
+  atlasMount.id = 'heritageAtlasMount';
+  atlas.body.append(atlasMount);
+  const galleryMount = document.createElement('div');
+  galleryMount.id = 'heritageGalleryMount';
+  gallery.body.append(galleryMount);
+
+  moveToMainView('#districtAtlas', 'heritageAtlasMount');
   moveToMainView('#hubaishJobsPanel', 'servicesContent');
   moveToMainView('#hubaishServicesPanel', 'servicesContent');
   moveToMainView('#communityLostFormCard', 'communityLostHub');
   moveToMainView('#knowledgeFridayMarket', 'marketFridayContent', '.knowledge-section');
   moveToMainView('#marketListingForm', 'marketFormContent', '.knowledge-submission-panel');
 
-  document.querySelectorAll('[data-heritage-pane]').forEach(button => {
-    button.addEventListener('click', () => switchHeritagePane(button.dataset.heritagePane));
+  root?.querySelector('.heritage-subnav')?.setAttribute('hidden', '');
+  root?.querySelectorAll('[data-heritage-route]').forEach(button => {
+    button.addEventListener('click', () => openHeritageRoute(button.dataset.heritageRoute));
   });
+  const atlasButton = document.createElement('button');
+  atlasButton.type = 'button';
+  atlasButton.className = 'btn-secondary heritage-atlas-open';
+  atlasButton.dataset.heritageOpenAtlas = 'true';
+  atlasButton.textContent = heritageNavCopy().atlasAction;
+  atlasButton.addEventListener('click', () => openHeritageRoute('atlas'));
+  const districtContent = document.getElementById('heritageDistrictsContent');
+  const districtView = districtContent?.querySelector('.heritage-subview');
+  if (districtView) districtView.prepend(atlasButton);
+  const libraryEntries = document.getElementById('heritageLibraryContent');
+  libraryEntries?.addEventListener('click', event => {
+    const entry = event.target.closest('[data-library-entry]');
+    if (!entry) return;
+    event.preventDefault();
+    const route = { catalog: 'library-catalog', reader: 'library-reader', districts: 'library-districts' }[entry.dataset.libraryEntry];
+    if (route) openHeritageRoute(route);
+  });
+  window.addEventListener('hubaish:languagechange', updateHeritageNavigationLabels);
   document.querySelector('[data-services-action="students"]')?.addEventListener('click', event => {
     event.preventDefault();
     switchTab('heritage');
@@ -825,14 +1083,35 @@ function initFiveTabArchitecture() {
     const allowed=['library','history','places','districts'];
     if(!allowed.includes(key))return false;
     switchTab('heritage');
-    window.requestAnimationFrame(()=>switchHeritagePane(key));
-    return true;
+    return openHeritageRoute(key, { reset: true });
   };
+  window.HubaishOpenHeritageRoute = (route, options) => openHeritageRoute(route, options || {});
+  window.HubaishOpenLibraryRoute = entry => {
+    const route = { catalog: 'library-catalog', reader: 'library-reader', districts: 'library-districts' }[entry];
+    if (!route) return false;
+    if (state.tab !== 'heritage') switchTab('heritage');
+    return openHeritageRoute(route);
+  };
+  window.HubaishHeritageNavigation = { back: backHeritageRoute, open: openHeritageRoute, showLanding: showHeritageLanding };
+  applyHeritagePane(state.heritagePane || 'history');
+  heritageNavigationReady = true;
+  updateHeritageNavigationLabels();
+  showHeritageLanding({ reset: true, scroll: false });
   main.dataset.fiveTabReady = 'true';
-  switchHeritagePane(state.heritagePane || 'history');
+}
+
+function syncBottomNavIndicator() {
+  const nav = document.querySelector('.bottom-nav');
+  if (!nav) return;
+  const buttons = [...nav.querySelectorAll('.nav-btn')];
+  const activeIndex = buttons.findIndex(button => button.classList.contains('active'));
+  if (activeIndex < 0 || !buttons.length) return;
+  const direction = document.documentElement.dir === 'rtl' ? -1 : 1;
+  nav.style.setProperty('--nav-indicator-offset', `${direction * activeIndex * 100}%`);
 }
 
 function switchTab(tab) {
+  const previousTab = state.tab;
   const legacyPane = LEGACY_HERITAGE_PANE[tab] || null;
   const nextTab = LEGACY_TAB_MAP[tab] || tab;
   const valid = ['home', 'heritage', 'market', 'services', 'more'];
@@ -849,7 +1128,13 @@ function switchTab(tab) {
     if (active) button.setAttribute('aria-current', 'page');
     else button.removeAttribute('aria-current');
   });
-  if (nextTab === 'heritage') switchHeritagePane(state.heritagePane || 'history');
+  syncBottomNavIndicator();
+  if (nextTab === 'heritage') {
+    if (legacyPane) openHeritageRoute(legacyPane, { reset: true, scroll: false });
+    else showHeritageLanding({ reset: true, scroll: false });
+  } else if (previousTab === 'heritage') {
+    showHeritageLanding({ reset: true, scroll: false });
+  }
   saveState();
   window.dispatchEvent(new CustomEvent('hubaish:tab-change', { detail: { tab: nextTab, heritagePane: state.heritagePane } }));
 }
@@ -1627,12 +1912,27 @@ function setReaderScale(value){
 }
 function bindEvents() {
   document.querySelectorAll('.nav-btn').forEach(button => button.addEventListener('click', () => {
-    switchTab(button.dataset.tab);
+    const tab = button.dataset.tab;
+    if (state.tab === tab) {
+      if (tab === 'heritage') showHeritageLanding();
+      else if (tab === 'services') window.HubaishUXServicesBack?.();
+      else if (tab === 'more') window.HubaishUXMoreBack?.();
+    } else switchTab(tab);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }));
   document.getElementById('navigationReturn')?.addEventListener('click', restoreNavigationPosition);
   document.getElementById('homeLogoBtn').addEventListener('click', () => { switchTab('home'); window.scrollTo({ top: 0, behavior: 'smooth' }); });
-  document.getElementById('themeToggleBtn').addEventListener('click', () => applyTheme(state.theme === 'dark' ? 'light' : 'dark'));
+  document.getElementById('themeToggleBtn').addEventListener('click', () => {
+    const glyph = document.querySelector('#themeToggleBtn .theme-glyph');
+    if (glyph) {
+      glyph.classList.remove('is-switching');
+      void glyph.getBoundingClientRect();
+      glyph.classList.add('is-switching');
+      window.clearTimeout(themeGlyphTimer);
+      themeGlyphTimer = window.setTimeout(() => glyph.classList.remove('is-switching'), 260);
+    }
+    applyTheme(state.theme === 'dark' ? 'light' : 'dark');
+  });
   setReaderScale(getReaderScale());
   document.getElementById('readerFontDecrease')?.addEventListener('click',()=>setReaderScale(getReaderScale()-.04));
   document.getElementById('readerFontIncrease')?.addEventListener('click',()=>setReaderScale(getReaderScale()+.04));
@@ -2073,91 +2373,54 @@ function initMoreSmartTabs() {
   const view=document.getElementById('view-more');
   if(!view||view.dataset.smartTabsReady==='true')return;
   const header=view.querySelector(':scope > .section-header');if(!header)return;
-  const tabs=document.createElement('div');tabs.className='more-tabs-nav';tabs.setAttribute('role','tablist');
+  const tabs=document.createElement('div');tabs.className='more-tabs-nav';tabs.setAttribute('role','navigation');
   tabs.setAttribute('aria-label',(I18N[state.lang]||I18N.AR).moreSections);
   const panels=document.createElement('div');panels.className='more-tabs-panels';
-  const defs=[['gallery','moreGallery'],['assistant','moreAssistant'],['explore','moreExplore'],['contribute','moreContribute'],['admin','moreAdmin'],['settings','moreSettings']];
-  defs.forEach((def,index)=>{
+  const defs=[['assistant','moreAssistant'],['explore','moreExplore'],['gallery','moreGallery'],['contribute','moreContribute'],['settings','moreSettings'],['offline','moreOffline'],['admin','moreAdmin']];
+  const rowIcons={assistant:'M12 3a9 9 0 1 0 9 9 9 9 0 0 0-9-9Zm-3 7h6m-6 4h4m-1 8v-4',explore:'M4 19 9 5l6 14 5-14M3 21h18',gallery:'M3 5h18v14H3zM7 15l3-3 2 2 3-4 3 5M8 9h.01',contribute:'M12 5v14m-7-7h14M5 5h14v14H5z',settings:'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm0-5v2m0 14v2M3 12h2m14 0h2M5.6 5.6 7 7m10 10 1.4 1.4m0-12.8L17 7M7 17l-1.4 1.4',offline:'M3 8a14 14 0 0 1 18 0M6 11a9 9 0 0 1 12 0m-9 3a4 4 0 0 1 6 0m-3 4h.01',admin:'M12 3 4 7v5c0 5 3.5 8 8 9 4.5-1 8-4 8-9V7l-8-4Zm-3 9 2 2 4-4'};
+  const buttonsByKey=new Map();
+  defs.forEach((def)=>{
     const button=document.createElement('button');button.type='button';button.className='more-tab-button';
-    button.dataset.moreTab=def[0];button.dataset.i18n=def[1];button.setAttribute('role','tab');button.setAttribute('aria-selected',String(index===0));
-    button.addEventListener('click',()=>switchMoreTab(def[0]));tabs.append(button);
-    const panel=document.createElement('div');panel.className='more-tab-panel'+(index===0?' active':'');
-    panel.dataset.morePanel=def[0];panel.setAttribute('role','tabpanel');panels.append(panel);
+    button.dataset.moreTab=def[0];button.dataset.i18n=def[1];button.setAttribute('aria-current','false');button.setAttribute('aria-controls','more-panel-'+def[0]);
+    const icon=document.createElementNS('http://www.w3.org/2000/svg','svg');icon.setAttribute('viewBox','0 0 24 24');icon.setAttribute('aria-hidden','true');icon.classList.add('more-row-icon');
+    const path=document.createElementNS('http://www.w3.org/2000/svg','path');path.setAttribute('d',rowIcons[def[0]]);icon.append(path);
+    const label=document.createElement('span');label.className='more-tab-label';label.dataset.moreLabel='true';
+    const itemDescription=document.createElement('small');itemDescription.className='more-tab-description';itemDescription.dataset.moreDescription='true';
+    const copy=document.createElement('span');copy.className='more-tab-copy';copy.append(label,itemDescription);
+    const arrow=document.createElement('span');arrow.className='more-row-arrow';arrow.setAttribute('aria-hidden','true');arrow.textContent='‹';
+    button.append(icon,copy,arrow);
+    button.addEventListener('click',()=>switchMoreTab(def[0],{scroll:true}));buttonsByKey.set(def[0],button);
+    const panel=document.createElement('div');panel.className='more-tab-panel';
+    panel.dataset.morePanel=def[0];panel.id='more-panel-'+def[0];panel.setAttribute('role','region');panel.setAttribute('aria-labelledby','more-tab-'+def[0]);panel.hidden=true;
+    const pageHead=document.createElement('header');pageHead.className='more-page-head';
+    const back=document.createElement('button');back.type='button';back.className='more-page-back';back.dataset.moreBack='true';back.textContent='← رجوع';
+    const pageTitle=document.createElement('h2');pageTitle.className='more-page-title';pageTitle.dataset.morePageTitle=def[0];
+    pageHead.append(back,pageTitle);panel.append(pageHead);back.addEventListener('click',()=>window.HubaishUXMoreBack?.());panels.append(panel);
+    button.id='more-tab-'+def[0];
   });
-  header.after(tabs,panels);
-  const quickNav=document.createElement('section');
-  quickNav.className='more-guide-shortcuts';
-  quickNav.setAttribute('aria-label','اختصارات دليل حبيش');
-  const quickNavTitle=document.createElement('h3');
-  quickNavTitle.className='more-guide-shortcuts-title';
-  const quickNavGrid=document.createElement('div');
-  quickNavGrid.className='more-guide-shortcuts-grid';
-  quickNav.append(quickNavTitle,quickNavGrid);
-  tabs.before(quickNav);
-  const quickCopy={
-    AR:{title:'انتقل مباشرة',catalog:'فهرس الكتب',reader:'القارئ التفاعلي',history:'التاريخ والأعلام',places:'المعالم والطبيعة',districts:'العزل والقرى',market:'سوق حبيش',services:'الخدمات والوظائف'},
-    EN:{title:'Go directly to',catalog:'Book catalogue',reader:'Digital reader',history:'History and people',places:'Landmarks and nature',districts:'Sub-districts and villages',market:'Hubaish Market',services:'Services and jobs'},
-    TR:{title:'Doğrudan git',catalog:'Kitap kataloğu',reader:'Dijital okuyucu',history:'Tarih ve kişiler',places:'Yerler ve doğa',districts:'Alt bölgeler ve köyler',market:'Hubaish Pazarı',services:'Hizmetler ve işler'},
-    FR:{title:'Accès direct',catalog:'Catalogue des livres',reader:'Lecteur numérique',history:'Histoire et personnalités',places:'Monuments et nature',districts:'Sous-districts et villages',market:'Marché de Hubaish',services:'Services et emplois'}
-  };
-  const quickDestinations=[
-    {key:'catalog',tab:'heritage',pane:'library',target:'libraryCoverGrid'},
-    {key:'reader',tab:'heritage',pane:'library',target:'libraryReader'},
-    {key:'history',tab:'heritage',pane:'history',target:'heritageHistoryContent'},
-    {key:'places',tab:'heritage',pane:'places',target:'heritagePlacesContent'},
-    {key:'districts',tab:'heritage',pane:'districts',target:'heritageDistrictsContent'},
-    {key:'market',tab:'market',target:'marketDirectory'},
-    {key:'services',tab:'services',target:'smartWinWinHub'}
+  const groupDefs=[
+    {id:'guide',items:['assistant','explore','gallery']},
+    {id:'community',items:['contribute']},
+    {id:'app',items:['settings','offline','admin']}
   ];
-  const renderGuideShortcuts=()=>{
-    const lang=String(document.documentElement.lang||'ar').toLowerCase();
-    const labels=quickCopy[lang.startsWith('en')?'EN':lang.startsWith('tr')?'TR':lang.startsWith('fr')?'FR':'AR'];
-    quickNavTitle.textContent=labels.title;
-    quickNavGrid.replaceChildren();
-    quickDestinations.forEach((destination,index)=>{
-      const button=document.createElement('button');
-      button.type='button';
-      button.className='more-guide-shortcut';
-      button.dataset.moreDestination=destination.key;
-      button.style.setProperty('--shortcut-index',String(index));
-      button.setAttribute('aria-label',labels[destination.key]);
-      const icon=document.createElementNS('http://www.w3.org/2000/svg','svg');
-      icon.setAttribute('viewBox','0 0 24 24');icon.setAttribute('aria-hidden','true');
-      icon.setAttribute('focusable','false');
-      const path=document.createElementNS('http://www.w3.org/2000/svg','path');
-      const shapes={
-        catalog:'M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21V5.5ZM4 17.5A2.5 2.5 0 0 1 6.5 15H20',
-        reader:'M4 4.5A2.5 2.5 0 0 1 6.5 2H20v18H6.5A2.5 2.5 0 0 0 4 22V4.5ZM8 7h8M8 11h8M8 15h6',
-        history:'M3 12a9 9 0 1 0 2.6-6.4L3 8m0-5v5h5M12 7v5l3 2',
-        places:'M12 21s7-6.4 7-12a7 7 0 1 0-14 0c0 5.6 7 12 7 12Zm0-9a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z',
-        districts:'M3 10 12 3l9 7M5 9.5V21h14V9.5M9 21v-7h6v7',
-        market:'M3 10h18l-2-6H5l-2 6Zm2 0v10h14V10M9 20v-6h6v6M3 10a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0',
-        services:'M4 5h16v4H4zM4 12h7v7H4zM14 12h6v7h-6z'
-      };
-      path.setAttribute('d',shapes[destination.key]);path.setAttribute('fill','none');
-      path.setAttribute('stroke','currentColor');path.setAttribute('stroke-width','1.7');
-      path.setAttribute('stroke-linecap','round');path.setAttribute('stroke-linejoin','round');
-      icon.append(path);
-      const label=document.createElement('span');label.textContent=labels[destination.key];
-      button.append(icon,label);
-      button.addEventListener('click',()=>{
-        if(destination.tab==='heritage'){
-          window.HubaishOpenHeritagePane?.(destination.pane);
-        }else switchTab(destination.tab);
-        const scrollToTarget=()=>{
-          const target=document.getElementById(destination.target);
-          if(target&&!target.closest('[hidden]'))target.scrollIntoView({
-            behavior:window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',
-            block:'start'
-          });
-        };
-        window.requestAnimationFrame(()=>window.requestAnimationFrame(scrollToTarget));
-      });
-      quickNavGrid.append(button);
-    });
-  };
-  renderGuideShortcuts();
-  window.addEventListener('hubaish:languagechange',renderGuideShortcuts);
+  groupDefs.forEach(groupDef=>{
+    const group=document.createElement('section');group.className='more-nav-group';group.dataset.moreGroup=groupDef.id;
+    const heading=document.createElement('h3');heading.className='more-nav-group-title';heading.dataset.moreGroupTitle=groupDef.id;
+    const description=document.createElement('p');description.className='more-nav-group-description';description.dataset.moreGroupDescription=groupDef.id;
+    const entries=document.createElement('div');entries.className='more-nav-group-entries';
+    groupDef.items.forEach(key=>{const button=buttonsByKey.get(key);if(button)entries.append(button)});
+    group.append(heading,description,entries);tabs.append(group);
+  });
+  const progressEntry=document.createElement('button');progressEntry.type='button';progressEntry.className='more-progress-entry';
+  progressEntry.setAttribute('aria-label','تقدّمك في الاستكشاف');
+  const progressCopy=document.createElement('span');progressCopy.className='more-progress-copy';
+  const progressHeading=document.createElement('strong');progressHeading.dataset.moreProgressHeading='true';progressHeading.textContent='تقدّمك في الاستكشاف';
+  const progressMeta=document.createElement('small');progressMeta.dataset.explorerProgressMeta='true';progressMeta.className='more-progress-meta';
+  const progressValue=document.createElement('strong');progressValue.dataset.explorerProgressText='true';progressValue.className='more-progress-value';progressValue.textContent='0%';
+  const progressMeter=document.createElement('progress');progressMeter.dataset.explorerProgressMeter='true';progressMeter.className='more-progress-meter';progressMeter.max=100;
+  progressCopy.append(progressHeading,progressMeta,progressMeter);progressEntry.append(progressCopy,progressValue);
+  progressEntry.addEventListener('click',()=>switchMoreTab('explore',{scroll:true}));
+  header.after(progressEntry,tabs,panels);
   const pane=key=>panels.querySelector('[data-more-panel="'+key+'"]');
   const move=(selector,target,closestSelector)=>{
     const node=view.querySelector(selector);if(!node)return null;
@@ -2170,9 +2433,9 @@ function initMoreSmartTabs() {
   move('#flagshipOverviewTitle',pane('explore'),'section');
   move('.related-region-panel',pane('explore'));
   move('#hubaishGallery',pane('gallery'));
-  move('.smart-tool-grid',pane('gallery'));
+  move('.smart-tool-grid',pane('explore'));
   move('#assistantMoreTitle',pane('assistant'),'article');
-  move('.community-links-accordion',pane('gallery'));
+  move('.community-links-accordion',pane('contribute'));
   move('#peopleList',pane('explore'),'article');
   move('#heritageKnowledgePanel',pane('explore'));
   const collapseKnowledgeSection=(selector,label)=>{
@@ -2193,7 +2456,7 @@ function initMoreSmartTabs() {
   collapseKnowledgeSection('#knowledgeHonorRoll','لوحة الشرف');
   collapseKnowledgeSection('#knowledgeArchiveList','الأرشيف الوثائقي');
   move('#referenceList',pane('gallery'),'article');
-  move('#socialLinksList',pane('gallery'),'article');
+  move('#socialLinksList',pane('contribute'),'article');
   const contributeCard=move('#contributionSectionTitle',pane('contribute'),'article');
   if(contributeCard)contributeCard.classList.add('community-contribute-panel');
   const initiatives=document.createElement('section');initiatives.className='item-card hub-panel community-initiatives';
@@ -2208,7 +2471,7 @@ function initMoreSmartTabs() {
   initiatives.append(initiativesTitle,initiativesList,suggestInitiative);pane('contribute').append(initiatives);
   const syncInitiativeEmptyState=()=>{
     const empty=initiativesList.querySelector('.knowledge-empty');
-    if(empty){empty.textContent='لا توجد مبادرات معتمدة حالياً.';empty.setAttribute('role','status');}
+    if(empty){if(empty.textContent!=='لا توجد مبادرات معتمدة حالياً.')empty.textContent='لا توجد مبادرات معتمدة حالياً.';empty.setAttribute('role','status');}
     suggestInitiative.hidden=!empty;
   };
   new MutationObserver(syncInitiativeEmptyState).observe(initiativesList,{childList:true,subtree:true});
@@ -2231,7 +2494,13 @@ function initMoreSmartTabs() {
   const profileRole=document.createElement('span');profileRole.className='more-account-role';profileRole.dataset.accountRole='true';profileRole.textContent='زائر';
   profileCopy.append(profileLabel,profileName,profileEmail,profileRole);
   const profileAction=document.createElement('button');profileAction.type='button';profileAction.className='btn-secondary';profileAction.dataset.accountOpen='true';profileAction.textContent='إدارة الحساب';
-  settingsProfile.append(profileAvatar,profileCopy,profileAction);
+  const settingsActions=document.createElement('div');settingsActions.className='more-settings-actions';
+  const languageAction=document.createElement('button');languageAction.type='button';languageAction.className='btn-secondary';languageAction.dataset.settingsLanguage='true';languageAction.textContent='اللغة';
+  languageAction.addEventListener('click',()=>document.getElementById('languagePickerButton')?.click());
+  const appearanceAction=document.createElement('button');appearanceAction.type='button';appearanceAction.className='btn-secondary';appearanceAction.dataset.settingsAppearance='true';appearanceAction.textContent='المظهر';
+  appearanceAction.addEventListener('click',()=>document.getElementById('themeToggleBtn')?.click());
+  settingsActions.append(languageAction,appearanceAction);
+  settingsProfile.append(profileAvatar,profileCopy,profileAction,settingsActions);
   const updateAccountProfile=()=>{
     const user=window.HubaishAccount?.getCurrentUser?.();
     const name=settingsProfile.querySelector('[data-account-name]');
@@ -2251,6 +2520,14 @@ function initMoreSmartTabs() {
   window.addEventListener('hubaish:languagechange',updateAccountProfile);
   pane('settings').prepend(settingsProfile);
   updateAccountProfile();
+
+  panels.addEventListener('toggle',event=>{
+    const details=event.target;if(!details.matches?.('details')||!details.open||!details.closest('.more-tab-panel'))return;
+    if(details.querySelector(':scope > [data-more-details-close]'))return;
+    const close=document.createElement('button');close.type='button';close.className='more-details-close';close.dataset.moreDetailsClose='true';
+    close.textContent=({AR:'إغلاق ✕',EN:'Close ✕',TR:'Kapat ✕',FR:'Fermer ✕'})[state.lang]||'إغلاق ✕';
+    close.addEventListener('click',()=>{details.open=false});details.insertBefore(close,details.children[1]||null);
+  },true);
 
   const footer=document.querySelector('.site-footer');
   if(footer)pane('settings').append(footer);
@@ -2337,29 +2614,123 @@ function initMoreSmartTabs() {
     openModal('contributionModal');
     return true;
   };
-  const fixed=new Set([header,tabs,panels,quickNav]);
+  const fixed=new Set([header,progressEntry,tabs,panels]);
   [...view.children].forEach(child=>{if(!fixed.has(child)&&!panels.contains(child))pane('gallery').append(child)});
-  view.dataset.smartTabsReady='true';refreshMoreTabLabels();switchMoreTab('gallery');
+  const moveOfflineStatus=()=>{
+    const section=pane('gallery')?.querySelector('.hubaish-offline-section');
+    const offlinePane=pane('offline');
+    if(section&&offlinePane&&section.parentElement!==offlinePane)offlinePane.append(section);
+    return !!section;
+  };
+  const syncMoreGalleryEmptyState=()=>{
+    const gallery=document.getElementById('hubaishGallery');if(!gallery)return false;
+    const count=gallery.querySelector('#heritageGalleryCount');
+    const countWrap=gallery.querySelector('.heritage-gallery-count-wrap');
+    if(!gallery.closest('#view-more')){if(countWrap)countWrap.hidden=false;gallery.classList.remove('is-empty');return true}
+    if(countWrap)countWrap.hidden=!(Number(count?.textContent||0)>0);
+    gallery.classList.toggle('is-empty',Number(count?.textContent||0)===0);
+    return true;
+  };
+  if(!syncMoreGalleryEmptyState()){
+    const galleryObserver=new MutationObserver(()=>{if(syncMoreGalleryEmptyState())galleryObserver.disconnect()});
+    galleryObserver.observe(pane('gallery'),{childList:true,subtree:true});
+  }
+  new MutationObserver(syncMoreGalleryEmptyState).observe(pane('gallery'),{childList:true,subtree:true,characterData:true});
+  if(!moveOfflineStatus()){
+    const observer=new MutationObserver(()=>{if(moveOfflineStatus())observer.disconnect()});
+    observer.observe(pane('gallery'),{childList:true,subtree:true});
+  }
+  view.dataset.smartTabsReady='true';refreshMoreTabLabels();showMoreMenu();
 }
-function switchMoreTab(key) {
+function switchMoreTab(key, options={}) {
   const view=document.getElementById('view-more');if(!view)return;
-  const valid=['gallery','assistant','explore','contribute','admin','settings'];if(!valid.includes(key))return;
+  const valid=['gallery','assistant','explore','contribute','admin','settings','offline'];if(!valid.includes(key))return;
+  const wasOpen=view.dataset.morePageOpen===key;
+  if(key==='gallery')sharedGalleryEntrySource='more';
   view.querySelectorAll('[data-more-tab]').forEach(button=>{
-    const active=button.dataset.moreTab===key;button.classList.toggle('active',active);button.setAttribute('aria-selected',String(active));
+    const active=button.dataset.moreTab===key;button.classList.toggle('active',active);button.setAttribute('aria-current',active?'page':'false');button.setAttribute('aria-selected',String(active));
   });
-  view.querySelectorAll('[data-more-panel]').forEach(panel=>panel.classList.toggle('active',panel.dataset.morePanel===key));
-  view.dataset.activeMoreTab=key;
+  view.querySelectorAll('[data-more-panel]').forEach(panel=>{
+    const active=panel.dataset.morePanel===key;
+    panel.classList.toggle('active',active);panel.hidden=!active;panel.setAttribute('aria-hidden',String(!active));
+  });
+  view.dataset.activeMoreTab=key;view.dataset.morePageOpen=key;view.classList.add('more-page-open');
+  const label=view.querySelector('[data-more-tab="'+key+'"] [data-more-label]')?.textContent||'';
+  const english=String(document.documentElement.lang||'').toLowerCase().startsWith('en');
+  view.querySelectorAll('[data-more-back]').forEach(button=>button.textContent=english?'← Back':'← رجوع');
+  const pageTitle=view.querySelector('[data-more-page-title="'+key+'"]');if(pageTitle)pageTitle.textContent=label;
+  if(!wasOpen&&options.push!==false)history.pushState({hubaishMore:key},'','#more-'+key);
+  window.dispatchEvent(new CustomEvent('hubaish:more-tab-change',{detail:{tab:key}}));
   if(key==='admin')window.HubaishCloud?.refreshAdminConnection?.();
+  if(options.scroll!==false)requestAnimationFrame(()=>{
+    const target=view.querySelector('[data-more-panel="'+key+'"] .more-page-head');if(!target)return;
+    const header=document.getElementById('appHeader');
+    const offset=Math.max(52,header?.getBoundingClientRect().height||0)+10;
+    window.scrollTo({top:Math.max(0,target.getBoundingClientRect().top+window.scrollY-offset),behavior:window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+  });
 }
+function showMoreMenu(){
+  const view=document.getElementById('view-more');if(!view)return false;
+  view.dataset.morePageOpen='';view.dataset.activeMoreTab='';view.classList.remove('more-page-open');
+  view.querySelectorAll('[data-more-panel]').forEach(panel=>{panel.classList.remove('active');panel.hidden=true;panel.setAttribute('aria-hidden','true')});
+  view.querySelectorAll('[data-more-tab]').forEach(button=>{button.classList.remove('active');button.setAttribute('aria-current','false');button.setAttribute('aria-selected','false')});
+  if(location.hash.startsWith('#more-'))history.replaceState({},'',location.pathname+location.search);
+  return true;
+}
+function backFromMorePage(){
+  const view=document.getElementById('view-more');if(!view?.dataset.morePageOpen)return false;
+  if(!view.classList.contains('active'))return false;
+  const key=view.dataset.morePageOpen;view.dataset.morePageOpen='';view.classList.remove('more-page-open');
+  if(key==='gallery'&&sharedGalleryEntrySource==='more')sharedGalleryEntrySource=null;
+  const panel=view.querySelector('[data-more-panel="'+key+'"]');if(panel){panel.hidden=true;panel.classList.remove('active');panel.setAttribute('aria-hidden','true')}
+  view.querySelectorAll('[data-more-tab]').forEach(button=>{button.classList.remove('active');button.setAttribute('aria-current','false');button.setAttribute('aria-selected','false')});
+  if(location.hash.startsWith('#more-'))history.replaceState({},'',location.pathname+location.search);
+  window.dispatchEvent(new CustomEvent('hubaish:more-tab-change',{detail:{tab:null}}));
+  requestAnimationFrame(()=>window.scrollTo({top:0,behavior:window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'}));
+  return true;
+}
+window.HubaishUXMoreBack=backFromMorePage;
+window.HubaishGalleryEntrySource=()=>sharedGalleryEntrySource;
 function refreshMoreTabLabels() {
   const t=I18N[state.lang]||I18N.AR;
   const labels={
-    AR:{moreGallery:'المعرض والإعلام',moreAssistant:'مساعد حبيش الذكي',moreExplore:'الاختبار والاستكشاف',moreContribute:'شارك بمعرفتك',moreAdmin:'بوابة المشرفين',moreSettings:'الإعدادات'},
-    EN:{moreGallery:'Gallery & Media',moreAssistant:'Hubaish Assistant',moreExplore:'Explore & Quiz',moreContribute:'Contribute',moreAdmin:'Admin Portal',moreSettings:'Settings'},
-    TR:{moreGallery:'Galeri ve Medya',moreAssistant:'Hubaish Asistanı',moreExplore:'Keşif ve Test',moreContribute:'Katkıda Bulun',moreAdmin:'Yönetici Portalı',moreSettings:'Ayarlar'},
-    FR:{moreGallery:'Galerie et médias',moreAssistant:'Assistant Hubaish',moreExplore:'Explorer et tester',moreContribute:'Contribuer',moreAdmin:'Portail admin',moreSettings:'Paramètres'}
+    AR:{moreGallery:'المعرض والإعلام',moreAssistant:'مساعد حبيش الذكي',moreExplore:'الاختبار والاستكشاف',moreContribute:'شارك بمعرفتك',moreAdmin:'بوابة المشرفين',moreSettings:'الإعدادات',moreOffline:'حالة البيانات المحلية'},
+    EN:{moreGallery:'Gallery & Media',moreAssistant:'Hubaish Assistant',moreExplore:'Explore & Quiz',moreContribute:'Share your knowledge',moreAdmin:'Admin Portal',moreSettings:'Settings',moreOffline:'Local data status'},
+    TR:{moreGallery:'Galeri ve Medya',moreAssistant:'Hubaish Asistanı',moreExplore:'Keşif ve Test',moreContribute:'Bilginizi paylaşın',moreAdmin:'Yönetici Portalı',moreSettings:'Ayarlar',moreOffline:'Yerel veri durumu'},
+    FR:{moreGallery:'Galerie et médias',moreAssistant:'Assistant Hubaish',moreExplore:'Explorer et tester',moreContribute:'Partager votre savoir',moreAdmin:'Portail admin',moreSettings:'Paramètres',moreOffline:'État des données locales'}
   };
-  document.querySelectorAll('[data-more-tab]').forEach(button=>{const key=button.dataset.i18n,label=labels[state.lang]?.[key]||t[key];if(label)button.textContent=label});
+  const descriptions={
+    AR:{gallery:'أرشيف الصور والمرئيات والروابط الإعلامية',assistant:'اسأل عن حبيش ومرجعها المحلي',explore:'المعالم والاختبارات الجغرافية',contribute:'مساهمات الدليل وروابط المجتمع',admin:'أدوات المراجعة والإدارة',settings:'الحساب واللغة والمظهر والسياسات',offline:'حالة الاتصال والبيانات المحفوظة على الجهاز'},
+    EN:{gallery:'Photo archive, media and community links',assistant:'Ask about Hubaish and local references',explore:'Landmarks and geography quizzes',contribute:'Guide contributions and community links',admin:'Review and administration tools',settings:'Account, language, theme and policies',offline:'Connection and data saved on this device'},
+    TR:{gallery:'Fotoğraf arşivi, medya ve topluluk bağlantıları',assistant:'Hubaish ve yerel kaynaklar hakkında sorun',explore:'Yerler ve coğrafya testleri',contribute:'Rehber katkıları ve topluluk bağlantıları',admin:'İnceleme ve yönetim araçları',settings:'Hesap, dil, tema ve politikalar',offline:'Bağlantı ve cihazda saklanan veriler'},
+    FR:{gallery:'Archives photo, médias et liens communautaires',assistant:'Questions sur Hubaish et ses références',explore:'Sites et quiz géographiques',contribute:'Contributions au guide et liens communautaires',admin:'Outils de modération et de gestion',settings:'Compte, langue, thème et politiques',offline:'Connexion et données enregistrées sur cet appareil'}
+  };
+  const groups={
+    AR:{guide:['الدليل والاستكشاف','المساعد، الاختبار، ومعرض الصور والإعلام.'],community:['المجتمع والمشاركة','المعرفة والمساهمات والروابط المجتمعية.'],app:['التطبيق والإدارة','الإعدادات والبيانات المحلية وبوابة المشرفين.']},
+    EN:{guide:['Guide & exploration','Assistant, quiz, and gallery and media.'],community:['Community & participation','Knowledge, contributions, and community links.'],app:['App & administration','Settings, local data, and administrator portal.']},
+    TR:{guide:['Rehber ve keşif','Asistan, test ve medya galerisi.'],community:['Topluluk ve katılım','Bilgi, katkılar ve topluluk bağlantıları.'],app:['Uygulama ve yönetim','Ayarlar, yerel veriler ve yönetici portalı.']},
+    FR:{guide:['Guide et exploration','Assistant, quiz, galerie et médias.'],community:['Communauté et participation','Savoirs, contributions et liens communautaires.'],app:['Application et administration','Paramètres, données locales et portail admin.']}
+  };
+  const language=labels[state.lang]?state.lang:'AR';
+  document.querySelectorAll('[data-more-tab]').forEach(button=>{
+    const key=button.dataset.i18n,label=labels[language]?.[key]||t[key];
+    const labelNode=button.querySelector('[data-more-label]');if(labelNode&&label)labelNode.textContent=label;
+    const description=button.querySelector('[data-more-description]');
+    if(description)description.textContent=descriptions[language]?.[button.dataset.moreTab]||'';
+  });
+  document.querySelectorAll('[data-more-group]').forEach(group=>{
+    const copy=groups[language]?.[group.dataset.moreGroup];if(!copy)return;
+    const heading=group.querySelector('[data-more-group-title]');
+    const description=group.querySelector('[data-more-group-description]');
+    if(heading)heading.textContent=copy[0];if(description)description.textContent=copy[1];
+  });
+  const progressHead=document.querySelector('[data-more-progress-heading]');
+  if(progressHead){progressHead.textContent=({AR:'تقدّمك في الاستكشاف',EN:'Your exploration progress',TR:'Keşif ilerlemeniz',FR:'Votre progression d’exploration'})[language];progressHead.closest('.more-progress-entry')?.setAttribute('aria-label',progressHead.textContent)}
+  document.querySelectorAll('[data-more-back]').forEach(button=>button.textContent=({AR:'← رجوع',EN:'← Back',TR:'← Geri',FR:'← Retour'})[language]);
+  document.querySelectorAll('[data-more-page-title]').forEach(title=>{const key=title.dataset.morePageTitle;const labelKey={gallery:'moreGallery',assistant:'moreAssistant',explore:'moreExplore',contribute:'moreContribute',admin:'moreAdmin',settings:'moreSettings',offline:'moreOffline'}[key];title.textContent=labels[language]?.[labelKey]||''});
+  document.querySelectorAll('[data-more-details-close]').forEach(button=>button.textContent=({AR:'إغلاق ✕',EN:'Close ✕',TR:'Kapat ✕',FR:'Fermer ✕'})[language]);
+  const moreSubtitle=document.querySelector('#view-more > .section-header .section-sub');
+  if(moreSubtitle)moreSubtitle.textContent=({AR:'مجتمع حبيش، الأعلام، المراجع، الاختبار والمساهمات',EN:'Hubaish community, heritage, references, exploration and contributions',TR:'Hubaish topluluğu, miras, kaynaklar, keşif ve katkılar',FR:'Communauté de Hubaish, patrimoine, références, exploration et contributions'})[language];
   const adminLabels={
     AR:{content:'المحتوى',media:'الوسائط',community:'المجتمع',admins:'المشرفون'},
     EN:{content:'Content',media:'Media',community:'Community',admins:'Administrators'},
@@ -2372,7 +2743,18 @@ function refreshMoreTabLabels() {
     if(label)label.textContent=value;else button.textContent=value;
   });
   document.querySelectorAll('[data-open-favorites]').forEach(button=>button.textContent=t.moreFavorites||'Favorites');
+  document.querySelectorAll('[data-settings-language]').forEach(button=>button.textContent=({AR:'اللغة',EN:'Language',TR:'Dil',FR:'Langue'})[language]);
+  document.querySelectorAll('[data-settings-appearance]').forEach(button=>button.textContent=({AR:'المظهر',EN:'Appearance',TR:'Görünüm',FR:'Apparence'})[language]);
   document.querySelectorAll('.more-about-card button').forEach(button=>button.textContent=({AR:'فتح الملف الجغرافي',EN:'Open geographic profile',TR:'Coğrafi profili aç',FR:'Ouvrir le profil géographique'})[state.lang]||'فتح الملف الجغرافي');
+  const headerLabels={
+    AR:{theme:'تبديل المظهر',language:'اختر اللغة',favorites:'المحفوظات',updates:'إشعارات وتحديثات دليل حبيش'},
+    EN:{theme:'Toggle appearance',language:'Choose language',favorites:'Saved items',updates:'Hubaish Guide updates'},
+    TR:{theme:'Görünümü değiştir',language:'Dil seçin',favorites:'Kaydedilenler',updates:'Hubaish Rehber güncellemeleri'},
+    FR:{theme:'Changer le thème',language:'Choisir la langue',favorites:'Éléments enregistrés',updates:'Mises à jour du guide Hubaish'}
+  }[state.lang]||{theme:'تبديل المظهر',language:'اختر اللغة',favorites:'المحفوظات',updates:'إشعارات وتحديثات دليل حبيش'};
+  [['themeToggleBtn','theme'],['languagePickerButton','language'],['favOpenBtn','favorites'],['updatesBell','updates']].forEach(([id,key])=>{
+    const control=document.getElementById(id);if(control){control.setAttribute('aria-label',headerLabels[key]);control.title=headerLabels[key];}
+  });
   syncAdminSubtabsVisibility();
 }
 function initAdminSubtabs() {
@@ -2537,6 +2919,7 @@ function initCustomSelects() {
     favTypeFilter:{AR:'نوع المفضلة',EN:'Favorite type',TR:'Favoris',FR:'Type de favori'}
   };
   const translateOption = (select,option) => {
+    if (['uzalDistrictFilter','uzalTypeFilter'].includes(select.id) && option.value === 'all') return option.textContent;
     if (['comparePlaceA','comparePlaceB'].includes(select.id)) {
       if (state.lang === 'AR') return option.textContent;
       return window.HubaishReleaseI18n?.text?.(option.textContent) || option.textContent;
@@ -2652,93 +3035,6 @@ function initCustomSelects() {
   window.HubaishRefreshCustomSelects = () => document.querySelectorAll('select:not(.language-sync-select)').forEach(select=>sync(select,select.parentElement));
 }
 function initFloatingAssistant() {
-  if (document.getElementById('aiFabWrap')) return;
-  const wrap = document.createElement('div');
-  wrap.id = 'aiFabWrap';
-  wrap.className = 'ai-fab-wrap';
-  wrap.hidden = true;
-  const revealAssistant = () => {
-    if (document.body.classList.contains('is-splash-active')) return;
-    wrap.hidden = false;
-    document.removeEventListener('hubaish:splashhidden', revealAssistant);
-  };
-  if (document.body.classList.contains('is-splash-active')) {
-    document.addEventListener('hubaish:splashhidden', revealAssistant);
-  } else {
-    wrap.hidden = false;
-  }
-  const launch = document.createElement('button');
-  launch.type = 'button';
-  launch.id = 'aiFabOpen';
-  launch.className = 'ai-fab ai-fab-launcher';
-  launch.setAttribute('aria-label','Open Hubaish assistant');
-  const launchIcon = document.createElementNS('http://www.w3.org/2000/svg','svg');
-  launchIcon.setAttribute('viewBox','0 0 24 24');
-  launchIcon.setAttribute('aria-hidden','true');
-  const launchPath = document.createElementNS('http://www.w3.org/2000/svg','path');
-  launchPath.setAttribute('d','m12 2 2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4L12 2Z');
-  launchIcon.append(launchPath);
-  const launchLabel = document.createElement('span');
-  launchLabel.className = 'ai-fab-label';
-  launch.append(launchIcon,launchLabel);
-  const minimize = document.createElement('button');
-  minimize.type = 'button';
-  minimize.className = 'ai-fab-minimize';
-  minimize.setAttribute('aria-label','Minimize assistant launcher');
-  minimize.textContent = '−';
-  const restore = document.createElement('button');
-  restore.type = 'button';
-  restore.className = 'ai-fab-restore';
-  restore.setAttribute('aria-label','Show assistant launcher');
-  restore.textContent = '✦';
-  wrap.append(launch,minimize,restore);
-  const navigationReturn = document.getElementById('navigationReturn');
-  // Keep the contextual return action outside the assistant wrapper. The
-  // assistant wrapper intentionally hides secondary children on compact
-  // layouts, while this button must remain reachable after direct navigation.
-  if (navigationReturn) document.body.append(navigationReturn);
-  document.body.append(wrap);
-  document.addEventListener('focusin', event => {
-    const target = event.target;
-    if (target instanceof HTMLElement && target.closest('form') &&
-        target.matches('input,textarea,select,[contenteditable="true"]')) {
-      wrap.classList.add('is-form-focused');
-    }
-  });
-  document.addEventListener('focusout', event => {
-    const target = event.target;
-    if (!(target instanceof HTMLElement) || !target.closest('form')) return;
-    window.requestAnimationFrame(() => {
-      const active = document.activeElement;
-      if (!(active instanceof HTMLElement) || !active.closest('form')) {
-        wrap.classList.remove('is-form-focused');
-      }
-    });
-  });
-  let scrollIdleTimer=null;
-  window.addEventListener('scroll',()=>{
-    wrap.classList.add('is-scroll-muted');
-    if(scrollIdleTimer)window.clearTimeout(scrollIdleTimer);
-    scrollIdleTimer=window.setTimeout(()=>{
-      wrap.classList.remove('is-scroll-muted');
-      scrollIdleTimer=null;
-    },550);
-  },{passive:true});
-  const labels = {
-    AR:['مساعد حبيش','فتح مساعد دليل حبيش','تصغير المساعد','إظهار المساعد'],
-    EN:['Hubaish AI','Open Hubaish assistant','Minimize assistant','Show assistant'],
-    TR:['Hubaish Asistanı','Hubaish asistanını aç','Asistanı küçült','Asistanı göster'],
-    FR:['Assistant Hubaish','Ouvrir l’assistant Hubaish','Réduire l’assistant','Afficher l’assistant']
-  };
-  const update = () => {
-    const t = labels[state.lang] || labels.AR;
-    launch.querySelector('.ai-fab-label').textContent = t[0];
-    launch.setAttribute('aria-label',t[1]);
-    minimize.setAttribute('aria-label',t[2]);
-    restore.setAttribute('aria-label',t[3]);
-  };
-  update();
-  launch.addEventListener('click',() => openModal('aiModal'));
   const modal=document.getElementById('aiModal');
   const makeSuggestions=()=>{
     if(!modal)return;
@@ -2755,9 +3051,6 @@ function initFloatingAssistant() {
   };
   makeSuggestions();
   document.addEventListener('hubaish:languagechange',makeSuggestions);
-  minimize.addEventListener('click',() => wrap.classList.add('is-minimized'));
-  restore.addEventListener('click',() => wrap.classList.remove('is-minimized'));
-  document.addEventListener('hubaish:languagechange',update);
 }
 
 document.addEventListener('DOMContentLoaded', init, { once: true });

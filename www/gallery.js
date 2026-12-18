@@ -70,7 +70,18 @@
     const grid=root.querySelector('#heritageGalleryGrid');if(!grid)return;grid.replaceChildren();
     if(!all.length){
       const empty=el('article','heritage-gallery-empty');
-      empty.append(el('span','heritage-gallery-empty-mark','✦'),el('h3','item-title',t().title),el('p','item-body',t().empty));
+      const mark=el('span','heritage-gallery-empty-mark');mark.setAttribute('aria-hidden','true');
+      const markSvg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+      markSvg.setAttribute('viewBox','0 0 24 24');markSvg.setAttribute('fill','none');markSvg.setAttribute('stroke','currentColor');
+      markSvg.setAttribute('stroke-width','1.7');markSvg.setAttribute('stroke-linecap','round');markSvg.setAttribute('stroke-linejoin','round');markSvg.setAttribute('aria-hidden','true');
+      const markFrame=document.createElementNS('http://www.w3.org/2000/svg','rect');
+      markFrame.setAttribute('x','3.5');markFrame.setAttribute('y','4.5');markFrame.setAttribute('width','17');markFrame.setAttribute('height','15');markFrame.setAttribute('rx','2.5');
+      const markLens=document.createElementNS('http://www.w3.org/2000/svg','circle');
+      markLens.setAttribute('cx','9');markLens.setAttribute('cy','10');markLens.setAttribute('r','1.7');
+      const markLandscape=document.createElementNS('http://www.w3.org/2000/svg','path');
+      markLandscape.setAttribute('d','m5 17 5-4 3 2 3.2-3 3.8 3');
+      markSvg.append(markFrame,markLens,markLandscape);mark.append(markSvg);
+      empty.append(mark,el('p','item-body',t().empty));
       if(window.HubaishCloud?.isAdmin?.()){
         const add=el('button','btn-primary heritage-gallery-admin',t().add);add.type='button';add.addEventListener('click',openEditor);empty.append(add);
       }
@@ -111,9 +122,10 @@
   }
   function build(root){
     const header=el('div','heritage-gallery-head'),text=el('div','heritage-gallery-heading');
-    text.append(el('span','heritage-gallery-kicker',t().kicker),el('h2','section-title',t().title),el('p','section-sub',t().sub));
+    const titleNode=el('h2','section-title',t().title);titleNode.id='heritageGalleryTitle';
+    text.append(el('span','heritage-gallery-kicker',t().kicker),titleNode,el('p','section-sub',t().sub));
     const wrap=el('div','heritage-gallery-count-wrap'),count=el('strong','heritage-gallery-count','0');count.id='heritageGalleryCount';wrap.append(count,el('small','',t().count));header.append(text,wrap);
-    ['galleryHomeOpen','galleryFromPlaces'].forEach(id=>document.getElementById(id)?.addEventListener('click',open));
+    ['galleryHomeOpen','galleryFromPlaces'].forEach(id=>document.getElementById(id)?.addEventListener('click',openHeritage));
     const invitation=el('section','heritage-gallery-invitation');invitation.append(el('p','heritage-gallery-invitation-copy',t().invitation));
     const contribute=el('button','btn-primary heritage-gallery-add-media',t().addMedia);contribute.type='button';contribute.dataset.galleryAddMedia='true';
     contribute.addEventListener('click',()=>{if(window.HubaishOpenPhotoContribution){window.HubaishOpenPhotoContribution();return}document.getElementById('photoContributionForm')?.scrollIntoView({behavior:'smooth',block:'center'})});
@@ -213,6 +225,7 @@
     const row=items[index];if(!row)return;const payload={title:galleryTitle(row),text:String(row['image_caption_'+lang().toLowerCase()]||row.image_caption_ar||''),url:row._source};
     try{if(navigator.share)await navigator.share(payload);else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(row._source);window.showToast?.(t().copied)}}catch(error){if(error?.name!=='AbortError')window.showToast?.(t().sourceLabel)}
   }
+  function openHeritage(){if(typeof window.HubaishOpenHeritageRoute==='function')window.HubaishOpenHeritageRoute('gallery');else open()}
   function open(){active='all';if(typeof window.switchTab==='function')window.switchTab('more');if(typeof window.switchMoreTab==='function')window.switchMoreTab('gallery');render();document.getElementById('hubaishGallery')?.scrollIntoView({behavior:'smooth',block:'start'})}
   document.addEventListener('keydown',event=>{if(!overlay||overlay.hidden)return;if(event.key==='Escape')closeOverlay();else if(event.key==='ArrowLeft')move(lang()==='AR'?1:-1);else if(event.key==='ArrowRight')move(lang()==='AR'?-1:1)});
   window.addEventListener('hubaish:languagechange',()=>{if(document.getElementById('hubaishGallery'))render();if(overlay&&!overlay.hidden)renderCurrent()});

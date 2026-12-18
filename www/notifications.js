@@ -110,6 +110,12 @@
       root.append(button);
     }
   }
+  function pulseUnreadArrival(){
+    const bell=$('updatesBell'),badge=$('updatesUnreadCount');
+    if(bell){bell.classList.remove('has-unread-arrival');void bell.getBoundingClientRect();bell.classList.add('has-unread-arrival');}
+    if(badge&&!badge.hidden){badge.classList.remove('has-unread-arrival');void badge.getBoundingClientRect();badge.classList.add('has-unread-arrival');}
+    window.setTimeout(()=>{bell?.classList.remove('has-unread-arrival');badge?.classList.remove('has-unread-arrival')},420);
+  }
   function formatDate(value){
     const date=new Date(value||'');if(!Number.isFinite(date.getTime()))return'';
     try{return new Intl.DateTimeFormat(document.documentElement.lang||'ar',{dateStyle:'medium',timeStyle:'short'}).format(date)}catch{return date.toLocaleString()}
@@ -266,6 +272,7 @@
           for(const item of newItems)known.add(String(item.id));
           storeList(KNOWN_KEY,known);
           const status=$('updatesPanelStatus');if(status)status.textContent='وصلت '+newItems.length+' إضافة جديدة';
+          pulseUnreadArrival();
           for(const item of newItems.slice(0,3))await deliver(item);
         }else{
           const status=$('updatesPanelStatus');if(status)status.textContent=items.length+' من أحدث الإضافات المنشورة';

@@ -104,7 +104,7 @@ test('Android native splash and app theme both suppress the generated ActionBar'
   assert.match(patch, /core-splashscreen:\$coreSplashScreenVersion/);
   assert.match(patch, /main_activity_node\.set\("\{" \+ ANDROID_NS \+ "\}theme", "@style\/AppTheme\.NoActionBar"\)/);
   assert.match(patch, /AppTheme\.NoActionBar/);
-  assert.equal(capacitor.plugins.SplashScreen.backgroundColor, '#062C1E');
+  assert.equal(capacitor.plugins.SplashScreen.backgroundColor, '#063B2C');
   assert.equal(capacitor.plugins.SplashScreen.launchAutoHide, false);
   assert.equal(capacitor.plugins.SplashScreen.launchFadeOutDuration, 220);
   assert.match(patch, /AtomicBoolean hubaishStartupReady/);
@@ -129,11 +129,11 @@ test('Android native splash and app theme both suppress the generated ActionBar'
   assert.match(splash, /document\.addEventListener\('DOMContentLoaded', beginWhenVisible/);
   assert.match(patch, /hubaish_splash_heritage_mark/);
   assert.match(patch, /android:src=\"@mipmap\/hubaish_launcher_foreground_layer\"/);
-  assert.match(patch, /#062C1E/);
+  assert.match(patch, /#063B2C/);
   assert.doesNotMatch(patch, /android:width=\"1dp\"/);
   assert.match(patch, /windowSplashScreenAnimatedIcon/);
   assert.doesNotMatch(patch, /copy2\(splash_icon_source/);
-  assert.match(patch, /#062C1E/);
+  assert.match(patch, /#063B2C/);
   assert.match(patch, /@mipmap\/hubaish_launcher_foreground_layer/);
 });
 
