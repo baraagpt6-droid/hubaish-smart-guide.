@@ -131,6 +131,6 @@ test('marketplace Playwright publication uses a local authenticated buyer fixtur
   assert.match(auditSource, /page\.route\(workerUrl \+ '\/identity\/me'/);
   assert.match(auditSource, /localStorage\.setItem\('hubaish_identity_session_v1','runtime-test-session'\)/);
   assert.match(auditSource, /localStorage\.setItem\('hubaish_identity_user_v1'/);
-  assert.match(auditSource, /getCurrentUser\?\.\(\)\?\.id === 'runtime-test-buyer'/);
+  assert.match(auditSource, /user\?\.email==='buyer@playwright\.invalid'&&user\.type==='buyer'&&user\.authenticated===true/);
   assert.match(auditSource, /mockedMarketplaceSubmissions\[0\]\.path !== '\/api\/marketplace'/);
 });

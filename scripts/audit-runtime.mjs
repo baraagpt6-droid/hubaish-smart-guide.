@@ -1117,7 +1117,10 @@ try {
   });
   await page.reload();
   await page.waitForLoadState('domcontentloaded');
-  await page.waitForFunction(() => window.HubaishAccount?.getCurrentUser?.()?.id === 'runtime-test-buyer',null,{timeout:10000});
+  await page.waitForFunction(() => {
+    const user=window.HubaishAccount?.getCurrentUser?.();
+    return user?.email==='buyer@playwright.invalid'&&user.type==='buyer'&&user.authenticated===true;
+  },null,{timeout:10000});
   await page.locator('.nav-btn[data-tab="market"]').click();
   await page.locator('#view-market.active').waitFor({state:'visible',timeout:5000});
   await page.locator('#marketAddButton').click();
