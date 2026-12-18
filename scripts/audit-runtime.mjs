@@ -1183,6 +1183,15 @@ try {
   await page.locator('#view-services.active').waitFor({state:'visible',timeout:5000});
   const servicesHeading = page.locator('#view-services .ux-services-hub > .ux-services-page-heading');
   await expect(servicesHeading).toContainText('الخدمات والوظائف');
+  // An earlier audit step deliberately opened Facilities to test the health list.
+  // Return to the Services root before asserting that the root-level Speed Dial is visible.
+  await page.evaluate(() => {
+    window.HubaishUXServicesBack?.();
+    window.HubaishCloseQuickFab?.();
+  });
+  await expect.poll(() => page.locator('#view-services .ux-services-screen:not([hidden])').count()).toBe(0);
+  await expect.poll(() => page.locator('#view-services .ux-services-entry').evaluate(node => !node.hidden)).toBe(true);
+  await expect.poll(() => page.locator('body').evaluate(node => !node.classList.contains('is-speed-dial-context-hidden'))).toBe(true);
   const headingOrder = await page.locator('#view-services .ux-services-hub').evaluate(stage => {
     const heading = stage.querySelector(':scope > .ux-services-page-heading');
     const entry = stage.querySelector(':scope > .ux-services-entry');
