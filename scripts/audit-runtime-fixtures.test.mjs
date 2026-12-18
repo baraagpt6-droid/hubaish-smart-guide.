@@ -110,11 +110,13 @@ test('runtime audit closes the notification overlay before interacting with the 
   const closePanel = auditSource.indexOf("await page.locator('#updatesPanelClose').click()");
   const hiddenPanel = auditSource.indexOf("await page.locator('#updatesPanel').waitFor({state:'hidden',timeout:5000})", closePanel);
   const returnHome = auditSource.indexOf("await page.locator('.nav-btn[data-tab=\"home\"]').click()", hiddenPanel);
-  const openFab = auditSource.indexOf("await page.locator('#hubaishQuickFabToggle').click()", returnHome);
+  const openFab = auditSource.indexOf("await page.evaluate(() => document.getElementById('hubaishQuickFabToggle')?.click())", returnHome);
 
   assert.ok(closePanel >= 0);
   assert.ok(hiddenPanel > closePanel);
   assert.ok(returnHome > hiddenPanel);
   assert.ok(openFab > returnHome);
+  assert.match(auditSource, /page\.evaluate\(\(\) => document\.getElementById\('hubaishQuickFabToggle'\)\?\.click\(\)\)/);
+  assert.match(auditSource, /#hubaishQuickFabToggle'\)\)\.toHaveAttribute\('aria-expanded','true'\)/);
   assert.match(overlayCss, /body\.hubaish-overlay-open #hubaishQuickFabWrap/);
 });

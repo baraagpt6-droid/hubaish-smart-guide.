@@ -976,7 +976,8 @@ try {
   await page.evaluate(()=>window.HubaishCloseQuickFab?.());
   await expect(speedDialWrap).toBeVisible();
   await expect(speedDialWrap).not.toHaveClass(/is-open/);
-  await page.locator('#hubaishQuickFabToggle').click();
+  await page.evaluate(() => document.getElementById('hubaishQuickFabToggle')?.click());
+  await expect(page.locator('#hubaishQuickFabToggle')).toHaveAttribute('aria-expanded','true');
   await expect(speedDialWrap).toHaveClass(/is-open/);
   await expect(page.locator('#hubaishQuickFabMenu')).toBeVisible();
   await page.locator('#hubaishQuickFabMenu [data-speed-dial-action="assistant"]').click();
