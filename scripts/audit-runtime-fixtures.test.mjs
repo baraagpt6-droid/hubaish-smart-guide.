@@ -37,3 +37,18 @@ test('floating Speed Dial observes the current Services entry instead of the rem
   assert.match(auditSource, /#view-home \.flagship-shortcut\[data-community-action="health"\]/);
   assert.doesNotMatch(auditSource, /#view-services \.ux-services-tabs \[data-ux-tab=/);
 });
+
+test('Home runtime audit follows the visible welcome card and ten-card dashboard', async () => {
+  const auditSource = await readFile(resolve(root, 'scripts/audit-runtime.mjs'), 'utf8');
+  const dashboardSource = await readFile(resolve(root, 'www/home-dashboard.css'), 'utf8');
+  const dashboardTests = await readFile(resolve(root, 'scripts/home-dashboard.test.mjs'), 'utf8');
+
+  assert.match(auditSource, /:scope > \.hero-card\.smart-hero/);
+  assert.match(auditSource, /:scope > #homeDashboard/);
+  assert.match(auditSource, /dashboardCards === 10/);
+  assert.match(auditSource, /legacyPortalsHidden/);
+  assert.match(auditSource, /legacyDiscoverHidden/);
+  assert.doesNotMatch(auditSource, /homeOrder\.hero < homeOrder\.portals/);
+  assert.match(dashboardSource, /#view-home > :not\(\.hero-card\):not\(\.home-dashboard\) \{display:none!important\}/);
+  assert.ok(dashboardTests.includes('class="hero-shortcuts"[^>]*hidden'));
+});
