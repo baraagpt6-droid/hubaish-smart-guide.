@@ -2523,6 +2523,10 @@ try {
   // Exercise four fast modal submissions from the community service tab. Requests are mocked.
   await page.locator('.nav-btn[data-tab="services"]').click();
   await page.locator('#view-services.active').waitFor({ state: 'visible', timeout: 5000 });
+  await page.evaluate(() => {
+    for (let attempts = 0; attempts < 10 && window.HubaishUXServicesBack?.(); attempts += 1) {}
+  });
+  await expect(page.locator('#view-services .ux-services-entry')).toBeVisible();
   await page.locator('#view-services .ux-services-entry-card[data-services-open="community"]').click();
   await page.locator('#view-services [data-ux-panel="community"] #communityContributePanel').waitFor({ state: 'visible', timeout: 5000 });
   const modalForms = [
@@ -2582,6 +2586,10 @@ try {
   }
   await page.locator('.nav-btn[data-tab="services"]').click();
   await page.locator('#view-services.active').waitFor({ state: 'visible', timeout: 5000 });
+  await page.evaluate(() => {
+    for (let attempts = 0; attempts < 10 && window.HubaishUXServicesBack?.(); attempts += 1) {}
+  });
+  await expect(page.locator('#view-services .ux-services-entry')).toBeVisible();
   await page.locator('#view-services .ux-services-entry-card[data-services-open="community"]').click();
   await page.locator('#view-services [data-ux-panel="community"] [data-contribution-open="photo"]').click();
   const visitorVideoForm = page.locator('#photoContributionForm');

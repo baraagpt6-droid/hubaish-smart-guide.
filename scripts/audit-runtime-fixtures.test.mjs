@@ -420,3 +420,19 @@ test('openMorePage centers the nested Back control in the viewport before a real
   assert.ok(realClick > centerScroll);
   assert.doesNotMatch(helper, /backButton\.click\(\{\s*force:\s*true/);
 });
+
+test('runtime audit restores the Services root before opening community contribution cards from a nested service screen', async () => {
+  const auditSource = await readFile(resolve(root, 'scripts/audit-runtime.mjs'), 'utf8');
+  const cardClickPattern = /await page\.locator\('#view-services \.ux-services-entry-card\[data-services-open="community"\]'\)\.click\(\);/g;
+  const cardClicks = [...auditSource.matchAll(cardClickPattern)];
+
+  assert.equal(cardClicks.length, 2, 'both community contribution routes should be covered');
+  for (const match of cardClicks) {
+    const preceding = auditSource.slice(Math.max(0, match.index - 650), match.index);
+    const backReset = preceding.lastIndexOf('window.HubaishUXServicesBack?.()');
+    const rootVisible = preceding.lastIndexOf("await expect(page.locator('#view-services .ux-services-entry')).toBeVisible()");
+
+    assert.ok(backReset >= 0, 'nested Services pages are returned to the entry grid');
+    assert.ok(rootVisible > backReset, 'entry grid visibility is checked after returning');
+  }
+});
