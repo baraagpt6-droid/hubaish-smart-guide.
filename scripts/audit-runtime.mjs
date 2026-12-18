@@ -1098,6 +1098,28 @@ try {
   await page.locator('#marketCategoryFilters [data-market-filter="family_shop"]').click();
   await expect(marketCommunityCards).toHaveCount(1);
   await expect(marketCommunityCards.first()).toContainText('بقالة تجريبية');
+
+  // Marketplace publishing is authenticated. Seed a QA-only buyer session and a local
+  // identity fixture rather than weakening the guest guard or contacting a live Worker.
+  await page.route(workerUrl + '/identity/me', async route => {
+    if (route.request().method() === 'OPTIONS') return route.fulfill({status:204,headers:workerFixtureHeaders});
+    return route.fulfill({
+      status:200,
+      headers:workerFixtureHeaders,
+      body:JSON.stringify({user:{id:'runtime-test-buyer',email:'buyer@playwright.invalid',displayName:'Playwright Buyer',role:'buyer'}})
+    });
+  });
+  await page.evaluate(() => {
+    localStorage.setItem('hubaish_identity_session_v1','runtime-test-session');
+    localStorage.setItem('hubaish_identity_user_v1',JSON.stringify({
+      id:'runtime-test-buyer',email:'buyer@playwright.invalid',displayName:'Playwright Buyer',role:'buyer'
+    }));
+  });
+  await page.reload();
+  await page.waitForLoadState('domcontentloaded');
+  await page.waitForFunction(() => window.HubaishAccount?.getCurrentUser?.()?.id === 'runtime-test-buyer',null,{timeout:10000});
+  await page.locator('.nav-btn[data-tab="market"]').click();
+  await page.locator('#view-market.active').waitFor({state:'visible',timeout:5000});
   await page.locator('#marketAddButton').click();
   await page.locator('dialog.ux-drawer[open]').waitFor({ state: 'visible', timeout: 5000 });
   if (!(await page.locator('#marketFormContent').evaluate(node => !!node.closest('.ux-drawer-shell')))) {
