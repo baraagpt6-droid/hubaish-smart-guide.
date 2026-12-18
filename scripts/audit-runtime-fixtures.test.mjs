@@ -282,3 +282,24 @@ test('runtime audit opens More Explore before counting the deferred landmark kno
   assert.ok(homeRestored > returnHome);
   assert.ok(globalSearch > homeRestored);
 });
+
+test('runtime audit follows the separate library catalog and interactive reader routes', async () => {
+  const auditSource = await readFile(resolve(root, 'scripts/audit-runtime.mjs'), 'utf8');
+  const openLibrary = auditSource.indexOf("const libraryTab =");
+  const catalogEntry = auditSource.indexOf(`data-library-entry="catalog"`, openLibrary);
+  const catalogVisible = auditSource.indexOf("await expect(page.locator('#hubaishDigitalLibrary')).toBeVisible()", catalogEntry);
+  const catalogBack = auditSource.indexOf("await libraryCatalogBack.click()", catalogVisible);
+  const entryHubRestored = auditSource.indexOf("await expect(libraryEntryHub).toBeVisible()", catalogBack);
+  const readerEntry = auditSource.indexOf(`data-library-entry="reader"`, entryHubRestored);
+  const readerVisible = auditSource.indexOf("await expect(page.locator('#libraryReader')).toBeVisible()", readerEntry);
+  const readerTabsVisible = auditSource.indexOf("await page.locator('#librarySectionTabs [data-library-section]').first().waitFor", readerVisible);
+
+  assert.ok(openLibrary >= 0);
+  assert.ok(catalogEntry > openLibrary);
+  assert.ok(catalogVisible > catalogEntry);
+  assert.ok(catalogBack > catalogVisible);
+  assert.ok(entryHubRestored > catalogBack);
+  assert.ok(readerEntry > entryHubRestored);
+  assert.ok(readerVisible > readerEntry);
+  assert.ok(readerTabsVisible > readerVisible);
+});

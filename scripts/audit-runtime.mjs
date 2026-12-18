@@ -1680,12 +1680,14 @@ try {
   const libraryTab = page.locator('#view-heritage .heritage-shortcut[data-heritage-route="library"]');
   await expect(libraryTab).toBeVisible();
   await libraryTab.click();
-  await expect(page.locator('#heritageLibraryContent')).toBeVisible();
-  await page.locator('#heritageLibraryContent').waitFor({ state: 'visible', timeout: 5000 });
+  const libraryEntryHub = page.locator('#heritageLibraryContent .library-entry-hub');
+  await expect(libraryEntryHub).toBeVisible();
+  await page.locator('#heritageLibraryContent [data-library-entry="catalog"]').click();
+  await expect(page.locator('#hubaishDigitalLibrary')).toBeVisible();
+  await page.locator('#libraryCoverGrid .library-cover-card').first().waitFor({state:'visible',timeout:5000});
   await expect(page.locator('#libraryCoverGrid .library-cover-card')).toHaveCount(4);
   await expect(page.locator('#libraryAuthorCard')).toHaveCount(0);
-  await page.locator('#librarySectionTabs [data-library-section]').first().waitFor({state:'visible',timeout:5000});
-  if (await page.locator('#librarySectionTabs [data-library-section]').count() !== 8) throw new Error('The reader must expose all seven knowledge sections plus All.');
+  const libraryCatalogBack = page.locator('#view-heritage [data-heritage-screen="library"] [data-heritage-back]');
   const sourceArt = await page.locator('#libraryCoverGrid img').evaluateAll(nodes => nodes.map(node => ({
     source: node.getAttribute('src'),
     width: node.naturalWidth,
@@ -1694,18 +1696,7 @@ try {
   if (sourceArt.length !== 4 || sourceArt.some(item => item.width < 1 || item.height < 1)) {
     throw new Error('The four official cover images must load from the bundled image assets: ' + JSON.stringify(sourceArt));
   }
-  for (const theme of ['light', 'dark']) {
-    await page.evaluate(value => { document.documentElement.dataset.theme = value; }, theme);
-    await expect(page.locator('#libraryCoverGrid')).toBeVisible();
-    await expect(page.locator('#librarySectionTabs')).toBeVisible();
-    const palette = await page.locator('#libraryReader').evaluate(node => ({
-      background: getComputedStyle(node).backgroundColor,
-      color: getComputedStyle(node).color
-    }));
-    if (!palette.background || !palette.color || palette.color === 'rgba(0, 0, 0, 0)') {
-      throw new Error('The interactive reader has no readable ' + theme + ' palette: ' + JSON.stringify(palette));
-    }
-  }
+
   const libraryCoverCards = page.locator('#libraryCoverGrid .library-cover-card');
   await expect(libraryCoverCards.locator('button[disabled][aria-disabled="true"]')).toHaveCount(8);
   const firstLibraryBookTitle = await libraryCoverCards.first().locator('.library-cover-title').innerText();
@@ -1716,6 +1707,24 @@ try {
   await expect(libraryRequestSheet.locator('.hubaish-contact-open')).toHaveCount(2);
   await libraryRequestSheet.locator('.hubaish-community-close').click();
   await expect(libraryRequestSheet).toBeHidden();
+  await libraryCatalogBack.click();
+  await expect(libraryEntryHub).toBeVisible();
+  await page.locator('#heritageLibraryContent [data-library-entry="reader"]').click();
+  await expect(page.locator('#libraryReader')).toBeVisible();
+  await page.locator('#librarySectionTabs [data-library-section]').first().waitFor({state:'visible',timeout:5000});
+  if (await page.locator('#librarySectionTabs [data-library-section]').count() !== 8) throw new Error('The reader must expose all seven knowledge sections plus All.');
+  for (const theme of ['light', 'dark']) {
+    await page.evaluate(value => { document.documentElement.dataset.theme = value; }, theme);
+    await expect(page.locator('#libraryReader')).toBeVisible();
+    await expect(page.locator('#librarySectionTabs')).toBeVisible();
+    const palette = await page.locator('#libraryReader').evaluate(node => ({
+      background: getComputedStyle(node).backgroundColor,
+      color: getComputedStyle(node).color
+    }));
+    if (!palette.background || !palette.color || palette.color === 'rgba(0, 0, 0, 0)') {
+      throw new Error('The interactive reader has no readable ' + theme + ' palette: ' + JSON.stringify(palette));
+    }
+  }
   await expect(page.locator('#libraryPrivacyCover')).toBeHidden();
   await page.locator('#librarySectionTabs [data-library-section="all"]').click();
   await page.waitForFunction(() => {
