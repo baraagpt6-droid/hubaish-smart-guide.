@@ -96,18 +96,25 @@ test('school point increments work for local or guest schools', () => {
   assert.equal(guest.points, beforeGuest + 10);
 });
 
-test('book completion requires a chosen school and blocks duplicate credit per school and book', () => {
+test('all seeded books are pinned to Osama school and award points there once', () => {
   const db = clone(seed);
   const beforeOsama = db.schools.find(school => school.id === 'osama').points;
   const beforeKhadija = db.schools.find(school => school.id === 'khadija').points;
-  assert.equal(hub.completeBook(db, 'b1', ''), false);
-  assert.equal(hub.completeBook(db, 'b1', 'khadija'), true);
-  assert.equal(db.schools.find(school => school.id === 'khadija').points, beforeKhadija + 10);
-  assert.equal(db.schools.find(school => school.id === 'osama').points, beforeOsama);
-  assert.equal(hub.completeBook(db, 'b1', 'khadija'), false);
-  assert.equal(hub.completeBook(db, 'b1', 'osama'), true);
+  assert.ok(db.books.every(book => book.schoolId === 'osama'));
+  assert.equal(hub.completeBook(db, 'b1'), true);
   assert.equal(db.schools.find(school => school.id === 'osama').points, beforeOsama + 10);
-  assert.deepEqual(db.bookCompletions.sort(), ['khadija:b1', 'osama:b1']);
+  assert.equal(db.schools.find(school => school.id === 'khadija').points, beforeKhadija);
+  assert.equal(hub.completeBook(db, 'b1'), false);
+  assert.equal(hub.completeBook(db, 'b2'), true);
+  assert.equal(db.schools.find(school => school.id === 'osama').points, beforeOsama + 20);
+  assert.deepEqual(db.bookCompletions.sort(), ['osama:b1', 'osama:b2']);
+});
+
+test('book completion is locked to Osama in the UI without a school override picker', () => {
+  assert.ok(seed.schools.some(school => school.id === 'osama'));
+  assert.ok(source.includes("item.schoolId || 'osama'"));
+  assert.ok(source.includes('completeBook(database, id)'));
+  assert.equal(source.includes('data-book-school'), false);
 });
 
 test('phone normalization supports Yemen prefixes, leading zero and Arabic digits', () => {

@@ -147,14 +147,15 @@
   }
 
   function completeBook(database, bookId, schoolId) {
-    if (!getSchool(database, schoolId)) return false;
     const book = (database.books || []).find(item => item.id === bookId);
     if (!book) return false;
+    const targetSchoolId = book.schoolId || schoolId;
+    if (!getSchool(database, targetSchoolId)) return false;
     database.bookCompletions = Array.isArray(database.bookCompletions) ? database.bookCompletions : [];
-    const key = completionKey(schoolId, bookId);
+    const key = completionKey(targetSchoolId, bookId);
     if (database.bookCompletions.includes(key)) return false;
     database.bookCompletions.push(key);
-    return addPoints(database, schoolId, 10);
+    return addPoints(database, targetSchoolId, 10);
   }
 
   function completeCourse(database, courseId, schoolId) {
@@ -732,16 +733,9 @@
       title: item => item.title,
       body: item => item.summary,
       meta: item => 'الصف: ' + item.grade + ' • ملخص محلي',
-      extraActions: (item, actions, card) => {
-        const select = element('select', 'input-field sh-school-picker');
-        select.setAttribute('aria-label', 'اختر المدرسة لإثبات مذاكرة هذا الملخص');
-        select.dataset.bookSchool = item.id;
-        schoolSelect('').forEach(option => {
-          const node = element('option', '', option.label);
-          node.value = option.value;
-          select.append(node);
-        });
-        card.append(element('label', 'sh-field sh-inline-field', 'اختر المدرسة'), select);
+      extraActions: (item, actions) => {
+        const targetSchool = getSchool(database, item.schoolId || 'osama');
+        actions.push(element('span', 'sh-book-credit', 'النقاط لمدرسة ' + (targetSchool ? targetSchool.name : 'أسامة بن زيد')));
         actions.push(makeButton('أتممت المذاكرة (+10)', 'btn-primary', 'complete-book', item.id));
         const anchor = makeAnchor('المورد الكامل على SN', item.url, 'btn-sm');
         if (anchor) actions.push(anchor);
@@ -1171,10 +1165,8 @@
       return;
     }
     if (action === 'complete-book') {
-      const select = [...doc.querySelectorAll('[data-book-school]')].find(node => node.dataset.bookSchool === id);
-      if (!select?.value) { notify('اختر المدرسة أولاً لإثبات المذاكرة.'); return; }
-      if (!completeBook(database, id, select.value)) { notify('سبق تسجيل هذا الملخص لهذه المدرسة أو لم تعد المدرسة متاحة.'); return; }
-      saveDatabase('تم تسجيل المذاكرة وإضافة 10 نقاط');
+      if (!completeBook(database, id)) { notify('سبق تسجيل هذا الملخص لمدرسة أسامة بن زيد أو لم تعد المدرسة متاحة.'); return; }
+      saveDatabase('تم تسجيل المذاكرة وإضافة 10 نقاط لمدرسة أسامة بن زيد');
       renderAll();
       return;
     }
