@@ -84,3 +84,15 @@ test('Home navigation audit uses visible dashboard cards and the current Speed D
   assert.match(communitySource, /showNearby\('health'\)/);
   assert.match(facilitiesSource, /\['health', 'صحة ومناوبة', 'Health and on-call'\]/);
 });
+
+test('runtime audit header colors match the fixed emerald-and-gold palette in both themes', async () => {
+  const auditSource = await readFile(resolve(root, 'scripts/audit-runtime.mjs'), 'utf8');
+  const refinementCss = await readFile(resolve(root, 'www/light-mode-refinement.css'), 'utf8');
+
+  assert.match(refinementCss, /#appHeader\.app-header\s*\{[^}]*background:linear-gradient\(115deg,#063B2C 0%,#084735 100%\)!important/);
+  assert.match(refinementCss, /#appHeader :is\(\.app-header-title,\.app-header-subtitle,\.app-header-copy,\.app-header-copy strong,\.app-header-copy small\)\{color:#F5E2A6!important\}/);
+  assert.match(refinementCss, /border-bottom:1px solid rgba\(217,180,90,\.38\)!important/);
+  assert.match(auditSource, /palette\.title!=='rgb\(245, 226, 166\)'/);
+  assert.match(auditSource, /palette\.subtitle!=='rgb\(245, 226, 166\)'/);
+  assert.match(auditSource, /palette\.borderBottom\.includes\('217, 180, 90'\)/);
+});
