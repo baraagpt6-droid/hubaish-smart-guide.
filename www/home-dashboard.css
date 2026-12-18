@@ -97,16 +97,7 @@ html[data-theme="light"] #appHeader .app-header-copy .app-header-subtitle {color
 html body {padding-bottom:calc(var(--app-nav-height,68px) + var(--hubaish-safe-area-bottom,0px))!important}
 html body main.container {padding-bottom:0!important}
 html body main.container>.view-section.active {padding-bottom:78px!important}
-html body main.container>#view-home.active {padding-bottom:128px!important}
-body.is-home-card-obstructed #aiFabWrap,
-body.is-home-card-obstructed .hubaish-quick-fab-wrap {
-  opacity:0!important;visibility:hidden!important;pointer-events:none!important;
-  transform:translate3d(0,9px,0) scale(.97)!important;
-  transition:opacity .2s ease,transform .2s ease,visibility .2s!important;
-}
-body.is-home-card-obstructed #aiFabWrap>button,
-body.is-home-card-obstructed .hubaish-quick-fab-wrap>button {pointer-events:none!important}
-
+html body main.container>#view-home.active {padding-bottom:48px!important}
 html[data-theme="light"] body {background:#F7F8F5;color:#102C22}
 html[data-theme="light"] :is(#view-services,#view-more) {background-color:#F7F8F5;color:#102C22}
 html[data-theme="light"] .home-quick-card {

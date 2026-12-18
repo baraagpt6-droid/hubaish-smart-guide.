@@ -111,11 +111,14 @@ test("Arabic headings and evidence cards preserve connected shaping without trac
   assert.match(styles, /font-feature-settings\s*:\s*["']liga["']\s+1\s*,\s*["']calt["']\s+1/i);
 });
 
-test("floating controls form one left-edge vertical stack with a 12px gap", () => {
-  assert.match(styles, /\.ai-fab-wrap[^{]*\{[^}]*flex-direction\s*:\s*column/i);
-  assert.match(styles, /\.ai-fab-wrap[^{]*\{[^}]*gap\s*:\s*12px/i);
-  assert.match(styles, /\.ai-fab-wrap[^{]*\{[^}]*left\s*:/i);
-  assert.match(styles, /\.ai-fab-wrap\s+\.navigation-return[^{]*\{[^}]*position\s*:\s*static/i);
+test("one floating Speed Dial owns the assistant and tools actions while return navigation stays separate", () => {
+  const account = read("www/account.js");
+  const dashboard = read("www/home-dashboard.js");
+  assert.match(account, /wrap\.id='hubaishQuickFabWrap'/);
+  assert.match(account, /dataset\.speedDialAction/);
+  assert.doesNotMatch(app, /wrap\.id = 'aiFabWrap'/);
+  assert.match(dashboard, /appHeader.*append\(returnButton\)/);
+  assert.match(read("www/account.css"), /\.hubaish-quick-fab-wrap\{position:fixed/);
 });
 
 test("every broken image receives a safe local fallback without an HTML sink", () => {
@@ -353,11 +356,14 @@ test("the More tab Arabic section heading explicitly disables character tracking
 });
 
 
-test("floating assistant disables its child buttons only while scroll-muted", () => {
-  const styles = read("www/styles.css");
-  assert.match(styles, /\.ai-fab-wrap>button\s*\{pointer-events:auto\}/);
-  assert.match(styles, /\.ai-fab-wrap\.is-scroll-muted>button\s*\{pointer-events:none!important\}/);
-  assert.match(styles, /\.ai-fab-wrap\.is-form-focused>button\s*\{pointer-events:none!important\}/);
+test("Speed Dial preserves inertial fade and stays visible while its menu is open", () => {
+  const account = read("www/account.js");
+  const css = read("www/account.css");
+  assert.match(account, /controls\(\)\.forEach\(node=>node\.classList\.add\('is-scroll-hidden'\)\)/);
+  assert.match(account, /window\.setTimeout\(revealFloatingControls,760\)/);
+  assert.match(account, /if\(\$\('#hubaishQuickFabWrap'\)\?\.classList\.contains\('is-open'\)\)return/);
+  assert.match(css, /\.hubaish-quick-fab-wrap\.is-scroll-hidden\{[^}]*visibility:hidden/);
+  assert.match(css, /\.hubaish-quick-fab-wrap\.is-open \.hubaish-speed-dial-backdrop/);
 });
 
 
@@ -540,7 +546,7 @@ test("legacy deep links resolve into the heritage tab before saved state hydrati
   assert.match(app, /function switchHeritagePane\(/);
   assert.match(app, /function initFiveTabArchitecture\(/);
   const initBlock = app.slice(app.indexOf('function init() {'), app.indexOf('function localizeHomeStaticContent()'));
-  assert.ok(initBlock.indexOf('initFloatingAssistant();') < initBlock.indexOf('initFiveTabArchitecture();'), 'the assistant launcher must initialize before DOM relocation');
+  assert.ok(initBlock.indexOf('initFloatingAssistant();') < initBlock.indexOf('initFiveTabArchitecture();'), 'the assistant quick-question helper must initialize before DOM relocation');
   assert.match(app, /if \(legacyPane\) state\.heritagePane = legacyPane/);
   const notifications = read("www/notifications.js");
   assert.match(notifications, /const legacyPane=\{history:'history',places:'places',uzal:'districts'\}\[tab\]/);
@@ -785,7 +791,7 @@ test("digital library is a first-class heritage pane with seven reader sections 
   assert.ok(!libraryCss.includes(".library-author-card-official"));
   assert.ok(!library.includes("innerHTML"), "reader must render source text with safe DOM nodes");
   assert.ok(sw.includes("'library.js'") && sw.includes("'library.css'") && sw.includes("'reliefweb.js'"));
-  assert.ok(sw.includes("hubaish-guide-v1.0.420-438-header-controls-v72"));
+  assert.ok(sw.includes("hubaish-guide-v1.0.420-438-header-controls-v74"));
 });
 
 test("home shortcut opens the fourth library sub-tab and daily spotlight prefers verified imagery with a sourced fallback", () => {
@@ -1065,7 +1071,7 @@ test("services page uses seven shortcuts including Lost & Found and an isolated 
   assert.match(communityCss, /\.hubaish-expat-category\.is-active/);
   assert.match(communityCss, /\.hubaish-expat-category:focus-visible/);
 
-  assert.ok(serviceWorker.includes("hubaish-guide-v1.0.420-438-header-controls-v72"));
+  assert.ok(serviceWorker.includes("hubaish-guide-v1.0.420-438-header-controls-v74"));
   assert.equal(read("www/ux-polish.js"), read("www/assets/ux-polish.js"));
   assert.equal(read("www/ux-polish.css"), read("www/assets/ux-polish.css"));
 });
@@ -1236,7 +1242,7 @@ test("unified Hubaish community and Gulf portal stays inside the five-tab servic
   assert.match(portalCss, /@media print/);
   assert.deepEqual([...html.matchAll(/<button class="nav-btn(?: active)?" data-tab="([^"]+)"/g)].map(item=>item[1]),
     ["home","heritage","market","services","more"]);
-  assert.ok(sw.includes("hubaish-guide-v1.0.420-438-header-controls-v72"));
+  assert.ok(sw.includes("hubaish-guide-v1.0.420-438-header-controls-v74"));
 });
 
 test("community support motion respects reduced-motion, 35ms stagger and safe areas", () => {
@@ -1259,7 +1265,7 @@ test("community support motion respects reduced-motion, 35ms stagger and safe ar
   assert.ok(communityServices.includes("#districtAtlasPanel .ha-record-card[data-record-id]"));
   assert.ok(communityServices.includes("Math.min(index,9)*35+'ms'"));
 
-  assert.ok(sw.includes("hubaish-guide-v1.0.420-438-header-controls-v72"));
+  assert.ok(sw.includes("hubaish-guide-v1.0.420-438-header-controls-v74"));
   assert.ok(sw.includes("'assets/community-services.js'"));
   assert.ok(sw.includes("'assets/community-services.css'"));
   assert.ok(html.includes('./assets/community-services.js'));
@@ -1345,7 +1351,7 @@ test("admin, services, gallery, More and market-rate updates are wired to live c
   assert.ok(worker.includes("manualUpdatedAt"));
   assert.ok(life.includes("hubaish:daily-rates-updated"));
   assert.ok(life.includes("refreshLocalMarketRates(refreshKey"));
-  assert.ok(read("www/sw.js").includes("header-controls-v72"));
+  assert.ok(read("www/sw.js").includes("header-controls-v74"));
 });
 
 test("privacy policy matches 1.0.420 and describes optional local-only location use", () => {
@@ -1617,22 +1623,77 @@ test("Hubaish market counts public places separately and suppresses unverified l
 });
 
 
-test("floating utilities stay reachable on primary tabs and only auto-hide during scroll or focused forms", () => {
-  for (const tab of ["home", "market", "services", "heritage"]) {
-    assert.equal(assetStyles.includes('body:has(#view-' + tab + '.active) #hubaishQuickFabWrap'), false,
-      'The utility launcher must remain reachable on the ' + tab + ' tab.');
-    assert.equal(assetStyles.includes('body:has(#view-' + tab + '.active) #aiFabWrap{opacity:0'), false,
-      'The assistant must not be globally removed from the ' + tab + ' tab.');
-  }
-  assert.match(accountStyles, /\.hubaish-quick-fab-wrap\{[^}]*position:fixed/);
-  assert.match(accountStyles, /\.hubaish-quick-fab-wrap\.is-scroll-hidden\{[^}]*visibility:hidden/);
-  assert.match(assetStyles, /\.ai-fab-wrap\.is-form-focused\{[^}]*visibility:hidden/);
+test("Speed Dial is shared across five tabs and hides only for overlays, child pages, forms or keyboard", () => {
   const account = read("www/account.js");
-  assert.match(account, /const attachServicesShortcutGuard\s*=\s*\(\)\s*=>/);
-  assert.match(account, /new IntersectionObserver\(/);
-  assert.match(account, /is-services-shortcuts-visible/);
-  assert.match(accountStyles, /body\.is-services-shortcuts-visible #aiFabWrap/);
-  assert.match(accountStyles, /body\.is-services-shortcuts-visible \.hubaish-quick-fab-wrap/);
+  for (const tab of ["home", "heritage", "market", "services", "more"]) {
+    assert.match(html, new RegExp('data-tab="' + tab + '"'));
+    assert.doesNotMatch(accountStyles, new RegExp('data-tab="' + tab + '"[^}]*hubaish-quick-fab-wrap'));
+  }
+  assert.match(account, /tab==='heritage'.*heritageRouteScreens/);
+  assert.match(account, /tab==='services'.*ux-services-screen/);
+  assert.match(account, /tab==='more'.*more-page-open/);
+  assert.match(account, /closest\('form'\)/);
+  assert.match(account, /is-speed-dial-keyboard-open/);
+  assert.match(accountStyles, /body\.is-speed-dial-context-hidden \.hubaish-quick-fab-wrap/);
+  assert.match(accountStyles, /body\.hubaish-overlay-open \.hubaish-quick-fab-wrap/);
+  assert.doesNotMatch(accountStyles, /body:has\(\.bottom-nav \[data-tab\]:not\(\[data-tab="home"\]\)\.active\) \.hubaish-quick-fab-wrap/);
+});
+
+test("Speed Dial exposes four direct daily-tool actions and the original four-point assistant star", () => {
+  const account = read("www/account.js");
+  const experience = read("www/experience-upgrades.js");
+  const labels = account.match(/const QUICK_ACTION_COPY=([^;]+);/)?.[1] || "";
+  assert.match(account, /const makeAssistantItem=\(title\)=>/);
+  assert.match(account, /makeAssistantItem\(labels\.assistant\)/);
+  assert.match(account, /window\.openModal\('aiModal'\)/);
+  assert.match(account, /dataset\.speedDialAction/);
+  assert.match(account, /dataset\.dailyTool/);
+  assert.match(labels, /weather:'الطقس'/);
+  assert.match(labels, /exchange:'أسعار الصرف'/);
+  assert.match(labels, /prayer:'مواقيت الصلاة'/);
+  assert.match(labels, /qibla:'بوصلة القبلة'/);
+  assert.match(labels, /weather:'Weather'/);
+  assert.match(labels, /exchange:'Exchange rates'/);
+  assert.match(labels, /prayer:'Prayer times'/);
+  assert.match(labels, /qibla:'Qibla compass'/);
+  assert.doesNotMatch(labels, /اتصالات|Calls/);
+  assert.match(account, /hubaish-speed-dial-tools-grid/);
+  for (const key of ["weather", "exchange", "prayer", "qibla"]) {
+    assert.match(account, new RegExp("makeToolItem\\('" + key + "'"));
+  }
+  assert.match(account, /window\.HubaishOpenDailyTool\(key\)/);
+  assert.ok(account.includes("M12 2.5 14.5 9l7 3-7 3-2.5 6.5L9.5 15 2.5 12l7-3L12 2.5Z"));
+  for (const marker of ["weather-card", "exchange-card", "prayer-card", "qibla-card"]) assert.ok(experience.includes(marker));
+  assert.match(experience, /window\.HubaishOpenDailyTool = key=>/);
+});
+
+test("Speed Dial panel stays compact with a real two-column utility grid above the bottom navigation", () => {
+  const account = read("www/account.js");
+  const css = read("www/account.css");
+  const polish = read("www/light-mode-refinement.css");
+  assert.match(css, /bottom:calc\(var\(--app-nav-height,68px\) \+ 21\.5px \+ env\(safe-area-inset-bottom,0px\)\)/);
+  assert.match(css, /\.hubaish-speed-dial-tools-grid\s*\{[^}]*grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/s);
+  assert.match(polish, /html\[dir="rtl"\] \.hubaish-quick-fab-menu\s*\{[^}]*width:min\(248px,calc\(100vw - 72px\)\)!important[^}]*grid-template-columns:repeat\(2,minmax\(0,1fr\)\)!important/s);
+  assert.match(polish, /html\[dir="ltr"\] \.hubaish-quick-fab-menu\s*\{[^}]*grid-template-columns:repeat\(2,minmax\(0,1fr\)\)!important/s);
+  assert.match(account, /toolsGrid\.append\(makeToolItem\('weather'/);
+  assert.match(account, /toolsGrid\.append\(makeToolItem\('exchange'/);
+  assert.match(account, /toolsGrid\.append\(makeToolItem\('prayer'/);
+  assert.match(account, /toolsGrid\.append\(makeToolItem\('qibla'/);
+});
+
+test("Speed Dial closes on its close control, the outside layer, Escape and native/popstate back", () => {
+  const account = read("www/account.js");
+  const controls = read("www/app-experience-controls.js");
+  assert.match(account, /dataset\.speedDialAction/);
+  assert.match(account, /hubaishQuickFabBackdrop/);
+  assert.match(account, /wrap\.contains\(event\.target\)\)closeQuickFab\(\)/);
+  assert.match(account, /event\.key==='Escape'&&wrap\.classList\.contains\('is-open'\)/);
+  assert.match(account, /toggle\.innerHTML=next\?'<svg[^']*M6 6l12 12M18 6 6 18/);
+  assert.match(controls, /if\s*\(window\.HubaishCloseQuickFab\?\.\(\)\)\s*\{\s*lastExit=0;\s*return;\s*\}/);
+  assert.ok(controls.includes(".hubaish-quick-fab-wrap.is-open"));
+  assert.match(controls, /node\.matches\('\.hubaish-quick-fab-wrap'\)/);
+  assert.match(controls, /window\.addEventListener\('popstate',[\s\S]*?back\(false\)/);
+  assert.match(controls, /app\.addListener\('backButton', \(\) => back\(true\)\)/);
 });
 
 test("runtime audit closes the daily-tools modal before testing the global search behind it", () => {
@@ -1644,12 +1705,16 @@ test("runtime audit closes the daily-tools modal before testing the global searc
     "the global search test must run only after the blocking daily-tools dialog is closed");
 });
 
-test("district return control stays visible outside the assistant launcher wrapper", () => {
+test("district return control stays visible outside the Speed Dial wrapper", () => {
   const audit = read("scripts/audit-runtime.mjs");
-  assert.match(app, /document\.body\.append\(navigationReturn\)/);
-  assert.doesNotMatch(app, /wrap\.append\(navigationReturn\)/);
+  const account = read("www/account.js");
+  const dashboard = read("www/home-dashboard.js");
+  assert.match(account, /document\.body\.append\(navigationReturn\)/);
+  assert.doesNotMatch(account, /wrap\.append\(navigationReturn\)/);
+  assert.match(dashboard, /appHeader.*append\(returnButton\)/);
   assert.match(assetStyles, /\.navigation-return\[hidden\]\{display:none!important\}/);
-  assert.match(audit, /back\?\.parentElement\s*===\s*document\.body/);
+  assert.match(audit, /hasReturn:!!back/);
+  assert.match(audit, /overlapsSpeedDial:overlaps/);
   assert.match(audit, /returnPosition:returnStyle\?\.position/);
   assert.match(audit, /returnRight:returnStyle\?\.right/);
 });
@@ -1834,13 +1899,15 @@ test("portaled notifications and live alerts reserve separate scrollable touch a
   assert.match(styles,/\.updates-panel\.is-portaled>\.updates-list>\.updates-item\{[\s\S]*?pointer-events:auto!important;/);
 });
 
-test("floating assistant really disables its inner touch target while scrolling and reserves bottom navigation space", () => {
-  const compactUx = read("www/assets/ux-compact.css");
+test("single Speed Dial disables its touch target during the original scroll fade and clears navigation", () => {
+  const account = read("www/account.js");
+  const floatingCss = read("www/account.css");
   const shellStyles = read("www/mobile-shell.css");
-  assert.match(compactUx,/\.ai-fab-wrap\.is-scroll-muted\{opacity:\.08!important;transform:translateY\(5px\)!important;pointer-events:none!important\}/);
-  assert.match(compactUx,/\.ai-fab-wrap\.is-scroll-muted>button\{pointer-events:none!important\}/);
-  assert.doesNotMatch(compactUx,/\.ai-fab-wrap\.is-scroll-muted>button\{pointer-events:auto/i);
-  assert.match(compactUx,/\.ai-fab-wrap\.ai-fab-wrap\.is-scroll-muted>\.ai-fab-launcher,[\s\S]*?#aiFabWrap\.ai-fab-wrap\.is-scroll-muted>#aiFabOpen\{[\s\S]*?pointer-events:none!important/);
+  assert.match(account,/function setupFloatingControlsAutoHide\(\)/);
+  assert.match(account,/controls\(\)\.forEach\(node=>node\.classList\.add\('is-scroll-hidden'\)\)/);
+  assert.match(account,/if\(\$\('#hubaishQuickFabWrap'\)\?\.classList\.contains\('is-open'\)\)return/);
+  assert.match(floatingCss,/\.hubaish-quick-fab-wrap\.is-scroll-hidden\{[^}]*pointer-events:none!important/);
+  assert.match(floatingCss,/\.hubaish-quick-fab-wrap\.is-scroll-hidden>\.hubaish-quick-fab-toggle\{pointer-events:none!important/);
   assert.match(shellStyles,/html body main\.container\{padding-bottom:calc\(104px \+ env\(safe-area-inset-bottom,0px\)\)!important\}/);
 });
 
@@ -1861,10 +1928,11 @@ test("polished interactions use local palette tokens and respect direction and r
   assert.match(interactionStyles, /--hb-ui-emerald:#063B2C/);
   assert.match(interactionStyles, /--hb-ui-gold-champagne:#DFBC64/);
   assert.match(interactionStyles, /html\[dir="ltr"\].*hubaish-quick-fab-wrap/);
-  assert.match(interactionStyles, /hubaish-quick-fab-wrap\.is-open \.hubaish-quick-fab-toggle::after/);
+  assert.match(interactionStyles, /\.hubaish-quick-fab-toggle>svg\{transition:opacity/);
+  assert.doesNotMatch(interactionStyles, /\.hubaish-quick-fab-toggle::after\{\s*content:"×"/);
   assert.match(interactionStyles, /body:has\(#view-heritage\.active #heritageRouteScreens \[data-heritage-screen\]:not\(\[hidden\]\)\)[\s\S]*?visibility:hidden!important/);
   assert.match(interactionStyles, /prefers-reduced-motion:reduce/);
-  assert.match(read("www/sw.js"), /header-controls-v72/);
+  assert.match(read("www/sw.js"), /header-controls-v74/);
 });
 
 test("services landing keeps six balanced cards and prevents Arabic word breaking", () => {
@@ -1963,7 +2031,8 @@ test("shared gallery returns to its entry section and reselecting an active bott
   assert.match(appSource, /back:'← رجوع'/);
   assert.match(appSource, /back:'← Back'/);
   assert.match(back, /HubaishUXMoreBack\?\.\(\)/);
-  assert.match(accountCss, /body:has\(\.bottom-nav \[data-tab\]:not\(\[data-tab="home"\]\)\.active\) #aiFabWrap/);
+  assert.match(accountCss, /body\.is-speed-dial-context-hidden \.hubaish-quick-fab-wrap/);
+  assert.match(accountCss, /body\.hubaish-overlay-open \.hubaish-quick-fab-wrap/);
   assert.match(ux, /AR:\{facilities:'المرافق والخدمات',jobs:'الوظائف والمهارات'/);
   assert.equal(uxMirror, ux, "the mirrored UX module remains byte-identical");
 });

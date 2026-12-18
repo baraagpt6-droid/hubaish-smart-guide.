@@ -3035,100 +3035,6 @@ function initCustomSelects() {
   window.HubaishRefreshCustomSelects = () => document.querySelectorAll('select:not(.language-sync-select)').forEach(select=>sync(select,select.parentElement));
 }
 function initFloatingAssistant() {
-  if (document.getElementById('aiFabWrap')) return;
-  const wrap = document.createElement('div');
-  wrap.id = 'aiFabWrap';
-  wrap.className = 'ai-fab-wrap';
-  wrap.hidden = true;
-  const revealAssistant = () => {
-    if (document.body.classList.contains('is-splash-active')) return;
-    wrap.hidden = false;
-    document.removeEventListener('hubaish:splashhidden', revealAssistant);
-  };
-  if (document.body.classList.contains('is-splash-active')) {
-    document.addEventListener('hubaish:splashhidden', revealAssistant);
-  } else {
-    wrap.hidden = false;
-  }
-  const launch = document.createElement('button');
-  launch.type = 'button';
-  launch.id = 'aiFabOpen';
-  launch.className = 'ai-fab ai-fab-launcher';
-  launch.setAttribute('aria-label','Open Hubaish assistant');
-  const launchIcon = document.createElementNS('http://www.w3.org/2000/svg','svg');
-  launchIcon.setAttribute('viewBox','0 0 24 24');
-  launchIcon.setAttribute('aria-hidden','true');
-  launchIcon.setAttribute('fill','none');
-  launchIcon.setAttribute('stroke','currentColor');
-  launchIcon.setAttribute('stroke-width','1.8');
-  launchIcon.setAttribute('stroke-linecap','round');
-  launchIcon.setAttribute('stroke-linejoin','round');
-  const launchBubble = document.createElementNS('http://www.w3.org/2000/svg','path');
-  launchBubble.setAttribute('d','M4 5.5h16v11H9l-5 3.5v-14.5Z');
-  const launchLines = document.createElementNS('http://www.w3.org/2000/svg','path');
-  launchLines.setAttribute('d','M8 10h8M8 13h5');
-  launchIcon.append(launchBubble,launchLines);
-  const launchLabel = document.createElement('span');
-  launchLabel.className = 'ai-fab-label';
-  launch.append(launchIcon,launchLabel);
-  const minimize = document.createElement('button');
-  minimize.type = 'button';
-  minimize.className = 'ai-fab-minimize';
-  minimize.setAttribute('aria-label','Minimize assistant launcher');
-  minimize.textContent = '−';
-  const restore = document.createElement('button');
-  restore.type = 'button';
-  restore.className = 'ai-fab-restore';
-  restore.setAttribute('aria-label','Show assistant launcher');
-  restore.textContent = '+';
-  wrap.append(launch,minimize,restore);
-  const navigationReturn = document.getElementById('navigationReturn');
-  // Keep the contextual return action outside the assistant wrapper. The
-  // assistant wrapper intentionally hides secondary children on compact
-  // layouts, while this button must remain reachable after direct navigation.
-  if (navigationReturn) document.body.append(navigationReturn);
-  document.body.append(wrap);
-  document.addEventListener('focusin', event => {
-    const target = event.target;
-    if (target instanceof HTMLElement && target.closest('form') &&
-        target.matches('input,textarea,select,[contenteditable="true"]')) {
-      wrap.classList.add('is-form-focused');
-    }
-  });
-  document.addEventListener('focusout', event => {
-    const target = event.target;
-    if (!(target instanceof HTMLElement) || !target.closest('form')) return;
-    window.requestAnimationFrame(() => {
-      const active = document.activeElement;
-      if (!(active instanceof HTMLElement) || !active.closest('form')) {
-        wrap.classList.remove('is-form-focused');
-      }
-    });
-  });
-  let scrollIdleTimer=null;
-  window.addEventListener('scroll',()=>{
-    wrap.classList.add('is-scroll-muted');
-    if(scrollIdleTimer)window.clearTimeout(scrollIdleTimer);
-    scrollIdleTimer=window.setTimeout(()=>{
-      wrap.classList.remove('is-scroll-muted');
-      scrollIdleTimer=null;
-    },550);
-  },{passive:true});
-  const labels = {
-    AR:['مساعد حبيش','فتح مساعد دليل حبيش','تصغير المساعد','إظهار المساعد'],
-    EN:['Hubaish AI','Open Hubaish assistant','Minimize assistant','Show assistant'],
-    TR:['Hubaish Asistanı','Hubaish asistanını aç','Asistanı küçült','Asistanı göster'],
-    FR:['Assistant Hubaish','Ouvrir l’assistant Hubaish','Réduire l’assistant','Afficher l’assistant']
-  };
-  const update = () => {
-    const t = labels[state.lang] || labels.AR;
-    launch.querySelector('.ai-fab-label').textContent = t[0];
-    launch.setAttribute('aria-label',t[1]);
-    minimize.setAttribute('aria-label',t[2]);
-    restore.setAttribute('aria-label',t[3]);
-  };
-  update();
-  launch.addEventListener('click',() => openModal('aiModal'));
   const modal=document.getElementById('aiModal');
   const makeSuggestions=()=>{
     if(!modal)return;
@@ -3145,9 +3051,6 @@ function initFloatingAssistant() {
   };
   makeSuggestions();
   document.addEventListener('hubaish:languagechange',makeSuggestions);
-  minimize.addEventListener('click',() => wrap.classList.add('is-minimized'));
-  restore.addEventListener('click',() => wrap.classList.remove('is-minimized'));
-  document.addEventListener('hubaish:languagechange',update);
 }
 
 document.addEventListener('DOMContentLoaded', init, { once: true });

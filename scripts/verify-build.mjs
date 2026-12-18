@@ -84,13 +84,16 @@ if(!homeDashboardMarkup||!homeDashboardMarkup.includes('home-share-action')||
    !homeDashboardCss.includes('grid-template-columns:repeat(4,minmax(0,1fr))')||
    !homeDashboardCss.includes('grid-column:span 2')||
    !homeDashboardCss.includes('padding-bottom:78px!important')||
-   !homeDashboardCss.includes('padding-bottom:128px!important')||
-   !sw.includes('hubaish-guide-v1.0.420-438-header-controls-v72')||
+   !homeDashboardCss.includes('padding-bottom:48px!important')||
+   !sw.includes('hubaish-guide-v1.0.420-438-header-controls-v74')||
    homeIconAssets.some(asset=>!asset.includes('viewBox="0 0 24 24"')||!asset.includes('stroke-width="1.75"'))||
    homeLucideAssets.some(asset=>!asset.includes('@license lucide-static v1.92.0 - ISC'))||
    homeIconFiles.some(path=>!sw.includes("'assets/"+path+"'"))||
-   homeDashboardJs.includes('createElementNS')||!homeDashboardJs.includes('guardFloatingCardOverlap')||
-   !homeDashboardJs.includes('is-home-card-obstructed')||!homeDashboardJs.includes('navigator.onLine')||
+   homeDashboardJs.includes('createElementNS')||!homeDashboardJs.includes('guardSpeedDialCardOverlap')||
+   homeDashboardJs.includes("classList.toggle('is-home-card-obstructed'")||homeDashboardCss.includes('body.is-home-card-obstructed .hubaish-quick-fab-wrap')||!homeDashboardJs.includes("classList.remove('is-home-card-obstructed')")||!accountClient.includes("wrap.id='hubaishQuickFabWrap'")||
+   !accountClient.includes("makeToolItem('weather'")||!accountClient.includes("makeToolItem('exchange'")||
+   !accountClient.includes("makeToolItem('prayer'")||!accountClient.includes("makeToolItem('qibla'")||
+   !accountClient.includes("makeAssistantItem(labels.assistant)")||!homeDashboardJs.includes('navigator.onLine')||
    !homeDashboardJs.includes("addEventListener('offline'")||!homeDashboardJs.includes("addEventListener('online'")) {
   throw new Error('The Home shortcut grid, distinct offline SVG assets, connectivity badge, or measured bottom clearance is incomplete.');
 }
@@ -98,7 +101,7 @@ if(!html.includes('assets/admin-command-center.js')||!sw.includes("'assets/admin
   throw new Error('Admin command center must be linked, offline-cached, and wired to protected moderation and price-refresh APIs.');
 }
 if(!html.includes('id="unifiedCommunityGulf"')||!html.includes('./assets/unified-community-gulf.js')||!html.includes('./assets/unified-community-gulf.css')||!html.includes('./assets/ux-compact.js')||!html.includes('./assets/ux-compact.css')||!compactUxJs.includes('ug-modal-backdrop')||!compactUxJs.includes('hb_unified_gulf_profile_v1')||!compactUxCss.includes('ai-fab-wrap')||
-   !sw.includes('hubaish-guide-v1.0.420-438-header-controls-v72')||
+   !sw.includes('hubaish-guide-v1.0.420-438-header-controls-v74')||
    !sw.includes("'assets/unified-community-gulf.js'")||!sw.includes("'assets/unified-community-gulf.css'")||
    !gulfPortalJs.includes('/public/gulf-community')||!gulfPortalJs.includes('/public/gulf-certificates')||
    !gulfPortalJs.includes('SpeechSynthesisUtterance')||!gulfPortalJs.includes('window.print')||
@@ -203,7 +206,7 @@ if(districtProfile.records.some(x=>x.phone||x.whatsapp||x.openNow||x.hours||x.bu
 if(!districtProfile.unknowns?.some(x=>x.includes('محلات'))||!districtProfile.geography?.boundaryNote)throw new Error('Factbook must disclose missing commercial data and geographic boundary limits.');
 if(!districtAtlasJs.includes("fetch(DATA_URL")||!districtAtlasJs.includes("renderError")||!districtAtlasJs.includes("setActiveTab")||!districtAtlasJs.includes("noopener noreferrer"))throw new Error('District atlas must use local fetch, error handling, navigation tabs and safe external links.');
 if(!html.includes('id="districtAtlas"')||!html.includes('id="districtAtlasPanel"')||!html.includes('id="districtAtlasSearch"')||!html.includes('id="openDistrictAtlasHome"'))throw new Error('District atlas interface or Home shortcut is incomplete.');
-if(!sw.includes("'flagship.css'")||!sw.includes("'jobs.js'")||!sw.includes("'smart-favorites.js'")||!sw.includes("'district-villages.js'")||!sw.includes("'assets/smart-favorites.js'")||!sw.includes("'assets/district-villages.js'")||!sw.includes("'assets/image-compressor.js'")||!sw.includes("'assets/smart-systems.js'")||!sw.includes("'assets/smart-systems.css'")||!sw.includes("'assets/unified-community-gulf.js'")||!sw.includes("'assets/unified-community-gulf.css'")||!sw.includes("'haptics.js'")||!sw.includes("hubaish-guide-v1.0.420-438-header-controls-v72")||!sw.includes("'assets/images/library/book-memory-of-clouds.webp'")||!sw.includes("'assets/images/library/book-atlas-22.webp'")||!sw.includes("'assets/images/library/book-coffee-terraces.webp'")||sw.includes("'assets/images/library/author-sadeq-alnahi.webp'")||!sw.includes("'library.css'")||!sw.includes("'library.js'")||!sw.includes("'reliefweb.js'")||!sw.includes("'life-hub.css'")||!sw.includes("'market.css'")||!sw.includes("'market.js'")||!sw.includes("'district-atlas.js'")||!sw.includes("'district-atlas.css'")||!sw.includes("'data/district-profile.json'")||!sw.includes("'services.js'")||!sw.includes("'services.css'")||!sw.includes("'data/services.json'")||!sw.includes("'data/hubaish-boundaries.geojson'")||!sw.includes("'smart-win-win-hub.js'")||!sw.includes("'smart-win-win-hub.css'")||!sw.includes("'assets/smart-win-win-hub.js'")||!sw.includes("'assets/smart-win-win-hub.css'")||!sw.includes("'ux-polish.js'")||!sw.includes("'ux-polish.css'")||!sw.includes("'assets/ux-polish.js'")||!sw.includes("'assets/ux-polish.css'"))throw new Error('Five-tab, marketplace, district atlas, services and smart win-win portal resources must be cached offline under the current cache identity.');
+if(!sw.includes("'flagship.css'")||!sw.includes("'jobs.js'")||!sw.includes("'smart-favorites.js'")||!sw.includes("'district-villages.js'")||!sw.includes("'assets/smart-favorites.js'")||!sw.includes("'assets/district-villages.js'")||!sw.includes("'assets/image-compressor.js'")||!sw.includes("'assets/smart-systems.js'")||!sw.includes("'assets/smart-systems.css'")||!sw.includes("'assets/unified-community-gulf.js'")||!sw.includes("'assets/unified-community-gulf.css'")||!sw.includes("'haptics.js'")||!sw.includes("hubaish-guide-v1.0.420-438-header-controls-v74")||!sw.includes("'assets/images/library/book-memory-of-clouds.webp'")||!sw.includes("'assets/images/library/book-atlas-22.webp'")||!sw.includes("'assets/images/library/book-coffee-terraces.webp'")||sw.includes("'assets/images/library/author-sadeq-alnahi.webp'")||!sw.includes("'library.css'")||!sw.includes("'library.js'")||!sw.includes("'reliefweb.js'")||!sw.includes("'life-hub.css'")||!sw.includes("'market.css'")||!sw.includes("'market.js'")||!sw.includes("'district-atlas.js'")||!sw.includes("'district-atlas.css'")||!sw.includes("'data/district-profile.json'")||!sw.includes("'services.js'")||!sw.includes("'services.css'")||!sw.includes("'data/services.json'")||!sw.includes("'data/hubaish-boundaries.geojson'")||!sw.includes("'smart-win-win-hub.js'")||!sw.includes("'smart-win-win-hub.css'")||!sw.includes("'assets/smart-win-win-hub.js'")||!sw.includes("'assets/smart-win-win-hub.css'")||!sw.includes("'ux-polish.js'")||!sw.includes("'ux-polish.css'")||!sw.includes("'assets/ux-polish.js'")||!sw.includes("'assets/ux-polish.css'"))throw new Error('Five-tab, marketplace, district atlas, services and smart win-win portal resources must be cached offline under the current cache identity.');
 
 const dataDeletionPage = await read('www/data-deletion.html');
 if(!dataDeletionPage.includes('mailto:baraagpt6@gmail.com')||
@@ -286,7 +289,7 @@ const smartHubMirror = smartWinWinJs === assets.smartWinWin && smartWinWinCss ==
 const districtList = JSON.parse(await read('www/data/district-profile.json')).subDistricts;
 if (!smartHubHtml || !smartHubJs || !smartHubWorker || !smartHubMirror || !worker.includes('path==="/admin/direct-requests"') ||
     !Array.isArray(districtList) || districtList.length !== 22 ||
-    !sw.includes("hubaish-guide-v1.0.420-438-header-controls-v72") ||
+    !sw.includes("hubaish-guide-v1.0.420-438-header-controls-v74") ||
     !sw.includes("'assets/smart-win-win-hub.js'") ||
     !sw.includes("'assets/smart-win-win-hub.css'") ||
     smartWinWinJs.includes("967770000000") || html.includes("967770000000") ||
@@ -299,7 +302,7 @@ if(!worker.startsWith('import { handleSmartSystemsRoute } from "./smart-systems.
    !worker.includes('["/api/alerts",20]')||!worker.includes('["/api/verified",30]')||
    !worker.includes('value.publicContact===true')||!worker.includes('value.contactPublic===true')||
    !html.includes('id="smartAdminAlertForm"')||!html.includes('id="smartAdminVerifiedForm"')||
-   !sw.includes("hubaish-guide-v1.0.420-438-header-controls-v72")) {
+   !sw.includes("hubaish-guide-v1.0.420-438-header-controls-v74")) {
   throw new Error('D1 smart routes, alert/verification admin controls, or Service Worker v9 integration is incomplete.');
 }
 
@@ -388,7 +391,10 @@ if(!html.includes('id="cloudAdminPanel" class="hidden"')||!html.includes('id="cl
    !html.includes('id="importJsonInput"')) {
   throw new Error('Authenticated admin dashboard, content editor, audit or backup interface is incomplete.');
 }
-if(!app.includes('function initFloatingAssistant()')||!app.includes('id = \'aiFabWrap\'')||!html.includes('id="openAiBtn"'))throw new Error('Floating AI launcher or More-tab assistant is missing.');
+if(!app.includes('function initFloatingAssistant()')||app.includes("wrap.id = 'aiFabWrap'")||app.includes("id = 'aiFabOpen'")||
+   !accountClient.includes("wrap.id='hubaishQuickFabWrap'")||
+   !accountClient.includes("makeAssistantItem(labels.assistant)")||!accountClient.includes("window.openModal('aiModal')")||
+   !html.includes('id="openAiBtn"'))throw new Error('The single Speed Dial, its assistant action or More-tab assistant is missing.');
 if(!app.includes('function initMoreSmartTabs()')||!app.includes('function initAdminSubtabs()')||!app.includes('function switchTab(tab) {'))throw new Error('More and administrator smart tabs are missing.');
 if(!app.includes('function resolveSmartIntent(question)')||!app.includes('function appendAssistantActionRow(actions)')||!app.includes('function openDistrictProfile(name)')||!app.includes("['content','adminTabEdit','✎',false]")||!app.includes("['media','adminTabQuick','▣',false]")||!app.includes("['community','adminTabRequests','◫',false]")||!app.includes("['admins','adminTabUsers','♙',true]"))throw new Error('Smart Intent coverage or four-section admin routing is incomplete.');
 if(!app.includes("rawQuery.replace(/^عزله\\s*/")||!app.includes("specificDistrictQuestion=districtNames.some"))throw new Error('Exact entity search or single-district intent guard is missing.');
@@ -1258,9 +1264,6 @@ if (!html.includes('id="facilityDutyAdminForm"') ||
 }
 const mobileShellCss = await read('www/mobile-shell.css');
 const splashRuntime = await read('www/splash.js');
-const assistantStart = app.indexOf('function initFloatingAssistant()');
-const assistantEnd = app.indexOf('\nfunction ', assistantStart + 1);
-const assistantRuntime = app.slice(assistantStart, assistantEnd > assistantStart ? assistantEnd : undefined);
 if (!html.includes('<link rel="stylesheet" href="./mobile-shell.css">') ||
     !html.includes('<body class="is-splash-active">') ||
     html.includes('class="home-brand-heading"') ||
@@ -1274,10 +1277,11 @@ if (!html.includes('<link rel="stylesheet" href="./mobile-shell.css">') ||
     !mobileShellCss.includes('html body main.container>.view-section.active{padding-bottom:12px!important}')||
     !mobileShellCss.includes('.site-footer{margin:8px auto 12px!important}') ||
     !splashRuntime.includes("hubaish:splashhidden") ||
-    !assistantRuntime.includes('wrap.hidden = true') ||
-    !assistantRuntime.includes("document.addEventListener('hubaish:splashhidden', revealAssistant)") ||
-    !assistantRuntime.includes('wrap.hidden = false') ||
-    /HubaishAuth|authchange|authenticatedSession/.test(assistantRuntime)) {
+    !accountClient.includes("wrap.id='hubaishQuickFabWrap'") ||
+    !app.includes('function initFloatingAssistant()') ||
+    app.includes("wrap.id = 'aiFabWrap'") || app.includes("id = 'aiFabOpen'") ||
+    !accountClient.includes("makeAssistantItem(labels.assistant)") ||
+    !accountCss.includes('body.is-splash-active .hubaish-quick-fab-wrap')) {
   throw new Error('The responsive mobile shell, safe-area spacing, splash-only assistant gate or visitor access rule is incomplete.');
 }
 const regressionSuite = spawnSync(process.execPath, [

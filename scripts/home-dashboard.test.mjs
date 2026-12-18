@@ -49,12 +49,23 @@ test('Home cards use distinct local SVG artwork and have no separate favorites o
   assert.doesNotMatch(dashboard,/<svg|home-utility-links|favorites/);
   assert.match(html,/class="hero-shortcuts"[^>]*hidden/);
   assert.doesNotMatch(js,/createElementNS|home-utility-links|favOpenBtn/);
-  assert.match(js,/guardFloatingCardOverlap/);
-  assert.match(css,/body\.is-home-card-obstructed #aiFabWrap/);
+  assert.match(js,/guardSpeedDialCardOverlap/);
+  assert.match(js,/classList\.remove\('is-home-card-obstructed'\)/);
+  assert.doesNotMatch(css,/is-home-card-obstructed/);
   assert.match(js,/HubaishGallery\?\.open\?\./);
   assert.match(dashboard,/home-dashboard-heading-row/);
   assert.match(dashboard,/home-share-action/);
   assert.doesNotMatch(html,/footerDailyTools|footerAssistant|libraryAuthorCard/);
+});
+
+test('Home overlap guard does not reserve space or dismiss an open Speed Dial',()=>{
+  assert.match(js,/function guardSpeedDialCardOverlap\(\)/);
+  assert.match(js,/classList\.remove\('is-home-card-obstructed'\)/);
+  assert.doesNotMatch(js,/classList\.toggle\('is-home-card-obstructed'/);
+  assert.doesNotMatch(js,/getBoundingClientRect\(\)/);
+  assert.doesNotMatch(css,/is-home-card-obstructed/);
+  assert.match(css,/main\.container>#view-home\.active \{padding-bottom:48px!important\}/);
+  assert.doesNotMatch(css,/padding-bottom:128px!important/);
 });
 
 test('Home labels localize, and the greeting follows local device time',()=>{
@@ -83,9 +94,9 @@ test('Bottom content clearance is single-counted for navigation and fixed assist
   assert.match(css,/body \{padding-bottom:calc\(var\(--app-nav-height,68px\) \+ var\(--hubaish-safe-area-bottom,0px\)\)!important\}/);
   assert.match(css,/main\.container \{padding-bottom:0!important\}/);
   assert.match(css,/view-section\.active \{padding-bottom:78px!important\}/);
-  assert.match(css,/main\.container>#view-home\.active \{padding-bottom:128px!important\}/);
+  assert.match(css,/main\.container>#view-home\.active \{padding-bottom:48px!important\}/);
   assert.doesNotMatch(css,/padding-bottom:100px/);
-  assert.match(sw,/header-controls-v72/);
+  assert.match(sw,/header-controls-v74/);
   assert.match(sw,/'assets\/lucide\/heart-pulse\.svg'/);
   assert.match(sw,/'haptics\.js'/);
 });

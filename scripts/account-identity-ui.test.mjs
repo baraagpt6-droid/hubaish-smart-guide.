@@ -6,6 +6,7 @@ const read = path => readFileSync(new URL("../" + path, import.meta.url), "utf8"
 const html = read("www/index.html");
 const account = read("www/account.js");
 const css = read("www/account.css");
+const polishCss = read("www/light-mode-refinement.css");
 const shell = read("www/sw.js");
 const districts = JSON.parse(read("www/data/district-profile.json")).subDistricts;
 const identity = read("cloudflare-worker/account-identity.js");
@@ -89,20 +90,18 @@ test("welcome screen keeps the original parent heritage emblem and the official 
   assert.ok(splash.includes("hubaish:hudhud-finalized"));
 });
 
-test("quick FAB exposes weather, exchange, prayer and qibla shortcuts with localized labels", () => {
-  for (const marker of ["function addQuickFab","hubaishQuickFabWrap","dataset.quickTarget","['weather','الطقس']","['rates','أسعار الصرف']","['prayer','مواقيت الصلاة']","['qibla','بوصلة القبلة']"]) {
-    assert.ok(account.includes(marker), "Missing quick shortcut " + marker);
+test("single Speed Dial exposes the four correct utility labels and the Smart Assistant in Arabic and English", () => {
+  for (const marker of ["function addQuickFab","hubaishQuickFabWrap","dataset.speedDialAction","dataset.dailyTool","weather:'الطقس'","exchange:'أسعار الصرف'","prayer:'مواقيت الصلاة'","qibla:'بوصلة القبلة'","weather:'Weather'","exchange:'Exchange rates'","prayer:'Prayer times'","qibla:'Qibla compass'","Smart Assistant","مساعد حبيش الذكي"]) {
+    assert.ok(account.includes(marker), "Missing Speed Dial requirement " + marker);
   }
-  for (const label of ["Hızlı kısayollar","Raccourcis rapides","Namaz vakitleri","Heures de prière"]) {
-    assert.ok(account.includes(label), "Missing localized shortcut label " + label);
-  }
+  assert.doesNotMatch(account, /اتصالات|Calls/);
   assert.ok(css.includes(".hubaish-quick-fab-wrap"));
   assert.ok(css.includes("prefers-reduced-motion"));
   assert.ok(css.includes("html[data-theme=\"dark\"] .account-dialog .account-admin-access"));
   assert.ok(css.includes("html[data-theme=\"dark\"] .account-dialog .account-link"));
 });
 
-test("daily utility FAB stacks directly above the assistant, opens a compact 2x2 menu and hides on scroll idle transitions", () => {
+test("single Speed Dial opens each real daily tool and pauses its scroll fade while open", () => {
   assert.ok(account.includes("function setupFloatingControlsAutoHide()"));
   assert.ok(account.includes("is-scroll-hidden"));
   assert.ok(account.includes("window.addEventListener('scroll'"));
@@ -111,15 +110,18 @@ test("daily utility FAB stacks directly above the assistant, opens a compact 2x2
   assert.ok(account.includes("document.addEventListener('wheel',onScroll"));
   assert.ok(account.includes("window.setTimeout(revealFloatingControls"));
   assert.ok(account.includes("addQuickFab();setupFloatingControlsAutoHide();"));
-  assert.match(account, /window\.HubaishOpenDailyTool\(target\)/);
+  for (const key of ["weather","exchange","prayer","qibla"]) assert.ok(account.includes("makeToolItem('" + key + "'"));
+  assert.match(account, /window\.HubaishOpenDailyTool\(key\)/);
+  assert.match(account, /if\(\$\('#hubaishQuickFabWrap'\)\?\.classList\.contains\('is-open'\)\)return/);
   assert.ok(experience.includes("hubaishDailyToolsDialog"));
   assert.ok(experience.includes("dailyToolTab"));
   assert.ok(experience.includes("qibla-card"));
   assert.ok(experience.includes("window.HubaishOpenDailyTool"));
-  assert.match(css, /\.hubaish-quick-fab-wrap\{[^}]*left:14px!important[^}]*bottom:calc\(150px/s);
-  assert.match(css, /\.hubaish-quick-fab-menu\{[^}]*grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/s);
+  assert.match(css, /\.hubaish-quick-fab-wrap\{[^}]*bottom:calc\(var\(--app-nav-height,68px\) \+ 21\.5px/s);
+  assert.match(polishCss, /\.hubaish-quick-fab-menu\s*\{[^}]*width:min\(248px,calc\(100vw - 72px\)\)/s);
+  assert.match(css, /\.hubaish-speed-dial-tools-grid\s*\{[^}]*repeat\(2,minmax\(0,1fr\)\)/s);
+  assert.match(css, /\.hubaish-speed-dial-backdrop\{position:fixed/);
   assert.match(css, /\.hubaish-quick-fab-wrap\.is-scroll-hidden/);
-  assert.match(css, /#aiFabWrap\.ai-fab-wrap\.is-scroll-hidden/);
 });
 
 test("account UI styles keep emerald text in gold active actions and cache account assets offline", () => {

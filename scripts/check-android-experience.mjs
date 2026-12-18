@@ -85,7 +85,7 @@ try {
   }
   await check('document.documentElement.dataset.theme==='+JSON.stringify(originalTheme),'original theme restored');
   await check("(()=>{const old=document.querySelector('#view-more .more-guide-shortcuts'),cards=[...document.querySelectorAll('#homeDashboard .home-quick-card')];return cards.length===10 && new Set(cards.map(x=>x.querySelector('[data-lucide]')?.dataset.lucide)).size===10 && (!old || getComputedStyle(old).display==='none')})()",'ten unique Home shortcuts');
-  await check("(()=>{const cards=[...document.querySelectorAll('#homeDashboard .home-quick-card')],floaters=[document.querySelector('#aiFabWrap'),document.querySelector('#hubaishQuickFabWrap')];const overlaps=cards.some(card=>{const a=card.getBoundingClientRect();return a.width>0&&floaters.some(node=>{const b=node.getBoundingClientRect();return b.width>0&&a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top})});return !!floaters[0]&&!!floaters[1]&&!document.querySelector('.home-utility-links')&&document.body.classList.contains('is-home-card-obstructed')===overlaps})()",'floating controls yield only when overlapping Home cards');
+  await check("(()=>{const wrap=document.querySelector('#hubaishQuickFabWrap'),toggle=wrap?.querySelector('.hubaish-quick-fab-toggle');return !!document.querySelector('#aiFabWrap')&&!!wrap&&!!toggle&&!document.querySelector('.home-utility-links')&&!document.body.classList.contains('is-home-card-obstructed')&&getComputedStyle(wrap).visibility==='visible'})()",'Home Speed Dial remains visible without reserving blank space');
   await check("(()=>{const grid=document.querySelector('.home-quick-grid'),cards=[...grid.querySelectorAll('.home-quick-card')],base=cards[0].getBoundingClientRect().width,gap=parseFloat(getComputedStyle(grid).columnGap)||0;return getComputedStyle(grid).gridTemplateColumns.split(' ').length===4&&cards.slice(-2).every(card=>Math.abs(card.getBoundingClientRect().width-(base*2+gap))<2)})()",'four-column grid with balanced last pair');
   await check("!document.querySelector('.home-tour-card,.home-assistant-card')",'duplicate Home cards removed');
   await evaluate("document.querySelector('.home-quick-card[data-home-destination=library]').click()");
@@ -96,13 +96,13 @@ try {
   await evaluate("window.switchTab('home'); document.querySelector('.home-quick-card[data-home-destination=gallery]').click()");
   await check("!!document.querySelector('#hubaishGallery') && document.querySelector('#view-more').classList.contains('active') && document.querySelector('#view-more').dataset.activeMoreTab==='gallery'",'home gallery shortcut');
   await evaluate("window.switchTab('home')");
-  await check("(()=>{const subtitle=document.querySelector('#homeWelcomeSubtitle'),hero=document.querySelector('#view-home .smart-hero'),main=document.querySelector('main.container');return subtitle.getBoundingClientRect().top>=hero.getBoundingClientRect().top && getComputedStyle(main).paddingBottom==='0px' && getComputedStyle(document.querySelector('#view-home')).paddingBottom==='128px'})()",'subtitle and Home bottom spacing');
+  await check("(()=>{const subtitle=document.querySelector('#homeWelcomeSubtitle'),hero=document.querySelector('#view-home .smart-hero'),main=document.querySelector('main.container');return subtitle.getBoundingClientRect().top>=hero.getBoundingClientRect().top && getComputedStyle(main).paddingBottom==='0px' && getComputedStyle(document.querySelector('#view-home')).paddingBottom==='48px'})()",'subtitle and compact Home bottom spacing');
   await check("document.querySelector('#homeWelcomeSubtitle').textContent==='مديرية حُبيش • محافظة إب' && document.querySelector('#homeOfflineStatus').hidden===navigator.onLine",'Arabic locality line and accurate offline status');
   await evaluate('window.scrollTo(0,document.body.scrollHeight)');
-  await check("!document.body.classList.contains('is-home-card-obstructed')",'floating controls return after the grid clears');
-  await check("['#aiFabWrap','#hubaishQuickFabWrap'].every(id=>getComputedStyle(document.querySelector(id)).visibility==='visible')",'floating controls are visible after the cards clear');
+  await check("!document.body.classList.contains('is-home-card-obstructed')",'Home card overlap never hides the floating control');
+  await check("!!document.querySelector('#hubaishQuickFabWrap')",'Speed Dial remains mounted through Home scroll');
   await evaluate('window.scrollTo(0,0)');
-  await check("document.body.classList.contains('is-home-card-obstructed')",'floating controls yield when the grid overlaps again');
+  await check("!document.body.classList.contains('is-home-card-obstructed')",'Home returns to scroll zero without a reserved blank area');
   await evaluate("window.switchTab('home')");
   await back();
   await check("!!document.querySelector('#hubaishBackHint.show')",'home exit hint');

@@ -780,8 +780,8 @@ html[data-theme="dark"] .qibla-card .qibla-cardinal{color:#F5E2A6!important}
 :is(.hubaish-quick-fab-toggle,.ai-fab,.ai-fab-launcher,.ai-fab-restore) svg{color:#F5E2A6!important;stroke:#F5E2A6!important;filter:none!important}
 .hubaish-quick-fab-wrap.is-open .hubaish-quick-fab-toggle{background:#0E5A43!important;color:#F5E2A6!important}
 .hubaish-quick-fab-menu{background:#063B2C!important;border-color:#D9B45A!important}
-.hubaish-quick-fab-item{background:#0B4A37!important;border-color:rgba(217,180,90,.52)!important;color:#FFF6DC!important}
-.hubaish-quick-fab-item svg{color:#F5E2A6!important;stroke:#F5E2A6!important}
+.hubaish-speed-dial-item{background:#0B4A37!important;border-color:rgba(217,180,90,.52)!important;color:#FFF6DC!important}
+.hubaish-speed-dial-item>svg{color:#F5E2A6!important;stroke:#F5E2A6!important}
 
 /* Tool accents, including the requested day/night weather hues. */
 html[data-theme="light"] .weather-card :is(.life-tool-eyebrow,#weatherTemperature,.weather-summary strong){color:#26616E!important}
@@ -980,21 +980,20 @@ html[dir="rtl"] :is(#aiFabWrap.ai-fab-wrap,.hubaish-quick-fab-wrap) {
 html[dir="ltr"] :is(#aiFabWrap.ai-fab-wrap,.hubaish-quick-fab-wrap) {
   left:auto!important;right:max(12px,env(safe-area-inset-right,0px))!important;
 }
-html[dir="rtl"] .hubaish-quick-fab-menu {left:0!important;right:auto!important;transform-origin:bottom left!important}
-html[dir="ltr"] .hubaish-quick-fab-menu {left:auto!important;right:0!important;transform-origin:bottom right!important}
+html[dir="rtl"] .hubaish-quick-fab-menu {left:0!important;right:auto!important;width:min(248px,calc(100vw - 72px))!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;transform-origin:bottom left!important}
+html[dir="ltr"] .hubaish-quick-fab-menu {left:auto!important;right:0!important;width:min(248px,calc(100vw - 72px))!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;transform-origin:bottom right!important}
+.hubaish-speed-dial-item{min-height:60px;padding:8px 10px;text-align:start}
+.hubaish-speed-dial-item:active{transform:scale(.985)}
+.hubaish-speed-dial-tools-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:7px!important}
+.hubaish-speed-dial-tools-grid .hubaish-speed-dial-tool{display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:22px minmax(0,auto)!important;justify-items:center!important;align-content:center!important;gap:5px!important;min-height:68px!important;padding:7px 4px!important;text-align:center!important}
+.hubaish-speed-dial-tools-grid .hubaish-speed-dial-tool>svg{width:20px;height:20px}
+.hubaish-speed-dial-tools-grid .hubaish-speed-dial-title{font-size:10px;line-height:1.35;text-align:center}
+.hubaish-speed-dial-assistant{display:grid!important;grid-template-columns:30px minmax(0,1fr)!important;grid-template-rows:minmax(0,auto)!important;align-items:center!important;justify-items:start!important;gap:9px!important;min-height:54px!important;padding:8px 10px!important;text-align:start!important}
+.hubaish-speed-dial-assistant>svg{width:24px;height:24px}
+.hubaish-speed-dial-assistant .hubaish-speed-dial-title{font-size:12px;line-height:1.45;text-align:start}
 
-/* The tools glyph quietly gives way to a close mark while its menu is open. */
-.hubaish-quick-fab-toggle {position:relative}
-.hubaish-quick-fab-toggle>svg {
-  transition:opacity 120ms var(--hb-ui-motion),transform 180ms var(--hb-ui-motion);
-}
-.hubaish-quick-fab-toggle::after {
-  content:"×";position:absolute;inset:0;display:grid;place-items:center;
-  font-size:28px;font-weight:700;line-height:1;opacity:0;transform:rotate(-45deg) scale(.68);
-  transition:opacity 120ms var(--hb-ui-motion),transform 180ms var(--hb-ui-motion);pointer-events:none;
-}
-.hubaish-quick-fab-wrap.is-open .hubaish-quick-fab-toggle>svg {opacity:0;transform:scale(.68)}
-.hubaish-quick-fab-wrap.is-open .hubaish-quick-fab-toggle::after {opacity:1;transform:rotate(-45deg) scale(1)}
+/* The toggle swaps its SVG from tools to a true close mark while open. */
+.hubaish-quick-fab-toggle>svg{transition:opacity 120ms var(--hb-ui-motion),transform 180ms var(--hb-ui-motion)}
 
 /* Keep the floating tools clear of dense heritage detail cards; they return on back. */
 body:has(#view-heritage.active #heritageRouteScreens [data-heritage-screen]:not([hidden])) :is(#aiFabWrap,.hubaish-quick-fab-wrap) {
