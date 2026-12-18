@@ -68,6 +68,17 @@ test('Home overlap guard does not reserve space or dismiss an open Speed Dial',(
   assert.doesNotMatch(css,/padding-bottom:128px!important/);
 });
 
+test('Home welcome card is compact and quick-search chips stay in one horizontal touch rail',()=>{
+  assert.match(css,/#view-home > \.smart-hero \{\s*min-height:0!important; padding:9px 18px!important; margin:8px 0 10px!important;/);
+  assert.match(css,/#view-home \.home-welcome \{[^}]*margin:0 0 6px; padding:0;/);
+  assert.match(css,/#view-home \.home-welcome h1 \{[^}]*min-height:0;[^}]*line-height:1\.35;/);
+  assert.match(css,/#view-home \.home-welcome p \{[^}]*min-height:0;[^}]*line-height:1\.5;/);
+  assert.match(css,/#view-home \.search-box \{[^}]*margin-bottom:6px;/);
+  assert.match(css,/#view-home \.quick-searches \{[^}]*display:flex;[^}]*flex-wrap:nowrap;[^}]*overflow-x:auto;/);
+  assert.match(css,/#view-home \.quick-searches \.quick-chip \{[^}]*flex:0 0 auto;[^}]*min-height:36px;[^}]*white-space:nowrap;/);
+  assert.match(css,/main\.container>#view-home\.active \{padding-bottom:48px!important\}/);
+});
+
 test('Home labels localize, and the greeting follows local device time',()=>{
   assert.match(js,/new Date\(\)\.getHours\(\)/);
   assert.match(js,/hubaish:languagechange/);
