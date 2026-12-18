@@ -2078,3 +2078,62 @@ test("More sticky page offset follows the measured responsive app header height"
   assert.match(uxSource.slice(initializeStart), /setupHeaderHeightVariable\(\)/);
   assert.match(uxCss, /#view-more \.more-page-head\{[^}]*top:calc\(var\(--app-header-height,60px\) \+ 5px\)/);
 });
+
+test('Win-Win Playwright reopens the portal through the visible Home Services shortcut', () => {
+  const playwright = read('scripts/smart-win-win-hub.playwright.mjs');
+  const start = playwright.indexOf('async function openServices(page) {');
+  const end = playwright.indexOf('async function runTheme(browser, theme) {', start);
+  const openServices = playwright.slice(start, end);
+
+  assert.ok(start >= 0);
+  assert.ok(end > start);
+  assert.match(openServices, /#homeDashboard \[data-home-destination="services"\]/);
+  assert.doesNotMatch(openServices, /#wwhHomeShortcut/);
+});
+
+test('Win-Win Playwright selects request and partner districts through the visible custom-select sheet', () => {
+  const playwright = read('scripts/smart-win-win-hub.playwright.mjs');
+  const districts = JSON.parse(read('www/data/district-profile.json')).subDistricts;
+  for (const id of ['wwhRequestDistrict', 'wwhGoldDistrict']) {
+    assert.doesNotMatch(playwright, new RegExp("page\\.locator\\('#" + id + "'\\)\\.selectOption"));
+    assert.ok(playwright.includes("document.getElementById('" + id + "')?.options.length === 23"));
+  }
+  assert.match(playwright, /\.custom-select-backdrop:not\(\[hidden\]\) \.custom-select-option/);
+  assert.ok(districts.includes('تقيل العقاب'));
+  assert.ok(districts.includes('شباع'));
+});
+
+test('Win-Win Playwright uses current Services entry screens for jobs, facilities, community and requests', () => {
+  const playwright = read('scripts/smart-win-win-hub.playwright.mjs');
+  const start = playwright.indexOf('  const returnToServicesEntry = async () => {');
+  const end = playwright.indexOf("  await page.locator('.nav-btn[data-tab=\"home\"]').click();", start);
+  const navigation = playwright.slice(start, end);
+  assert.ok(start >= 0);
+  assert.ok(end > start);
+  for (const id of ['jobs', 'facilities', 'community', 'requests']) {
+    assert.ok(navigation.includes('data-services-open="' + id + '"'));
+    assert.ok(navigation.includes('data-service-screen="' + id + '"'));
+  }
+  assert.match(navigation, /data-services-back/);
+  assert.ok(navigation.includes('#hubaishFieldServices [data-facilities-tab="directory"]'));
+  assert.ok(navigation.includes('#hubaishFieldServices [data-facilities-tab="education"]'));
+  assert.ok(navigation.includes('[data-community-service-tab="activity"]'));
+  assert.ok(navigation.includes('[data-community-service-panel="activity"]'));
+  assert.ok(navigation.includes('[data-service-screen="lost"]'));
+  assert.ok(navigation.includes('#communityLostForm'));
+  assert.ok(playwright.includes("window.HubaishOpenDailyTool('exchange')"));
+  assert.ok(playwright.includes('#hubaishDailyToolsDialog .hubaish-daily-tool-tabs [role="tab"]'));
+  assert.ok(playwright.includes('#hubaishDailyToolsDialog [data-currency-preset="500"]'));
+  assert.ok(playwright.includes("window.HubaishOpenLibraryRoute('reader')"));
+  assert.ok(playwright.includes("window.HubaishOpenLibraryRoute('catalog')"));
+  assert.ok(playwright.includes('#hubaishDualWhatsAppSheet[open]'));
+  assert.doesNotMatch(playwright, /\[data-heritage-pane="library"\]/);
+  assert.ok(playwright.includes('assert.equal(await adminTabs.count(), 6)'));
+  assert.match(playwright, /\['review','rates','alerts','publish','verified','system'\]/);
+  assert.ok(playwright.includes("assert.equal(await publishTab.getAttribute('aria-selected'), 'true'"));
+  assert.ok(playwright.includes('[data-ux-panel="rates"] #dailyRatesAdmin'));
+  assert.ok(playwright.includes('.ux-live-count[data-admin-shortcut-count="review"]'));
+  assert.ok(navigation.includes("window.HubaishJobsSwitchView('add')"));
+  assert.match(navigation, /data-job-view-panel="add"/);
+  assert.doesNotMatch(navigation, /ux-services-tabs/);
+});
