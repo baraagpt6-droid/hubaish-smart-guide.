@@ -160,7 +160,9 @@ test('marketplace Playwright publication uses a local authenticated buyer fixtur
   assert.ok(scrollHideWait > scrollStart);
   assert.ok(scrollReveal > scrollHideWait);
   assert.ok(restoredSpeedDialCheck > scrollReveal);
-  const fullyRevealedSpeedDial = auditSource.indexOf("Number(style.opacity) >= 0.99", restoredSpeedDialCheck);
+  const normalizeExistingOpen = auditSource.indexOf("if (await servicesSpeedDial.evaluate(node => node.classList.contains('is-open'))) {", restoredSpeedDialCheck);
+  const fullyRevealedSpeedDial = auditSource.indexOf("Number(style.opacity) >= 0.99", normalizeExistingOpen);
+  assert.ok(normalizeExistingOpen > restoredSpeedDialCheck);
   const openSpeedDialClick = auditSource.indexOf("await servicesSpeedDialToggle.click()", fullyRevealedSpeedDial);
   const expandedSpeedDial = auditSource.indexOf("toHaveAttribute('aria-expanded', 'true')", openSpeedDialClick);
   const closeSpeedDialClick = auditSource.indexOf("await servicesSpeedDialToggle.click()", expandedSpeedDial);
