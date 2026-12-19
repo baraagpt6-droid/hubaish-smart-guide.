@@ -78,27 +78,23 @@ html[data-theme="light"] #appHeader .app-header-copy .app-header-subtitle {color
   content:"";position:absolute;inset:3px;border:1px solid rgba(20,83,60,.08);border-radius:10px;pointer-events:none;
 }
 .home-lucide-icon {
-  display:block;flex:none;width:24px;height:24px;background-color:currentColor;
-  -webkit-mask-position:center;-webkit-mask-repeat:no-repeat;-webkit-mask-size:contain;
-  mask-position:center;mask-repeat:no-repeat;mask-size:contain;
+  display:block;flex:none;width:24px;height:24px;
+  background-color:transparent!important;
+  background-repeat:no-repeat;background-position:center;background-size:contain;
+  -webkit-mask:none!important;mask:none!important;
 }
-.home-lucide-icon[data-lucide="image"] {-webkit-mask-image:url("./assets/lucide/image.svg");mask-image:url("./assets/lucide/image.svg")}
-.home-lucide-icon[data-lucide="radio"] {-webkit-mask-image:url("./assets/lucide/radio.svg");mask-image:url("./assets/lucide/radio.svg")}
-.home-lucide-icon[data-lucide="heart-pulse"] {-webkit-mask-image:url("./assets/lucide/heart-pulse.svg");mask-image:url("./assets/lucide/heart-pulse.svg")}
-.home-lucide-icon[data-lucide="bus"] {-webkit-mask-image:url("./assets/lucide/bus.svg");mask-image:url("./assets/lucide/bus.svg")}
-.home-lucide-icon[data-lucide="hammer"] {-webkit-mask-image:url("./assets/lucide/hammer.svg");mask-image:url("./assets/lucide/hammer.svg")}
-.home-lucide-icon[data-lucide="graduation-cap"] {-webkit-mask-image:url("./assets/lucide/graduation-cap.svg");mask-image:url("./assets/lucide/graduation-cap.svg")}
-.home-lucide-icon[data-lucide="book-open"] {-webkit-mask-image:url("./assets/lucide/book-open.svg");mask-image:url("./assets/lucide/book-open.svg")}
-.home-lucide-icon[data-lucide="images"] {-webkit-mask-image:url("./assets/lucide/images.svg");mask-image:url("./assets/lucide/images.svg")}
-.home-lucide-icon[data-lucide="store"] {-webkit-mask-image:url("./assets/lucide/store.svg");mask-image:url("./assets/lucide/store.svg")}
-.home-lucide-icon[data-lucide="share-2"] {-webkit-mask-image:url("./assets/lucide/share-2.svg");mask-image:url("./assets/lucide/share-2.svg")}
-.home-lucide-icon[data-lucide="map"] {-webkit-mask-image:url("./assets/home-icons/district-map.svg");mask-image:url("./assets/home-icons/district-map.svg")}
-.home-lucide-icon[data-lucide="landmark"] {-webkit-mask-image:url("./assets/home-icons/fort.svg");mask-image:url("./assets/home-icons/fort.svg")}
-.home-lucide-icon[data-lucide="briefcase"] {-webkit-mask-image:url("./assets/home-icons/briefcase.svg");mask-image:url("./assets/home-icons/briefcase.svg")}
-.home-lucide-icon[data-lucide="megaphone"] {-webkit-mask-image:url("./assets/home-icons/megaphone.svg");mask-image:url("./assets/home-icons/megaphone.svg")}
-.home-lucide-icon[data-lucide="sprout"] {-webkit-mask-image:url("./assets/home-icons/sprout.svg");mask-image:url("./assets/home-icons/sprout.svg")}
-.home-lucide-icon[data-lucide="frame"] {-webkit-mask-image:url("./assets/home-icons/memory-frame.svg");mask-image:url("./assets/home-icons/memory-frame.svg")}
-.home-quick-card:nth-child(n+9) {grid-column:span 4;min-height:92px;grid-template-rows:42px minmax(1.4em,auto)}
+.home-lucide-icon[data-lucide="map"] {background-image:url("./assets/icons-3d/districts.svg")}
+.home-lucide-icon[data-lucide="landmark"] {background-image:url("./assets/icons-3d/landmarks.svg")}
+.home-lucide-icon[data-lucide="book-open"] {background-image:url("./assets/icons-3d/library.svg")}
+.home-lucide-icon[data-lucide="store"] {background-image:url("./assets/icons-3d/market.svg")}
+.home-lucide-icon[data-lucide="briefcase"] {background-image:url("./assets/icons-3d/services.svg")}
+.home-lucide-icon[data-lucide="images"] {background-image:url("./assets/icons-3d/gallery.svg")}
+.home-lucide-icon[data-lucide="megaphone"] {background-image:url("./assets/icons-3d/media.svg")}
+.home-lucide-icon[data-lucide="sprout"] {background-image:url("./assets/icons-3d/initiatives.svg")}
+.home-lucide-icon[data-lucide="radio"] {background-image:url("./assets/icons-3d/nabd.svg")}
+.home-lucide-icon[data-lucide="frame"] {background-image:url("./assets/icons-3d/memory.svg")}
+.home-lucide-icon[data-lucide="graduation-cap"] {background-image:url("./assets/icons-3d/schools.svg")}
+.home-share-icon {background-image:url("./assets/icons-3d/share.svg")}.home-quick-card:nth-child(n+9) {grid-column:span 4;min-height:92px;grid-template-rows:42px minmax(1.4em,auto)}
 .home-quick-card:nth-child(n+9) .home-quick-label {min-height:1.4em}
 .home-quick-label {
   display:grid;place-items:center;width:100%;min-width:0;min-height:2.7em;

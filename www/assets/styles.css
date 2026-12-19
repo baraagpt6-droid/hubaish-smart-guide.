@@ -1741,3 +1741,30 @@ html[data-theme="dark"] .community-report-panel h2,html[data-theme="dark"] .comm
 html[data-theme="dark"] .community-report-label textarea{border-color:#7b9f88;background:#172f24;color:#f7f5ee;}
 html[data-theme="dark"] .community-report-cancel{border-color:#d5b75e;background:#172f24;color:#f7f5ee;}
 html[data-theme="dark"] .community-report-submit{border-color:#d5b75e;background:#d5b75e;color:#132b20;}
+
+/* Local Soft 3D icon artwork. Geometry, button slots and labels are unchanged. */
+.ui-icon[data-icon-3d],.nav-icon[data-icon-3d],.hubaish-quick-fab-item svg[data-icon-3d],.hb-line-icon[data-icon3d]{
+  background-color:transparent!important;background-repeat:no-repeat;background-position:center;background-size:contain;
+  -webkit-mask:none!important;mask:none!important;
+}
+.ui-icon[data-icon-3d]>* , .nav-icon[data-icon-3d]>* {opacity:0!important}
+
+.ui-icon[data-icon-3d="bookmark"]{background-image:url("./assets/icons-3d/bookmark.svg")}
+.ui-icon[data-icon-3d="bell"]{background-image:url("./assets/icons-3d/bell.svg")}
+.ui-icon[data-icon-3d="microphone"]{background-image:url("./assets/icons-3d/microphone.svg")}
+.nav-icon[data-icon-3d="home"]{background-image:url("./assets/icons-3d/home.svg")}
+.nav-icon[data-icon-3d="heritage"]{background-image:url("./assets/icons-3d/heritage.svg")}
+.nav-icon[data-icon-3d="market"]{background-image:url("./assets/icons-3d/market.svg")}
+.nav-icon[data-icon-3d="bag"]{background-image:url("./assets/icons-3d/bag.svg")}
+.nav-icon[data-icon-3d="more"]{background-image:url("./assets/icons-3d/more.svg")}
+.hubaish-quick-fab-item svg[data-icon-3d="assistant"]{background:url("./assets/icons-3d/assistant.svg") center/contain no-repeat}
+.hubaish-quick-fab-item svg[data-icon-3d="weather"]{background:url("./assets/icons-3d/weather.svg") center/contain no-repeat}
+.hubaish-quick-fab-item svg[data-icon-3d="exchange"]{background:url("./assets/icons-3d/exchange.svg") center/contain no-repeat}
+.hubaish-quick-fab-item svg[data-icon-3d="prayer"]{background:url("./assets/icons-3d/prayer.svg") center/contain no-repeat}
+.hubaish-quick-fab-item svg[data-icon-3d="qibla"]{background:url("./assets/icons-3d/qibla.svg") center/contain no-repeat}
+.home-search-art{display:block;flex:none;width:18px;height:18px;background:url("./assets/icons-3d/search.svg") center/contain no-repeat}
+/* Keep the native sun/moon switch while refining its Soft 3D finish. */
+.theme-toggle-icon .theme-glyph{fill:none;stroke:#D8BA7C;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.theme-toggle-icon .theme-glyph-sun path:last-child{fill:#E6CE97;stroke:#8A6B2F;stroke-width:1}
+.theme-toggle-icon .theme-glyph-moon path{fill:#117A60;stroke:#E6CE97;stroke-width:1.15}
+html[data-theme="dark"] .theme-toggle-icon .theme-glyph-moon path{fill:#3EA67E;stroke:#D8BA7C}

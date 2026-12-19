@@ -10,7 +10,37 @@ const REMOTE_IMAGE_HOSTS = new Set(['upload.wikimedia.org', 'al-jandprovince.com
 const APP_SHELL = [
   'app-experience-controls.js', 'app-experience-controls.css', 'visual-refresh.css', 'home-dashboard.js', 'home-dashboard.css', 'haptics.js', 'media-directory.js', 'memory-studio.js',
   '', 'index.html', 'heritage-frame.js', 'account.js', 'account.css', 'lifecycle.js', 'styles.css', 'fonts.css', 'heritage-navigation.css', 'assets/heritage-frame.css', 'flagship.css', 'life-hub.css', 'market.css', 'library.css', 'district-atlas.css', 'services.css', 'smart-win-win-hub.css', 'assets/smart-win-win-hub.js', 'assets/smart-win-win-hub.css', 'assets/community-services.js', 'assets/community-services.css', 'assets/image-compressor.js', 'assets/smart-systems.js', 'assets/smart-systems.css', 'assets/admin-command-center.js', 'assets/unified-community-gulf.js', 'assets/unified-community-gulf.css', 'assets/ux-compact.js', 'assets/ux-compact.css', 'api-client.js', 'ux-polish.js', 'ux-polish.css', 'assets/ux-polish.js', 'assets/ux-polish.css', 'assets/release-i18n-436.js', 'community.css', 'splash.js', 'hudhud-v15-splash.js', 'hudhud-v15-splash.css', 'light-mode-refinement.css', 'schools-hub.css', 'assets/images/hudhud-v15-logo.png', 'assets/images/hudhud-v15-logo-transparent.png', 'assets/images/hudhud-v15-logo-header.png', 'assets/images/hudhud-v15-atlas.png', 'hudhud-integration.js', 'hudhud-integration.css', 'schools-hub.js', 'app.js', 'smart-favorites.js', 'district-villages.js', 'catalog.js', 'features.js', 'assets/app.js', 'assets/catalog.js', 'assets/services.js', 'assets/styles.css', 'assets/services.css', 'assets/smart-favorites.js', 'assets/district-villages.js', 'gallery.js', 'upgrade-400.js', 'district-atlas.js', 'services.js', 'smart-win-win-hub.js', 'jobs.js', 'market.js', 'library.js', 'reliefweb.js', 'life-tools.js', 'life-tools.css', 'contribution-form-fix.css', 'contribution-form-fix.js', 'mobile-shell.css', 'athar_hobeish_book.html', 'hobeish_book.html', 'more-sources-references.html', 'sources-editor.html', 'privacy-policy.html', 'data-deletion.html', 'data/verified-sources.json', 'assets/images/library/book-athar-hobeish.svg', 'manifest.json',
-  'manifest.webmanifest', 'github-cms.js', 'knowledge.js', 'experience-upgrades.js', 'assets/experience-upgrades.css', 'assets/qr-print-a4.css', 'assets/qr-print-a5.css', 'notifications.js', 'community.js', 'data/live-content.json', 'data/heritage-knowledge.json', 'data/geography-review.json', 'data/district-profile.json', 'data/services.json', 'data/schools-hub.json', 'data/hubaish-boundaries.geojson', 'assets/lucide/image.svg', 'assets/lucide/radio.svg', 'assets/lucide/heart-pulse.svg', 'assets/lucide/bus.svg', 'assets/lucide/hammer.svg', 'assets/lucide/graduation-cap.svg', 'assets/lucide/book-open.svg', 'assets/lucide/images.svg', 'assets/lucide/store.svg', 'assets/lucide/share-2.svg', 'assets/home-icons/district-map.svg', 'assets/home-icons/fort.svg', 'assets/home-icons/briefcase.svg', 'assets/home-icons/megaphone.svg', 'assets/home-icons/sprout.svg', 'assets/home-icons/memory-frame.svg', 'fonts/ibm-plex-sans-arabic-400-arabic.woff2', 'fonts/ibm-plex-sans-arabic-400-latin.woff2', 'fonts/ibm-plex-sans-arabic-400-latin-ext.woff2', 'fonts/ibm-plex-sans-arabic-500-arabic.woff2', 'fonts/ibm-plex-sans-arabic-500-latin.woff2', 'fonts/ibm-plex-sans-arabic-500-latin-ext.woff2', 'fonts/ibm-plex-sans-arabic-600-arabic.woff2', 'fonts/ibm-plex-sans-arabic-600-latin.woff2', 'fonts/ibm-plex-sans-arabic-600-latin-ext.woff2', 'fonts/ibm-plex-sans-arabic-700-arabic.woff2', 'fonts/ibm-plex-sans-arabic-700-latin.woff2', 'fonts/ibm-plex-sans-arabic-700-latin-ext.woff2', 'fonts/reem-kufi-arabic.woff2', 'fonts/reem-kufi-latin.woff2', 'fonts/reem-kufi-latin-ext.woff2', 'assets/images/library/book-memory-of-clouds.webp', 'assets/images/library/book-atlas-22.webp', 'assets/images/library/book-coffee-terraces.webp', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-512-maskable.png', 'icons/apple-touch-icon.png', 'icons/favicon-32.png', 'icons/photo-fallback.svg'
+  'manifest.webmanifest', 'github-cms.js', 'knowledge.js', 'experience-upgrades.js', 'assets/experience-upgrades.css', 'assets/qr-print-a4.css', 'assets/qr-print-a5.css', 'notifications.js', 'community.js', 'data/live-content.json', 'data/heritage-knowledge.json', 'data/geography-review.json', 'data/district-profile.json', 'data/services.json', 'data/schools-hub.json', 'data/hubaish-boundaries.geojson', 'assets/lucide/image.svg', 'assets/lucide/radio.svg', 'assets/lucide/heart-pulse.svg', 'assets/lucide/bus.svg', 'assets/lucide/hammer.svg', 'assets/lucide/graduation-cap.svg', 'assets/lucide/book-open.svg', 'assets/lucide/images.svg', 'assets/lucide/store.svg', 'assets/lucide/share-2.svg', 'assets/home-icons/district-map.svg', 'assets/home-icons/fort.svg', 'assets/home-icons/briefcase.svg', 'assets/home-icons/megaphone.svg', 'assets/home-icons/sprout.svg', 'assets/home-icons/memory-frame.svg', 'fonts/ibm-plex-sans-arabic-400-arabic.woff2', 'fonts/ibm-plex-sans-arabic-400-latin.woff2', 'fonts/ibm-plex-sans-arabic-400-latin-ext.woff2', 'fonts/ibm-plex-sans-arabic-500-arabic.woff2', 'fonts/ibm-plex-sans-arabic-500-latin.woff2', 'fonts/ibm-plex-sans-arabic-500-latin-ext.woff2', 'fonts/ibm-plex-sans-arabic-600-arabic.woff2', 'fonts/ibm-plex-sans-arabic-600-latin.woff2', 'fonts/ibm-plex-sans-arabic-600-latin-ext.woff2', 'fonts/ibm-plex-sans-arabic-700-arabic.woff2', 'fonts/ibm-plex-sans-arabic-700-latin.woff2', 'fonts/ibm-plex-sans-arabic-700-latin-ext.woff2', 'fonts/reem-kufi-arabic.woff2', 'fonts/reem-kufi-latin.woff2', 'fonts/reem-kufi-latin-ext.woff2', 'assets/images/library/book-memory-of-clouds.webp', 'assets/images/library/book-atlas-22.webp', 'assets/images/library/book-coffee-terraces.webp', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-512-maskable.png', 'icons/apple-touch-icon.png', 'icons/favicon-32.png', 'icons/photo-fallback.svg',
+  'assets/icons-3d/districts.svg',
+  'assets/icons-3d/landmarks.svg',
+  'assets/icons-3d/library.svg',
+  'assets/icons-3d/market.svg',
+  'assets/icons-3d/services.svg',
+  'assets/icons-3d/gallery.svg',
+  'assets/icons-3d/media.svg',
+  'assets/icons-3d/initiatives.svg',
+  'assets/icons-3d/nabd.svg',
+  'assets/icons-3d/memory.svg',
+  'assets/icons-3d/schools.svg',
+  'assets/icons-3d/home.svg',
+  'assets/icons-3d/heritage.svg',
+  'assets/icons-3d/bag.svg',
+  'assets/icons-3d/more.svg',
+  'assets/icons-3d/assistant.svg',
+  'assets/icons-3d/weather.svg',
+  'assets/icons-3d/exchange.svg',
+  'assets/icons-3d/qibla.svg',
+  'assets/icons-3d/prayer.svg',
+  'assets/icons-3d/theme.svg',
+  'assets/icons-3d/bookmark.svg',
+  'assets/icons-3d/bell.svg',
+  'assets/icons-3d/account.svg',
+  'assets/icons-3d/contact.svg',
+  'assets/icons-3d/language.svg',
+  'assets/icons-3d/search.svg',
+  'assets/icons-3d/microphone.svg',
+  'assets/icons-3d/share.svg',
+  'assets/icons-3d/close.svg'
 ].map(path => new URL(path, BASE_URL).href);
 
 self.addEventListener('install', event => {

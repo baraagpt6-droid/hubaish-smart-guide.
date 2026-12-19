@@ -139,12 +139,12 @@
         <select id="langSelect" class="language-sync-select" aria-hidden="true" tabindex="-1"><option value="AR">AR</option><option value="EN">EN</option><option value="TR">TR</option><option value="FR">FR</option></select>
       </div>
       <button class="icon-pill app-header-control app-header-favorites" id="favOpenBtn" type="button" aria-label="المحفوظات">
-        <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h12v17l-6-4-6 4v-17Z"/></svg>
+        <svg class="ui-icon" data-icon-3d="bookmark" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h12v17l-6-4-6 4v-17Z"/></svg>
         <span id="favCount" class="badge-count" hidden>0</span>
       </button>
       <div class="updates-center" id="updatesCenter">
         <button class="icon-pill updates-bell app-header-control" id="updatesBell" type="button" aria-label="إشعارات وتحديثات دليل حبيش" aria-haspopup="dialog" aria-expanded="false" aria-controls="updatesPanel">
-          <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-3-3-9M10 21h4"/></svg>
+          <svg class="ui-icon" data-icon-3d="bell" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-3-3-9M10 21h4"/></svg>
           <span class="updates-unread-badge" id="updatesUnreadCount" hidden>0</span>
           <span class="admin-review-badge" id="adminReviewCount" hidden aria-live="polite"></span>
         </button>
@@ -172,7 +172,7 @@
             <span id="homeOfflineStatus" class="home-offline-status" role="status" aria-live="polite" hidden>دون اتصال</span>
           </div>
         </div>
-        <label class="search-box"><span aria-hidden="true">⌕</span><input id="globalSearchInput" class="search-input" type="search" placeholder="ابحث عن عزلة أو قرية أو حصن أو حدث..." data-i18n-placeholder="searchPlaceholder"><button class="mic-btn" id="globalMicBtn" type="button" aria-label="بحث صوتي"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3m-4 0h8"/></svg></button></label>
+        <label class="search-box"><span class="home-search-art" aria-hidden="true"></span><input id="globalSearchInput" class="search-input" type="search" placeholder="ابحث عن عزلة أو قرية أو حصن أو حدث..." data-i18n-placeholder="searchPlaceholder"><button class="mic-btn" id="globalMicBtn" type="button" aria-label="بحث صوتي"><svg class="ui-icon" data-icon-3d="microphone" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3m-4 0h8"/></svg></button></label>
         <div id="globalSearchResults" class="search-results-dock" aria-live="polite"></div>
         <div class="quick-searches" aria-label="بحث سريع في مواضع حبيش">
           <button class="quick-chip" data-query="حصن بريس" data-hubaish-quick="fort">حصن بريس</button>
@@ -1511,11 +1511,11 @@
 
 
   <nav class="bottom-nav" aria-label="التنقل الرئيسي">
-    <button class="nav-btn active" data-tab="home" aria-current="page"><svg class="nav-icon" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7M5 9v12h14V9M9 21v-7h6v7"/></svg><span>الرئيسية</span></button>
-    <button class="nav-btn" data-tab="heritage"><svg class="nav-icon" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M6 20V9l6-5 6 5v11M9 12h6M9 16h6"/></svg><span>التراث والعزل</span></button>
-    <button class="nav-btn" data-tab="market"><svg class="nav-icon" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9 5 4h14l2 5M4 9v11h16V9M9 20v-6h6v6M3 9h18M8 9a2 2 0 0 0 4 0 2 2 0 0 0 4 0"/></svg><span>سوق حبيش</span></button>
-    <button class="nav-btn" data-tab="services"><svg class="nav-icon" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18M5 5l14 14M19 5 5 19"/></svg><span>الخدمات والوظائف</span></button>
-    <button class="nav-btn" data-tab="more"><svg class="nav-icon" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg><span>المزيد</span></button>
+    <button class="nav-btn active" data-tab="home" aria-current="page"><svg class="nav-icon nav-art" data-icon-3d="home" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7M5 9v12h14V9M9 21v-7h6v7"/></svg><span>الرئيسية</span></button>
+    <button class="nav-btn" data-tab="heritage"><svg class="nav-icon nav-art" data-icon-3d="heritage" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M6 20V9l6-5 6 5v11M9 12h6M9 16h6"/></svg><span>التراث والعزل</span></button>
+    <button class="nav-btn" data-tab="market"><svg class="nav-icon nav-art" data-icon-3d="market" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9 5 4h14l2 5M4 9v11h16V9M9 20v-6h6v6M3 9h18M8 9a2 2 0 0 0 4 0 2 2 0 0 0 4 0"/></svg><span>سوق حبيش</span></button>
+    <button class="nav-btn" data-tab="services"><svg class="nav-icon nav-art" data-icon-3d="bag" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18M5 5l14 14M19 5 5 19"/></svg><span>الخدمات والوظائف</span></button>
+    <button class="nav-btn" data-tab="more"><svg class="nav-icon nav-art" data-icon-3d="more" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg><span>المزيد</span></button>
   </nav>
 
   <div class="modal-backdrop image-lightbox-backdrop" id="imageLightbox" aria-hidden="true"><section class="image-lightbox-sheet" role="dialog" aria-modal="true" aria-label="عرض الصورة"><button class="image-lightbox-close" type="button" data-close="imageLightbox" aria-label="إغلاق الصورة">×</button><img id="imageLightboxImage" alt=""><p id="imageLightboxCaption" class="small muted"></p></section></div>

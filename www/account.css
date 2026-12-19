@@ -177,3 +177,17 @@ html[data-theme="dark"] .account-delete-actions .account-action-danger{backgroun
 html[data-theme="dark"] .account-otp-title{color:#F7F5EE!important}
 html[data-theme="dark"] .account-otp-email{color:#DCE9E1!important}
 html[data-theme="dark"] .account-resend-label{color:#DCE9E1!important}
+
+/* Dynamic account and community header glyphs, retaining original 21px layout. */
+.account-header-button svg[data-icon-3d],.app-header-social svg[data-icon-3d]{
+  background-repeat:no-repeat;background-position:center;background-size:contain;
+}
+.account-header-button svg[data-icon-3d="account"]{background-image:url("./assets/icons-3d/account.svg")}
+.app-header-social svg[data-icon-3d="contact"]{background-image:url("./assets/icons-3d/contact.svg")}
+.account-header-button svg[data-icon-3d] > *, .app-header-social svg[data-icon-3d] > *{opacity:0!important}
+.hubaish-quick-fab-toggle img{display:block;width:24px;height:24px}
+.hubaish-quick-fab-item svg[data-icon-3d]>*{opacity:0!important}#languagePickerButton{background-image:url("./assets/icons-3d/language.svg");background-repeat:no-repeat;background-position:6px center;background-size:18px 18px}
+/* Use the same native SVG control paths as the keyboard and navigation handlers while giving them Soft 3D art. */
+.hubaish-quick-fab-toggle svg{background:url("./assets/icons-3d/assistant.svg") center/contain no-repeat}
+.hubaish-quick-fab-wrap.is-open .hubaish-quick-fab-toggle svg{background-image:url("./assets/icons-3d/close.svg")}
+.hubaish-quick-fab-toggle svg path{opacity:0!important}

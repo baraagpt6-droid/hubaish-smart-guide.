@@ -326,3 +326,12 @@ html[data-theme="light"] .hubaish-directory-platform {
   .hubaish-directory-card {animation:none}
   .hubaish-directory-panel button,.hubaish-directory-panel a {transition:none}
 }
+
+/* The shared action helper retains its SVG path geometry while supplying local two-tone artwork. */
+.hb-line-icon[data-icon3d="search"]{background:url("./assets/icons-3d/search.svg") center/contain no-repeat}
+.hb-line-icon[data-icon3d="bookmark"],.hb-line-icon[data-icon3d="save"]{background:url("./assets/icons-3d/bookmark.svg") center/contain no-repeat}
+.hb-line-icon[data-icon3d="share"]{background:url("./assets/icons-3d/share.svg") center/contain no-repeat}
+.hb-line-icon[data-icon3d="close"]{background:url("./assets/icons-3d/close.svg") center/contain no-repeat}
+.hb-line-icon[data-icon3d="book"]{background:url("./assets/icons-3d/library.svg") center/contain no-repeat}
+.hb-line-icon[data-icon3d="refresh"]{background:url("./assets/icons-3d/exchange.svg") center/contain no-repeat}
+.hb-line-icon[data-icon3d]>*{opacity:0!important}

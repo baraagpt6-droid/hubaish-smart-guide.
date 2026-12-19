@@ -304,13 +304,17 @@
     if(!actions||$('#accountHeaderButton'))return;
     const account=button(t('account'),'icon-pill app-header-control account-header-button',openDialog);
     account.id='accountHeaderButton';account.setAttribute('aria-label',t('account')+' / '+t('signIn'));
-    account.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.3"></circle><path d="M4.5 20c.6-4 3.1-6 7.5-6s6.9 2 7.5 6"></path></svg><span class="account-header-dot" hidden></span>';
+    account.innerHTML='<svg data-icon-3d="account" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.3"></circle><path d="M4.5 20c.6-4 3.1-6 7.5-6s6.9 2 7.5 6"></path></svg><span class="account-header-dot" hidden></span>';
     const updates=$('#updatesCenter',actions);
     const facebook=make('a','icon-pill app-header-control app-header-social');
     facebook.id='hubaishFacebookHeader';facebook.href='https://www.facebook.com/share/g/1JMCzDUsdZ/';facebook.target='_blank';facebook.rel='noopener noreferrer';facebook.setAttribute('aria-label','Facebook Hubaish community');facebook.title='Facebook Hubaish community';
     const oldIcon=$('.hub-community .community-icon svg');
-    if(oldIcon)facebook.append(oldIcon);
-    else facebook.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 21v-8h2.8l.4-3.1h-3.2V7.8c0-.9.3-1.5 1.6-1.5h1.7V3.5c-.3 0-1.3-.1-2.5-.1-2.6 0-4.3 1.5-4.3 4.4v2.1H7.2V13h2.8v8z"></path></svg>';
+    if(oldIcon){
+      facebook.append(oldIcon);
+      facebook.querySelector('svg')?.setAttribute('data-icon-3d','contact');
+    }else{
+      facebook.innerHTML='<svg data-icon-3d="contact" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 21v-8h2.8l.4-3.1h-3.2V7.8c0-.9.3-1.5 1.6-1.5h1.7V3.5c-.3 0-1.3-.1-2.5-.1-2.6 0-4.3 1.5-4.3 4.4v2.1H7.2V13h2.8v8z"></path></svg>';
+    }
     if(oldIcon?.parentElement)oldIcon.parentElement.remove();
     const favorites=$('#favOpenBtn',actions);
     if(favorites)favorites.insertAdjacentElement('afterend',facebook);
@@ -1105,7 +1109,7 @@
         else window.showToast?.('الأداة غير جاهزة حالياً. أعد فتح التطبيق.');
       });
       item.dataset.speedDialAction='tool';item.dataset.dailyTool=key;
-      appendIcon(item,iconPath);
+      appendIcon(item,iconPath); item.querySelector('svg')?.setAttribute('data-icon-3d',key);
       item.append(make('strong','hubaish-speed-dial-title',title));
       return item;
     };
@@ -1116,7 +1120,7 @@
         else $('#openAiBtn')?.click();
       });
       item.dataset.speedDialAction='assistant';
-      appendIcon(item,'M12 2.5 14.5 9l7 3-7 3-2.5 6.5L9.5 15 2.5 12l7-3L12 2.5Z');
+      appendIcon(item,'M12 2.5 14.5 9l7 3-7 3-2.5 6.5L9.5 15 2.5 12l7-3L12 2.5Z'); item.querySelector('svg')?.setAttribute('data-icon-3d','assistant');
       item.append(make('strong','hubaish-speed-dial-title',title));
       return item;
     };

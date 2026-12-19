@@ -6,7 +6,7 @@ const [js,css,html,sw,haptics,app,lifeTools]=await Promise.all([
   'www/home-dashboard.js','www/home-dashboard.css','www/index.html','www/sw.js','www/haptics.js','www/app.js','www/life-tools.js'
 ].map(read));
 const destinations=['districts','places','library','market','services','gallery','media','initiatives','nabd','memory','schools-hub'];
-const iconFiles=['home-icons/district-map.svg','home-icons/fort.svg','lucide/book-open.svg','lucide/store.svg','home-icons/briefcase.svg','lucide/images.svg','home-icons/megaphone.svg','home-icons/sprout.svg','lucide/radio.svg','home-icons/memory-frame.svg','lucide/graduation-cap.svg','lucide/share-2.svg'];
+const iconFiles=['icons-3d/districts.svg','icons-3d/landmarks.svg','icons-3d/library.svg','icons-3d/market.svg','icons-3d/services.svg','icons-3d/gallery.svg','icons-3d/media.svg','icons-3d/initiatives.svg','icons-3d/nabd.svg','icons-3d/memory.svg','icons-3d/schools.svg'];
 const icons=await Promise.all(iconFiles.map(path=>read('www/assets/'+path)));
 const dashboard=html.match(/<section id="homeDashboard"[\s\S]*?<\/section>/)?.[0]||'';
 
@@ -40,22 +40,28 @@ test('Home keeps eleven unique shortcut icons with an even four-by-two grid and 
   assert.match(js,/noopener noreferrer/);
 });
 
-test('Home cards use distinct local SVG artwork and have no separate favorites or gallery row',()=>{
+test('Home cards use the eleven Soft 3D SVG assets without mask-image and cache every artwork file',()=>{
   assert.equal((dashboard.match(/class="home-lucide-icon"/g)||[]).length,11);
   for(const name of ['map','landmark','book-open','store','briefcase','images','megaphone','sprout','radio','frame','graduation-cap','share-2'])assert.match(dashboard,new RegExp('data-lucide="'+name+'"'));
+  assert.equal(icons.length,11);
   for(const icon of icons){
-    assert.match(icon,/viewBox="0 0 24 24"/);
-    assert.match(icon,/stroke-width="1\.75"/);
+    assert.match(icon,/viewBox="0 0 48 48"/);
+    assert.match(icon,/<linearGradient/);
+    assert.match(icon,/<radialGradient/);
   }
-  for(const path of ['district-map.svg','fort.svg','briefcase.svg','megaphone.svg','sprout.svg','memory-frame.svg'])assert.match(css,new RegExp('mask-image:url\\("\\.\\/assets\\/home-icons\\/'+path+'"\\)'));
-  assert.match(css,/mask-image:url\("\.\/assets\/lucide\/images\.svg"\)/);
+  const homeIconMappings=[['map','districts'],['landmark','landmarks'],['book-open','library'],['store','market'],['briefcase','services'],['images','gallery'],['megaphone','media'],['sprout','initiatives'],['radio','nabd'],['frame','memory'],['graduation-cap','schools']];
+  for(const [name,file] of homeIconMappings){
+    assert.ok(css.includes('.home-lucide-icon[data-lucide="'+name+'"] {background-image:url("./assets/icons-3d/'+file+'.svg")}'),name+' maps to its Soft 3D SVG');
+    assert.ok(sw.includes("'assets/icons-3d/"+file+".svg'"),file+' is pre-cached');
+  }
+  assert.doesNotMatch(css,/mask-image/);
   assert.doesNotMatch(dashboard,/<svg|home-utility-links|favorites/);
   assert.match(html,/class="hero-shortcuts"[^>]*hidden/);
   assert.doesNotMatch(js,/createElementNS|home-utility-links|favOpenBtn/);
   assert.match(js,/guardSpeedDialCardOverlap/);
-  assert.match(js,/classList\.remove\('is-home-card-obstructed'\)/);
+  assert.ok(js.includes("classList.remove('is-home-card-obstructed')"));
   assert.doesNotMatch(css,/is-home-card-obstructed/);
-  assert.match(js,/HubaishGallery\?\.open\?\./);
+  assert.ok(js.includes('HubaishGallery?.open?.()'));
   assert.match(dashboard,/home-dashboard-heading-row/);
   assert.match(dashboard,/home-share-action/);
   assert.doesNotMatch(html,/footerDailyTools|footerAssistant|libraryAuthorCard/);
