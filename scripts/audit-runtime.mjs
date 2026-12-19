@@ -801,9 +801,9 @@ try {
     };
   });
   if (!(homeOrder.heroTop >= 0 && homeOrder.heroBottom <= homeOrder.dashboardTop &&
-        homeOrder.dashboardCards === 10 && homeOrder.legacyPortalsCount === 9 &&
+        homeOrder.dashboardCards === 11 && homeOrder.legacyPortalsCount === 9 &&
         homeOrder.legacyPortalsHidden && homeOrder.legacyDiscoverHidden)) {
-    throw new Error('Home must show the compact welcome card followed by the ten-card dashboard, while legacy portal/discover rails stay hidden: ' + JSON.stringify(homeOrder));
+    throw new Error('Home must show the compact welcome card followed by the eleven-card dashboard, while legacy portal/discover rails stay hidden: ' + JSON.stringify(homeOrder));
   }
   const communityShare = page.locator('#homeDashboard .home-share-action');
   const legacyShareTrigger = page.locator('#view-home [data-home-share="true"]');
