@@ -116,7 +116,7 @@ test("D1 marketplace writes keep a KV shadow copy for a database outage", async 
       contact: "+967700000000", publicContact: false, publishConsent: true,
       marketCategory: "shop"
     }),
-    { DB, ADMINS }, new URL("https://worker.test/api/marketplace")
+    { DB, ADMINS }, new URL("https://worker.test/api/marketplace"), async()=>({id:"seller-shadow-copy",role:"seller"})
   );
   assert.equal(response.status, 201);
   const mirrors = [...ADMINS.values.entries()].filter(([key]) => key.startsWith("smart-listing:marketplace:"));
@@ -124,6 +124,8 @@ test("D1 marketplace writes keep a KV shadow copy for a database outage", async 
   const saved = JSON.parse(mirrors[0][1]);
   assert.equal(saved.contactPublic, false);
   assert.equal(saved.contactPublicValue, "");
+  assert.equal(saved.status,"pending","new marketplace entries require moderator approval");
+  assert.equal(saved.autoPublished,false);
 });
 
 test("marketplace submissions reject unsafe short links before writing to D1", async () => {
@@ -135,7 +137,7 @@ test("marketplace submissions reject unsafe short links before writing to D1", a
       contact: "+967700000000", publicContact: false, publishConsent: true,
       marketCategory: "sale", source: "https://bit.ly/example"
     }),
-    { DB, ADMINS }, new URL("https://worker.test/api/marketplace")
+    { DB, ADMINS }, new URL("https://worker.test/api/marketplace"), async()=>({id:"seller-unsafe-link",role:"seller"})
   );
   assert.equal(response.status, 400);
   assert.equal(DB.calls.length, 0);
@@ -352,4 +354,44 @@ test("D1 read failure blocks contribution deletion and preserves the KV copy",as
   const response=await callRoute(request("/admin/contributions","DELETE",{id}),{ADMINS,DB},new URL("https://worker.test/admin/contributions"),async()=>({username:"root",role:"super_admin"}));
   assert.equal(response.status,503);
   assert.equal(ADMINS.values.has("smart-contribution:"+id),true);
+});
+
+
+test("direct /api/listings marketplace submissions require seller identity and persist the owner id",async()=>{
+  const DB=makeD1(),ADMINS=makeKV(),payload={
+    type:"marketplace",name:"متجر حبيش",title:"عرض منتج",body:"تفاصيل المنتج مع وصف كافٍ وموقع محلي.",location:"شباع",
+    contact:"+967700000000",publicContact:false,publishConsent:true,marketCategory:"shop"
+  };
+  const guest=await callRoute(request("/api/listings","POST",payload),{DB,ADMINS},new URL("https://worker.test/api/listings"));
+  assert.equal(guest.status,401);
+  const buyer=await callRoute(request("/api/listings","POST",payload),{DB,ADMINS},new URL("https://worker.test/api/listings"),async()=>({id:"buyer-1",role:"buyer"}));
+  assert.equal(buyer.status,403);
+  const sellerId="seller-account-123";
+  const seller=await callRoute(request("/api/listings","POST",payload),{DB,ADMINS},new URL("https://worker.test/api/listings"),async()=>({id:sellerId,role:"seller"}));
+  assert.equal(seller.status,201,JSON.stringify(await seller.clone().json()));
+  const result=await seller.json();
+  assert.equal(result.status,"pending");
+  const kvRecord=JSON.parse(ADMINS.values.get("smart-listing:marketplace:"+result.id));
+  assert.equal(kvRecord.ownerId,sellerId);
+  const insert=DB.calls.find(item=>item.sql.includes("INSERT INTO listings"));
+  assert.ok(insert);
+  assert.equal(JSON.parse(insert.values.at(-1)).ownerId,sellerId);
+});
+
+
+test("legacy public community-submissions marketplace route requires seller identity and stores the owner id",async()=>{
+ const DB=makeD1(),ADMINS=makeKV(),payload={
+  type:"marketplace",name:"متجر حبيش",title:"إعلان بيع",body:"تفاصيل المنتج مع وصف كافٍ للاختبار.",location:"شباع",
+  contact:"+967700000000",publicContact:false,publishConsent:true,marketCategory:"shop"
+ };
+ const guest=await callRoute(request("/public/community-submissions","POST",payload),{DB,ADMINS},new URL("https://worker.test/public/community-submissions"),async()=>null);
+ assert.equal(guest.status,401);
+ const buyer=await callRoute(request("/public/community-submissions","POST",payload),{DB,ADMINS},new URL("https://worker.test/public/community-submissions"),async()=>({id:"buyer-old-route",role:"buyer"}));
+ assert.equal(buyer.status,403);
+ const sellerId="seller-old-route-42";
+ const seller=await callRoute(request("/public/community-submissions","POST",payload),{DB,ADMINS},new URL("https://worker.test/public/community-submissions"),async()=>({id:sellerId,role:"seller"}));
+ assert.equal(seller.status,201,JSON.stringify(await seller.clone().json()));
+ const record=JSON.parse(ADMINS.values.get("smart-listing:marketplace:"+(await seller.json()).id));
+ assert.equal(record.ownerId,sellerId);
+ assert.equal(record.status,"pending");
 });

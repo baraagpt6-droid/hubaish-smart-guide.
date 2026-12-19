@@ -43,7 +43,7 @@ test('public OAuth privacy policy serves the current app release without KV or D
   assert.match(html, /سياسة الخصوصية/);
   assert.match(html, /application-release" content="1\.0\.420"/);
   assert.match(html, /application-version-code" content="438"/);
-  assert.match(html, /Last updated: 17 December 2026/);
+  assert.match(html, /Last updated: 19 December 2026/);
   assert.match(html, /mailto:baraagpt6@gmail\.com/);
   assert.doesNotMatch(html, /The current v1\.0\.417 release/);
 });
@@ -57,7 +57,7 @@ test('public data-deletion page resolves links from the privacy policy without s
   const html = await response.text();
   assert.equal(response.status, 200);
   assert.match(html, /طلب حذف البيانات/);
-  assert.match(html, /Last updated: 17 December 2026/);
+  assert.match(html, /Last updated: 19 December 2026/);
   assert.ok(html.includes('mailto:baraagpt6@gmail.com'));
   assert.ok(html.includes('privacy-policy.html'));
 });

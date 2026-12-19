@@ -210,7 +210,7 @@ async function getSmartListings(env,type,legacyLoader){
     return copy;
   });
 }
-async function storeSmartListing(env,request,type){
+async function storeSmartListing(env,request,type,ownerId=""){
   if(!hasD1(env))return null;
   const body=await parseJson(request,480000),clean=(value,max)=>sanitizeText(value,max);
   if(clean(body.website,120))throw requestError("تعذر التحقق من الطلب.");
@@ -267,7 +267,7 @@ async function storeSmartListing(env,request,type){
   await enforceSubmissionLimit(env,request,type);
   const createdAt=nowIso(),id=/^[0-9a-f-]{20,40}$/i.test(String(body.clientRequestId||""))?String(body.clientRequestId):uuid();
   const record={
-    id,type,name,title,body:text,location,source,contact,contactPublic:publicContact,
+    id,type,ownerId:type==="marketplace"?String(ownerId||""):"",name,title,body:text,location,source,contact,contactPublic:publicContact,
     contactPublicValue:publicContact?contact:"",publicContact,publishConsent:true,
     serviceCategory:type==="service"?String(body.serviceCategory||""):"",
     evidenceTier:type==="service"?String(body.evidenceTier||""):"",
@@ -279,7 +279,7 @@ async function storeSmartListing(env,request,type){
     jobRegion:type==="job"?String(body.jobRegion||""):"",
     jobCategory:type==="job"?String(body.jobCategory||""):"",
     createdAt,submittedAt:createdAt,
-    status:type==="marketplace"?"approved":"pending",autoPublished:type==="marketplace",
+    status:"pending",autoPublished:false,
     verified:false,is_verified:false,verified_type:"",verified_note:""
   };
   const dataJson=JSON.stringify(record);
@@ -380,16 +380,31 @@ export async function handleSmartSystemsRoute(request,env,url,resolveActor=async
   }
   if(request.method==="POST"&&path==="/public/community-submissions"&&hasD1(env)){
     const preview=await parseJson(request.clone(),480000);
+    const type=String(preview.type||"");
     const legacyTypes=new Set(["marketplace","service","job"]);
-    if(legacyTypes.has(String(preview.type||""))){
-      const response=await storeSmartListing(env,request.clone(),String(preview.type));
+    if(legacyTypes.has(type)){
+      let ownerId="";
+      if(type==="marketplace"){
+        const actor=await actorFor(resolveActor);
+        if(!actor)return json({error:"سجّل الدخول بحساب بائع قبل إرسال إعلان السوق."},401);
+        if(actor.role!=="seller")return json({error:"إعلانات السوق مخصصة لحسابات البائعين."},403);
+        ownerId=String(actor.id||"");
+      }
+      const response=await storeSmartListing(env,request.clone(),type,ownerId);
       if(response)return response;
     }
   }
   if(request.method==="POST"&&["/api/marketplace","/api/listings","/api/services","/api/jobs"].includes(path)){
     const type=path==="/api/marketplace"||path==="/api/listings"?"marketplace":path==="/api/services"?"service":"job";
     if(!hasD1(env))return null;
-    const response=await storeSmartListing(env,request.clone(),type);return response||null;
+    let ownerId="";
+    if(path==="/api/listings"||path==="/api/marketplace"){
+      const actor=await actorFor(resolveActor);
+      if(!actor)return json({error:"سجّل الدخول بحساب بائع قبل إرسال إعلان السوق."},401);
+      if(actor.role!=="seller")return json({error:"إعلانات السوق مخصصة لحسابات البائعين."},403);
+      ownerId=String(actor.id||"");
+    }
+    const response=await storeSmartListing(env,request.clone(),type,ownerId);return response||null;
   }
   if(request.method==="GET"&&path==="/api/alerts"){
     let source="kv";

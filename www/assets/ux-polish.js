@@ -696,11 +696,8 @@
     const marketContent = $('#marketFormContent');
     const marketView = $('#view-market');
     if (marketForm && marketContent && marketView) {
-      const trigger = create('button', 'btn-primary ux-form-launch', 'أضف محلاً أو إعلاناً للسوق');
-      trigger.type = 'button';
-      trigger.id = 'uxOpenMarketForm';
-      (marketView.querySelector('.section-header') || marketView.firstElementChild)?.after(trigger);
-      const marketDrawer = openDrawer(marketContent, 'إضافة محل أو إعلان بيع وشراء', [trigger, $('#marketAddButton')]);
+      const primaryTrigger = $('#marketAddButton');
+      const marketDrawer = openDrawer(marketContent, 'الانضمام إلى سوق حبيش', [primaryTrigger]);
       if (marketDrawer) {
         window.addEventListener('hubaish:marketplace-updated', () => {
           if (marketDrawer.dialog.open) marketDrawer.dialog.close();

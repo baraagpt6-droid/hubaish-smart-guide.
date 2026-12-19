@@ -146,6 +146,7 @@
         <button class="icon-pill updates-bell app-header-control" id="updatesBell" type="button" aria-label="إشعارات وتحديثات دليل حبيش" aria-haspopup="dialog" aria-expanded="false" aria-controls="updatesPanel">
           <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-3-3-9M10 21h4"/></svg>
           <span class="updates-unread-badge" id="updatesUnreadCount" hidden>0</span>
+          <span class="admin-review-badge" id="adminReviewCount" hidden aria-live="polite"></span>
         </button>
         <section class="updates-panel" id="updatesPanel" role="dialog" aria-label="آخر إضافات دليل حبيش" hidden>
           <div class="updates-panel-head"><div><strong>تحديثات دليل حبيش</strong><span id="updatesPanelStatus" class="small muted">جارٍ تحميل آخر الإضافات...</span></div><button class="btn-sm" id="updatesPanelClose" type="button" aria-label="إغلاق الإشعارات">×</button></div>
@@ -481,7 +482,7 @@
       <section class="market-directory-shell" aria-labelledby="marketDirectoryTitle">
         <div class="market-directory-head">
           <div><h3 id="marketDirectoryTitle">السوق المفتوح</h3><p>الإعلانات المجتمعية تظهر بعد اعتمادها، ودليل المحلات يوضح الأماكن العامة التي عُثر عليها داخل المديرية.</p></div>
-          <button id="marketAddButton" type="button" class="btn-primary">+ أعلن عن منتج أو خدمة</button>
+          <button id="marketAddButton" type="button" class="btn-primary">انضم إلى سوق حبيش</button>
         </div>
         <section class="market-local-directory-intro" aria-label="دليل الأماكن المحلية في مديرية حبيش">
           <span class="market-local-directory-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5M5 9.5V21h14V9.5M9 21v-7h6v7"/></svg></span>

@@ -84,3 +84,5 @@
 .market-card[data-market-source="directory"] .market-card-meta span{overflow-wrap:anywhere}
 .market-card-rating{display:inline-flex;align-items:center;gap:5px;padding:5px 9px;border:1px solid rgba(211,181,105,.32);border-radius:999px;background:rgba(207,171,86,.08);color:var(--gold,#dfc271);font-size:11px;font-weight:850;line-height:1.4;direction:rtl}
 .market-card-rating::before{content:"";display:inline-block;width:5px;height:5px;margin-inline-end:4px;border-radius:50%;background:#dfc271;vertical-align:middle}
+
+.market-hide-content-button{min-height:36px;padding:7px 10px;border:1px solid var(--border);border-radius:10px;background:var(--elevated);color:var(--text);font:inherit;font-size:10px;font-weight:800;cursor:pointer}.market-hide-content-button:focus-visible,.market-hidden-filter:focus-visible{outline:3px solid var(--gold);outline-offset:2px}.market-hidden-filter.active{border-color:var(--gold);color:var(--gold)}.market-hide-content-button:disabled{opacity:.55;cursor:wait}

@@ -40,6 +40,39 @@ class MemoryKV {
   }
 }
 
+class MemoryD1 {
+  constructor(){this.reports=new Map()}
+  prepare(sql){
+   const db=this;
+   const rows=()=>[...db.reports.values()].filter(row=>sql.includes("status='open'")?row.status==="open":true).sort((a,b)=>b.created_at.localeCompare(a.created_at));
+   const run=async params=>{
+    if(sql.startsWith("INSERT INTO community_reports")){
+     const [id,target_type,target_id,reason,created_at]=params;
+     db.reports.set(id,{id,target_type,target_id,reason,created_at,status:"open",reviewed_at:null,reviewed_by:null});
+     return {meta:{changes:1}};
+    }
+    if(sql.startsWith("UPDATE community_reports SET status='reviewed'")){
+     const [reviewed_at,reviewed_by,id]=params,row=db.reports.get(id);
+     if(row)Object.assign(row,{status:"reviewed",reviewed_at,reviewed_by});
+     return {meta:{changes:row?1:0}};
+    }
+    if(sql.startsWith("UPDATE community_reports SET status='dismissed'")){
+     const [reviewed_at,reviewed_by,id]=params,row=db.reports.get(id);
+     if(row)Object.assign(row,{status:"dismissed",reviewed_at,reviewed_by});
+     return {meta:{changes:row?1:0}};
+    }
+    if(sql.startsWith("DELETE FROM community_reports")){
+     return {meta:{changes:db.reports.delete(params[0])?1:0}};
+    }
+    return {meta:{changes:0}};
+   };
+   return {
+    async all(){return {results:rows()}},
+    async run(){return run([])},
+    bind(...params){return {all:async()=>({results:rows()}),run:async()=>run(params)}}
+   };
+  }
+}
 class MemoryR2 {
   constructor(){this.objects=new Map()}
   async put(key,value,options={}){
@@ -98,11 +131,11 @@ async function makeToken(username, role, sessionVersion) {
   return body + "." + Buffer.from(signature).toString("base64url");
 }
 
-async function makeBuyerAccountToken(env) {
+async function makeBuyerAccountToken(env, role = "buyer") {
   const userId = crypto.randomUUID();
   const sessionId = crypto.randomUUID();
   const expiresAt = new Date(Date.now() + 60 * 60 * 1000).toISOString();
-  const tokenPayload = { typ:"hubaish-account", sub:userId, role:"buyer", sid:sessionId, exp:Date.now() + 60 * 60 * 1000 };
+  const tokenPayload = { typ:"hubaish-account", sub:userId, role, sid:sessionId, exp:Date.now() + 60 * 60 * 1000 };
   const body = Buffer.from(JSON.stringify(tokenPayload)).toString("base64url");
   const key = await crypto.subtle.importKey(
     "raw",
@@ -115,11 +148,11 @@ async function makeBuyerAccountToken(env) {
   const token = body + "." + Buffer.from(signature).toString("base64url");
   const tokenHash = Buffer.from(await crypto.subtle.digest("SHA-256", encoder.encode(token))).toString("base64url");
   await env.ADMINS.put("identity:session:v1:" + sessionId, JSON.stringify({
-    userId, role:"buyer", tokenHash, expiresAt, revokedAt:null
+    userId, role, tokenHash, expiresAt, revokedAt:null
   }));
   const user = {
     id:userId, email:"market-buyer@example.test", display_name:"Market Buyer",
-    role:"buyer", email_verified:1, status:"active", created_at:new Date().toISOString()
+    role, email_verified:1, status:"active", created_at:new Date().toISOString()
   };
   const dailyCounts = new Map();
   env.IDENTITY_DB = {
@@ -1299,33 +1332,36 @@ test("community jobs are validated, private while pending, super-admin moderated
 });
 
 
-test("marketplace safe auto-publish masks identity numbers and supports admin verification and deletion", async () => {
+test("seller marketplace items stay pending until a super admin approves them", async () => {
  const kv=new MemoryKV({"user:root":rootUser()}),env=makeEnv(kv),token=await makeToken("root","super_admin","root-v1");
- const accountToken=await makeBuyerAccountToken(env);
+ const accountToken=await makeBuyerAccountToken(env,"seller");
  const payload={type:"marketplace",name:"أسرة منتجة",title:"عسل بلدي",body:"عسل من مناحل الأسرة. رقم الهوية 123456789012",source:"إعلان مجتمعي",location:"ربع ظلمة",marketCategory:"family",contact:"700000000",publicContact:false,publishConsent:true};
  const submitted=await worker.fetch(makeRequest("/api/marketplace","POST",payload,accountToken),env),created=await submitted.json();
  assert.equal(submitted.status,201,JSON.stringify(created));
- assert.equal(created.status,"approved");
- const feed=await worker.fetch(makeRequest("/api/marketplace"),env),data=await feed.json();
- assert.equal(data.submissions.length,1);
- assert.equal(data.submissions[0].autoPublished,true);
- assert.equal(data.submissions[0].verified,false);
- assert.match(data.submissions[0].body,/مخفي/);
- assert.doesNotMatch(data.submissions[0].body,/123456789012/);
- assert.equal(data.submissions[0].contactPublic,false);
- const verified=await worker.fetch(makeRequest("/admin/community-published","PATCH",{id:created.id,action:"verify"},token),env);
- assert.equal(verified.status,200);
- const verifiedFeed=await worker.fetch(makeRequest("/api/marketplace"),env);
- assert.equal((await verifiedFeed.json()).submissions[0].verified,true);
- const deleted=await worker.fetch(makeRequest("/admin/community-published","DELETE",{id:created.id},token),env);
- assert.equal(deleted.status,200);
- const after=await worker.fetch(makeRequest("/api/marketplace"),env);
- assert.equal((await after.json()).submissions.length,0);
+ assert.equal(created.status,"pending");
+ assert.equal(created.autoPublished,false);
+ const hiddenFeed=await worker.fetch(makeRequest("/api/marketplace"),env),hidden=await hiddenFeed.json();
+ assert.equal(hidden.submissions.length,0,"pending seller advertisements must not be publicly visible");
+ const queueResponse=await worker.fetch(makeRequest("/review/community-submissions","GET",undefined,token),env),queue=await queueResponse.json();
+ const pending=queue.submissions.find(item=>item.id===created.id);
+ assert.ok(pending,"seller listing must enter the moderator review queue");
+ const sellerPayload=JSON.parse(Buffer.from(accountToken.split(".")[0],"base64url").toString("utf8"));
+ const storedPending=JSON.parse(kv.values.get("community-submission:"+created.id));
+ assert.equal(storedPending.ownerId,sellerPayload.sub,"the internal listing record must retain its account owner id for data deletion");
+ assert.equal(Object.hasOwn(pending,"ownerId"),false,"the moderator projection must not expose account ownership internals");
+ assert.match(pending.body,/مخفي/);
+ assert.doesNotMatch(pending.body,/123456789012/);
+ const approved=await worker.fetch(makeRequest("/review/community-submissions","PATCH",{id:created.id,action:"approve"},token),env);
+ assert.equal(approved.status,200);
+ const publicFeed=await worker.fetch(makeRequest("/api/marketplace"),env),published=(await publicFeed.json()).submissions;
+ assert.equal(published.length,1);
+ assert.equal(published[0].id,created.id);
+ assert.equal(published[0].contactPublic,false);
 });
 
-test("marketplace deduplication distinguishes different listings from the same IP and preserves the daily rate limit", async () => {
- const kv=new MemoryKV(),env=makeEnv(kv),ip="198.51.100.42";
- const accountToken=await makeBuyerAccountToken(env);
+test("marketplace deduplication preserves daily limits while all accepted ads remain pending", async () => {
+ const kv=new MemoryKV({"user:root":rootUser()}),env=makeEnv(kv),token=await makeToken("root","super_admin","root-v1"),ip="198.51.100.42";
+ const accountToken=await makeBuyerAccountToken(env,"seller");
  const base={
   type:"marketplace",
   name:"أسرة منتجة",
@@ -1355,9 +1391,10 @@ test("marketplace deduplication distinguishes different listings from the same I
 
  const publicFeed=await worker.fetch(makeRequest("/api/marketplace"),env);
  const feed=await publicFeed.json();
- assert.equal(feed.submissions.length,2);
- assert.doesNotMatch(feed.submissions[0].body,/alert\(1\)|123456789012/);
- assert.match(feed.submissions[0].body,/مخفي/);
+ assert.equal(feed.submissions.length,0,"marketplace items must remain unpublished until moderator approval");
+ const reviewResponse=await worker.fetch(makeRequest("/review/community-submissions","GET",undefined,token),env);
+ const reviewQueue=await reviewResponse.json();
+ assert.equal(reviewQueue.submissions.filter(item=>item.type==="marketplace").length,2);
 
  for(let index=3;index<=6;index++){
   const response=await worker.fetch(post({
@@ -1372,23 +1409,25 @@ test("marketplace deduplication distinguishes different listings from the same I
  assert.equal(overLimit.status,429,"the same IP must remain subject to the six-submission daily limit");
 });
 
-test("book listings preserve exchange metadata and keep contact private by default", async () => {
- const kv=new MemoryKV(),env=makeEnv(kv);
- const accountToken=await makeBuyerAccountToken(env);
+test("book listings preserve exchange metadata in pending review and keep contact private by default", async () => {
+ const kv=new MemoryKV({"user:root":rootUser()}),env=makeEnv(kv),token=await makeToken("root","super_admin","root-v1");
+ const accountToken=await makeBuyerAccountToken(env,"seller");
  const payload={type:"marketplace",name:"قارئ تجريبي",title:"كتاب ذاكرة الغيم",body:"إعلان اختبار لكتاب مجتمعي.",source:"إعلان مالك الكتاب",location:"ربع ظلمة",marketCategory:"book",bookMode:"exchange",bookPrice:0,bookCurrency:"SAR",contact:"700000000",publicContact:false,publishConsent:true};
  const post=await worker.fetch(makeRequest("/api/marketplace","POST",payload,accountToken),env);
  assert.equal(post.status,201);
  const created=await post.json();
- assert.equal(created.autoPublished,true);
+ assert.equal(created.autoPublished,false);
+ assert.equal(created.status,"pending");
  const response=await worker.fetch(makeRequest("/api/marketplace"),env),feed=await response.json();
- const book=feed.submissions.find(row=>row.id===created.id);
+ assert.equal(feed.submissions.length,0);
+ const reviewResponse=await worker.fetch(makeRequest("/review/community-submissions","GET",undefined,token),env),queue=await reviewResponse.json();
+ const book=queue.submissions.find(row=>row.id===created.id);
  assert.ok(book);
  assert.equal(book.marketCategory,"book");
  assert.equal(book.bookMode,"exchange");
  assert.equal(book.bookPrice,0);
  assert.equal(book.bookCurrency,"SAR");
- assert.equal(book.contactPublic,false);
- assert.equal(book.contactPublicValue,"");
+ assert.equal(book.publicContact,false);
 });
 
 test("community reports are rate-limited, indexed and visible only to a super admin", async () => {
@@ -1521,7 +1560,7 @@ test("admin report and auto-publish review routes reject editor sessions", async
 
 test("public submissions reject script and unsafe shortened URLs", async () => {
  const kv=new MemoryKV({"user:root":rootUser()}),env=makeEnv(kv);
- const accountToken=await makeBuyerAccountToken(env);
+ const accountToken=await makeBuyerAccountToken(env,"seller");
  const base={type:"marketplace",name:"QA",title:"Test listing",body:"safe body",location:"Hubaish",marketCategory:"family",contact:"700000000",publishConsent:true};
  const xss=await worker.fetch(makeRequest("/api/marketplace","POST",{...base,body:"<script>alert(1)</script>javascript:alert(1)"},accountToken),env);
  assert.equal(xss.status,400);
@@ -1938,4 +1977,23 @@ test("manual daily exchange quotes persist to D1 and KV, then refresh the local 
   assert.equal(localBody.markets.sanaa.rates.USD.buy, 530);
   assert.equal(localBody.markets.sanaa.rates.USD.sell, 530);
   assert.equal(localBody.markets.aden.rates.USD.buy, 480);
+});
+
+
+test("community reports are persisted and reviewed in D1, including legacy heritage content identifiers", async () => {
+ const kv=new MemoryKV({"user:root":rootUser()}),db=new MemoryD1(),env=makeEnv(kv,{DB:db}),token=await makeToken("root","super_admin","root-v1");
+ const report=await worker.fetch(makeRequest("/api/community-reports","POST",{targetType:"library",targetId:"hubaish-reference-42",reason:"تصحيح مصدر الكتاب المرجعي"}),env);
+ assert.equal(report.status,201,JSON.stringify(await report.clone().json()));
+ const payload=await report.json();
+ assert.equal(payload.storage,"d1");
+ assert.equal(db.reports.size,1);
+ const listing=await worker.fetch(makeRequest("/admin/community-reports","GET",undefined,token),env);
+ const body=await listing.json();
+ assert.equal(body.reports.length,1);
+ assert.equal(body.reports[0].targetId,"hubaish-reference-42");
+ const reviewed=await worker.fetch(makeRequest("/admin/community-reports","PATCH",{id:payload.id,action:"review"},token),env);
+ assert.equal(reviewed.status,200);
+ assert.equal(db.reports.get(payload.id).status,"reviewed");
+ const closed=await worker.fetch(makeRequest("/admin/community-reports","GET",undefined,token),env);
+ assert.equal((await closed.json()).reports.length,0);
 });

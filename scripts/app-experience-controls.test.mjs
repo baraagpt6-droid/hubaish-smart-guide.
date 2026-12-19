@@ -14,11 +14,15 @@ test('Android and browser back use one dismiss path with a guarded exit', () => 
   assert.match(back, /exitApp/);
   assert.match(back, /اضغط مرة أخرى للخروج من التطبيق/);
 });
-test('local media suggestions validate supported HTTPS social URLs and do not use a remote API', () => {
+test('media suggestions preserve local drafts and submit approved-only remote requests through the Worker', () => {
   assert.match(media, /1HeEGDocc9/);
   assert.match(media, /localStorage\.setItem/);
   assert.match(media, /validUrl\(url\)/);
-  assert.doesNotMatch(media, /\bfetch\(|workers\.dev/);
+  assert.match(media, /identity\/public\/media-directory/);
+  assert.match(media, /identity\/media-directory/);
+  assert.match(media, /publishConsent:true/);
+  assert.match(media, /status:'local_draft'/);
+  assert.match(media, /احتفظنا بالمسودة على هذا الجهاز/);
   assert.match(media, /facebook\.com\/share\/g\/1JMCzDUsdZ/);
   assert.match(media, /جروب مديرية حُبيش/);
   assert.match(media, /صفحات وإعلاميو حُبيش/);

@@ -53,6 +53,7 @@
   };
   const COPY = {
     AR: {
+      otpRequired:'أدخل رمز التحقق المكوّن من 6 أرقام.',checkEmail:'إن لم يصلك الرمز خلال دقيقة فافحص الرسائل غير المرغوب فيها أو اختر إنشاء حساب جديد.',nameRequired:'الاسم مطلوب.',googleLoading:'يجري الاتصال بحساب Google…',googleCanceled:'ألغيت تسجيل الدخول بحساب Google.',
       account:'الحساب',signIn:'تسجيل الدخول',register:'إنشاء حساب',forgot:'استعادة كلمة المرور',
       google:'تسجيل الدخول بحساب Google',googleSetupRequired:'يلزم إكمال إعداد تسجيل الدخول بحساب Google أولاً.',googleAuthFailed:'تعذر فتح اختيار حساب Google. حاول مرة أخرى.',googleNoCredential:'لم تتم إضافة حساب Google إلى هذا الجهاز. أضف حساباً ثم حاول مرة أخرى.',
       email:'البريد الإلكتروني',name:'الاسم',role:'نوع الحساب',buyer:'مشتري',seller:'بائع',
@@ -61,7 +62,7 @@
       password:'كلمة المرور الجديدة',passwordLogin:'الدخول بكلمة المرور',reset:'تعيين كلمة المرور',
       resend:'إعادة إرسال الرمز',back:'رجوع',close:'إغلاق',logout:'تسجيل الخروج',
       guest:'أنت تتصفح كزائر',guestCopy:'يمكنك استخدام الدليل دون إنشاء حساب.',
-      accountReady:'الحساب متصل',favorites:'مزامنة المفضلة',applyJob:'التقديم على وظيفة',
+      accountReady:'الحساب متصل',upgradeSeller:'ترقية حسابي إلى بائع',sellerUpgradeDone:'تم تفعيل حساب البائع. يمكنك الآن إعداد متجرك.',publishConsent:'أوافق على إرسال المحتوى للمراجعة ونشره للعامة بعد اعتماده.',publishConsentRequired:'وافق على إرسال المحتوى للمراجعة ونشره للعامة بعد اعتماده.',deleteAccount:'حذف حسابي وبياناتي نهائياً',deleteAccountWarning:'سيؤدي هذا الإجراء إلى حذف الحساب وجلسات الدخول والمتجر والمنتجات والخصومات والصور والمفضلة ومقترحات الإعلاميين المرتبطة به. لا يمكن التراجع عن الحذف.',deleteAccountEmail:'اكتب بريد حسابك لتأكيد الحذف',deleteAccountProceed:'تأكيد الحذف النهائي',deleteAccountCancel:'إلغاء الحذف',accountDeleted:'تم حذف الحساب والبيانات المرتبطة به.',favorites:'مزامنة المفضلة',applyJob:'التقديم على وظيفة',
       jobId:'معرّف الوظيفة المنشورة',message:'رسالة التقديم',uploadTourism:'رفع صورة لمعلم سياحي',
       choosePhoto:'اختيار صورة',chooseProduct:'اختر المنتج',discountUntil:'نهاية العرض',upload:'رفع الصورة للمراجعة',shop:'إدارة متجري',shopName:'اسم المتجر',
       uzlah:'العزلة',maps:'رابط خرائط Google',contact:'رقم التواصل أو واتساب',shopCategory:'تصنيف المتجر',shopDescription:'نبذة عن المتجر',chooseShopCategory:'اختر تصنيف المتجر',saveShop:'إرسال المتجر للمراجعة',
@@ -78,6 +79,7 @@
       existingEmailAccount:'يوجد حساب مسجّل بهذا البريد الإلكتروني مسبقاً — انتقل إلى تبويب تسجيل الدخول.',
     },
     EN: {
+      otpRequired:'Enter the six-digit verification code.',checkEmail:'If the code does not arrive within a minute, check spam or choose Create account.',nameRequired:'Enter your name.',googleLoading:'Connecting to Google…',googleCanceled:'Google sign-in was canceled.',
       account:'Account',signIn:'Sign in',register:'Create account',forgot:'Reset password',
       google:'Sign in with Google',googleSetupRequired:'Google sign-in setup is required before you can continue.',googleAuthFailed:'Google account selection could not be opened. Please try again.',googleNoCredential:'No Google account is added to this device. Add a Google account and try again.',
       email:'Email address',name:'Name',role:'Account type',buyer:'Buyer',seller:'Seller',
@@ -86,7 +88,7 @@
       password:'New password',passwordLogin:'Sign in with password',reset:'Set password',
       resend:'Resend code',back:'Back',close:'Close',logout:'Sign out',
       guest:'Browsing as a visitor',guestCopy:'The guide is available without an account.',
-      accountReady:'Account connected',favorites:'Sync favorites',applyJob:'Apply for a job',
+      accountReady:'Account connected',upgradeSeller:'Upgrade my account to seller',sellerUpgradeDone:'Seller access is active. You can now set up your shop.',publishConsent:'I agree to submit this content for review and public display after approval.',publishConsentRequired:'Confirm permission for review and publication before submitting.',favorites:'Sync favorites',applyJob:'Apply for a job',
       jobId:'Published job ID',message:'Application message',uploadTourism:'Upload a landmark photo',
       choosePhoto:'Choose photo',chooseProduct:'Choose a product',discountUntil:'Offer ends',upload:'Upload for review',shop:'Manage my shop',shopName:'Shop name',
       uzlah:'Sub-district',maps:'Google Maps link',contact:'Phone or WhatsApp',shopCategory:'Shop category',shopDescription:'About this shop',chooseShopCategory:'Choose a shop category',saveShop:'Submit shop for review',
@@ -102,6 +104,7 @@
       admin:'Administration',openAdmin:'Open admin gateway',shareKnowledge:'Share your knowledge',contributionType:'Contribution type',landmark:'Add a landmark',figure:'Add a person',initiative:'Add an initiative',familyProducer:'Home producer',forgotLink:'Forgot password?',changePassword:'Change password',passwordUpdated:'Your password has been changed.',passwordOtpIntro:'A verification code will be sent to your registered email.'
     },
     TR: {
+      otpRequired:'6 haneli doğrulama kodunu girin.',checkEmail:'Kod bir dakika içinde gelmezse spam klasörünü kontrol edin veya yeni hesap oluşturun.',nameRequired:'Adınızı girin.',googleLoading:'Google hesabına bağlanılıyor…',googleCanceled:'Google ile oturum açma iptal edildi.',
       account:'Hesap',signIn:'Giriş yap',register:'Hesap oluştur',forgot:'Şifreyi sıfırla',
       google:'Google ile giriş yap',googleSetupRequired:'Devam etmeden önce Google ile giriş kurulumu tamamlanmalıdır.',googleAuthFailed:'Google hesap seçimi açılamadı. Lütfen tekrar deneyin.',googleNoCredential:'Bu cihaza Google hesabı eklenmemiş. Bir hesap ekleyip tekrar deneyin.',
       email:'E-posta',name:'Ad',role:'Hesap türü',buyer:'Alıcı',seller:'Satıcı',
@@ -126,6 +129,7 @@
       admin:'Yönetim',openAdmin:'Yönetim panelini aç',shareKnowledge:'Bilginizi paylaşın',contributionType:'Katkı türü',landmark:'Yer ekle',figure:'Kişi ekle',initiative:'Girişim ekle',familyProducer:'Ev üreticisi',forgotLink:'Şifrenizi mi unuttunuz?',changePassword:'Şifreyi değiştir',passwordUpdated:'Şifreniz değiştirildi.',passwordOtpIntro:'Kayıtlı e-postanıza doğrulama kodu gönderilecek.'
     },
     FR: {
+      otpRequired:'Saisissez le code de vérification à six chiffres.',checkEmail:'Si le code n’arrive pas en une minute, vérifiez les courriers indésirables ou créez un compte.',nameRequired:'Saisissez votre nom.',googleLoading:'Connexion à Google…',googleCanceled:'La connexion Google a été annulée.',
       account:'Compte',signIn:'Connexion',register:'Créer un compte',forgot:'Réinitialiser le mot de passe',
       google:'Se connecter avec Google',googleSetupRequired:'La configuration de la connexion Google doit être terminée.',googleAuthFailed:'La sélection du compte Google n’a pas pu être ouverte. Réessayez.',googleNoCredential:'Aucun compte Google n’est ajouté à cet appareil. Ajoutez un compte puis réessayez.',
       email:'Adresse e-mail',name:'Nom',role:'Type de compte',buyer:'Acheteur',seller:'Vendeur',
@@ -199,6 +203,8 @@
   function friendlyAuthError(message,httpStatus){
     const raw=String(message||'');
     if(/An account already exists for this email/i.test(raw))return t('existingEmailAccount');
+    if(/Name is required|display name is required/i.test(raw))return t('nameRequired');
+    if(/role.*invalid|invalid account role/i.test(raw))return t('role')+' غير صالح.';
     if(/failed to fetch|network|offline|load failed|connection/i.test(raw))return t('networkError');
     if(/incorrect|invalid.*code|six-digit code/i.test(raw))return t('wrongCode');
     if(/expired|request a new code/i.test(raw))return t('expiredCode');
@@ -268,7 +274,7 @@
     try{localStorage.setItem(accountKindStorageKey(email),kind);}catch{}
   }
   function sixDigitControl(){
-    const row=make('div','account-otp-grid');
+    const row=make('div','account-otp-grid');row.dir='ltr';row.setAttribute('dir','ltr');
     otpInputs=[];
     for(let i=0;i<6;i++){
       const input=make('input','account-otp-cell');input.type='text';input.inputMode='numeric';input.autocomplete=i===0?'one-time-code':'off';input.maxLength=1;input.setAttribute('aria-label',t('code')+' '+(i+1));
@@ -352,14 +358,19 @@
       content.append(make('p','account-provider-note account-local-test-notice',t('localTestNotice')));
     }
     const googleRow=make('div','account-google-slot');googleRow.id='accountGoogleSlot';
-    const google=button(t('google'),'account-google',loadGoogle);
+    const google=button(t('google'),'account-google',async()=>{
+      if(google.disabled)return;
+      google.disabled=true;google.classList.add('is-loading');google.setAttribute('aria-busy','true');google.textContent=t('googleLoading');
+      try{await loadGoogle();}
+      finally{google.disabled=false;google.classList.remove('is-loading');google.removeAttribute('aria-busy');google.textContent=t('google');}
+    });
     google.disabled=false;
     google.setAttribute('aria-label',t('google'));
     googleRow.append(google);content.append(googleRow);
     if(!config.googleEnabled)content.append(make('p','account-provider-small account-google-note',t('googleSetupRequired')));
     content.append(button(t('openAdmin'),'account-admin-access',openAdminPortal));
     if(mode==='register'){
-      const name=field(t('name'),'text','displayName');
+      const name=field(t('name'),'text','displayName');name.input.required=true;name.input.autocomplete='name';
       content.append(name.wrap);
       const roleWrap=make('section','account-field account-kind-group');
       roleWrap.append(make('span','',t('role')));
@@ -424,6 +435,7 @@
     }
     content.append(make('p','account-otp-email',email));
     content.append(make('p','account-otp-title',t('code')));
+    if(mode==='login')content.append(make('p','account-provider-note account-otp-guidance',t('checkEmail')));
     content.append(sixDigitControl());
     if(result?.debugCode){
       const debug=make('div','account-local-code');
@@ -432,7 +444,7 @@
     }
     content.append(button(t('verify'),'account-action account-action-primary',async()=>{
       try{
-        const code=getCode();if(code.length!==6)throw new Error(t('code'));
+        const code=getCode();if(code.length!==6)throw new Error(t('otpRequired'));
         const purpose=mode==='reset'?'reset':mode;
         const result=await api('/identity/auth/otp/verify','POST',{email,purpose,code});
         if(purpose==='reset'){resetToken=result.resetToken;render();status(t('success'));}
@@ -569,7 +581,44 @@
     content.append(make('p','account-dashboard-heading',currentUser.role==='seller'?t('sellerPanel'):t('buyerPanel')));
     if(currentUser.role==='seller')renderSellerTools(content);else renderBuyerTools(content);
     content.append(button(t('changePassword'),'account-action',startPasswordChange));
+    content.append(button(t('deleteAccount'),'account-action account-action-danger',()=>renderAccountDeleteConfirmation(content)));
     content.append(button(t('logout'),'account-action account-action-danger',logout));
+  }
+  function renderAccountDeleteConfirmation(content){
+    const existing=content.querySelector('.account-delete-confirm');
+    if(existing){existing.scrollIntoView({block:'nearest',behavior:'smooth'});return;}
+    const panel=make('section','account-delete-confirm');
+    const heading=make('h3','',t('deleteAccount'));
+    const warning=make('p','account-delete-warning',t('deleteAccountWarning'));
+    const label=make('label','account-field');
+    label.append(make('span','',t('deleteAccountEmail')));
+    const email=make('input','account-input');email.type='email';email.name='confirmDeleteEmail';email.required=true;
+    email.autocomplete='email';email.dir='ltr';email.maxLength=254;email.placeholder=currentUser?.email||'';
+    label.append(email);
+    const message=make('p','account-delete-status');message.setAttribute('role','status');message.setAttribute('aria-live','polite');
+    const actions=make('div','account-delete-actions');
+    const cancel=button(t('deleteAccountCancel'),'account-action',()=>panel.remove());
+    const remove=button(t('deleteAccountProceed'),'account-action account-action-danger',async()=>{
+      if(!currentUser?.email||email.value.trim().toLowerCase()!==currentUser.email.toLowerCase()){
+        message.textContent='يجب كتابة البريد الإلكتروني المرتبط بالحساب نفسه.';
+        email.focus();return;
+      }
+      remove.disabled=true;remove.textContent='يجري حذف الحساب والبيانات…';message.textContent='يتم حذف الحساب وسجلاته المرتبطة من الخادم.';
+      try{
+        const result=await api('/identity/account/delete','POST',{confirmEmail:email.value.trim()});
+        if(result.deleted!==true)throw new Error('لم يؤكد الخادم اكتمال حذف الحساب.');
+        const oldEmail=currentUser.email;
+        session='';currentUser=null;otpStage=false;passwordChangeFlow=false;resetToken='';
+        removeAccountStorage('session');removeAccountStorage('user');
+        try{localStorage.removeItem(accountKindStorageKey(oldEmail));localStorage.removeItem('hubaish.smart-favorites.v1');}catch{}
+        updateHeader();mode='login';render();status(t('accountDeleted'));
+      }catch(error){
+        message.textContent=error.message||'تعذر حذف الحساب الآن.';
+        remove.disabled=false;remove.textContent=t('deleteAccountProceed');
+      }
+    });
+    actions.append(cancel,remove);panel.append(heading,warning,label,message,actions);content.append(panel);
+    email.focus();panel.scrollIntoView({block:'nearest',behavior:'smooth'});
   }
   function startPasswordChange(){
     passwordChangeFlow=true;mode='reset';otpStage=false;resetToken='';render();
@@ -612,6 +661,15 @@
   }
   function renderBuyerTools(content){
     const panel=make('section','account-tools-section');
+    panel.append(button(t('upgradeSeller'),'account-action account-action-primary',async event=>{
+      try{
+        const result=await api('/identity/account/upgrade','POST',{});
+        rememberAccountKind(currentUser.email,'seller');
+        accountKind='seller';
+        await acceptSession(result);
+        status(t('sellerUpgradeDone'));
+      }catch(error){status(error.message,true);}
+    }));
     panel.append(button(t('favorites'),'account-action',syncFavorites));
     const knowledge=make('section','account-tool-form');
     const kindLabel=make('label','account-field');kindLabel.append(make('span','',t('contributionType')));
@@ -697,7 +755,13 @@
   }
   function renderSellerTools(content){
     const section=make('section','account-tools-section');
+    const appendPublishConsent=form=>{
+      const label=make('label','account-publish-consent');
+      const check=make('input','');check.type='checkbox';check.required=true;
+      label.append(check,make('span','',t('publishConsent')));form.append(label);return check;
+    };
     const shopForm=make('form','account-tool-form');shopForm.append(make('h3','',t('shop')));
+    const shopPublishConsent=appendPublishConsent(shopForm);
     const shopName=makeFieldGroup(shopForm,t('shopName'),'text','name');
     shopName.maxLength=100;shopName.required=true;
     const shopCategory=appendSelect(shopForm,t('shopCategory'),'category',sellerCategoryOptions());
@@ -716,11 +780,12 @@
     const shopPhotoWrap=make('label','account-field');shopPhotoWrap.append(make('span','',t('choosePhoto')),shopPhoto);shopForm.append(shopPhotoWrap);
     const shopSave=button(t('saveShop'),'account-action account-action-primary',async()=>{
       try{
+        if(!shopPublishConsent.checked)throw new Error(t('publishConsentRequired'));
         if(!shopName.value.trim()||!uzlah.value)throw new Error(t('shopName')+' · '+t('uzlah'));
         const images=shopPhoto.files?.[0]?[await uploadMediaFile(shopPhoto.files[0],'shop',uzlah.value)]:[];
         const result=await api('/identity/seller/shop','POST',{
           name:shopName.value.trim(),category:shopCategory.value,description:shopDescription.value,
-          uzlahName:uzlah.value,mapsUrl:maps.value.trim(),contact:contact.value.trim(),images
+          uzlahName:uzlah.value,mapsUrl:maps.value.trim(),contact:contact.value.trim(),images,publishConsent:true
         });
         shopId=result.id;status(t('pending')+' · '+result.id);
       }catch(error){status(error.message,true);}
@@ -729,6 +794,7 @@
     section.append(shopForm);
 
     const productForm=make('form','account-tool-form');productForm.append(make('h3','',t('product')));
+    const productPublishConsent=appendPublishConsent(productForm);
     const title=makeFieldGroup(productForm,t('productName'),'text','title');title.maxLength=120;
     const productDescriptionWrap=make('label','account-field');
     productDescriptionWrap.append(make('span','',t('description')));
@@ -743,12 +809,13 @@
     const discountProductSelectHolder={value:''};
     productForm.append(button(t('productSave'),'account-action account-action-primary',async()=>{
       try{
+        if(!productPublishConsent.checked)throw new Error(t('publishConsentRequired'));
         if(!shopId)throw new Error(t('shop')+': '+t('loginFirst'));
         if(!title.value.trim()||!Number.isFinite(Number(price.value))||Number(price.value)<=0)throw new Error(t('product')+' · '+t('price'));
         const imageIds=productPhoto.files?.[0]?[await uploadMediaFile(productPhoto.files[0],'product',uzlah.value)]:[];
         const result=await api('/identity/seller/products','POST',{
           shopId,title:title.value.trim(),description:productDescription.value,
-          category:productCategory.value,price:Number(price.value),currency:currency.value,imageIds
+          category:productCategory.value,price:Number(price.value),currency:currency.value,imageIds,publishConsent:true
         });
         discountProductSelectHolder.value=result.id;
         status(t('pending')+' · '+result.id);
@@ -758,16 +825,18 @@
     section.append(productForm);
 
     const discountForm=make('form','account-tool-form');discountForm.append(make('h3','',t('discount')));
+    const discountPublishConsent=appendPublishConsent(discountForm);
     const discountProductSelect=appendSelect(discountForm,t('product'),'productId',[['','...']]);
     const discountTitle=makeFieldGroup(discountForm,t('discountTitle'),'text','title');discountTitle.maxLength=120;
     const percent=makeFieldGroup(discountForm,t('percent'),'number','percent');percent.min='1';percent.max='89';percent.step='1';
     const validUntil=makeFieldGroup(discountForm,t('discountUntil'),'date','validUntil');
     discountForm.append(button(t('discountSave'),'account-action account-action-primary',async()=>{
       try{
+        if(!discountPublishConsent.checked)throw new Error(t('publishConsentRequired'));
         if(!discountProductSelect.value)throw new Error(t('chooseProduct'));
         const result=await api('/identity/seller/discounts','POST',{
           productId:discountProductSelect.value,title:discountTitle.value.trim(),
-          percent:Number(percent.value),validUntil:validUntil.value||''
+          percent:Number(percent.value),validUntil:validUntil.value||'',publishConsent:true
         });
         status(t('pending')+' · '+result.id);
       }catch(error){status(error.message,true);}
@@ -945,7 +1014,7 @@
       catch{window.clearTimeout(timer);googleNativePending.delete(requestId);resolve({errorCode:'BRIDGE_UNAVAILABLE'});}
     });
     if(!result?.idToken){
-      if(result?.errorCode==='USER_CANCELED')return;
+      if(result?.errorCode==='USER_CANCELED'){status(t('googleCanceled'),true);return;}
       status(result?.errorCode==='NO_CREDENTIAL'?t('googleNoCredential'):t('googleAuthFailed'),true);return;
     }
     try{await acceptSession(await api('/identity/auth/google','POST',{idToken:result.idToken}));}
@@ -1070,7 +1139,12 @@
     document.addEventListener('focusin',event=>{if(event.target instanceof HTMLElement&&event.target.closest('form')&&event.target.matches('input,textarea,select,[contenteditable="true"]'))syncQuickFabContext();});
     document.addEventListener('focusout',event=>{if(event.target instanceof HTMLElement&&event.target.closest('form'))window.requestAnimationFrame(syncQuickFabContext);});
     const viewport=window.visualViewport;
-    if(viewport){const updateKeyboard=()=>{document.body.classList.toggle('is-speed-dial-keyboard-open',window.innerHeight-viewport.height>130);syncQuickFabContext();};viewport.addEventListener('resize',updateKeyboard,{passive:true});viewport.addEventListener('scroll',updateKeyboard,{passive:true});updateKeyboard();}
+    if(viewport){const updateKeyboard=()=>{
+      const visibleHeight=Math.max(260,Math.round(viewport.height));
+      document.documentElement.style.setProperty('--account-viewport-height',visibleHeight+'px');
+      document.documentElement.style.setProperty('--account-viewport-offset-top',Math.max(0,Math.round(viewport.offsetTop))+'px');
+      document.body.classList.toggle('is-speed-dial-keyboard-open',window.innerHeight-viewport.height>130);syncQuickFabContext();
+    };viewport.addEventListener('resize',updateKeyboard,{passive:true});viewport.addEventListener('scroll',updateKeyboard,{passive:true});updateKeyboard();}
     new MutationObserver(scheduleQuickFabContext).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden','class','open']});
   }
   function setQuickFabOpen(open){const wrap=$('#hubaishQuickFabWrap'),toggle=$('#hubaishQuickFabToggle'),backdrop=$('#hubaishQuickFabBackdrop');if(!wrap||!toggle)return;const next=Boolean(open);wrap.classList.toggle('is-open',next);backdrop.hidden=!next;toggle.innerHTML=next?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg>';toggle.setAttribute('aria-expanded',String(next));toggle.setAttribute('aria-label',(QUICK_ACTION_COPY[lang()]||QUICK_ACTION_COPY.AR)[next?'close':'fab']);toggle.title=toggle.getAttribute('aria-label');if(next){wrap.classList.remove('is-scroll-hidden');toggle.focus({preventScroll:true});}}

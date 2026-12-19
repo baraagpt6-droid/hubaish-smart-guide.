@@ -985,7 +985,9 @@ test("interactive UX polish exposes focused admin hubs, services, daily tools, r
   assert.ok(ux.includes("admin.querySelectorAll(selector).forEach(node => node.remove())"));
   assert.ok(compactCss.includes(".ux-admin-tabs [data-admin-shortcut-count]"));
 
-  assert.ok(ux.includes("openDrawer(marketContent, 'إضافة محل أو إعلان بيع وشراء'"));
+  assert.ok(ux.includes("openDrawer(marketContent, 'الانضمام إلى سوق حبيش'"));
+  assert.ok(ux.includes("const primaryTrigger = $('#marketAddButton')"));
+  assert.ok(!ux.includes("uxOpenMarketForm"));
   assert.ok(ux.includes("window.addEventListener('hubaish:marketplace-updated'"));
   assert.ok(ux.includes("showModal()"));
   assert.ok(ux.includes("document.readyState === 'complete'"));
@@ -1148,9 +1150,14 @@ test("legal terms, field services and currency share expose the requested user-f
   assert.ok(communityServices.includes("copy.id='currencyTransferCopy'"));
   assert.ok(communityServices.includes("وقت إنشاء الملخص: "));
   const lifeTools = read("www/life-tools.js");
-  assert.ok(lifeTools.includes("HubaishAdminContact?.open('بلاغات المجتمع'"));
-  assert.ok(lifeTools.includes("String(type || '') + '\\nالمعرّف: '"));
-  assert.ok(!lifeTools.includes("String(type || '') + '\\\\nالمعرّف: '"));
+  const reportStart=lifeTools.indexOf("async function reportRecord(");
+  const reportEnd=lifeTools.indexOf("function handleDeepLink()",reportStart);
+  const reportUi=lifeTools.slice(reportStart,reportEnd);
+  assert.ok(reportUi.includes("createElement('dialog')"));
+  assert.ok(reportUi.includes("community-report-consent"));
+  assert.ok(reportUi.includes("/api/community-reports"));
+  assert.ok(!reportUi.includes("window.prompt"));
+  assert.ok(!reportUi.includes("window.alert"));
 
 });
 
@@ -1358,7 +1365,7 @@ test("privacy policy matches 1.0.420 and describes optional local-only location 
   const policy = read("www/privacy-policy.html");
   const community = read("www/community.js");
   assert.ok(policy.includes("v1.0.420"));
-  assert.ok(policy.includes("17 December 2026"));
+  assert.ok(policy.includes("19 December 2026"));
   assert.ok(policy.includes("الموقع التقريبي"));
   assert.ok(policy.includes("رتّب حسب موقعي"));
   assert.ok(policy.includes("locally on your device"));
@@ -1371,7 +1378,7 @@ test("privacy policy matches 1.0.420 and describes optional local-only location 
   const deletion = read("www/data-deletion.html");
   assert.ok(deletion.includes("mailto:baraagpt6@gmail.com"));
   assert.ok(deletion.includes("up to 90 days") && deletion.includes("up to 365 days"));
-  assert.ok(deletion.includes("لا يتيح التطبيق إنشاء حسابات للزوار"));
+  assert.ok(deletion.includes("يمكنك حذف حساب المشتري أو البائع من داخل التطبيق"));
   assert.ok(!policy.includes("baraag6@gmail.com"));
   assert.doesNotMatch(policy, /لا يطلب التطبيق إذن GPS ولا يقرأ الموقع الفعلي/);
   assert.ok(community.includes("navigator.geolocation.getCurrentPosition"));

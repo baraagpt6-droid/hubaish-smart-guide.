@@ -123,16 +123,20 @@ test('village search normalizer also equates ض and ظ', async () => {
   assert.match(villageSource, /\.replace\(\/\[ضظ\]\/g,\s*['"]ظ['"]\)/);
 });
 
-test('dual WhatsApp sheet uses isolated LTR number spans and avoids duplicate line labels', async () => {
+test('official WhatsApp channels hide phone numbers from visible and accessible text while retaining direct open and copy actions', async () => {
   const source = await read('www/assets/community-services.js');
-  assert.match(source, /number\.dir\s*=\s*['"]ltr['"]/);
-  assert.match(source, /number\.style\.unicodeBidi\s*=\s*['"]isolate['"]/);
-  assert.match(source, /number\.style\.whiteSpace\s*=\s*['"]nowrap['"]/);
-  assert.doesNotMatch(source, /make\('span',\s*'hubaish-contact-order'/);
+  assert.match(source, /بيانات الرقم مخفية/);
+  assert.match(source, /الرقم مخفي من العرض/);
+  assert.doesNotMatch(source, /make\('span',\s*['"]hubaish-contact-number['"],\s*line\.display/);
+  assert.match(source, /open\.href\s*=\s*['"]https:\/\/wa\.me\/['"]\s*\+\s*line\.id/);
+  assert.ok(source.includes("open.target = window.Capacitor?.getPlatform?.() === 'android' ? '_self' : '_blank'"));
+  assert.match(source, /copy\.addEventListener\('click',[^\n]*copyText\(line\.display\)/);
+  assert.match(source, /setAttribute\('aria-label',[^;]*line\.label/);
+  assert.doesNotMatch(source, /setAttribute\('aria-label',[^;]*line\.display/);
+  assert.doesNotMatch(source, /\.title\s*=\s*line\.display/);
+  assert.doesNotMatch(source, /make\('span',\s*['"]hubaish-contact-order/);
   assert.match(source, /الإدارة والمتابعة — الخط الأول/);
   assert.match(source, /الدعم الفني وخدمة المجتمع — الخط الثاني/);
-  assert.match(source, /\+90 536 564 87 31/);
-  assert.match(source, /\+60 18-376 2776/);
 });
 
 test('photo contribution WhatsApp summary uses Arabic select labels and only checked consent', async () => {

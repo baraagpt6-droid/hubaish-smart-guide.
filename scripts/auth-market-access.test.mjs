@@ -7,6 +7,8 @@ const account = read('www/account.js');
 const market = read('www/market.js');
 const worker = read('cloudflare-worker/worker.js');
 const identity = read('cloudflare-worker/account-identity.js');
+const polish = read('www/ux-polish.js');
+const lifeTools = read('www/life-tools.js');
 
 test('account entry keeps visitor browsing open and provides local-only worker override with a fixed allowlist', () => {
   assert.match(account, /const PRODUCTION_WORKER = 'https:\/\/hubaish-cms\.baraagpt6\.workers\.dev'/);
@@ -40,10 +42,15 @@ test('Email OTP UI validates email locally, supports 6-digit OTP and offers emai
 });
 
 test('marketplace POST requires the authenticated account on the client and Worker, while public GET stays open', () => {
-  assert.match(market, /window\.HubaishAccount\?\.requireLogin\?\.\(\)/);
+  assert.ok(market.includes("if (!account?.requireLogin?.())"));
+  assert.ok(market.includes("const currentUser = account.getCurrentUser?.()"));
+  assert.ok(market.includes("currentUser?.role !== 'seller'"));
+  assert.ok(market.includes("ترقية حسابي إلى بائع"));
+  assert.match(market, /publishConsent:\s*form\.querySelector\('\[name="publishConsent"\]'\)\?\.checked === true/);
+  assert.ok(read('www/index.html').includes('name="publishConsent" required> أؤكد أن بيانات الإعلان صحيحة'));
   assert.match(market, /window\.HubaishAccount\?\.fetchWithSession/);
   assert.match(market, /window\.HUBAISH_WORKER_BASE/);
-  assert.ok(worker.includes('req.method==="POST"&&(requestedPath==="/api/marketplace"||requestedPath==="/public/community-submissions")'));
+  assert.ok(worker.includes('req.method==="POST"&&(requestedPath==="/api/marketplace"||requestedPath==="/api/listings"||requestedPath==="/public/community-submissions")'));
   assert.ok(worker.includes('submissionBody.type==="marketplace"'));
   assert.ok(worker.includes('!submissionBody.website'));
   assert.match(worker, /resolveIdentityAccount\(req,env\)/);
@@ -64,4 +71,26 @@ test('market API host updates when account.js loads after market.js and favorite
   assert.match(market, /window\.addEventListener\('hubaish:worker-base-ready'/);
   assert.match(account, /document\.dispatchEvent\(new CustomEvent\('hubaish:worker-base-ready'/);
   assert.match(account, /سجّل الدخول بالبريد الإلكتروني لمزامنة المفضلة عبر أجهزتك/);
+});
+
+
+test('Hubaish Market keeps all 38 deduplicated local entries and exposes only one market join button', () => {
+  assert.match(market, /deduplicateLocalDirectory\(LOCAL_DIRECTORY\)/);
+  assert.match(market, /searchableTerms=normalizeArabic\(searchable\)\.split/);
+  assert.match(market, /searchableTerms\.includes\(term\)/);
+  assert.doesNotMatch(market, /\/بن\|قهو\|عسل/);
+  assert.match(read('www/index.html'), /id="marketAddButton"[^>]*>انضم إلى سوق حبيش<\/button>/);
+  assert.doesNotMatch(polish, /uxOpenMarketForm/);
+  assert.doesNotMatch(read('www/ux-polish.js'), /uxOpenMarketForm/);
+});
+
+test('community report UI uses an in-app accessible form and no prompt or alert dialogs', () => {
+  const start=lifeTools.indexOf('async function reportRecord(');
+  const end=lifeTools.indexOf('function handleDeepLink()',start);
+  const report=lifeTools.slice(start,end);
+  assert.ok(start>=0&&end>start);
+  assert.match(report,/createElement\('dialog'\)/);
+  assert.match(report,/community-report-consent/);
+  assert.match(report,/community-reports/);
+  assert.doesNotMatch(report,/window\.(?:prompt|alert)/);
 });
