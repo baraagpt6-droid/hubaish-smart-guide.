@@ -272,6 +272,8 @@ CREATE TABLE IF NOT EXISTS seller_shops (
   id TEXT PRIMARY KEY,
   seller_id TEXT NOT NULL UNIQUE REFERENCES account_users(id) ON DELETE CASCADE,
   name TEXT NOT NULL,
+  category TEXT NOT NULL DEFAULT '',
+  description TEXT NOT NULL DEFAULT '',
   uzlah_name TEXT NOT NULL,
   maps_url TEXT NOT NULL DEFAULT '',
   contact TEXT NOT NULL DEFAULT '',
@@ -326,3 +328,63 @@ CREATE TABLE IF NOT EXISTS account_media (
 );
 CREATE INDEX IF NOT EXISTS idx_account_media_review ON account_media(status,created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_account_media_owner ON account_media(owner_id,created_at DESC);
+
+
+
+CREATE TABLE IF NOT EXISTS community_reports (
+  id TEXT PRIMARY KEY,
+  target_type TEXT NOT NULL,
+  target_id TEXT NOT NULL,
+  reason TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open','reviewed','dismissed')),
+  reviewed_at TEXT,
+  reviewed_by TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_community_reports_status ON community_reports(status,created_at DESC);
+
+
+CREATE TABLE IF NOT EXISTS seller_shop_profile_reviews (
+  id TEXT PRIMARY KEY,
+  shop_id TEXT NOT NULL REFERENCES seller_shops(id) ON DELETE CASCADE,
+  seller_id TEXT NOT NULL REFERENCES account_users(id) ON DELETE CASCADE,
+  proposed_json TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','approved','rejected')),
+  created_at TEXT NOT NULL,
+  reviewed_at TEXT,
+  reviewed_by TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_seller_shop_profile_reviews_status ON seller_shop_profile_reviews(status,created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_seller_shop_profile_reviews_seller ON seller_shop_profile_reviews(seller_id,status);
+
+
+CREATE TABLE IF NOT EXISTS media_directory_requests (
+  id TEXT PRIMARY KEY,
+  owner_id TEXT NOT NULL REFERENCES account_users(id) ON DELETE CASCADE,
+  media_id TEXT REFERENCES account_media(id) ON DELETE SET NULL,
+  display_name TEXT NOT NULL,
+  topic TEXT NOT NULL DEFAULT '',
+  platform TEXT NOT NULL CHECK (platform IN ('facebook','instagram','youtube','whatsapp')),
+  url TEXT NOT NULL,
+  kind TEXT NOT NULL DEFAULT 'page' CHECK (kind IN ('page','group')),
+  status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','approved','rejected','hidden')),
+  created_at TEXT NOT NULL,
+  reviewed_at TEXT,
+  reviewed_by TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_media_directory_status ON media_directory_requests(status,created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_media_directory_owner ON media_directory_requests(owner_id,created_at DESC);
+
+
+CREATE TABLE IF NOT EXISTS account_content_blocks (
+  user_id TEXT NOT NULL REFERENCES account_users(id) ON DELETE CASCADE,
+  content_type TEXT NOT NULL CHECK (content_type IN ('marketplace','shop','product','service','job','media_directory','landmark','library')),
+  content_id TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  PRIMARY KEY(user_id,content_type,content_id)
+);
+CREATE INDEX IF NOT EXISTS idx_account_content_blocks_user ON account_content_blocks(user_id,created_at DESC);
+
+
+ALTER TABLE media_directory_requests ADD COLUMN publish_consent INTEGER NOT NULL DEFAULT 0 CHECK (publish_consent IN (0,1));
+ALTER TABLE media_directory_requests ADD COLUMN consented_at TEXT NOT NULL DEFAULT '';

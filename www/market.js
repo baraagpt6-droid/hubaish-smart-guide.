@@ -433,16 +433,16 @@
     FR: {coffee:'Café de Hubaish',honey:'Miel local',family:'Producteurs familiaux',food:'Commerces et familles',shop:'Commerces locaux',artisan:'Artisanat',craft:'Artisanat et produits locaux',all:'Tout le marché',weekly_market:'Marché hebdomadaire',driver:'Transport',service:'Services',sale:'À vendre',wanted:'Recherché',book:'Livres',books:'Livres et références',book_sale:'Livres à vendre',book_exchange:'Échange de livres'}
   };
   const MARKET_FILTER_COPY = {
-    AR:{all:'الكل',coffee_honey:'البن والعسل',family_shop:'المحلات والأسر',artisan_service:'الحرف والخدمات',book:'الكتب والمراجع',verified:'الموثّقون فقط',bookSale:'بيع الكتب',bookExchange:'تبادل الكتب',addBook:'+ اعرض كتاباً'},
-    EN:{all:'All',coffee_honey:'Coffee and honey',family_shop:'Shops and families',artisan_service:'Crafts and services',book:'Books and references',verified:'Verified only',bookSale:'Books for sale',bookExchange:'Book exchange',addBook:'+ List a book'},
-    TR:{all:'Tümü',coffee_honey:'Kahve ve bal',family_shop:'Dükkânlar ve aileler',artisan_service:'El sanatları ve hizmetler',book:'Kitaplar ve kaynaklar',verified:'Yalnızca doğrulanmış',bookSale:'Satılık kitaplar',bookExchange:'Kitap takası',addBook:'+ Kitap ekle'},
-    FR:{all:'Tout',coffee_honey:'Café et miel',family_shop:'Commerces et familles',artisan_service:'Artisanat et services',book:'Livres et références',verified:'Vérifiés uniquement',bookSale:'Livres à vendre',bookExchange:'Échange de livres',addBook:'+ Ajouter un livre'}
+    AR:{all:'الكل',coffee_honey:'البن والعسل',family_shop:'المحلات والأسر',artisan_service:'الحرف والخدمات',book:'الكتب والمراجع',verified:'الموثّقون فقط',hidden:'المحتوى المخفي',bookSale:'بيع الكتب',bookExchange:'تبادل الكتب',addBook:'+ اعرض كتاباً'},
+    EN:{all:'All',coffee_honey:'Coffee and honey',family_shop:'Shops and families',artisan_service:'Crafts and services',book:'Books and references',verified:'Verified only',hidden:'Hidden content',bookSale:'Books for sale',bookExchange:'Book exchange',addBook:'+ List a book'},
+    TR:{all:'Tümü',coffee_honey:'Kahve ve bal',family_shop:'Dükkânlar ve aileler',artisan_service:'El sanatları ve hizmetler',book:'Kitaplar ve kaynaklar',verified:'Yalnızca doğrulanmış',hidden:'Gizlenen içerik',bookSale:'Satılık kitaplar',bookExchange:'Kitap takası',addBook:'+ Kitap ekle'},
+    FR:{all:'Tout',coffee_honey:'Café et miel',family_shop:'Commerces et familles',artisan_service:'Artisanat et services',book:'Livres et références',verified:'Vérifiés uniquement',hidden:'Contenu masqué',bookSale:'Livres à vendre',bookExchange:'Échange de livres',addBook:'+ Ajouter un livre'}
   };
   const CARD_COPY = {
-    AR:{auto:'نُشر بعد فحص الحماية',verified:'موثّق ✓',local:'إعلان محلي',title:'إعلان من المجتمع',owner:'معلن من المجتمع',body:'لا يوجد وصف إضافي.',source:'المصدر: ',call:'اتصال',private:'وسيلة التواصل غير منشورة',admin:'التواصل مع إدارة الدليل',inquiry:'استفسار أو ملاحظة بخصوص إعلان في سوق حبيش',id:'معرّف الإعلان: ',unavailable:'غير متاح',listingTitle:'العنوان: ',category:'التصنيف: ',location:'الموقع: ',published:'رقم المعلن المنشور: ',sale:'للبيع',exchange:'للتبادل',addBook:'أضف إلى سلة الكتب',share:'مشاركة الإعلان',shareTitle:'إعلان من سوق حبيش',copied:'تم نسخ تفاصيل الإعلان للمشاركة.',shareError:'تعذرت مشاركة الإعلان من هذا الجهاز.',qr:'بطاقة رقمية QR',report:'إبلاغ',sourceOpen:'فتح المصدر',dateUnavailable:'تاريخ النشر غير متوفر',count:'إعلان',noResults:'لا توجد نتائج مطابقة',noCategory:'لا توجد إعلانات في هذا التصنيف.',noListings:'سوق حبيش يبدأ بمساهمات أهله.',changeFilter:'غيّر التصنيف أو كلمة البحث.',emptyListings:'لا توجد إعلانات معتمدة حالياً. أرسل إعلانك، وسيظهر بعد فحصه واعتماده.',submitListing:'أعلن عن منتج أو خدمة',directoryBadge:'دليل الأماكن العام · يحتاج تأكيداً',directoryVerifiedBadge:'موقع مطابق لبيانات الخرائط',directoryContactUnavailable:'لا يوجد رقم هاتف منشور.',directoryContactPending:'رقم الاتصال يحتاج تأكيداً قبل عرضه.',placeCount:'مكان',rating:'تقييم خرائط Google',directoryCorrection:'طلب تصحيح بيانات مكان',map:'فتح خرائط Google'},
-    EN:{auto:'Published after safety checks',verified:'Verified ✓',local:'Local listing',title:'Community listing',owner:'Community seller',body:'No additional description.',source:'Source: ',call:'Call',private:'Contact details are not published',admin:'Contact guide administration',inquiry:'Question or feedback about a Hubaish Market listing',id:'Listing ID: ',unavailable:'Not available',listingTitle:'Title: ',category:'Category: ',location:'Location: ',published:'Published seller phone: ',sale:'For sale',exchange:'For exchange',addBook:'Add to book basket',share:'Share listing',shareTitle:'Hubaish Market listing',copied:'Listing details copied for sharing.',shareError:'This device could not share the listing.',qr:'QR business card',report:'Report',sourceOpen:'Open source',dateUnavailable:'Publication date unavailable',count:'listings',noResults:'No matching results',noCategory:'No listings in this category.',noListings:'Hubaish Market starts with contributions from its community.',changeFilter:'Change the category or search term.',emptyListings:'There are no approved listings yet. Submit a listing to be reviewed for publication.',submitListing:'List a product or service',directoryBadge:'Public place directory · confirmation pending',directoryVerifiedBadge:'Matched public map listing',directoryContactUnavailable:'No public phone number is listed.',directoryContactPending:'The phone number is awaiting confirmation.',placeCount:'places',rating:'Google Maps rating',directoryCorrection:'Suggest a place-detail correction',map:'Open Google Maps'},
-    TR:{auto:'Güvenlik kontrolünden sonra yayımlandı',verified:'Doğrulandı ✓',local:'Yerel ilan',title:'Topluluk ilanı',owner:'Topluluk satıcısı',body:'Ek açıklama yok.',source:'Kaynak: ',call:'Ara',private:'İletişim bilgileri yayımlanmıyor',admin:'Rehber yönetimiyle iletişim',inquiry:'Hubaish Pazarı ilanı hakkında soru veya geri bildirim',id:'İlan kimliği: ',unavailable:'Mevcut değil',listingTitle:'Başlık: ',category:'Kategori: ',location:'Konum: ',published:'Yayımlanan satıcı telefonu: ',sale:'Satılık',exchange:'Takas',addBook:'Kitap sepetine ekle',share:'İlanı paylaş',shareTitle:'Hubaish Pazarı ilanı',copied:'İlan bilgileri kopyalandı.',shareError:'İlan bu cihazdan paylaşılamadı.',qr:'QR dijital kartı',report:'Bildir',sourceOpen:'Kaynağı aç',dateUnavailable:'Yayın tarihi yok',count:'ilan',noResults:'Eşleşen sonuç yok',noCategory:'Bu kategoride ilan yok.',noListings:'Hubaish Pazarı topluluk katkılarıyla başlar.',changeFilter:'Kategoriyi veya arama sözcüğünü değiştirin.',emptyListings:'Henüz onaylanmış ilan yok. İnceleme için ilan gönderin.',submitListing:'Ürün veya hizmet ekle',directoryBadge:'Genel yer rehberi · teyit bekliyor',directoryVerifiedBadge:'Harita kaydıyla eşleşti',directoryContactUnavailable:'Herkese açık telefon numarası yok.',directoryContactPending:'Telefon numarası doğrulama bekliyor.',placeCount:'yer',rating:'Google Haritalar puanı',directoryCorrection:'Yer bilgisi düzeltmesi öner',map:'Google Haritalar'},
-    FR:{auto:'Publié après vérification de sécurité',verified:'Vérifié ✓',local:'Annonce locale',title:'Annonce communautaire',owner:'Vendeur communautaire',body:'Aucune description supplémentaire.',source:'Source : ',call:'Appeler',private:'Les coordonnées ne sont pas publiées',admin:'Contacter l’administration du guide',inquiry:'Question ou remarque sur une annonce du marché de Hubaish',id:'ID de l’annonce : ',unavailable:'Indisponible',listingTitle:'Titre : ',category:'Catégorie : ',location:'Lieu : ',published:'Téléphone du vendeur publié : ',sale:'À vendre',exchange:'À échanger',addBook:'Ajouter au panier de livres',share:'Partager l’annonce',shareTitle:'Annonce du marché de Hubaish',copied:'Les détails de l’annonce ont été copiés.',shareError:'Impossible de partager cette annonce depuis cet appareil.',qr:'Carte numérique QR',report:'Signaler',sourceOpen:'Ouvrir la source',dateUnavailable:'Date de publication indisponible',count:'annonces',noResults:'Aucun résultat correspondant',noCategory:'Aucune annonce dans cette catégorie.',noListings:'Le marché de Hubaish commence avec les contributions de sa communauté.',changeFilter:'Changez la catégorie ou le terme de recherche.',emptyListings:'Aucune annonce approuvée. Envoyez une annonce pour examen.',submitListing:'Publier un produit ou un service',directoryBadge:'Répertoire public · confirmation requise',directoryVerifiedBadge:'Fiche publique correspondante',directoryContactUnavailable:'Aucun téléphone public indiqué.',directoryContactPending:'Numéro en attente de confirmation.',placeCount:'lieux',rating:'Note Google Maps',directoryCorrection:'Proposer une correction',map:'Ouvrir Google Maps'}
+    AR:{auto:'نُشر بعد فحص الحماية',verified:'موثّق ✓',hide:'إخفاء من عرضي',unhide:'إلغاء الإخفاء',hideFailed:'تعذر تحديث الإخفاء. حاول مرة أخرى.',hiddenEmpty:'لا توجد عناصر مخفية.',local:'إعلان محلي',title:'إعلان من المجتمع',owner:'معلن من المجتمع',body:'لا يوجد وصف إضافي.',source:'المصدر: ',call:'اتصال',private:'وسيلة التواصل غير منشورة',admin:'التواصل مع إدارة الدليل',inquiry:'استفسار أو ملاحظة بخصوص إعلان في سوق حبيش',id:'معرّف الإعلان: ',unavailable:'غير متاح',listingTitle:'العنوان: ',category:'التصنيف: ',location:'الموقع: ',published:'رقم المعلن المنشور: ',sale:'للبيع',exchange:'للتبادل',addBook:'أضف إلى سلة الكتب',share:'مشاركة الإعلان',shareTitle:'إعلان من سوق حبيش',copied:'تم نسخ تفاصيل الإعلان للمشاركة.',shareError:'تعذرت مشاركة الإعلان من هذا الجهاز.',qr:'بطاقة رقمية QR',report:'إبلاغ',sourceOpen:'فتح المصدر',dateUnavailable:'تاريخ النشر غير متوفر',count:'إعلان',noResults:'لا توجد نتائج مطابقة',noCategory:'لا توجد إعلانات في هذا التصنيف.',noListings:'سوق حبيش يبدأ بمساهمات أهله.',changeFilter:'غيّر التصنيف أو كلمة البحث.',emptyListings:'لا توجد إعلانات معتمدة حالياً. أرسل إعلانك، وسيظهر بعد فحصه واعتماده.',submitListing:'أعلن عن منتج أو خدمة',directoryBadge:'دليل الأماكن العام · يحتاج تأكيداً',directoryVerifiedBadge:'موقع مطابق لبيانات الخرائط',directoryContactUnavailable:'لا يوجد رقم هاتف منشور.',directoryContactPending:'رقم الاتصال يحتاج تأكيداً قبل عرضه.',placeCount:'مكان',rating:'تقييم خرائط Google',directoryCorrection:'طلب تصحيح بيانات مكان',map:'فتح خرائط Google'},
+    EN:{auto:'Published after safety checks',verified:'Verified ✓',hide:'Hide from my view',unhide:'Show again',hideFailed:'Could not update hidden content.',hiddenEmpty:'No hidden items.',local:'Local listing',title:'Community listing',owner:'Community seller',body:'No additional description.',source:'Source: ',call:'Call',private:'Contact details are not published',admin:'Contact guide administration',inquiry:'Question or feedback about a Hubaish Market listing',id:'Listing ID: ',unavailable:'Not available',listingTitle:'Title: ',category:'Category: ',location:'Location: ',published:'Published seller phone: ',sale:'For sale',exchange:'For exchange',addBook:'Add to book basket',share:'Share listing',shareTitle:'Hubaish Market listing',copied:'Listing details copied for sharing.',shareError:'This device could not share the listing.',qr:'QR business card',report:'Report',sourceOpen:'Open source',dateUnavailable:'Publication date unavailable',count:'listings',noResults:'No matching results',noCategory:'No listings in this category.',noListings:'Hubaish Market starts with contributions from its community.',changeFilter:'Change the category or search term.',emptyListings:'There are no approved listings yet. Submit a listing to be reviewed for publication.',submitListing:'List a product or service',directoryBadge:'Public place directory · confirmation pending',directoryVerifiedBadge:'Matched public map listing',directoryContactUnavailable:'No public phone number is listed.',directoryContactPending:'The phone number is awaiting confirmation.',placeCount:'places',rating:'Google Maps rating',directoryCorrection:'Suggest a place-detail correction',map:'Open Google Maps'},
+    TR:{auto:'Güvenlik kontrolünden sonra yayımlandı',verified:'Doğrulandı ✓',hide:'Görünümümden gizle',unhide:'Yeniden göster',hideFailed:'Gizleme güncellenemedi.',hiddenEmpty:'Gizlenen içerik yok.',local:'Yerel ilan',title:'Topluluk ilanı',owner:'Topluluk satıcısı',body:'Ek açıklama yok.',source:'Kaynak: ',call:'Ara',private:'İletişim bilgileri yayımlanmıyor',admin:'Rehber yönetimiyle iletişim',inquiry:'Hubaish Pazarı ilanı hakkında soru veya geri bildirim',id:'İlan kimliği: ',unavailable:'Mevcut değil',listingTitle:'Başlık: ',category:'Kategori: ',location:'Konum: ',published:'Yayımlanan satıcı telefonu: ',sale:'Satılık',exchange:'Takas',addBook:'Kitap sepetine ekle',share:'İlanı paylaş',shareTitle:'Hubaish Pazarı ilanı',copied:'İlan bilgileri kopyalandı.',shareError:'İlan bu cihazdan paylaşılamadı.',qr:'QR dijital kartı',report:'Bildir',sourceOpen:'Kaynağı aç',dateUnavailable:'Yayın tarihi yok',count:'ilan',noResults:'Eşleşen sonuç yok',noCategory:'Bu kategoride ilan yok.',noListings:'Hubaish Pazarı topluluk katkılarıyla başlar.',changeFilter:'Kategoriyi veya arama sözcüğünü değiştirin.',emptyListings:'Henüz onaylanmış ilan yok. İnceleme için ilan gönderin.',submitListing:'Ürün veya hizmet ekle',directoryBadge:'Genel yer rehberi · teyit bekliyor',directoryVerifiedBadge:'Harita kaydıyla eşleşti',directoryContactUnavailable:'Herkese açık telefon numarası yok.',directoryContactPending:'Telefon numarası doğrulama bekliyor.',placeCount:'yer',rating:'Google Haritalar puanı',directoryCorrection:'Yer bilgisi düzeltmesi öner',map:'Google Haritalar'},
+    FR:{auto:'Publié après vérification de sécurité',verified:'Vérifié ✓',hide:'Masquer de ma vue',unhide:'Réafficher',hideFailed:'Impossible de modifier le masquage.',hiddenEmpty:'Aucun contenu masqué.',local:'Annonce locale',title:'Annonce communautaire',owner:'Vendeur communautaire',body:'Aucune description supplémentaire.',source:'Source : ',call:'Appeler',private:'Les coordonnées ne sont pas publiées',admin:'Contacter l’administration du guide',inquiry:'Question ou remarque sur une annonce du marché de Hubaish',id:'ID de l’annonce : ',unavailable:'Indisponible',listingTitle:'Titre : ',category:'Catégorie : ',location:'Lieu : ',published:'Téléphone du vendeur publié : ',sale:'À vendre',exchange:'À échanger',addBook:'Ajouter au panier de livres',share:'Partager l’annonce',shareTitle:'Annonce du marché de Hubaish',copied:'Les détails de l’annonce ont été copiés.',shareError:'Impossible de partager cette annonce depuis cet appareil.',qr:'Carte numérique QR',report:'Signaler',sourceOpen:'Ouvrir la source',dateUnavailable:'Date de publication indisponible',count:'annonces',noResults:'Aucun résultat correspondant',noCategory:'Aucune annonce dans cette catégorie.',noListings:'Le marché de Hubaish commence avec les contributions de sa communauté.',changeFilter:'Changez la catégorie ou le terme de recherche.',emptyListings:'Aucune annonce approuvée. Envoyez une annonce pour examen.',submitListing:'Publier un produit ou un service',directoryBadge:'Répertoire public · confirmation requise',directoryVerifiedBadge:'Fiche publique correspondante',directoryContactUnavailable:'Aucun téléphone public indiqué.',directoryContactPending:'Numéro en attente de confirmation.',placeCount:'lieux',rating:'Note Google Maps',directoryCorrection:'Proposer une correction',map:'Ouvrir Google Maps'}
   };
   function marketLanguage(){
     const value=String(document.documentElement.lang||'ar').toLowerCase();
@@ -455,6 +455,9 @@
   let records = [];
   let activeCategory = 'all';
   let verifiedOnly = false;
+  let showHiddenMarketplace = false;
+  let hiddenMarketplaceIds = new Set();
+  let loadingHiddenMarketplace = null;
   let initialized = false;
 
   function element(tag, className, text) {
@@ -592,6 +595,27 @@
     }
   }
 
+  async function refreshHiddenMarketplaceContent() {
+    if(loadingHiddenMarketplace)return loadingHiddenMarketplace;
+    const account=window.HubaishAccount;
+    if(!account?.getCurrentUser?.()){hiddenMarketplaceIds=new Set();return;}
+    loadingHiddenMarketplace=(async()=>{
+      try{
+        const result=await account.fetchWithSession(WORKER+'/identity/account/blocks',{headers:{Accept:'application/json'}});
+        hiddenMarketplaceIds=new Set((Array.isArray(result.blocks)?result.blocks:[])
+          .filter(row=>row.content_type==='marketplace'&&row.content_id)
+          .map(row=>String(row.content_id)));
+      }catch{}
+      finally{loadingHiddenMarketplace=null;}
+    })();
+    await loadingHiddenMarketplace;
+  }
+
+  document.addEventListener('hubaish:account-change',()=>{
+    loadingHiddenMarketplace=null;
+    void refreshHiddenMarketplaceContent().then(render);
+  });
+
   function visibleRecords() {
     const query = normalizeArabic($('marketSearchInput')?.value || '');
     return marketRecords().filter(item => {
@@ -602,7 +626,8 @@
       ].join(' ');
       let categoryMatch = true;
       if (activeCategory === 'coffee_honey') {
-        categoryMatch = ['coffee','honey'].includes(item.marketCategory) || /بن|قهو|عسل|سدر|coffee|honey/i.test(searchable);
+        const searchableTerms=normalizeArabic(searchable).split(/[^\u0621-\u064A\u0660-\u0669a-z0-9]+/i).filter(Boolean);
+        categoryMatch = ['coffee','honey'].includes(item.marketCategory) || ['بن','قهو','قهوة','عسل','سدر','coffee','honey'].some(term=>searchableTerms.includes(term));
       } else if (activeCategory === 'family_shop') {
         categoryMatch = ['family','shop','food','weekly_market'].includes(item.marketCategory);
       } else if (activeCategory === 'artisan_service') {
@@ -615,7 +640,9 @@
         categoryMatch = ['book','books'].includes(item.marketCategory) && item.bookMode === 'exchange';
       }
       const verificationMatch = !verifiedOnly || (item.isLocalDirectory === true ? item.placeVerified === true : item.verified === true);
-      return categoryMatch && verificationMatch && (!query || matchesSearchQuery(searchable,query));
+      const isHidden = item.isLocalDirectory !== true && hiddenMarketplaceIds.has(String(item.id || ''));
+      const hiddenMatch = showHiddenMarketplace ? isHidden : !isHidden;
+      return categoryMatch && verificationMatch && hiddenMatch && (!query || matchesSearchQuery(searchable,query));
     });
   }
 
@@ -643,6 +670,10 @@
     verified.dataset.marketVerified = 'true';
     verified.setAttribute('aria-pressed', String(verifiedOnly));
     root.append(verified);
+    const hiddenButton=element('button','market-filter market-hidden-filter'+(showHiddenMarketplace?' active':''),translated.hidden);
+    hiddenButton.type='button';hiddenButton.dataset.marketHidden='true';hiddenButton.setAttribute('aria-pressed',String(showHiddenMarketplace));
+    hiddenButton.addEventListener('click',()=>{showHiddenMarketplace=!showHiddenMarketplace;renderFilters();render();});
+    root.append(hiddenButton);
 
     const controls = root.parentElement;
     const search = $('marketSearchInput');
@@ -767,6 +798,29 @@
       }
     });
     actions.append(adminContact);
+    if (!item.isLocalDirectory && item.id) {
+      const blocked=hiddenMarketplaceIds.has(String(item.id));
+      const visibility=element('button','market-hide-content-button',blocked?copy.unhide:copy.hide);
+      visibility.type='button';visibility.setAttribute('aria-pressed',String(blocked));
+      visibility.addEventListener('click',async()=>{
+        const account=window.HubaishAccount;
+        if(!account?.getCurrentUser?.()){account?.requireLogin?.();return;}
+        visibility.disabled=true;
+        try{
+          await account.fetchWithSession(WORKER+'/identity/account/blocks',{
+            method:blocked?'DELETE':'POST',
+            headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({contentType:'marketplace',contentId:String(item.id)})
+          });
+          if(blocked)hiddenMarketplaceIds.delete(String(item.id));else hiddenMarketplaceIds.add(String(item.id));
+          render();
+        }catch(error){
+          visibility.disabled=false;
+          window.HubaishToast?.show?.(copy.hideFailed);
+        }
+      });
+      actions.append(visibility);
+    }
     if (item.mapsUrl) {
       try {
         const mapUrl=new URL(item.mapsUrl);
@@ -841,9 +895,10 @@
       const localCount = results.filter(item => item.isLocalDirectory === true).length;
       const communityCount = results.length - localCount;
       const formatCount = value => value.toLocaleString(localeForMarket());
+      const formatPlaceCount = value => marketLanguage()==='AR' ? (value===1?'مكان واحد':value===2?'مكانان':value>=3&&value<=10?value.toLocaleString('ar-YE')+' أماكن':value.toLocaleString('ar-YE')+' مكاناً') : formatCount(value)+' '+copy.placeCount;
       count.textContent = results.length
         ? [
-            localCount ? formatCount(localCount) + ' ' + copy.placeCount : '',
+            localCount ? formatPlaceCount(localCount) : '',
             communityCount ? formatCount(communityCount) + ' ' + copy.count : ''
           ].filter(Boolean).join(' · ')
         : copy.noResults;
@@ -854,7 +909,7 @@
       const empty = element('div', 'market-empty');
       const hasDirectory=marketRecords().length>0;
       empty.append(
-        element('strong', '', hasDirectory ? copy.noCategory : copy.noListings),
+        element('strong', '', showHiddenMarketplace ? copy.hiddenEmpty : hasDirectory ? copy.noCategory : copy.noListings),
         element('p', '', hasDirectory ? copy.changeFilter : copy.emptyListings)
       );
       const add = element('button', 'btn-primary', copy.submitListing);
@@ -894,8 +949,15 @@
     event.preventDefault();
     const form = event.currentTarget;
     if (form.dataset.submitting === 'true') return;
-    if (!window.HubaishAccount?.requireLogin?.()) {
-      setSubmissionStatus(form, 'يمكنك تصفح السوق كزائر. سجّل الدخول بالبريد الإلكتروني لإرسال إعلان.', 'error');
+    const account = window.HubaishAccount;
+    if (!account?.requireLogin?.()) {
+      setSubmissionStatus(form, 'يمكنك تصفح السوق كزائر. سجّل الدخول بحساب بائع لإرسال إعلان.', 'error');
+      return;
+    }
+    const currentUser = account.getCurrentUser?.();
+    if (currentUser?.role !== 'seller') {
+      setSubmissionStatus(form, 'إرسال الإعلانات مخصص لحسابات البائعين. افتح حسابك واختر «ترقية حسابي إلى بائع»، ثم أعد المحاولة.', 'error');
+      account.open?.();
       return;
     }
     const button = form.querySelector('button[type="submit"]');
@@ -947,9 +1009,9 @@
         body: JSON.stringify(payload),
         signal: controller.signal
       }, 20000);
-      if (result.autoPublished !== true) throw new Error('لم يؤكد الخادم إتمام فحص الإعلان ونشره.');
+      if (result.status !== 'pending' || result.autoPublished === true) throw new Error('لم يؤكد الخادم إدراج الإعلان في قائمة مراجعة المشرف.');
       form.reset();
-      setSubmissionStatus(form, 'تم نشر الإعلان بعد فحص الحماية الآلي. لا تظهر وسيلة التواصل إلا بموافقتك.', 'success');
+      setSubmissionStatus(form, 'تم استلام طلب الإعلان. لن يظهر للعامة قبل مراجعته واعتماده من المشرف.', 'success');
       window.dispatchEvent(new CustomEvent('hubaish:marketplace-updated'));
     } catch (error) {
       const message = error?.name === 'AbortError'
@@ -1139,7 +1201,7 @@
     if (document.documentElement.dataset.marketActionDelegation === 'ready') return;
     document.documentElement.dataset.marketActionDelegation = 'ready';
     document.addEventListener('click', event => {
-      const drawerTrigger = document.getElementById('uxOpenMarketForm');
+      const drawerTrigger = document.getElementById('marketAddButton');
       const bookButton = event.target?.closest?.('#marketAddBookButton');
       if (bookButton) {
         event.preventDefault();
@@ -1164,6 +1226,7 @@
     initialized = true;
     $('marketSearchInput')?.addEventListener('input', render);
     $('marketCategoryFilters')?.addEventListener('click', event => {
+      if(event.target.closest('[data-market-hidden]')){showHiddenMarketplace=!showHiddenMarketplace;renderFilters();render();return;}
       const verifiedButton = event.target.closest('[data-market-verified]');
       if (verifiedButton) {
         verifiedOnly = !verifiedOnly;
@@ -1187,6 +1250,7 @@
     document.addEventListener('hubaish:marketplace-updated', () => load({ silent: true }));
     window.addEventListener('hubaish:languagechange',renderFilters);
     renderFilters();
+    void refreshHiddenMarketplaceContent().then(render);
     render();
     setStatus(marketLanguage()==='EN'?'Showing public Hubaish places while approved listings load.':'يظهر دليل الأماكن العامة أثناء تحميل إعلانات السوق المعتمدة.','info');
     load();

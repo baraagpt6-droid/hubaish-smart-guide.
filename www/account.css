@@ -6,9 +6,9 @@
 .app-header-social svg circle{fill:#176447;stroke:none}
 .account-header-button.is-authenticated{border-color:#D4AF37;color:#D4AF37}
 .account-header-dot{position:absolute;inset-block-start:4px;inset-inline-start:4px;width:7px;height:7px;border-radius:50%;background:#D4AF37}
-.account-dialog{width:min(94vw,520px);max-width:520px;max-height:min(92dvh,860px);padding:0;border:1px solid rgba(212,175,55,.58);border-radius:25px;background:#F7F5EE;color:#062C1E;box-shadow:0 14px 38px rgba(0,0,0,.32);overflow:auto;overscroll-behavior:contain}
+.account-dialog{width:min(94vw,520px);max-width:520px;max-height:min(calc(var(--account-viewport-height, 100dvh) - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 24px),860px);padding:0;border:1px solid rgba(212,175,55,.58);border-radius:25px;background:#F7F5EE;color:#062C1E;box-shadow:0 14px 38px rgba(0,0,0,.32);overflow:auto;overscroll-behavior:contain}
 .account-dialog::backdrop{background:rgba(1,20,13,.84);backdrop-filter:none}
-.account-dialog-panel{position:relative;display:grid;gap:15px;padding:20px;background:linear-gradient(145deg,#F7F5EE,#fff)}
+.account-dialog-panel{position:relative;display:grid;gap:15px;padding:max(16px,env(safe-area-inset-top,0px)) 20px max(16px,env(safe-area-inset-bottom,0px));background:linear-gradient(145deg,#F7F5EE,#fff)}
 .account-dialog-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block-end:12px;border-bottom:1px solid rgba(212,175,55,.32)}
 .account-dialog-brand{display:flex;align-items:center;gap:10px;font-size:17px;font-weight:900}
 .account-emblem{display:grid;place-items:center;width:42px;height:42px;border:1px solid #D4AF37;border-radius:14px;background:#062C1E;color:#D4AF37}
@@ -22,7 +22,7 @@
 .account-tab.is-active{border-color:#D4AF37;background:#062C1E;color:#F7F5EE;box-shadow:0 6px 16px rgba(6,44,30,.15)}
 .account-google-slot{display:grid;place-items:center;min-height:46px}
 .account-google{width:100%;min-height:44px;border:1px solid rgba(6,44,30,.18);border-radius:12px;background:#fff;color:#062C1E;font-size:13px;font-weight:800}
-.account-google:disabled{opacity:.5;cursor:not-allowed}
+.account-google:disabled{opacity:.82;cursor:wait}.account-google.is-loading{display:flex;align-items:center;justify-content:center;gap:9px}.account-google.is-loading::before{content:'';width:15px;height:15px;border:2px solid currentColor;border-inline-end-color:transparent;border-radius:50%;animation:accountGoogleSpin .72s linear infinite}@keyframes accountGoogleSpin{to{transform:rotate(360deg)}}
 .account-provider-note{display:grid;gap:5px;margin:0;padding:11px 13px;border:1px solid rgba(212,175,55,.35);border-radius:13px;background:#FBF6E8;color:#755719;font-size:11px;line-height:1.6}
 .account-provider-small{display:block;color:#73877D;font-size:10px;line-height:1.6;overflow-wrap:anywhere}
 .account-field{display:grid;gap:6px;min-width:0;color:#234A37;font-size:12px;font-weight:800}
@@ -153,3 +153,27 @@ html[data-theme="light"] .hubaish-speed-dial-item>svg{stroke:#14533C}
 html[data-theme="dark"] .account-google-note{color:#CBD5E1;background:rgba(212,175,55,.1)}
 
 .account-dialog[open]{position:fixed;inset-block-start:12px;inset-block-end:calc(var(--app-nav-height,68px) + env(safe-area-inset-bottom,0px) + 12px);margin-block:0;max-height:none;overflow-y:auto;overscroll-behavior:contain}
+
+
+.account-delete-confirm{display:grid;gap:11px;margin-top:14px;padding:15px;border:1px solid #9b4b37;border-radius:15px;background:#fff4ef;color:#4a2018;}
+.account-delete-confirm h3{margin:0;color:#5b2418;font-size:15px;}
+.account-delete-warning{margin:0;color:#572a21;font-size:12px;line-height:1.8;}
+.account-delete-confirm .account-field{display:grid;gap:7px;margin:0;color:#4a2018;font-size:12px;font-weight:800;}
+.account-delete-confirm .account-input{width:100%;min-height:44px;padding:10px 12px;border:1px solid #9b4b37;border-radius:10px;background:#fff;color:#28130e;font:inherit;}
+.account-delete-status{min-height:18px;margin:0;color:#6a2c1e;font-size:12px;line-height:1.6;}
+.account-delete-actions{display:flex;gap:9px;flex-wrap:wrap;}
+.account-delete-actions .account-action{flex:1;min-height:43px;}
+.account-delete-actions .account-action-danger{background:#852f20!important;color:#fff!important;border-color:#852f20!important;}
+html[data-theme="dark"] .account-delete-confirm{border-color:#dc8b73;background:#301a16;color:#fff2eb;}
+html[data-theme="dark"] .account-delete-confirm h3,html[data-theme="dark"] .account-delete-warning,html[data-theme="dark"] .account-delete-confirm .account-field,html[data-theme="dark"] .account-delete-status{color:#fff2eb;}
+html[data-theme="dark"] .account-delete-confirm .account-input{border-color:#dc8b73;background:#1d100d;color:#fff2eb;}
+html[data-theme="dark"] .account-delete-actions .account-action-danger{background:#a33d2a!important;color:#fff!important;border-color:#e4a08a!important;}
+
+.account-publish-consent{display:flex;align-items:flex-start;gap:10px;margin:10px 0;padding:11px 12px;border:1px solid var(--border);border-radius:12px;background:var(--surface);color:var(--text);font-size:12px;line-height:1.7}.account-publish-consent input{flex:0 0 auto;width:18px;height:18px;margin:2px 0 0;accent-color:var(--gold)}.account-publish-consent span{min-width:0}
+
+
+/* OTP helper text must remain readable on both modal surfaces. */
+.account-resend-label{color:#53685E!important}
+html[data-theme="dark"] .account-otp-title{color:#F7F5EE!important}
+html[data-theme="dark"] .account-otp-email{color:#DCE9E1!important}
+html[data-theme="dark"] .account-resend-label{color:#DCE9E1!important}

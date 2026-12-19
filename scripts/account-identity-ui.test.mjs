@@ -227,3 +227,21 @@ test('account dialog scrim avoids expensive full-screen backdrop blur on Android
   assert.ok(css.includes('.account-dialog::backdrop{background:rgba(1,20,13,.84);backdrop-filter:none}'));
   assert.ok(!css.includes('backdrop-filter:blur(7px)'));
 });
+
+
+test("account registration and OTP have explicit localized validation, Google loading, keyboard viewport and safe-area handling", () => {
+  assert.match(account, /name\.input\.required=true/);
+  assert.match(account, /identity\/account\/upgrade/);
+  assert.match(account, /upgradeSeller:'ترقية حسابي إلى بائع'/);
+  assert.match(account, /otpRequired:'أدخل رمز التحقق المكوّن من 6 أرقام\.'/);
+  assert.match(account, /nameRequired:'الاسم مطلوب\.'/);
+  assert.match(account, /googleLoading:'يجري الاتصال بحساب Google/);
+  assert.match(account, /googleCanceled:'ألغيت تسجيل الدخول بحساب Google/);
+  assert.match(account, /row\.dir='ltr';row\.setAttribute\('dir','ltr'\)/);
+  assert.match(account, /--account-viewport-height/);
+  assert.match(css, /env\(safe-area-inset-top,0px\)/);
+  assert.match(css, /accountGoogleSpin/);
+  assert.match(css, /\.account-resend-label\{color:#53685E!important\}/);
+  assert.match(css, /html\[data-theme=\"dark\"\] \.account-otp-title\{color:#F7F5EE!important\}/);
+  assert.match(css, /html\[data-theme=\"dark\"\] \.account-otp-email\{color:#DCE9E1!important\}/);
+});

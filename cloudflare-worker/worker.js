@@ -1142,14 +1142,31 @@ async function route(req,env){
  if(normalizedIdentityUrl.pathname.startsWith("/api/identity/"))normalizedIdentityUrl.pathname=normalizedIdentityUrl.pathname.slice(4);
  if(normalizedIdentityUrl.pathname==="/identity/auth/otp/request")normalizedIdentityUrl.pathname="/identity/auth/otp/start";
  if(normalizedIdentityUrl.pathname==="/identity/session")normalizedIdentityUrl.pathname="/identity/me";
- const identityResponse=await handleIdentityRoute(req,env,normalizedIdentityUrl,()=>auth(req,env));
+ const identityResponse=await handleIdentityRoute(req,env,normalizedIdentityUrl,()=>auth(req,env),async actor=>{
+  if(!env.ADMINS)throw new Error("Marketplace record storage is unavailable.");
+  const owned=await indexedRecords(env,SUBMISSIONS_INDEX_KEY,submissionPrefixes,submissionPrefixes,value=>value.ownerId===actor.id);
+  if(owned.listDegraded)throw new Error("Marketplace submission index is unavailable.");
+  for(const record of owned.records){
+   await env.ADMINS.delete("community-submission:"+record.id);
+   await env.ADMINS.delete("community-published:"+record.id);
+   await mutateRecordIndex(env,SUBMISSIONS_INDEX_KEY,submissionPrefixes,record.id,"remove");
+  }
+  if(env.DB?.prepare){
+   const result=await env.DB.prepare("SELECT id FROM listings WHERE json_valid(data_json) AND json_extract(data_json,'$.ownerId')=?").bind(actor.id).all();
+   for(const row of result.results||[]){
+    await env.ADMINS.delete("smart-listing:marketplace:"+row.id);
+    await env.DB.prepare("DELETE FROM listings WHERE id=?").bind(row.id).run();
+   }
+  }
+ });
  if(identityResponse)return identityResponse;
- if(req.method==="POST"&&(requestedPath==="/api/marketplace"||requestedPath==="/public/community-submissions")){
+ let marketplaceActor=null;
+ if(req.method==="POST"&&(requestedPath==="/api/marketplace"||requestedPath==="/api/listings"||requestedPath==="/public/community-submissions")){
   const submissionBody=await req.clone().json().catch(()=>({}));
-  if((requestedPath==="/api/marketplace"||submissionBody.type==="marketplace")&&!submissionBody.website){
-   const listingActor=await resolveIdentityAccount(req,env);
-   if(!listingActor)return json({error:"سجّل الدخول بالبريد الإلكتروني قبل إرسال إعلان إلى السوق."},401);
-   if(!["buyer","seller"].includes(listingActor.role))return json({error:"هذا الحساب غير مخول بإرسال إعلانات السوق."},403);
+  if((requestedPath==="/api/marketplace"||requestedPath==="/api/listings"||submissionBody.type==="marketplace")&&!submissionBody.website){
+   marketplaceActor=await resolveIdentityAccount(req,env);
+   if(!marketplaceActor)return json({error:"سجّل الدخول بالبريد الإلكتروني قبل إرسال إعلان إلى السوق."},401);
+   if(marketplaceActor.role!=="seller")return json({error:"إعلانات السوق مخصصة لحسابات البائعين. أنشئ حساب بائع أو اطلب ترقية حسابك من صفحة الحساب."},403);
   }
  }
  const facilityDutyPublicResponse=await handleFacilityDutyPublicApi(req,env,requestedPath);
@@ -1160,7 +1177,7 @@ async function route(req,env){
   const facilityDutyAdminResponse=await handleFacilityDutyAdminApi(req,env,requestedPath,facilityAdminActor);
   if(facilityDutyAdminResponse)return facilityDutyAdminResponse;
  }
- const smartSystemsResponse=await handleSmartSystemsRoute(req,env,u,()=>auth(req,env),async type=>{
+ const smartSystemsResponse=await handleSmartSystemsRoute(req,env,u,()=>["/api/marketplace","/api/listings","/public/community-submissions"].includes(requestedPath)?resolveIdentityAccount(req,env):auth(req,env),async type=>{
   if(!env.ADMINS)return [];
   const indexed=await indexedRecords(env,SUBMISSIONS_INDEX_KEY,submissionPrefixes,["community-published:"],value=>value.status==="approved"&&value.type===type);
   return indexed.records.map(value=>({
@@ -1251,14 +1268,15 @@ async function route(req,env){
  if(req.method==="POST"&&path==="/api/community-reports"){
   if(!env.ADMINS)return json({error:"Reporting store unavailable."},503);
   const b=await readJson(req,4096),targetType=String(b.targetType||""),targetId=String(b.targetId||"").trim(),reason=String(b.reason||"").replace(/[\u0000-\u001F\u007F]/g," ").replace(/<[^>]*>/g," ").trim().slice(0,240);
-  if(!["marketplace","lost_found","service","job","candidate"].includes(targetType)||! /^[0-9a-f-]{20,40}$/i.test(targetId)||reason.length<4)return json({error:"حدد العنصر وسبب الإبلاغ."},400);
+  if(!["marketplace","lost_found","service","job","candidate","landmark","library"].includes(targetType)||! /^[A-Za-z0-9._:-]{1,100}$/.test(targetId)||reason.length<4)return json({error:"حدد العنصر وسبب الإبلاغ."},400);
   const ip=String(req.headers.get("CF-Connecting-IP")||"unknown"),ipHash=b64u(await crypto.subtle.digest("SHA-256",enc(ip))),rateKey="community-report-rate:"+ipHash,rate=await env.ADMINS.get(rateKey,"json")||{count:0};
   if(Number(rate.count||0)>=5)return json({error:"بلغت حد الإبلاغ اليومي. حاول لاحقاً."},429);
-  const id=crypto.randomUUID(),report={id,targetType,targetId,reason,createdAt:new Date().toISOString(),status:"open"};
+  const id=crypto.randomUUID(),createdAt=new Date().toISOString(),report={id,targetType,targetId,reason,createdAt,status:"open"};
+  if(env.DB)await env.DB.prepare("INSERT INTO community_reports(id,target_type,target_id,reason,created_at,status) VALUES(?,?,?,?,?,'open')").bind(id,targetType,targetId,reason,createdAt).run();
   await env.ADMINS.put(COMMUNITY_REPORT_PREFIX+id,JSON.stringify(report),{expirationTtl:60*60*24*180});
   await mutateRecordIndex(env,COMMUNITY_REPORTS_INDEX_KEY,[COMMUNITY_REPORT_PREFIX],id,"add");
   await env.ADMINS.put(rateKey,JSON.stringify({count:Number(rate.count||0)+1}),{expirationTtl:86400});
-  return json({ok:true,id,status:"received"},201);
+  return json({ok:true,id,status:"received",storage:env.DB?"d1":"kv"},201);
  }
 if(req.method==="GET"&&(path==="/api/daily-rates"||path==="/api/prices")){
   const [localMarketSnapshot,manualStore]=await Promise.all([
@@ -1467,8 +1485,8 @@ if(req.method==="GET"&&(path==="/api/daily-rates"||path==="/api/prices")){
   };
   const fingerprint=b64u(await crypto.subtle.digest("SHA-256",enc(JSON.stringify(dedupePayload)))),duplicateKey="community-submit-dedupe:"+fingerprint;
   if(await env.ADMINS.get(duplicateKey))return json({error:"وصلتنا مساهمة مشابهة مؤخراً. راجع إعلانك السابق قبل التكرار."},409);
-  const id=crypto.randomUUID(),submittedAt=new Date().toISOString(),autoPublished=type==="marketplace"||type==="lost_found";
-  const record={id,type,name,title,body,source,location,contact,occurredAt:type==="lost_found"?occurredAt:"",ownerName:type==="archive"?ownerName:type==="photo"?(ownerName||name):"",marketCategory:type==="marketplace"?marketCategory:"",bookMode:type==="marketplace"&&marketCategory==="book"?bookMode:"",bookPrice:type==="marketplace"&&marketCategory==="book"?bookPrice:0,bookCurrency:type==="marketplace"&&marketCategory==="book"?bookCurrency:"",serviceCategory:type==="service"?serviceCategory:"",jobRegion:type==="job"||type==="candidate"?jobRegion:"",jobCategory:type==="job"||type==="candidate"?jobCategory:"",evidenceTier:type==="service"?evidenceTier:"",serviceUrl:type==="service"?serviceUrl:"",lostFoundKind:type==="lost_found"?lostFoundKind:"",lostFoundStatus:type==="lost_found"?lostFoundStatus:"",publicContact:type!=="lost_found"&&b.publicContact===true&&["marketplace","service","job","candidate"].includes(type),publishConsent:true,attachment:type==="lost_found"?null:attachment,submittedAt,reviewedAt:autoPublished?submittedAt:"",reviewedBy:autoPublished?"system:safe-auto-publish":"",status:autoPublished?"approved":"pending",autoPublished,verified:false};
+  const id=crypto.randomUUID(),submittedAt=new Date().toISOString(),autoPublished=type==="lost_found";
+  const record={id,type,ownerId:type==="marketplace"?(marketplaceActor?.id||""):"",name,title,body,source,location,contact,occurredAt:type==="lost_found"?occurredAt:"",ownerName:type==="archive"?ownerName:type==="photo"?(ownerName||name):"",marketCategory:type==="marketplace"?marketCategory:"",bookMode:type==="marketplace"&&marketCategory==="book"?bookMode:"",bookPrice:type==="marketplace"&&marketCategory==="book"?bookPrice:0,bookCurrency:type==="marketplace"&&marketCategory==="book"?bookCurrency:"",serviceCategory:type==="service"?serviceCategory:"",jobRegion:type==="job"||type==="candidate"?jobRegion:"",jobCategory:type==="job"||type==="candidate"?jobCategory:"",evidenceTier:type==="service"?evidenceTier:"",serviceUrl:type==="service"?serviceUrl:"",lostFoundKind:type==="lost_found"?lostFoundKind:"",lostFoundStatus:type==="lost_found"?lostFoundStatus:"",publicContact:type!=="lost_found"&&b.publicContact===true&&["marketplace","service","job","candidate"].includes(type),publishConsent:true,attachment:type==="lost_found"?null:attachment,submittedAt,reviewedAt:autoPublished?submittedAt:"",reviewedBy:autoPublished?"system:safe-auto-publish":"",status:autoPublished?"approved":"pending",autoPublished,verified:false};
   const storageKey=autoPublished?"community-published:"+id:"community-submission:"+id;
   await env.ADMINS.put(storageKey,JSON.stringify(record),{expirationTtl:autoPublished?60*60*24*365:60*60*24*90});
   await mutateRecordIndex(env,SUBMISSIONS_INDEX_KEY,submissionPrefixes,id,"add");
@@ -1634,7 +1652,7 @@ if(req.method==="GET"&&(path==="/api/daily-rates"||path==="/api/prices")){
  if(req.method==="GET"&&path==="/review/community-submissions"){
   const result=await indexedRecords(env,SUBMISSIONS_INDEX_KEY,submissionPrefixes,["community-submission:"],value=>value.status==="pending");
   const submissions=result.records.map(value=>({
-   id:value.id,type:value.type,name:value.name,title:value.title,body:value.body,source:value.source,contact:value.contact,location:value.location||"",ownerName:value.ownerName||"",marketCategory:value.marketCategory||"",serviceCategory:value.serviceCategory||"",jobRegion:value.jobRegion||"",jobCategory:value.jobCategory||"",evidenceTier:value.evidenceTier||"",serviceUrl:value.serviceUrl||"",
+   id:value.id,type:value.type,name:value.name,title:value.title,body:value.body,source:value.source,contact:value.contact,location:value.location||"",ownerName:value.ownerName||"",marketCategory:value.marketCategory||"",bookMode:value.bookMode||"",bookPrice:Number(value.bookPrice)||0,bookCurrency:value.bookCurrency||"",serviceCategory:value.serviceCategory||"",jobRegion:value.jobRegion||"",jobCategory:value.jobCategory||"",evidenceTier:value.evidenceTier||"",serviceUrl:value.serviceUrl||"",
    publicContact:!!value.publicContact,submittedAt:value.submittedAt,
    attachment:value.attachment?{name:value.attachment.name,mimeType:value.attachment.mimeType}:null
   }));
@@ -1789,15 +1807,26 @@ if(req.method==="GET"&&(path==="/api/daily-rates"||path==="/api/prices")){
  }
  if(req.method==="GET"&&path==="/admin/community-reports"){
   const result=await indexedRecords(env,COMMUNITY_REPORTS_INDEX_KEY,[COMMUNITY_REPORT_PREFIX],[COMMUNITY_REPORT_PREFIX],value=>value.status==="open");
-  return json({reports:result.records.map(value=>({id:value.id,targetType:value.targetType,targetId:value.targetId,reason:value.reason,createdAt:value.createdAt,status:value.status})),listDegraded:result.listDegraded});
+  if(!env.DB)return json({reports:result.records.map(value=>({id:value.id,targetType:value.targetType,targetId:value.targetId,reason:value.reason,createdAt:value.createdAt,status:value.status})),listDegraded:result.listDegraded});
+  const rows=await env.DB.prepare("SELECT id,target_type,target_id,reason,created_at,status FROM community_reports WHERE status='open' ORDER BY created_at DESC LIMIT 200").all();
+  const byId=new Map((rows.results||[]).map(row=>[row.id,{id:row.id,targetType:row.target_type,targetId:row.target_id,reason:row.reason,createdAt:row.created_at,status:row.status}]));
+  for(const value of result.records)if(!byId.has(value.id))byId.set(value.id,{id:value.id,targetType:value.targetType,targetId:value.targetId,reason:value.reason,createdAt:value.createdAt,status:value.status});
+  return json({reports:[...byId.values()],listDegraded:result.listDegraded});
  }
  if((req.method==="PATCH"||req.method==="DELETE")&&path==="/admin/community-reports"){
   const b=await readJson(req,4096),id=String(b.id||"").trim(),key=COMMUNITY_REPORT_PREFIX+id;
   if(!/^[0-9a-f-]{20,40}$/i.test(id))return json({error:"Invalid report id."},400);
-  const report=await env.ADMINS.get(key,"json");if(!report)return json({error:"Report not found."},404);
-  if(req.method==="DELETE"||b.action==="dismiss"){await env.ADMINS.delete(key);await mutateRecordIndex(env,COMMUNITY_REPORTS_INDEX_KEY,[COMMUNITY_REPORT_PREFIX],id,"remove");return json({ok:true,status:"dismissed"})}
-  report.status="reviewed";report.reviewedAt=new Date().toISOString();report.reviewedBy=actor.username;
-  await env.ADMINS.put(key,JSON.stringify(report),{expirationTtl:60*60*24*180});
+  const report=await env.ADMINS.get(key,"json");
+  if(!report&&!env.DB)return json({error:"Report not found."},404);
+  if(req.method==="DELETE"||b.action==="dismiss"){
+   if(env.DB)await env.DB.prepare(req.method==="DELETE"?"DELETE FROM community_reports WHERE id=?":"UPDATE community_reports SET status='dismissed',reviewed_at=?,reviewed_by=? WHERE id=?").bind(...(req.method==="DELETE"?[id]:[new Date().toISOString(),actor.username,id])).run();
+   if(report)await env.ADMINS.delete(key);
+   await mutateRecordIndex(env,COMMUNITY_REPORTS_INDEX_KEY,[COMMUNITY_REPORT_PREFIX],id,"remove");
+   return json({ok:true,status:"dismissed"});
+  }
+  const reviewedAt=new Date().toISOString();
+  if(env.DB)await env.DB.prepare("UPDATE community_reports SET status='reviewed',reviewed_at=?,reviewed_by=? WHERE id=?").bind(reviewedAt,actor.username,id).run();
+  if(report){report.status="reviewed";report.reviewedAt=reviewedAt;report.reviewedBy=actor.username;await env.ADMINS.put(key,JSON.stringify(report),{expirationTtl:60*60*24*180});}
   await log(env,{actor:actor.username,action:"review_community_report",target:id});
   return json({ok:true,status:"reviewed"});
  }

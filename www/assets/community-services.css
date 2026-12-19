@@ -166,3 +166,5 @@
 html[data-theme=light] .hubaish-community-primary{
   color:#062C1E!important;
 }
+
+.hubaish-contact-private-note{display:block;max-width:100%;color:var(--hubaish-community-muted);font-size:.76rem;line-height:1.65;overflow-wrap:anywhere}.hubaish-contact-line-actions{display:flex;align-items:stretch;gap:8px;flex-wrap:wrap;min-width:0;max-width:100%}.hubaish-contact-line-actions>*{flex:1 1 120px;min-width:0}.hubaish-contact-line-actions .hubaish-contact-open{background:var(--hubaish-community-gold);border-color:var(--hubaish-community-gold);color:#fff}.hubaish-contact-line-actions .hubaish-contact-copy{background:transparent}@media(max-width:420px){.hubaish-contact-line-actions{display:grid;grid-template-columns:1fr 1fr}.hubaish-contact-line-actions>*{min-width:0}}

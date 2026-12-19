@@ -1,12 +1,13 @@
 'use strict';
 (() => {
   const API='https://hubaish-cms.baraagpt6.workers.dev/api/updates';
+  const ADMIN_REVIEW_API='https://hubaish-cms.baraagpt6.workers.dev/identity/admin/review-counts';
   const SEEN_KEY='hubaish_notifications_seen_v1';
   const KNOWN_KEY='hubaish_notifications_known_v1';
   const NOTIFIED_KEY='hubaish_notifications_notified_v1';
   const $=id=>document.getElementById(id);
   let items=[],seen=new Set(readList(SEEN_KEY)),known=new Set(readList(KNOWN_KEY)),notified=new Set(readList(NOTIFIED_KEY));
-  let initialized=false,refreshing=null,permissionBusy=false,activeFilter='all',panelAnchor=null;
+  let initialized=false,refreshing=null,permissionBusy=false,activeFilter='all',panelAnchor=null,adminReviewTotal=0;
   function readList(key){try{const value=JSON.parse(localStorage.getItem(key)||'[]');return Array.isArray(value)?value.map(String).slice(0,300):[]}catch{return[]}}
   function storeList(key,set){try{localStorage.setItem(key,JSON.stringify([...set].slice(-300)))}catch{}}
   function native(){return window.HubaishNativeNotify&&typeof window.HubaishNativeNotify==='object'?window.HubaishNativeNotify:null}
@@ -23,6 +24,20 @@
   }
   function permissionValue(){return native()?nativePermission():webPermission()}
   function openNativeNotificationSettings(){const bridge=native();if(!bridge)return false;if(typeof bridge.openNotificationSettings==='function')bridge.openNotificationSettings();else bridge.openSettings?.();return true;}
+  async function refreshAdminReviewCount(){
+    const badge=$('adminReviewCount');if(!badge)return 0;
+    const token=localStorage.getItem('hubaish_worker_session')||sessionStorage.getItem('hubaish_worker_session')||'';
+    if(!token){adminReviewTotal=0;badge.hidden=true;badge.textContent='';return 0;}
+    try{
+      const response=await fetch(ADMIN_REVIEW_API,{headers:{Accept:'application/json',Authorization:'Bearer '+token},cache:'no-store',signal:AbortSignal.timeout(5000)});
+      if(!response.ok){if(response.status===401||response.status===403){adminReviewTotal=0;badge.hidden=true;badge.textContent='';}return adminReviewTotal;}
+      const data=await response.json(),counts=data.counts&&typeof data.counts==='object'?data.counts:{};
+      adminReviewTotal=Math.max(0,Number(data.total)||Object.values(counts).reduce((sum,value)=>sum+Math.max(0,Number(value)||0),0));
+      badge.textContent=adminReviewTotal>99?'99+':String(adminReviewTotal);badge.hidden=adminReviewTotal===0;
+      badge.setAttribute('aria-label',adminReviewTotal+' طلب مراجعة معلق');badge.title='طلبات مراجعة معلقة للمشرف';
+      return adminReviewTotal;
+    }catch{return adminReviewTotal;}
+  }
   function renderPermission(){
     const state=permissionValue(),label=$('updatesPermissionStatus'),button=$('notificationsPermissionBtn');
     if(label)label.textContent=permissionLabel(state);
@@ -309,9 +324,9 @@
     window.addEventListener('online',refresh);
     window.addEventListener('hubaish:languagechange',render);
     closePanel();
-    renderPermission();refresh();
-    window.setInterval(()=>{if(document.visibilityState==='visible')refresh()},60000);
+    renderPermission();refresh();refreshAdminReviewCount();
+    window.setInterval(()=>{if(document.visibilityState==='visible'){refresh();refreshAdminReviewCount()}},60000);
   }
-  window.HubaishNotifications={refresh,openPanel,closePanel,openTarget,openTargetFromNative:openFromNotificationTarget,requestPermission,refreshPermissionStatus:renderPermission,getUnreadCount:()=>items.filter(item=>!seen.has(String(item.id))).length};
+  window.HubaishNotifications={refresh,openPanel,closePanel,openTarget,openTargetFromNative:openFromNotificationTarget,requestPermission,refreshPermissionStatus:renderPermission,refreshAdminReviewCount,getAdminReviewCount:()=>adminReviewTotal,getUnreadCount:()=>items.filter(item=>!seen.has(String(item.id))).length};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bind,{once:true});else bind();
 })();

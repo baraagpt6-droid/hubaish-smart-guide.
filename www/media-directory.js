@@ -23,6 +23,8 @@
     {name:'SN Technologies AI على يوتيوب',url:'https://youtube.com/@sntechnologiesai',
       topic:'قناة الشريك التقني للمحتوى التقني والذكاء الاصطناعي.',kind:'page',platform:'youtube',badge:'الشريك التقني'}
   ];
+  let approvedMedia = [], ownRequests = [];
+  const workerBase = () => window.HubaishAccount?.getWorkerBase?.() || window.HUBAISH_WORKER_BASE || 'https://hubaish-cms.baraagpt6.workers.dev';
   const $ = id => document.getElementById(id);
   const el = (tag, cls, text) => {
     const n = document.createElement(tag);
@@ -171,10 +173,30 @@
         .map(r => ({...r,kind:r.kind || 'page'}));
     } catch { return []; }
   };
+  async function refreshRemote() {
+    const base = workerBase();
+    try {
+      const response = await fetch(base + '/identity/public/media-directory', {headers:{Accept:'application/json'},cache:'no-store'});
+      if (response.ok) {
+        const payload = await response.json();
+        approvedMedia = Array.isArray(payload.items) ? payload.items.filter(row => row && typeof row.name === 'string' && validUrl(row.url)) : [];
+      }
+    } catch {}
+    if (window.HubaishAccount?.getCurrentUser?.()) {
+      try {
+        const payload = await window.HubaishAccount.fetchWithSession(base + '/identity/media-directory', {headers:{Accept:'application/json'}});
+        ownRequests = (Array.isArray(payload.items) ? payload.items : []).map(row => ({
+          ...row, name:row.display_name || row.name, local:true,
+          badge:row.status === 'pending' ? 'بانتظار مراجعة المشرف' : row.status === 'approved' ? 'اقتراح معتمد' : row.status === 'hidden' ? 'مخفي من الدليل' : 'اقتراح مرفوض'
+        }));
+      } catch {}
+    } else ownRequests = [];
+    if (dialog) render();
+  }
   let dialog, list, search, form, status, add, count, filters, filter = 'all', photo = '', photoVersion = 0;
   function render() {
     const q = normalize(search.value);
-    const rows = [...reference, ...read()].filter(r =>
+    const rows = [...reference, ...approvedMedia, ...ownRequests, ...read()].filter(r =>
       (filter === 'all' ||
         (filter === 'local' ? r.local === true :
           filter === 'group' || filter === 'page' ? r.kind === filter :
@@ -269,7 +291,7 @@
     add = el('button','hubaish-gold-action','أضف أو اقترح صفحة / إعلامياً من حُبيش');
     icon(add,'add'); add.type = 'button'; add.setAttribute('aria-expanded','false');
     form = el('form','hubaish-directory-form'); form.hidden = true;
-    form.append(el('p','hubaish-directory-intro','اكتب بيانات الصفحة أو القناة. يُحفظ الاقتراح على هذا الجهاز فقط.'));
+    form.append(el('p','hubaish-directory-intro','اكتب بيانات الصفحة أو القناة. أرسل الاقتراح للمراجعة، وستبقى لديك نسخة محلية حتى يراجعه المشرف.'));
     const field = (label, name, type, max, help) => {
       const wrap = el('label','',label), input = el('input','hubaish-styled-input');
       input.name = name; input.type = type; input.maxLength = max; input.required = true;
@@ -279,6 +301,10 @@
     field('اسم الصفحة أو الإعلامي','name','text',120,'مثلاً اسم الصفحة الظاهر على فيسبوك.');
     field('رابط الصفحة أو القناة','url','url',500,'يُقبل رابط HTTPS من فيسبوك أو إنستغرام أو يوتيوب أو واتساب.');
     field('التخصص أو العزلة','topic','text',120,'اكتب مجال الإعلام أو اسم العزلة.');
+    const consentLabel=el('label','hubaish-directory-consent');
+    const consent=el('input');consent.type='checkbox';consent.name='publishConsent';consent.required=true;
+    const consentText=el('span','','أوافق على نشر بيانات الصفحة والرابط والصورة المختارة للعامة بعد اعتماد المشرف، وأؤكد أن لدي حق إرسالها.');
+    consentLabel.append(consent,consentText);form.append(consentLabel);
     const photoLabel = el('div','hubaish-photo-field');
     photoLabel.append(el('strong','','صورة الحساب الاختيارية'));
     const file = el('input'); file.type = 'file'; file.accept = 'image/*'; file.hidden = true;
@@ -295,7 +321,7 @@
         if (version === photoVersion) save.disabled = false;
       });
     };
-    const save = el('button','hubaish-gold-action','حفظ الاقتراح محلياً'); save.type = 'submit'; icon(save,'save');
+    const save = el('button','hubaish-gold-action','إرسال للمراجعة'); save.type = 'submit'; icon(save,'save');
     const cancel = el('button','hubaish-outline-action','إغلاق النموذج'); cancel.type = 'button';
     cancel.onclick = () => { form.hidden = true; add.setAttribute('aria-expanded','false'); add.focus(); };
     const actions = el('div','hubaish-directory-form-actions'); actions.append(save,cancel); form.append(actions);
@@ -304,27 +330,62 @@
       form.hidden = !form.hidden; add.setAttribute('aria-expanded',String(!form.hidden));
       if (!form.hidden) { form.elements.name.focus(); form.scrollIntoView({block:'nearest',behavior:'smooth'}); }
     };
-    form.onsubmit = event => {
+    form.onsubmit = async event => {
       event.preventDefault();
       const data = new FormData(form), name = String(data.get('name') || '').trim(),
-        url = String(data.get('url') || '').trim(), topic = String(data.get('topic') || '').trim();
+        url = String(data.get('url') || '').trim(), topic = String(data.get('topic') || '').trim(),
+        publishConsent = data.get('publishConsent') === 'on';
+      if (!publishConsent) { status.textContent='وافق على نشر الاقتراح بعد اعتماد المشرف قبل إرساله.';return; }
       if (!name || !topic || !validUrl(url) || (new URL(url).pathname === '/' && !new URL(url).search)) {
         status.textContent = 'أدخل اسماً وتخصصاً ورابطاً آمناً من منصة اجتماعية مدعومة.'; return;
       }
       if (save.disabled) { status.textContent = 'انتظر اكتمال تجهيز الصورة.'; return; }
+      let rows;
       try {
-        const rows = stored();
-        if ([...reference,...rows].some(r => r && validUrl(r.url) && canonical(r.url) === canonical(url))) {
-          status.textContent = 'هذا الرابط موجود في القائمة.'; return;
+        rows = stored();
+        if ([...reference,...approvedMedia,...ownRequests,...rows].some(r => r && validUrl(r.url) && canonical(r.url) === canonical(url))) {
+          status.textContent = 'هذا الرابط موجود في القائمة أو سبق إرساله.'; return;
         }
-        localStorage.setItem(KEY,JSON.stringify([...rows,{name,url,topic,photo,local:true,kind:'page'}]));
+        const draft = {name,url:canonical(url),topic,photo,local:true,kind:'page',status:'local_draft',savedAt:new Date().toISOString()};
+        localStorage.setItem(KEY,JSON.stringify([...rows,draft]));
+      } catch { status.textContent = 'تعذر حفظ نسخة المسودة على هذا الجهاز. جرّب دون صورة.'; return; }
+      const account = window.HubaishAccount;
+      if (!account?.getCurrentUser?.()) {
+        status.textContent = 'حُفظ الاقتراح كمسودة محلية. سجّل الدخول لإرساله إلى مراجعة المشرف.';
+        account?.open?.();
+        render();
+        return;
       }
-      catch { status.textContent = 'تعذر الحفظ على هذا الجهاز. جرّب دون صورة.'; return; }
-      ++photoVersion; photo = ''; preview.hidden = true; preview.removeAttribute('src'); form.reset(); form.hidden = true;
-      save.disabled = false;
-      photoStatus.textContent = 'اختر صورة لديك، حتى 8 ميغابايت.';
-      add.setAttribute('aria-expanded','false'); search.value = ''; setFilter('all');
-      status.textContent = 'تم حفظ الاقتراح على هذا الجهاز.';
+      save.disabled = true; save.textContent = 'يجري الإرسال…';
+      try {
+        const base = workerBase();
+        let mediaId = '';
+        if (photo) {
+          const upload = await account.fetchWithSession(base + '/identity/media', {
+            method:'POST',headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({mimeType:'image/webp',dataUrl:photo,mediaType:'contribution',title:name,sourceUrl:url,attribution:name})
+          });
+          mediaId = String(upload.id || '');
+          if (!mediaId) throw new Error('تعذر حفظ صورة الاقتراح للمراجعة.');
+        }
+        const submitted = await account.fetchWithSession(base + '/identity/media-directory', {
+          method:'POST',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({name,url:canonical(url),topic,kind:'page',mediaId,publishConsent:true})
+        });
+        const latest = stored();
+        const localIndex = latest.findIndex(row => row && canonical(row.url) === canonical(url));
+        if (localIndex >= 0) latest[localIndex] = {...latest[localIndex],remoteId:submitted.id,status:'pending',badge:'بانتظار مراجعة المشرف'};
+        localStorage.setItem(KEY,JSON.stringify(latest));
+        await refreshRemote();
+        ++photoVersion; photo = ''; preview.hidden = true; preview.removeAttribute('src'); form.reset(); form.hidden = true;
+        save.disabled = false; save.textContent = 'إرسال للمراجعة';
+        photoStatus.textContent = 'اختر صورة لديك، حتى 8 ميغابايت.';
+        add.setAttribute('aria-expanded','false'); search.value = ''; setFilter('all');
+        status.textContent = 'تم إرسال الاقتراح إلى المشرف. ستظل النسخة المحلية محفوظة حتى المراجعة.';
+      } catch (error) {
+        save.disabled = false; save.textContent = 'إعادة الإرسال';
+        status.textContent = (error?.message || 'تعذر إرسال الاقتراح الآن.') + ' احتفظنا بالمسودة على هذا الجهاز.';
+      }
     };
     panel.append(close,title,intro,search,filters,count,list,add,form,status);
     dialog.append(panel); document.body.append(dialog);
@@ -336,6 +397,7 @@
     search.value = ''; form.hidden = true; add.setAttribute('aria-expanded','false');
     setFilter('all'); status.textContent = '';
     dialog.showModal(); dialog.scrollTop = 0;
+    void refreshRemote();
   }
   function init() {
     const header = $('hubaishFacebookHeader');

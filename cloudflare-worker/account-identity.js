@@ -244,7 +244,13 @@ async function startOtp(request, env) {
   await kvPut(env, key, record, 600);
   if (hasProvider) {
     try { await sendOtpEmail(env, email, code, purpose); }
-    catch (error) { await env.ADMINS.delete(key).catch(() => {}); throw error; }
+    catch (error) {
+      await env.ADMINS.delete(key).catch(() => {});
+      // A failed delivery must not lock out the user for the full resend cooldown.
+      // Preserve the daily quota while resetting only the short cooldown timestamp.
+      await kvPut(env, rateKey, { ...nextRate, lastSent: 0 }, 86400).catch(() => {});
+      throw error;
+    }
   }
   const debugDelivery = localTest && !hasProvider;
   return json({
@@ -355,6 +361,30 @@ async function favoriteRoutes(request, env, path, actor) {
   return null;
 }
 function safeJson(value) { try { return JSON.parse(value || "{}"); } catch { return {}; } }
+async function accountBlockRoutes(request, env, path, actor) {
+  if (path !== "/identity/account/blocks") return null;
+  if (!actor) return json({ error: "Account session expired." }, 401);
+  if (request.method === "GET") {
+    const rows = await all(env, "SELECT content_type,content_id,created_at FROM account_content_blocks WHERE user_id=? ORDER BY created_at DESC LIMIT 500", [actor.id]);
+    return json({ blocks: rows });
+  }
+  const body = await readBody(request, 4096);
+  const contentType = String(body.contentType || "").trim();
+  const contentId = clean(body.contentId, 100);
+  if (!["marketplace","shop","product","service","job","media_directory","landmark","library"].includes(contentType) || !contentId) {
+    return json({ error: "Content type or identifier is invalid." }, 400);
+  }
+  if (request.method === "POST") {
+    await run(env, "INSERT INTO account_content_blocks(user_id,content_type,content_id,created_at) VALUES(?,?,?,?) ON CONFLICT(user_id,content_type,content_id) DO NOTHING",
+      [actor.id, contentType, contentId, new Date().toISOString()]);
+    return json({ ok: true, hidden: true });
+  }
+  if (request.method === "DELETE") {
+    await run(env, "DELETE FROM account_content_blocks WHERE user_id=? AND content_type=? AND content_id=?", [actor.id, contentType, contentId]);
+    return json({ ok: true, hidden: false });
+  }
+  return json({ error: "Method not allowed." }, 405);
+}
 async function sellerRoutes(request, env, path, actor) {
   if (path === "/identity/seller/shop" && request.method === "GET") {
     const shop = await first(env, "SELECT * FROM seller_shops WHERE seller_id=? LIMIT 1", [actor.id]);
@@ -362,12 +392,38 @@ async function sellerRoutes(request, env, path, actor) {
   }
   if (path === "/identity/seller/shop" && request.method === "POST") {
     const body = await readBody(request), name = clean(body.name, 100), uzlah = clean(body.uzlahName, 80), mapsUrl = String(body.mapsUrl || "");
+    if (body.publishConsent !== true) return json({ error: "Confirm that the shop profile may be reviewed and published after approval." }, 400);
+    const category = clean(body.category, 60), description = clean(body.description, 1000), contact = clean(body.contact, 40);
+    const imagesJson = JSON.stringify(Array.isArray(body.images) ? body.images.slice(0, 5) : []);
     if (!name || !uzlah) return json({ error: "Shop name and sub-district are required." }, 400);
     if (mapsUrl && !validMapsUrl(mapsUrl)) return json({ error: "Use a valid Google Maps HTTPS link." }, 400);
-    const now = new Date().toISOString(), existing = await first(env, "SELECT id FROM seller_shops WHERE seller_id=? LIMIT 1", [actor.id]);
-    const id = existing?.id || crypto.randomUUID();
-    await run(env, "INSERT INTO seller_shops(id,seller_id,name,category,description,uzlah_name,maps_url,contact,images_json,status,is_verified,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,'pending',0,?,?) ON CONFLICT(id) DO UPDATE SET name=excluded.name,category=excluded.category,description=excluded.description,uzlah_name=excluded.uzlah_name,maps_url=excluded.maps_url,contact=excluded.contact,images_json=excluded.images_json,status='pending',updated_at=excluded.updated_at", [id, actor.id, name, clean(body.category, 60), clean(body.description, 1000), uzlah, mapsUrl, clean(body.contact, 40), JSON.stringify(Array.isArray(body.images) ? body.images.slice(0, 5) : []), now, now]);
-    return json({ ok: true, id, status: "pending" }, 201);
+    const now = new Date().toISOString();
+    const existing = await first(env, "SELECT * FROM seller_shops WHERE seller_id=? LIMIT 1", [actor.id]);
+    if (!existing) {
+      const id = crypto.randomUUID();
+      await run(env, "INSERT INTO seller_shops(id,seller_id,name,category,description,uzlah_name,maps_url,contact,images_json,status,is_verified,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,'pending',0,?,?)",
+        [id, actor.id, name, category, description, uzlah, mapsUrl, contact, imagesJson, now, now]);
+      return json({ ok: true, id, status: "pending", reviewRequired: true }, 201);
+    }
+    const changedSensitive = name !== String(existing.name || "") || uzlah !== String(existing.uzlah_name || "") || contact !== String(existing.contact || "");
+    if (existing.status === "approved" && changedSensitive) {
+      const proposed = { name, category, description, uzlahName: uzlah, mapsUrl, contact, images: JSON.parse(imagesJson) };
+      const pending = await first(env, "SELECT id FROM seller_shop_profile_reviews WHERE shop_id=? AND status='pending' ORDER BY created_at DESC LIMIT 1", [existing.id]);
+      if (pending) {
+        await run(env, "UPDATE seller_shop_profile_reviews SET proposed_json=?,created_at=? WHERE id=?", [JSON.stringify(proposed), now, pending.id]);
+      } else {
+        await run(env, "INSERT INTO seller_shop_profile_reviews(id,shop_id,seller_id,proposed_json,status,created_at) VALUES(?,?,?,?,'pending',?)",
+          [crypto.randomUUID(), existing.id, actor.id, JSON.stringify(proposed), now]);
+      }
+      // Publish only non-sensitive edits immediately. The approved name, location and phone stay unchanged until review.
+      await run(env, "UPDATE seller_shops SET category=?,description=?,maps_url=?,images_json=?,updated_at=? WHERE id=? AND seller_id=?",
+        [category, description, mapsUrl, imagesJson, now, existing.id, actor.id]);
+      return json({ ok: true, id: existing.id, status: "approved", profileReview: "pending", reviewRequired: true, visibleProfileUnchanged: true });
+    }
+    const nextStatus = existing.status === "rejected" ? "pending" : existing.status;
+    await run(env, "UPDATE seller_shops SET name=?,category=?,description=?,uzlah_name=?,maps_url=?,contact=?,images_json=?,status=?,updated_at=? WHERE id=? AND seller_id=?",
+      [name, category, description, uzlah, mapsUrl, contact, imagesJson, nextStatus, now, existing.id, actor.id]);
+    return json({ ok: true, id: existing.id, status: nextStatus, reviewRequired: nextStatus === "pending" });
   }
   if (path === "/identity/seller/products" && request.method === "GET") {
     const products = await all(env, "SELECT id,shop_id,title,description,category,price,currency,image_ids_json,status,created_at,updated_at FROM seller_products WHERE seller_id=? ORDER BY created_at DESC LIMIT 300", [actor.id]);
@@ -375,6 +431,7 @@ async function sellerRoutes(request, env, path, actor) {
   }
   if (path === "/identity/seller/products" && request.method === "POST") {
     const body = await readBody(request), title = clean(body.title, 120), description = clean(body.description, 1000), price = Number(body.price), shopId = String(body.shopId || "");
+    if (body.publishConsent !== true) return json({ error: "Confirm that this product may be reviewed and published after approval." }, 400);
     if (!title || !Number.isFinite(price) || price < 0 || price > 100000000 || !UUID.test(shopId)) return json({ error: "Product details are invalid." }, 400);
     const shop = await first(env, "SELECT id FROM seller_shops WHERE id=? AND seller_id=?", [shopId, actor.id]);
     if (!shop) return json({ error: "Create your shop before adding products." }, 409);
@@ -388,6 +445,7 @@ async function sellerRoutes(request, env, path, actor) {
   }
   if (path === "/identity/seller/discounts" && request.method === "POST") {
     const body = await readBody(request), productId = String(body.productId || ""), title = clean(body.title, 120), percent = Number(body.percent);
+    if (body.publishConsent !== true) return json({ error: "Confirm that this discount may be reviewed and published after approval." }, 400);
     if (!UUID.test(productId) || !title || !Number.isFinite(percent) || percent <= 0 || percent >= 90) return json({ error: "Discount details are invalid." }, 400);
     const product = await first(env, "SELECT id FROM seller_products WHERE id=? AND seller_id=?", [productId, actor.id]);
     if (!product) return json({ error: "Product was not found." }, 404);
@@ -402,6 +460,18 @@ function validMapsUrl(value) {
   catch { return false; }
 }
 async function publicRoutes(request, env, path) {
+  if (path === "/identity/public/media-directory" && request.method === "GET") {
+    const rows = await all(env, "SELECT id,media_id,display_name,topic,platform,url,kind,created_at FROM media_directory_requests WHERE status='approved' ORDER BY created_at DESC LIMIT 300");
+    const items = await Promise.all(rows.map(async row => {
+      let photo = "";
+      if (row.media_id) {
+        const media = await first(env, "SELECT kv_key,status FROM account_media WHERE id=? LIMIT 1", [row.media_id]).catch(() => null);
+        if (media?.status === "approved") photo = String((await kvGet(env, media.kv_key).catch(() => null))?.dataUrl || "");
+      }
+      return { id: row.id, name: row.display_name, topic: row.topic, platform: row.platform, url: row.url, kind: row.kind, photo, local: false, badge: "اقتراح معتمد", createdAt: row.created_at };
+    }));
+    return json({ items });
+  }
   if (path === "/identity/public/shops" && request.method === "GET") {
     const rows = await all(env, "SELECT id,name,category,description,uzlah_name,maps_url,contact,images_json,is_verified FROM seller_shops WHERE status='approved' ORDER BY created_at DESC LIMIT 200");
     const products = await all(env, "SELECT p.id,p.shop_id,p.title,p.description,p.category,p.price,p.currency,p.image_ids_json FROM seller_products p INNER JOIN seller_shops s ON s.id=p.shop_id WHERE s.status='approved' AND p.status='approved' ORDER BY p.created_at DESC LIMIT 1000");
@@ -432,6 +502,48 @@ async function publicRoutes(request, env, path) {
     const products = await all(env, "SELECT id,title,description,category,price,currency,image_ids_json FROM seller_products WHERE shop_id=? AND status='approved' ORDER BY created_at DESC LIMIT 200", [id]);
     const discounts = await all(env, "SELECT id,product_id,title,percent,valid_from,valid_until FROM seller_discounts WHERE seller_id=(SELECT seller_id FROM seller_shops WHERE id=?) AND status='approved'", [id]);
     return json({ shop: { id: shop.id, name: shop.name, category: shop.category, description: shop.description, uzlahName: shop.uzlah_name, mapsUrl: shop.maps_url, contact: shop.contact, images: safeJson(shop.images_json), verified: Boolean(shop.is_verified) }, products: products.map(item => ({ ...item, imageIds: safeJson(item.image_ids_json) })), discounts });
+  }
+  return null;
+}
+function mediaPlatform(value) {
+  try {
+    const url = new URL(String(value || ""));
+    if (url.protocol !== "https:" || url.username || url.password || (url.port && url.port !== "443")) return "";
+    const host = url.hostname.toLowerCase().replace(/^www\./, "");
+    if (["facebook.com", "m.facebook.com", "fb.com"].includes(host)) return "facebook";
+    if (host === "instagram.com") return "instagram";
+    if (host === "youtube.com" || host === "youtu.be") return "youtube";
+    if (host === "whatsapp.com" || host === "whatsapp.net") return "whatsapp";
+    return "";
+  } catch { return ""; }
+}
+async function mediaDirectoryRoutes(request, env, path, actor) {
+  if (path === "/identity/media-directory" && request.method === "GET") {
+    const rows = await all(env, "SELECT id,media_id,display_name,topic,platform,url,kind,status,created_at FROM media_directory_requests WHERE owner_id=? ORDER BY created_at DESC LIMIT 100", [actor.id]);
+    return json({ items: rows });
+  }
+  if (path === "/identity/media-directory" && request.method === "POST") {
+    const body = await readBody(request, 8192);
+    if (body.publishConsent !== true) return json({ error: "Confirm that the media-directory suggestion may be published after approval." }, 400);
+    const name = clean(body.name, 120), topic = clean(body.topic, 160), url = String(body.url || "").trim();
+    const kind = ["page", "group"].includes(String(body.kind || "")) ? String(body.kind) : "page";
+    const platform = mediaPlatform(url);
+    if (!name || !topic || !platform || (new URL(url).pathname === "/" && !new URL(url).search)) {
+      return json({ error: "Enter a name, topic and a supported HTTPS social profile link." }, 400);
+    }
+    const mediaId = String(body.mediaId || "");
+    if (mediaId) {
+      if (!UUID.test(mediaId)) return json({ error: "Media id is invalid." }, 400);
+      const media = await first(env, "SELECT id FROM account_media WHERE id=? AND owner_id=? AND status='pending' LIMIT 1", [mediaId, actor.id]);
+      if (!media) return json({ error: "The uploaded image is not available for this account." }, 400);
+    }
+    const normalized = new URL(url); normalized.hash = "";
+    const existing = await first(env, "SELECT id FROM media_directory_requests WHERE url=? AND status IN ('pending','approved') LIMIT 1", [normalized.toString()]);
+    if (existing) return json({ error: "This social link is already submitted or published." }, 409);
+    const id = crypto.randomUUID(), now = new Date().toISOString();
+    await run(env, "INSERT INTO media_directory_requests(id,owner_id,media_id,display_name,topic,platform,url,kind,status,created_at,publish_consent,consented_at) VALUES(?,?,?,?,?,?,?,?, 'pending', ?,1,?)",
+      [id, actor.id, mediaId || null, name, topic, platform, normalized.toString(), kind, now, now]);
+    return json({ ok: true, id, status: "pending", message: "Your suggestion has been sent for review." }, 201);
   }
   return null;
 }
@@ -466,26 +578,62 @@ async function mediaRoute(request, env, path, actor, admin = null) {
   return null;
 }
 async function moderationRoutes(request, env, path, resolveAdmin) {
-  if (path !== "/identity/admin/review" && path !== "/identity/admin/accounts") return null;
+  if (path !== "/identity/admin/review" && path !== "/identity/admin/review-counts" && path !== "/identity/admin/accounts") return null;
   const admin = await adminActor(request, resolveAdmin);
   if (!admin) return json({ error: "Admin session required." }, 401);
+  if (path === "/identity/admin/review-counts" && request.method === "GET") {
+    const [shops,products,discounts,media,shopProfiles,mediaDirectory,reports] = await Promise.all([
+      first(env,"SELECT COUNT(*) AS total FROM seller_shops WHERE status='pending'"),
+      first(env,"SELECT COUNT(*) AS total FROM seller_products WHERE status='pending'"),
+      first(env,"SELECT COUNT(*) AS total FROM seller_discounts WHERE status='pending'"),
+      first(env,"SELECT COUNT(*) AS total FROM account_media WHERE status='pending'"),
+      first(env,"SELECT COUNT(*) AS total FROM seller_shop_profile_reviews WHERE status='pending'"),
+      first(env,"SELECT COUNT(*) AS total FROM media_directory_requests WHERE status='pending'"),
+      first(env,"SELECT COUNT(*) AS total FROM community_reports WHERE status='open'")
+    ]);
+    const counts = { shops:Number(shops?.total||0),products:Number(products?.total||0),discounts:Number(discounts?.total||0),media:Number(media?.total||0),shopProfiles:Number(shopProfiles?.total||0),mediaDirectory:Number(mediaDirectory?.total||0),reports:Number(reports?.total||0) };
+    return json({ counts, total:Object.values(counts).reduce((sum,value)=>sum+value,0), updatedAt:new Date().toISOString() });
+  }
   if (path === "/identity/admin/review" && request.method === "GET") {
-    const [shops, products, discounts, media] = await Promise.all([
+    const [shops, products, discounts, media, shopProfiles, mediaDirectory] = await Promise.all([
       all(env, "SELECT id,name AS title,uzlah_name AS location,status,created_at,'shop' AS type FROM seller_shops WHERE status='pending' ORDER BY created_at LIMIT 150"),
       all(env, "SELECT id,title,category,status,created_at,'product' AS type FROM seller_products WHERE status='pending' ORDER BY created_at LIMIT 150"),
       all(env, "SELECT id,title,product_id AS target,status,created_at,'discount' AS type FROM seller_discounts WHERE status='pending' ORDER BY created_at LIMIT 150"),
-      all(env, "SELECT id,media_type AS type,status,created_at,metadata_json FROM account_media WHERE status='pending' ORDER BY created_at LIMIT 150")
+      all(env, "SELECT id,media_type AS type,status,created_at,metadata_json FROM account_media WHERE status='pending' ORDER BY created_at LIMIT 150"),
+      all(env, "SELECT r.id,r.shop_id AS target,s.name AS title,s.uzlah_name AS location,r.status,r.created_at,'shop_profile' AS type,r.proposed_json FROM seller_shop_profile_reviews r JOIN seller_shops s ON s.id=r.shop_id WHERE r.status='pending' ORDER BY r.created_at LIMIT 150"),
+      all(env, "SELECT id,media_id AS target,display_name AS title,topic,platform,url,kind,status,created_at,'media_directory' AS type FROM media_directory_requests WHERE status='pending' ORDER BY created_at LIMIT 150")
     ]);
-    return json({ items: [...shops, ...products, ...discounts, ...media.map(item => ({ ...item, metadata: safeJson(item.metadata_json) }))] });
+    return json({ items: [...shops, ...products, ...discounts, ...media.map(item => ({ ...item, metadata: safeJson(item.metadata_json) })), ...shopProfiles.map(item => ({ ...item, proposed: safeJson(item.proposed_json) })), ...mediaDirectory] });
   }
   if (path === "/identity/admin/review" && request.method === "PATCH") {
     const body = await readBody(request), id = String(body.id || ""), type = String(body.type || ""), action = String(body.action || "");
-    if (!UUID.test(id) || !["shop", "product", "discount", "media"].includes(type) || !["approve", "reject"].includes(action)) return json({ error: "Review action is invalid." }, 400);
+    if (!UUID.test(id) || !["shop", "shop_profile", "product", "discount", "media", "media_directory"].includes(type) || !["approve", "reject", "hide"].includes(action)) return json({ error: "Review action is invalid." }, 400);
+    if (action === "hide" && type !== "media_directory") return json({ error: "Hide is supported only for media-directory entries." }, 400);
+    const status = action === "approve" ? "approved" : action === "hide" ? "hidden" : "rejected";
+    const now = new Date().toISOString();
+    if (type === "media_directory") {
+      const requestRow = await first(env, "SELECT id,media_id FROM media_directory_requests WHERE id=? AND status='pending' LIMIT 1", [id]);
+      if (!requestRow) return json({ error: "Pending media-directory suggestion was not found." }, 404);
+      await run(env, "UPDATE media_directory_requests SET status=?,reviewed_at=?,reviewed_by=? WHERE id=?", [status,now,admin.username,id]);
+      if (requestRow.media_id) await run(env, "UPDATE account_media SET status=?,reviewed_at=?,reviewed_by=? WHERE id=?", [action === "approve" ? "approved" : action === "hide" ? "archived" : "rejected",now,admin.username,requestRow.media_id]);
+      return json({ ok:true,id,type,status });
+    }
+    if (type === "shop_profile") {
+      const review = await first(env, "SELECT id,shop_id,seller_id,proposed_json FROM seller_shop_profile_reviews WHERE id=? AND status='pending' LIMIT 1", [id]);
+      if (!review) return json({ error: "Pending shop profile review was not found." }, 404);
+      if (action === "approve") {
+        const proposed = safeJson(review.proposed_json);
+        if (!clean(proposed.name,100) || !clean(proposed.uzlahName,80) || (proposed.mapsUrl && !validMapsUrl(proposed.mapsUrl))) return json({ error: "The proposed shop profile is invalid." }, 400);
+        await run(env, "UPDATE seller_shops SET name=?,category=?,description=?,uzlah_name=?,maps_url=?,contact=?,images_json=?,updated_at=? WHERE id=? AND seller_id=?",
+          [clean(proposed.name,100),clean(proposed.category,60),clean(proposed.description,1000),clean(proposed.uzlahName,80),String(proposed.mapsUrl||""),clean(proposed.contact,40),JSON.stringify(Array.isArray(proposed.images)?proposed.images.slice(0,5):[]),now,review.shop_id,review.seller_id]);
+      }
+      await run(env, "UPDATE seller_shop_profile_reviews SET status=?,reviewed_at=?,reviewed_by=? WHERE id=?", [status,now,admin.username,id]);
+      return json({ ok: true, id, type, status, visibleProfileUpdated: action === "approve" });
+    }
     const table = { shop: "seller_shops", product: "seller_products", discount: "seller_discounts", media: "account_media" }[type];
-    const status = action === "approve" ? "approved" : "rejected";
     const verified = body.verified === true ? 1 : 0;
-    if (type === "media") await run(env, "UPDATE account_media SET status=?,reviewed_at=?,reviewed_by=? WHERE id=?", [status, new Date().toISOString(), admin.username, id]);
-    else await run(env, "UPDATE " + table + " SET status=?, updated_at=?" + (type === "shop" ? ", is_verified=?" : "") + " WHERE id=?", type === "shop" ? [status, new Date().toISOString(), verified, id] : [status, new Date().toISOString(), id]);
+    if (type === "media") await run(env, "UPDATE account_media SET status=?,reviewed_at=?,reviewed_by=? WHERE id=?", [status, now, admin.username, id]);
+    else await run(env, "UPDATE " + table + " SET status=?, updated_at=?" + (type === "shop" ? ", is_verified=?" : "") + " WHERE id=?", type === "shop" ? [status, now, verified, id] : [status, now, id]);
     const row = await first(env, "SELECT id FROM " + table + " WHERE id=?", [id]);
     if (!row) return json({ error: "Review item not found." }, 404);
     return json({ ok: true, id, status });
@@ -504,9 +652,37 @@ async function moderationRoutes(request, env, path, resolveAdmin) {
   }
   return null;
 }
-async function handleAccount(request, env, path, resolveAdmin) {
+async function handleAccount(request, env, path, resolveAdmin, beforeDeleteAccount) {
   const actor = await accountActor(request, env);
   if (path === "/identity/me" && request.method === "GET") return actor ? json({ user: publicUser(await loadUserById(env, actor.id)) }) : json({ error: "Account session expired." }, 401);
+  if (path === "/identity/account/delete" && request.method === "POST") {
+    if (!actor) return json({ error: "Account session expired." }, 401);
+    const body = await readBody(request);
+    if (normalizeEmail(body.confirmEmail) !== actor.email) return json({ error: "Type your account email exactly to confirm permanent deletion." }, 400);
+    try { await beforeDeleteAccount?.(actor); }
+    catch { return json({ error: "تعذر حذف إعلانات الحساب المرتبطة. لم يتم حذف الحساب." }, 503); }
+    const sessions = await all(env, "SELECT id FROM account_sessions WHERE user_id=?", [actor.id]);
+    const media = await all(env, "SELECT id,kv_key FROM account_media WHERE owner_id=?", [actor.id]);
+    for (const item of sessions) await env.ADMINS.delete(SESSION_KEY + item.id).catch(() => {});
+    for (const item of media) if (item.kv_key) await env.ADMINS.delete(item.kv_key).catch(() => {});
+    const result = await run(env, "DELETE FROM account_users WHERE id=? AND email=?", [actor.id, actor.email]);
+    if (!Number(result?.meta?.changes || 0)) return json({ error: "Account could not be deleted. Refresh your session and try again." }, 409);
+    return json({ ok: true, deleted: true, deletedAt: new Date().toISOString(), removed: { sessions:sessions.length, media:media.length, cascadingIdentityRecords:true } });
+  }
+  if (path === "/identity/account/blocks" && ["GET","POST","DELETE"].includes(request.method)) return await accountBlockRoutes(request, env, path, actor);
+  if (path === "/identity/account/upgrade" && request.method === "POST") {
+    if (!actor) return json({ error: "Account session expired." }, 401);
+    if (actor.role === "seller") return json({ ok: true, alreadySeller: true, user: publicUser(await loadUserById(env, actor.id)) });
+    if (actor.role !== "buyer") return json({ error: "Only buyer accounts may request seller access." }, 403);
+    const now = new Date().toISOString();
+    const changed = await run(env, "UPDATE account_users SET role='seller',updated_at=? WHERE id=? AND role='buyer' AND status='active'", [now, actor.id]);
+    if (!Number(changed?.meta?.changes || 0)) return json({ error: "Account role could not be updated. Refresh your session and try again." }, 409);
+    await run(env, "UPDATE account_sessions SET revoked_at=? WHERE user_id=? AND revoked_at IS NULL", [now, actor.id]);
+    const user = await loadUserById(env, actor.id);
+    if (!user || user.role !== "seller") return json({ error: "Seller role update could not be verified." }, 500);
+    const session = await issueSession(env, user);
+    return json({ ok: true, upgraded: true, ...session }, 200);
+  }
   if (path === "/identity/logout" && request.method === "POST") {
     if (!actor) return json({ ok: true });
     await env.ADMINS.delete(SESSION_KEY + actor.sessionId);
@@ -535,10 +711,14 @@ async function handleAccount(request, env, path, resolveAdmin) {
     const result = await sellerRoutes(request, env, path, actor);
     return result || json({ error: "Identity route not found." }, 404);
   }
+  if (path === "/identity/media-directory" && (request.method === "GET" || request.method === "POST")) {
+    if (!actor) return json({ error: "Sign in before submitting a media-directory suggestion." }, 401);
+    return await mediaDirectoryRoutes(request, env, path, actor);
+  }
   if (path === "/identity/media" && (request.method === "GET" || request.method === "POST")) return mediaRoute(request, env, path, actor, await adminActor(request, resolveAdmin));
   return null;
 }
-export async function handleIdentityRoute(request, env, url, resolveAdmin) {
+export async function handleIdentityRoute(request, env, url, resolveAdmin, beforeDeleteAccount) {
   const path = url.pathname;
   if (!path.startsWith("/identity/")) return null;
   try {
@@ -551,8 +731,8 @@ export async function handleIdentityRoute(request, env, url, resolveAdmin) {
     if (path === "/identity/auth/password/reset" && request.method === "POST") return await resetPassword(request, env);
     if (path === "/identity/auth/google" && request.method === "POST") return await googleLogin(request, env);
     if (path.startsWith("/identity/public/")) return await publicRoutes(request, env, path);
-    if (path === "/identity/admin/review" || path === "/identity/admin/accounts") return await moderationRoutes(request, env, path, resolveAdmin);
-    return await handleAccount(request, env, path, resolveAdmin);
+    if (path === "/identity/admin/review" || path === "/identity/admin/review-counts" || path === "/identity/admin/accounts") return await moderationRoutes(request, env, path, resolveAdmin);
+    return await handleAccount(request, env, path, resolveAdmin, beforeDeleteAccount);
   } catch (error) {
     const status = Number(error?.status) || 500;
     return json({ error: status < 500 ? clean(error.message, 180) : "Identity service temporarily unavailable." }, status);

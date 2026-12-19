@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import worker from "./worker.js";
+import { handleIdentityRoute } from "./account-identity.js";
 
 class MemoryKV {
   constructor() { this.values = new Map(); }
@@ -10,7 +11,7 @@ class MemoryKV {
   async list({prefix=""}={}) { return {keys:[...this.values.keys()].filter(key=>key.startsWith(prefix)).map(name=>({name})),list_complete:true}; }
 }
 class MemoryD1 {
-  constructor() { this.users=new Map(); this.sessions=new Map(); this.shops=new Map(); this.products=new Map(); this.discounts=new Map(); this.media=new Map(); this.favorites=new Map(); }
+  constructor() { this.users=new Map(); this.sessions=new Map(); this.shops=new Map(); this.shopProfileReviews=new Map(); this.products=new Map(); this.discounts=new Map(); this.media=new Map(); this.mediaDirectory=new Map(); this.blocks=new Map(); this.favorites=new Map(); }
   prepare(sql) {
     const db=this;
     return { bind(...params) {
@@ -22,6 +23,12 @@ class MemoryD1 {
             const session=db.sessions.get(params[0]), user=db.users.get(params[1]);
             return session&&user?{...session,...user}:null;
           }
+          if(sql.includes("FROM seller_shop_profile_reviews WHERE shop_id=")) return [...db.shopProfileReviews.values()].find(row=>row.shop_id===params[0]&&row.status==="pending")||null;
+          if(sql.includes("FROM seller_shop_profile_reviews WHERE id=")) return db.shopProfileReviews.get(params[0])?.status==="pending"?db.shopProfileReviews.get(params[0]):null;
+          if(sql.includes("FROM media_directory_requests WHERE url=")) return [...db.mediaDirectory.values()].find(row=>row.url===params[0]&&["pending","approved"].includes(row.status))||null;
+          if(sql.includes("FROM media_directory_requests WHERE id=")) return db.mediaDirectory.get(params[0])||null;
+          if(sql.includes("COUNT(*) AS total")) return {total:0};
+          if(sql.includes("FROM account_media WHERE id=? AND owner_id=?")) return [...db.media.values()].find(row=>row.id===params[0]&&row.owner_id===params[1]&&row.status==="pending")||null;
           if(sql.includes("FROM seller_shops WHERE seller_id")) return [...db.shops.values()].find(row=>row.seller_id===params[0])||null;
           if(sql.includes("FROM seller_shops WHERE id=? AND seller_id")) return db.shops.has(params[0])&&db.shops.get(params[0]).seller_id===params[1]?db.shops.get(params[0]):null;
           if(sql.includes("FROM seller_products WHERE id=? AND seller_id")) return db.products.get(params[0])?.seller_id===params[1]?db.products.get(params[0]):null;
@@ -30,6 +37,17 @@ class MemoryD1 {
           return null;
         },
         async all() {
+          if(sql.includes("FROM account_sessions WHERE user_id")) return {results:[...db.sessions.values()].filter(x=>x.user_id===params[0])};
+          if(sql.includes("FROM account_media WHERE owner_id")) return {results:[...db.media.values()].filter(x=>x.owner_id===params[0])};
+          if(sql.includes("FROM seller_shop_profile_reviews")) return {results:[...db.shopProfileReviews.values()].filter(x=>x.status==="pending")};
+          if(sql.includes("FROM account_content_blocks")) return {results:[...db.blocks.values()].filter(x=>x.user_id===params[0])};
+          if(sql.includes("FROM media_directory_requests")) {
+            let rows=[...db.mediaDirectory.values()];
+            if(sql.includes("owner_id=?")) rows=rows.filter(x=>x.owner_id===params[0]);
+            if(sql.includes("status='pending'")) rows=rows.filter(x=>x.status==="pending");
+            if(sql.includes("status='approved'")) rows=rows.filter(x=>x.status==="approved");
+            return {results:rows};
+          }
           if(sql.includes("FROM seller_shops WHERE status='approved'")) return {results:[...db.shops.values()].filter(x=>x.status==="approved")};
           if(sql.includes("FROM seller_products")) return {results:[...db.products.values()]};
           if(sql.includes("FROM seller_discounts")) return {results:[...db.discounts.values()]};
@@ -51,8 +69,30 @@ class MemoryD1 {
             return {meta:{changes:1}};
           }
           if(sql.startsWith("UPDATE account_sessions SET revoked_at")) {
+            if(sql.includes("user_id=?")) {
+              let changes=0; for(const row of db.sessions.values())if(row.user_id===params[1]&&!row.revoked_at){row.revoked_at=params[0];changes++;}
+              return {meta:{changes}};
+            }
             const row=db.sessions.get(params[1]); if(row)row.revoked_at=params[0];
             return {meta:{changes:row?1:0}};
+          }
+          if(sql.startsWith("DELETE FROM account_users")) {
+            const [id,email]=params,row=db.users.get(id);
+            if(!row||row.email!==email)return {meta:{changes:0}};
+            db.users.delete(id);
+            for(const [key,value] of db.sessions)if(value.user_id===id)db.sessions.delete(key);
+            for(const [key,value] of db.shops)if(value.seller_id===id)db.shops.delete(key);
+            for(const [key,value] of db.products)if(value.seller_id===id)db.products.delete(key);
+            for(const [key,value] of db.discounts)if(value.seller_id===id)db.discounts.delete(key);
+            for(const [key,value] of db.media)if(value.owner_id===id)db.media.delete(key);
+            for(const [key,value] of db.mediaDirectory)if(value.owner_id===id)db.mediaDirectory.delete(key);
+            for(const [key,value] of db.favorites)if(value.user_id===id)db.favorites.delete(key);
+            for(const [key,value] of db.blocks)if(value.user_id===id)db.blocks.delete(key);
+            return {meta:{changes:1}};
+          }
+          if(sql.startsWith("UPDATE account_users SET role='seller'")) {
+            const row=db.users.get(params[1]); if(!row||row.role!=="buyer"||row.status!=="active")return {meta:{changes:0}};
+            row.role="seller";row.updated_at=params[0];return {meta:{changes:1}};
           }
           if(sql.startsWith("UPDATE account_users SET password_salt")) {
             const row=[...db.users.values()].find(x=>x.email===params[4]&&x.status==="active");
@@ -63,6 +103,47 @@ class MemoryD1 {
             const [user_id,item_id,item_type,item_json,created_at,updated_at]=params;
             db.favorites.set(user_id+":"+item_id+":"+item_type,{user_id,item_id,item_type,item_json,created_at,updated_at});
             return {meta:{changes:1}};
+          }
+          if(sql.startsWith("INSERT INTO account_content_blocks")) {
+            const [user_id,content_type,content_id,created_at]=params,key=user_id+":"+content_type+":"+content_id;
+            db.blocks.set(key,{user_id,content_type,content_id,created_at});return {meta:{changes:1}};
+          }
+          if(sql.startsWith("DELETE FROM account_content_blocks")) {
+            const key=params[0]+":"+params[1]+":"+params[2];return {meta:{changes:db.blocks.delete(key)?1:0}};
+          }
+          if(sql.startsWith("INSERT INTO media_directory_requests")) {
+            const [id,owner_id,media_id,display_name,topic,platform,url,kind,created_at,consented_at]=params;
+            db.mediaDirectory.set(id,{id,owner_id,media_id,display_name,topic,platform,url,kind,status:"pending",created_at,consented_at,publish_consent:1});
+            return {meta:{changes:1}};
+          }
+          if(sql.startsWith("UPDATE media_directory_requests SET status=")) {
+            const row=db.mediaDirectory.get(params[3]);if(row)Object.assign(row,{status:params[0],reviewed_at:params[1],reviewed_by:params[2]});
+            return {meta:{changes:row?1:0}};
+          }
+          if(sql.startsWith("UPDATE account_media SET status=")) {
+            const row=db.media.get(params[3]);if(row)Object.assign(row,{status:params[0],reviewed_at:params[1],reviewed_by:params[2]});
+            return {meta:{changes:row?1:0}};
+          }
+          if(sql.startsWith("INSERT INTO seller_shop_profile_reviews")) {
+            const [id,shop_id,seller_id,proposed_json,created_at]=params;
+            db.shopProfileReviews.set(id,{id,shop_id,seller_id,proposed_json,status:"pending",created_at,reviewed_at:null,reviewed_by:null});
+            return {meta:{changes:1}};
+          }
+          if(sql.startsWith("UPDATE seller_shop_profile_reviews SET proposed_json")) {
+            const row=db.shopProfileReviews.get(params[2]);if(row){row.proposed_json=params[0];row.created_at=params[1];}
+            return {meta:{changes:row?1:0}};
+          }
+          if(sql.startsWith("UPDATE seller_shop_profile_reviews SET status=")) {
+            const row=db.shopProfileReviews.get(params[3]);if(row){row.status=params[0];row.reviewed_at=params[1];row.reviewed_by=params[2];}
+            return {meta:{changes:row?1:0}};
+          }
+          if(sql.startsWith("UPDATE seller_shops SET category=")) {
+            const row=db.shops.get(params[5]);if(row){row.category=params[0];row.description=params[1];row.maps_url=params[2];row.images_json=params[3];row.updated_at=params[4];}
+            return {meta:{changes:row?1:0}};
+          }
+          if(sql.startsWith("UPDATE seller_shops SET name=")) {
+            const row=db.shops.get(params[8]);if(row){row.name=params[0];row.category=params[1];row.description=params[2];row.uzlah_name=params[3];row.maps_url=params[4];row.contact=params[5];row.images_json=params[6];row.updated_at=params[7];}
+            return {meta:{changes:row?1:0}};
           }
           if(sql.startsWith("INSERT INTO seller_shops")) {
             const [id,seller_id,name,category,description,uzlah_name,maps_url,contact,images_json,created_at,updated_at]=params;
@@ -203,7 +284,7 @@ test("session signatures reject a tampered account token",async()=>{
 test("approved-only public shop endpoint does not reveal pending seller shops",async()=>{
   const e=makeEnv({AUTH_LOCAL_TEST_MODE:"true"});
   const seller=await register(e,"seller","seller@example.com");
-  const shop=await worker.fetch(request("/identity/seller/shop","POST",{name:"Test Shop",uzlahName:"عزلة تجريبية",mapsUrl:"https://maps.google.com/?q=Hubaish"},"https://localhost",seller.token),e);
+  const shop=await worker.fetch(request("/identity/seller/shop","POST",{name:"Test Shop",uzlahName:"عزلة تجريبية",mapsUrl:"https://maps.google.com/?q=Hubaish",publishConsent:true},"https://localhost",seller.token),e);
   assert.equal(shop.status,201);
   assert.equal((await shop.json()).status,"pending");
   const publicList=await worker.fetch(request("/identity/public/shops"),e);
@@ -216,7 +297,7 @@ test("seller profile stores category and description and publishes only after ap
   const saved=await worker.fetch(request("/identity/seller/shop","POST",{
     name:"متجر تجريبي",category:"honey",description:"متجر محلي لاختبار دورة الاعتماد.",
     uzlahName:"شباع",mapsUrl:"https://maps.google.com/?q=Hubaish",
-    contact:"+967700000000",images:[]
+    contact:"+967700000000",images:[],publishConsent:true
   },"https://localhost",seller.token),e);
   assert.equal(saved.status,201);
   const shop=(await saved.json());
@@ -398,6 +479,10 @@ test("Brevo delivery errors log a safe provider code without exposing email addr
     assert.match(logged,/401/);
     assert.match(logged,/unauthorized/);
     assert.doesNotMatch(logged,/accounts@example\.test/);
+    const rateEntry=[...e.ADMINS.values.entries()].find(([key])=>key.startsWith("identity:otp-rate:v1:"));
+    assert.ok(rateEntry,"OTP rate-limit record must remain after failed delivery");
+    assert.equal(JSON.parse(rateEntry[1]).lastSent,0,"failed email delivery resets only the resend cooldown");
+    assert.equal([...e.ADMINS.values.keys()].filter(key=>key.startsWith("identity:otp:v1:register:")).length,0,"failed delivery must remove the unusable code");
   }finally{globalThis.fetch=originalFetch;console.error=originalError;}
 });
 
@@ -420,11 +505,13 @@ test("marketplace submissions require a valid email account bearer session while
   assert.equal(visitor.status,401);
   const aliasVisitor=await worker.fetch(request("/public/community-submissions","POST",payload,"https://localhost"),e);
   assert.equal(aliasVisitor.status,401,"the legacy community endpoint must not bypass marketplace sign-in");
-  const session=await register(e,"buyer","market-auth@example.com");
-  const authenticated=await worker.fetch(request("/api/marketplace","POST",{},"https://localhost",session.token),e);
-  assert.notEqual(authenticated.status,401);
-  const aliasAuthenticated=await worker.fetch(request("/public/community-submissions","POST",payload,"https://localhost",session.token),e);
-  assert.equal(aliasAuthenticated.status,201,"a verified account may submit marketplace data through the internal route");
+  const buyerSession=await register(e,"buyer","market-auth@example.com");
+  const buyerPost=await worker.fetch(request("/api/marketplace","POST",payload,"https://localhost",buyerSession.token),e);
+  assert.equal(buyerPost.status,403,"buyer accounts must not publish commercial marketplace entries");
+  const sellerSession=await register(e,"seller","market-seller@example.com");
+  const sellerPost=await worker.fetch(request("/api/marketplace","POST",payload,"https://localhost",sellerSession.token),e);
+  assert.equal(sellerPost.status,201,"verified seller accounts may submit commercial entries");
+  assert.equal((await sellerPost.json()).status,"pending","all seller submissions enter moderation before publication");
   const publicListings=await worker.fetch(request("/api/marketplace","GET",undefined,"https://localhost"),e);
   assert.equal(publicListings.status,200);
 });
@@ -456,4 +543,149 @@ test("API-prefixed identity aliases expose config, OTP request/verify, session a
   assert.equal(logout.status,200);
   const after=await worker.fetch(request("/api/identity/session","GET",undefined,origin,session.token),e);
   assert.equal(after.status,401);
+});
+
+
+test("buyer can upgrade to seller with a newly issued session and old buyer sessions are revoked", async () => {
+  const e=makeEnv({AUTH_LOCAL_TEST_MODE:"true"});
+  const buyer=await register(e,"buyer","upgrade@example.com");
+  const upgrade=await worker.fetch(request("/identity/account/upgrade","POST",{}, "https://localhost",buyer.token),e);
+  assert.equal(upgrade.status,200,JSON.stringify(await upgrade.clone().json()));
+  const upgraded=await upgrade.json();
+  assert.equal(upgraded.user.role,"seller");
+  assert.ok(upgraded.token);
+  const oldSession=await worker.fetch(request("/identity/seller/shop","GET",undefined,"https://localhost",buyer.token),e);
+  assert.equal(oldSession.status,401,"the old buyer bearer session must be invalidated after role upgrade");
+  const sellerRoute=await worker.fetch(request("/identity/seller/shop","GET",undefined,"https://localhost",upgraded.token),e);
+  assert.equal(sellerRoute.status,200);
+});
+
+test("approved seller shop stays public while sensitive profile edits await separate moderation", async () => {
+  const e=makeEnv({AUTH_LOCAL_TEST_MODE:"true"});
+  const seller=await register(e,"seller","profile@example.com");
+  const initial=await worker.fetch(request("/identity/seller/shop","POST",{name:"متجر معتمد",category:"shop",description:"وصف أولي",uzlahName:"شباع",mapsUrl:"",contact:"700000000",images:[],publishConsent:true}, "https://localhost",seller.token),e);
+  assert.equal(initial.status,201);
+  const {id}=await initial.json();
+  const row=e.DB.shops.get(id);
+  row.status="approved";row.is_verified=1;
+  const update=await worker.fetch(request("/identity/seller/shop","POST",{name:"اسم جديد",category:"shop",description:"تحديث وصف",uzlahName:"ظلمة",mapsUrl:"",contact:"700000001",images:[],publishConsent:true}, "https://localhost",seller.token),e);
+  assert.equal(update.status,200,JSON.stringify(await update.clone().json()));
+  const result=await update.json();
+  assert.equal(result.status,"approved");
+  assert.equal(result.profileReview,"pending");
+  assert.equal(result.visibleProfileUnchanged,true);
+  assert.equal(row.name,"متجر معتمد");
+  assert.equal(row.uzlah_name,"شباع");
+  assert.equal(row.contact,"700000000");
+  assert.equal(row.description,"تحديث وصف");
+  assert.equal(row.status,"approved");
+  assert.equal(e.DB.shopProfileReviews.size,1);
+});
+
+
+test("media directory suggestions require a signed-in account and stay pending until reviewed",async()=>{
+  const e=makeEnv({AUTH_LOCAL_TEST_MODE:"true"}),buyer=await register(e,"buyer","media-directory@example.com");
+  const payload={name:"إعلام حبيش",topic:"صفحة أخبار محلية",url:"https://www.facebook.com/hubaish.media",kind:"page",publishConsent:true};
+  const guest=await worker.fetch(request("/identity/media-directory","POST",payload),e);
+  assert.equal(guest.status,401);
+  const noConsent=await worker.fetch(request("/identity/media-directory","POST",{...payload,publishConsent:false},"https://localhost",buyer.token),e);
+  assert.equal(noConsent.status,400);
+  const invalid=await worker.fetch(request("/identity/media-directory","POST",{...payload,url:"https://example.com/fake"},"https://localhost",buyer.token),e);
+  assert.equal(invalid.status,400);
+  const submitted=await worker.fetch(request("/identity/media-directory","POST",payload,"https://localhost",buyer.token),e);
+  assert.equal(submitted.status,201,JSON.stringify(await submitted.clone().json()));
+  const created=await submitted.json();
+  assert.equal(created.status,"pending");
+  assert.equal(e.DB.mediaDirectory.size,1);
+  const own=await worker.fetch(request("/identity/media-directory","GET",undefined,"https://localhost",buyer.token),e);
+  assert.equal((await own.json()).items.length,1);
+  const publicPending=await worker.fetch(request("/identity/public/media-directory"),e);
+  assert.equal((await publicPending.json()).items.length,0,"unreviewed pages must not be publicly visible");
+  const duplicate=await worker.fetch(request("/identity/media-directory","POST",payload,"https://localhost",buyer.token),e);
+  assert.equal(duplicate.status,409);
+});
+
+test("self-service account deletion requires matching email and removes linked account records and stored media",async()=>{
+  const e=makeEnv({AUTH_LOCAL_TEST_MODE:"true"}),buyer=await register(e,"buyer","delete-me@example.com");
+  const sessionId=JSON.parse(Buffer.from(buyer.token.split(".")[0],"base64url").toString("utf8")).sid;
+  const mediaId=crypto.randomUUID(),mediaKey="identity:media:v1:"+mediaId;
+  e.ADMINS.values.set(mediaKey,JSON.stringify({dataUrl:"data:image/webp;base64,UklGRg=="}));
+  e.DB.media.set(mediaId,{id:mediaId,owner_id:buyer.user.id,kv_key:mediaKey,status:"pending"});
+  const wrong=await worker.fetch(request("/identity/account/delete","POST",{confirmEmail:"wrong@example.com"},"https://localhost",buyer.token),e);
+  assert.equal(wrong.status,400);
+  assert.ok(e.DB.users.has(buyer.user.id));
+  const deleted=await worker.fetch(request("/identity/account/delete","POST",{confirmEmail:"DELETE-ME@example.com"},"https://localhost",buyer.token),e);
+  assert.equal(deleted.status,200,JSON.stringify(await deleted.clone().json()));
+  assert.equal((await deleted.json()).deleted,true);
+  assert.equal(e.DB.users.has(buyer.user.id),false);
+  assert.equal(e.DB.sessions.has(sessionId),false);
+  assert.equal(e.DB.media.has(mediaId),false);
+  assert.equal(e.ADMINS.values.has("identity:session:v1:"+sessionId),false);
+  assert.equal(e.ADMINS.values.has(mediaKey),false);
+  const me=await worker.fetch(request("/identity/me","GET",undefined,"https://localhost",buyer.token),e);
+  assert.equal(me.status,401);
+});
+
+test("account content blocks require authentication, hide marketplace content per user and support restore",async()=>{
+ const e=makeEnv({AUTH_LOCAL_TEST_MODE:"true"}),buyer=await register(e,"buyer","hide-content@example.com");
+ const payload={contentType:"marketplace",contentId:"listing-200"};
+ const guest=await worker.fetch(request("/identity/account/blocks","POST",payload),e);assert.equal(guest.status,401);
+ const invalid=await worker.fetch(request("/identity/account/blocks","POST",{contentType:"unknown",contentId:"listing-200"},"https://localhost",buyer.token),e);assert.equal(invalid.status,400);
+ const created=await worker.fetch(request("/identity/account/blocks","POST",payload,"https://localhost",buyer.token),e);assert.equal(created.status,200);assert.equal((await created.json()).hidden,true);
+ const list=await worker.fetch(request("/identity/account/blocks","GET",undefined,"https://localhost",buyer.token),e);const data=await list.json();assert.equal(data.blocks.length,1);assert.equal(data.blocks[0].content_id,"listing-200");
+ const restored=await worker.fetch(request("/identity/account/blocks","DELETE",payload,"https://localhost",buyer.token),e);assert.equal(restored.status,200);assert.equal((await restored.json()).hidden,false);
+ const empty=await worker.fetch(request("/identity/account/blocks","GET",undefined,"https://localhost",buyer.token),e);assert.equal((await empty.json()).blocks.length,0);
+});
+
+
+test("seller shops, products and discounts reject submissions without explicit publication consent",async()=>{
+ const e=makeEnv({AUTH_LOCAL_TEST_MODE:"true"}),seller=await register(e,"seller","consent-seller@example.com");
+ const base={name:"متجر موافق",category:"shop",description:"وصف المتجر",uzlahName:"شباع",mapsUrl:"",contact:"",images:[]};
+ const noShopConsent=await worker.fetch(request("/identity/seller/shop","POST",base,"https://localhost",seller.token),e);
+ assert.equal(noShopConsent.status,400);
+ const createdShop=await worker.fetch(request("/identity/seller/shop","POST",{...base,publishConsent:true},"https://localhost",seller.token),e);
+ assert.equal(createdShop.status,201);
+ const shopId=(await createdShop.json()).id;
+ const product={shopId,title:"عسل بلدي",description:"منتج محلي",category:"honey",price:40,currency:"YER",imageIds:[]};
+ const noProductConsent=await worker.fetch(request("/identity/seller/products","POST",product,"https://localhost",seller.token),e);
+ assert.equal(noProductConsent.status,400);
+ const createdProduct=await worker.fetch(request("/identity/seller/products","POST",{...product,publishConsent:true},"https://localhost",seller.token),e);
+ assert.equal(createdProduct.status,201);
+ const productId=(await createdProduct.json()).id;
+ const discount={productId,title:"عرض تجريبي",percent:10,validUntil:"2026-12-31"};
+ const noDiscountConsent=await worker.fetch(request("/identity/seller/discounts","POST",discount,"https://localhost",seller.token),e);
+ assert.equal(noDiscountConsent.status,400);
+ const createdDiscount=await worker.fetch(request("/identity/seller/discounts","POST",{...discount,publishConsent:true},"https://localhost",seller.token),e);
+ assert.equal(createdDiscount.status,201);
+ assert.equal((await createdDiscount.json()).status,"pending");
+});
+
+
+
+test("admin review counts are restricted to administrative sessions and report pending queues separately",async()=>{
+ const e=makeEnv({AUTH_LOCAL_TEST_MODE:"true"});
+ const denied=await handleIdentityRoute(request("/identity/admin/review-counts"),e,new URL("https://worker.test/identity/admin/review-counts"),async()=>null);
+ assert.equal(denied.status,401);
+ const result=await handleIdentityRoute(request("/identity/admin/review-counts"),e,new URL("https://worker.test/identity/admin/review-counts"),async()=>({id:"admin-id",role:"super_admin",username:"root"}));
+ assert.equal(result.status,200);
+ const body=await result.json();
+ assert.deepEqual(Object.keys(body.counts).sort(),["discounts","media","mediaDirectory","products","reports","shopProfiles","shops"].sort());
+ assert.equal(body.total,0);
+});
+
+test("admin can approve a media-directory suggestion before it becomes public",async()=>{
+ const e=makeEnv({AUTH_LOCAL_TEST_MODE:"true"}),buyer=await register(e,"buyer","media-approval@example.com");
+ const payload={name:"صفحة إعلامية",topic:"أخبار محلية",url:"https://www.facebook.com/hubaish.approval",kind:"page",publishConsent:true};
+ const submitted=await worker.fetch(request("/identity/media-directory","POST",payload,"https://localhost",buyer.token),e);
+ assert.equal(submitted.status,201);
+ const id=(await submitted.json()).id;
+ const before=await worker.fetch(request("/identity/public/media-directory"),e);
+ assert.equal((await before.json()).items.length,0);
+ const approved=await handleIdentityRoute(request("/identity/admin/review","PATCH",{id,type:"media_directory",action:"approve"}),e,new URL("https://worker.test/identity/admin/review"),async()=>({id:"root-id",role:"super_admin",username:"root"}));
+ assert.equal(approved.status,200,JSON.stringify(await approved.clone().json()));
+ assert.equal(e.DB.mediaDirectory.get(id).status,"approved");
+ const after=await worker.fetch(request("/identity/public/media-directory"),e);
+ const rows=(await after.json()).items;
+ assert.equal(rows.length,1);
+ assert.equal(rows[0].name,"صفحة إعلامية");
 });

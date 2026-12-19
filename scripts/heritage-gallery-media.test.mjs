@@ -138,10 +138,13 @@ test('service and heritage shortcuts navigate to their existing destination pane
   const ux = await read('www/assets/ux-polish.js');
   assert.match(community, /HubaishUXOpenServices/);
   assert.match(ux,/move\('#communityLostHub', 'lost'\)/);
-  assert.match(ux,/openDrawer\(marketContent, 'إضافة محل أو إعلان بيع وشراء'/);
+  assert.match(ux,/openDrawer\(marketContent, 'الانضمام إلى سوق حبيش'/);
+  assert.match(ux,/const primaryTrigger = \$\('#marketAddButton'\)/);
+  assert.ok(!ux.includes('uxOpenMarketForm'));
   assert.ok(app.includes("moveToMainView('#communityLostFormCard', 'communityLostHub')"));
   assert.ok(app.includes("drawerTrigger?.click()"));
-  assert.ok(app.includes("uxOpenMarketForm"));
+  assert.ok(html.includes('id="marketAddButton" type="button" class="btn-primary">انضم إلى سوق حبيش</button>'));
+  assert.ok(!ux.includes("uxOpenMarketForm"));
   assert.match(experience,/const keys=\[[^\]]*'gallery'\]/);
   for (const action of ['jobs','artisan','health','education','driver','lost']) {
     assert.ok(experience.includes("'" + action + "'") || html.includes('data-community-action="' + action + '"'));
