@@ -307,8 +307,8 @@ try {
   // are checked separately below so localhost never needs to be added to production CORS.
   const workerFixtureHeaders = {
     'access-control-allow-origin': baseUrl,
-    'access-control-allow-methods': 'GET,POST,OPTIONS',
-    'access-control-allow-headers': 'accept,content-type',
+    'access-control-allow-methods': 'GET,POST,DELETE,OPTIONS',
+    'access-control-allow-headers': 'accept,authorization,content-type',
     'cache-control': 'no-store',
     'content-type': 'application/json'
   };
@@ -343,6 +343,7 @@ try {
       roles: ['visitor', 'buyer', 'seller', 'super_admin', 'editor']
     },
     '/identity/public/shops': { shops: [] },
+    '/identity/account/blocks': { blocks: [] },
     '/api/marketplace': { submissions: [
       {
         id: 'runtime-market-honey',
@@ -420,6 +421,21 @@ try {
       if (intentionalOffline) return route.abort('internetdisconnected');
       const method = route.request().method();
       if (method === 'OPTIONS') return route.fulfill({ status: 204, headers: workerFixtureHeaders });
+      if (path === '/identity/account/blocks') {
+        if (method === 'GET') {
+          return route.fulfill({ status: 200, headers: workerFixtureHeaders, body: JSON.stringify(payload) });
+        }
+        if (method === 'POST' || method === 'DELETE') {
+          let block;
+          try { block = route.request().postDataJSON(); }
+          catch { block = {}; }
+          return route.fulfill({
+            status: 200,
+            headers: workerFixtureHeaders,
+            body: JSON.stringify({ ok: true, blocked: method === 'POST', contentType: block.contentType || 'marketplace', contentId: block.contentId || '' })
+          });
+        }
+      }
       if (method === 'POST') {
         let submission;
         try { submission = route.request().postDataJSON(); }

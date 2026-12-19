@@ -9,6 +9,14 @@ const worker = read('cloudflare-worker/worker.js');
 const identity = read('cloudflare-worker/account-identity.js');
 const polish = read('www/ux-polish.js');
 const lifeTools = read('www/life-tools.js');
+const runtimeAudit = read('scripts/audit-runtime.mjs');
+
+test('runtime audit isolates authenticated account-block requests behind localhost CORS fixtures', () => {
+  assert.ok(runtimeAudit.includes("'/identity/account/blocks': { blocks: [] }"));
+  assert.ok(runtimeAudit.includes("'access-control-allow-methods': 'GET,POST,DELETE,OPTIONS'"));
+  assert.ok(runtimeAudit.includes("'access-control-allow-headers': 'accept,authorization,content-type'"));
+  assert.ok(runtimeAudit.includes("if (path === '/identity/account/blocks')"));
+});
 
 test('account entry keeps visitor browsing open and provides local-only worker override with a fixed allowlist', () => {
   assert.match(account, /const PRODUCTION_WORKER = 'https:\/\/hubaish-cms\.baraagpt6\.workers\.dev'/);
