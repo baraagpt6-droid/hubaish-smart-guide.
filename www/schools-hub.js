@@ -25,6 +25,13 @@
   });
 
   const asText = value => String(value == null ? '' : value);
+  const isSchoolAdmin = () => root.HubaishCloud?.isAdmin?.() === true;
+  const ADMIN_ACTIONS = new Set([
+    'open-school-form', 'edit-school', 'open-teacher-form', 'edit-teacher',
+    'delete-item', 'jury-voice', 'advance-need', 'complete-course',
+    'export-data', 'open-import', 'apply-import'
+  ]);
+  const isAdminAction = action => ADMIN_ACTIONS.has(action) || String(action || '').startsWith('add-');
   const normalDigits = value => asText(value).replace(/[٠-٩۰-۹]/g, digit => {
     const arabic = '٠١٢٣٤٥٦٧٨٩';
     const persian = '۰۱۲۳۴۵۶۷۸۹';
@@ -237,6 +244,7 @@
   let activeTab = 'league';
   let modalSubmit = null;
   let currentCertificate = null;
+  let lastAdminState = null;
 
   const doc = root.document;
   const byId = id => doc.getElementById(id);
@@ -368,7 +376,8 @@
   }
 
   function fieldNode(field, currentValue) {
-    const wrapper = element('label', 'sh-field', field.label);
+    const isCheckbox = field.type === 'checkbox';
+    const wrapper = isCheckbox ? element('label', 'sh-field') : element('label', 'sh-field', field.label);
     let control;
     if (field.type === 'textarea') {
       control = element('textarea', 'input-field');
@@ -384,7 +393,10 @@
       control = element('input', 'input-field');
       control.type = field.type || 'text';
       if (field.type === 'number') control.step = field.step || '1';
-      if (field.type === 'tel') control.inputMode = 'tel';
+      if (field.type === 'tel') {
+        control.inputMode = 'tel';
+        control.dir = 'ltr';
+      }
       if (field.type === 'url') control.dir = 'ltr';
     }
     control.name = field.key;
@@ -399,13 +411,17 @@
       wrapper.append(control, element('span', '', field.label));
       return wrapper;
     }
-    if (field.type === 'select') control.value = asText(currentValue == null ? field.value || '' : currentValue);
-    else control.value = asText(currentValue);
+    const storedValue = asText(currentValue);
+    const needsCompletion = storedValue === 'بانتظار الاستكمال';
+    if (needsCompletion) control.placeholder = field.placeholder || 'بانتظار الاستكمال';
+    if (field.type === 'select') control.value = storedValue === 'بانتظار الاستكمال' ? '' : asText(currentValue == null ? field.value || '' : currentValue);
+    else control.value = needsCompletion ? '' : storedValue;
     wrapper.append(control);
     return wrapper;
   }
 
   function openForm(title, fields, initial, onSave) {
+    if (!isSchoolAdmin()) { notify('تسجيل دخول المشرف مطلوب لإجراء التعديلات.'); return; }
     const modal = byId('schoolsHubModal');
     const titleNode = byId('shModalTitle');
     const body = byId('shModalContent');
@@ -451,7 +467,8 @@
     const cancel = makeButton('إلغاء', 'btn-sm', 'close-modal');
     const confirm = makeButton('تأكيد', 'btn-danger', 'dialog-confirm');
     confirm.addEventListener('click', () => {
-      if (onConfirm) onConfirm();
+      const result = onConfirm ? onConfirm() : true;
+      if (result === false) return;
       closeModal();
     });
     actions.append(cancel, confirm);
@@ -488,13 +505,16 @@
     const body = element('div', 'sh-certificate');
     body.append(element('span', 'sh-certificate-kicker', 'مدارس حُبيش الذكية × SN Technologies'));
     body.append(element('h2', '', title));
-    body.append(element('p', '', 'تشهد بوابة مدارس حُبيش الذكية بأن'));
+    body.append(element('p', '', 'تثمّن بوابة مدارس حُبيش الذكية المشاركة في منافساتها وبرامجها التعليمية، وتقدّم هذه الشهادة تقديراً للإنجاز.'));
     body.append(element('strong', 'sh-certificate-name', name));
-    body.append(element('p', '', detail || 'قد استحق هذا التقدير تقديراً للمشاركة والإنجاز.'));
+    body.append(element('p', '', detail || 'تقديراً للمشاركة والإنجاز.'));
     body.append(element('span', 'sh-certificate-sign', 'دليل حُبيش الذكي • مرشد الهدهد'));
     const actions = element('div', 'card-actions sh-form-actions no-print');
     actions.append(makeButton('طباعة / حفظ PDF', 'btn-primary', 'print-certificate'));
-    actions.append(makeButton('إغلاق', 'btn-sm', 'close-modal'));
+    const request = makeButton('طلب إصدار شهادة رسمية عبر واتساب الإدارة', 'btn-sm', 'request-official-certificate');
+    request.dataset.certificateTitle = title;
+    request.dataset.certificateName = name;
+    actions.append(request);
     body.append(actions);
     byId('shModalTitle').textContent = 'شهادة تقدير';
     clear(byId('shModalContent'));
@@ -528,8 +548,8 @@
       ? Math.round(database.schools.reduce((sum, school) => sum + calcReadiness(school).percent, 0) / database.schools.length)
       : 0;
     [
-      [local, 'مدارس داخل حُبيش'],
-      [guest, 'مدارس ضيفة'],
+      [local + ' مدرسة', 'داخل حُبيش'],
+      [guest === 2 ? 'مدرستان' : guest + ' مدارس', guest === 2 ? 'ضيفتان' : 'ضيفة'],
       [teachers, 'أفراد الكادر'],
       [courses, 'دورات أكاديمية SN'],
       [avg + '%', 'متوسط الجاهزية']
@@ -564,7 +584,7 @@
     const actions = [];
     actions.push(makeButton('تشجيع (+10)', 'btn-primary', 'cheer-school', school.id));
     if (school.points >= 100 || isGuest) actions.push(makeButton('شهادة المدرسة', 'btn-sm', 'school-certificate', school.id));
-    if (withEdit) actions.push(makeButton('تعديل البيانات', 'btn-sm', 'edit-school', school.id));
+    if (withEdit && isSchoolAdmin()) actions.push(makeButton('تعديل البيانات', 'btn-sm', 'edit-school', school.id));
     const map = makeAnchor('خرائط', school.map, 'btn-sm');
     const facebook = makeAnchor('فيسبوك', school.fb, 'btn-sm');
     if (map) actions.push(map);
@@ -630,7 +650,8 @@
       const tr = element('tr');
       [row.day, row.p1, row.p2, row.p3, row.p4].forEach(value => tr.append(element('td', '', value || '—')));
       const actionCell = element('td');
-      actionCell.append(makeButton('حذف', 'btn-danger sh-tiny-button', 'delete-item', row.id));
+      if (isSchoolAdmin()) actionCell.append(makeButton('حذف', 'btn-danger sh-tiny-button', 'delete-item', row.id));
+      else actionCell.textContent = '—';
       tr.append(actionCell);
       body.append(tr);
     });
@@ -648,7 +669,7 @@
       const card = createCard(config.title(record), config.body(record), config.meta ? config.meta(record) : '', config.cardClass || '');
       const actions = [];
       if (config.extraActions) config.extraActions(record, actions, card);
-      actions.push(makeButton('حذف', 'btn-danger', 'delete-item', record.id));
+      if (isSchoolAdmin()) actions.push(makeButton('حذف', 'btn-danger', 'delete-item', record.id));
       addActions(card, actions);
       host.append(card);
     });
@@ -660,7 +681,7 @@
     renderRecordGrid('shExams', 'exams', {
       title: item => item.title,
       body: item => item.note,
-      meta: item => item.type + ' • ' + item.grade + ' • ' + item.date,
+      meta: item => item.type + ' • ' + schoolName(item.schoolId) + ' • ' + item.grade + ' • ' + item.date,
       extraActions: (item, actions) => {}
     });
     renderRecordGrid('shResults', 'results', {
@@ -696,7 +717,9 @@
         ['تيليجرام', teacher.tg],
         ['تيك توك', teacher.tt]
       ];
-      const actions = [makeButton('تعديل', 'btn-sm', 'edit-teacher', teacher.id), makeButton('حذف', 'btn-danger', 'delete-item', teacher.id)];
+      const actions = isSchoolAdmin()
+        ? [makeButton('تعديل', 'btn-sm', 'edit-teacher', teacher.id), makeButton('حذف', 'btn-danger', 'delete-item', teacher.id)]
+        : [];
       links.forEach(([label, href]) => {
         const anchor = makeAnchor(label, href, 'btn-sm');
         if (anchor) actions.push(anchor);
@@ -715,16 +738,18 @@
       body: item => item.desc,
       meta: item => item.category + ' • ' + item.pts + ' نقطة عند الإتمام',
       extraActions: (item, actions, card) => {
-        const select = element('select', 'input-field sh-school-picker');
-        select.setAttribute('aria-label', 'اختر المدرسة لإتمام الدورة');
-        select.dataset.courseSchool = item.id;
-        schoolSelect('').forEach(option => {
-          const node = element('option', '', option.label);
-          node.value = option.value;
-          select.append(node);
-        });
-        card.append(element('label', 'sh-field sh-inline-field', 'المدرسة التي أنجزت الدورة'), select);
-        actions.push(makeButton('إتمام الدورة وإصدار شهادة', 'btn-primary', 'complete-course', item.id));
+        if (isSchoolAdmin()) {
+          const select = element('select', 'input-field sh-school-picker');
+          select.setAttribute('aria-label', 'اختر المدرسة لإتمام الدورة');
+          select.dataset.courseSchool = item.id;
+          schoolSelect('').forEach(option => {
+            const node = element('option', '', option.label);
+            node.value = option.value;
+            select.append(node);
+          });
+          card.append(element('label', 'sh-field sh-inline-field', 'المدرسة التي أنجزت الدورة'), select);
+          actions.push(makeButton('إتمام الدورة وإصدار شهادة', 'btn-primary', 'complete-course', item.id));
+        }
         const anchor = makeAnchor('المورد الكامل على SN', item.url, 'btn-sm');
         if (anchor) actions.push(anchor);
       }
@@ -757,12 +782,12 @@
     list.forEach(voice => {
       const card = createCard(voice.title, voice.name, schoolName(voice.schoolId) + ' • ' + voice.category + ' • ' + (Number(voice.votes) || 0) + ' تصويت', '');
       if (voice.juryNote) card.append(element('p', 'small muted', 'تقييم اللجنة: ' + voice.juryNote));
-      const actions = [
-        makeButton('تصويت (+10)', 'btn-primary', 'vote-voice', voice.id),
-        makeButton('تقييم اللجنة', 'btn-sm', 'jury-voice', voice.id),
-        makeButton('شهادة حنجرة ذهبية', 'btn-sm', 'voice-certificate', voice.id),
-        makeButton('حذف', 'btn-danger', 'delete-item', voice.id)
-      ];
+      const actions = [makeButton('تصويت (+10)', 'btn-primary', 'vote-voice', voice.id)];
+      if (isSchoolAdmin()) {
+        actions.push(makeButton('تقييم اللجنة', 'btn-sm', 'jury-voice', voice.id));
+        actions.push(makeButton('حذف', 'btn-danger', 'delete-item', voice.id));
+      }
+      actions.push(makeButton('معاينة شهادة حنجرة ذهبية', 'btn-sm', 'voice-certificate', voice.id));
       const anchor = makeAnchor('فتح التسجيل', voice.url, 'btn-sm');
       if (anchor) actions.push(anchor);
       addActions(card, actions);
@@ -776,12 +801,15 @@
     if (!host) return;
     clear(host);
     database.needs.forEach(need => {
-      const card = createCard(need.title, 'الأولوية: ' + need.priority, schoolName(need.schoolId) + ' • ' + need.status, '');
-      addActions(card, [
-        makeButton('تحديث الحالة', 'btn-sm', 'advance-need', need.id),
-        makeButton('نسخ رسالة التنسيق', 'btn-primary', 'copy-need', need.id),
-        makeButton('حذف', 'btn-danger', 'delete-item', need.id)
-      ]);
+      const card = createCard(need.title, '', schoolName(need.schoolId) + ' • ' + need.status, '');
+      const priority = element('span', 'sh-priority-tag' + (need.priority === 'عاجل' ? ' is-urgent' : ''), 'الأولوية: ' + need.priority);
+      card.append(priority);
+      const actions = [makeButton('نسخ رسالة التنسيق', 'btn-primary', 'copy-need', need.id)];
+      if (isSchoolAdmin()) {
+        actions.unshift(makeButton('تحديث الحالة', 'btn-sm', 'advance-need', need.id));
+        actions.push(makeButton('حذف', 'btn-danger', 'delete-item', need.id));
+      }
+      addActions(card, actions);
       host.append(card);
     });
     if (!database.needs.length) host.append(emptyState('لا توجد احتياجات مسجلة حالياً.'));
@@ -806,6 +834,19 @@
     renderNeeds();
     renderPride();
     updateHudHud();
+  }
+
+  function refreshAdminControls(force = false) {
+    const admin = isSchoolAdmin();
+    if (!force && lastAdminState === admin) return;
+    lastAdminState = admin;
+    doc.querySelectorAll('#view-schools-hub [data-sh-admin-only]').forEach(node => {
+      node.hidden = !admin;
+      node.setAttribute('aria-hidden', String(!admin));
+    });
+    const localNote = byId('shAdminLocalNote');
+    if (localNote) localNote.hidden = !admin;
+    if (database) renderAll();
   }
 
   function updateHudHud() {
@@ -852,6 +893,7 @@
   }
 
   function formSchool(school) {
+    if (!isSchoolAdmin()) { notify('تسجيل دخول المشرف مطلوب لإضافة المدارس أو تعديلها.'); return; }
     const current = school || {};
     const fields = [
       { key: 'name', label: 'اسم المدرسة', required: true, maxLength: 180 },
@@ -859,8 +901,8 @@
       { key: 'type', label: 'النوع', type: 'select', options: [{ value: 'حكومية', label: 'حكومية' }, { value: 'خاصة', label: 'خاصة' }] },
       { key: 'district', label: 'المديرية والمحافظة' },
       { key: 'area', label: 'المنطقة أو العزلة' },
-      { key: 'system', label: 'النظام والفترة' },
-      { key: 'manager', label: 'المدير' },
+      { key: 'system', label: 'النظام والفترة', placeholder: 'بانتظار الاستكمال' },
+      { key: 'manager', label: 'المدير', placeholder: 'بانتظار الاستكمال' },
       { key: 'vice', label: 'الوكيل' },
       { key: 'specialist', label: 'الأخصائي' },
       { key: 'council', label: 'مجلس الآباء' },
@@ -904,6 +946,7 @@
   }
 
   function formTeacher(teacher) {
+    if (!isSchoolAdmin()) { notify('تسجيل دخول المشرف مطلوب لإضافة المعلمين أو تعديلهم.'); return; }
     const current = teacher || {};
     const fields = [
       { key: 'name', label: 'اسم المعلم', required: true, maxLength: 160 },
@@ -938,6 +981,7 @@
   }
 
   function openCollectionForm(title, fields, collection, transform) {
+    if (!isSchoolAdmin()) { notify('تسجيل دخول المشرف مطلوب لإضافة البيانات.'); return; }
     openForm(title, fields, null, values => {
       const result = transform ? transform(values) : values;
       database[collection].unshift(Object.assign({ id: collection.slice(0, 3) + '_' + Date.now() }, result));
@@ -947,6 +991,7 @@
   }
 
   function actionDelete(action, id) {
+    if (!isSchoolAdmin()) { notify('الحذف متاح للمشرف بعد تسجيل الدخول فقط.'); return; }
     const mapping = {
       schedule: ['schedule', 'جدول'],
       exams: ['exams', 'اختبار أو واجب'],
@@ -993,8 +1038,31 @@
   }
 
   function exportDatabase() {
+    if (!isSchoolAdmin()) { notify('النسخ الاحتياطي متاح للمشرف بعد تسجيل الدخول فقط.'); return; }
+    const content = JSON.stringify(database, null, 2);
+    if (typeof root.HubaishNativeFiles?.saveTextFile === 'function') {
+      try {
+        const raw = root.HubaishNativeFiles.saveTextFile(
+          'hubaish-schools-local-backup.json', 'application/json', content
+        );
+        const result = typeof raw === 'string' ? JSON.parse(raw) : raw;
+        if (result?.ok) {
+          notify(String(result.location || '').includes('share chooser')
+            ? 'تم تجهيز النسخة الاحتياطية وفتح خيارات حفظها.'
+            : 'تم حفظ النسخة الاحتياطية في مجلد التنزيلات.');
+          return;
+        }
+        copyText(content).then(ok => notify(ok
+          ? 'تعذر الحفظ في التنزيلات؛ نُسخت النسخة الاحتياطية إلى الحافظة.'
+          : 'تعذر حفظ النسخة أو نسخها. حاول مرة أخرى.'));
+        return;
+      } catch (error) {
+        notify('تعذر حفظ النسخة الاحتياطية على الجهاز. حاول مرة أخرى.');
+        return;
+      }
+    }
     try {
-      const blob = new Blob([JSON.stringify(database, null, 2)], { type: 'application/json;charset=utf-8' });
+      const blob = new Blob([content], { type: 'application/json;charset=utf-8' });
       const url = root.URL.createObjectURL(blob);
       const anchor = element('a', '', '');
       anchor.href = url;
@@ -1004,25 +1072,26 @@
       anchor.click();
       anchor.remove();
       root.setTimeout(() => root.URL.revokeObjectURL(url), 1500);
-      notify('جهزنا نسخة JSON محلية. افحص مجلد التنزيلات في جهازك.');
-    } catch {
-      copyText(JSON.stringify(database)).then(ok => notify(ok
-        ? 'تعذر التنزيل المباشر؛ نسخنا بيانات JSON إلى الحافظة.'
+      notify('تم تجهيز النسخة الاحتياطية للتنزيل.');
+    } catch (error) {
+      copyText(content).then(ok => notify(ok
+        ? 'تعذر التنزيل المباشر؛ نُسخت النسخة الاحتياطية إلى الحافظة.'
         : 'تعذر التنزيل والنسخ من هذا المتصفح.'));
     }
   }
 
   function showImportForm() {
+    if (!isSchoolAdmin()) { notify('استعادة النسخة متاحة للمشرف بعد تسجيل الدخول فقط.'); return; }
     const body = element('div', 'sh-import-body');
-    body.append(element('p', 'small muted', 'الصق محتوى ملف JSON أو اختر ملف النسخة الاحتياطية. سيتم استبدال بيانات هذه البوابة على هذا الجهاز فقط.'));
+    body.append(element('p', 'small muted', 'الصق محتوى النسخة الاحتياطية أو اختر ملفها. سيتم استبدال بيانات هذه البوابة على هذا الجهاز فقط بعد تأكيدك.'));
     const textarea = element('textarea', 'input-field');
     textarea.rows = 7;
-    textarea.placeholder = 'الصق JSON هنا';
+    textarea.placeholder = 'الصق بيانات النسخة هنا';
     textarea.id = 'shImportText';
-    const fileLabel = element('label', 'sh-field', 'اختر ملف JSON');
+    const fileLabel = element('label', 'sh-field', 'اختر ملف النسخة الاحتياطية');
     const file = element('input', 'input-field');
     file.type = 'file';
-    file.accept = 'application/json,.json';
+    file.accept = '.json,application/json,text/json';
     file.addEventListener('change', async () => {
       const selected = file.files && file.files[0];
       if (!selected) return;
@@ -1034,27 +1103,38 @@
     });
     fileLabel.append(file);
     const actions = element('div', 'card-actions sh-form-actions');
-    const apply = makeButton('فحص واستيراد النسخة', 'btn-primary', 'apply-import');
-    const cancel = makeButton('إلغاء', 'btn-sm', 'close-modal');
-    actions.append(apply, cancel);
+    const apply = makeButton('فحص واستعادة النسخة', 'btn-primary', 'apply-import');
+    actions.append(apply);
     body.append(textarea, fileLabel, actions);
-    byId('shModalTitle').textContent = 'استيراد نسخة JSON';
+    byId('shModalTitle').textContent = 'استعادة نسخة';
     clear(byId('shModalContent'));
     byId('shModalContent').append(body);
     showModal();
   }
 
   function applyImport() {
+    if (!isSchoolAdmin()) { notify('استعادة النسخة متاحة للمشرف بعد تسجيل الدخول فقط.'); return; }
     const content = asText(byId('shImportText')?.value).trim();
     const parsed = parseImport(content);
     if (!parsed.ok) {
       notify(parsed.error === 'invalid-json' ? 'تعذر قراءة JSON. تحقق من محتوى الملف.' : 'الملف لا يحتوي على مجموعات بيانات مدارس حُبيش المطلوبة.');
       return;
     }
-    database = normalizeDatabase(parsed.value);
-    saveDatabase('تم استيراد النسخة');
-    closeModal();
-    renderAll();
+    const nextDatabase = normalizeDatabase(parsed.value);
+    const previousDatabase = database;
+    openMessage(
+      'تأكيد استعادة النسخة',
+      'سيتم استبدال بيانات بوابة المدارس المحفوظة على هذا الجهاز بالنسخة المختارة. لا يمكن التراجع عن هذه الخطوة تلقائياً. هل تؤكد الاستعادة؟',
+      () => {
+        database = nextDatabase;
+        if (!saveDatabase('تمت استعادة النسخة الاحتياطية')) {
+          database = previousDatabase;
+          return false;
+        }
+        renderAll();
+        return true;
+      }
+    );
   }
 
   function addSchoolActions() {
@@ -1116,6 +1196,7 @@
   }
 
   function addCollection(action) {
+    if (!isSchoolAdmin()) { notify('تسجيل دخول المشرف مطلوب لإضافة البيانات.'); return; }
     const fields = addSchoolActions();
     const config = {
       'add-schedule': ['إضافة حصة للجدول', fields.schedule, 'schedule', values => values],
@@ -1139,7 +1220,74 @@
     openCollectionForm(config[0], config[1], config[2], config[3]);
   }
 
+  function printCertificate() {
+    if (!currentCertificate || !currentCertificate.isConnected) {
+      notify('تعذر العثور على الشهادة المطلوبة للطباعة. افتح الشهادة وحاول مرة أخرى.');
+      return;
+    }
+    const title = currentCertificate.querySelector('h2')?.textContent || 'شهادة مدارس حُبيش';
+    const restore = restoreCertificatePrintState;
+    doc.querySelectorAll('.sh-print-ancestor').forEach(node => node.classList.remove('sh-print-ancestor'));
+    for (let ancestor = currentCertificate.parentElement; ancestor && ancestor !== doc.body; ancestor = ancestor.parentElement) {
+      ancestor.classList.add('sh-print-ancestor');
+    }
+    doc.body.classList.add('schools-hub-printing');
+    const beginPrint = () => {
+      if (typeof root.HubaishNativeFiles?.printWebViewPage === 'function') {
+        try {
+          const raw = root.HubaishNativeFiles.printWebViewPage(title);
+          const result = typeof raw === 'string' ? JSON.parse(raw) : raw;
+          if (result?.ok) {
+            notify('تم فتح شاشة الطباعة. اختر «حفظ بصيغة PDF» لحفظ الشهادة.');
+            return;
+          }
+          restore();
+          notify('تعذر فتح شاشة طباعة الشهادة على هذا الجهاز. تحقق من خدمة الطباعة وحاول مرة أخرى.');
+          return;
+        } catch (error) {
+          restore();
+          notify('تعذر تجهيز الشهادة للطباعة. أعد المحاولة بعد إغلاق النافذة وفتحها.');
+          return;
+        }
+      }
+      if (typeof root.print === 'function') {
+        root.addEventListener('afterprint', restore, { once: true });
+        try {
+          root.print();
+          notify('تم إرسال الشهادة إلى نافذة الطباعة.');
+        } catch (error) {
+          restore();
+          notify('الطباعة غير متاحة في هذا المتصفح. افتح الصفحة في متصفح يدعم الطباعة.');
+        }
+        return;
+      }
+      restore();
+      notify('الطباعة غير متاحة في هذا المتصفح. استخدم جهازاً يدعم حفظ PDF.');
+    };
+    // Allow WebView to apply @page and certificate layout before Android captures it.
+    if (typeof root.requestAnimationFrame === 'function') {
+      root.requestAnimationFrame(() => root.requestAnimationFrame(beginPrint));
+    } else {
+      root.setTimeout(beginPrint, 80);
+    }
+  }
+
+  function restoreCertificatePrintState() {
+    doc.body.classList.remove('schools-hub-printing');
+    doc.querySelectorAll('.sh-print-ancestor').forEach(node => node.classList.remove('sh-print-ancestor'));
+    const button = currentCertificate?.querySelector('[data-sh-action="print-certificate"]');
+    if (button) {
+      button.textContent = 'طباعة / حفظ PDF';
+      button.disabled = false;
+      button.removeAttribute('aria-busy');
+    }
+  }
+
   function handleAction(action, id, trigger) {
+    if (!isSchoolAdmin() && isAdminAction(action)) {
+      notify('هذه العملية متاحة للمشرف بعد تسجيل الدخول. يمكنك طلب التحديث عبر واتساب الإدارة.');
+      return;
+    }
     if (action === 'close-modal') { closeModal(); return; }
     if (action === 'open-school-form') { formSchool(null); return; }
     if (action === 'edit-school') { formSchool(getSchool(database, id)); return; }
@@ -1161,7 +1309,7 @@
     }
     if (action === 'school-certificate') {
       const school = getSchool(database, id);
-      if (school) showCertificate(school.scope === 'guest' ? 'شهادة مدرسة ضيفة' : 'شهادة المدرسة النموذجية', school.name, 'نظير المشاركة في منافسات مدارس حُبيش الذكية.');
+      if (school) showCertificate(school.scope === 'guest' ? 'شهادة مدرسة ضيفة' : 'شهادة المدرسة النموذجية', school.name, 'تقديراً للمشاركة في منافسات مدارس حُبيش الذكية.');
       return;
     }
     if (action === 'complete-book') {
@@ -1220,14 +1368,19 @@
     if (action === 'apply-import') { applyImport(); return; }
     if (action === 'open-import') { showImportForm(); return; }
     if (action === 'export-data') { exportDatabase(); return; }
+    if (action === 'request-official-certificate') {
+      const button = trigger;
+      const certificateName = button?.dataset.certificateName || currentCertificate?.querySelector('.sh-certificate-name')?.textContent || '';
+      const certificateTitle = button?.dataset.certificateTitle || currentCertificate?.querySelector('h2')?.textContent || 'شهادة تقدير';
+      root.HubaishAdminContact?.open?.('طلب إصدار شهادة رسمية عبر واتساب الإدارة', [
+        'اسم المدرسة أو المستفيد: ' + certificateName,
+        'نوع الشهادة المطلوبة: ' + certificateTitle,
+        'يرجى مراجعة الطلب وإبلاغي بمتطلبات الاعتماد.'
+      ].join('\n'));
+      return;
+    }
     if (action === 'print-certificate') {
-      try {
-        doc.body.classList.add('schools-hub-printing');
-        root.print();
-      } catch {
-        doc.body.classList.remove('schools-hub-printing');
-        notify('الطباعة غير مدعومة في هذا المتصفح. افتح الشهادة على متصفح النظام أو استخدم لقطة شاشة.');
-      }
+      printCertificate();
       return;
     }
     if (action === 'open-sn') {
@@ -1258,6 +1411,13 @@
     byId('shVoiceScope')?.addEventListener('change', renderVoices);
     byId('shVoiceCategory')?.addEventListener('change', renderVoices);
     byId('schoolsHubBack')?.addEventListener('click', closeHub);
+    byId('shRequestUpdate')?.addEventListener('click', () => {
+      root.HubaishAdminContact?.open?.('طلب إضافة أو تعديل بيانات مدارس حُبيش', [
+        'أرغب في إضافة أو تعديل بيانات ضمن بوابة مدارس حُبيش الذكية.',
+        'نوع البيانات: مدرسة أو معلم أو جدول أو اختبار أو نشاط أو احتياج.',
+        'التفاصيل: يرجى التواصل معي لتحديد السجل والبيانات المطلوب تحديثها.'
+      ].join('\n'));
+    });
     byId('shExport')?.addEventListener('click', exportDatabase);
     byId('shImport')?.addEventListener('click', showImportForm);
     byId('shHudToggle')?.addEventListener('click', () => {
@@ -1292,7 +1452,11 @@
     doc.addEventListener('keydown', event => {
       if (event.key === 'Escape' && byId('schoolsHubModal')?.classList.contains('open')) closeModal();
     });
-    root.addEventListener('afterprint', () => doc.body.classList.remove('schools-hub-printing'));
+    root.addEventListener('appStateChange', event => {
+      if (event.detail?.isActive === true) restoreCertificatePrintState();
+    });
+    root.addEventListener('focus', restoreCertificatePrintState);
+    doc.addEventListener('visibilitychange', () => { if (!doc.hidden) restoreCertificatePrintState(); });
   }
 
   async function loadDatabase() {
@@ -1325,8 +1489,10 @@
     bindEvents();
     root.HubaishOpenSchoolsHub = openHub;
     root.HubaishCloseSchoolsHub = closeHub;
+    root.addEventListener('hubaish:admin-session-changed', () => refreshAdminControls(true));
     await loadDatabase();
     renderAll();
+    refreshAdminControls(true);
     switchHubTab('league');
     const appPlugin = root.Capacitor?.Plugins?.App;
     if (appPlugin && typeof appPlugin.addListener === 'function') {

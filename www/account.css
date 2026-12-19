@@ -14,7 +14,7 @@
 .account-emblem{display:grid;place-items:center;width:42px;height:42px;border:1px solid #D4AF37;border-radius:14px;background:#062C1E;color:#D4AF37}
 .account-emblem svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
 .account-close{width:38px;height:38px;border:1px solid rgba(6,44,30,.2);border-radius:12px;background:#fff;color:#062C1E;font-size:25px}
-.account-status{min-height:18px;margin:0;color:#49685A;font-size:12px;line-height:1.65}
+.account-status{min-height:18px;margin:0;color:#49685A;font-size:12px;line-height:1.65;unicode-bidi:plaintext;text-align:start}
 .account-status.is-error{color:#9D2C27}.account-status.is-success{color:#14532D}
 .account-content{display:grid;gap:12px;min-width:0}
 .account-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:4px;border:1px solid rgba(6,44,30,.14);border-radius:15px;background:#ECEFEA}
@@ -151,3 +151,5 @@ html[data-theme="light"] .hubaish-speed-dial-item>svg{stroke:#14533C}
 .account-google:active{transform:scale(.985);box-shadow:0 0 0 2px rgba(212,175,55,.3)}
 .account-google-note{margin:0;padding:8px 10px;border-inline-start:2px solid #D4AF37;background:rgba(212,175,55,.08);border-radius:8px;color:#475569;font-size:11px;line-height:1.6}
 html[data-theme="dark"] .account-google-note{color:#CBD5E1;background:rgba(212,175,55,.1)}
+
+.account-dialog[open]{position:fixed;inset-block-start:12px;inset-block-end:calc(var(--app-nav-height,68px) + env(safe-area-inset-bottom,0px) + 12px);margin-block:0;max-height:none;overflow-y:auto;overscroll-behavior:contain}

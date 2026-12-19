@@ -21,6 +21,8 @@
 .life-hub-feature-link{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px;border:1px solid var(--border);border-radius:14px;background:var(--surface);color:var(--text);text-decoration:none}
 .life-hub-feature-link strong{display:block;font-size:13px}
 .life-hub-feature-link span{display:block;margin-top:3px;color:var(--muted);font-size:10px}
+.life-hub-feature-link .sh-services-open-action{display:inline-flex;align-items:center;gap:6px;flex:none;margin:0;padding:8px 11px;border:1px solid var(--border);border-radius:11px;background:var(--green-soft);color:var(--green);font-size:11px;font-weight:900;white-space:nowrap}
+.life-hub-feature-link .sh-services-open-action span{display:inline;margin:0;color:inherit;font-size:14px}
 @keyframes life-view-in{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
 @media(max-width:420px){.heritage-subnav{gap:5px}.heritage-subnav button{font-size:10px;min-height:58px;padding-inline:4px}}
 @media(prefers-reduced-motion:reduce){.heritage-subview,#view-more .more-tab-panel{animation:none!important}}

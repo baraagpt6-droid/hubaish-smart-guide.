@@ -5,20 +5,21 @@ const read=path=>readFile(new URL('../'+path,import.meta.url),'utf8');
 const [js,css,html,sw,haptics,app,lifeTools]=await Promise.all([
   'www/home-dashboard.js','www/home-dashboard.css','www/index.html','www/sw.js','www/haptics.js','www/app.js','www/life-tools.js'
 ].map(read));
-const destinations=['districts','places','library','market','services','gallery','media','initiatives','nabd','memory'];
-const iconFiles=['home-icons/district-map.svg','home-icons/fort.svg','lucide/book-open.svg','lucide/store.svg','home-icons/briefcase.svg','lucide/images.svg','home-icons/megaphone.svg','home-icons/sprout.svg','lucide/radio.svg','home-icons/memory-frame.svg','lucide/share-2.svg'];
+const destinations=['districts','places','library','market','services','gallery','media','initiatives','nabd','memory','schools-hub'];
+const iconFiles=['home-icons/district-map.svg','home-icons/fort.svg','lucide/book-open.svg','lucide/store.svg','home-icons/briefcase.svg','lucide/images.svg','home-icons/megaphone.svg','home-icons/sprout.svg','lucide/radio.svg','home-icons/memory-frame.svg','lucide/graduation-cap.svg','lucide/share-2.svg'];
 const icons=await Promise.all(iconFiles.map(path=>read('www/assets/'+path)));
 const dashboard=html.match(/<section id="homeDashboard"[\s\S]*?<\/section>/)?.[0]||'';
 
-test('Home keeps ten unique shortcut icons, with the last pair balanced in four columns',()=>{
+test('Home keeps eleven unique shortcut icons with an even four-by-two grid and three equal final cards',()=>{
   for(const destination of destinations)assert.match(dashboard,new RegExp('data-home-destination="'+destination+'"'));
-  assert.equal((dashboard.match(/class="home-quick-card"/g)||[]).length,10);
+  assert.equal((dashboard.match(/class="home-quick-card"/g)||[]).length,11);
   const cardIcons=[...dashboard.matchAll(/class="home-quick-card"[^>]*data-home-destination="([^"]+)"[\s\S]*?data-lucide="([^"]+)"/g)].map(([,destination,icon])=>[destination,icon]);
-  assert.deepEqual(cardIcons,[['districts','map'],['places','landmark'],['library','book-open'],['market','store'],['services','briefcase'],['gallery','images'],['media','megaphone'],['initiatives','sprout'],['nabd','radio'],['memory','frame']]);
-  assert.equal(new Set(cardIcons.map(([,icon])=>icon)).size,10);
+  assert.deepEqual(cardIcons,[['districts','map'],['places','landmark'],['library','book-open'],['market','store'],['services','briefcase'],['gallery','images'],['media','megaphone'],['initiatives','sprout'],['nabd','radio'],['memory','frame'],['schools-hub','graduation-cap']]);
+  assert.equal(new Set(cardIcons.map(([,icon])=>icon)).size,11);
   for(const internal of ['health','transport','crafts','education','add','atlas','weather','exchange','prayer','qibla'])assert.doesNotMatch(dashboard,new RegExp('data-home-destination="'+internal+'"'));
-  assert.match(css,/grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);
-  assert.match(css,/\.home-quick-card:nth-child\(n\+9\) \{grid-column:span 2/);
+  assert.match(css,/grid-template-columns:repeat\(12,minmax\(0,1fr\)\)/);
+  assert.match(css,/\.home-quick-card\s*\{[^}]*grid-column:span 3/);
+  assert.match(css,/\.home-quick-card:nth-child\(n\+9\)\s*\{[^}]*grid-column:span 4/);
   assert.match(css,/min-height:96px/);
   assert.match(html,/id="globalSearchInput"/);
   assert.equal((html.match(/data-hubaish-quick=/g)||[]).length,4);
@@ -27,6 +28,8 @@ test('Home keeps ten unique shortcut icons, with the last pair balanced in four 
   assert.match(js,/window\.HubaishNavigateToTab\?\.\('heritage'\)/);
   assert.match(js,/HubaishNavigateToTab\?\.\('market'\)/);
   assert.match(js,/HubaishNavigateToTab\?\.\('services'\)/);
+  assert.match(js,/HubaishOpenSchoolsHub\?\.\(\)/);
+  assert.match(dashboard,/data-home-label="schools"/);
   assert.match(js,/typeof window\.HubaishUXOpenServices==='function'\)window\.HubaishUXOpenServices\('community'\)/);
   assert.match(js,/\.ux-tab-button\[data-ux-tab="community"\]/);
   assert.match(js,/const view=document\.getElementById\('view-services'\)/);
@@ -38,8 +41,8 @@ test('Home keeps ten unique shortcut icons, with the last pair balanced in four 
 });
 
 test('Home cards use distinct local SVG artwork and have no separate favorites or gallery row',()=>{
-  assert.equal((dashboard.match(/class="home-lucide-icon"/g)||[]).length,10);
-  for(const name of ['map','landmark','book-open','store','briefcase','images','megaphone','sprout','radio','frame','share-2'])assert.match(dashboard,new RegExp('data-lucide="'+name+'"'));
+  assert.equal((dashboard.match(/class="home-lucide-icon"/g)||[]).length,11);
+  for(const name of ['map','landmark','book-open','store','briefcase','images','megaphone','sprout','radio','frame','graduation-cap','share-2'])assert.match(dashboard,new RegExp('data-lucide="'+name+'"'));
   for(const icon of icons){
     assert.match(icon,/viewBox="0 0 24 24"/);
     assert.match(icon,/stroke-width="1\.75"/);
@@ -107,7 +110,7 @@ test('Bottom content clearance is single-counted for navigation and fixed assist
   assert.match(css,/view-section\.active \{padding-bottom:78px!important\}/);
   assert.match(css,/main\.container>#view-home\.active \{padding-bottom:48px!important\}/);
   assert.doesNotMatch(css,/padding-bottom:100px/);
-  assert.match(sw,/header-controls-v78/);
+  assert.match(sw,/header-controls-v79/);
   assert.match(sw,/'assets\/lucide\/heart-pulse\.svg'/);
   assert.match(sw,/'haptics\.js'/);
 });

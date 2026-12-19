@@ -4,7 +4,7 @@ body.is-schools-hub #hubaishQuickFabWrap,body.is-schools-hub .hubaish-quick-fab-
 #view-schools-hub .schools-hub-shell{display:grid;gap:12px;min-width:0}
 #view-schools-hub .sh-header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0;padding:15px;border:1px solid var(--border);border-radius:var(--r-xl,24px);background:var(--hero);box-shadow:var(--shadow)}
 #view-schools-hub .sh-brand{display:flex;align-items:center;gap:11px;min-width:0;flex:1}
-#view-schools-hub .sh-brand-mark{display:grid;place-items:center;flex:none;width:46px;height:46px;border:1px solid var(--strong);border-radius:15px;background:var(--surface);color:var(--gold);font-family:'Reem Kufi','IBM Plex Sans Arabic',sans-serif;font-size:24px;font-weight:900}
+#view-schools-hub .sh-brand-mark{display:grid;place-items:center;flex:none;width:46px;height:46px;border:1px solid var(--strong);border-radius:15px;background:var(--green-soft);color:var(--green);font-family:'Reem Kufi','IBM Plex Sans Arabic',sans-serif;font-size:24px;font-weight:900}
 #view-schools-hub .sh-brand-copy{min-width:0}
 #view-schools-hub .sh-kicker{margin:0 0 2px;color:var(--gold);font-size:10px;font-weight:900}
 #view-schools-hub .sh-brand h1{margin:0;color:var(--text);font-family:'Reem Kufi','IBM Plex Sans Arabic',sans-serif;font-size:20px;font-weight:900;line-height:1.45}
@@ -12,7 +12,7 @@ body.is-schools-hub #hubaishQuickFabWrap,body.is-schools-hub .hubaish-quick-fab-
 #view-schools-hub .sh-header-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 #view-schools-hub .sh-offline-note{padding:9px 12px;border:1px solid var(--border);border-radius:var(--r-md,14px);background:var(--surface);color:var(--sub);font-size:11px;line-height:1.7}
 #view-schools-hub .sh-hudhud{display:flex;align-items:center;gap:10px;min-width:0;padding:11px 12px;border:1px solid var(--border);border-radius:var(--r-lg,18px);background:var(--surface);box-shadow:var(--shadow)}
-#view-schools-hub .sh-hudhud img{width:38px;height:38px;flex:none;object-fit:contain}
+#view-schools-hub .sh-hudhud img{width:42px;height:42px;flex:none;padding:4px;border:1px solid var(--border);border-radius:13px;background:#fff;object-fit:contain}
 #view-schools-hub .sh-hudhud-copy{display:grid;gap:2px;flex:1;min-width:0}
 #view-schools-hub .sh-hudhud-copy strong{color:var(--gold);font-size:11px;font-weight:900}
 #view-schools-hub .sh-hudhud-copy p{margin:0;color:var(--sub);font-size:11px;line-height:1.8}
@@ -67,6 +67,13 @@ body.is-schools-hub #hubaishQuickFabWrap,body.is-schools-hub .hubaish-quick-fab-
 #view-schools-hub .sh-form-actions{justify-content:flex-start;margin-top:12px}
 #view-schools-hub .sh-dialog-body{display:grid;gap:10px}
 #view-schools-hub .sh-import-body{display:grid;gap:9px}
+#view-schools-hub .sh-backup-tools{display:grid;gap:9px;margin:8px 0 14px;padding:12px;border:1px solid var(--border);border-radius:var(--r-lg,18px);background:var(--surface);color:var(--text);box-shadow:var(--shadow)}
+#view-schools-hub .sh-backup-tools summary{display:flex;align-items:center;gap:8px;min-height:40px;color:var(--text);font-size:12px;font-weight:900;cursor:pointer;list-style:none}
+#view-schools-hub .sh-backup-tools summary::-webkit-details-marker{display:none}
+#view-schools-hub .sh-backup-tools summary::before{content:'+';display:grid;place-items:center;width:27px;height:27px;border-radius:9px;background:var(--green-soft);color:var(--green);font-size:18px;line-height:1}
+#view-schools-hub .sh-backup-tools[open] summary::before{content:'−'}
+#view-schools-hub .sh-backup-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#view-schools-hub .sh-backup-actions button{min-width:0;min-height:42px}
 #view-schools-hub .sh-copy-fallback{position:fixed;inset-inline-start:-10000px;top:0;width:2px;height:2px;opacity:0}
 #view-schools-hub .sh-school-picker{margin:8px 0 0}
 #view-schools-hub .sh-table-wrap{max-width:100%;overflow-x:auto;border:1px solid var(--border);border-radius:var(--r-lg,18px);background:var(--surface);box-shadow:var(--shadow)}
@@ -110,10 +117,135 @@ body.is-schools-hub #hubaishQuickFabWrap,body.is-schools-hub .hubaish-quick-fab-
   #view-schools-hub .sh-filter-row{grid-template-columns:minmax(0,1fr)}
   #view-schools-hub .sh-filter-row .sh-type-filter{grid-column:auto}
 }
+@page{size:A4 landscape;margin:8mm}
 @media print{
+  body.schools-hub-printing > :not(.sh-print-ancestor){display:none!important}
+  body.schools-hub-printing .sh-print-ancestor{
+    position:static!important;inset:auto!important;display:block!important;
+    width:100%!important;max-width:none!important;min-width:0!important;
+    height:auto!important;min-height:0!important;max-height:none!important;
+    margin:0!important;padding:0!important;overflow:visible!important;
+    transform:none!important;contain:none!important;visibility:visible!important;
+  }
+  body.schools-hub-printing .sh-print-ancestor > :not(.sh-print-ancestor):not(.sh-certificate){display:none!important}
+  html body.schools-hub-printing main.container > #view-schools-hub.sh-print-ancestor{
+    padding:0!important;margin:0!important;min-height:0!important;height:auto!important;
+  }
+  html body.schools-hub-printing{
+    margin:0!important;padding:0!important;min-height:0!important;height:auto!important;
+  }
+  html,body{
+    width:100%!important;min-width:0!important;height:auto!important;min-height:0!important;
+    margin:0!important;padding:0!important;overflow:visible!important;background:#fff!important;
+    color:#17251e!important;print-color-adjust:exact!important;-webkit-print-color-adjust:exact!important;
+  }
   body.schools-hub-printing *{visibility:hidden!important}
-  body.schools-hub-printing #schoolsHubModal,body.schools-hub-printing #schoolsHubModal .modal-sheet,body.schools-hub-printing #schoolsHubModal .sh-certificate,body.schools-hub-printing #schoolsHubModal .sh-certificate *{visibility:visible!important}
-  body.schools-hub-printing #schoolsHubModal{position:fixed!important;inset:0!important;display:flex!important;align-items:center!important;justify-content:center!important;background:white!important}
-  body.schools-hub-printing #schoolsHubModal .modal-sheet{width:100%!important;max-height:none!important;border:0!important;box-shadow:none!important}
+  body.schools-hub-printing #schoolsHubModal,
+  body.schools-hub-printing #schoolsHubModal .modal-sheet,
+  body.schools-hub-printing #schoolsHubModal .sh-certificate,
+  body.schools-hub-printing #schoolsHubModal .sh-certificate *{visibility:visible!important}
+  body.schools-hub-printing #schoolsHubModal{
+    position:static!important;inset:auto!important;display:block!important;
+    width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;
+    margin:0!important;padding:0!important;overflow:visible!important;transform:none!important;
+    background:transparent!important;box-shadow:none!important;border:0!important;
+  }
+  body.schools-hub-printing #schoolsHubModal .modal-sheet{
+    position:static!important;inset:auto!important;display:block!important;
+    width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;
+    margin:0!important;padding:0!important;overflow:visible!important;transform:none!important;
+    border:0!important;border-radius:0!important;box-shadow:none!important;background:transparent!important;
+  }
+  body.schools-hub-printing #schoolsHubModal .modal-head,
   body.schools-hub-printing #schoolsHubModal .no-print{display:none!important}
+  body.schools-hub-printing #schoolsHubModal #shModalContent{
+    display:block!important;width:100%!important;height:auto!important;min-height:0!important;
+    margin:0!important;padding:0!important;overflow:visible!important;transform:none!important;
+  }
+  body.schools-hub-printing #schoolsHubModal .sh-certificate{
+    position:relative!important;inset:auto!important;display:grid!important;align-content:center!important;
+    width:100%!important;max-width:none!important;min-width:0!important;min-height:150mm!important;
+    height:auto!important;max-height:none!important;margin:0!important;padding:8mm 10mm!important;
+    gap:6mm!important;justify-items:stretch!important;
+    overflow:visible!important;transform:none!important;filter:none!important;backdrop-filter:none!important;
+    border:2px solid #B88D36!important;border-radius:4mm!important;box-shadow:none!important;
+    background:#fff!important;color:#17251e!important;text-align:center!important;
+    break-inside:avoid!important;page-break-inside:avoid!important;
+  }
+  body.schools-hub-printing #schoolsHubModal .sh-certificate > *{
+    width:100%!important;max-width:100%!important;justify-self:stretch!important;
+  }
+  body.schools-hub-printing #schoolsHubModal .sh-certificate::before,
+  body.schools-hub-printing #schoolsHubModal .sh-certificate::after{display:none!important;content:none!important}
+  body.schools-hub-printing #schoolsHubModal .sh-certificate h2{
+    margin:0 0 2mm!important;color:#174b37!important;font-size:22pt!important;line-height:1.25!important;
+    text-shadow:none!important;background:none!important;border:0!important;
+  }
+  body.schools-hub-printing #schoolsHubModal .sh-certificate p{
+    margin:1mm 0!important;color:#31443a!important;font-size:11.5pt!important;line-height:1.45!important;
+    text-shadow:none!important;
+  }
+  body.schools-hub-printing #schoolsHubModal .sh-certificate-name{
+    display:block!important;margin:2mm 0!important;color:#8b6827!important;font-size:19pt!important;
+    line-height:1.35!important;font-weight:900!important;overflow-wrap:anywhere!important;
+  }
+  body.schools-hub-printing #schoolsHubModal .sh-certificate-kicker,
+  body.schools-hub-printing #schoolsHubModal .sh-certificate-sign{
+    color:#345a47!important;font-size:11pt!important;line-height:1.6!important;
+  }
+}
+
+/* Schools portal contrast, spacing and safe visitor controls */
+#view-schools-hub .sh-header{
+  background:linear-gradient(135deg,#063B2C 0%,#0A4B37 58%,#0D5A40 100%)!important;
+  border-color:#B88D36!important;color:#F7F6EF!important;
+}
+#view-schools-hub .sh-brand-mark{
+  color:#F5E2A6!important;background:rgba(255,255,255,.12)!important;
+  border-color:#D9B45A!important;
+}
+#view-schools-hub .sh-kicker{color:#F5D98E!important}
+#view-schools-hub .sh-brand h1{color:#FFFDF5!important}
+#view-schools-hub .sh-brand-copy p:last-child{color:#E3EEE8!important}
+#view-schools-hub .sh-header-actions{flex:0 0 auto;display:flex;align-items:center;justify-content:flex-start;gap:7px;flex-wrap:wrap}
+#view-schools-hub .sh-header-actions .btn-sm{flex:0 0 auto;min-width:0;width:auto;min-height:38px;padding:8px 12px}
+#view-schools-hub .sh-request-update{border-color:rgba(245,226,166,.72)!important;background:rgba(255,255,255,.1)!important;color:#FFFDF5!important}
+#view-schools-hub .sh-admin-local-note{flex:1 0 100%;margin:0;padding:8px 10px;border:1px solid rgba(245,226,166,.4);border-radius:12px;color:#FFF4D6;font-size:10px;line-height:1.7}
+#view-schools-hub [data-sh-admin-only][hidden]{display:none!important}
+#view-schools-hub .sh-panel-heading h2,
+#view-schools-hub .sh-section-label,
+#view-schools-hub .sh-podium-rank,
+#view-schools-hub .sh-certificate h2{
+  background:none!important;background-image:none!important;text-decoration:none!important;
+  text-decoration-line:none!important;box-shadow:none!important;border:0!important;
+  -webkit-text-fill-color:currentColor!important;
+}
+#view-schools-hub .sh-panel-heading h2::before,
+#view-schools-hub .sh-panel-heading h2::after,
+#view-schools-hub .sh-section-label::before,
+#view-schools-hub .sh-section-label::after,
+#view-schools-hub .sh-podium-rank::before,
+#view-schools-hub .sh-podium-rank::after,
+#view-schools-hub .sh-certificate h2::before,
+#view-schools-hub .sh-certificate h2::after{content:none!important;display:none!important}
+#view-schools-hub .sh-podium-rank{display:block;width:fit-content;max-width:100%;margin:10px 0 5px;line-height:1.5}
+#view-schools-hub .sh-podium-item .tag{display:inline-flex;align-self:flex-start;margin-top:4px}
+#view-schools-hub .sh-stats .sh-stat:nth-child(5){grid-column:1/-1;width:min(100%,420px);justify-self:center}
+#view-schools-hub .sh-priority-tag{display:inline-flex;align-items:center;width:fit-content;max-width:100%;margin:6px 0;padding:6px 10px;border:1px solid #B88D36;border-radius:999px;background:#FFF1C9;color:#533B0D;font-size:11px;font-weight:900;line-height:1.5}
+#view-schools-hub .sh-priority-tag.is-urgent{border-color:#B42318;background:#FEE4E2;color:#7A1B14}
+#view-schools-hub .sh-card a,
+#view-schools-hub .sh-panel-heading a,
+#view-schools-hub .sh-contact-button{text-decoration:none!important;text-decoration-line:none!important}
+#view-schools-hub .sh-card a.btn-sm,
+#view-schools-hub .sh-panel-heading a.btn-sm,
+#view-schools-hub .sh-contact-button{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:7px 11px;border:1px solid var(--strong);border-radius:11px;background:var(--elevated);color:var(--text);font:inherit;font-size:10px;font-weight:800}
+#view-schools-hub .sh-table-wrap{width:100%;max-width:100%;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-inline:contain;touch-action:pan-x pan-y}
+#view-schools-hub .sh-table{min-width:620px}
+#view-schools-hub .sh-school-details{min-width:0}
+@media(max-width:520px){
+  #view-schools-hub .sh-header{align-items:flex-start}
+  #view-schools-hub .sh-brand{flex:1 1 100%;width:100%}
+  #view-schools-hub .sh-header-actions{width:100%;flex:1 1 100%;justify-content:flex-start}
+  #view-schools-hub .sh-header-actions .btn-sm{flex:0 0 auto}
+  #view-schools-hub .sh-request-update{max-width:calc(100% - 76px);white-space:normal;text-align:center}
 }

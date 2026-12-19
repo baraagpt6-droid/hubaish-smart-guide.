@@ -194,6 +194,14 @@ test('Android QR poster downloads use the native MediaStore bridge and keep file
   assert.match(patch, /PdfDocument/);
   assert.match(patch, /BitmapFactory\.decodeByteArray/);
   assert.match(patch, /PrintDocumentInfo/);
+  assert.match(patch, /public synchronized String saveTextFile\(/);
+  assert.match(patch, /MediaStore\.Downloads\.EXTERNAL_CONTENT_URI/);
+  assert.match(patch, /application\/json/);
+  assert.match(patch, /public String printWebViewPage\(/);
+  assert.match(patch, /webView\.createPrintDocumentAdapter\(title\)/);
+  assert.match(patch, /new RestoringPrintDocumentAdapter\(/);
+  assert.match(patch, /private static String safeJsonFileName\(/);
+  assert.match(patch, /private static String safePrintTitle\(/);
 });
 
 test('Android generation restores the required launcher activity from a QA hold without overwriting an active activity', async () => {

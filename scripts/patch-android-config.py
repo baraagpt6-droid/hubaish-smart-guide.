@@ -603,8 +603,8 @@ import android.os.Build;
 import androidx.core.content.ContextCompat;
 import org.json.JSONArray;
 import org.json.JSONObject;
-import java.io.BufferedReader;
 import java.io.InputStream;
+import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
 import java.net.URL;
@@ -777,6 +777,7 @@ import android.os.Environment;
 import android.provider.MediaStore;
 import android.util.Base64;
 import android.util.Log;
+import android.widget.Toast;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
 import androidx.core.content.FileProvider;
@@ -814,6 +815,116 @@ public final class HubaishDownloadBridge {
     public HubaishDownloadBridge(Activity activity, WebView webView) {
         this.activity = activity;
         this.webView = webView;
+    }
+
+    @JavascriptInterface
+    public synchronized String saveTextFile(String requestedName, String requestedMimeType, String content) {
+        Uri pendingUri = null;
+        try {
+            if (!"application/json".equalsIgnoreCase(requestedMimeType == null ? "" : requestedMimeType.trim())) {
+                return failure("unsupported-document-type");
+            }
+            if (content == null) return failure("empty-document");
+            byte[] bytes = content.getBytes(StandardCharsets.UTF_8);
+            if (bytes.length == 0 || bytes.length > 5 * 1024 * 1024) return failure("document-size-invalid");
+            String safeName = safeJsonFileName(requestedName);
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                ContentValues values = new ContentValues();
+                values.put(MediaStore.MediaColumns.DISPLAY_NAME, safeName);
+                values.put(MediaStore.MediaColumns.MIME_TYPE, "application/json");
+                values.put(MediaStore.MediaColumns.RELATIVE_PATH,
+                    Environment.DIRECTORY_DOWNLOADS + "/Hubaish Guide");
+                values.put(MediaStore.MediaColumns.IS_PENDING, 1);
+                pendingUri = activity.getContentResolver().insert(
+                    MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+                if (pendingUri == null) throw new IOException("Downloads provider did not create a backup file.");
+                try (OutputStream output = activity.getContentResolver().openOutputStream(pendingUri, "w")) {
+                    if (output == null) throw new IOException("Downloads output stream is unavailable.");
+                    output.write(bytes);
+                    output.flush();
+                }
+                ContentValues published = new ContentValues();
+                published.put(MediaStore.MediaColumns.IS_PENDING, 0);
+                if (activity.getContentResolver().update(pendingUri, published, null, null) <= 0) {
+                    throw new IOException("Downloads provider could not publish the backup file.");
+                }
+                JSONObject result = new JSONObject();
+                result.put("ok", true);
+                result.put("fileName", safeName);
+                result.put("mimeType", "application/json");
+                result.put("location", "Downloads/Hubaish Guide");
+                result.put("uri", pendingUri.toString());
+                return result.toString();
+            }
+
+            File downloads = activity.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
+            if (downloads == null) downloads = activity.getFilesDir();
+            File folder = new File(downloads, "Hubaish Guide");
+            if (!folder.exists() && !folder.mkdirs()) throw new IOException("App backup folder is unavailable.");
+            File destination = new File(folder, safeName);
+            try (FileOutputStream output = new FileOutputStream(destination, false)) {
+                output.write(bytes);
+                output.flush();
+            }
+            Uri uri = FileProvider.getUriForFile(activity,
+                activity.getPackageName() + ".fileprovider", destination);
+            Intent send = new Intent(Intent.ACTION_SEND);
+            send.setType("application/json");
+            send.putExtra(Intent.EXTRA_STREAM, uri);
+            send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            send.setClipData(ClipData.newUri(activity.getContentResolver(), "Hubaish backup", uri));
+            activity.runOnUiThread(() -> activity.startActivity(Intent.createChooser(send, "حفظ نسخة احتياطية")));
+            JSONObject result = new JSONObject();
+            result.put("ok", true);
+            result.put("fileName", safeName);
+            result.put("mimeType", "application/json");
+            result.put("location", "app-private Downloads/Hubaish Guide; share chooser opened");
+            return result.toString();
+        } catch (Throwable error) {
+            if (pendingUri != null) {
+                try { activity.getContentResolver().delete(pendingUri, null, null); }
+                catch (Throwable ignored) { }
+            }
+            Log.e("HubaishNativeFiles", "Text backup save failed (" + error.getClass().getSimpleName() + ")");
+            return failure("backup-save-failed");
+        }
+    }
+
+    @JavascriptInterface
+    public String printWebViewPage(String requestedTitle) {
+        try {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.LOLLIPOP) return failure("print-unsupported");
+            final String title = safePrintTitle(requestedTitle);
+            activity.runOnUiThread(() -> {
+                try {
+                    PrintManager manager = (PrintManager) activity.getSystemService(Context.PRINT_SERVICE);
+                    if (manager == null) throw new IllegalStateException("Android print service is unavailable.");
+                    PrintDocumentAdapter adapter = new RestoringPrintDocumentAdapter(
+                        webView.createPrintDocumentAdapter(title));
+                    PrintAttributes attributes = new PrintAttributes.Builder()
+                        .setMediaSize(PrintAttributes.MediaSize.ISO_A4.asLandscape())
+                        .setResolution(new PrintAttributes.Resolution("hubaish-webview-print", "Hubaish Guide", 300, 300))
+                        .setMinMargins(new PrintAttributes.Margins(0, 0, 0, 0))
+                        .setColorMode(PrintAttributes.COLOR_MODE_COLOR)
+                        .build();
+                    manager.print(title, adapter, attributes);
+                } catch (Throwable error) {
+                    Log.e("HubaishNativeFiles", "WebView print dialog failed (" + error.getClass().getSimpleName() + ")");
+                    Toast.makeText(activity, "تعذر فتح شاشة الطباعة. تحقق من خدمة الطباعة في الجهاز.", Toast.LENGTH_LONG).show();
+                    webView.post(() -> webView.evaluateJavascript(
+                        "document.body.classList.remove('schools-hub-printing')", null));
+                }
+            });
+            JSONObject result = new JSONObject();
+            result.put("ok", true);
+            result.put("action", "print-opened");
+            result.put("title", title);
+            return result.toString();
+        } catch (Throwable error) {
+            Log.e("HubaishNativeFiles", "WebView print preparation failed (" + error.getClass().getSimpleName() + ")");
+            return failure("webview-print-failed");
+        }
     }
 
     @JavascriptInterface
@@ -964,6 +1075,48 @@ public final class HubaishDownloadBridge {
             Log.e("HubaishNativeFiles", "Poster print preparation failed", error);
             return failure("print-failed");
         }
+    }
+
+    private static final class RestoringPrintDocumentAdapter extends PrintDocumentAdapter {
+        private final PrintDocumentAdapter delegate;
+
+        RestoringPrintDocumentAdapter(PrintDocumentAdapter delegate) {
+            this.delegate = delegate;
+        }
+
+        @Override public void onStart() { delegate.onStart(); }
+
+        @Override
+        public void onLayout(PrintAttributes oldAttributes, PrintAttributes newAttributes,
+                android.os.CancellationSignal cancellationSignal,
+                LayoutResultCallback callback, android.os.Bundle extras) {
+            delegate.onLayout(oldAttributes, newAttributes, cancellationSignal, callback, extras);
+        }
+
+        @Override
+        public void onWrite(PageRange[] pages, android.os.ParcelFileDescriptor destination,
+                android.os.CancellationSignal cancellationSignal, WriteResultCallback callback) {
+            // Do not restore the DOM here. WebView writes the document asynchronously.
+            delegate.onWrite(pages, destination, cancellationSignal, callback);
+        }
+
+        @Override public void onFinish() { delegate.onFinish(); }
+    }
+
+    private static String safeJsonFileName(String requested) {
+        String value = requested == null ? "hubaish-schools-local-backup.json" : requested;
+        value = value.replaceAll("[^A-Za-z0-9._-]", "-");
+        if (value.isEmpty()) value = "hubaish-schools-local-backup";
+        value = value.replaceAll("(?i)\\.json$", "");
+        if (value.length() > 90) value = value.substring(0, 90);
+        return value + ".json";
+    }
+
+    private static String safePrintTitle(String requested) {
+        String value = requested == null ? "Hubaish School Certificate" : requested.trim();
+        value = value.replaceAll("[\\p{Cntrl}]", " ").replaceAll("\\s+", " ");
+        if (value.isEmpty()) value = "Hubaish School Certificate";
+        return value.length() > 80 ? value.substring(0, 80) : value;
     }
 
     private static byte[] decodePng(String dataUrl) throws IOException {

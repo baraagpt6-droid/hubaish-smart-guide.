@@ -629,6 +629,18 @@ function renderUnverifiedHistoricalRecords() {
   });
 }
 
+const UZAL_DISPLAY_ALIASES = Object.freeze({
+  'تقيل العقاب': 'نقيل العقاب',
+  'Jabal Amiqa': 'جبل عميقة',
+  'Jabal Khadra': 'جبل خضراء',
+  'Wadi al-Muqab': 'وادي المعقاب'
+});
+function displayUzalName(value) {
+  const name = String(value == null ? '' : value).trim();
+  return Object.prototype.hasOwnProperty.call(UZAL_DISPLAY_ALIASES, name) ? UZAL_DISPLAY_ALIASES[name] : name;
+}
+window.HubaishDisplayUzalName = displayUzalName;
+
 function populateUzalDistrictFilter(names) {
   const select = document.getElementById('uzalDistrictFilter');
   if (!select || select.dataset.ready === 'true') return;
@@ -636,7 +648,7 @@ function populateUzalDistrictFilter(names) {
   names.forEach(name => {
     const option = document.createElement('option');
     option.value = name;
-    option.textContent = name;
+    option.textContent = displayUzalName(name);
     fragment.append(option);
   });
   select.append(fragment);
@@ -667,12 +679,13 @@ function renderUzal(query = '') {
   target.replaceChildren();
   if (!items.length) return appendEmpty(target, state.lang==='EN'?'No matching sub-district.':state.lang==='TR'?'Eşleşen bucak yok.':state.lang==='FR'?'Aucun sous-district correspondant.':'لا توجد عزلة مطابقة.');
   items.forEach(item => {
+    const displayName = displayUzalName(item.name);
     const card = element('article', 'item-card uzal-card');
     const row = element('div', 'item-meta');
     row.append(makeTag(labels.number+' #'+item.number, true));
     card.dataset.exploreId = item.name;
     card.dataset.exploreKind = 'uzal';
-    card.append(heritageIcon('mountain'), row, element('h3', 'item-title', labels.district+' '+item.name), createAction(labels.explore, 'ask', labels.district+' '+item.name+' '+labels.question));
+    card.append(heritageIcon('mountain'), row, element('h3', 'item-title', labels.district+' '+displayName), createAction(labels.explore, 'ask', labels.district+' '+displayName+' '+labels.question));
     target.append(card);
   });
 }

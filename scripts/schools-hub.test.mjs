@@ -9,6 +9,10 @@ const seed = JSON.parse(await readFile(new URL('../www/data/schools-hub.json', i
 const source = await readFile(new URL('../www/schools-hub.js', import.meta.url), 'utf8');
 const appSource = await readFile(new URL('../www/app.js', import.meta.url), 'utf8');
 const themeSource = await readFile(new URL('../www/schools-hub.css', import.meta.url), 'utf8');
+const indexSource = await readFile(new URL('../www/index.html', import.meta.url), 'utf8');
+const nativeFilesSource = await readFile(new URL('../android/app/src/main/java/com/hubaish/guide/HubaishDownloadBridge.java', import.meta.url), 'utf8');
+const androidPatchSource = await readFile(new URL('../scripts/patch-android-config.py', import.meta.url), 'utf8');
+const mainActivitySource = await readFile(new URL('../android/app/src/main/java/com/hubaish/guide/MainActivity.java', import.meta.url), 'utf8');
 
 function clone(value) {
   return JSON.parse(JSON.stringify(value));
@@ -141,6 +145,7 @@ test('contact actions hide numbers and honour showPhone for schools and teachers
   for (const action of [...schoolActions, ...teacherActions]) {
     assert.equal(/\d/.test(action.label + action.ariaLabel), false);
     assert.equal(action.href.includes('713309032'), true);
+    assert.equal(Object.hasOwn(action, 'title'), false);
   }
   assert.equal(hub.contactActions({ phone: 'bad', showPhone: true }, 'school').length, 0);
 });
@@ -210,6 +215,53 @@ test('invalid JSON and incomplete imports are rejected', () => {
   assert.equal(hub.parseImport({ schools: [] }).ok, false);
 });
 
+test('portal header stays minimal and backup actions live in a secondary Arabic-labelled section', () => {
+  const header = indexSource.match(/<header class="sh-header">([\s\S]*?)<\/header>/)?.[1] || '';
+  assert.match(header, /id="schoolsHubBack"/);
+  assert.doesNotMatch(header, /shExport|shImport|JSON|تصدير|استيراد/);
+  assert.match(indexSource, /<details[^>]*class="sh-backup-tools"/);
+  assert.match(indexSource, /id="shExport"[^>]*>حفظ نسخة احتياطية/);
+  assert.match(indexSource, /id="shImport"[^>]*>استعادة نسخة/);
+  assert.doesNotMatch(indexSource, /id="shExport"[^>]*>[^<]*JSON|id="shImport"[^>]*>[^<]*JSON/);
+});
+
+test('certificate print uses Android native WebView print adapter and keeps the browser fallback', () => {
+  assert.match(source, /HubaishNativeFiles\?\.printWebViewPage/);
+  assert.match(source, /function printCertificate\(/);
+  assert.match(nativeFilesSource, /webView\.createPrintDocumentAdapter\(/);
+  assert.match(nativeFilesSource, /manager\.print\(/);
+  assert.match(nativeFilesSource, /printWebViewPage/);
+});
+
+test('local backup export uses the native Downloads provider and file import accepts JSON MIME and extension', () => {
+  assert.match(source, /HubaishNativeFiles\?\.saveTextFile/);
+  assert.match(nativeFilesSource, /saveTextFile/);
+  assert.match(nativeFilesSource, /MediaStore\.Downloads\.EXTERNAL_CONTENT_URI/);
+  assert.match(source, /file\.accept = '\.json,application\/json,text\/json'/);
+  assert.match(source, /فحص واستعادة النسخة/);
+});
+
+test('import parses first and requires explicit confirmation before replacing local data', () => {
+  assert.match(source, /تأكيد استعادة النسخة/);
+  assert.match(source, /const nextDatabase = normalizeDatabase\(parsed\.value\)/);
+  assert.match(source, /openMessage\([\s\S]*?database = nextDatabase/);
+  assert.match(source, /if \(result === false\) return/);
+  assert.match(source, /const previousDatabase = database/);
+});
+
+test('certificate and import dialogs have one close control in the shared modal header', () => {
+  const certificate = source.match(/function showCertificate\([\s\S]*?function createCard/)?.[0] || '';
+  const importer = source.match(/function showImportForm\([\s\S]*?function applyImport/)?.[0] || '';
+  assert.doesNotMatch(certificate, /makeButton\('إغلاق'/);
+  assert.doesNotMatch(importer, /makeButton\('إلغاء'/);
+  assert.match(indexSource, /id="schoolsHubModalClose"/);
+});
+
+test('HudHud badge and school identity mark keep clear foregrounds on both themes', () => {
+  assert.match(themeSource, /sh-hudhud img\{[^}]*background:#fff/);
+  assert.match(themeSource, /sh-brand-mark\{[^}]*background:var\(--green-soft\)/);
+});
+
 test('course completion is school-specific and duplicate-safe', () => {
   const db = clone(seed);
   const target = db.schools.find(school => school.id === 'khadija');
@@ -217,4 +269,41 @@ test('course completion is school-specific and duplicate-safe', () => {
   assert.equal(hub.completeCourse(db, 'c1', 'khadija'), true);
   assert.equal(target.points, before + 25);
   assert.equal(hub.completeCourse(db, 'c1', 'khadija'), false);
+});
+
+test('school edit phone fields use LTR direction and completion hints without duplicating contact labels', () => {
+  const start = source.indexOf('function fieldNode(');
+  const end = source.indexOf('function openForm(', start);
+  const fieldBuilder = source.slice(start, end);
+  assert.ok(fieldBuilder.includes("if (field.type === 'tel') {"));
+  assert.ok(fieldBuilder.includes("control.inputMode = 'tel';"));
+  assert.ok(fieldBuilder.includes("control.dir = 'ltr';"));
+  assert.ok(fieldBuilder.includes("if (field.placeholder) control.placeholder = field.placeholder;"));
+  assert.ok(fieldBuilder.includes("if (needsCompletion) control.placeholder = field.placeholder || 'بانتظار الاستكمال';"));
+  assert.ok(fieldBuilder.includes("const wrapper = isCheckbox ? element('label', 'sh-field') : element('label', 'sh-field', field.label);"));
+  assert.ok(fieldBuilder.includes("wrapper.append(control, element('span', '', field.label));"));
+});
+
+test('Android certificate print isolates its ancestor chain and restores only after native app resume', () => {
+  const printStart = source.indexOf('function printCertificate(');
+  const printEnd = source.indexOf('function handleAction(', printStart);
+  const printMethod = source.slice(printStart, printEnd);
+  assert.ok(printMethod.includes('for (let ancestor = currentCertificate.parentElement; ancestor && ancestor !== doc.body; ancestor = ancestor.parentElement)'));
+  assert.ok(printMethod.includes("ancestor.classList.add('sh-print-ancestor')"));
+  assert.ok(printMethod.includes("root.addEventListener('afterprint', restore"));
+  assert.ok(source.includes("root.addEventListener('appStateChange'"));
+  assert.ok(source.includes('event.detail?.isActive'));
+  assert.ok(themeSource.includes('body.schools-hub-printing .sh-print-ancestor > :not(.sh-print-ancestor):not(.sh-certificate){display:none!important}'));
+  assert.ok(themeSource.includes('main.container > #view-schools-hub.sh-print-ancestor{'));
+  assert.ok(themeSource.includes('html body.schools-hub-printing{'));
+  assert.ok(themeSource.includes('margin:0!important;padding:0!important;min-height:0!important;height:auto!important;'));
+  assert.ok(themeSource.includes('padding:0!important;margin:0!important;min-height:0!important;height:auto!important;'));
+  assert.ok(themeSource.includes('min-height:150mm!important;'));
+  const start = androidPatchSource.indexOf('private static final class RestoringPrintDocumentAdapter');
+  const end = androidPatchSource.indexOf('private static String safeJsonFileName', start);
+  const adapter = androidPatchSource.slice(start, end);
+  assert.ok(adapter.includes('delegate.onWrite(pages, destination, cancellationSignal, callback)'));
+  assert.ok(adapter.includes('delegate.onFinish()'));
+  assert.equal(adapter.includes('webView.postDelayed('), false);
+  assert.ok(mainActivitySource.includes("new CustomEvent('appStateChange'"));
 });

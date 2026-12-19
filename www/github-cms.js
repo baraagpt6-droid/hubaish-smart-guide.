@@ -283,6 +283,7 @@
     }finally{syncing=false}
   }
   function isAdmin(){return !!workerToken&&!!workerUser?.username}
+  function announceAdminSession(){window.dispatchEvent(new CustomEvent('hubaish:admin-session-changed',{detail:{isAdmin:isAdmin()}}))}
   function workerRequest(path,options={}){
     workerUrl=DEFAULT_WORKER_URL;
     return fetchWithTimeout(workerUrl+path,{...options,headers:{...(options.headers||{}),...(workerToken?{Authorization:'Bearer '+workerToken}:{})},cache:'no-store'},15000);
@@ -398,7 +399,7 @@
       await loadAutoPublished();
       await loadGoldPartnerRequests();
     }
-    adminStatus();status('تم تسجيل الدخول والتحقق من الصلاحيات.',false);toast('مرحباً '+(workerUser.displayName||workerUser.username));
+    adminStatus();announceAdminSession();status('تم تسجيل الدخول والتحقق من الصلاحيات.',false);toast('مرحباً '+(workerUser.displayName||workerUser.username));
   }
   async function workerLogin(event){
     event.preventDefault();workerUrl=DEFAULT_WORKER_URL;
@@ -409,18 +410,18 @@
     status('جارٍ التحقق من حساب المشرف...',false);
     try{await finishWorkerLogin(username,password,!!$('workerRemember')?.checked);if($('workerPassword'))$('workerPassword').value=''}catch(error){
       workerToken='';workerUser=null;['hubaish_worker_session','hubaish_worker_user'].forEach(key=>{localStorage.removeItem(key);sessionStorage.removeItem(key)});
-      adminStatus();
+      adminStatus();announceAdminSession();
       const networkFailure=error?.name==='AbortError'||/failed to fetch|networkerror|load failed|fetch failed/i.test(String(error?.message||''));
       status(networkFailure?'وضع العمل المحلي دون اتصال بالسحابة. تحقق من اتصال الشبكة ثم حاول الدخول مجدداً.':error.message||'تعذر تسجيل الدخول. حاول مرة أخرى.',!networkFailure);
     }finally{if(submit){submit.disabled=false;submit.textContent=submit.dataset.originalText||'دخول آمن';delete submit.dataset.originalText}}
   }
   async function restoreWorkerSession(){
-    if(!workerToken){adminStatus();return}
-    try{const verified=await readWorkerJson(await workerRequest('/auth/me'),'انتهت صلاحية الجلسة.');workerUser=verified.user;if(workerUser.role==='super_admin'){await loadWorkerAdminData();await loadCommunitySubmissions();await loadDirectRequests();await loadVisitorMedia();await loadCommunityReports();await loadAutoPublished();await loadGoldPartnerRequests()}adminStatus()}catch{signOut()}
+    if(!workerToken){adminStatus();announceAdminSession();return}
+    try{const verified=await readWorkerJson(await workerRequest('/auth/me'),'انتهت صلاحية الجلسة.');workerUser=verified.user;if(workerUser.role==='super_admin'){await loadWorkerAdminData();await loadCommunitySubmissions();await loadDirectRequests();await loadVisitorMedia();await loadCommunityReports();await loadAutoPublished();await loadGoldPartnerRequests()}adminStatus();announceAdminSession()}catch{signOut()}
   }
   function signOut(){
     workerToken='';workerUser=null;['hubaish_worker_session','hubaish_worker_user'].forEach(key=>{localStorage.removeItem(key);sessionStorage.removeItem(key)});
-    adminStatus();status('تم تسجيل الخروج ومسح جلسة المشرف من هذا الجهاز.',false);renderAdminList();
+    adminStatus();announceAdminSession();status('تم تسجيل الخروج ومسح جلسة المشرف من هذا الجهاز.',false);renderAdminList();
   }
   async function submitCommunitySubmission(payload){
     const url=DEFAULT_WORKER_URL+'/public/community-submissions';

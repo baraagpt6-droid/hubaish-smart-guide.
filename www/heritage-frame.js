@@ -180,15 +180,15 @@
     const clearVideo=()=>{video.pause();video.removeAttribute('src');video.load();video.hidden=true;if(videoUrl)URL.revokeObjectURL(videoUrl);videoUrl='';};
     const draw=async()=>{
       const ticket=++generation;const selected=input.files?.[0];
-      if(!selected){currentBlob=null;currentFile=null;share.disabled=true;share.hidden=true;heading.textContent='معاينة الصورة أو الفيديو';copyNode.textContent=copy.choose;panel.setAttribute('aria-label','معاينة الصورة أو الفيديو');clearVideo();canvas.hidden=true;panel.classList.remove('is-video');setStatus(form,copy.reset);return}
+      if(!selected){currentBlob=null;currentFile=null;share.disabled=true;share.hidden=true;heading.textContent='معاينة الصورة أو الفيديو';copyNode.hidden=false;copyNode.textContent=copy.choose;panel.setAttribute('aria-label','معاينة الصورة أو الفيديو');clearVideo();canvas.hidden=true;panel.classList.remove('is-video');setStatus(form,copy.reset);return}
       if(selected.type.startsWith('video/')){
-        currentBlob=null;currentFile=null;share.disabled=true;share.hidden=true;heading.textContent='معاينة الفيديو قبل الإرسال';copyNode.textContent='يمكنك تشغيل الفيديو والتحقق منه هنا. سيظهر للزوار بعد اعتماد الإدارة.';panel.setAttribute('aria-label','معاينة الفيديو');panel.classList.add('is-video');canvas.hidden=true;clearVideo();
+        currentBlob=null;currentFile=null;share.disabled=true;share.hidden=true;heading.textContent='معاينة الفيديو قبل الإرسال';copyNode.hidden=false;copyNode.textContent='يمكنك تشغيل الفيديو والتحقق منه هنا. سيظهر للزوار بعد اعتماد الإدارة.';panel.setAttribute('aria-label','معاينة الفيديو');panel.classList.add('is-video');canvas.hidden=true;clearVideo();
         if(!['video/mp4','video/webm'].includes(selected.type)){setStatus(form,'اختر فيديو MP4 أو WebM.',true);return}
         videoUrl=URL.createObjectURL(selected);video.src=videoUrl;video.hidden=false;video.load();
         setStatus(form,copy.video);return;
       }
       if(!selected.type.startsWith('image/')){setStatus(form,'اختر صورة JPEG أو PNG أو WebP.',true);share.disabled=true;return}
-      clearVideo();canvas.hidden=false;panel.classList.remove('is-video');heading.textContent='معاينة الصورة داخل البرواز التراثي';copyNode.textContent=copy.choose;panel.setAttribute('aria-label','معاينة البرواز التراثي');share.hidden=false;share.disabled=true;setStatus(form,copy.preparing);
+      clearVideo();canvas.hidden=false;panel.classList.remove('is-video');heading.textContent='معاينة الصورة داخل البرواز التراثي';copyNode.hidden=true;panel.setAttribute('aria-label','معاينة البرواز التراثي');share.hidden=false;share.disabled=true;setStatus(form,copy.preparing);
       rendering=(async()=>{
         await ensureFont();
         const image=await loadImage(selected);
@@ -198,7 +198,7 @@
           currentBlob=await exportFrame(canvas);
           if(ticket!==generation)return;
           currentFile=makeFile(currentBlob,metadataFor(form).title);
-          share.disabled=false;setStatus(form,copy.ready);
+          copyNode.hidden=true;share.disabled=false;setStatus(form,copy.ready);
         }finally{image.close?.()}
       })();
       try{await rendering}catch(error){currentBlob=null;currentFile=null;setStatus(form,error.message||'تعذر تجهيز البرواز.',true)}
@@ -211,7 +211,7 @@
       scheduleDraw();
     }));
     form.addEventListener('reset',()=>{
-      generation++;currentBlob=null;currentFile=null;share.disabled=true;share.hidden=true;clearVideo();canvas.hidden=true;panel.classList.remove('is-video');panel.hidden=false;heading.textContent='معاينة الصورة أو الفيديو';copyNode.textContent=copy.choose;panel.setAttribute('aria-label','معاينة الصورة أو الفيديو');
+      generation++;currentBlob=null;currentFile=null;share.disabled=true;share.hidden=true;clearVideo();canvas.hidden=true;panel.classList.remove('is-video');panel.hidden=false;heading.textContent='معاينة الصورة أو الفيديو';copyNode.hidden=false;copyNode.textContent=copy.choose;panel.setAttribute('aria-label','معاينة الصورة أو الفيديو');
       setStatus(form,copy.reset);progress.hidden=true;fill.style.width='0%';
       const ctx=canvas.getContext('2d');ctx.clearRect(0,0,WIDTH,HEIGHT);
     });

@@ -204,7 +204,8 @@
     if(!items.length){const p=document.createElement('p');p.className='empty-state';p.textContent=labels.none;target.append(p);return;}
     items.forEach(x=>{
       const d=x.d;
-      const visibleName=x.profile?.name||d[LANGS.indexOf(lang)];
+      const rawVisibleName=x.profile?.name||d[LANGS.indexOf(lang)];
+      const visibleName=window.HubaishDisplayUzalName?.(rawVisibleName)||rawVisibleName;
       const card=document.createElement('article');card.className='item-card uzal-card';card.dataset.exploreId=x.name;card.dataset.exploreKind='uzal';
       const meta=document.createElement('div');meta.className='item-meta';
       const count=document.createElement('span');count.className='tag tag-gold';count.textContent=(x.i+1)+' / 22';

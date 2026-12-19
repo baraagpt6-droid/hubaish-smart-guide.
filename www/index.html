@@ -210,6 +210,7 @@
           <button class="home-quick-card" type="button" data-home-destination="initiatives"><span class="home-icon-disc"><span class="home-lucide-icon" data-lucide="sprout" aria-hidden="true"></span></span><span class="home-quick-label" data-home-label="initiatives">المبادرات</span></button>
           <button class="home-quick-card" type="button" data-home-destination="nabd"><span class="home-icon-disc"><span class="home-lucide-icon" data-lucide="radio" aria-hidden="true"></span></span><span class="home-quick-label" data-home-label="nabd">نبض حبيش</span></button>
           <button class="home-quick-card" type="button" data-home-destination="memory"><span class="home-icon-disc"><span class="home-lucide-icon" data-lucide="frame" aria-hidden="true"></span></span><span class="home-quick-label" data-home-label="memory">إطار الذكرى</span></button>
+          <button class="home-quick-card" type="button" data-home-destination="schools-hub"><span class="home-icon-disc"><span class="home-lucide-icon" data-lucide="graduation-cap" aria-hidden="true"></span></span><span class="home-quick-label" data-home-label="schools">مدارس حُبيش الذكية</span></button>
         </div>
       </section>
 
@@ -647,7 +648,7 @@
       </section>
       <a class="life-hub-feature-link" href="#view-schools-hub" data-services-action="students">
         <div><strong>مدارس حُبيش الذكية</strong><span>بوابة المدارس والطلاب والمعلمين وأولياء الأمور والدوري المدرسي</span></div>
-        <span aria-hidden="true">←</span>
+        <span class="sh-services-open-action">فتح البوابة <span aria-hidden="true">↗</span></span>
       </a>
       <div id="servicesContent"></div>
     </section>
@@ -664,10 +665,10 @@
             </div>
           </div>
           <div class="sh-header-actions">
+            <button id="shRequestUpdate" class="btn-sm sh-request-update" type="button">طلب إضافة أو تعديل بيانات عبر واتساب الإدارة</button>
             <button id="schoolsHubBack" class="btn-sm" type="button">عودة</button>
-            <button id="shExport" class="btn-sm" type="button">تصدير JSON</button>
-            <button id="shImport" class="btn-sm" type="button">استيراد JSON</button>
           </div>
+          <p id="shAdminLocalNote" class="sh-admin-local-note" data-sh-admin-only hidden>وضع الإدارة المحلي — الإضافات والتعديلات على بيانات المدارس تُحفظ على هذا الجهاز فقط، ولا تُنشر على الخادم.</p>
         </header>
 
         <p class="sh-offline-note" role="status">
@@ -731,7 +732,7 @@
         <section class="sh-panel" data-sh-panel="schools" role="tabpanel" hidden>
           <div class="sh-panel-heading">
             <div><h2>دليل المدارس ومؤشر الجاهزية</h2><p>ستة حقول تساعد على استكمال بطاقة كل مدرسة</p></div>
-            <button id="shAddSchool" class="btn-primary" type="button">إضافة مدرسة</button>
+            <button id="shAddSchool" class="btn-primary" data-sh-admin-only type="button">إضافة مدرسة</button>
           </div>
           <div class="sh-filter-row">
             <input id="shSchoolSearch" class="input-field" type="search" placeholder="ابحث باسم المدرسة أو الموقع أو المدير" aria-label="البحث في دليل المدارس">
@@ -753,9 +754,9 @@
           <div class="sh-panel-heading">
             <div><h2>الجدول والنتائج</h2><p>جدول أسبوعي واختبارات وواجبات وسجل تقديرات</p></div>
             <div class="sh-toolbar">
-              <button id="shAddSchedule" class="btn-primary" type="button">إضافة حصة</button>
-              <button id="shAddExam" class="btn-sm" type="button">إضافة اختبار أو واجب</button>
-              <button id="shAddResult" class="btn-sm" type="button">إضافة نتيجة</button>
+              <button id="shAddSchedule" class="btn-primary" data-sh-admin-only type="button">إضافة حصة</button>
+              <button id="shAddExam" class="btn-sm" data-sh-admin-only type="button">إضافة اختبار أو واجب</button>
+              <button id="shAddResult" class="btn-sm" data-sh-admin-only type="button">إضافة نتيجة</button>
             </div>
           </div>
           <h3 class="sh-section-label">الجدول الأسبوعي</h3>
@@ -770,8 +771,8 @@
           <div class="sh-panel-heading">
             <div><h2>أولياء الأمور والأنشطة</h2><p>تنبيهات مجلس الآباء والإذاعة والأنشطة المدرسية</p></div>
             <div class="sh-toolbar">
-              <button id="shAddNotice" class="btn-primary" type="button">تنبيه لولي الأمر</button>
-              <button id="shAddActivity" class="btn-sm" type="button">إضافة نشاط</button>
+              <button id="shAddNotice" class="btn-primary" data-sh-admin-only type="button">تنبيه لولي الأمر</button>
+              <button id="shAddActivity" class="btn-sm" data-sh-admin-only type="button">إضافة نشاط</button>
             </div>
           </div>
           <h3 class="sh-section-label">التنبيهات ومجلس الآباء</h3>
@@ -783,7 +784,7 @@
         <section class="sh-panel" data-sh-panel="teachers" role="tabpanel" hidden>
           <div class="sh-panel-heading">
             <div><h2>المعلمون وتأهيلهم</h2><p>بطاقات الكادر والصفة والتخصص وروابط التواصل</p></div>
-            <button id="shAddTeacher" class="btn-primary" type="button">إضافة معلم</button>
+            <button id="shAddTeacher" class="btn-primary" data-sh-admin-only type="button">إضافة معلم</button>
           </div>
           <div id="shTeachers" class="sh-grid"></div>
         </section>
@@ -791,7 +792,7 @@
         <section class="sh-panel" data-sh-panel="academy" role="tabpanel" hidden>
           <div class="sh-panel-heading">
             <div><h2>أكاديمية SN والكتب</h2><p>ملخصات محلية ودورات للطلاب والمعلمين</p></div>
-            <button id="shAddCourse" class="btn-primary" type="button">إضافة دورة</button>
+            <button id="shAddCourse" class="btn-primary" data-sh-admin-only type="button">إضافة دورة</button>
           </div>
           <article class="item-card sh-card">
             <div class="sh-panel-heading">
@@ -809,7 +810,7 @@
         <section class="sh-panel" data-sh-panel="voices" role="tabpanel" hidden>
           <div class="sh-panel-heading">
             <div><h2>حناجر حُبيش</h2><p>التلاوة والحفظ والشعر والزامل والإنشاد</p></div>
-            <button id="shAddVoice" class="btn-primary" type="button">إضافة مشاركة</button>
+            <button id="shAddVoice" class="btn-primary" data-sh-admin-only type="button">إضافة مشاركة</button>
           </div>
           <div class="sh-filter-row">
             <select id="shVoiceScope" class="input-field" aria-label="نطاق المشاركات">
@@ -831,7 +832,7 @@
         <section class="sh-panel" data-sh-panel="needs" role="tabpanel" hidden>
           <div class="sh-panel-heading">
             <div><h2>الاحتياجات والتنسيق</h2><p>الأولوية والحالة من مفتوح إلى قيد التنسيق ثم تم التنفيذ</p></div>
-            <button id="shAddNeed" class="btn-primary" type="button">إضافة احتياج</button>
+            <button id="shAddNeed" class="btn-primary" data-sh-admin-only type="button">إضافة احتياج</button>
           </div>
           <div id="shNeeds" class="sh-grid"></div>
         </section>
@@ -839,10 +840,18 @@
         <section class="sh-panel" data-sh-panel="pride" role="tabpanel" hidden>
           <div class="sh-panel-heading">
             <div><h2>الفخر والامتنان</h2><p>كلمات الشكر وشهادات التقدير والدروع</p></div>
-            <button id="shAddPride" class="btn-primary" type="button">إضافة كلمة شكر أو درع</button>
+            <button id="shAddPride" class="btn-primary" data-sh-admin-only type="button">إضافة كلمة شكر أو درع</button>
           </div>
           <div id="shPride" class="sh-grid"></div>
         </section>
+        <details class="sh-backup-tools" data-sh-admin-only hidden>
+          <summary>نسخة احتياطية</summary>
+          <p class="small muted">تُحفظ النسخة على هذا الجهاز ويمكن استعادتها لاحقاً إلى بوابة المدارس.</p>
+          <div class="sh-backup-actions">
+            <button id="shExport" class="btn-sm" type="button">حفظ نسخة احتياطية</button>
+            <button id="shImport" class="btn-sm" type="button">استعادة نسخة</button>
+          </div>
+        </details>
         <div class="modal-backdrop" id="schoolsHubModal" aria-hidden="true">
           <section class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="shModalTitle">
             <header class="modal-head">

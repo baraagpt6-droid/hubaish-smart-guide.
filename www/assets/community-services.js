@@ -564,10 +564,7 @@
       card.append(meta, actions);
       options.append(card);
     });
-    const footerClose = make('button', 'hubaish-community-secondary hubaish-contact-footer-close', 'إغلاق');
-    footerClose.type = 'button';
-    footerClose.addEventListener('click', () => closeAnimated(sheet));
-    panel.append(head, preview, options, footerClose);
+    panel.append(head, preview, options);
     sheet.append(panel);
     sheet.addEventListener('click', event => { if (event.target === sheet) closeAnimated(sheet); });
     sheet.addEventListener('cancel', event => { event.preventDefault(); closeAnimated(sheet); });
@@ -746,18 +743,39 @@
     }
   }
   function formDetails(form, section) {
-    const fields = Array.from(form.elements || []).filter(field =>
-      field.name && !['password','file','submit','button','reset'].includes(String(field.type || '').toLowerCase()) &&
-      (field.type !== 'checkbox' || field.checked) &&
-      (field.type !== 'radio' || field.checked) &&
-      String(field.value || '').trim()
-    );
-    const lines = fields.map(field => {
-      const label = field.closest('label');
-      const title = label ? String(label.firstChild?.textContent || field.name).trim() : field.name;
-      return title + ': ' + String(field.value).trim().slice(0, 800);
+    const lines = [];
+    const controls = Array.from(form?.elements || []);
+    controls.forEach(field => {
+      const type = String(field.type || '').toLowerCase();
+      const name = String(field.name || '').trim();
+      if (!name || field.disabled || field.hasAttribute?.('data-honeypot') ||
+          ['password','file','hidden','submit','button','reset'].includes(type)) return;
+      if (type === 'checkbox') {
+        if (!field.checked) return;
+        if (name === 'publishConsent') {
+          lines.push('الموافقة على النشر: نعم');
+          return;
+        }
+        const label = field.closest?.('label');
+        const labelText = String(label?.querySelector?.('span')?.textContent || label?.textContent || '').replace(/[＊*]/g, '').replace(/\s+/g, ' ').trim();
+        if (labelText) lines.push(labelText + ': نعم');
+        return;
+      }
+      if (type === 'radio' && !field.checked) return;
+      const rawValue = type === 'select-one' || type === 'select-multiple'
+        ? String(field.selectedOptions?.[0]?.textContent || '').trim()
+        : String(field.value || '').trim();
+      if (!rawValue || /^(?:\.\.\.|…|—|-)+$/.test(rawValue)) return;
+      const label = field.closest?.('label');
+      const labelNode = label?.querySelector?.('.field-label,span');
+      const title = String(labelNode?.textContent || label?.firstChild?.textContent || name)
+        .replace(/[＊*]/g, '').replace(/\s+/g, ' ').replace(/[：:]+\s*$/, '').trim();
+      const value = (name === 'mediaType' && rawValue === 'photo') ? 'صورة'
+        : (name === 'mediaType' && rawValue === 'video') ? 'فيديو'
+        : rawValue;
+      lines.push(title + ': ' + value.slice(0, 800));
     });
-    return lines.join('\n') || 'طلب تواصل من نموذج ' + section;
+    return lines.join('\n') || 'طلب تواصل من نموذج ' + String(section || 'الدليل');
   }
   function addFormContactButton(form, section) {
     if (!form || form.dataset.hubaishContactReady === 'true') return;
@@ -1324,7 +1342,7 @@
     },true);
   }
   bindBookBasketContact();
-  window.HubaishAdminContact=Object.freeze({open,copy:copyText,lines:LINES});
+  window.HubaishAdminContact=Object.freeze({open,copy:copyText,lines:LINES,formatFormDetails:formDetails});
   window.searchByVillageChip=searchByVillageChip;
   window.hubayshOfficial22Uzlahs = DISTRICTS;
   window.HubaishCommunityServices=Object.freeze({
