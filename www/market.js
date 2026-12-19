@@ -1201,7 +1201,7 @@
     if (document.documentElement.dataset.marketActionDelegation === 'ready') return;
     document.documentElement.dataset.marketActionDelegation = 'ready';
     document.addEventListener('click', event => {
-      const drawerTrigger = document.getElementById('uxOpenMarketForm');
+      const drawerTrigger = document.getElementById('marketAddButton');
       const bookButton = event.target?.closest?.('#marketAddBookButton');
       if (bookButton) {
         event.preventDefault();

@@ -442,8 +442,8 @@ try {
           body: JSON.stringify({
             ok: true,
             id: 'runtime-submission-' + target.length,
-            status: isMarketplace ? 'approved' : 'pending',
-            autoPublished: isMarketplace
+            status: 'pending',
+            autoPublished: false
           })
         });
       }
@@ -1111,27 +1111,27 @@ try {
   await expect(marketCommunityCards).toHaveCount(1);
   await expect(marketCommunityCards.first()).toContainText('بقالة تجريبية');
 
-  // Marketplace publishing is authenticated. Seed a QA-only buyer session and a local
-  // identity fixture rather than weakening the guest guard or contacting a live Worker.
+  // Marketplace publishing is seller-only. Seed a QA-only seller session and a local
+  // identity fixture rather than weakening the role guard or contacting a live Worker.
   await page.route(workerUrl + '/identity/me', async route => {
     if (route.request().method() === 'OPTIONS') return route.fulfill({status:204,headers:workerFixtureHeaders});
     return route.fulfill({
       status:200,
       headers:workerFixtureHeaders,
-      body:JSON.stringify({user:{id:'runtime-test-buyer',email:'buyer@playwright.invalid',displayName:'Playwright Buyer',role:'buyer'}})
+      body:JSON.stringify({user:{id:'runtime-test-seller',email:'seller@playwright.invalid',displayName:'Playwright Seller',role:'seller'}})
     });
   });
   await page.evaluate(() => {
     localStorage.setItem('hubaish_identity_session_v1','runtime-test-session');
     localStorage.setItem('hubaish_identity_user_v1',JSON.stringify({
-      id:'runtime-test-buyer',email:'buyer@playwright.invalid',displayName:'Playwright Buyer',role:'buyer'
+      id:'runtime-test-seller',email:'seller@playwright.invalid',displayName:'Playwright Seller',role:'seller'
     }));
   });
   await page.reload();
   await page.waitForLoadState('domcontentloaded');
   await page.waitForFunction(() => {
     const user=window.HubaishAccount?.getCurrentUser?.();
-    return user?.email==='buyer@playwright.invalid'&&user.type==='buyer'&&user.authenticated===true;
+    return user?.email==='seller@playwright.invalid'&&user.type==='seller'&&user.role==='seller'&&user.authenticated===true;
   },null,{timeout:10000});
   await page.locator('.nav-btn[data-tab="market"]').click();
   await page.locator('#view-market.active').waitFor({state:'visible',timeout:5000});
@@ -1154,7 +1154,7 @@ try {
   await page.locator('#marketListingForm [name="contact"]').fill('700000000');
   await page.locator('#marketListingForm [name="publishConsent"]').evaluate(node => { node.checked = true; node.dispatchEvent(new Event('change', { bubbles: true })); });
   await page.locator('#marketListingForm button[type="submit"]').click();
-  await expect(page.locator('#marketListingForm [aria-live="polite"]')).toContainText('تم نشر الإعلان بعد فحص الحماية');
+  await expect(page.locator('#marketListingForm [aria-live="polite"]')).toContainText('تم استلام طلب الإعلان. لن يظهر للعامة قبل مراجعته واعتماده من المشرف.');
   await expect.poll(() => mockedMarketplaceSubmissions.length).toBe(1);
   await expect(page.locator('dialog.ux-drawer[open]')).toHaveCount(0);
   await expect.poll(() => page.locator('#marketFormContent').evaluate(node => node.hidden)).toBe(true);

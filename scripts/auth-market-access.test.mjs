@@ -46,6 +46,8 @@ test('marketplace POST requires the authenticated account on the client and Work
   assert.ok(market.includes("const currentUser = account.getCurrentUser?.()"));
   assert.ok(market.includes("currentUser?.role !== 'seller'"));
   assert.ok(market.includes("ترقية حسابي إلى بائع"));
+  assert.ok(market.includes("document.getElementById('marketAddButton')"));
+  assert.doesNotMatch(market,/document\.getElementById\('uxOpenMarketForm'\)/);
   assert.match(market, /publishConsent:\s*form\.querySelector\('\[name="publishConsent"\]'\)\?\.checked === true/);
   assert.ok(read('www/index.html').includes('name="publishConsent" required> أؤكد أن بيانات الإعلان صحيحة'));
   assert.match(market, /window\.HubaishAccount\?\.fetchWithSession/);
