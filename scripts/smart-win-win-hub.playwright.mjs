@@ -521,7 +521,10 @@ async function runTheme(browser, theme) {
   await paperCopyButton.click();
   await page.locator('#hubaishDualWhatsAppSheet[open]').waitFor({ state: 'visible', timeout: 5000 });
   assert.match(await page.locator('#hubaishContactMessagePreview').textContent(), /طلب الكتاب عبر واتساب الإدارة/);
-  await page.locator('#hubaishDualWhatsAppSheet .hubaish-contact-footer-close').click();
+  const contactHeaderClose = page.locator('#hubaishDualWhatsAppSheet .hubaish-contact-sheet-head .hubaish-community-close');
+  assert.equal(await contactHeaderClose.count(), 1, 'the WhatsApp sheet must expose one close action in its header');
+  assert.equal(await page.locator('#hubaishDualWhatsAppSheet .hubaish-contact-footer-close').count(), 0, 'the WhatsApp sheet must not add a duplicate footer close action');
+  await contactHeaderClose.click();
   await page.locator('#hubaishDualWhatsAppSheet[open]').waitFor({ state: 'hidden', timeout: 5000 });
   await page.evaluate(() => window.HubaishOpenLibraryRoute('reader'));
   await page.locator('#libraryReader').waitFor({ state: 'visible', timeout: 5000 });
