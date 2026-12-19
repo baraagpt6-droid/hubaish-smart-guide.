@@ -91,7 +91,7 @@ if(!homeDashboardMarkup||!homeDashboardMarkup.includes('home-share-action')||
    !homeDashboardJs.includes('window.HubaishOpenSchoolsHub?.()')||
    !homeDashboardCss.includes('padding-bottom:78px!important')||
    !homeDashboardCss.includes('padding-bottom:48px!important')||
-   !sw.includes('hubaish-guide-v1.0.420-438-header-controls-v81')||
+   !sw.includes('hubaish-guide-v1.0.420-438-header-controls-v82')||
     homeIconAssets.some((asset,index)=>asset.length<2000||asset.length>12288||asset.subarray(0,4).toString()!=='RIFF'||asset.subarray(8,12).toString()!=='WEBP'||homeIconMetadata[index].width!==160||homeIconMetadata[index].height!==160||homeIconMetadata[index].hasAlpha!==true)||
    homeLucideAssets.some(asset=>!asset.includes('@license lucide-static v1.92.0 - ISC'))||
     homeIconFiles.some(file=>!sw.includes("'assets/icons-3d-webp/"+file+"'"))||
@@ -101,7 +101,7 @@ if(!homeDashboardMarkup||!homeDashboardMarkup.includes('home-share-action')||
    !accountClient.includes("makeToolItem('prayer'")||!accountClient.includes("makeToolItem('qibla'")||
    !accountClient.includes("makeAssistantItem(labels.assistant)")||!homeDashboardJs.includes('navigator.onLine')||
    !homeDashboardJs.includes("addEventListener('offline'")||!homeDashboardJs.includes("addEventListener('online'")) {
-  throw new Error('The Home shortcut grid, distinct offline SVG assets, connectivity badge, or measured bottom clearance is incomplete.');
+  throw new Error('The Home shortcut grid, distinct transparent 160px WebP icon assets, connectivity badge, or measured bottom clearance is incomplete.');
 }
 if(!html.includes('assets/admin-command-center.js')||!sw.includes("'assets/admin-command-center.js'")||!adminCommandCenter.includes('/admin/moderation')||!adminCommandCenter.includes('/admin/market-rates/refresh')){
   throw new Error('Admin command center must be linked, offline-cached, and wired to protected moderation and price-refresh APIs.');
@@ -119,7 +119,7 @@ if(schoolsHubData.schools.length!==16||schoolsHubData.schools.filter(school=>sch
   throw new Error('Schools Hub data, nine-tab offline bundle, safe rendering, navigation or native Hubaish theme integration is incomplete.');
 }
 if(!html.includes('id="unifiedCommunityGulf"')||!html.includes('./assets/unified-community-gulf.js')||!html.includes('./assets/unified-community-gulf.css')||!html.includes('./assets/ux-compact.js')||!html.includes('./assets/ux-compact.css')||!compactUxJs.includes('ug-modal-backdrop')||!compactUxJs.includes('hb_unified_gulf_profile_v1')||!compactUxCss.includes('ai-fab-wrap')||
-   !sw.includes('hubaish-guide-v1.0.420-438-header-controls-v81')||
+   !sw.includes('hubaish-guide-v1.0.420-438-header-controls-v82')||
    !sw.includes("'assets/unified-community-gulf.js'")||!sw.includes("'assets/unified-community-gulf.css'")||
    !gulfPortalJs.includes('/public/gulf-community')||!gulfPortalJs.includes('/public/gulf-certificates')||
    !gulfPortalJs.includes('SpeechSynthesisUtterance')||!gulfPortalJs.includes('window.print')||
@@ -224,7 +224,7 @@ if(districtProfile.records.some(x=>x.phone||x.whatsapp||x.openNow||x.hours||x.bu
 if(!districtProfile.unknowns?.some(x=>x.includes('محلات'))||!districtProfile.geography?.boundaryNote)throw new Error('Factbook must disclose missing commercial data and geographic boundary limits.');
 if(!districtAtlasJs.includes("fetch(DATA_URL")||!districtAtlasJs.includes("renderError")||!districtAtlasJs.includes("setActiveTab")||!districtAtlasJs.includes("noopener noreferrer"))throw new Error('District atlas must use local fetch, error handling, navigation tabs and safe external links.');
 if(!html.includes('id="districtAtlas"')||!html.includes('id="districtAtlasPanel"')||!html.includes('id="districtAtlasSearch"')||!html.includes('id="openDistrictAtlasHome"'))throw new Error('District atlas interface or Home shortcut is incomplete.');
-if(!sw.includes("'flagship.css'")||!sw.includes("'jobs.js'")||!sw.includes("'smart-favorites.js'")||!sw.includes("'district-villages.js'")||!sw.includes("'assets/smart-favorites.js'")||!sw.includes("'assets/district-villages.js'")||!sw.includes("'assets/image-compressor.js'")||!sw.includes("'assets/smart-systems.js'")||!sw.includes("'assets/smart-systems.css'")||!sw.includes("'assets/unified-community-gulf.js'")||!sw.includes("'assets/unified-community-gulf.css'")||!sw.includes("'haptics.js'")||!sw.includes("hubaish-guide-v1.0.420-438-header-controls-v81")||!sw.includes("'assets/images/library/book-memory-of-clouds.webp'")||!sw.includes("'assets/images/library/book-atlas-22.webp'")||!sw.includes("'assets/images/library/book-coffee-terraces.webp'")||sw.includes("'assets/images/library/author-sadeq-alnahi.webp'")||!sw.includes("'library.css'")||!sw.includes("'library.js'")||!sw.includes("'reliefweb.js'")||!sw.includes("'life-hub.css'")||!sw.includes("'market.css'")||!sw.includes("'market.js'")||!sw.includes("'district-atlas.js'")||!sw.includes("'district-atlas.css'")||!sw.includes("'data/district-profile.json'")||!sw.includes("'services.js'")||!sw.includes("'services.css'")||!sw.includes("'data/services.json'")||!sw.includes("'data/hubaish-boundaries.geojson'")||!sw.includes("'smart-win-win-hub.js'")||!sw.includes("'smart-win-win-hub.css'")||!sw.includes("'assets/smart-win-win-hub.js'")||!sw.includes("'assets/smart-win-win-hub.css'")||!sw.includes("'ux-polish.js'")||!sw.includes("'ux-polish.css'")||!sw.includes("'assets/ux-polish.js'")||!sw.includes("'assets/ux-polish.css'"))throw new Error('Five-tab, marketplace, district atlas, services and smart win-win portal resources must be cached offline under the current cache identity.');
+if(!sw.includes("'flagship.css'")||!sw.includes("'jobs.js'")||!sw.includes("'smart-favorites.js'")||!sw.includes("'district-villages.js'")||!sw.includes("'assets/smart-favorites.js'")||!sw.includes("'assets/district-villages.js'")||!sw.includes("'assets/image-compressor.js'")||!sw.includes("'assets/smart-systems.js'")||!sw.includes("'assets/smart-systems.css'")||!sw.includes("'assets/unified-community-gulf.js'")||!sw.includes("'assets/unified-community-gulf.css'")||!sw.includes("'haptics.js'")||!sw.includes("hubaish-guide-v1.0.420-438-header-controls-v82")||!sw.includes("'assets/images/library/book-memory-of-clouds.webp'")||!sw.includes("'assets/images/library/book-atlas-22.webp'")||!sw.includes("'assets/images/library/book-coffee-terraces.webp'")||sw.includes("'assets/images/library/author-sadeq-alnahi.webp'")||!sw.includes("'library.css'")||!sw.includes("'library.js'")||!sw.includes("'reliefweb.js'")||!sw.includes("'life-hub.css'")||!sw.includes("'market.css'")||!sw.includes("'market.js'")||!sw.includes("'district-atlas.js'")||!sw.includes("'district-atlas.css'")||!sw.includes("'data/district-profile.json'")||!sw.includes("'services.js'")||!sw.includes("'services.css'")||!sw.includes("'data/services.json'")||!sw.includes("'data/hubaish-boundaries.geojson'")||!sw.includes("'smart-win-win-hub.js'")||!sw.includes("'smart-win-win-hub.css'")||!sw.includes("'assets/smart-win-win-hub.js'")||!sw.includes("'assets/smart-win-win-hub.css'")||!sw.includes("'ux-polish.js'")||!sw.includes("'ux-polish.css'")||!sw.includes("'assets/ux-polish.js'")||!sw.includes("'assets/ux-polish.css'"))throw new Error('Five-tab, marketplace, district atlas, services and smart win-win portal resources must be cached offline under the current cache identity.');
 
 const dataDeletionPage = await read('www/data-deletion.html');
 if(!dataDeletionPage.includes('mailto:baraagpt6@gmail.com')||
@@ -307,7 +307,7 @@ const smartHubMirror = smartWinWinJs === assets.smartWinWin && smartWinWinCss ==
 const districtList = JSON.parse(await read('www/data/district-profile.json')).subDistricts;
 if (!smartHubHtml || !smartHubJs || !smartHubWorker || !smartHubMirror || !worker.includes('path==="/admin/direct-requests"') ||
     !Array.isArray(districtList) || districtList.length !== 22 ||
-    !sw.includes("hubaish-guide-v1.0.420-438-header-controls-v81") ||
+    !sw.includes("hubaish-guide-v1.0.420-438-header-controls-v82") ||
     !sw.includes("'assets/smart-win-win-hub.js'") ||
     !sw.includes("'assets/smart-win-win-hub.css'") ||
     smartWinWinJs.includes("967770000000") || html.includes("967770000000") ||
@@ -320,7 +320,7 @@ if(!worker.startsWith('import { handleSmartSystemsRoute } from "./smart-systems.
    !worker.includes('["/api/alerts",20]')||!worker.includes('["/api/verified",30]')||
    !worker.includes('value.publicContact===true')||!worker.includes('value.contactPublic===true')||
    !html.includes('id="smartAdminAlertForm"')||!html.includes('id="smartAdminVerifiedForm"')||
-   !sw.includes("hubaish-guide-v1.0.420-438-header-controls-v81")) {
+   !sw.includes("hubaish-guide-v1.0.420-438-header-controls-v82")) {
   throw new Error('D1 smart routes, alert/verification admin controls, or Service Worker v9 integration is incomplete.');
 }
 
@@ -422,7 +422,7 @@ if(!app.includes("rawQuery.replace(/^عزله\\s*/")||!app.includes("specificDis
 if(!app.includes("String(title || key.slice('district:'.length)).replace(/^عزل(?:ة|ه)\\s*/, '').trim()")||!app.includes("String(name || '').replace(/^عزل(?:ة|ه)\\s*/, '').trim()")||!app.includes("navigateToRecord('district:' + cleanName, 'district', 'عزلة ' + cleanName)"))throw new Error('Direct district search must normalize both Arabic spellings of the district prefix before card navigation.');
 if(!app.includes("item.scope==='hubaish_district'&&item.status!=='local'")||!app.includes("const normalizedTitle=normalizeArabic(String(item.title||''))"))throw new Error('Assistant fort and district-history results must use normalized titles and district-scoped evidence.');
 if(!cms.includes('const ADMIN_PAGE_SIZE=10')||!cms.includes('dataset.pageControl')||!cms.includes('dataset.adminPage')||!cms.includes('adminListPage=1')||!cms.includes('pageRows=rows.slice(pageStart,pageStart+ADMIN_PAGE_SIZE)'))throw new Error('Published content must use ten-item pagination.');
-if(!html.includes('data-ai-question="اقترح جولة من المعالم المنشورة"')||!html.includes('data-ai-question="ما الحصون الموثقة؟"')||!html.includes('data-ai-question="ماذا نعرف عن تاريخ حبيش؟"')||!css.includes('#aiModal .modal-head #aiTitle{color:#F8FAFC')||!css.includes('#aiSuggestions.quick-searches{display:flex;flex-wrap:wrap'))throw new Error('Assistant chips, contrast or flexible wrapping are incomplete.');
+if(!html.includes('data-ai-question="اقترح جولة من المعالم المنشورة"')||!html.includes('data-ai-question="ما الحصون الموثقة؟"')||!html.includes('data-ai-question="ماذا نعرف عن تاريخ حبيش؟"')||!css.includes('#aiModal .modal-head #aiTitle{color:var(--text-primary')||!css.includes('#aiForm{flex-wrap:wrap}')||!css.includes('#aiForm .hubaish-admin-form-contact{flex:1 0 100%')||!css.includes('#aiSuggestions.quick-searches{display:flex;flex-wrap:wrap'))throw new Error('Assistant chips, theme-aware title contrast or feedback-button layout are incomplete.');
 if(!knowledgeJs.includes('knowledge-read-more')||!catalog.includes('reference-full-details')||!gallery.includes('أرشيف صور وفيديوهات حبيش التراثي'))throw new Error('Long knowledge records or heritage photo archive title are not updated.');
 if(!app.includes('function initCustomSelects()')||!css.includes('.custom-select-sheet')||!css.includes('.custom-select-option.selected'))throw new Error('The emerald/gold custom select sheet is missing.');
 if(!app.includes('state.tab = \'home\'')||!app.includes('function localizeHomeStaticContent()'))throw new Error('Default Home startup or static home translations are missing.');

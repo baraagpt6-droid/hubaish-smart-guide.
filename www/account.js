@@ -304,17 +304,13 @@
     if(!actions||$('#accountHeaderButton'))return;
     const account=button(t('account'),'icon-pill app-header-control account-header-button',openDialog);
     account.id='accountHeaderButton';account.setAttribute('aria-label',t('account')+' / '+t('signIn'));
-    account.innerHTML='<svg data-icon-3d="account" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.3"></circle><path d="M4.5 20c.6-4 3.1-6 7.5-6s6.9 2 7.5 6"></path></svg><span class="account-header-dot" hidden></span>';
+    account.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.3"></circle><path d="M4.5 20c.6-4 3.1-6 7.5-6s6.9 2 7.5 6"></path></svg><span class="account-header-dot" hidden></span>';
     const updates=$('#updatesCenter',actions);
     const facebook=make('a','icon-pill app-header-control app-header-social');
     facebook.id='hubaishFacebookHeader';facebook.href='https://www.facebook.com/share/g/1JMCzDUsdZ/';facebook.target='_blank';facebook.rel='noopener noreferrer';facebook.setAttribute('aria-label','Facebook Hubaish community');facebook.title='Facebook Hubaish community';
     const oldIcon=$('.hub-community .community-icon svg');
-    if(oldIcon){
-      facebook.append(oldIcon);
-      facebook.querySelector('svg')?.setAttribute('data-icon-3d','contact');
-    }else{
-      facebook.innerHTML='<svg data-icon-3d="contact" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 21v-8h2.8l.4-3.1h-3.2V7.8c0-.9.3-1.5 1.6-1.5h1.7V3.5c-.3 0-1.3-.1-2.5-.1-2.6 0-4.3 1.5-4.3 4.4v2.1H7.2V13h2.8v8z"></path></svg>';
-    }
+    if(oldIcon)facebook.append(oldIcon);
+    else facebook.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 21v-8h2.8l.4-3.1h-3.2V7.8c0-.9.3-1.5 1.6-1.5h1.7V3.5c-.3 0-1.3-.1-2.5-.1-2.6 0-4.3 1.5-4.3 4.4v2.1H7.2V13h2.8v8z"></path></svg>';
     if(oldIcon?.parentElement)oldIcon.parentElement.remove();
     const favorites=$('#favOpenBtn',actions);
     if(favorites)favorites.insertAdjacentElement('afterend',facebook);
@@ -1109,7 +1105,7 @@
         else window.showToast?.('الأداة غير جاهزة حالياً. أعد فتح التطبيق.');
       });
       item.dataset.speedDialAction='tool';item.dataset.dailyTool=key;
-      appendIcon(item,iconPath); item.querySelector('svg')?.setAttribute('data-icon-3d',key);
+      appendIcon(item,iconPath);
       item.append(make('strong','hubaish-speed-dial-title',title));
       return item;
     };
@@ -1120,7 +1116,7 @@
         else $('#openAiBtn')?.click();
       });
       item.dataset.speedDialAction='assistant';
-      appendIcon(item,'M12 2.5 14.5 9l7 3-7 3-2.5 6.5L9.5 15 2.5 12l7-3L12 2.5Z'); item.querySelector('svg')?.setAttribute('data-icon-3d','assistant');
+      appendIcon(item,'M12 2.5 14.5 9l7 3-7 3-2.5 6.5L9.5 15 2.5 12l7-3L12 2.5Z');
       item.append(make('strong','hubaish-speed-dial-title',title));
       return item;
     };
@@ -1129,10 +1125,10 @@
     toolsGrid.append(makeToolItem('weather',labels.weather,'M6 18h11a4 4 0 0 0 .4-8A5.5 5.5 0 0 0 7 9a4.5 4.5 0 0 0-1 9Z'));
     toolsGrid.append(makeToolItem('exchange',labels.exchange,'M4 7h15m0 0-4-4m4 4-4 4M20 17H5m0 0 4-4m-4 4 4 4'));
     toolsGrid.append(makeToolItem('prayer',labels.prayer,'M4 20h16M6 20V9l6-5 6 5v11m-9-5h6'));
-    toolsGrid.append(makeToolItem('qibla',labels.qibla,'M12 2.8 14.7 9l6.5 3-6.5 3-2.7 6.2L9.3 15 2.8 12l6.5-3 2.7-6.2Z'));
+    toolsGrid.append(makeToolItem('qibla',labels.qibla,'M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18M16.2 7.8l-3 6.4-6.4 3 3-6.4 6.4-3Z'));
     menu.append(toolsGrid,makeAssistantItem(labels.assistant));
     const toggle=button('','hubaish-quick-fab-toggle',()=>setQuickFabOpen(!wrap.classList.contains('is-open')));
-    toggle.id='hubaishQuickFabToggle';toggle.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg>';toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-controls','hubaishQuickFabMenu');toggle.setAttribute('aria-haspopup','true');toggle.setAttribute('aria-label',labels.fab);toggle.title=labels.fab;
+    toggle.id='hubaishQuickFabToggle';toggle.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/></svg>';toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-controls','hubaishQuickFabMenu');toggle.setAttribute('aria-haspopup','true');toggle.setAttribute('aria-label',labels.fab);toggle.title=labels.fab;
     const navigationReturn=$('#navigationReturn');if(navigationReturn)document.body.append(navigationReturn);
     wrap.append(backdrop,menu,toggle);document.body.append(wrap);applyQuickFabLabels();
     document.addEventListener('click',event=>{
@@ -1151,7 +1147,7 @@
     };viewport.addEventListener('resize',updateKeyboard,{passive:true});viewport.addEventListener('scroll',updateKeyboard,{passive:true});updateKeyboard();}
     new MutationObserver(scheduleQuickFabContext).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden','class','open']});
   }
-  function setQuickFabOpen(open){const wrap=$('#hubaishQuickFabWrap'),toggle=$('#hubaishQuickFabToggle'),backdrop=$('#hubaishQuickFabBackdrop');if(!wrap||!toggle)return;const next=Boolean(open);wrap.classList.toggle('is-open',next);backdrop.hidden=!next;toggle.innerHTML=next?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg>';toggle.setAttribute('aria-expanded',String(next));toggle.setAttribute('aria-label',(QUICK_ACTION_COPY[lang()]||QUICK_ACTION_COPY.AR)[next?'close':'fab']);toggle.title=toggle.getAttribute('aria-label');if(next){wrap.classList.remove('is-scroll-hidden');toggle.focus({preventScroll:true});}}
+  function setQuickFabOpen(open){const wrap=$('#hubaishQuickFabWrap'),toggle=$('#hubaishQuickFabToggle'),backdrop=$('#hubaishQuickFabBackdrop');if(!wrap||!toggle)return;const next=Boolean(open);wrap.classList.toggle('is-open',next);backdrop.hidden=!next;toggle.innerHTML=next?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/></svg>';toggle.setAttribute('aria-expanded',String(next));toggle.setAttribute('aria-label',(QUICK_ACTION_COPY[lang()]||QUICK_ACTION_COPY.AR)[next?'close':'fab']);toggle.title=toggle.getAttribute('aria-label');if(next){wrap.classList.remove('is-scroll-hidden');toggle.focus({preventScroll:true});}}
   function closeQuickFab(returnFocus=false){if(!$('#hubaishQuickFabWrap')?.classList.contains('is-open'))return false;setQuickFabOpen(false);if(returnFocus)$('#hubaishQuickFabToggle')?.focus({preventScroll:true});return true;}
   window.HubaishCloseQuickFab=closeQuickFab;
   function syncQuickFabContext(){const tab=document.querySelector('.bottom-nav [data-tab].active')?.dataset.tab;const child=(tab==='heritage'&&document.querySelector('#view-heritage #heritageRouteScreens [data-heritage-screen]:not([hidden])'))||(tab==='services'&&document.querySelector('#view-services .ux-services-screen:not([hidden])'))||(tab==='more'&&document.querySelector('#view-more.more-page-open'));const focused=document.activeElement instanceof HTMLElement&&document.activeElement.closest('form')&&document.activeElement.matches('input,textarea,select,[contenteditable="true"]');document.body.classList.toggle('is-speed-dial-context-hidden',Boolean(child||focused||document.body.classList.contains('is-speed-dial-keyboard-open')));}

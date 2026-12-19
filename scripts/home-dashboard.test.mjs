@@ -66,8 +66,10 @@ test('Home cards use eleven transparent 160px WebP icons and pre-cache all artwo
   assert.equal(cached.length,158,'147 original paths plus eleven new WebP icons');
   assert.equal(iconFiles.filter(file=>sw.includes("'assets/icons-3d-webp/"+file+"'")).length,11);
   assert.doesNotMatch(sw,/assets\/icons-3d\//);
-  assert.match(css,/\.home-lucide-icon\s*\{[^}]*width:46px;height:46px/);
+  assert.match(css,/\.home-lucide-icon\s*\{[^}]*width:56px;height:56px/);
   assert.match(css,/\.home-icon-disc::after\s*\{display:none\}/);
+  assert.match(css,/\.home-icon-disc\s*\{[^}]*width:56px;height:56px;border:0;[^}]*background:transparent/);
+  assert.match(css,/\.home-lucide-icon\s*\{[^}]*width:56px;height:56px/);
   assert.doesNotMatch(css,/mask-image/);
   assert.doesNotMatch(dashboard,/<svg|home-utility-links|favorites/);
   assert.match(html,/class="hero-shortcuts"[^>]*hidden/);
@@ -130,7 +132,7 @@ test('Bottom content clearance is single-counted for navigation and fixed assist
   assert.match(css,/view-section\.active \{padding-bottom:78px!important\}/);
   assert.match(css,/main\.container>#view-home\.active \{padding-bottom:48px!important\}/);
   assert.doesNotMatch(css,/padding-bottom:100px/);
-  assert.match(sw,/header-controls-v81/);
+  assert.match(sw,/header-controls-v82/);
   assert.match(sw,/'assets\/lucide\/heart-pulse\.svg'/);
   assert.match(sw,/'haptics\.js'/);
 });

@@ -749,7 +749,7 @@ html[data-theme="light"] #view-home .home-quick-card{
   background:#FFFFFF!important;border:1px solid #E5E9E2!important;color:#143328!important;
   box-shadow:0 4px 12px rgba(6,59,44,.06)!important;
 }
-html[data-theme="light"] #view-home .home-icon-disc{background:#E4EFE9!important;border-color:rgba(6,59,44,.12)!important;color:#14533C!important}
+html[data-theme="light"] #view-home .home-icon-disc{background:transparent!important;border:0!important;box-shadow:none!important;color:inherit!important}
 
 /* Bottom navigation, floating tools, and the assistant share the same emerald-gold finish. */
 html[data-theme="light"] .bottom-nav{background:#FFFFFF!important;border-top:1px solid #CBDAD2!important;box-shadow:0 -3px 12px rgba(6,59,44,.05)!important}
@@ -952,8 +952,8 @@ html[data-theme="dark"] .hubaish-directory-panel :is(.hubaish-gold-action,.hubai
   background-image:none!important;
 }
 html[data-theme="light"] #view-home .home-quick-card{border-color:#B9CBC1!important}
-html[data-theme="light"] #view-home .home-icon-disc{background:#DCEBE3!important}
-html[data-theme="light"] #view-home .home-quick-card:nth-child(even) .home-icon-disc{background:#F3E8CE!important}
+html[data-theme="light"] #view-home .home-icon-disc{background:transparent!important;border:0!important;box-shadow:none!important}
+html[data-theme="light"] #view-home .home-quick-card:nth-child(even) .home-icon-disc{background:transparent!important;border:0!important;box-shadow:none!important}
 
 /* Shared interaction tokens for the restrained, local-first motion pass. */
 :root {
@@ -1231,21 +1231,23 @@ html[data-theme="dark"] #view-more .more-tab-panel[hidden]{display:none!importan
 }
 
 /* Preserve the pre-existing exchange and daily-tools surfaces in both themes. */
-html[data-theme="light"] .life-tools-grid{background:#f6f5f0!important;border:1px solid #dcd8cc!important}
+html[data-theme="light"] .life-tools-grid{background:#F7F8F5!important;border:1px solid #E5E9E2!important}
 html[data-theme="light"] .life-tool-card:not(.smart-hero):not(.market-local-directory-intro),
-html[data-theme="light"] .weather-card{background:#fff!important;border:1px solid #dcd8cc!important;color:#132a1e!important;box-shadow:0 8px 22px rgba(19,42,30,.06)!important}
-html[data-theme="light"] .life-tool-card :is(h2,h3,p,span,label,strong){color:#132a1e!important}
-html[data-theme="light"] .life-tool-card .life-tool-live{background:#ebe7dc!important;color:#132a1e!important}
-html[data-theme="light"] .market-rate-card:not(.smart-hero):not(.market-local-directory-intro){background:#f6f5f0!important;border:1px solid #dcd8cc!important;color:#132a1e!important;box-shadow:none!important}
+html[data-theme="light"] .weather-card{background:#FFFFFF!important;border:1px solid #E5E9E2!important;color:#17382B!important;box-shadow:0 8px 22px rgba(19,42,30,.06)!important}
+html[data-theme="light"] .life-tool-card :is(h2,h3,p,span,label,strong){color:#17382B!important}
+html[data-theme="light"] .life-tool-card .life-tool-live{background:#F1E9D4!important;color:#61480E!important}
+html[data-theme="light"] .market-rate-card:not(.smart-hero):not(.market-local-directory-intro){background:#FFFFFF!important;border:1px solid #E5E9E2!important;color:#17382B!important;box-shadow:none!important}
 html[data-theme="light"] .market-rate-card>strong,
-html[data-theme="light"] .market-rate-card>div{color:#132a1e!important}
-html[data-theme="light"] .exchange-market-switch button:not(.active){background:#ebe7dc!important;color:#132a1e!important;border:1px solid #dcd8cc!important}
-html[data-theme="light"] .exchange-input-row label{color:var(--muted,#9aaba0)!important}
+html[data-theme="light"] .market-rate-card>div{color:#17382B!important}
+html[data-theme="light"] .market-rate-card>strong{color:#17382B!important}
+html[data-theme="light"] .exchange-market-switch button:not(.active){background:#F1F4F0!important;color:#17382B!important;border:1px solid #DDE4DD!important}
+html[data-theme="light"] .exchange-input-row label{color:#586D63!important}
 html[data-theme="light"] .exchange-input-row input,
-html[data-theme="light"] .exchange-input-row select{background:#fff!important;color:#132a1e!important;border:1px solid #dcd8cc!important}
-html[data-theme="light"] .ux-daily-tools:not(.smart-hero):not(.market-local-directory-intro){background:#f6f5f0!important;border:1px solid #dcd8cc!important;color:#132a1e!important;box-shadow:none!important}
-html[data-theme="light"] .ux-tab-button:not(.is-active){background:#ebe7dc!important;border:1px solid #dcd8cc!important;color:#132a1e!important}
-html[data-theme="light"] .ux-daily-tools .life-tool-card{background:#fff!important;border-color:#dcd8cc!important;color:#132a1e!important}
+html[data-theme="light"] .exchange-input-row select{background:#FFFFFF!important;color:#17382B!important;border:1px solid #DDE4DD!important}
+html[data-theme="light"] .exchange-input-row input{background:#FFFFFF!important;color:#17382B!important;border:1px solid #DDE4DD!important}
+html[data-theme="light"] .ux-daily-tools:not(.smart-hero):not(.market-local-directory-intro){background:#F7F8F5!important;border:1px solid #E5E9E2!important;color:#17382B!important;box-shadow:none!important}
+html[data-theme="light"] .ux-tab-button:not(.is-active){background:#F1F4F0!important;border:1px solid #DDE4DD!important;color:#17382B!important}
+html[data-theme="light"] .ux-daily-tools .life-tool-card{background:#FFFFFF!important;border-color:#E5E9E2!important;color:#17382B!important}
 
 html[data-theme="dark"] .life-tools-grid{background:#13261d!important;border:1px solid rgba(184,146,58,.3)!important}
 html[data-theme="dark"] .life-tool-card:not(.smart-hero):not(.market-local-directory-intro),

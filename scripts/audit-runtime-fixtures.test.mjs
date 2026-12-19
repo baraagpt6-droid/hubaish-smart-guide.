@@ -126,12 +126,12 @@ test('marketplace Playwright publication uses a local authenticated buyer fixtur
   const marketSource = await readFile(resolve(root, 'www/market.js'), 'utf8');
   const accountSource = await readFile(resolve(root, 'www/account.js'), 'utf8');
 
-  assert.match(marketSource, /if \(!window\.HubaishAccount\?\.requireLogin\?\.\(\)\)/);
+  assert.match(marketSource, /const account = window\.HubaishAccount;[\s\S]*?if \(!account\?\.requireLogin\?\.\(\)\)/);
   assert.match(accountSource, /function requireLogin\(\)\{if\(currentUser&&session\)return true;openDialog\(\);return false;\}/);
   assert.match(auditSource, /page\.route\(workerUrl \+ '\/identity\/me'/);
   assert.match(auditSource, /localStorage\.setItem\('hubaish_identity_session_v1','runtime-test-session'\)/);
   assert.match(auditSource, /localStorage\.setItem\('hubaish_identity_user_v1'/);
-  assert.match(auditSource, /user\?\.email==='buyer@playwright\.invalid'&&user\.type==='buyer'&&user\.authenticated===true/);
+  assert.match(auditSource, /user\?\.email==='seller@playwright\.invalid'&&user\.type==='seller'&&user\.role==='seller'&&user\.authenticated===true/);
   assert.match(auditSource, /mockedMarketplaceSubmissions\[0\]\.path !== '\/api\/marketplace'/);
   const secondMarketplaceSubmission = auditSource.indexOf("await expect.poll(() => mockedMarketplaceSubmissions.length).toBe(2)");
   const closedDrawer = auditSource.indexOf("await expect(page.locator('dialog.ux-drawer[open]')).toHaveCount(0)", secondMarketplaceSubmission);

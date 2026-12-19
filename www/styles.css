@@ -872,7 +872,9 @@ html{background:var(--hubaish-emerald)}
 
 
 /* v1.0.407 — assistant readability, collapsible research and six-tab admin workspace */
-#aiModal .modal-head #aiTitle{color:#F8FAFC;font-weight:900;text-shadow:0 1px 12px rgba(234,179,8,.22)}
+#aiModal .modal-head #aiTitle{color:var(--text-primary,#143328);font-weight:900;text-shadow:0 1px 8px rgba(197,160,89,.12)}
+#aiForm{flex-wrap:wrap}
+#aiForm .hubaish-admin-form-contact{flex:1 0 100%;width:100%;min-width:0;min-height:42px;padding:8px 12px;font-size:12px;line-height:1.5;white-space:normal;word-break:normal;overflow-wrap:normal}
 #aiSuggestions.quick-searches{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;max-width:100%;min-width:0}
 #aiSuggestions .quick-chip{flex:0 1 auto;max-width:100%;min-width:0;min-height:36px;padding:7px 12px;white-space:normal;overflow-wrap:anywhere;line-height:1.55;text-align:center}
 .content-details,.knowledge-read-more,.reference-full-details{margin-top:8px;padding:8px 10px;border:1px solid rgba(212,175,55,.2);border-radius:12px;background:rgba(4,18,12,.42)}
@@ -1209,32 +1211,32 @@ html[data-theme="dark"] .admin-subtab-button.active,
 html[data-theme="dark"] .services-tab-button.active{
   background:#b8923a!important;
   border-color:#b8923a!important;
-  color:#fff!important;
+  color:#062C1E!important;
 }
-html[data-theme="light"] .life-tools-grid{background:#f6f5f0;border:1px solid #dcd8cc}
+html[data-theme="light"] .life-tools-grid{background:#F7F8F5;border:1px solid #E5E9E2}
 html[data-theme="light"] .life-tool-card,
 html[data-theme="light"] .weather-card{
   background:#fff!important;
-  border:1px solid #dcd8cc!important;
-  color:#132a1e!important;
+  border:1px solid #E5E9E2!important;
+  color:#17382B!important;
   box-shadow:0 8px 22px rgba(19,42,30,.06);
 }
-html[data-theme="light"] .life-tool-card :is(h2,h3,strong,label,p,span){color:#132a1e}
-html[data-theme="light"] .life-tool-card .life-tool-eyebrow{color:#72591f}
-html[data-theme="light"] .life-tool-card .life-tool-live{background:#ebe7dc;color:#132a1e}
+html[data-theme="light"] .life-tool-card :is(h2,h3,strong,label,p,span){color:#17382B}
+html[data-theme="light"] .life-tool-card .life-tool-eyebrow{color:#61480E}
+html[data-theme="light"] .life-tool-card .life-tool-live{background:#F1E9D4;color:#61480E}
 html[data-theme="light"] .more-tab-button:not(.active),
 html[data-theme="light"] .admin-subtab-button:not(.active),
 html[data-theme="light"] .services-tab-button:not(.active){
   background:#F2F6F3!important;
   border:1px solid #BDCEC5!important;
-  color:#132a1e!important;
+  color:#17382B!important;
 }
 html[data-theme="light"] .more-tab-button.active,
 html[data-theme="light"] .admin-subtab-button.active,
 html[data-theme="light"] .services-tab-button.active{
   background:#b8923a!important;
   border-color:#b8923a!important;
-  color:#fff!important;
+  color:#062C1E!important;
 }
 .services-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0;padding:8px;border:1px solid var(--border);border-radius:16px;background:var(--surface)}
 .services-tab-button{display:flex;align-items:center;justify-content:center;gap:7px;min-width:0;min-height:48px;padding:9px 10px;border:1px solid rgba(184,146,58,.28);border-radius:12px;background:transparent;color:var(--text);font-size:11px;font-weight:850;line-height:1.45;white-space:normal}
@@ -1250,15 +1252,17 @@ html[data-theme="light"] .services-tab-button.active{
 .market-rate-card b{font-variant-numeric:tabular-nums;color:var(--gold)}
 .exchange-market-switch{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:9px 0}
 .exchange-market-switch button{min-height:38px;padding:8px;border:1px solid rgba(184,146,58,.32);border-radius:10px;background:transparent;color:var(--text);font-size:11px;font-weight:850}
-.exchange-market-switch button.active{background:#b8923a;color:#fff;border-color:#b8923a}
+.exchange-market-switch button.active{background:#063B2C;color:#fff;border-color:#C5A059}
 .search-result-actions{display:flex;flex-wrap:wrap;gap:6px}
 .search-result-actions .btn-sm{min-height:34px}
 .external-favorite-card{margin:8px 0}
-html[data-theme="light"] .market-rate-card{background:#f6f5f0;border-color:#dcd8cc}
+html[data-theme="light"] .market-rate-card{background:#FFFFFF;border-color:#E5E9E2;color:#17382B}
 html[data-theme="light"] .market-rate-card>strong,
-html[data-theme="light"] .market-rate-card>div{color:#132a1e}
-html[data-theme="light"] .exchange-market-switch button:not(.active){background:#ebe7dc;color:#132a1e;border-color:#dcd8cc}
+html[data-theme="light"] .market-rate-card>div{color:#17382B}
+html[data-theme="light"] .exchange-market-switch button:not(.active){background:#F1F4F0;color:#17382B;border-color:#DDE4DD}
+html[data-theme="light"] .exchange-market-switch button.active{background:#063B2C;color:#FFFFFF;border-color:#C5A059}
 html[data-theme="dark"] .exchange-market-switch button:not(.active){background:#183024;color:#f4f1ea}
+html[data-theme="dark"] .exchange-market-switch button.active{background:#0E5A43;color:#FFFFFF;border-color:#D9B45A}
 @media(max-width:700px){
   .services-tabs{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
   .services-tab-button{min-height:54px;padding:8px 6px;font-size:10px;line-height:1.35}
@@ -1743,7 +1747,18 @@ html[data-theme="dark"] .community-report-cancel{border-color:#d5b75e;background
 html[data-theme="dark"] .community-report-submit{border-color:#d5b75e;background:#d5b75e;color:#132b20;}
 
 /* Keep the original native sun/moon line artwork. */
-.theme-toggle-icon .theme-glyph{fill:none;stroke:#D8BA7C;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.theme-toggle-icon .theme-glyph{fill:none;stroke:#D8BA7C;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round}
 .theme-toggle-icon .theme-glyph-sun path:last-child{fill:#E6CE97;stroke:#8A6B2F;stroke-width:1}
 .theme-toggle-icon .theme-glyph-moon path{fill:#117A60;stroke:#E6CE97;stroke-width:1.15}
 html[data-theme="dark"] .theme-toggle-icon .theme-glyph-moon path{fill:#3EA67E;stroke:#D8BA7C}
+
+
+/* Crisp 1.9px line icons for navigation, header controls, search and quick actions. */
+.ui-icon,.nav-icon,.hb-line-icon,.hubaish-quick-fab-item svg,#hubaishQuickFabToggle svg{fill:none;stroke:currentColor;stroke-width:1.85px;stroke-linecap:round;stroke-linejoin:round}
+.search-glyph{display:block;flex:none;width:18px;height:18px;color:var(--muted);stroke-width:1.85px}
+html body .bottom-nav{background:#102A23!important;border-top-color:rgba(199,168,106,.32)!important}
+html body .bottom-nav .nav-btn{color:#B7CFC6!important}
+html body .bottom-nav .nav-btn.active{color:#E6CE97!important}
+html[data-theme="light"] body .bottom-nav{background:#FFFFFF!important;border-top-color:#DCE7DF!important}
+html[data-theme="light"] body .bottom-nav .nav-btn{color:#4A6B60!important}
+html[data-theme="light"] body .bottom-nav .nav-btn.active{color:#064B3B!important}
