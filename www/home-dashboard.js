@@ -4,19 +4,19 @@
     AR:{morning:'صباح الخير',evening:'مساء الخير',subtitle:'مديرية حُبيش • محافظة إب',offline:'دون اتصال',
       quick:'وصول سريع',districts:'العزل والتراث',places:'المعالم',library:'المكتبة',market:'سوق حبيش',
       services:'الخدمات والوظائف',gallery:'معرض الصور',media:'صفحات وإعلاميو حبيش',initiatives:'المبادرات',
-      nabd:'نبض حبيش',memory:'إطار الذكرى',share:'مشاركة التطبيق'},
+      nabd:'نبض حبيش',memory:'إطار الذكرى',schools:'مدارس حُبيش الذكية',share:'مشاركة التطبيق'},
     EN:{morning:'Good morning',evening:'Good evening',subtitle:'Hubaish District • Ibb Governorate',offline:'Offline',
       quick:'Quick access',districts:'Districts & heritage',places:'Landmarks',library:'Library',market:'Hubaish Market',
       services:'Services & jobs',gallery:'Photo gallery',media:'Hubaish pages & media',initiatives:'Initiatives',
-      nabd:'Nabd Hubaish',memory:'Memory frame',share:'Share the app'},
+      nabd:'Nabd Hubaish',memory:'Memory frame',schools:'Hubaish Smart Schools',share:'Share the app'},
     TR:{morning:'Günaydın',evening:'İyi akşamlar',subtitle:'Hubaish İlçesi • İbb Valiliği',offline:'Çevrimdışı',
       quick:'Hızlı erişim',districts:'Bölgeler ve miras',places:'Yerler',library:'Kütüphane',market:'Hubaish Pazarı',
       services:'Hizmetler ve işler',gallery:'Fotoğraf galerisi',media:'Hubaish sayfaları ve medya',initiatives:'Girişimler',
-      nabd:'Nabd Hubaish',memory:'Anı çerçevesi',share:'Uygulamayı paylaş'},
+      nabd:'Nabd Hubaish',memory:'Anı çerçevesi',schools:'Hubaish Akıllı Okulları',share:'Uygulamayı paylaş'},
     FR:{morning:'Bonjour',evening:'Bonsoir',subtitle:'District de Hubaish • Gouvernorat d’Ibb',offline:'Hors ligne',
       quick:'Accès rapide',districts:'Districts et patrimoine',places:'Monuments',library:'Bibliothèque',market:'Marché de Hubaish',
       services:'Services et emplois',gallery:'Galerie photos',media:'Pages et médias de Hubaish',initiatives:'Initiatives',
-      nabd:'Nabd Hubaish',memory:'Cadre souvenir',share:'Partager l’application'}
+      nabd:'Nabd Hubaish',memory:'Cadre souvenir',schools:'Écoles intelligentes de Hubaish',share:'Partager l’application'}
   };
   const language=()=>({ar:'AR',en:'EN',tr:'TR',fr:'FR'}[String(document.documentElement.lang).slice(0,2).toLowerCase()]||'AR');
   const greetingForHour=hour=>hour>=5&&hour<12?'morning':'evening';
@@ -61,6 +61,10 @@
     }
     if(key==='services'){
       window.HubaishNavigateToTab?.('services');
+      return;
+    }
+    if(key==='schools-hub'){
+      window.HubaishOpenSchoolsHub?.();
       return;
     }
     if(key==='memory')return window.HubaishMemoryStudio?.open();

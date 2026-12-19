@@ -42,6 +42,23 @@ test("identity dialog provides separate login, registration, OTP reset and admin
   assert.ok(account.includes("cloudAdminCard"));
 });
 
+test("duplicate-email errors are localized and the Arabic status keeps RTL punctuation ordered", () => {
+  assert.ok(account.includes("existingEmailAccount:'يوجد حساب مسجّل بهذا البريد الإلكتروني مسبقاً — انتقل إلى تبويب تسجيل الدخول.'"));
+  assert.ok(account.includes('An account already exists for this email'));
+  assert.ok(account.includes("statusNode.dir=lang()==='AR'?'rtl':'auto'"));
+  assert.ok(css.includes('unicode-bidi:plaintext'));
+});
+
+test("buyer dashboard shows one buyer-tools heading and account dialog clears the bottom navigation safe area", () => {
+  assert.ok(account.includes("content.append(make('p','account-dashboard-heading'"));
+  const buyerStart = account.indexOf('function renderBuyerTools(');
+  const buyerEnd = account.indexOf('async function syncFavorites', buyerStart);
+  const buyerTools = account.slice(buyerStart, buyerEnd);
+  assert.doesNotMatch(buyerTools, /make\('h3','',t\('buyerPanel'\)\)/);
+  assert.ok(css.includes('inset-block-end:calc(var(--app-nav-height,68px)'));
+  assert.ok(css.includes('env(safe-area-inset-bottom,0px)'));
+});
+
 test("seller sub-district selector is loaded from the approved 22-district local reference", () => {
   assert.equal(districts.length, 22);
   assert.ok(account.includes("./data/district-profile.json"));

@@ -21,7 +21,7 @@
 .hubaish-contact-sheet-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
 .hubaish-contact-sheet-head>div{display:grid;gap:5px}
 .hubaish-contact-sheet-head h3,.hubaish-legal-panel h3{margin:0;font-size:1.1rem}
-.hubaish-community-close{min-height:38px;padding:6px 12px;border:1px solid var(--hubaish-community-line);border-radius:10px;background:transparent;color:inherit;font:inherit}
+.hubaish-community-close{min-height:38px;padding:6px 12px;border:1px solid var(--hubaish-community-line);border-radius:10px;background:transparent;color:inherit;font:inherit}.hubaish-contact-sheet-head .hubaish-community-close{flex:0 0 auto;min-width:42px;min-height:42px;border-color:rgba(212,175,55,.58);background:rgba(212,175,55,.12);color:var(--hubaish-community-text,#F5F1E5);font-weight:900}.hubaish-contact-sheet-head{align-items:flex-start;gap:12px}.hubaish-contact-sheet-head>div{min-width:0;flex:1}
 .hubaish-contact-preview{max-height:112px;overflow:auto;margin:0;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--hubaish-community-surface) 84%,var(--hubaish-community-gold) 16%);white-space:pre-wrap;overflow-wrap:anywhere;font-size:.8rem;line-height:1.7}
 .hubaish-contact-options{display:grid;gap:10px}
 .hubaish-contact-option{align-items:flex-start}

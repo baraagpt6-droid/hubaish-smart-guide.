@@ -36,4 +36,16 @@ body:has(.modal-backdrop.open) .ai-fab-wrap{opacity:0!important;visibility:hidde
 #photoContributionForm .file-pick-name{flex:1;min-width:120px;font-size:13px;color:var(--sub,#A7BDB4);word-break:break-all}
 #photoContributionForm .file-pick.has-file .file-pick-name{color:var(--text,#F1F5F3)}
 #photoContributionForm .file-pick .image-compression-preview{flex-basis:100%}
+#photoContributionForm .file-pick-btn{display:none!important}
+#photoContributionForm .file-pick .hubaish-file-control{display:flex;align-items:center;flex:0 0 auto;gap:8px}
+#photoContributionForm .file-pick .hubaish-file-button{
+  min-height:40px;padding:9px 14px;border:1px solid #A17A25;border-radius:11px;
+  background:#D4AF37!important;color:#15271D!important;font-size:12px;font-weight:900
+}
+#photoContributionForm .file-pick .hubaish-file-status{display:none!important}
+#photoContributionForm .file-pick-name{
+  direction:ltr;unicode-bidi:isolate;text-align:left;flex:1 1 100%;min-width:0;
+  width:100%;font-size:12px;line-height:1.5;overflow-wrap:anywhere;word-break:break-word
+}
+#photoContributionForm .heritage-frame-preview [hidden]{display:none!important}
 #photoContributionForm .field-label{display:block}

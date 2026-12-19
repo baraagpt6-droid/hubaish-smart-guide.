@@ -135,6 +135,44 @@ test('dual WhatsApp sheet uses isolated LTR number spans and avoids duplicate li
   assert.match(source, /\+60 18-376 2776/);
 });
 
+test('photo contribution WhatsApp summary uses Arabic select labels and only checked consent', async () => {
+  const app = await loadCommunity();
+  const formatter = app.window.HubaishAdminContact.formatFormDetails;
+  assert.equal(typeof formatter, 'function');
+  const field = ({ name, type = 'text', value = '', checked = false, label = '', selectedText = '' }) => ({
+    name, type, value, checked, disabled: false,
+    selectedOptions: selectedText ? [{ textContent: selectedText }] : [],
+    hasAttribute: () => false,
+    closest: () => ({
+      firstChild: { textContent: label },
+      querySelector: () => ({ textContent: label })
+    })
+  });
+  const form = { elements: [
+    field({ name: 'mediaType', type: 'select-one', value: 'photo', selectedText: 'صورة', label: 'نوع المساهمة *' }),
+    field({ name: 'publishConsent', type: 'checkbox', value: 'on', checked: false, label: 'الموافقة على النشر *' }),
+    field({ name: 'title', value: 'غروب فوق جبل عميقة', label: 'العنوان *' }),
+    field({ name: 'emptyOptional', value: '...', label: 'حقل اختياري' }),
+    field({ name: 'website', value: 'bot-filled', label: 'موقع' }),
+    field({ name: 'internal', type: 'hidden', value: 'secret', label: 'داخلي' })
+  ] };
+  form.elements[4].hasAttribute = name => name === 'data-honeypot';
+  const unchecked = formatter(form, 'إضافة صورة أو فيديو');
+  assert.match(unchecked, /نوع المساهمة: صورة/);
+  assert.match(unchecked, /العنوان: غروب فوق جبل عميقة/);
+  assert.doesNotMatch(unchecked, /photo|publishConsent|\bon\b|bot-filled|secret|\.\.\.|\*/i);
+  form.elements[1].checked = true;
+  const checked = formatter(form, 'إضافة صورة أو فيديو');
+  assert.match(checked, /الموافقة على النشر: نعم/);
+  assert.doesNotMatch(checked, /publishConsent\s*:|\bon\b|photo/i);
+});
+
+test('official contact chooser exposes one close action and no duplicate footer close', async () => {
+  const source = await read('www/assets/community-services.js');
+  assert.match(source, /panel\.append\(head, preview, options\)/);
+  assert.doesNotMatch(source, /hubaish-contact-footer-close/);
+});
+
 test('currency transfer exposes independent WhatsApp and copy actions', async () => {
   const source = await read('www/assets/community-services.js');
   assert.match(source, /مشاركة ملخص الحوالة عبر واتساب/);
@@ -296,8 +334,8 @@ test('service worker cache revision and Android web asset mirrors match the 1.0.
   const verifier = await read('scripts/verify-build.mjs');
   const app = await read('www/app.js');
   const appAssets = await read('www/assets/app.js');
-  assert.match(sw, /header-controls-v78/);
-  assert.match(verifier, /header-controls-v78/);
+  assert.match(sw, /header-controls-v79/);
+  assert.match(verifier, /header-controls-v79/);
   assert.equal(appAssets, app);
   assert.match(await read('release-version.txt'), /1\.0\.420/);
 });

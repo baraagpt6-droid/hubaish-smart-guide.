@@ -8,6 +8,7 @@ const root = resolve(fileURLToPath(new URL('../', import.meta.url)));
 const read = path => readFile(resolve(root, path), 'utf8');
 const html = await read('www/index.html');
 const css = await read('www/light-mode-refinement.css');
+const libraryCss = await read('www/library.css');
 
 test('light mode refinement loads after existing styles while the product remains dark by default', () => {
   assert.match(html, /<html[^>]+data-theme="dark"/);
@@ -67,6 +68,18 @@ test('dark emerald cards and primary market actions retain white text and icon c
   assert.match(css, /market-local-directory-intro[\s\S]*?\.market-local-directory-icon[\s\S]*?color:\s*#FFFFFF\s*!important/i);
   assert.match(css, /html\[data-theme="light"\]\s+:is\([^)]*\.btn-primary[^)]*\)[\s\S]*?color:\s*#FFFFFF\s*!important/i);
   assert.match(css, /\.story-card[\s\S]*?color:\s*#FFFFFF\s*!important/i);
+});
+
+test('digital library knowledge hub adapts its background, labels and three actions to both themes', () => {
+  assert.ok(libraryCss.includes('html[data-theme="light"] .library-entry-hub'));
+  assert.ok(libraryCss.includes('html[data-theme="light"] .library-entry-actions>button'));
+  assert.ok(libraryCss.includes('html[data-theme="light"] .library-entry-actions small'));
+  assert.ok(libraryCss.includes('html[data-theme="dark"] .library-entry-hub'));
+  assert.ok(libraryCss.includes('html[data-theme="dark"] .library-entry-actions>button'));
+  assert.ok(libraryCss.includes('html[data-theme="dark"] .library-entry-actions small'));
+  assert.ok(libraryCss.includes('background:var(--surface)'));
+  assert.ok(libraryCss.includes('color:var(--text)'));
+  assert.ok(libraryCss.includes('color:var(--sub)'));
 });
 
 test('ordinary cards, search, and the bottom navigation use white surfaces in light mode', () => {

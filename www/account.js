@@ -74,7 +74,8 @@
       wait:'انتظر',minutes:'ثانية قبل طلب رمز جديد.',passwordHint:'كلمة المرور 12 حرفاً على الأقل.',
       loginFirst:'سجّل الدخول أولاً.',success:'تم تحديث الحساب.',
       mapsHint:'رابط Google Maps اختياري ويجب أن يبدأ بـ HTTPS.',imageLimit:'سيتم ضغط الصورة تلقائياً إلى أقل من 180 كيلوبايت.',whatsapp:'واتساب',noProducts:'لم يضف المتجر منتجات معتمدة بعد.',verifiedBadge:'موثّق',
-      admin:'لوحة الإدارة',openAdmin:'فتح بوابة المشرفين',shareKnowledge:'شارك بمعرفتك',contributionType:'نوع المساهمة',landmark:'إضافة معلم',figure:'إضافة شخصية',initiative:'إضافة مبادرة',familyProducer:'أسرة منتجة',forgotLink:'نسيت كلمة المرور؟',changePassword:'تغيير كلمة المرور',passwordUpdated:'تم تغيير كلمة المرور بنجاح.',passwordOtpIntro:'سنرسل رمز تحقق إلى بريد حسابك المسجل.'
+      admin:'لوحة الإدارة',openAdmin:'فتح بوابة المشرفين',shareKnowledge:'شارك بمعرفتك',contributionType:'نوع المساهمة',landmark:'إضافة معلم',figure:'إضافة شخصية',initiative:'إضافة مبادرة',familyProducer:'أسرة منتجة',forgotLink:'نسيت كلمة المرور؟',changePassword:'تغيير كلمة المرور',passwordUpdated:'تم تغيير كلمة المرور بنجاح.',passwordOtpIntro:'سنرسل رمز تحقق إلى بريد حسابك المسجل.',
+      existingEmailAccount:'يوجد حساب مسجّل بهذا البريد الإلكتروني مسبقاً — انتقل إلى تبويب تسجيل الدخول.',
     },
     EN: {
       account:'Account',signIn:'Sign in',register:'Create account',forgot:'Reset password',
@@ -197,6 +198,7 @@
   const t=key=>(COPY[lang()]||COPY.AR)[key]||COPY.AR[key]||key;
   function friendlyAuthError(message,httpStatus){
     const raw=String(message||'');
+    if(/An account already exists for this email/i.test(raw))return t('existingEmailAccount');
     if(/failed to fetch|network|offline|load failed|connection/i.test(raw))return t('networkError');
     if(/incorrect|invalid.*code|six-digit code/i.test(raw))return t('wrongCode');
     if(/expired|request a new code/i.test(raw))return t('expiredCode');
@@ -237,6 +239,7 @@
   }
   function status(message,error=false){
     if(!statusNode)return;
+    statusNode.dir=lang()==='AR'?'rtl':'auto';
     statusNode.textContent=message||'';
     statusNode.classList.toggle('is-error',!!error);
     statusNode.classList.toggle('is-success',!error&&!!message);
@@ -608,7 +611,7 @@
     const item=field(labelText,type,name);item.input.placeholder=placeholder;parent.append(item.wrap);return item.input;
   }
   function renderBuyerTools(content){
-    const panel=make('section','account-tools-section');panel.append(make('h3','',t('buyerPanel')));
+    const panel=make('section','account-tools-section');
     panel.append(button(t('favorites'),'account-action',syncFavorites));
     const knowledge=make('section','account-tool-form');
     const kindLabel=make('label','account-field');kindLabel.append(make('span','',t('contributionType')));

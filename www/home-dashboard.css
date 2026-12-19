@@ -62,10 +62,10 @@ html[data-theme="light"] #appHeader .app-header-copy .app-header-subtitle {color
 }
 .home-share-icon {width:18px;height:18px}
 .home-quick-grid {
-  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px 7px;min-width:0;
+  display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:9px 7px;min-width:0;
 }
 .home-quick-card {
-  display:grid;grid-template-rows:42px minmax(2.7em,auto);justify-items:center;align-content:center;gap:6px;
+  grid-column:span 3;display:grid;grid-template-rows:42px minmax(2.7em,auto);justify-items:center;align-content:center;gap:6px;
   min-width:0;min-height:100px;padding:8px 3px 7px;border:1px solid #E5E9E2;border-radius:16px;
   background:#FFFFFF;color:#17382B;box-shadow:0 3px 12px rgba(20,54,39,.055);
   font:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;
@@ -98,7 +98,7 @@ html[data-theme="light"] #appHeader .app-header-copy .app-header-subtitle {color
 .home-lucide-icon[data-lucide="megaphone"] {-webkit-mask-image:url("./assets/home-icons/megaphone.svg");mask-image:url("./assets/home-icons/megaphone.svg")}
 .home-lucide-icon[data-lucide="sprout"] {-webkit-mask-image:url("./assets/home-icons/sprout.svg");mask-image:url("./assets/home-icons/sprout.svg")}
 .home-lucide-icon[data-lucide="frame"] {-webkit-mask-image:url("./assets/home-icons/memory-frame.svg");mask-image:url("./assets/home-icons/memory-frame.svg")}
-.home-quick-card:nth-child(n+9) {grid-column:span 2;min-height:92px;grid-template-rows:42px minmax(1.4em,auto)}
+.home-quick-card:nth-child(n+9) {grid-column:span 4;min-height:92px;grid-template-rows:42px minmax(1.4em,auto)}
 .home-quick-card:nth-child(n+9) .home-quick-label {min-height:1.4em}
 .home-quick-label {
   display:grid;place-items:center;width:100%;min-width:0;min-height:2.7em;
