@@ -10,9 +10,10 @@ const source = await readFile(new URL('../www/schools-hub.js', import.meta.url),
 const appSource = await readFile(new URL('../www/app.js', import.meta.url), 'utf8');
 const themeSource = await readFile(new URL('../www/schools-hub.css', import.meta.url), 'utf8');
 const indexSource = await readFile(new URL('../www/index.html', import.meta.url), 'utf8');
-const nativeFilesSource = await readFile(new URL('../android/app/src/main/java/com/hubaish/guide/HubaishDownloadBridge.java', import.meta.url), 'utf8');
 const androidPatchSource = await readFile(new URL('../scripts/patch-android-config.py', import.meta.url), 'utf8');
-const mainActivitySource = await readFile(new URL('../android/app/src/main/java/com/hubaish/guide/MainActivity.java', import.meta.url), 'utf8');
+const bridgeTemplateStart = androidPatchSource.indexOf('download_bridge_source = r"""__PACKAGE__');
+const bridgeTemplateEnd = androidPatchSource.indexOf('download_bridge_source = download_bridge_source.replace', bridgeTemplateStart);
+const nativeBridgeTemplate = androidPatchSource.slice(bridgeTemplateStart, bridgeTemplateEnd);
 
 function clone(value) {
   return JSON.parse(JSON.stringify(value));
@@ -228,15 +229,17 @@ test('portal header stays minimal and backup actions live in a secondary Arabic-
 test('certificate print uses Android native WebView print adapter and keeps the browser fallback', () => {
   assert.match(source, /HubaishNativeFiles\?\.printWebViewPage/);
   assert.match(source, /function printCertificate\(/);
-  assert.match(nativeFilesSource, /webView\.createPrintDocumentAdapter\(/);
-  assert.match(nativeFilesSource, /manager\.print\(/);
-  assert.match(nativeFilesSource, /printWebViewPage/);
+  assert.ok(bridgeTemplateStart >= 0);
+  assert.ok(bridgeTemplateEnd > bridgeTemplateStart);
+  assert.match(nativeBridgeTemplate, /webView\.createPrintDocumentAdapter\(/);
+  assert.match(nativeBridgeTemplate, /manager\.print\(/);
+  assert.match(nativeBridgeTemplate, /printWebViewPage/);
 });
 
 test('local backup export uses the native Downloads provider and file import accepts JSON MIME and extension', () => {
   assert.match(source, /HubaishNativeFiles\?\.saveTextFile/);
-  assert.match(nativeFilesSource, /saveTextFile/);
-  assert.match(nativeFilesSource, /MediaStore\.Downloads\.EXTERNAL_CONTENT_URI/);
+  assert.match(nativeBridgeTemplate, /saveTextFile/);
+  assert.match(nativeBridgeTemplate, /MediaStore\.Downloads\.EXTERNAL_CONTENT_URI/);
   assert.match(source, /file\.accept = '\.json,application\/json,text\/json'/);
   assert.match(source, /فحص واستعادة النسخة/);
 });
@@ -299,11 +302,11 @@ test('Android certificate print isolates its ancestor chain and restores only af
   assert.ok(themeSource.includes('margin:0!important;padding:0!important;min-height:0!important;height:auto!important;'));
   assert.ok(themeSource.includes('padding:0!important;margin:0!important;min-height:0!important;height:auto!important;'));
   assert.ok(themeSource.includes('min-height:150mm!important;'));
-  const start = androidPatchSource.indexOf('private static final class RestoringPrintDocumentAdapter');
-  const end = androidPatchSource.indexOf('private static String safeJsonFileName', start);
-  const adapter = androidPatchSource.slice(start, end);
+  const start = nativeBridgeTemplate.indexOf('private static final class RestoringPrintDocumentAdapter');
+  const end = nativeBridgeTemplate.indexOf('private static String safeJsonFileName', start);
+  const adapter = nativeBridgeTemplate.slice(start, end);
   assert.ok(adapter.includes('delegate.onWrite(pages, destination, cancellationSignal, callback)'));
   assert.ok(adapter.includes('delegate.onFinish()'));
   assert.equal(adapter.includes('webView.postDelayed('), false);
-  assert.ok(mainActivitySource.includes("new CustomEvent('appStateChange'"));
+  assert.ok(androidPatchSource.includes("new CustomEvent('appStateChange'"));
 });
