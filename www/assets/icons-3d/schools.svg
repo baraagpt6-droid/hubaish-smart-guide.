@@ -1,9 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
-<defs><linearGradient id="g" x1="7" y1="6" x2="41" y2="42" gradientUnits="userSpaceOnUse"><stop stop-color="#117A60"/><stop offset="1" stop-color="#064B3B"/></linearGradient><linearGradient id="m" x1="14" y1="7" x2="34" y2="40" gradientUnits="userSpaceOnUse"><stop stop-color="#E6CE97"/><stop offset="1" stop-color="#8A6B2F"/></linearGradient><radialGradient id="s" cx="0" cy="0" r="1" gradientTransform="matrix(18 0 0 8 16 10)" gradientUnits="userSpaceOnUse"><stop stop-color="#fff" stop-opacity=".52"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>
-<path d="m24 7 19 9-19 9-19-9z" fill="url(#m)" stroke="#8A6B2F" stroke-width="1"/>
-<path d="m13 22 11 5 11-5v10q-11 9-22 0z" fill="url(#g)" stroke="#8AD8B1" stroke-opacity=".6" stroke-width="1.1"/>
-<path d="M19 20h10v8H19z" fill="#0C624B"/>
-<path d="M10 16v10l-2 4h5l-2-4V17" fill="none" stroke="#E6CE97" stroke-width="1.6" stroke-linejoin="round"/>
-<path d="m24 7 19 9-19 9-19-9z" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1.1"/>
-<path d="M5 16h38v8H5z" fill="url(#s)"/>
-</svg>

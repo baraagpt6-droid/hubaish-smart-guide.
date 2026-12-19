@@ -56,7 +56,7 @@
     svg.setAttribute('class','hb-line-icon');
     svg.setAttribute('aria-hidden','true');
     const path = document.createElementNS(ns,'path');
-    svg.dataset.icon3d=name; path.setAttribute('d',iconPaths[name] || iconPaths.frame);
+    path.setAttribute('d',iconPaths[name] || iconPaths.frame);
     svg.append(path); return svg;
   }
   window.HubaishLineIcon = makeIcon;

@@ -74,27 +74,25 @@ html[data-theme="light"] #appHeader .app-header-copy .app-header-subtitle {color
   position:relative;display:grid;place-items:center;width:44px;height:44px;border:1px solid rgba(197,160,89,.3);
   border-radius:13px;background:radial-gradient(circle at 31% 24%,#FFFFFF 0,#E8F0E9 75%);color:#14533C;
 }
-.home-icon-disc::after {
-  content:"";position:absolute;inset:3px;border:1px solid rgba(20,83,60,.08);border-radius:10px;pointer-events:none;
-}
+.home-icon-disc::after {display:none}
 .home-lucide-icon {
-  display:block;flex:none;width:24px;height:24px;
-  background-color:transparent!important;
-  background-repeat:no-repeat;background-position:center;background-size:contain;
+  display:block;flex:none;width:46px;height:46px;
+  background-color:transparent!important;background-repeat:no-repeat;background-position:center;background-size:contain;
   -webkit-mask:none!important;mask:none!important;
 }
-.home-lucide-icon[data-lucide="map"] {background-image:url("./assets/icons-3d/districts.svg")}
-.home-lucide-icon[data-lucide="landmark"] {background-image:url("./assets/icons-3d/landmarks.svg")}
-.home-lucide-icon[data-lucide="book-open"] {background-image:url("./assets/icons-3d/library.svg")}
-.home-lucide-icon[data-lucide="store"] {background-image:url("./assets/icons-3d/market.svg")}
-.home-lucide-icon[data-lucide="briefcase"] {background-image:url("./assets/icons-3d/services.svg")}
-.home-lucide-icon[data-lucide="images"] {background-image:url("./assets/icons-3d/gallery.svg")}
-.home-lucide-icon[data-lucide="megaphone"] {background-image:url("./assets/icons-3d/media.svg")}
-.home-lucide-icon[data-lucide="sprout"] {background-image:url("./assets/icons-3d/initiatives.svg")}
-.home-lucide-icon[data-lucide="radio"] {background-image:url("./assets/icons-3d/nabd.svg")}
-.home-lucide-icon[data-lucide="frame"] {background-image:url("./assets/icons-3d/memory.svg")}
-.home-lucide-icon[data-lucide="graduation-cap"] {background-image:url("./assets/icons-3d/schools.svg")}
-.home-share-icon {background-image:url("./assets/icons-3d/share.svg")}.home-quick-card:nth-child(n+9) {grid-column:span 4;min-height:92px;grid-template-rows:42px minmax(1.4em,auto)}
+.home-lucide-icon[data-lucide="map"] {background-image:url("./assets/icons-3d-webp/districts.webp")}
+.home-lucide-icon[data-lucide="landmark"] {background-image:url("./assets/icons-3d-webp/landmarks.webp")}
+.home-lucide-icon[data-lucide="book-open"] {background-image:url("./assets/icons-3d-webp/library.webp")}
+.home-lucide-icon[data-lucide="store"] {background-image:url("./assets/icons-3d-webp/market.webp")}
+.home-lucide-icon[data-lucide="briefcase"] {background-image:url("./assets/icons-3d-webp/services.webp")}
+.home-lucide-icon[data-lucide="images"] {background-image:url("./assets/icons-3d-webp/gallery.webp")}
+.home-lucide-icon[data-lucide="megaphone"] {background-image:url("./assets/icons-3d-webp/media.webp")}
+.home-lucide-icon[data-lucide="sprout"] {background-image:url("./assets/icons-3d-webp/initiatives.webp")}
+.home-lucide-icon[data-lucide="radio"] {background-image:url("./assets/icons-3d-webp/nabd.webp")}
+.home-lucide-icon[data-lucide="frame"] {background-image:url("./assets/icons-3d-webp/memory.webp")}
+.home-lucide-icon[data-lucide="graduation-cap"] {background-image:url("./assets/icons-3d-webp/schools.webp")}
+.home-share-icon {width:18px;height:18px;background-image:none!important;background-color:transparent!important}
+.home-quick-card:nth-child(n+9) {grid-column:span 4;min-height:92px;grid-template-rows:42px minmax(1.4em,auto)}
 .home-quick-card:nth-child(n+9) .home-quick-label {min-height:1.4em}
 .home-quick-label {
   display:grid;place-items:center;width:100%;min-width:0;min-height:2.7em;

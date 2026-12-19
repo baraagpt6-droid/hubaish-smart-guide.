@@ -1,13 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
+import sharp from 'sharp';
 const read=path=>readFile(new URL('../'+path,import.meta.url),'utf8');
+const readBytes=path=>readFile(new URL('../'+path,import.meta.url));
 const [js,css,html,sw,haptics,app,lifeTools]=await Promise.all([
   'www/home-dashboard.js','www/home-dashboard.css','www/index.html','www/sw.js','www/haptics.js','www/app.js','www/life-tools.js'
 ].map(read));
 const destinations=['districts','places','library','market','services','gallery','media','initiatives','nabd','memory','schools-hub'];
-const iconFiles=['icons-3d/districts.svg','icons-3d/landmarks.svg','icons-3d/library.svg','icons-3d/market.svg','icons-3d/services.svg','icons-3d/gallery.svg','icons-3d/media.svg','icons-3d/initiatives.svg','icons-3d/nabd.svg','icons-3d/memory.svg','icons-3d/schools.svg'];
-const icons=await Promise.all(iconFiles.map(path=>read('www/assets/'+path)));
+const iconFiles=['districts','landmarks','library','market','services','gallery','media','initiatives','nabd','memory','schools'].map(name=>name+'.webp');
+const icons=await Promise.all(iconFiles.map(file=>readBytes('www/assets/icons-3d-webp/'+file)));
+const iconMetadata=await Promise.all(icons.map(icon=>sharp(icon).metadata()));
 const dashboard=html.match(/<section id="homeDashboard"[\s\S]*?<\/section>/)?.[0]||'';
 
 test('Home keeps eleven unique shortcut icons with an even four-by-two grid and three equal final cards',()=>{
@@ -40,20 +43,31 @@ test('Home keeps eleven unique shortcut icons with an even four-by-two grid and 
   assert.match(js,/noopener noreferrer/);
 });
 
-test('Home cards use the eleven Soft 3D SVG assets without mask-image and cache every artwork file',()=>{
+test('Home cards use eleven transparent 160px WebP icons and pre-cache all artwork',()=>{
   assert.equal((dashboard.match(/class="home-lucide-icon"/g)||[]).length,11);
   for(const name of ['map','landmark','book-open','store','briefcase','images','megaphone','sprout','radio','frame','graduation-cap','share-2'])assert.match(dashboard,new RegExp('data-lucide="'+name+'"'));
   assert.equal(icons.length,11);
-  for(const icon of icons){
-    assert.match(icon,/viewBox="0 0 48 48"/);
-    assert.match(icon,/<linearGradient/);
-    assert.match(icon,/<radialGradient/);
+  for(let i=0;i<icons.length;i++){
+    assert.equal(icons[i].subarray(0,4).toString(),'RIFF');
+    assert.equal(icons[i].subarray(8,12).toString(),'WEBP');
+    assert.equal(iconMetadata[i].format,'webp');
+    assert.equal(iconMetadata[i].width,160);
+    assert.equal(iconMetadata[i].height,160);
+    assert.equal(iconMetadata[i].hasAlpha,true);
   }
   const homeIconMappings=[['map','districts'],['landmark','landmarks'],['book-open','library'],['store','market'],['briefcase','services'],['images','gallery'],['megaphone','media'],['sprout','initiatives'],['radio','nabd'],['frame','memory'],['graduation-cap','schools']];
   for(const [name,file] of homeIconMappings){
-    assert.ok(css.includes('.home-lucide-icon[data-lucide="'+name+'"] {background-image:url("./assets/icons-3d/'+file+'.svg")}'),name+' maps to its Soft 3D SVG');
-    assert.ok(sw.includes("'assets/icons-3d/"+file+".svg'"),file+' is pre-cached');
+    assert.ok(css.includes('.home-lucide-icon[data-lucide="'+name+'"] {background-image:url("./assets/icons-3d-webp/'+file+'.webp")}'),name+' maps to its transparent WebP');
+    assert.ok(sw.includes("'assets/icons-3d-webp/"+file+".webp'"),file+' is pre-cached');
   }
+  const appShell=sw.match(/const APP_SHELL = \[([\s\S]*?)\]\.map/);
+  assert.ok(appShell,'service-worker app shell list exists');
+  const cached=[...appShell[1].matchAll(/'([^']+)'/g)].map(([,asset])=>asset);
+  assert.equal(cached.length,158,'147 original paths plus eleven new WebP icons');
+  assert.equal(iconFiles.filter(file=>sw.includes("'assets/icons-3d-webp/"+file+"'")).length,11);
+  assert.doesNotMatch(sw,/assets\/icons-3d\//);
+  assert.match(css,/\.home-lucide-icon\s*\{[^}]*width:46px;height:46px/);
+  assert.match(css,/\.home-icon-disc::after\s*\{display:none\}/);
   assert.doesNotMatch(css,/mask-image/);
   assert.doesNotMatch(dashboard,/<svg|home-utility-links|favorites/);
   assert.match(html,/class="hero-shortcuts"[^>]*hidden/);
@@ -116,7 +130,7 @@ test('Bottom content clearance is single-counted for navigation and fixed assist
   assert.match(css,/view-section\.active \{padding-bottom:78px!important\}/);
   assert.match(css,/main\.container>#view-home\.active \{padding-bottom:48px!important\}/);
   assert.doesNotMatch(css,/padding-bottom:100px/);
-  assert.match(sw,/header-controls-v79/);
+  assert.match(sw,/header-controls-v81/);
   assert.match(sw,/'assets\/lucide\/heart-pulse\.svg'/);
   assert.match(sw,/'haptics\.js'/);
 });

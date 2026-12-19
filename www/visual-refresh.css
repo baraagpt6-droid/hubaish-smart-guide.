@@ -141,8 +141,3 @@ html[data-theme="dark"] .ux-tab-button.is-active {
 @media(prefers-reduced-motion:reduce) {
   .home-shortcut-rail :is(.more-guide-shortcut,.flagship-shortcut) {transition:none;animation:none}
 }
-
-/* Soft 3D icons: artwork is local SVG; card geometry stays owned by home-dashboard.css. */
-.home-icon-disc .home-lucide-icon{filter:none!important}
-html[data-theme="dark"] .home-icon-disc{color:#8AD8B1}
-html[data-theme="light"] .home-icon-disc{color:#064B3B}

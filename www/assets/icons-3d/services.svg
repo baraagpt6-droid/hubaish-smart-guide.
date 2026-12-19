@@ -1,9 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
-<defs><linearGradient id="g" x1="7" y1="7" x2="41" y2="42" gradientUnits="userSpaceOnUse"><stop stop-color="#117A60"/><stop offset="1" stop-color="#064B3B"/></linearGradient><linearGradient id="m" x1="15" y1="8" x2="34" y2="38" gradientUnits="userSpaceOnUse"><stop stop-color="#E6CE97"/><stop offset="1" stop-color="#8A6B2F"/></linearGradient><radialGradient id="s" cx="0" cy="0" r="1" gradientTransform="matrix(18 0 0 8 16 9)" gradientUnits="userSpaceOnUse"><stop stop-color="#fff" stop-opacity=".5"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>
-<path d="M8 14q0-3 3-3h9l4 4 4-4h9q3 0 3 3v24H8z" fill="#052F26" opacity=".23"/>
-<path d="M7 11q0-3 3-3h10l4 4 4-4h10q3 0 3 3v24H7z" fill="url(#g)" stroke="#8AD8B1" stroke-opacity=".55" stroke-width="1.1"/>
-<path d="M18 8q0-4 4-4h4q4 0 4 4v4H18z" fill="url(#m)" stroke="#8A6B2F" stroke-width=".8"/>
-<path d="M7 21h34M7 33h34" stroke="#8AD8B1" stroke-opacity=".48" stroke-width="1.1"/>
-<path d="M20 21v-4q0-4 4-4t4 4v4" fill="none" stroke="#E6CE97" stroke-width="1.8"/>
-<path d="M8 10h32v8H8z" fill="url(#s)"/>
-</svg>
