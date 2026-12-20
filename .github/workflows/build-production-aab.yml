@@ -2,15 +2,9 @@ name: Build signed Production AAB (artifact only)
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - main
-    paths:
-      - .github/workflows/build-production-aab.yml
 
 permissions:
   contents: read
-  id-token: write
 
 concurrency:
   group: hubaish-production-aab-438
@@ -18,7 +12,7 @@ concurrency:
 
 jobs:
   build-production-aab:
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[build-aab-438]'))
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/release/1.0.420-ready'
     runs-on: ubuntu-24.04
     timeout-minutes: 75
     env:
@@ -26,7 +20,7 @@ jobs:
       ANDROID_VERSION_NAME: '1.0.420'
 
     steps:
-      - name: Checkout the approved main source
+      - name: Checkout the authorized release branch source
         uses: actions/checkout@v7
         with:
           ref: ${{ github.sha }}
@@ -36,7 +30,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          [[ "$GITHUB_REF" == "refs/heads/main" ]]
+          [[ "$GITHUB_REF" == "refs/heads/release/1.0.420-ready" ]]
           [[ "$GITHUB_REPOSITORY" == "baraagpt6-droid/hubaish-smart-guide." ]]
           [[ "$(tr -d '[:space:]' < release-version.txt)" == "1.0.420" ]]
           if [[ -f android/app/build.gradle ]]; then
@@ -51,32 +45,6 @@ jobs:
         uses: actions/setup-python@v6
         with:
           python-version: '3.12'
-
-      - name: Validate the read-only Production resolver
-        run: python3 -m py_compile scripts/resolve-play-release.py
-
-      - name: Authenticate to Google Cloud using GitHub OIDC and WIF
-        uses: google-github-actions/auth@v3
-        with:
-          project_id: dalilna-play-automation-516000
-          workload_identity_provider: projects/28058491662/locations/global/workloadIdentityPools/github-pool/providers/github-provider
-          service_account: dalilna-play-automation@dalilna-play-automation-516000.iam.gserviceaccount.com
-          create_credentials_file: true
-          export_environment_variables: true
-          access_token_scopes: https://www.googleapis.com/auth/androidpublisher
-
-      - name: Install Google Play API client dependencies
-        run: python3 -m pip install --disable-pip-version-check --no-warn-script-location "google-auth>=2.40,<3" "requests>=2.32,<3"
-
-      - name: Verify Production 438 eligibility without modifying Google Play
-        shell: bash
-        env:
-          PLAY_PACKAGE_NAME: com.hubaish.guide
-          PLAY_TRACK: Hubaish Closed Test
-          PLAY_RELEASE_MODE: preflight_production_438
-        run: |
-          set -euo pipefail
-          python3 scripts/resolve-play-release.py
 
       - name: Set up Node.js 22
         uses: actions/setup-node@v7

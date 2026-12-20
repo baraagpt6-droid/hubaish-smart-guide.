@@ -1179,14 +1179,19 @@ if(!workflow.includes('assembleRelease')||
 }
 if (!productionAabWorkflow.includes("ANDROID_VERSION_CODE: '438'")||
     !productionAabWorkflow.includes("ANDROID_VERSION_NAME: '1.0.420'")||
-    !productionAabWorkflow.includes('PLAY_RELEASE_MODE: preflight_production_438')||
-    !productionAabWorkflow.includes('google-github-actions/auth@v3')||
-    !productionAabWorkflow.includes('id-token: write')||
+    !productionAabWorkflow.includes('workflow_dispatch:')||
+    !productionAabWorkflow.includes("github.ref == 'refs/heads/release/1.0.420-ready'")||
+    !productionAabWorkflow.includes('refs/heads/release/1.0.420-ready')||
     !productionAabWorkflow.includes('KEYSTORE_BASE64')||
+    !productionAabWorkflow.includes('build_only_production_438')||
     !prepareAndroid.includes('signingConfig signingConfigs.hubaishPlayRelease')||
     !productionAabWorkflow.includes('Upload signed AAB artifact (no Play publishing)')||
-    !productionAabWorkflow.includes('release-out/hubaish-smart-guide-1.0.420-438.aab')) {
-  throw new Error('Production AAB workflow must preflight Production 438 read-only, sign with the existing upload key, and produce only an artifact without publishing to Play.');
+    !productionAabWorkflow.includes('release-out/hubaish-smart-guide-1.0.420-438.aab')||
+    productionAabWorkflow.includes('id-token: write')||
+    productionAabWorkflow.includes('google-github-actions/auth@v3')||
+    productionAabWorkflow.includes('androidpublisher')||
+    productionAabWorkflow.includes('scripts/resolve-play-release.py')) {
+  throw new Error('Production AAB workflow must dispatch only from the dedicated release branch, sign with the existing upload key, and produce only an artifact with no Google Play API access or publishing.');
 }
 if(!app.includes("'مدرسه'")||!app.includes("'قريه'")||!app.includes("'حصن'")||!app.includes("'مسجد'")||!app.includes("'عزله'")||!knowledgeJs.includes("kind==='school'"))throw new Error('Generic Arabic search must restore complete district, landmark, school, mosque and fort catalogues.');
 if(!html.includes('id="globalSearchResults"')||!html.includes('aria-live="polite"'))throw new Error('Live search result region is missing.');
