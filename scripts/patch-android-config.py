@@ -1698,13 +1698,17 @@ if not any(item.get(android_name) == "android.permission.POST_NOTIFICATIONS" for
 if not any(item.get(android_name) == "android.permission.ACCESS_NETWORK_STATE" for item in manifest_root.findall("uses-permission")):
     manifest_root.insert(application_index, ET.Element("uses-permission", {android_name: "android.permission.ACCESS_NETWORK_STATE"}))
     application_index += 1
-# Location is requested at runtime only after the user taps "Sort by my location".
-# Include both precision levels so Android can honour approximate or precise access.
+# Approximate location is sufficient for one-time, on-device nearby sorting.
+# Do not request precise or background location: enableHighAccuracy is false,
+# the request starts only after an explicit user tap, and no coordinate is uploaded.
+for item in list(manifest_root.findall("uses-permission")):
+    if item.get(android_name) == "android.permission.ACCESS_FINE_LOCATION":
+        manifest_root.remove(item)
+for item in list(manifest_root.findall("uses-permission-sdk-23")):
+    if item.get(android_name) == "android.permission.ACCESS_FINE_LOCATION":
+        manifest_root.remove(item)
 if not any(item.get(android_name) == "android.permission.ACCESS_COARSE_LOCATION" for item in manifest_root.findall("uses-permission")):
     manifest_root.insert(application_index, ET.Element("uses-permission", {android_name: "android.permission.ACCESS_COARSE_LOCATION"}))
-    application_index += 1
-if not any(item.get(android_name) == "android.permission.ACCESS_FINE_LOCATION" for item in manifest_root.findall("uses-permission")):
-    manifest_root.insert(application_index, ET.Element("uses-permission", {android_name: "android.permission.ACCESS_FINE_LOCATION"}))
     application_index += 1
 
 # Location permissions must not force Play filtering on devices without GPS/location hardware.

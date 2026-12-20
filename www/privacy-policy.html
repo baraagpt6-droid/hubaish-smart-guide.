@@ -88,7 +88,7 @@
     <p>لأغراض حماية تسجيل الدخول بالبريد أو Google ومنع إساءة استخدام نماذج المساهمات ورفع الوسائط، قد يعالج الخادم عنوان IP الوارد مع الطلب. تستخدم بعض آليات تحديد المعدل قيمة تجزئة أحادية الاتجاه لمعرّف الشبكة بدلاً من الاحتفاظ بعنوان IP الخام في سجل الحدّ. وقد تُستخدم هذه القيمة لتطبيق حدود الإرسال وفترات الانتظار.</p>
     <p>قد يحتفظ النظام أيضاً بسجل محدود لأحداث المشرفين لأغراض الأمان ومراجعة التغييرات.</p>
     <h2>8. الموقع الجغرافي</h2>
-    <p>ميزة ترتيب الخدمات حسب القرب اختيارية. لا يطلب التطبيق إذن الموقع عند فتح الدليل أو تصفح صفحاته. لا يظهر طلب إذن Android للموقع التقريبي أو الدقيق إلا عندما تضغط بنفسك على زر «رتّب حسب موقعي». يمكنك اختيار الموقع التقريبي أو الدقيق وفق الخيارات التي يعرضها Android.</p>
+    <p>ميزة ترتيب الخدمات حسب القرب اختيارية. لا يطلب التطبيق إذن الموقع عند فتح الدليل أو تصفح صفحاته. لا يظهر طلب Android لإذن الموقع التقريبي إلا بعد أن تضغط بنفسك على زر «رتّب حسب موقعي». لا يطلب التطبيق الموقع الدقيق ولا يستخدم الموقع في الخلفية أو لمتابعة تحركاتك.</p>
     <p>بعد منح الإذن، يقرأ التطبيق موضعك الحالي لاستخدامه مؤقتاً في حساب المسافة وترتيب النتائج محلياً على جهازك. لا يحفظ التطبيق إحداثيات موقعك أو سجل تحركاتك، ولا يرسل الموقع إلى خوادم دليل حبيش أو Cloudflare أو GitHub أو أي خدمة خارجية. لا يستخدم التطبيق الموقع لهذا الغرض إلا لتنفيذ الإجراء الذي طلبته.</p>
     <p>يمكنك رفض الإذن أو سحبه لاحقاً من إعدادات Android. عند عدم منح الإذن، يظل الدليل وبقية وظائفه متاحة، لكن ترتيب النتائج حسب المسافة لن يعمل. قد تختلف طريقة تحديد Android للموقع وفق إعدادات الجهاز ومزوّدي الموقع في النظام.</p>
 
@@ -185,7 +185,7 @@
     <p>To protect administrator sign-in and prevent abuse of contribution and media-submission forms, the server may process the IP address received with a request. Some rate-limiting controls use a one-way hash of a network identifier rather than retaining the raw IP address in the rate-limit record. This value may be used to enforce submission limits and cooldown periods.</p>
     <p>The system may also retain a limited log of administrator events for security and change-review purposes.</p>
     <h2>8. Location Information</h2>
-    <p>Sorting services by distance is optional. The app does not request location permission when the guide opens or while you browse its pages. Android asks for approximate or precise location permission only after you deliberately tap the “Sort by my location” button. You can choose the level of location access offered by Android.</p>
+    <p>Sorting services by distance is optional. The app does not request location permission when the guide opens or while you browse. Android asks for approximate location permission only after you deliberately tap “Sort by my location”. The app does not request precise location and does not access location in the background or track your movements.</p>
     <p>After permission is granted, the app reads your current position temporarily to calculate distances and sort results locally on your device. The app does not store your location, coordinates or location history, and it does not send your location to Hubaish servers, Cloudflare, GitHub, or another external service. Location is used for this purpose only to perform the action you requested.</p>
     <p>You can deny the permission or revoke it later in Android settings. Without permission, the guide and its other features remain available, but sorting results by distance will not work. Android may determine location according to your device settings and the location providers configured in the operating system.</p>
 

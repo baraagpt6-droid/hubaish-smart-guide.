@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 const root = resolve(fileURLToPath(new URL('../', import.meta.url)));
 const read = (path) => readFile(resolve(root, path), 'utf8');
 
-test('Android manifest declares runtime location permissions but keeps location hardware optional', async () => {
+test('Android manifest declares approximate-only runtime location and keeps location hardware optional', async () => {
   const patch = await read('scripts/patch-android-config.py');
   assert.match(patch, /android\.permission\.ACCESS_COARSE_LOCATION/);
   assert.match(patch, /android\.permission\.ACCESS_FINE_LOCATION/);
