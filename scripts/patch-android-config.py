@@ -1772,3 +1772,17 @@ for component_tag in ("service", "receiver"):
         component.set(exported_attr, "false")
 tree.write(manifest, encoding="utf-8", xml_declaration=True)
 print("Android app label, system bars, RECORD_AUDIO, POST_NOTIFICATIONS and RECEIVE_BOOT_COMPLETED permissions, native notification bridge, channel and persistent 15-minute update job configured.")
+
+# Silence Capacitor's default native-bridge log forwarding in release builds.
+# App-level diagnostics remain available through the dedicated development tools.
+native_bridge_path = Path("node_modules/@capacitor/android/capacitor/src/main/assets/native-bridge.js")
+if not native_bridge_path.is_file():
+    raise SystemExit("Capacitor native-bridge.js dependency source is missing; install the app dependencies before Android generation.")
+native_bridge_source = native_bridge_path.read_text(encoding="utf-8")
+if "win.console.log(msg);" in native_bridge_source:
+    native_bridge_source = native_bridge_source.replace("win.console.log(msg);", "void msg;")
+elif "win.console.log(msg);" not in native_bridge_source and "void msg;" not in native_bridge_source:
+    raise SystemExit("Expected Capacitor log-forwarding statement was not found; inspect the dependency update.")
+native_bridge_path.write_text(native_bridge_source, encoding="utf-8")
+if "win.console.log(msg);" in native_bridge_path.read_text(encoding="utf-8"):
+    raise SystemExit("Capacitor native log forwarding remains in release assets.")

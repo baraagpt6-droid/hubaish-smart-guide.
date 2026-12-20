@@ -75,6 +75,12 @@ test('heavy overlays avoid full-screen backdrop filters and pause effects in bac
   assert.match(lifecycle, /hubaish-app-inactive/);
 });
 
+test('release generator suppresses Capacitor native console.log forwarding', () => {
+  const generator = read('scripts/patch-android-config.py');
+  assert.ok(generator.includes('native_bridge_path = Path("node_modules/@capacitor/android/capacitor/src/main/assets/native-bridge.js")'));
+  assert.match(generator, /win\.console\.log\(msg\);[\s\S]{0,100}void msg;/);
+  assert.match(generator, /Capacitor native log forwarding remains in release assets/);
+});
 test('store English assets use the Play locale en-US', () => {
   assert.ok(existsSync(resolve(root, 'play-store/assets/en-US/icon-512.png')));
   assert.ok(existsSync(resolve(root, 'play-store/assets/en-US/feature-graphic-1024x500.png')));
