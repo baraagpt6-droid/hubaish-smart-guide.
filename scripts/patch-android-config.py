@@ -7,6 +7,7 @@ from android_gradle_repositories import ensure_android_gradle_mirrors
 from android_tts_audio import patch_text_to_speech_file
 from android_secure_storage import write_secure_storage_bridge
 from android_google_sign_in import write_google_sign_in_bridge
+from android_install_referrer import FIELDS as INSTALL_REFERRER_FIELDS, GRADLE_DEPENDENCY as INSTALL_REFERRER_DEPENDENCY, IMPORT_LINES as INSTALL_REFERRER_IMPORT_LINES, JAVA_METHODS as INSTALL_REFERRER_JAVA_METHODS
 from android_debug_csp import patch_android_app_gradle_source
 import xml.etree.ElementTree as ET
 
@@ -157,6 +158,7 @@ for import_line in (
     "import androidx.core.view.WindowCompat;\n",
     "import androidx.core.view.WindowInsetsControllerCompat;\n",
     "import androidx.core.splashscreen.SplashScreen;\n",
+    *INSTALL_REFERRER_IMPORT_LINES,
 ):
     if import_line.strip() not in source:
         package_match = re.search(r"(?m)^package [^;]+;\s*\n", source)
@@ -559,6 +561,7 @@ google_sign_in_dependencies = (
     'implementation "androidx.credentials:credentials:1.6.0"',
     'implementation "androidx.credentials:credentials-play-services-auth:1.6.0"',
     'implementation "com.google.android.libraries.identity.googleid:googleid:1.2.1"',
+    INSTALL_REFERRER_DEPENDENCY,
 )
 appcompat_dependency = 'implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"'
 for dependency in google_sign_in_dependencies:
@@ -1302,8 +1305,17 @@ if "private WebView hubaishDownloadRegisteredWebView;" not in source:
     if not class_match:
         raise SystemExit("Unable to locate MainActivity for download WebView field.")
     source = source[:class_match.end()] + "\n    private WebView hubaishDownloadRegisteredWebView;\n" + source[class_match.end():]
+install_referrer_fields_pattern = re.compile(
+    r"(?m)^    private final AtomicBoolean hubaishInstallReferrerInFlight = new AtomicBoolean\(false\);\n"
+    r"    private volatile String hubaishInstallReferrerCode = \"\";\n"
+    r"    private volatile String hubaishLastDispatchedReferrer = \"\";\n"
+)
+source = install_referrer_fields_pattern.sub("", source)
 startup_fields_pattern = re.compile(
     r"(?m)^    private final AtomicBoolean hubaishStartupReady = new AtomicBoolean\(false\);\n"
+    r"(?:    private final AtomicBoolean hubaishInstallReferrerInFlight = new AtomicBoolean\(false\);\n"
+    r"    private volatile String hubaishInstallReferrerCode = \"\";\n"
+    r"    private volatile String hubaishLastDispatchedReferrer = \"\";\n)*"
     r"    private long hubaishStartupDeadline;\n"
     r"    private WebView hubaishStartupRegisteredWebView;\n"
 )
@@ -1331,6 +1343,7 @@ startup_fields = """
         return thread;
     });
 """
+startup_fields += INSTALL_REFERRER_FIELDS
 source = source[:class_match.end()] + startup_fields + source[class_match.end():]
 # Inject bridge WebView tracking fields only after the startup anchor exists.
 # Capacitor's clean MainActivity template does not contain this custom anchor;
@@ -1360,7 +1373,7 @@ if "hubaishSpeechBridge.onRequestPermissionsResult" not in source:
     if close_index < 0:
         raise SystemExit("Unable to locate MainActivity class closing brace.")
     callback = """
-    @Override public void onStart() { super.onStart(); initializeHubaishNativeFeatures(); }
+    @Override public void onStart() { super.onStart(); initializeHubaishNativeFeatures(); readHubaishInstallReferrer(); }
 
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
@@ -1430,6 +1443,7 @@ if "hubaishSpeechBridge.onRequestPermissionsResult" not in source:
                         public void onComplete(long requestId) {
                             if (!isFinishing()) {
                                 hubaishStartupReady.set(true);
+                                dispatchHubaishInstallReferrer();
                                 Log.i("HubaishNative", "Startup splash released after first WebView frame.");
                             }
                         }
@@ -1516,6 +1530,14 @@ if "hubaishSpeechBridge.onRequestPermissionsResult" not in source:
     }
 """
     source = source[:close_index] + callback + source[close_index:]
+
+legacy_on_start = "@Override public void onStart() { super.onStart(); initializeHubaishNativeFeatures(); }"
+referrer_on_start = "@Override public void onStart() { super.onStart(); initializeHubaishNativeFeatures(); readHubaishInstallReferrer(); }"
+source = source.replace(legacy_on_start, referrer_on_start, 1)
+legacy_page_ready = 'hubaishStartupReady.set(true);\n                                Log.i("HubaishNative", "Startup splash released after first WebView frame.");'
+referrer_page_ready = 'hubaishStartupReady.set(true);\n                                dispatchHubaishInstallReferrer();\n                                Log.i("HubaishNative", "Startup splash released after first WebView frame.");'
+source = source.replace(legacy_page_ready, referrer_page_ready, 1)
+
 # Existing generated MainActivity files may already contain the native
 # lifecycle callback from an older build. Refresh the initializer by method
 # boundary so an automatic POST_NOTIFICATIONS prompt cannot run before Splash.
@@ -1608,6 +1630,12 @@ initialize_method = """    private void initializeHubaishNativeFeatures() {
 source, initialize_count = initialize_pattern.subn(initialize_method, source, count=1)
 if initialize_count != 1:
     raise SystemExit("Could not safely refresh MainActivity native initialization method.")
+
+if "private void readHubaishInstallReferrer()" not in source:
+    close_index = source.rfind("}")
+    if close_index < 0:
+        raise SystemExit("Unable to locate MainActivity closing brace for Play Install Referrer methods.")
+    source = source[:close_index] + INSTALL_REFERRER_JAVA_METHODS + source[close_index:]
 
 # Keep the startup bridge after the initializer replacement, which intentionally
 # refreshes the final MainActivity method block up to the class closing brace.

@@ -1,0 +1,466 @@
+'use strict';
+(() => {
+  const APP_VERSION = '1.0.420';
+  const CONFIG_URL = '/public/app-config';
+  const CONTENT_URL = '/public/app-content';
+  const CONFIG_KEY = 'hubaish.live-app-config.v1';
+  const CONTENT_KEY = 'hubaish.live-app-content.v1';
+  const ALLOWED_SECTIONS = new Set([
+    'initiatives','contributions','hubaish_pen','media_directory','news','ads',
+    'digital_library','events','quick_access','service_cards','banners',
+    'announcements','heritage','library','schools','campaigns','ambassadors'
+  ]);
+  const FALLBACK_CONFIG = {
+    schema_version: 1,
+    min_app_version: APP_VERSION,
+    latest_version: APP_VERSION,
+    min_supported_version: APP_VERSION,
+    store_url: 'https://play.google.com/store/apps/details?id=com.hubaish.guide',
+    ambassador: {
+      play_store_url: 'https://play.google.com/store/apps/details?id=com.hubaish.guide',
+      invite_template: 'دليل حبيش الذكي\nكود السفير: {code}\nرابط التطبيق: {app_link}'
+    },
+    admin_whatsapp: '',
+    copy: {},
+    feature_flags: {},
+    sections: {},
+    banners: [],
+    dynamic_icons: {}
+  };
+  let config = FALLBACK_CONFIG;
+  let content = { schema_version: 1, version: 0, items: [] };
+  let readyResolve;
+  const ready = new Promise(resolve => { readyResolve = resolve; });
+  const listeners = new Set();
+
+  const safeParse = value => {
+    try { return JSON.parse(value); } catch { return null; }
+  };
+  const storageGet = key => {
+    try { return safeParse(localStorage.getItem(key) || ''); } catch { return null; }
+  };
+  const storageSet = (key, value) => {
+    try { localStorage.setItem(key, JSON.stringify(value)); } catch {}
+  };
+  const versionParts = value => String(value || '0.0.0').split('.').map(part => {
+    const n = Number.parseInt(part, 10);
+    return Number.isFinite(n) && n >= 0 ? n : 0;
+  });
+  const compareVersion = (left, right) => {
+    const a = versionParts(left), b = versionParts(right);
+    for (let i = 0; i < 3; i += 1) {
+      if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) - (b[i] || 0);
+    }
+    return 0;
+  };
+  const isHttps = value => {
+    if (!value) return true;
+    try {
+      const url = new URL(String(value));
+      return url.protocol === 'https:' && !url.username && !url.password;
+    } catch { return false; }
+  };
+  const validateConfig = payload => {
+    if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return null;
+    if (Number(payload.schema_version) !== 1 || !payload.config || typeof payload.config !== 'object' || Array.isArray(payload.config)) return null;
+    const value = { ...FALLBACK_CONFIG, ...payload.config };
+    value.ambassador = { ...FALLBACK_CONFIG.ambassador, ...(value.ambassador || {}) };
+    if (value.schema_version !== 1 ||
+        !['min_app_version', 'latest_version', 'min_supported_version'].every(key => /^\d+\.\d+\.\d+$/.test(String(value[key] || ''))) ||
+        !isHttps(value.store_url) ||
+        !isHttps(value.ambassador.play_store_url) ||
+        (value.admin_whatsapp && !/^\+?[0-9]{8,15}$/.test(String(value.admin_whatsapp).replace(/[\s()-]/g, ''))) ||
+        typeof value.feature_flags !== 'object' || !value.feature_flags ||
+        typeof value.sections !== 'object' || !value.sections ||
+        typeof value.copy !== 'object' || !value.copy ||
+        !Array.isArray(value.banners) ||
+        typeof value.dynamic_icons !== 'object' || !value.dynamic_icons) return null;
+    for (const [key, icon] of Object.entries(value.dynamic_icons)) {
+      if (!/^[a-z0-9_-]{1,60}$/.test(key) || !icon || typeof icon !== 'object' || !isHttps(icon.url)) return null;
+    }
+    for (const banner of value.banners) {
+      if (!banner || typeof banner !== 'object' || !isHttps(banner.url) || !isHttps(banner.image_url)) return null;
+    }
+    return { value, version: Math.max(0, Number(payload.config_version) || 0), updatedAt: payload.updated_at || null };
+  };
+  const validateContent = payload => {
+    if (!payload || typeof payload !== 'object' || Array.isArray(payload) ||
+        Number(payload.schema_version) !== 1 || !Array.isArray(payload.items)) return null;
+    const rows = [];
+    for (const row of payload.items) {
+      if (!row || typeof row !== 'object' || Array.isArray(row) ||
+          !ALLOWED_SECTIONS.has(String(row.section || '')) ||
+          typeof row.title !== 'string' || !row.title.trim() ||
+          typeof row.slug !== 'string' || !/^[a-z0-9][a-z0-9-]{0,79}$/.test(row.slug) ||
+          !['published'].includes(String(row.status || '')) ||
+          row.is_active !== true ||
+          !isHttps(row.icon_url) || !isHttps(row.image_url)) return null;
+      const urls = [...(Array.isArray(row.links) ? row.links : []), ...(Array.isArray(row.attachments) ? row.attachments : [])];
+      if (urls.some(item => !item || typeof item !== 'object' || (item.url && !isHttps(item.url)))) return null;
+      rows.push(row);
+    }
+    const version = Math.max(0, Number(payload.version) || 0);
+    return { schema_version: 1, version, updated_at: payload.updated_at || null, items: rows };
+  };
+  const workerBase = () => {
+    try {
+      const value = window.HubaishAccount?.getWorkerBase?.() || window.HUBAISH_WORKER_BASE || '';
+      return String(value).replace(/\/+$/, '');
+    } catch { return ''; }
+  };
+  const cachedEnvelope = (key, validate) => {
+    const saved = storageGet(key);
+    return saved && typeof saved === 'object' && typeof saved.etag === 'string' &&
+      validate(saved.payload) ? saved : null;
+  };
+  const emit = () => {
+    applyConfig();
+    renderContent();
+    applySectionVisibility();
+    for (const listener of listeners) {
+      try { listener(api); } catch {}
+    }
+    window.dispatchEvent(new CustomEvent('hubaish:live-content-updated', {
+      detail: { config, content, version: content.version }
+    }));
+  };
+  const cacheHeaders = saved => {
+    const headers = { Accept: 'application/json' };
+    if (saved?.etag) headers['If-None-Match'] = saved.etag;
+    return headers;
+  };
+  async function loadBundledConfig() {
+    try {
+      const response = await fetch('./data/app-config.default.json', { cache: 'force-cache' });
+      if (!response.ok) return FALLBACK_CONFIG;
+      const raw = await response.json();
+      const candidate = validateConfig({ schema_version: 1, config_version: 0, config: raw });
+      return candidate?.value || FALLBACK_CONFIG;
+    } catch { return FALLBACK_CONFIG; }
+  }
+  async function refreshConfig(base) {
+    const saved = cachedEnvelope(CONFIG_KEY, validateConfig);
+    try {
+      const response = await fetch(base + CONFIG_URL, {
+        method: 'GET', headers: cacheHeaders(saved), cache: 'no-store'
+      });
+      if (response.status === 304 && saved) return;
+      if (!response.ok) throw new Error('app-config HTTP ' + response.status);
+      const raw = await response.json();
+      const checked = validateConfig(raw);
+      if (!checked) throw new Error('Invalid app-config payload');
+      if (raw.source === 'bundled' && saved?.payload?.config_version > 0) return;
+      if (saved && checked.version < Number(saved.payload.config_version || 0)) return;
+      storageSet(CONFIG_KEY, { etag: response.headers.get('ETag') || '', payload: raw });
+      config = checked.value;
+      emit();
+    } catch {
+      // Last-known-good local config remains active.
+    }
+  }
+  async function refreshContent(base) {
+    const saved = cachedEnvelope(CONTENT_KEY, validateContent);
+    try {
+      const response = await fetch(base + CONTENT_URL, {
+        method: 'GET', headers: cacheHeaders(saved), cache: 'no-store'
+      });
+      if (response.status === 304 && saved) return;
+      if (!response.ok) throw new Error('app-content HTTP ' + response.status);
+      const raw = await response.json();
+      const checked = validateContent(raw);
+      if (!checked) throw new Error('Invalid app-content payload');
+      if ((raw.source === 'bundled' || checked.version === 0) &&
+          saved?.payload?.items?.length) return;
+      if (saved && checked.version < Number(saved.payload.version || 0)) return;
+      if (!checked.items.length && saved?.payload?.items?.length) return;
+      storageSet(CONTENT_KEY, {
+        etag: response.headers.get('ETag') || '',
+        payload: { ...raw, items: checked.items }
+      });
+      content = checked;
+      emit();
+    } catch {
+      // Malformed or unavailable payloads never replace the last valid snapshot.
+    }
+  }
+  function sectionEnabled(name) {
+    const setting = config.sections?.[name];
+    if (setting === false) return false;
+    if (setting && typeof setting === 'object' && (setting.enabled === false || setting.is_active === false)) return false;
+    const flag = config.feature_flags?.[name];
+    return flag !== false;
+  }
+  function applySectionVisibility() {
+    const mappings = {
+      home: ['#homeDashboard'],
+      quick_access: ['#homeDashboard'],
+      daily_tools: ['.life-tools-grid'],
+      prayer: ['.prayer-card'],
+      weather: ['.weather-card'],
+      initiatives: ['#liveAppInitiatives'],
+      media_directory: ['#hubaishMediaDirectoryOpen', '#hubaishFacebookHeader'],
+      hubaish_pen: ['#liveAppPen'],
+      digital_library: ['#liveAppLibrary'],
+      events: ['#liveAppEvents'],
+      news: ['#liveAppNews'],
+      banners: ['#liveAppBanners']
+    };
+    for (const [name, selectors] of Object.entries(mappings)) {
+      const enabled = sectionEnabled(name);
+      for (const selector of selectors) {
+        document.querySelectorAll(selector).forEach(node => {
+          if (name === 'media_directory' && node.id === 'hubaishFacebookHeader') return;
+          node.hidden = !enabled;
+        });
+      }
+    }
+    const quickOrder = config.sections?.quick_access?.order;
+    if (Array.isArray(quickOrder)) {
+      const grid = document.querySelector('.home-quick-grid');
+      if (grid) {
+        const cards = [...grid.querySelectorAll('.home-quick-card')];
+        cards.sort((left, right) => {
+          const a = quickOrder.indexOf(left.dataset.homeDestination);
+          const b = quickOrder.indexOf(right.dataset.homeDestination);
+          return (a < 0 ? 1000 : a) - (b < 0 ? 1000 : b);
+        });
+        cards.forEach(card => grid.append(card));
+      }
+    }
+  }
+  function applyQuickIcons() {
+    const mapping = {
+      districts: 'districts', places: 'landmarks', library: 'library',
+      market: 'market', services: 'services', gallery: 'gallery',
+      media: 'media', initiatives: 'initiatives', nabd: 'nabd',
+      memory: 'memory', 'schools-hub': 'schools'
+    };
+    for (const [destination, key] of Object.entries(mapping)) {
+      const record = config.dynamic_icons?.[key];
+      if (!record || !isHttps(record.url)) continue;
+      const card = document.querySelector('.home-quick-card[data-home-destination="' + destination + '"]');
+      const holder = card?.querySelector('.home-icon-disc');
+      if (!holder) continue;
+      holder.querySelectorAll('.live-app-dynamic-icon').forEach(old => old.remove());
+      const fallback = holder.querySelector('.home-lucide-icon');
+      if (fallback) fallback.hidden = false;
+      const img = document.createElement('img');
+      img.className = 'live-app-dynamic-icon';
+      img.alt = '';
+      img.loading = 'lazy';
+      img.decoding = 'async';
+      img.hidden = true;
+      img.addEventListener('load', () => {
+        img.hidden = false;
+        if (fallback) fallback.hidden = true;
+      }, { once: true });
+      img.addEventListener('error', () => {
+        img.remove();
+        if (fallback) fallback.hidden = false;
+      }, { once: true });
+      img.src = record.url + (record.url.includes('?') ? '&' : '?') + 'v=' + encodeURIComponent(String(record.version || 1));
+      holder.append(img);
+    }
+  }
+  function applyCopy() {
+    for (const node of document.querySelectorAll('[data-live-copy]')) {
+      const value = config.copy?.[node.dataset.liveCopy];
+      if (typeof value === 'string' && value.length <= 500) node.textContent = value;
+    }
+  }
+  function showUpdateNotice() {
+    let notice = document.getElementById('liveAppUpdateBanner');
+    if (!notice) {
+      notice = document.createElement('aside');
+      notice.id = 'liveAppUpdateBanner';
+      notice.className = 'live-app-update-banner';
+      notice.setAttribute('role', 'status');
+      notice.hidden = true;
+      const top = document.getElementById('swUpdateBanner') || document.getElementById('homeDashboard');
+      top?.before(notice);
+    }
+    const latest = String(config.latest_version || APP_VERSION);
+    const minimum = String(config.min_supported_version || APP_VERSION);
+    const minimumApp = String(config.min_app_version || APP_VERSION);
+    const updateAvailable = compareVersion(latest, APP_VERSION) > 0;
+    const forceRecommended = compareVersion(minimum, APP_VERSION) > 0 ||
+      compareVersion(minimumApp, APP_VERSION) > 0;
+    if (!updateAvailable && !forceRecommended) {
+      notice.hidden = true;
+      notice.replaceChildren();
+      return;
+    }
+    const copy = document.createElement('span');
+    copy.textContent = forceRecommended
+      ? 'هذا الإصدار لم يعد مدعوماً. حدّث التطبيق للمتابعة.'
+      : 'يتوفر تحديث جديد للتطبيق ' + latest + '.';
+    const link = document.createElement('a');
+    link.href = isHttps(config.store_url) ? config.store_url : FALLBACK_CONFIG.store_url;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.textContent = 'فتح Google Play';
+    notice.replaceChildren(copy, link);
+    notice.hidden = false;
+  }
+  function applyConfig() {
+    applySectionVisibility();
+    applyQuickIcons();
+    applyCopy();
+    showUpdateNotice();
+  }
+  const make = (tag, className, value) => {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (value !== undefined) node.textContent = String(value);
+    return node;
+  };
+  function safeCardUrl(value) {
+    if (!isHttps(value)) return '';
+    return String(value);
+  }
+  function renderCards(root, title, rows) {
+    root.replaceChildren();
+    if (!rows.length) {
+      root.hidden = true;
+      return;
+    }
+    root.hidden = false;
+    root.append(make('h3', 'live-app-section-title', title));
+    const grid = make('div', 'live-app-content-grid');
+    rows.forEach(row => {
+      const card = make('article', 'live-app-content-card');
+      if (safeCardUrl(row.image_url)) {
+        const image = make('img', 'live-app-content-image');
+        image.alt = '';
+        image.loading = 'lazy';
+        image.src = row.image_url;
+        card.append(image);
+      } else if (safeCardUrl(row.icon_url)) {
+        const image = make('img', 'live-app-content-icon');
+        image.alt = '';
+        image.loading = 'lazy';
+        image.src = row.icon_url;
+        card.append(image);
+      }
+      card.append(make('strong', 'live-app-content-title', row.title));
+      const summary = row.summary || row.body || '';
+      if (summary) card.append(make('p', 'live-app-content-summary', summary));
+      const links = Array.isArray(row.links) ? row.links : [];
+      for (const item of links.slice(0, 3)) {
+        const url = safeCardUrl(item?.url);
+        if (!url) continue;
+        const link = make('a', 'live-app-content-link', item.label || item.title || 'فتح الرابط');
+        link.href = url;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        card.append(link);
+      }
+      grid.append(card);
+    });
+    root.append(grid);
+  }
+  function renderBanners() {
+    const root = document.getElementById('liveAppBanners');
+    if (!root) return;
+    const banners = (Array.isArray(config.banners) ? config.banners : [])
+      .filter(item => item && item.is_active !== false && typeof item.title === 'string')
+      .slice(0, 4);
+    renderCards(root, '', banners.map((item, index) => ({
+      ...item, slug: item.slug || 'banner-' + index,
+      summary: item.body || item.summary || '',
+      links: item.url ? [{ url: item.url, label: item.button_label || 'التفاصيل' }] : []
+    })));
+  }
+  function renderContent() {
+    const rows = content.items || [];
+    const bySection = name => rows.filter(row => row.section === name);
+    const home = document.getElementById('liveAppInitiatives');
+    if (home) renderCards(home, 'مبادرات حبيش', bySection('initiatives').slice(0, 6));
+    const hub = document.getElementById('liveAppContentHub');
+    if (hub) {
+      renderCards(document.getElementById('liveAppPen'), 'قلم حبيش', bySection('hubaish_pen'));
+      renderCards(document.getElementById('liveAppLibrary'), 'إضافات المكتبة الرقمية', [...bySection('digital_library'), ...bySection('library')]);
+      renderCards(document.getElementById('liveAppEvents'), 'فعاليات حبيش', bySection('events'));
+      renderCards(document.getElementById('liveAppNews'), 'الأخبار والإعلانات', [...bySection('news'), ...bySection('ads'), ...bySection('announcements')]);
+      renderCards(document.getElementById('liveAppContributions'), 'مساهمات المجتمع المنشورة', bySection('contributions'));
+      renderCards(document.getElementById('liveAppBanners'), '', []);
+    }
+    renderBanners();
+  }
+  let refreshPromise = null;
+  async function refresh() {
+    if (refreshPromise) return refreshPromise;
+    const base = workerBase();
+    if (!base || !isHttps(base)) return;
+    refreshPromise = Promise.all([refreshConfig(base), refreshContent(base)])
+      .finally(() => { refreshPromise = null; });
+    return refreshPromise;
+  }
+  function refreshWhenActive() {
+    if (document.visibilityState !== 'visible' || navigator.onLine === false) return;
+    void refresh();
+  }
+  async function init() {
+    const localConfig = await loadBundledConfig();
+    const savedConfig = cachedEnvelope(CONFIG_KEY, validateConfig);
+    config = savedConfig ? validateConfig(savedConfig.payload).value : localConfig;
+    const savedContent = cachedEnvelope(CONTENT_KEY, validateContent);
+    if (savedContent) content = validateContent(savedContent.payload);
+    emit();
+    readyResolve(api);
+    await refresh();
+  }
+  const installReferralStorageKey = 'hubaish.pending-referral-code.v1';
+  const acceptedReferral = code => {
+    const normalized = String(code || '').trim().toUpperCase();
+    if (!/^HB-[A-F0-9]{6}$/.test(normalized)) return '';
+    let current = '';
+    try { current = localStorage.getItem(installReferralStorageKey) || ''; } catch {}
+    if (!/^HB-[A-F0-9]{6}$/.test(current)) {
+      try { localStorage.setItem(installReferralStorageKey, normalized); } catch {}
+      current = normalized;
+    }
+    window.dispatchEvent(new CustomEvent('hubaish:referral-code-available', {
+      detail: { code: current, source: current === normalized ? 'captured' : 'existing' }
+    }));
+    return current;
+  };
+  window.addEventListener('hubaish:install-referrer', event => {
+    acceptedReferral(event?.detail?.code);
+  });
+  window.HubaishInstallReferrer = Object.freeze({
+    getCode: () => {
+      try {
+        const value = localStorage.getItem(installReferralStorageKey) || '';
+        return /^HB-[A-F0-9]{6}$/.test(value) ? value : '';
+      } catch { return ''; }
+    },
+    setManualCode: value => acceptedReferral(value),
+    clearCode: () => {
+      try { localStorage.removeItem(installReferralStorageKey); return true; } catch { return false; }
+    }
+  });
+  const api = Object.freeze({
+    ready,
+    refresh,
+    getConfig: () => config,
+    getItems: section => content.items.filter(item => !section || item.section === section),
+    getVersion: () => content.version,
+    subscribe: listener => {
+      if (typeof listener !== 'function') return () => {};
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    }
+  });
+  window.HubaishLiveAppConfig = api;
+  window.addEventListener('online', refreshWhenActive);
+  document.addEventListener('visibilitychange', refreshWhenActive);
+  if (typeof window.setInterval === 'function') {
+    window.setInterval(refreshWhenActive, 120000);
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => { void init(); }, { once: true });
+  } else {
+    void init();
+  }
+})();

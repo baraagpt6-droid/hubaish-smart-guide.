@@ -137,7 +137,9 @@ jobs:
       - name: Sync Capacitor
         run: npx cap sync android
       - name: Patch Android app label and status-bar layout
-        run: python3 scripts/patch-android-config.py
+        run: |
+          python3 scripts/patch-android-config.py
+          python3 scripts/test-android-install-referrer.py --require-generated
       - name: Apply official Hudhud adaptive launcher icons after Capacitor generation
         run: python3 scripts/apply-android-icons.py
       - name: Apply free Google Maven Central mirror to generated Gradle repositories

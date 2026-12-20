@@ -1,0 +1,203 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import worker from "./worker.js";
+
+const SESSION_SECRET = "unit-test-session-secret-with-at-least-32-bytes";
+const encoder = new TextEncoder();
+
+class MemoryKV {
+  constructor(seed = {}) { this.values = new Map(Object.entries(seed).map(([k,v])=>[k,typeof v==="string"?v:JSON.stringify(v)])); }
+  async get(k,type) { const v=this.values.get(k); return v==null?null:type==="json"?JSON.parse(v):v; }
+  async put(k,v) { this.values.set(k,String(v)); }
+  async delete(k) { this.values.delete(k); }
+  async list({prefix=""}={}) { return {keys:[...this.values.keys()].filter(k=>k.startsWith(prefix)).map(name=>({name})),list_complete:true}; }
+}
+class MemoryD1 {
+  constructor(config=null) { this.config=config; this.items=new Map(); this.calls=[]; }
+  prepare(sql) {
+    const db=this;
+    return { bind(...params) {
+      return {
+        async first() {
+          db.calls.push({method:"first",sql,params});
+          if(sql.includes("FROM app_config")) return db.config;
+          if(sql.includes("FROM app_content_items") && sql.includes("WHERE id")) return db.items.get(params[0])||null;
+          return null;
+        },
+        async all() {
+          db.calls.push({method:"all",sql,params});
+          if(sql.includes("FROM app_content_items")) {
+            return {results:[...db.items.values()].filter(x=>!params[0]||x.section===params[0]).sort((a,b)=>a.sort_order-b.sort_order)};
+          }
+          return {results:[]};
+        },
+        async run() {
+          db.calls.push({method:"run",sql,params});
+          if(sql.includes("INSERT INTO app_config")) {
+            db.config={config_key:"default",schema_version:1,config_version:1,config_json:params[0],updated_at:params[1],updated_by:params[2]};
+            return {meta:{changes:1}};
+          }
+          if(sql.includes("UPDATE app_config")) {
+            if(!db.config) db.config={config_key:"default",schema_version:1,config_version:1,config_json:"{}",updated_at:"",updated_by:""};
+            if(sql.includes("config_json")) db.config.config_json=params[0];
+            db.config.config_version=Number(db.config.config_version||0)+1;
+            db.config.updated_at=params.at(-2)||new Date().toISOString();
+            db.config.updated_by=params.at(-1)||"test";
+            return {meta:{changes:1}};
+          }
+          if(sql.includes("INSERT INTO app_content_items")) {
+            const [id,section,slug,content_type,title,body,summary,icon_url,image_url,data_json,attachments_json,links_json,is_active,status,sort_order,version,publish_at,expires_at,created_at,updated_at,created_by,updated_by]=params;
+            const row={id,section,slug,content_type,title,body,summary,icon_url,image_url,data_json,attachments_json,links_json,is_active,status,sort_order,version,publish_at,expires_at,created_at,updated_at,created_by,updated_by};
+            db.items.set(id,row); return {meta:{changes:1}};
+          }
+          if(sql.includes("UPDATE app_content_items")) {
+            const id=params.at(-1),row=db.items.get(id);
+            if(row) Object.assign(row,{title:params[0],body:params[1],summary:params[2],icon_url:params[3],image_url:params[4],data_json:params[5],attachments_json:params[6],links_json:params[7],is_active:params[8],status:params[9],sort_order:params[10],version:Number(row.version||1)+1,updated_at:params[11],updated_by:params[12]});
+            return {meta:{changes:row?1:0}};
+          }
+          if(sql.includes("DELETE FROM app_content_items")) return {meta:{changes:db.items.delete(params[0])?1:0}};
+          return {meta:{changes:0}};
+        }
+      };
+    }};
+  }
+}
+async function token(username="root",role="super_admin") {
+  const body=Buffer.from(JSON.stringify({sub:username,role,ver:username==="root"?"root-v1":"editor-v1",exp:Date.now()+3600000})).toString("base64url");
+  const key=await crypto.subtle.importKey("raw",encoder.encode(SESSION_SECRET),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
+  const sig=await crypto.subtle.sign("HMAC",key,encoder.encode(body));
+  return body+"."+Buffer.from(sig).toString("base64url");
+}
+function baseConfig() {
+  return {schema_version:1,min_app_version:"1.0.420",latest_version:"1.0.420",min_supported_version:"1.0.420",store_url:"https://play.google.com/store/apps/details?id=com.hubaish.guide",ambassador:{play_store_url:"https://play.google.com/store/apps/details?id=com.hubaish.guide",invite_template:"كود السفير: {code}\nرابط التطبيق: {app_link}"},feature_flags:{},sections:{},banners:[]};
+}
+function envWith(db,kv) { return {DB:db,ADMINS:kv,SESSION_SECRET,GITHUB_TOKEN:"test-token"}; }
+function makeKV() { return new MemoryKV({"user:root":{username:"root",displayName:"Root",role:"super_admin",disabled:false,sessionVersion:"root-v1"},"user:editor":{username:"editor",displayName:"Editor",role:"editor",disabled:false,sessionVersion:"editor-v1"},"admins:index":{complete:true,usernames:["root","editor"]}}); }
+function request(path,{method="GET",body,authToken,headers={}}={}) {
+  const next={...headers}; if(body!==undefined) next["Content-Type"]="application/json"; if(authToken)next.Authorization="Bearer "+authToken;
+  return new Request("https://worker.test"+path,{method,headers:next,...(body===undefined?{}:{body:JSON.stringify(body)})});
+}
+
+test("public app config serves bundled-safe defaults when D1 is unavailable",async()=>{
+  const response=await worker.fetch(request("/public/app-config"),{});
+  const result=await response.json();
+  assert.equal(response.status,200);
+  assert.equal(result.schema_version,1);
+  assert.equal(result.source,"bundled");
+  assert.equal(result.config.store_url,"https://play.google.com/store/apps/details?id=com.hubaish.guide");
+});
+
+test("public app config sends an ETag and returns 304 for the unchanged version",async()=>{
+  const config=baseConfig(),db=new MemoryD1({config_key:"default",schema_version:1,config_version:8,config_json:JSON.stringify(config),updated_at:"2026-12-21T00:00:00.000Z",updated_by:"root"});
+  const env=envWith(db,makeKV());
+  const first=await worker.fetch(request("/public/app-config"),env);
+  const tag=first.headers.get("ETag");
+  assert.equal(first.status,200);
+  assert.ok(tag);
+  const second=await worker.fetch(request("/public/app-config",{headers:{"If-None-Match":tag}}),env);
+  assert.equal(second.status,304);
+  assert.equal(await second.text(),"");
+});
+
+test("malformed stored config safely falls back instead of returning invalid JSON",async()=>{
+  const db=new MemoryD1({config_key:"default",schema_version:1,config_version:2,config_json:"{broken",updated_at:"",updated_by:""});
+  const response=await worker.fetch(request("/public/app-config"),envWith(db,makeKV()));
+  const result=await response.json();
+  assert.equal(response.status,200);
+  assert.equal(result.source,"bundled");
+  assert.equal(result.schema_version,1);
+});
+
+test("admin app config updates require super_admin and increment the shared version",async()=>{
+  const db=new MemoryD1({config_key:"default",schema_version:1,config_version:4,config_json:JSON.stringify(baseConfig()),updated_at:"",updated_by:""});
+  const kv=makeKV(),env=envWith(db,kv);
+  const editorToken=await token("editor","editor");
+  const denied=await worker.fetch(request("/admin/app-config",{method:"PUT",authToken:editorToken,body:{config:{latest_version:"1.0.421"}}}),env);
+  assert.equal(denied.status,403);
+  const adminToken=await token();
+  const saved=await worker.fetch(request("/admin/app-config",{method:"PUT",authToken:adminToken,body:{config:{latest_version:"1.0.421",min_supported_version:"1.0.420"}}}),env);
+  assert.equal(saved.status,200,await saved.clone().text());
+  assert.equal(db.config.config_version,5);
+  const read=await worker.fetch(request("/public/app-config"),env);
+  assert.equal((await read.json()).config.latest_version,"1.0.421");
+});
+
+test("published live content supports dynamic initiative records and versioned reads",async()=>{
+  const db=new MemoryD1({config_key:"default",schema_version:1,config_version:1,config_json:JSON.stringify(baseConfig()),updated_at:"",updated_by:""});
+  const env=envWith(db,makeKV()),adminToken=await token();
+  const created=await worker.fetch(request("/admin/app-content",{method:"POST",authToken:adminToken,body:{section:"initiatives",slug:"clean-village",title:"مبادرة نظافة القرية",body:"وصف المبادرة",status:"published",is_active:true,icon_url:"https://cdn.example.test/icons/clean.webp",data:{location:"شباع"}}}),env);
+  assert.equal(created.status,201);
+  const publicRead=await worker.fetch(request("/public/app-content?section=initiatives"),env);
+  const result=await publicRead.json();
+  assert.equal(publicRead.status,200);
+  assert.equal(result.items.length,1);
+  assert.equal(result.items[0].slug,"clean-village");
+  assert.equal(result.items[0].icon_url,"https://cdn.example.test/icons/clean.webp");
+  assert.ok(Number(result.version)>1,JSON.stringify({result,config:db.config,calls:db.calls.map(x=>x.sql)}));
+});
+
+test("live content rejects insecure icon and image URLs before persistence",async()=>{
+  const db=new MemoryD1({config_key:"default",schema_version:1,config_version:1,config_json:JSON.stringify(baseConfig()),updated_at:"",updated_by:""});
+  const env=envWith(db,makeKV()),adminToken=await token();
+  const bad=await worker.fetch(request("/admin/app-content",{method:"POST",authToken:adminToken,body:{section:"media_directory",slug:"unsafe",title:"صفحة",body:"",icon_url:"http://bad.example/icon.svg",status:"published"}}),env);
+  assert.equal(bad.status,400);
+  assert.equal(db.items.size,0);
+});
+
+test("unauthed users cannot modify live app content",async()=>{
+  const db=new MemoryD1(),env=envWith(db,makeKV());
+  const response=await worker.fetch(request("/admin/app-content",{method:"POST",body:{section:"initiatives",slug:"hack",title:"hack"}}),env);
+  assert.equal(response.status,401);
+});
+
+
+test("super_admin can upload a small HTTPS image and public image URLs are immutable",async()=>{
+  const kv=makeKV(),db=new MemoryD1(),env=envWith(db,kv),adminToken=await token();
+  const uploaded=await worker.fetch(request("/admin/app-media",{
+    method:"POST",authToken:adminToken,
+    body:{mime_type:"image/png",data_url:"data:image/png;base64,YQ=="}
+  }),env);
+  assert.equal(uploaded.status,201);
+  const result=await uploaded.json();
+  assert.match(result.url,/^https:\/\/worker\.test\/public\/app-media\?id=/);
+  const publicRead=await worker.fetch(request("/public/app-media?id="+encodeURIComponent(result.id)+"&v=1"),env);
+  assert.equal(publicRead.status,200);
+  assert.equal(publicRead.headers.get("Content-Type"),"image/png");
+  assert.equal(publicRead.headers.get("Cache-Control"),"public, max-age=31536000, immutable");
+  assert.equal(publicRead.headers.get("Cross-Origin-Resource-Policy"),"cross-origin");
+  assert.equal((await publicRead.text()).length,1);
+});
+
+test("media upload rejects unauthenticated callers and unsafe image types",async()=>{
+  const env=envWith(new MemoryD1(),makeKV());
+  const denied=await worker.fetch(request("/admin/app-media",{
+    method:"POST",body:{mime_type:"image/png",data_url:"data:image/png;base64,YQ=="}
+  }),env);
+  assert.equal(denied.status,401);
+  const adminToken=await token();
+  const unsafe=await worker.fetch(request("/admin/app-media",{
+    method:"POST",authToken:adminToken,
+    body:{mime_type:"image/svg+xml",data_url:"data:image/svg+xml;base64,PHN2Zy8+"}
+  }),env);
+  assert.equal(unsafe.status,400);
+});
+
+
+test("public config ETag revalidation is allowed by cross-origin CORS",async()=>{
+  const db=new MemoryD1({config_key:"default",schema_version:1,config_version:9,config_json:JSON.stringify(baseConfig()),updated_at:"",updated_by:""});
+  const env=envWith(db,makeKV());
+  const options=await worker.fetch(new Request("https://worker.test/public/app-config",{
+    method:"OPTIONS",
+    headers:{
+      Origin:"https://localhost",
+      "Access-Control-Request-Method":"GET",
+      "Access-Control-Request-Headers":"if-none-match"
+    }
+  }),env);
+  assert.equal(options.status,204);
+  assert.match(options.headers.get("Access-Control-Allow-Headers")||"",/If-None-Match/i);
+  const response=await worker.fetch(request("/public/app-config",{headers:{Origin:"https://localhost"}}),env);
+  assert.equal(response.status,200);
+  assert.equal(response.headers.get("Access-Control-Expose-Headers"),"ETag,X-Hubaish-Config-Version,X-Hubaish-Content-Version");
+  assert.ok(response.headers.get("ETag"));
+});

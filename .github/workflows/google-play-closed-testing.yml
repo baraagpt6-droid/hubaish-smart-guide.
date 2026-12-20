@@ -544,6 +544,10 @@ jobs:
         if: steps.release-mode.outputs.mode != 'publish_approved_release' && steps.release-mode.outputs.mode != 'retire_421_preview_draft'
         run: python3 scripts/patch-android-config.py
 
+      - name: Verify generated Play Install Referrer integration
+        if: steps.release-mode.outputs.mode != 'publish_approved_release' && steps.release-mode.outputs.mode != 'retire_421_preview_draft'
+        run: python3 scripts/test-android-install-referrer.py --require-generated
+
       - name: Apply generated app launcher icons
         if: steps.release-mode.outputs.mode != 'publish_approved_release' && steps.release-mode.outputs.mode != 'retire_421_preview_draft'
         run: python3 scripts/apply-android-icons.py

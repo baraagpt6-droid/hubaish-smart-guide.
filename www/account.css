@@ -177,3 +177,40 @@ html[data-theme="dark"] .account-delete-actions .account-action-danger{backgroun
 html[data-theme="dark"] .account-otp-title{color:#F7F5EE!important}
 html[data-theme="dark"] .account-otp-email{color:#DCE9E1!important}
 html[data-theme="dark"] .account-resend-label{color:#DCE9E1!important}
+
+/* Android WebView: keep the account dialog scrollable and native pickers outside transformed surfaces. */
+.account-dialog[open]{
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  overscroll-behavior-y:contain;
+  -webkit-overflow-scrolling:touch;
+  touch-action:pan-y;
+}
+.account-dialog[open] .account-dialog-panel{
+  animation:accountModalFade .18s ease-out both!important;
+  transform:none!important;
+  touch-action:pan-y;
+}
+@keyframes accountModalFade{from{opacity:0}to{opacity:1}}
+.account-dialog-panel,.account-content,.account-tools-section,.account-tool-form{
+  min-width:0;
+  touch-action:pan-y;
+}
+.account-tool-form .account-field{min-width:0}
+.account-tool-form select.account-input{
+  display:block;
+  min-height:46px;
+  appearance:auto;
+  -webkit-appearance:menulist;
+  color:#062C1E;
+  background:#FFFFFF;
+  touch-action:manipulation;
+}
+.account-tool-form select.account-input option{background:#FFFFFF;color:#062C1E}
+html[data-theme="dark"] .account-tool-form select.account-input{
+  background:#0A241A;
+  color:#F7F5EE;
+  border-color:rgba(212,175,55,.52);
+}
+html[data-theme="dark"] .account-tool-form select.account-input option{background:#0A241A;color:#F7F5EE}
+.account-tool-form{padding-bottom:16px}

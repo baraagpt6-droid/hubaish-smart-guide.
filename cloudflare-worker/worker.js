@@ -3,6 +3,7 @@ import { handleIdentityRoute, resolveIdentityAccount } from "./account-identity.
 import { buildPublicDailyRates, getOfficialRateDiagnostics, getOfficialRateSnapshot, refreshOfficialDailyRates, officialRateSnapshotStatus } from "./official-rates.js";
 import { handleGulfCommunityRoute } from "./gulf-community.js";
 import { OAUTH_HOME_HTML, OAUTH_PRIVACY_POLICY_HTML, OAUTH_DATA_DELETION_HTML } from "./oauth-public-pages.js";
+import { handleLiveAppPublicRoute, handleLiveAppAdminRoute } from "./live-app-config.js";
 // Worker deployment now follows an additive schema update for the unified community and Gulf portal.
 // 2026-11-28: revalidate the workers.dev hostname returned by Cloudflare account metadata.
 /**
@@ -326,7 +327,8 @@ function cors(req,env){
  return {
   ...(origin&&permitted?{"Access-Control-Allow-Origin":origin}:{}),
   "Access-Control-Allow-Methods":"GET,POST,PUT,PATCH,DELETE,OPTIONS",
-  "Access-Control-Allow-Headers":"Content-Type,Authorization",
+  "Access-Control-Allow-Headers":"Content-Type,Authorization,If-None-Match",
+  "Access-Control-Expose-Headers":"ETag,X-Hubaish-Config-Version,X-Hubaish-Content-Version",
   "Access-Control-Max-Age":"86400",
   "Vary":"Origin"
  };
@@ -1127,6 +1129,7 @@ async function route(req,env){
  const publicType=publicRouteTypes[requestedPath]||"";
  const path=publicType?"/public/community-submissions":requestedPath;
  if(req.method==="OPTIONS")return new Response(null,{status:204});
+ const liveAppPublicResponse=await handleLiveAppPublicRoute(req,env,requestedPath);if(liveAppPublicResponse)return liveAppPublicResponse;
  if((requestedPath==="/"||requestedPath==="/index.html"||requestedPath==="/privacy-policy.html"||requestedPath==="/data-deletion.html")&&req.method!=="GET")return json({error:"Not found."},404);
  // Public OAuth consent-screen pages. These static responses do not access KV or D1.
  if(req.method==="GET"&&(requestedPath==="/"||requestedPath==="/index.html")){
@@ -1570,6 +1573,7 @@ if(req.method==="GET"&&(path==="/api/daily-rates"||path==="/api/prices")){
   await log(env,{actor:username,action:"login"});return json({token,expiresIn:ttl,user:{username,displayName:user.displayName,role:user.role}})
  }
  const actor=await auth(req,env);if(!actor)return json({error:"انتهت الجلسة أو بيانات الدخول غير صالحة."},401);
+ const liveAppAdminResponse=await handleLiveAppAdminRoute(req,env,path,actor);if(liveAppAdminResponse)return liveAppAdminResponse;
 
  if(req.method==="POST"&&path==="/api/rates/sync-now"){
   if(actor.role!=="super_admin")return json({error:"يتطلب مزامنة أسعار السوق صلاحية المشرف العام."},403);
@@ -1995,6 +1999,8 @@ if(req.method==="GET"&&(path==="/api/daily-rates"||path==="/api/prices")){
  return json({error:"Not found."},404)
 }
 const PUBLIC_EDGE_CACHE_TTL = new Map([
+ ["/public/app-config",10],
+ ["/public/app-content",10],
  ["/api/weather",900],
  ["/api/prayer-times",1800],
  ["/api/exchange-rates",900],

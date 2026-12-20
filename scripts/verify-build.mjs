@@ -6,6 +6,9 @@ import sharp from 'sharp';
 
 const root = resolve(fileURLToPath(new URL('../', import.meta.url)));
 const required = [
+  'cloudflare-worker/live-app-config.js','cloudflare-worker/live-app-config.test.mjs','cloudflare-worker/migrations/20261221_live_app_config.sql',
+  'scripts/live-app-config.test.mjs','scripts/android_install_referrer.py','scripts/test-android-install-referrer.py','scripts/publish-live-content.mjs','docs/live-app-content-runbook.md',
+  'www/live-app-config.js','www/live-app-content.css','www/data/app-config.default.json',
   'www/experience-upgrades.js','www/assets/experience-upgrades.css','www/haptics.js','scripts/experience-upgrades.test.mjs',
   'www/heritage-frame.js','www/assets/heritage-frame.css','scripts/heritage-gallery-media.test.mjs',
   'www/index.html','www/light-mode-refinement.css','scripts/light-mode-contrast.test.mjs','scripts/android_tts_audio.py','scripts/test-android-tts-audio.py','scripts/android_secure_storage.py','scripts/test-android-secure-storage.py','scripts/local-auth-worker-smoke.mjs','scripts/auth-market-access.test.mjs','cloudflare-worker/wrangler.auth-local.toml','www/home-dashboard.js','www/home-dashboard.css','www/assets/home-icons/district-map.svg','www/assets/home-icons/fort.svg','www/assets/home-icons/briefcase.svg','www/assets/home-icons/megaphone.svg','www/assets/home-icons/sprout.svg','www/assets/home-icons/memory-frame.svg','www/hudhud-integration.js','www/hudhud-integration.css','www/hudhud-v15-splash.js','www/hudhud-v15-splash.css','www/assets/images/hudhud-v15-logo.png','www/assets/images/hudhud-v15-logo-transparent.png','www/assets/images/hudhud-v15-logo-header.png','www/assets/images/hudhud-v15-atlas.png','scripts/hudhud-v15.test.mjs','scripts/home-dashboard.test.mjs','www/assets/lucide/README.md','www/assets/lucide/LICENSE','www/assets/lucide/image.svg','www/assets/lucide/radio.svg','www/assets/lucide/heart-pulse.svg','www/assets/lucide/bus.svg','www/assets/lucide/hammer.svg','www/assets/lucide/graduation-cap.svg','www/assets/lucide/book-open.svg','www/assets/lucide/images.svg','www/assets/lucide/store.svg','www/assets/lucide/share-2.svg','www/account.js','www/account.css','www/ugc-consent.js','www/user-moderation.js','www/community-guidelines.html','www/mobile-shell.css','cloudflare-worker/migrations/20261220_ugc_user_safety.sql','cloudflare-worker/migrations/20261220_ugc_user_safety_push_subscriptions.sql','scripts/release-420-regression.test.mjs','www/api-client.js','www/library.js','www/library.css','www/ux-polish.js','www/ux-polish.css','www/assets/ux-polish.js','www/assets/ux-polish.css','www/reliefweb.js','www/lifecycle.js','www/styles.css','www/flagship.css','www/life-hub.css','www/market.css','www/market.js','www/jobs.js','www/app.js','www/smart-favorites.js','www/district-villages.js','www/upgrade-400.js','www/catalog.js','www/features.js','www/district-atlas.js','www/district-atlas.css','www/services.js','www/services.css','www/smart-win-win-hub.js','www/smart-win-win-hub.css','www/data/services.json','www/data/hubaish-boundaries.geojson','www/data/district-profile.json',
@@ -91,7 +94,7 @@ if(!homeDashboardMarkup||!homeDashboardMarkup.includes('home-share-action')||
    !homeDashboardJs.includes('window.HubaishOpenSchoolsHub?.()')||
    !homeDashboardCss.includes('padding-bottom:78px!important')||
    !homeDashboardCss.includes('padding-bottom:48px!important')||
-   !sw.includes('hubaish-guide-v1.0.420-438-ugc-safety-v87')||
+   !sw.includes('hubaish-guide-v1.0.420-438-ugc-safety-v89')||
     homeIconAssets.some((asset,index)=>asset.length<2000||asset.length>(homeIconFiles[index]==='memory.webp'?24576:12288)||asset.subarray(0,4).toString()!=='RIFF'||asset.subarray(8,12).toString()!=='WEBP'||homeIconMetadata[index].width!==160||homeIconMetadata[index].height!==160||homeIconMetadata[index].hasAlpha!==true)||
    homeLucideAssets.some(asset=>!asset.includes('@license lucide-static v1.92.0 - ISC'))||
     homeIconFiles.some(file=>!sw.includes("'assets/icons-3d-webp/"+file+"'"))||
@@ -119,7 +122,7 @@ if(schoolsHubData.schools.length!==16||schoolsHubData.schools.filter(school=>sch
   throw new Error('Schools Hub data, nine-tab offline bundle, safe rendering, navigation or native Hubaish theme integration is incomplete.');
 }
 if(!html.includes('id="unifiedCommunityGulf"')||!html.includes('./assets/unified-community-gulf.js')||!html.includes('./assets/unified-community-gulf.css')||!html.includes('./assets/ux-compact.js')||!html.includes('./assets/ux-compact.css')||!compactUxJs.includes('ug-modal-backdrop')||!compactUxJs.includes('hb_unified_gulf_profile_v1')||!compactUxCss.includes('ai-fab-wrap')||
-   !sw.includes('hubaish-guide-v1.0.420-438-ugc-safety-v87')||
+   !sw.includes('hubaish-guide-v1.0.420-438-ugc-safety-v89')||
    !sw.includes("'assets/unified-community-gulf.js'")||!sw.includes("'assets/unified-community-gulf.css'")||
    !gulfPortalJs.includes('/public/gulf-community')||!gulfPortalJs.includes('/public/gulf-certificates')||
    !gulfPortalJs.includes('SpeechSynthesisUtterance')||!gulfPortalJs.includes('window.print')||
@@ -224,7 +227,8 @@ if(districtProfile.records.some(x=>x.phone||x.whatsapp||x.openNow||x.hours||x.bu
 if(!districtProfile.unknowns?.some(x=>x.includes('محلات'))||!districtProfile.geography?.boundaryNote)throw new Error('Factbook must disclose missing commercial data and geographic boundary limits.');
 if(!districtAtlasJs.includes("fetch(DATA_URL")||!districtAtlasJs.includes("renderError")||!districtAtlasJs.includes("setActiveTab")||!districtAtlasJs.includes("noopener noreferrer"))throw new Error('District atlas must use local fetch, error handling, navigation tabs and safe external links.');
 if(!html.includes('id="districtAtlas"')||!html.includes('id="districtAtlasPanel"')||!html.includes('id="districtAtlasSearch"')||!html.includes('id="openDistrictAtlasHome"'))throw new Error('District atlas interface or Home shortcut is incomplete.');
-if(!sw.includes("'flagship.css'")||!sw.includes("'jobs.js'")||!sw.includes("'smart-favorites.js'")||!sw.includes("'district-villages.js'")||!sw.includes("'assets/smart-favorites.js'")||!sw.includes("'assets/district-villages.js'")||!sw.includes("'assets/image-compressor.js'")||!sw.includes("'assets/smart-systems.js'")||!sw.includes("'assets/smart-systems.css'")||!sw.includes("'assets/unified-community-gulf.js'")||!sw.includes("'assets/unified-community-gulf.css'")||!sw.includes("'haptics.js'")||!sw.includes("hubaish-guide-v1.0.420-438-ugc-safety-v87")||!sw.includes("'assets/images/library/book-memory-of-clouds.webp'")||!sw.includes("'assets/images/library/book-atlas-22.webp'")||!sw.includes("'assets/images/library/book-coffee-terraces.webp'")||sw.includes("'assets/images/library/author-sadeq-alnahi.webp'")||!sw.includes("'library.css'")||!sw.includes("'library.js'")||!sw.includes("'reliefweb.js'")||!sw.includes("'life-hub.css'")||!sw.includes("'market.css'")||!sw.includes("'market.js'")||!sw.includes("'district-atlas.js'")||!sw.includes("'district-atlas.css'")||!sw.includes("'data/district-profile.json'")||!sw.includes("'services.js'")||!sw.includes("'services.css'")||!sw.includes("'data/services.json'")||!sw.includes("'data/hubaish-boundaries.geojson'")||!sw.includes("'smart-win-win-hub.js'")||!sw.includes("'smart-win-win-hub.css'")||!sw.includes("'assets/smart-win-win-hub.js'")||!sw.includes("'assets/smart-win-win-hub.css'")||!sw.includes("'ux-polish.js'")||!sw.includes("'ux-polish.css'")||!sw.includes("'assets/ux-polish.js'")||!sw.includes("'assets/ux-polish.css'"))throw new Error('Five-tab, marketplace, district atlas, services and smart win-win portal resources must be cached offline under the current cache identity.');
+if(!sw.includes("'flagship.css'")||!sw.includes("'jobs.js'")||!sw.includes("'smart-favorites.js'")||!sw.includes("'district-villages.js'")||!sw.includes("'assets/smart-favorites.js'")||!sw.includes("'assets/district-villages.js'")||!sw.includes("'assets/image-compressor.js'")||!sw.includes("'assets/smart-systems.js'")||!sw.includes("'assets/smart-systems.css'")||!sw.includes("'assets/unified-community-gulf.js'")||!sw.includes("'assets/unified-community-gulf.css'")||!sw.includes("'haptics.js'")||!sw.includes("hubaish-guide-v1.0.420-438-ugc-safety-v89")||
+   !sw.includes("'live-app-config.js'")||!sw.includes("'live-app-content.css'")||!sw.includes("'data/app-config.default.json'")||!sw.includes("'assets/images/library/book-memory-of-clouds.webp'")||!sw.includes("'assets/images/library/book-atlas-22.webp'")||!sw.includes("'assets/images/library/book-coffee-terraces.webp'")||sw.includes("'assets/images/library/author-sadeq-alnahi.webp'")||!sw.includes("'library.css'")||!sw.includes("'library.js'")||!sw.includes("'reliefweb.js'")||!sw.includes("'life-hub.css'")||!sw.includes("'market.css'")||!sw.includes("'market.js'")||!sw.includes("'district-atlas.js'")||!sw.includes("'district-atlas.css'")||!sw.includes("'data/district-profile.json'")||!sw.includes("'services.js'")||!sw.includes("'services.css'")||!sw.includes("'data/services.json'")||!sw.includes("'data/hubaish-boundaries.geojson'")||!sw.includes("'smart-win-win-hub.js'")||!sw.includes("'smart-win-win-hub.css'")||!sw.includes("'assets/smart-win-win-hub.js'")||!sw.includes("'assets/smart-win-win-hub.css'")||!sw.includes("'ux-polish.js'")||!sw.includes("'ux-polish.css'")||!sw.includes("'assets/ux-polish.js'")||!sw.includes("'assets/ux-polish.css'"))throw new Error('Five-tab, marketplace, district atlas, services and smart win-win portal resources must be cached offline under the current cache identity.');
 
 const dataDeletionPage = await read('www/data-deletion.html');
 if(!dataDeletionPage.includes('mailto:baraagpt6@gmail.com')||
@@ -289,7 +293,7 @@ if (!html.includes('./assets/community-services.js') || !html.includes('./assets
 if (assets.app!==app || assets.smartFavorites!==smartFavoritesJs || assets.districtVillages!==districtVillagesJs || assets.catalog!==catalog || assets.features!==features || assets.styles!==css || assets.districtAtlas!==districtAtlasJs || assets.districtAtlasCss!==districtAtlasCss || assets.services!==servicesJs || assets.servicesCss!==servicesCss || assets.smartWinWin!==smartWinWinJs || assets.smartWinWinCss!==smartWinWinCss) {
   throw new Error('Android duplicate web assets do not match the current web sources.');
 }
-for (const file of ['www/api-client.js','www/lifecycle.js','www/app.js','www/smart-favorites.js','www/district-villages.js','www/market.js','www/catalog.js','www/features.js','www/district-atlas.js','www/services.js','www/smart-win-win-hub.js','www/ux-polish.js','www/jobs.js','scripts/smart-win-win-hub.playwright.mjs','www/assets/community-services.js','www/github-cms.js','www/gallery.js','www/knowledge.js','www/notifications.js','www/library.js','www/reliefweb.js','www/sw.js','www/upgrade-400.js','cloudflare-worker/worker.js','cloudflare-worker/official-rates.js','cloudflare-worker/official-rates.test.mjs','www/assets/image-compressor.js','www/assets/smart-systems.js','www/assets/ux-compact.js','www/assets/unified-community-gulf.js','cloudflare-worker/gulf-community.js','cloudflare-worker/gulf-community.test.mjs','scripts/unified-community-gulf.test.mjs','cloudflare-worker/admin-index.test.mjs','cloudflare-worker/public-api-cache.test.mjs','cloudflare-worker/smart-systems.test.mjs','scripts/api-client.test.mjs','scripts/audit-runtime.mjs','scripts/resolve-cloudflare-worker-url.mjs','scripts/android-edge-to-edge.test.mjs','scripts/smart-favorites-villages.test.mjs']) {
+for (const file of ['www/live-app-config.js','www/api-client.js','scripts/publish-live-content.mjs','cloudflare-worker/live-app-config.js','www/lifecycle.js','www/app.js','www/smart-favorites.js','www/district-villages.js','www/market.js','www/catalog.js','www/features.js','www/district-atlas.js','www/services.js','www/smart-win-win-hub.js','www/ux-polish.js','www/jobs.js','scripts/smart-win-win-hub.playwright.mjs','www/assets/community-services.js','www/github-cms.js','www/gallery.js','www/knowledge.js','www/notifications.js','www/library.js','www/reliefweb.js','www/sw.js','www/upgrade-400.js','cloudflare-worker/worker.js','cloudflare-worker/official-rates.js','cloudflare-worker/official-rates.test.mjs','www/assets/image-compressor.js','www/assets/smart-systems.js','www/assets/ux-compact.js','www/assets/unified-community-gulf.js','cloudflare-worker/gulf-community.js','cloudflare-worker/gulf-community.test.mjs','scripts/unified-community-gulf.test.mjs','cloudflare-worker/admin-index.test.mjs','cloudflare-worker/public-api-cache.test.mjs','cloudflare-worker/smart-systems.test.mjs','scripts/api-client.test.mjs','scripts/audit-runtime.mjs','scripts/resolve-cloudflare-worker-url.mjs','scripts/android-edge-to-edge.test.mjs','scripts/smart-favorites-villages.test.mjs']) {
   const result=spawnSync(process.execPath,['--check',resolve(root,file)],{encoding:'utf8'});
   if(result.status!==0)throw new Error('JavaScript syntax error in '+file+': '+(result.stderr||result.stdout));
 }
@@ -307,7 +311,7 @@ const smartHubMirror = smartWinWinJs === assets.smartWinWin && smartWinWinCss ==
 const districtList = JSON.parse(await read('www/data/district-profile.json')).subDistricts;
 if (!smartHubHtml || !smartHubJs || !smartHubWorker || !smartHubMirror || !worker.includes('path==="/admin/direct-requests"') ||
     !Array.isArray(districtList) || districtList.length !== 22 ||
-    !sw.includes("hubaish-guide-v1.0.420-438-ugc-safety-v87") ||
+    !sw.includes("hubaish-guide-v1.0.420-438-ugc-safety-v89") ||
     !sw.includes("'assets/smart-win-win-hub.js'") ||
     !sw.includes("'assets/smart-win-win-hub.css'") ||
     smartWinWinJs.includes("967770000000") || html.includes("967770000000") ||
@@ -320,7 +324,7 @@ if(!worker.startsWith('import { handleSmartSystemsRoute, deleteAccountPushSubscr
    !worker.includes('["/api/alerts",20]')||!worker.includes('["/api/verified",30]')||
    !worker.includes('value.publicContact===true')||!worker.includes('value.contactPublic===true')||
    !html.includes('id="smartAdminAlertForm"')||!html.includes('id="smartAdminVerifiedForm"')||
-   !sw.includes("hubaish-guide-v1.0.420-438-ugc-safety-v87")) {
+   !sw.includes("hubaish-guide-v1.0.420-438-ugc-safety-v89")) {
   throw new Error('D1 smart routes, alert/verification admin controls, or Service Worker v9 integration is incomplete.');
 }
 
@@ -1328,6 +1332,8 @@ const regressionSuite = spawnSync(process.execPath, [
   'scripts/unified-community-gulf.test.mjs',
   'cloudflare-worker/admin-index.test.mjs',
   'cloudflare-worker/oauth-public-pages.test.mjs',
+  'cloudflare-worker/live-app-config.test.mjs',
+  'scripts/live-app-config.test.mjs',
   'scripts/release-420-regression.test.mjs'
 ], { cwd: root, encoding: 'utf8' });
 if (regressionSuite.status !== 0) {
@@ -1342,4 +1348,10 @@ if (googleSignInSuite.status !== 0) {
     String(googleSignInSuite.stdout || '') + '\\n' + String(googleSignInSuite.stderr || ''));
 }
 console.log(String(googleSignInSuite.stdout || '').trim());
+const installReferrerSuite = spawnSync(googleSignInPython, ['scripts/test-android-install-referrer.py'], { cwd: root, encoding: 'utf8' });
+if (installReferrerSuite.status !== 0) {
+  throw new Error('Android Play Install Referrer source tests failed:\\n' +
+    String(installReferrerSuite.stdout || '') + '\\n' + String(installReferrerSuite.stderr || ''));
+}
+console.log(String(installReferrerSuite.stdout || '').trim());
 console.log('Build check passed: Hubaish 1.0.420/438 metadata, six-slot shared API client, TTL/single-flight/retry cooldown tests, 22/54/17/105,998 home stats, four gateways, accordion details, instant tabs, direct highlighted card navigation with return, school-first filter results, eight-item compass and 96px FAB safe area.');

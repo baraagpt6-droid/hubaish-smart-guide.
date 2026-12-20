@@ -44,7 +44,7 @@ test('media directory lists the verified guide, founder and technical partner so
 });
 test('media directory includes the three reviewed founder records with safe actions and complete searchable aliases', () => {
   for (const id of ['page-suwar-min-biladi','creator-dhu-alkalaa-alshahab','craft-soliman-alhaimdi']) assert.ok(media.includes(id), 'Missing record id: '+id);
-  for (const value of ['صور من بلادي من كل جبل وتل ووادي','ذو الكلاع الشهاب','سليمان هاشم رواش الحيمدي','سليمان راوش','قرية مروحة','عزلة شباع','دهانات','86,383','6.2K','+967 714 526 883','founder_free_0_usd']) assert.ok(media.includes(value), 'Missing searchable record detail: '+value);
+  for (const value of ['صور من بلادي من كل جبل وتل ووادي','ذو الكلاع الشهاب','سليمان هاشم رواش المليحي','سليمان راوش','قرية مروحة','عزلة شباع','دهانات','86,383','6.2K','+967 714 526 883','founder_free_0_usd']) assert.ok(media.includes(value), 'Missing searchable record detail: '+value);
   for (const host of ['tiktok.com/@.soliman75','instagram.com/slymnrwsh','facebook.com/share/1T22KoQ7cy','facebook.com/share/1Fc992pD98']) assert.ok(media.includes(host), 'Missing social destination: '+host);
   assert.match(media, /رابط الصفحة قيد الإضافة/);
   assert.match(media, /phone/);
@@ -74,4 +74,21 @@ test('visual refresh keeps the media preview scoped and caches the static home s
   assert.match(css, /prefers-reduced-motion/);
   assert.match(home, /home-quick-grid/);
   assert.ok(sw.includes('home-dashboard.js') && sw.includes('home-dashboard.css'));
+});
+
+
+test('media directory derives every action icon from its own destination URL and uses the requested short artisan description', () => {
+  assert.match(media, /function destinationPlatformFor\(destination\)/);
+  assert.match(media, /const destinationPlatform=destinationPlatformFor\(destination\)/);
+  assert.match(media, /topic:'دهانات وديكورات حديثة'/);
+  assert.doesNotMatch(media, /topic:'في دهانات وديكورات حديثة'/);
+});
+
+test('quick access 3D icon files remain WebP files with a real alpha chunk', async () => {
+  for (const name of ['districts','landmarks','library','market','services','gallery','media','initiatives','nabd','memory','schools']) {
+    const asset = await readFile(new URL('../www/assets/icons-3d-webp/' + name + '.webp', import.meta.url));
+    assert.equal(asset.toString('ascii', 0, 4), 'RIFF', name + ' must be a RIFF file');
+    assert.equal(asset.toString('ascii', 8, 12), 'WEBP', name + ' must be WebP');
+    assert.ok(asset.includes(Buffer.from('ALPH')), name + ' must keep a real WebP alpha channel.');
+  }
 });

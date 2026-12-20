@@ -14,6 +14,7 @@
   }
   const WORKER = resolveWorkerBase();
   const ACCOUNT_REQUEST_TIMEOUT_MS = 4500;
+  const GOOGLE_SIGN_IN_TIMEOUT_MS = 20000;
   async function fetchJSONWithTimeout(url,options={},timeoutMs=ACCOUNT_REQUEST_TIMEOUT_MS){
     const controller=new AbortController();
     const externalSignal=options.signal;
@@ -53,7 +54,7 @@
   };
   const COPY = {
     AR: {
-      otpRequired:'أدخل رمز التحقق المكوّن من 6 أرقام.',checkEmail:'إن لم يصلك الرمز خلال دقيقة فافحص الرسائل غير المرغوب فيها أو اختر إنشاء حساب جديد.',nameRequired:'الاسم مطلوب.',googleLoading:'يجري الاتصال بحساب Google…',googleCanceled:'ألغيت تسجيل الدخول بحساب Google.',
+      otpRequired:'أدخل رمز التحقق المكوّن من 6 أرقام.',checkEmail:'إن لم يصلك الرمز خلال دقيقة فافحص الرسائل غير المرغوب فيها أو اختر إنشاء حساب جديد.',nameRequired:'الاسم مطلوب.',googleLoading:'يجري الاتصال بحساب Google…',googleCanceled:'ألغيت تسجيل الدخول بحساب Google.',googleTimeout:'انتهت مهلة اختيار حساب Google. تحقق من اتصال الجهاز وحاول مجدداً.',
       account:'الحساب',signIn:'تسجيل الدخول',register:'إنشاء حساب',forgot:'استعادة كلمة المرور',
       google:'تسجيل الدخول بحساب Google',googleSetupRequired:'يلزم إكمال إعداد تسجيل الدخول بحساب Google أولاً.',googleAuthFailed:'تعذر فتح اختيار حساب Google. حاول مرة أخرى.',googleNoCredential:'لم تتم إضافة حساب Google إلى هذا الجهاز. أضف حساباً ثم حاول مرة أخرى.',
       email:'البريد الإلكتروني',name:'الاسم',role:'نوع الحساب',buyer:'مشتري',seller:'بائع',
@@ -65,7 +66,7 @@
       accountReady:'الحساب متصل',upgradeSeller:'ترقية حسابي إلى بائع',sellerUpgradeDone:'تم تفعيل حساب البائع. يمكنك الآن إعداد متجرك.',publishConsent:'أوافق على إرسال المحتوى للمراجعة ونشره للعامة بعد اعتماده.',publishConsentRequired:'وافق على إرسال المحتوى للمراجعة ونشره للعامة بعد اعتماده.',deleteAccount:'حذف حسابي وبياناتي نهائياً',deleteAccountWarning:'سيؤدي هذا الإجراء إلى حذف الحساب وجلسات الدخول والمتجر والمنتجات والخصومات والصور والمفضلة ومقترحات الإعلاميين المرتبطة به. لا يمكن التراجع عن الحذف.',deleteAccountEmail:'اكتب بريد حسابك لتأكيد الحذف',deleteAccountProceed:'تأكيد الحذف النهائي',deleteAccountCancel:'إلغاء الحذف',accountDeleted:'تم حذف الحساب والبيانات المرتبطة به.',favorites:'مزامنة المفضلة',applyJob:'التقديم على وظيفة',
       jobId:'معرّف الوظيفة المنشورة',message:'رسالة التقديم',uploadTourism:'رفع صورة لمعلم سياحي',
       choosePhoto:'اختيار صورة',chooseProduct:'اختر المنتج',discountUntil:'نهاية العرض',upload:'رفع الصورة للمراجعة',shop:'إدارة متجري',shopName:'اسم المتجر',
-      uzlah:'العزلة',maps:'رابط خرائط Google',contact:'رقم التواصل أو واتساب',shopCategory:'تصنيف المتجر',shopDescription:'نبذة عن المتجر',chooseShopCategory:'اختر تصنيف المتجر',saveShop:'إرسال المتجر للمراجعة',
+      uzlah:'العزلة',chooseUzlah:'اختر العزلة',maps:'رابط خرائط Google',contact:'رقم التواصل أو واتساب',shopCategory:'تصنيف المتجر',shopDescription:'نبذة عن المتجر',chooseShopCategory:'اختر تصنيف المتجر',saveShop:'إرسال المتجر للمراجعة',
       product:'إضافة منتج',productName:'اسم المنتج',description:'الوصف',price:'السعر',currency:'العملة',
       productSave:'إرسال المنتج للمراجعة',discount:'إضافة تخفيض',discountTitle:'اسم التخفيض',percent:'نسبة التخفيض %',
       discountSave:'إرسال التخفيض للمراجعة',preview:'معاينة متجري كزائر',returnDashboard:'العودة إلى لوحة البائع',
@@ -79,7 +80,7 @@
       existingEmailAccount:'يوجد حساب مسجّل بهذا البريد الإلكتروني مسبقاً — انتقل إلى تبويب تسجيل الدخول.',
     },
     EN: {
-      otpRequired:'Enter the six-digit verification code.',checkEmail:'If the code does not arrive within a minute, check spam or choose Create account.',nameRequired:'Enter your name.',googleLoading:'Connecting to Google…',googleCanceled:'Google sign-in was canceled.',
+      otpRequired:'Enter the six-digit verification code.',checkEmail:'If the code does not arrive within a minute, check spam or choose Create account.',nameRequired:'Enter your name.',googleLoading:'Connecting to Google…',googleCanceled:'Google sign-in was canceled.',googleTimeout:'Google account selection timed out. Check the device connection and try again.',
       account:'Account',signIn:'Sign in',register:'Create account',forgot:'Reset password',
       google:'Sign in with Google',googleSetupRequired:'Google sign-in setup is required before you can continue.',googleAuthFailed:'Google account selection could not be opened. Please try again.',googleNoCredential:'No Google account is added to this device. Add a Google account and try again.',
       email:'Email address',name:'Name',role:'Account type',buyer:'Buyer',seller:'Seller',
@@ -91,7 +92,7 @@
       accountReady:'Account connected',upgradeSeller:'Upgrade my account to seller',sellerUpgradeDone:'Seller access is active. You can now set up your shop.',publishConsent:'I agree to submit this content for review and public display after approval.',publishConsentRequired:'Confirm permission for review and publication before submitting.',favorites:'Sync favorites',applyJob:'Apply for a job',
       jobId:'Published job ID',message:'Application message',uploadTourism:'Upload a landmark photo',
       choosePhoto:'Choose photo',chooseProduct:'Choose a product',discountUntil:'Offer ends',upload:'Upload for review',shop:'Manage my shop',shopName:'Shop name',
-      uzlah:'Sub-district',maps:'Google Maps link',contact:'Phone or WhatsApp',shopCategory:'Shop category',shopDescription:'About this shop',chooseShopCategory:'Choose a shop category',saveShop:'Submit shop for review',
+      uzlah:'Sub-district',chooseUzlah:'Choose a sub-district',maps:'Google Maps link',contact:'Phone or WhatsApp',shopCategory:'Shop category',shopDescription:'About this shop',chooseShopCategory:'Choose a shop category',saveShop:'Submit shop for review',
       product:'Add product',productName:'Product name',description:'Description',price:'Price',currency:'Currency',
       productSave:'Submit product for review',discount:'Add discount',discountTitle:'Discount title',percent:'Discount percent',
       discountSave:'Submit discount for review',preview:'Preview my shop as a visitor',returnDashboard:'Return to seller dashboard',
@@ -104,7 +105,7 @@
       admin:'Administration',openAdmin:'Open admin gateway',shareKnowledge:'Share your knowledge',contributionType:'Contribution type',landmark:'Add a landmark',figure:'Add a person',initiative:'Add an initiative',familyProducer:'Home producer',forgotLink:'Forgot password?',changePassword:'Change password',passwordUpdated:'Your password has been changed.',passwordOtpIntro:'A verification code will be sent to your registered email.'
     },
     TR: {
-      otpRequired:'6 haneli doğrulama kodunu girin.',checkEmail:'Kod bir dakika içinde gelmezse spam klasörünü kontrol edin veya yeni hesap oluşturun.',nameRequired:'Adınızı girin.',googleLoading:'Google hesabına bağlanılıyor…',googleCanceled:'Google ile oturum açma iptal edildi.',
+      otpRequired:'6 haneli doğrulama kodunu girin.',checkEmail:'Kod bir dakika içinde gelmezse spam klasörünü kontrol edin veya yeni hesap oluşturun.',nameRequired:'Adınızı girin.',googleLoading:'Google hesabına bağlanılıyor…',googleCanceled:'Google ile oturum açma iptal edildi.',googleTimeout:'Google hesap seçiminin süresi doldu. Bağlantıyı kontrol edip tekrar deneyin.',
       account:'Hesap',signIn:'Giriş yap',register:'Hesap oluştur',forgot:'Şifreyi sıfırla',
       google:'Google ile giriş yap',googleSetupRequired:'Devam etmeden önce Google ile giriş kurulumu tamamlanmalıdır.',googleAuthFailed:'Google hesap seçimi açılamadı. Lütfen tekrar deneyin.',googleNoCredential:'Bu cihaza Google hesabı eklenmemiş. Bir hesap ekleyip tekrar deneyin.',
       email:'E-posta',name:'Ad',role:'Hesap türü',buyer:'Alıcı',seller:'Satıcı',
@@ -116,7 +117,7 @@
       accountReady:'Hesap bağlı',favorites:'Favorileri eşitle',applyJob:'İşe başvur',
       jobId:'Yayınlanmış iş kimliği',message:'Başvuru mesajı',uploadTourism:'Tarihi yer fotoğrafı yükle',
       choosePhoto:'Fotoğraf seç',chooseProduct:'Ürün seçin',discountUntil:'İndirim bitişi',upload:'İncelemeye gönder',shop:'Mağazamı yönet',shopName:'Mağaza adı',
-      uzlah:'Alt bölge',maps:'Google Haritalar bağlantısı',contact:'Telefon veya WhatsApp',shopCategory:'Mağaza kategorisi',shopDescription:'Mağaza hakkında',chooseShopCategory:'Mağaza kategorisi seçin',saveShop:'Mağazayı incelemeye gönder',
+      uzlah:'Alt bölge',chooseUzlah:'Alt bölge seçin',maps:'Google Haritalar bağlantısı',contact:'Telefon veya WhatsApp',shopCategory:'Mağaza kategorisi',shopDescription:'Mağaza hakkında',chooseShopCategory:'Mağaza kategorisi seçin',saveShop:'Mağazayı incelemeye gönder',
       product:'Ürün ekle',productName:'Ürün adı',description:'Açıklama',price:'Fiyat',currency:'Para birimi',
       productSave:'Ürünü incelemeye gönder',discount:'İndirim ekle',discountTitle:'İndirim başlığı',percent:'İndirim yüzdesi',
       discountSave:'İndirimi incelemeye gönder',preview:'Mağazamı ziyaretçi olarak önizle',returnDashboard:'Satıcı paneline dön',
@@ -129,7 +130,7 @@
       admin:'Yönetim',openAdmin:'Yönetim panelini aç',shareKnowledge:'Bilginizi paylaşın',contributionType:'Katkı türü',landmark:'Yer ekle',figure:'Kişi ekle',initiative:'Girişim ekle',familyProducer:'Ev üreticisi',forgotLink:'Şifrenizi mi unuttunuz?',changePassword:'Şifreyi değiştir',passwordUpdated:'Şifreniz değiştirildi.',passwordOtpIntro:'Kayıtlı e-postanıza doğrulama kodu gönderilecek.'
     },
     FR: {
-      otpRequired:'Saisissez le code de vérification à six chiffres.',checkEmail:'Si le code n’arrive pas en une minute, vérifiez les courriers indésirables ou créez un compte.',nameRequired:'Saisissez votre nom.',googleLoading:'Connexion à Google…',googleCanceled:'La connexion Google a été annulée.',
+      otpRequired:'Saisissez le code de vérification à six chiffres.',checkEmail:'Si le code n’arrive pas en une minute, vérifiez les courriers indésirables ou créez un compte.',nameRequired:'Saisissez votre nom.',googleLoading:'Connexion à Google…',googleCanceled:'La connexion Google a été annulée.',googleTimeout:'La sélection du compte Google a expiré. Vérifiez la connexion puis réessayez.',
       account:'Compte',signIn:'Connexion',register:'Créer un compte',forgot:'Réinitialiser le mot de passe',
       google:'Se connecter avec Google',googleSetupRequired:'La configuration de la connexion Google doit être terminée.',googleAuthFailed:'La sélection du compte Google n’a pas pu être ouverte. Réessayez.',googleNoCredential:'Aucun compte Google n’est ajouté à cet appareil. Ajoutez un compte puis réessayez.',
       email:'Adresse e-mail',name:'Nom',role:'Type de compte',buyer:'Acheteur',seller:'Vendeur',
@@ -141,7 +142,7 @@
       accountReady:'Compte connecté',favorites:'Synchroniser les favoris',applyJob:'Postuler à un emploi',
       jobId:'Identifiant de l’offre publiée',message:'Message de candidature',uploadTourism:'Ajouter une photo touristique',
       choosePhoto:'Choisir une photo',chooseProduct:'Choisir un produit',discountUntil:'Fin de l’offre',upload:'Envoyer pour examen',shop:'Gérer ma boutique',shopName:'Nom de la boutique',
-      uzlah:'Sous-district',maps:'Lien Google Maps',contact:'Téléphone ou WhatsApp',shopCategory:'Catégorie de boutique',shopDescription:'À propos de la boutique',chooseShopCategory:'Choisir une catégorie',saveShop:'Envoyer la boutique pour examen',
+      uzlah:'Sous-district',chooseUzlah:'Choisir un sous-district',maps:'Lien Google Maps',contact:'Téléphone ou WhatsApp',shopCategory:'Catégorie de boutique',shopDescription:'À propos de la boutique',chooseShopCategory:'Choisir une catégorie',saveShop:'Envoyer la boutique pour examen',
       product:'Ajouter un produit',productName:'Nom du produit',description:'Description',price:'Prix',currency:'Devise',
       productSave:'Envoyer le produit pour examen',discount:'Ajouter une remise',discountTitle:'Titre de la remise',percent:'Pourcentage de remise',
       discountSave:'Envoyer la remise pour examen',preview:'Prévisualiser ma boutique comme visiteur',returnDashboard:'Retour au tableau vendeur',
@@ -192,10 +193,21 @@
     if(!pending)return;
     googleNativePending.delete(result.requestId);
     window.clearTimeout(pending.timer);
+    if(googleSignInRequestId===result.requestId)googleSignInRequestId='';
     pending.resolve(result);
   };
+  function cancelGoogleSignInPending(errorCode='USER_CANCELED'){
+    const requestId=googleSignInRequestId;
+    if(!requestId){googleSignInInFlight=false;return;}
+    googleSignInRequestId='';
+    const pending=googleNativePending.get(requestId);
+    if(pending){googleNativePending.delete(requestId);window.clearTimeout(pending.timer);pending.resolve({errorCode});}
+    try{window.HubaishGoogleSignIn?.cancel?.(requestId);}catch{}
+    googleSignInInFlight=false;
+  }
   let otpContext={email:'',purpose:'login',role:'buyer',displayName:''};
   let currentUser=null, adminUser=null, mode='login', resetToken='', resendAt=0, resendTimer=0, googleReady=false;
+  let googleSignInInFlight=false, googleSignInRequestId='';
   let dialog=null, panel=null, statusNode=null, otpInputs=[], otpStage=false, passwordMode=false, sellerPreview=false;
   let passwordChangeFlow=false, accountKind='buyer';
   const lang=()=>String(document.documentElement.lang||'ar').toLowerCase().startsWith('en')?'EN':String(document.documentElement.lang||'ar').toLowerCase().startsWith('tr')?'TR':String(document.documentElement.lang||'ar').toLowerCase().startsWith('fr')?'FR':'AR';
@@ -263,6 +275,7 @@
     const b=make('button',className,label);b.type='button';if(onClick)b.addEventListener('click',onClick);return b;
   }
   function setMode(next){
+    cancelGoogleSignInPending('MODE_CHANGED');
     mode=next;otpStage=false;resetToken='';passwordMode=false;passwordChangeFlow=false;accountKind='buyer';clearInterval(resendTimer);
     render();
   }
@@ -359,10 +372,11 @@
     }
     const googleRow=make('div','account-google-slot');googleRow.id='accountGoogleSlot';
     const google=button(t('google'),'account-google',async()=>{
-      if(google.disabled)return;
+      if(google.disabled||googleSignInInFlight)return;
+      googleSignInInFlight=true;
       google.disabled=true;google.classList.add('is-loading');google.setAttribute('aria-busy','true');google.textContent=t('googleLoading');
       try{await loadGoogle();}
-      finally{google.disabled=false;google.classList.remove('is-loading');google.removeAttribute('aria-busy');google.textContent=t('google');}
+      finally{googleSignInInFlight=false;google.disabled=false;google.classList.remove('is-loading');google.removeAttribute('aria-busy');google.textContent=t('google');}
     });
     google.disabled=false;
     google.setAttribute('aria-label',t('google'));
@@ -716,7 +730,7 @@
     const names=await districtOptionsPromise;
     if(!select||!names.length)return;
     const selected=select.value;select.replaceChildren();
-    const placeholder=make('option','',t('uzlah'));placeholder.value='';select.append(placeholder);
+    const placeholder=make('option','',t('chooseUzlah'));placeholder.value='';select.append(placeholder);
     names.forEach(name=>{const option=make('option','',name);option.value=name;select.append(option);});
     if(selected&&names.includes(selected))select.value=selected;
   }
@@ -764,13 +778,13 @@
     const shopPublishConsent=appendPublishConsent(shopForm);
     const shopName=makeFieldGroup(shopForm,t('shopName'),'text','name');
     shopName.maxLength=100;shopName.required=true;
-    const shopCategory=appendSelect(shopForm,t('shopCategory'),'category',sellerCategoryOptions());
+    const shopCategory=appendSelect(shopForm,t('shopCategory'),'category',[['',t('chooseShopCategory')],...sellerCategoryOptions()]);shopCategory.required=true;
     const shopDescriptionWrap=make('label','account-field');
     shopDescriptionWrap.append(make('span','',t('shopDescription')));
     const shopDescription=make('textarea','account-input');
     shopDescription.name='description';shopDescription.rows=3;shopDescription.maxLength=1000;
     shopDescriptionWrap.append(shopDescription);shopForm.append(shopDescriptionWrap);
-    const uzlah=appendSelect(shopForm,t('uzlah'),'uzlahName',[['',t('uzlah')]]);
+    const uzlah=appendSelect(shopForm,t('uzlah'),'uzlahName',[['',t('chooseUzlah')]]);
     loadDistrictOptions(uzlah);
     const maps=makeFieldGroup(shopForm,t('maps'),'url','mapsUrl');
     maps.placeholder='https://maps.google.com/...';
@@ -999,26 +1013,35 @@
     const dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(new Error('Image read failed'));reader.readAsDataURL(blob);});
     return {mimeType:'image/webp',dataUrl};
   }
+  function logGoogleSignInFailure(errorCode,error){
+    const raw=String(errorCode||'UNKNOWN_ERROR');
+    const safeCode=/^[A-Z0-9_]{1,48}$/.test(raw)?raw:'UNKNOWN_ERROR';
+    console.warn('[HubaishGoogleSignIn] failed',{errorCode:safeCode,statusCode:Number(error?.status)||0});
+  }
   async function loadGoogleAndroid(){
     if(typeof window.HubaishGoogleSignIn?.signIn!=='function'){
+      logGoogleSignInFailure('BRIDGE_UNAVAILABLE',null);
       status(t('googleAuthFailed'),true);return;
     }
     const requestId='hubaish_google_'+Date.now()+'_'+Math.random().toString(36).slice(2,12);
+    googleSignInRequestId=requestId;
     const result=await new Promise(resolve=>{
-      const timer=window.setTimeout(()=>{
-        googleNativePending.delete(requestId);
-        resolve({errorCode:'TIMEOUT'});
-      },90000);
+      const timer=window.setTimeout(()=>cancelGoogleSignInPending('TIMEOUT'),GOOGLE_SIGN_IN_TIMEOUT_MS);
       googleNativePending.set(requestId,{resolve,timer});
       try{window.HubaishGoogleSignIn.signIn(requestId,config.googleClientId);}
-      catch{window.clearTimeout(timer);googleNativePending.delete(requestId);resolve({errorCode:'BRIDGE_UNAVAILABLE'});}
+      catch{cancelGoogleSignInPending('BRIDGE_UNAVAILABLE');}
     });
     if(!result?.idToken){
+      if(result?.errorCode==='MODE_CHANGED')return;
       if(result?.errorCode==='USER_CANCELED'){status(t('googleCanceled'),true);return;}
-      status(result?.errorCode==='NO_CREDENTIAL'?t('googleNoCredential'):t('googleAuthFailed'),true);return;
+      logGoogleSignInFailure(result?.errorCode,null);
+      if(result?.errorCode==='TIMEOUT')status(t('googleTimeout'),true);
+      else if(result?.errorCode==='NO_CREDENTIAL')status(t('googleNoCredential'),true);
+      else status(t('googleAuthFailed'),true);
+      return;
     }
     try{await acceptSession(await api('/identity/auth/google','POST',{idToken:result.idToken}));}
-    catch(error){status(error.message||t('googleAuthFailed'),true);}
+    catch(error){logGoogleSignInFailure('AUTH_API_ERROR',error);status(error.message||t('googleAuthFailed'),true);}
   }
   async function loadGoogle(){
     if(googleReady)return;

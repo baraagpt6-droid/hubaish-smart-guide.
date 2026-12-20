@@ -96,7 +96,9 @@ jobs:
         run: npx cap sync android
 
       - name: Patch native application label and status bars
-        run: python3 scripts/patch-android-config.py
+        run: |
+          python3 scripts/patch-android-config.py
+          python3 scripts/test-android-install-referrer.py --require-generated
 
       - name: Apply generated launcher icons
         run: python3 scripts/apply-android-icons.py

@@ -560,17 +560,21 @@
 
   function buildAmbassadorInvite() {
     const code = wallet.referralCode || 'HB-' + walletId.replace(/-/g, '').slice(-6).toUpperCase();
-    const link = 'https://baraagpt6-droid.github.io/hubaish-smart-guide./index.html?ref=' + encodeURIComponent(code);
-    const message = [
-      'دليل حبيش الذكي',
-      'الموسوعة الشاملة والخدمات المباشرة لمديرية حبيش.',
-      '• عزل مديرية حبيش الـ22.',
-      '• المكتبة الرقمية وسجلات المعرفة المحلية.',
-      '• مواقيت الصلاة ومرجع الطقس وأدوات حبيش اليومية.',
-      '• طلبات الأهالي والمغتربين والوظائف والحرفيين.',
-      'كود السفير: ' + code,
-      'رابط التطبيق: ' + link
-    ].join('\n');
+    const inviteConfig = window.HubaishLiveAppConfig?.getConfig?.()?.ambassador || {};
+    const storeUrl = /^https:\/\/play\.google\.com\/store\/apps\/details\?id=com\.hubaish\.guide(?:&|$)/i.test(String(inviteConfig.play_store_url || ''))
+      ? String(inviteConfig.play_store_url)
+      : 'https://play.google.com/store/apps/details?id=com.hubaish.guide';
+    const encodedReferrer = encodeURIComponent('ref=' + encodeURIComponent(code));
+    const link = storeUrl + (storeUrl.includes('?') ? '&' : '?') + 'referrer=' + encodedReferrer;
+    const template = typeof inviteConfig.invite_template === 'string' && inviteConfig.invite_template.length <= 2000
+      ? inviteConfig.invite_template
+      : 'دليل حبيش الذكي\nكود السفير: {code}\nرابط التطبيق: {app_link}';
+    let message = template
+      .replace(/\{code\}/g, code)
+      .replace(/\{app_link\}/g, link)
+      .replace(/\{app_name\}/g, 'دليل حبيش الذكي');
+    if (!message.includes('كود السفير: ' + code)) message = 'كود السفير: ' + code + '\n' + message;
+    if (!message.includes(link)) message += '\nرابط التطبيق: ' + link;
     return { code, link, message };
   }
   async function shareAmbassadorCode() {
@@ -587,10 +591,14 @@
     return digits ? '+' + digits : 'غير متاح';
   }
   async function loadGoldConfig() {
-    const defaultAdminWhatsapp = '905365648731';
+    const bundledAdminWhatsapp = '905365648731';
+    const liveAdminWhatsapp = window.HubaishLiveAppConfig?.getConfig?.()?.admin_whatsapp || '';
+    const defaultAdminWhatsapp = validPhone(liveAdminWhatsapp) ? escapePhone(liveAdminWhatsapp) : bundledAdminWhatsapp;
     try {
       const config = await api('/api/gold-partner/config');
-      adminWhatsapp = validPhone(config.adminWhatsapp) ? escapePhone(config.adminWhatsapp) : defaultAdminWhatsapp;
+      adminWhatsapp = validPhone(liveAdminWhatsapp)
+        ? escapePhone(liveAdminWhatsapp)
+        : validPhone(config.adminWhatsapp) ? escapePhone(config.adminWhatsapp) : defaultAdminWhatsapp;
       $('#wwhGoldAdminWhatsapp').textContent = formatAdminWhatsapp(adminWhatsapp);
       $('#wwhGoldAction').disabled = false;
       setStatus('#wwhGoldRouteStatus', 'قناة واتساب الإدارة الرسمية متاحة. يمكنك إرسال طلب الباقة مباشرة.', 'success');
@@ -785,6 +793,13 @@
 
   Promise.allSettled([loadDistricts(), loadWallet(), loadGoldConfig(), loadRequests(true)])
     .then(syncOutbox);
+  window.addEventListener('hubaish:live-content-updated', () => {
+    const value = window.HubaishLiveAppConfig?.getConfig?.()?.admin_whatsapp || '';
+    if (!validPhone(value)) return;
+    adminWhatsapp = escapePhone(value);
+    $('#wwhGoldAdminWhatsapp').textContent = formatAdminWhatsapp(adminWhatsapp);
+    $('#wwhGoldAction').disabled = false;
+  });
   window.addEventListener('online', () => {
     setStatus('#wwhRequestsStatus', 'عاد الاتصال. يجري مزامنة طلباتك المحفوظة...', 'loading');
     syncOutbox().then(() => loadRequests(false));

@@ -216,7 +216,11 @@ test('Android account sign-in uses native Credential Manager and sends its ID to
   assert.ok(nativeGoogleBridge.includes('"https".equalsIgnoreCase(uri.getScheme())'));
   assert.ok(nativeGoogleBridge.includes('"localhost".equalsIgnoreCase(uri.getHost())'));
   assert.match(nativeGoogleBridge,/getCredentialAsync\(\s*activity,/);
-  assert.ok(account.includes("result?.errorCode==='NO_CREDENTIAL'?t('googleNoCredential'):t('googleAuthFailed')"));
+  assert.ok(account.includes("result?.errorCode==='NO_CREDENTIAL')status(t('googleNoCredential'),true)"));
+  assert.ok(account.includes("result?.errorCode==='TIMEOUT')status(t('googleTimeout'),true)"));
+  assert.ok(account.includes('window.HubaishGoogleSignIn?.cancel?.(requestId)'));
+  assert.ok(nativeGoogleBridge.includes('cancel(String requestId)'));
+  assert.ok(nativeGoogleBridge.includes('clearActiveRequest(requestId)'));
   assert.ok(nativeGoogleBridge.includes('GetGoogleIdOption'));
   assert.ok(nativeGoogleBridge.includes('GoogleIdTokenCredential.createFrom'));
   assert.ok(nativeGoogleBridge.includes('TYPE_GOOGLE_ID_TOKEN_CREDENTIAL'));
@@ -255,4 +259,22 @@ test("account registration and OTP have explicit localized validation, Google lo
   assert.match(css, /\.account-resend-label\{color:#53685E!important\}/);
   assert.match(css, /html\[data-theme=\"dark\"\] \.account-otp-title\{color:#F7F5EE!important\}/);
   assert.match(css, /html\[data-theme=\"dark\"\] \.account-otp-email\{color:#DCE9E1!important\}/);
+});
+
+
+test('Google native sign-in cancels stale requests, resets the global lock and records only a sanitized status code', () => {
+  assert.match(account, /let googleSignInInFlight\s*=\s*false/);
+  assert.match(account, /GOOGLE_SIGN_IN_TIMEOUT_MS\s*=\s*20000/);
+  assert.match(account, /function cancelGoogleSignInPending/);
+  assert.match(account, /window\.HubaishGoogleSignIn\?\.cancel\?\.\(requestId\)/);
+  assert.match(account, /statusCode:\s*Number\(error\?\.status\)\s*\|\|\s*0/);
+  assert.match(account, /function setMode\(next\)\{\s*cancelGoogleSignInPending\('MODE_CHANGED'\)/);
+});
+
+test('seller shop selectors have explicit placeholders and an Android-safe scrollable dialog without transform ancestors', () => {
+  assert.match(account, /chooseUzlah:'اختر العزلة'/);
+  assert.match(account, /const shopCategory=appendSelect\(shopForm,t\('shopCategory'\),'category',\[\['',t\('chooseShopCategory'\)\],\.\.\.sellerCategoryOptions\(\)\]\)/);
+  assert.match(account, /const uzlah=appendSelect\(shopForm,t\('uzlah'\),'uzlahName',\[\['',t\('chooseUzlah'\)\]\]\)/);
+  assert.match(css, /\.account-dialog\[open\][^{]*\{[^}]*touch-action:pan-y/s);
+  assert.match(css, /\.account-dialog\[open\] \.account-dialog-panel\{[^}]*transform:none!important/s);
 });

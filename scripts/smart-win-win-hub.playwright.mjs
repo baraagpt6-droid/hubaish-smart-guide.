@@ -372,7 +372,7 @@ async function runTheme(browser, theme) {
   await page.locator('#wwhCopyCode').click();
   await page.waitForFunction(() => window.__wwhCopiedText === 'HB-ABC123');
   await page.locator('#wwhCopyInvite').click();
-  await page.waitForFunction(() => String(window.__wwhCopiedText || '').includes('https://baraagpt6-droid.github.io/hubaish-smart-guide./index.html?ref=HB-ABC123'));
+  await page.waitForFunction(() => String(window.__wwhCopiedText || '').includes('https://play.google.com/store/apps/details?id=com.hubaish.guide&referrer=ref%3DHB-ABC123'));
   let sharePopup = null;
   page.once('popup', popup => { sharePopup = popup; });
   await page.locator('#wwhShareApp').click();

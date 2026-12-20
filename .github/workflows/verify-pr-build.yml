@@ -87,6 +87,7 @@ jobs:
           npx cap sync android
           python3 scripts/patch-android-config.py
           python3 scripts/test-android-google-sign-in.py --require-generated
+          python3 scripts/test-android-install-referrer.py --require-generated
           python3 scripts/apply-android-icons.py
           python3 scripts/android_gradle_repositories.py android
 

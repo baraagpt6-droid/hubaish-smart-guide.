@@ -26,12 +26,12 @@
       topic:'الشاعر عبدالعزيز عبدالغني القرشي — صفحة وتوثيق محلي (86,383 متابعاً)',
       kind:'page',platform:'facebook',category:'founder_free_0_usd',badge:'صفحة / توثيق محلي · مؤسس مجاني',
       url:'https://www.facebook.com/share/1Fc992pD98/',phone:'+967 711 149 888'},
-    {id:'creator-dhu-alkalaa-alshahab',name:'ذو الكلاع الشهاب',aliases:['ذؤ الكلاع الشهاب'],
+    {id:'creator-dhu-alkalaa-alshahab',name:'ذو الكلل الشهاب',aliases:['ذو الكلاع الشهاب','ذؤ الكلاع الشهاب'],
       topic:'بسام — منشئ محتوى رقمي (6.2K متابعاً)',
       kind:'page',category:'founder_free_0_usd',badge:'منشئ محتوى رقمي · مؤسس مجاني',
       statusText:'رابط الصفحة قيد الإضافة'},
-    {id:'craft-soliman-alhaimdi',name:'سليمان هاشم رواش الحيمدي',aliases:['سليمان راوش'],
-      topic:'فني دهانات وديكورات حديثة',location:'قرية مروحة، عزلة شباع، مديرية حبيش',
+    {id:'craft-soliman-alhaimdi',name:'سليمان هاشم رواش المليحي',aliases:['سليمان راوش'],
+      topic:'دهانات وديكورات حديثة',location:'قرية مروحة، عزلة شباع، مديرية حبيش',
       serviceArea:'كل محافظة إب — مديرية حبيش وبقية المديريات. يمتد إلى إب، ذمار، صنعاء، عمران',
       kind:'page',platform:'facebook',category:'founder_free_0_usd',badge:'فني / حرفي',
       phone:'+967 714 526 883',links:[
@@ -184,6 +184,11 @@
   };
   const platformNames = {whatsapp:'واتساب',facebook:'فيسبوك',instagram:'إنستغرام',youtube:'يوتيوب',tiktok:'تيك توك'};
   const platformLabels = row => platformNames[row.platform || socialPlatform(row.url)] || 'صفحة محلية';
+  function destinationPlatformFor(destination) {
+    const detected = socialPlatform(destination?.url);
+    if (detected) return detected;
+    return Object.prototype.hasOwnProperty.call(platformNames,destination?.platform) ? destination.platform : '';
+  }
   const normalize = text => String(text || '').toLocaleLowerCase('ar')
     .replace(/[\u064B-\u065F\u0670ـ]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').trim();
   const photoValid = value => typeof value === 'string' && value.length < 100000 &&
@@ -226,7 +231,35 @@
       r.platform || socialPlatform(r.url),
       ...(Array.isArray(r.links) ? r.links.map(item => item.platform || socialPlatform(item.url)) : [])
     ].filter(Boolean);
-    const rows = [...reference, ...approvedMedia, ...ownRequests, ...read()].filter(r =>
+    const dynamicMedia = (window.HubaishLiveAppConfig?.getItems?.('media_directory') || []).map(item => {
+      const data = item.data && typeof item.data === 'object' ? item.data : {};
+      const links = Array.isArray(item.links) && item.links.length
+        ? item.links
+        : Array.isArray(data.links) ? data.links : [];
+      const firstLink = links.find(link => validUrl(link?.url));
+      return {
+        id: item.slug || item.id,
+        name: data.name || item.title,
+        topic: item.summary || item.body || data.topic || '',
+        location: data.location || '',
+        serviceArea: data.serviceArea || '',
+        kind: data.kind === 'group' ? 'group' : 'page',
+        platform: data.platform || firstLink?.platform || socialPlatform(firstLink?.url || ''),
+        category: data.category || '',
+        badge: data.badge || 'محتوى منشور من إدارة الدليل',
+        phone: data.phone || '',
+        aliases: Array.isArray(data.aliases) ? data.aliases : [],
+        links,
+        url: data.url || firstLink?.url || '',
+        statusText: data.statusText || ''
+      };
+    }).filter(row => row.name && (validUrl(row.url) || row.links.some(link => validUrl(link?.url)) || row.statusText));
+    const mergedReference = reference.map(baseRow => {
+      const liveRow = dynamicMedia.find(row => row.id === baseRow.id);
+      return liveRow ? { ...baseRow, ...liveRow, links: liveRow.links.length ? liveRow.links : baseRow.links } : baseRow;
+    });
+    const extraMedia = dynamicMedia.filter(row => !reference.some(baseRow => baseRow.id === row.id));
+    const rows = [...mergedReference, ...extraMedia, ...approvedMedia, ...ownRequests, ...read()].filter(r =>
       (filter === 'all' ||
         (filter === 'local' ? r.local === true :
           filter === 'group' || filter === 'page' ? r.kind === filter :
@@ -274,7 +307,7 @@
         (validUrl(row.url) ? [{platform:row.platform || socialPlatform(row.url),url:row.url}] : []);
       const androidTarget = window.Capacitor?.getPlatform?.() === 'android' ? '_self' : '_blank';
       for (const destination of destinations) {
-        const destinationPlatform = destination.platform || socialPlatform(destination.url);
+        const destinationPlatform=destinationPlatformFor(destination);
         if (!validUrl(destination.url) || !destinationPlatform) continue;
         const label = row.kind === 'group' ? 'الانضمام إلى الجروب' :
           destinationPlatform === 'whatsapp' ? 'فتح قناة واتساب' : 'فتح ' + (platformNames[destinationPlatform] || 'الحساب');
@@ -487,5 +520,8 @@
     }
   }
   window.HubaishMediaDirectory = {open};
+  window.addEventListener('hubaish:live-content-updated', () => {
+    if (dialog?.open) render();
+  });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded',init,{once:true}); else init();
 })();
