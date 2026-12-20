@@ -1,0 +1,69 @@
+name: Upload Hubaish Play Store Assets
+
+on:
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: Upload the reviewed images as pending Play Console changes. False performs a read-only preflight.
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: hubaish-play-store-assets
+  cancel-in-progress: false
+
+jobs:
+  upload-store-assets:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout approved main assets
+        uses: actions/checkout@v7
+        with:
+          ref: main
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+
+      - name: Authenticate to Google Cloud using GitHub OIDC and WIF
+        uses: google-github-actions/auth@v3
+        with:
+          project_id: dalilna-play-automation-516000
+          workload_identity_provider: projects/28058491662/locations/global/workloadIdentityPools/github-pool/providers/github-provider
+          service_account: dalilna-play-automation@dalilna-play-automation-516000.iam.gserviceaccount.com
+          create_credentials_file: true
+          export_environment_variables: true
+          access_token_scopes: https://www.googleapis.com/auth/androidpublisher
+
+      - name: Install Google Play API client and image validation
+        run: python3 -m pip install --disable-pip-version-check "google-auth>=2.40,<3" "google-api-python-client>=2.170,<3" "Pillow>=11,<13"
+
+      - name: Validate upload script
+        run: python3 -m py_compile scripts/upload-play-store-assets.py
+
+      - name: Read-only preflight for locales, version codes and current images
+        env:
+          PLAY_STORE_ASSETS_APPLY: 'false'
+        run: python3 scripts/upload-play-store-assets.py
+
+      - name: Upload images and save as pending Console changes (not submitted for review)
+        if: ${{ inputs.apply }}
+        env:
+          PLAY_STORE_ASSETS_APPLY: 'true'
+        run: python3 scripts/upload-play-store-assets.py
+
+      - name: Save Play Store asset upload report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: hubaish-play-store-assets-report
+          path: play-store-assets-upload-report.json
+          if-no-files-found: warn
+          retention-days: 30
