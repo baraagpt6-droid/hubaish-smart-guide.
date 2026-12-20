@@ -50,6 +50,17 @@ test("same-title school and heritage records retain their distinct public identi
   assert.match(knowledge, /function getRecord\(id\)\{return allRecords\(\)\.find\(x=>x\.id===String\(id\)\)\|\|null;\}/);
 });
 
+test("verified fort smart intent matches Arabic and English titles and both published status values", () => {
+  const wuhazaBase = heritage.landmarkRecords.find(row => row.id === "wuhaza-fortress");
+  const wuhazaLive = live.landmarks.find(row => row.id === "wuhaza-fortress");
+  assert.equal(wuhazaBase.status, "documented_reference");
+  assert.equal(wuhazaLive.status, "documented");
+  assert.equal(wuhazaBase.cuzla, "شباع");
+  assert.match(app, /item\.title,item\.title_ar,item\.title_en,item\.kind,item\.category/);
+  assert.match(app, /\['documented_reference','documented'\]\.includes\(String\(item\.status\|\|''\)\.toLowerCase\(\)\)/);
+  assert.ok(app.includes('const title=String(item.title_ar||item.title||\'\')'));
+});
+
 test("visitor photo credits never expose Photo: undefined or the removed family surname", () => {
   assert.doesNotMatch(JSON.stringify(live), /النهمي/);
   assert.equal(live.landmarks.filter(row => row.image_credit === "Photo: undefined").length, 0);

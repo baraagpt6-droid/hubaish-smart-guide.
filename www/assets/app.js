@@ -1636,18 +1636,28 @@ function resolveSmartIntent(question){
   }
   if(/ما الحصون الموثقه|الحصون الموثقه|حصون حبيش الموثقه|قلاع حبيش الموثقه/.test(q)){
     const mapped=(knowledge?.allRecords?.()||[]).filter(item=>{
-      const normalizedTitle=normalizeArabic(String(item.title||''));
-      const isFort=/حصن|قلعه|castle|fort/i.test(normalizedTitle);
-      const location=String(item.cuzla||item.location||'');
-      const locality=UZAL_22.find(name=>normalizeArabic(location).includes(normalizeArabic(name)));
-      return isFort&&locality&&item.status==='documented_reference';
+      const normalizedTitle=normalizeArabic([
+        item.title,item.title_ar,item.title_en,item.kind,item.category
+      ].filter(Boolean).join(' '));
+      const isFort=/حصن|حصون|قلعه|قلاع|castle|fort|مصنعه|وحاظه|wuhaza/i.test(normalizedTitle);
+      const location=normalizeArabic([
+        item.cuzla,item.cuzla_ar,item.cuzla_en,item.location,
+        item.location_ar,item.location_en
+      ].filter(Boolean).join(' '));
+      const locality=UZAL_22.find(name=>location.includes(normalizeArabic(name)));
+      const isPublishedReference=['documented_reference','documented'].includes(String(item.status||'').toLowerCase());
+      return isFort&&locality&&isPublishedReference;
     });
     const answerParts=['الحصون والقلاع ذات الإحالة المنشورة والموقع المرتبط بعزلة من قائمة حبيش الحالية:'];
     if(mapped.length){
-      mapped.forEach((item,index)=>answerParts.push((index+1)+'. '+item.title+' — '+(UZAL_22.find(name=>normalizeArabic(String(item.cuzla||item.location||'')).includes(normalizeArabic(name)))||'')+'؛ '+String(item.source||'مصدر منشور')));
+      mapped.forEach((item,index)=>{
+        const title=String(item.title_ar||item.title||'');
+        const district=UZAL_22.find(name=>normalizeArabic(String(item.cuzla||item.location||'')).includes(normalizeArabic(name)))||'';
+        answerParts.push((index+1)+'. '+title+' — '+district+'؛ '+String(item.source||'مصدر منشور'));
+      });
     }else answerParts.push('لا توجد حالياً بطاقة حصن تجمع بين إحالة منشورة وتعيين واضح لإحدى العزل الـ22.');
     answerParts.push('قلعة خدد محفوظة في الموسوعة، لكن المصادر تختلف في تعيين موقعها بين العزل، لذلك لا أدرجها ضمن القائمة ذات الموقع الإداري المؤكد. أما بقية الأسماء الواردة في التقارير فتحتاج إلى مطابقة ميدانية أو إدارية قبل تصنيفها.');
-    mapped.forEach(item=>actions.push({type:'knowledge',id:item.id,label:'فتح بطاقة '+item.title}));
+    mapped.forEach(item=>actions.push({type:'knowledge',id:item.id,label:'فتح بطاقة '+String(item.title_ar||item.title||'المعلم')}));
     if(getRecord('khudad-fort'))actions.push({type:'knowledge',id:'khudad-fort',label:'فتح سجل قلعة خدد · قيد التحقق'});
     return {kind:'fort-list',answer:answerParts.join('\n\n'),actions};
   }
