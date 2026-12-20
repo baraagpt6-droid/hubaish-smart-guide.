@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { handleSmartSystemsRoute, sanitizeText, getSmartListings } from "./smart-systems.js";
+import { handleSmartSystemsRoute, sanitizeText, getSmartListings, deleteAccountPushSubscriptions, deleteAccountSmartJobs } from "./smart-systems.js";
 
 function request(path, method="GET", body=null) {
   return new Request("https://worker.test"+path,{method,headers:{"Content-Type":"application/json"},...(body===null?{}:{body:JSON.stringify(body)})});
@@ -249,6 +249,62 @@ test("D1 reads remain available when the optional KV mirror is temporarily unava
   assert.equal(result.items[0].id, "alert-1");
 });
 
+test("new push subscriptions persist the signed-in account id while guests remain nullable",async()=>{
+  const DB=makeD1(),ADMINS=makeKV(),userId="user-9";
+  const response=await callRoute(request("/api/push/subscribe","POST",{
+    endpoint:"https://fcm.googleapis.com/fcm/send/example",
+    keys:{p256dh:"A".repeat(87),auth:"B".repeat(22)}
+  }),{DB,ADMINS},new URL("https://worker.test/api/push/subscribe"),async()=>({id:userId,role:"buyer"}));
+  assert.equal(response.status,201,await response.clone().text());
+  const insert=DB.calls.find(row=>row.sql.includes("INSERT INTO push_subscriptions"));
+  assert.match(insert.sql,/user_id/);
+  assert.equal(insert.values[1],userId);
+  assert.equal(JSON.parse(insert.values.at(-1)).userId,userId);
+});
+test("account-linked push subscriptions are deleted without removing legacy anonymous subscriptions",async()=>{
+  const ADMINS=makeKV(),calls=[];
+  await ADMINS.put("smart-push:owned",JSON.stringify({id:"owned",userId:"user-1"}));
+  await ADMINS.put("smart-push:legacy",JSON.stringify({id:"legacy"}));
+  const DB={prepare(sql){return {bind(...values){return {
+    async all(){calls.push({kind:"all",sql,values});return sql.includes("SELECT id FROM push_subscriptions WHERE user_id=?")?{results:[{id:"owned"}]}:{results:[]}},
+    async run(){calls.push({kind:"run",sql,values});return {success:true,meta:{changes:1}}}
+  }}}}};
+  const removed=await deleteAccountPushSubscriptions({DB,ADMINS},"user-1");
+  assert.equal(removed,1);
+  assert.equal(calls.some(row=>row.sql==="DELETE FROM push_subscriptions WHERE user_id=?"&&row.values[0]==="user-1"),true);
+  assert.equal(await ADMINS.get("smart-push:owned"),null);
+  assert.notEqual(await ADMINS.get("smart-push:legacy"),null);
+});
+test("account deletion removes D1 job rows owned through data_json.ownerId and their KV shadows",async()=>{
+  const ADMINS=makeKV(),calls=[];
+  await ADMINS.put("smart-listing:job:job-1",JSON.stringify({id:"job-1",ownerId:"user-1"}));
+  await ADMINS.put("community-submission:job-1",JSON.stringify({id:"job-1",ownerId:"user-1"}));
+  const DB={prepare(sql){return {bind(...values){return {
+    async all(){calls.push({kind:"all",sql,values});return sql.includes("FROM jobs")?{results:[{id:"job-1"}]}:{results:[]}},
+    async run(){calls.push({kind:"run",sql,values});return {success:true,meta:{changes:1}}}
+  }}}}};
+  const removed=await deleteAccountSmartJobs({DB,ADMINS},"user-1");
+  assert.equal(removed,1);
+  assert.equal(calls.some(row=>row.sql==="DELETE FROM jobs WHERE id=?"&&row.values[0]==="job-1"),true);
+  assert.equal(await ADMINS.get("smart-listing:job:job-1"),null);
+  assert.equal(await ADMINS.get("community-submission:job-1"),null);
+});
+test("account deletion also removes legacy KV-only job listings",async()=>{
+  const ADMINS=makeKV();
+  await ADMINS.put("community-submission:job-kv",JSON.stringify({id:"job-kv",type:"job",ownerId:"user-2"}));
+  await ADMINS.put("community-published:job-kv",JSON.stringify({id:"job-kv",type:"job",ownerId:"user-2"}));
+  const removed=await deleteAccountSmartJobs({ADMINS},"user-2");
+  assert.equal(removed,1);
+  assert.equal(await ADMINS.get("community-submission:job-kv"),null);
+  assert.equal(await ADMINS.get("community-published:job-kv"),null);
+});
+test("D1 schema and additive migration preserve existing anonymous push subscriptions",async()=>{
+  const migration=await readFile(new URL("./migrations/20261220_ugc_user_safety_push_subscriptions.sql",import.meta.url),"utf8");
+  const schema=await readFile(new URL("./schema.sql",import.meta.url),"utf8");
+  assert.doesNotMatch(schema,/user_id TEXT NULL REFERENCES account_users\(id\) ON DELETE CASCADE/);
+  assert.match(migration,/ALTER TABLE push_subscriptions ADD COLUMN user_id TEXT NULL REFERENCES account_users\(id\) ON DELETE CASCADE/);
+  assert.match(migration,/idx_push_user_updated/);
+});
 test("D1 schema contains the required entities, verification fields and indexes",async()=>{
   const schema=await readFile(new URL("./schema.sql",import.meta.url),"utf8");
   for(const table of ["listings","jobs","contributions","alerts","verified_entities","push_subscriptions","submission_cooldowns"])assert.match(schema,new RegExp("CREATE TABLE IF NOT EXISTS "+table));

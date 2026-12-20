@@ -2,8 +2,8 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="utf-8">
-    <link rel="canonical" href="https://hubaish-smart-guide.baraagpt6.workers.dev/privacy-policy.html">
-  <meta property="og:url" content="https://hubaish-smart-guide.baraagpt6.workers.dev/privacy-policy.html">
+    <link rel="canonical" href="https://hubaish-cms.baraagpt6.workers.dev/privacy-policy.html">
+  <meta property="og:url" content="https://hubaish-cms.baraagpt6.workers.dev/privacy-policy.html">
 <meta name="application-release" content="1.0.420">
   <meta name="application-version-code" content="438">
   <meta name="application-release-label" content="v1.0.420 (Build 438)">
@@ -47,7 +47,7 @@
   <div class="container">
     <h1>سياسة الخصوصية</h1>
     <p>دليل حبيش الذكي — Hubaish Smart Guide</p>
-    <div class="meta">المطوّر: SN Technologies AI<br>معرّف التطبيق: com.hubaish.guide<br>الإصدار: v1.0.420<br>آخر تحديث: 19 ديسمبر 2026</div>
+    <div class="meta">المطوّر: SN Technologies AI<br>معرّف التطبيق: com.hubaish.guide<br>الإصدار: v1.0.420<br>آخر تحديث: 20 ديسمبر 2026</div>
   </div>
 </header>
 <main class="container">
@@ -63,21 +63,22 @@
 
     <h2>2. استخدام التطبيق والحسابات</h2>
     <p>يمكن للزائر تصفح الدليل العام دون إنشاء حساب. عند استخدام خدمات السوق والتفاعل مع بعض المحتويات، يمكن للمستخدم إنشاء حساب مشتري أو بائع باستخدام البريد الإلكتروني ورمز تحقق لمرة واحدة، أو تسجيل الدخول باستخدام حساب Google بعد التحقق من رمز الهوية لدى Google. لا يوجد دور مستقل لزائر مسجل؛ التصفح العام متاح دون حساب.</p>
-    <p>قد يعالج الحساب البريد الإلكتروني والاسم المعروض والدور ومعرّف الحساب وحالة التحقق وسجلات الجلسات. عند تفعيل كلمة مرور للحساب، يحتفظ الخادم بملح وقيمة تجزئة لكلمة المرور بدلاً من تخزين كلمة المرور كنص صريح. يُخزّن رمز OTP بصيغة تجزئة HMAC مؤقتة مع عدد المحاولات ووقت الانتهاء، وتكون مدة صلاحية الرمز 10 دقائق. لا يُعاد رمز OTP الخام إلى الواجهة في بيئة الإنتاج.</p>
+    <p>قد يعالج الحساب البريد الإلكتروني والاسم المعروض والدور ومعرّف الحساب وحالة التحقق وسجلات الجلسات. عند تفعيل كلمة مرور، يستخدم الخادم خوارزمية PBKDF2 مع ملح ومعاملات اشتقاق، ويخزّن قيمة التجزئة فقط لا كلمة المرور الأصلية. يُخزّن رمز OTP بصيغة تجزئة HMAC مؤقتة مع عدد المحاولات ووقت الانتهاء، وتكون مدة صلاحيته 10 دقائق. لا يُعاد رمز OTP الخام إلى الواجهة في بيئة الإنتاج.</p>
 
     <h2>3. المعلومات المحفوظة على جهازك</h2>
     <p>قد يحفظ التطبيق محلياً العناصر المفضلة وتقدم القراءة والاستكشاف وتفضيلات اللغة والبحث. إذا تعذر إرسال مساهمة نصية بسبب انقطاع الاتصال، قد تبقى في قائمة محلية مؤقتة وتُرسل تلقائياً عند عودة الاتصال.</p>
     <p>عندما تضغط «إرسال للمراجعة» أثناء الاتصال، تُرسل الحقول التي أدخلتها إلى خادم Cloudflare الخاص بالدليل لتخزينها ومراجعتها. لا تُرسل المساهمات النصية دون إجراء الإرسال الذي تبدأه.</p>
     <h2>4. حسابات المستخدمين والمشرفين</h2>
-    <p>تستخدم حسابات المشترين والبائعين البريد الإلكتروني والاسم المعروض والدور وحالة الحساب وسجلات الجلسات. عند التسجيل أو الدخول بالبريد، يُستخدم مزوّد البريد المهيأ في الخادم لإرسال رمز التحقق؛ قد يكون Resend أو Brevo وفق المزوّد المفعّل. لا يخزّن الخادم رمز OTP كنص صريح، بل يحتفظ بتجزئته مؤقتاً. وعند استخدام Google Sign-In، يتحقق الخادم من رمز الهوية لدى Google ويحفظ معرّف Google الفرعي المرتبط بالحساب، ولا يحتاج إلى الاحتفاظ برمز الهوية نفسه بعد التحقق.</p>
-    <p>قد تتضمن بيانات الحساب كلمة مرور إذا اختار المستخدم تعيينها؛ تُخزّن قيمة التجزئة والملح ومعاملات الاشتقاق، وليس كلمة المرور الأصلية. وتُخزّن رموز الجلسات في التخزين المؤقت على هيئة تجزئة للتحقق منها وإبطالها. وتوجد كذلك حسابات وأدوار إدارية منفصلة بصلاحيات مقيدة لإدارة المحتوى ومراجعته.</p>
+    <p>تستخدم حسابات المشترين والبائعين البريد الإلكتروني والاسم المعروض والدور وحالة الحساب وسجلات الجلسات. عند التسجيل أو الدخول بالبريد، يستخدم الخادم Brevo لإرسال رمز التحقق. لا يخزّن الخادم رمز OTP كنص صريح، بل يحتفظ بتجزئته مؤقتاً. وعند استخدام Google OAuth، يتحقق الخادم من رمز الهوية لدى Google ويحفظ معرّف Google الفرعي المرتبط بالحساب، ولا يحتاج إلى الاحتفاظ برمز الهوية نفسه بعد التحقق.</p>
+    <p>قد تتضمن بيانات الحساب كلمة مرور إذا اختار المستخدم تعيينها؛ يستخدم الخادم PBKDF2 لاشتقاق قيمة التجزئة ويخزّن الملح ومعاملات الاشتقاق، وليس كلمة المرور الأصلية. وتُخزّن رموز الجلسات في التخزين المؤقت على هيئة تجزئة للتحقق منها وإبطالها. وتوجد كذلك حسابات وأدوار إدارية منفصلة بصلاحيات مقيدة لإدارة المحتوى ومراجعته.</p>
+    <p>تُخزّن المفضلة المرتبطة بالحساب في account_favorites، وطلبات التقديم للوظائف في account_job_applications. ويحفظ account_user_blocks معرّف الحساب الحاظر والمستخدم المحظور. ويحفظ account_ugc_consents نسخة شروط المجتمع ووقت الموافقة وإصدار التطبيق ورقم البناء. تُحذف هذه السجلات المرتبطة بالحساب عند حذف الحساب.</p>
 
     <h2>5. الصور والمحتوى المنشور ومحتوى المستخدمين</h2>
     <p>يمكن للمشرفين المعتمدين إضافة معلومات تحريرية وصور إلى الدليل. كما يمكن للزائر اختيار إرسال مساهمة نصية للمراجعة، وقد تشمل اسم المعلم أو المكان، والعزلة، والوصف، والمصدر، والاسم الذي يختار إدخاله. تذهب المساهمة إلى قائمة مراجعة خاصة ولا تُنشر قبل اعتمادها.</p>
     <p>يتيح المعرض أيضاً إرسال صورة أو فيديو يملكه الزائر أو لديه إذن بنشره. يطلب النموذج اسم المعلم أو القرية، والعزلة أو الموقع، واسم المصوّر، والملف، وتأكيد ملكية الوسائط أو امتلاك إذن نشرها بموجب CC BY 4.0 مع ذكر الاسم. تُضغط الصور قبل الإرسال، وتُقبل ملفات الفيديو بصيغ MP4 أو WebM. تُرسل الوسائط والبيانات المرافقة إلى Cloudflare Worker وتُخزّن في قائمة مراجعة خاصة، ولا تظهر للزوار أثناء انتظار المراجعة.</p>
     <p>يمكن للمشرف اعتماد الوسائط أو رفضها. عند الاعتماد قد تُنشر الصورة أو الفيديو والاسم والوصف في المعرض العام، وتُنسخ بيانات المحتوى المعتمد إلى مستودع النشر. تُحذف الوسائط المرفوضة من قائمة المراجعة. لا تُرسل هذه البيانات إلا بعد بدء المستخدم عملية الإرسال وتأكيده حق النشر والترخيص في النموذج.</p>
     <p>يمكن لحساب البائع إرسال ملف متجر يتضمن اسم النشاط وتصنيفه ووصفه والعزلة ورابط الخرائط ووسيلة التواصل والصور، كما يمكنه إرسال أسماء المنتجات وأوصافها وأسعارها وعملاتها وتخفيضاتها. تظل المتاجر والمنتجات والخصومات الجديدة قيد مراجعة المشرف ولا تظهر للعامة قبل اعتمادها. لا يُعرض رقم التواصل العام إلا عندما يختار البائع إظهاره. تغييرات اسم المتجر أو موقعه أو هاتفه في الملف المعتمد تُرسل إلى مراجعة منفصلة مع إبقاء النسخة المعتمدة ظاهرة حتى اعتماد التعديل.</p>
-    <p>يمكن للمستخدم إرسال بلاغ عن محتوى مع تحديد نوع العنصر ومعرّفه وسبب البلاغ. وتتوفر كذلك ميزة مستقلة للإبلاغ عن حساب مستخدم، وتتطلب تسجيل الدخول وتخزّن معرّف الحساب المستهدف وسبب البلاغ ووقت الإنشاء وحالة المراجعة لتصل إلى المشرفين. يمكن للمستخدم حظر حساب آخر بشكل منفصل عن الإبلاغ؛ ويُحفظ معرّف الحساب الذي قام بالحظر ومعرّف الحساب المحظور ووقت الحظر، ويؤدي الحظر إلى إخفاء محتوى الحساب المحظور عن صاحب الحظر فقط، ولا يوقف ظهور المحتوى لبقية المستخدمين.</p>
+    <p>يمكن للمستخدم إرسال بلاغ عن محتوى مع تحديد نوع العنصر ومعرّفه وسبب البلاغ. وتتوفر كذلك ميزة مستقلة للإبلاغ عن حساب مستخدم، وتتطلب تسجيل الدخول. يخزّن سجل community_reports معرّف البلاغ والعنصر أو الحساب المستهدف وسبب البلاغ ووقت الإنشاء وحالة المراجعة وبيانات مراجعة المشرف؛ ولا يخزّن معرّف حساب صاحب البلاغ. تُحفظ البلاغات لمدة لا تتجاوز 180 يوماً ثم تُحذف آلياً من قاعدة البيانات وقائمة البلاغات. يمكن للمستخدم حظر حساب آخر بشكل منفصل عن الإبلاغ؛ ويُحفظ معرّف الحساب الذي قام بالحظر ومعرّف الحساب المحظور ووقت الحظر، ويؤدي الحظر إلى إخفاء محتوى الحساب المحظور عن صاحب الحظر فقط، ولا يوقف ظهور المحتوى لبقية المستخدمين.</p>
     <p>قبل أول مساهمة أو نشر من حساب المستخدم، يعرض التطبيق شروط المجتمع وسياسة المحتوى المحظور ويطلب موافقة صريحة غير قابلة للتخطي. يحفظ الخادم معرّف الحساب ورقم إصدار الشروط ووقت الموافقة ورقم إصدار التطبيق ورقم البناء الذي أرسل القبول. تُستخدم هذه البيانات لإثبات الموافقة وتطبيق قواعد المجتمع. تُحذف سجلات الموافقة والحظر المرتبطة بالحساب عند حذف الحساب وفق مسارات الحذف المطبقة.</p>
     <p>كما يمكن للمستخدم إرسال اقتراح لصفحة أو إعلامي، ويشمل الاسم والتخصص ورابطاً اجتماعياً مدعوماً، وقد يرتبط بصورة يرفعها المستخدم؛ تُحفظ الاقتراحات الجديدة بحالة انتظار حتى مراجعتها.</p>
     <h2>6. البيانات الحساسة</h2>
@@ -85,7 +86,7 @@
     <p>مع ذلك، تتم معالجة معلومات محدودة لحسابات المشرفين ومعلومات تقنية لأغراض المصادقة والحماية وتشغيل إدارة المحتوى. لذلك فإن عدم جمع البيانات الحساسة لا يعني أن التطبيق لا يعالج أي معلومات على الإطلاق.</p>
 
     <h2>7. معلومات الاتصال والحماية من محاولات الدخول</h2>
-    <p>لأغراض حماية تسجيل الدخول بالبريد أو Google ومنع إساءة استخدام نماذج المساهمات ورفع الوسائط، قد يعالج الخادم عنوان IP الوارد مع الطلب. تستخدم بعض آليات تحديد المعدل قيمة تجزئة أحادية الاتجاه لمعرّف الشبكة بدلاً من الاحتفاظ بعنوان IP الخام في سجل الحدّ. وقد تُستخدم هذه القيمة لتطبيق حدود الإرسال وفترات الانتظار.</p>
+    <p>لأغراض حماية تسجيل الدخول ومنع إساءة استخدام نماذج المساهمات والبلاغات، يستقبل الخادم عنوان IP ضمن طلب الشبكة ويحوّله في سجلات تحديد المعدل إلى بصمة SHA-256 أحادية الاتجاه. لا يُحفظ عنوان IP الخام داخل سجل الحدّ ولا يُستخدم لتحديد هوية صاحب البلاغ. تُحذف سجلات البصمة وحدود الإرسال وفترات الانتظار خلال 24 ساعة كحد أقصى.</p>
     <p>قد يحتفظ النظام أيضاً بسجل محدود لأحداث المشرفين لأغراض الأمان ومراجعة التغييرات.</p>
     <h2>8. الموقع الجغرافي</h2>
     <p>ميزة ترتيب الخدمات حسب القرب اختيارية. لا يطلب التطبيق إذن الموقع عند فتح الدليل أو تصفح صفحاته. لا يظهر طلب Android لإذن الموقع التقريبي إلا بعد أن تضغط بنفسك على زر «رتّب حسب موقعي». لا يطلب التطبيق الموقع الدقيق ولا يستخدم الموقع في الخلفية أو لمتابعة تحركاتك.</p>
@@ -97,7 +98,7 @@
     <ul>
       <li><strong>Cloudflare:</strong> تشغيل خادم إدارة المحتوى وتخزين حسابات المشترين والبائعين والمشرفين وملفات المتاجر والمنتجات والخصومات والوسائط والبلاغات وطلبات المراجعة واشتراكات الإشعارات، والمساعدة في حماية الخدمات.</li>
       <li><strong>Google Identity:</strong> التحقق من رموز تسجيل الدخول بحساب Google عند اختيار المستخدم هذا الخيار.</li>
-      <li><strong>Resend أو Brevo:</strong> قد يرسل أحد مزوّدي البريد رمز التحقق لمرة واحدة إلى عنوان البريد الذي أدخله المستخدم، وفق المزوّد المفعّل في الخادم.</li>
+      <li><strong>Brevo:</strong> يرسل مزوّد البريد رمز التحقق لمرة واحدة إلى عنوان البريد الذي أدخله المستخدم عند اختيار التسجيل أو الدخول بالبريد.</li>
       <li><strong>GitHub:</strong> استضافة ملفات المشروع والمحتوى الذي جرت الموافقة على نشره وسجل التغييرات، وتوفير واجهات الوصول إلى المحتوى العام.</li>
       <li><strong>خدمات الإشعارات الفورية:</strong> بعد منح إذن الإشعارات، قد يستخدم التطبيق خدمة Push الخاصة بالمتصفح أو المنصة، مثل Google أو Mozilla أو Apple أو Windows، لإيصال إشعارات مشفّرة إلى جهازك.</li>
       <li><strong>MyMemory:</strong> قد يستقبل النص الذي يحدده المشرف عندما يطلب الترجمة صراحةً. لا تُرسل كلمات مرور المشرفين إلى خدمة الترجمة.</li>
@@ -128,17 +129,20 @@
 
     <h2>13. الاحتفاظ بالمعلومات وحذفها</h2>
     <ul>
-      <li>تبقى المفضلة وتفضيلات القراءة وتقدم الاستكشاف على جهازك حتى تمسح بيانات التطبيق أو تلغي تثبيته. وقد تبقى المساهمة غير المرسلة في قائمة محلية حتى إرسالها أو مسح بيانات التطبيق.</li>
+      <li>تبقى مفضلة الزائر وتفضيلات القراءة وتقدم الاستكشاف المحلية على جهازه حتى يمسح بيانات التطبيق أو يلغي تثبيته. أما المفضلة المرتبطة بالحساب فتُخزّن في account_favorites على الخادم، وتُحذف عند حذف الحساب. وتُخزّن طلبات التقديم للوظائف في account_job_applications وترتبط بمعرّف الحساب وتُحذف عند حذف الحساب. وقد تبقى المساهمة غير المرسلة في قائمة محلية حتى إرسالها أو مسح بيانات التطبيق.</li>
       <li>تُحفظ طلبات صور وفيديو الزوار المعلقة في قائمة المراجعة الخاصة لمدة تصل إلى 90 يوماً. وتُحذف الوسائط المرفوضة من قائمة المراجعة.</li>
       <li>بعد اعتماد الوسائط، قد تُحتفظ نسخة منها لدى خدمة الوسائط لمدة تصل إلى 365 يوماً لتقديم العنصر المنشور في المعرض.</li>
       <li>تُحفظ المساهمات النصية في نظام المراجعة أثناء معالجتها، وقد تبقى ضمن المحتوى المنشور إذا جرى اعتمادها.</li>
-      <li>تُحتفظ باشتراكات الإشعارات ما دامت لازمة لإرسال التنبيهات أو حتى إزالتها من نظام الاشتراك. يمكنك سحب إذن الإشعارات من إعدادات جهازك.</li>
-      <li>يمكن للمشتري أو البائع حذف حسابه من داخل التطبيق عبر الحساب ثم «حذف حسابي وبياناتي نهائياً»، مع تأكيد البريد الإلكتروني. يحذف الإجراء سجل الحساب والجلسات وملف المتجر والمنتجات والخصومات والمفضلة وطلبات صفحات وإعلاميي حُبيش وملفات الوسائط المرتبطة، كما يزيل إعلانات السوق الحديثة المرتبطة بمعرّف الحساب من العرض النشط.</li>
+      <li>تُحتفظ باشتراكات الإشعارات ما دامت لازمة لإرسال التنبيهات أو حتى إزالتها. تُربط الاشتراكات الجديدة المنشأة أثناء تسجيل الدخول بمعرّف الحساب وتُحذف عند حذف الحساب. الاشتراكات القديمة التي أُنشئت قبل الربط تظل مجهولة الحساب ولا تُحذف تلقائياً مع الحساب؛ يمكنك إزالتها بسحب إذن الإشعارات من إعدادات جهازك أو إلغاء الاشتراك.</li>
+      <li>يمكن للمشتري أو البائع حذف حسابه من داخل التطبيق عبر الحساب ثم «حذف حسابي وبياناتي نهائياً»، مع تأكيد البريد الإلكتروني. يحذف الإجراء سجل الحساب والجلسات وملف المتجر والمنتجات والخصومات والمفضلة وطلبات التقديم للوظائف وسجلات الحظر وموافقة شروط المجتمع واشتراكات الإشعارات المرتبطة بالحساب وطلبات صفحات وإعلاميي حُبيش وملفات الوسائط المرتبطة. كما يحذف إعلانات الوظائف التي يملكها الحساب عندما تكون مرتبطة به في jobs.data_json، ويزيل إعلانات السوق الحديثة المرتبطة بمعرّف الحساب من العرض النشط.</li>
       <li>تُحفظ ملفات الصور التي يرفعها الحساب في تخزين مؤقت بمدة صلاحية تصل إلى 180 يوماً، وتحذف عند حذف الحساب إذا كانت مرتبطة به. وتنتهي صلاحية رموز OTP المؤقتة بعد 10 دقائق، وتُستخدم سجلات الحدّ لفترات تشغيلية قصيرة.</li>
       <li>قد لا تحمل بعض المساهمات أو إعلانات السوق القديمة التي سبقت ربط المحتوى بمعرّف مالك رابطاً إلى الحساب؛ يلزم إرسال طلب منفصل لتحديدها عبر صفحة حذف البيانات أو البريد الإلكتروني.</li>
+      <li>تُحذف سجلات community_reports بعد 180 يوماً كحد أقصى. لا تحتوي هذه السجلات معرّف صاحب البلاغ، لكنها تحتفظ بمعرّف العنصر المستهدف والسبب ووقت الإنشاء وحالة المراجعة وبيانات المشرف حتى حذفها.</li>
+      <li>تُحذف سجلات بصمة IP المستخدمة لتحديد المعدل وسجلات فترات الانتظار خلال 24 ساعة كحد أقصى. لا تحتفظ سجلات الحدّ بعنوان IP الخام.</li>
+      <li>تُحذف سجلات account_user_blocks وaccount_ugc_consents وaccount_favorites وaccount_job_applications المرتبطة بالمستخدم عند حذف حسابه؛ وتتضمن موافقة المجتمع نسخة الشروط ووقت القبول وإصدار التطبيق ورقم البناء.</li>
       <li>تبقى بيانات حسابات المشرفين ما دامت الحسابات الإدارية نشطة أو حتى حذفها من إدارة الحسابات.</li>
       <li>قد تبقى نسخ من المحتوى المنشور في سجل تغييرات GitHub حتى بعد إزالته من النسخة العامة الحالية.</li>
-      <li>تُستخدم سجلات تحديد المعدل ومعرّفات الشبكة المشتقة منها لمنع الإساءة وتطبيق حدود الإرسال.</li>
+
     </ul>
     <p>يمكن للمشتري أو البائع حذف حسابه من داخل التطبيق. ولحذف مساهمة قديمة غير مرتبطة بمعرّف الحساب، أو عند تعذّر تسجيل الدخول، استخدم <a href="./data-deletion.html">صفحة حذف البيانات</a> أو راسلنا عبر البريد أدناه مع تحديد العنصر. قد تبقى نسخ تاريخية من المحتوى المنشور في سجل GitHub أو النسخ الاحتياطية، كما قد نحتفظ بسجلات أمنية محدودة لمنع الإساءة أو امتثالاً للقانون.</p>
     <h2>14. خصوصية الأطفال</h2>
@@ -160,21 +164,23 @@
 
     <h2>2. Using the App and Accounts</h2>
     <p>Visitors can browse the public guide without creating an account. To use marketplace and certain interactive features, a user can create a buyer or seller account using an email address and a one-time verification code, or sign in with Google after the server verifies the Google ID token. Public browsing remains available without an account.</p>
-    <p>An account may process and store the email address, display name, account role, account identifier, verification status and session records. If a user sets a password, the server stores a salt and password hash rather than the raw password. OTP codes are stored temporarily as HMAC hashes with attempt counts and expiry information. OTP codes expire after 10 minutes and are not returned to the production interface.</p>
+    <p>An account may process and store the email address, display name, account role, account identifier, verification status and session records. If a user sets a password, the server derives its password hash using PBKDF2 and stores the salt and derivation parameters rather than the raw password. OTP codes are stored temporarily as HMAC hashes with attempt counts and expiry information. OTP codes expire after 10 minutes and are not returned to the production interface.</p>
 
     <h2>3. Information Stored on Your Device</h2>
     <p>The app may store favourites, reading and exploration progress, language preferences and search data locally. If a text contribution cannot be sent because the device is offline, it may remain temporarily in a local queue and be sent automatically when the connection returns.</p>
     <p>When you tap “Submit for review” while online, the fields you entered are sent to the Hubaish Cloudflare service for storage and moderation. Text contributions are not sent until you initiate the submission.</p>
     <h2>4. User and Administrator Accounts</h2>
-    <p>Buyer and seller accounts use an email address, display name, role, account status and session records. For email sign-in or registration, the configured email provider sends a one-time verification code. The configured provider may be Resend or Brevo. The server stores a temporary hash of the OTP, not the code in plain text. When Google Sign-In is used, the server verifies the Google ID token with Google and stores the Google subject identifier linked to the account; the ID token itself is not required after verification.</p>
-    <p>An account may also have a password if the user chooses to set one. The server stores the password hash, salt and derivation parameters, not the original password. Session tokens are stored in hashed form for validation and revocation. Separate administrative accounts and roles are restricted to authorised content management and moderation.</p>
+    <p>Buyer and seller accounts use an email address, display name, role, account status and session records. For email sign-in or registration, Brevo sends a one-time verification code. The server stores a temporary hash of the OTP, not the code in plain text. When Google Sign-In is used, the server verifies the Google ID token with Google and stores the Google subject identifier linked to the account; the ID token itself is not required after verification.</p>
+    <p>An account may also have a password if the user chooses to set one. The server derives its password hash with PBKDF2 and stores the salt and derivation parameters, not the original password. Session tokens are stored in hashed form for validation and revocation. Separate administrative accounts and roles are restricted to authorised content management and moderation.</p>
+    <p>Signed-in favourites are stored in account_favorites, and job applications are stored in account_job_applications. account_user_blocks stores the blocker and blocked account IDs. account_ugc_consents stores the accepted community-terms version, acceptance timestamp, app version and build code. These account-linked records are removed when the account is deleted.</p>
+
 
     <h2>5. Images, Published Content and User-Generated Content</h2>
     <p>Authorised administrators can add editorial information and images to the guide. Visitors can also choose to submit a text contribution for review. It may include a landmark or place name, sub-district, description, source reference and a contributor name if provided. The contribution is placed in a private moderation queue and is not published before approval.</p>
     <p>The gallery also allows a visitor to submit a photo or video that they own or have permission to publish. The form asks for the landmark or village name, sub-district or location, photographer name, media file and confirmation that the visitor owns the media or has permission to publish it under CC BY 4.0 with attribution. Images are compressed before upload. Supported video files are MP4 or WebM. The media and accompanying form details are sent to the Cloudflare Worker and stored in a private moderation queue. They are not visible to visitors while pending.</p>
     <p>A moderator may approve or reject the media. If approved, the photo or video, attribution name and description may be published in the public gallery, and the approved content record may be copied to the publishing repository. Rejected pending media is deleted from the moderation queue. The data is sent only after the user initiates submission and confirms the publishing rights and licence in the form.</p>
     <p>A seller may submit a shop profile containing a business name, category, description, sub-district, map link, contact details and images. Sellers may also submit product names, descriptions, prices, currencies and discounts. New shops, products and discounts remain pending and are not public until a moderator approves them. Seller contact details are not displayed publicly unless the seller opts in. Sensitive changes to an approved shop name, location or phone number enter a separate review queue while the current approved profile remains visible.</p>
-    <p>Users may submit a content report containing the target content type and identifier and a reason for the report. A separate user-account report is also available and requires sign-in. It stores the target account identifier, report reason, creation time and review status so moderators can investigate it. Users can also block another account independently of reporting. The block record stores the blocker account identifier, blocked account identifier and block time. Blocking hides the blocked account's content only from the user who created the block; it does not hide that content from other users.</p>
+    <p>Users may submit a content report containing the target content type and identifier and a reason for the report. A separate user-account report is also available and requires sign-in. The community_reports row stores a generated report ID, target content or account ID, reason, creation time, status and moderation fields; it does not store the reporting user's account ID. Reports are deleted within 180 days. Users can also block another account independently of reporting. The account_user_blocks record stores the blocker account ID, blocked account ID and block time. Blocking hides the blocked account's content only from the user who created the block; it does not hide that content from other users.</p>
     <p>Before a user's first community contribution or publication, the app presents the community terms and prohibited-content policy and requires explicit acceptance. The server records the account identifier, terms version, acceptance timestamp, app version and build code. These records support consent evidence and enforcement of the community rules. Consent and block records linked to an account are removed through the applicable account-deletion process.</p>
     <p>Users may also suggest a Hubaish media page or public figure by submitting a name, topic and supported social-media URL, optionally linked to an uploaded image. New suggestions remain pending until reviewed.</p>
     <h2>6. Sensitive Information</h2>
@@ -182,7 +188,7 @@
     <p>However, buyer, seller and administrator account information, marketplace profile data and technical information for authentication, security and moderation may be processed. Therefore, the absence of sensitive-data collection does not mean that the app processes no information at all.</p>
 
     <h2>7. Sign-in Security Information</h2>
-    <p>To protect administrator sign-in and prevent abuse of contribution and media-submission forms, the server may process the IP address received with a request. Some rate-limiting controls use a one-way hash of a network identifier rather than retaining the raw IP address in the rate-limit record. This value may be used to enforce submission limits and cooldown periods.</p>
+    <p>To protect sign-in and prevent abuse of contributions, reports and media submissions, the server receives the IP address with a network request and converts it to a one-way SHA-256 fingerprint for rate-limiting records. The raw IP address is not stored in the rate-limit record and the fingerprint is not used to identify a report submitter. Rate-limit fingerprints, counters and cooldown records are deleted within 24 hours.</p>
     <p>The system may also retain a limited log of administrator events for security and change-review purposes.</p>
     <h2>8. Location Information</h2>
     <p>Sorting services by distance is optional. The app does not request location permission when the guide opens or while you browse. Android asks for approximate location permission only after you deliberately tap “Sort by my location”. The app does not request precise location and does not access location in the background or track your movements.</p>
@@ -194,7 +200,7 @@
     <ul>
       <li><strong>Cloudflare:</strong> Hosting the content-management Worker and storing buyer, seller and administrator accounts; shop profiles, products, discounts, media, reports, moderation requests and notification subscriptions.</li>
       <li><strong>Google Identity:</strong> Verifying Google sign-in tokens when a user chooses Google Sign-In.</li>
-      <li><strong>Resend or Brevo:</strong> The email provider configured for the Worker may send one-time verification codes to the email address entered by the user.</li>
+      <li><strong>Brevo:</strong> Sends the one-time verification code to the email address entered by the user for email registration or sign-in.</li>
       <li><strong>GitHub:</strong> Hosting project files, content approved for publication and change history, and providing access APIs for public content.</li>
       <li><strong>Push notification services:</strong> After you grant notification permission, the app may use the browser or platform push service, such as Google, Mozilla, Apple or Windows, to deliver encrypted notifications to your device.</li>
       <li><strong>MyMemory:</strong> May receive text selected by an administrator when translation is explicitly requested. Administrator passwords are not sent to the translation service.</li>
@@ -206,9 +212,9 @@
     <p>When you tap a microphone button, the app requests Android microphone permission and uses the system SpeechRecognizer API to convert speech into text. Android documents that a SpeechRecognizer implementation may stream audio to remote servers to perform recognition. The audio may therefore be sent to the speech-recognition provider selected by the device while the transcription request is being processed. Hubaish Guide does not send an audio file to its own server or store a voice recording; it receives the resulting text and places it in the search or local-assistant field. Audio processing by the recognition provider is subject to device settings and that provider's privacy policy, and may require an internet connection. You can deny microphone access and type instead.</p>
     <p><strong>Hubaish Smart Assistant:</strong> In this release, the assistant is a local, rule-and-search-based guide feature. It processes the text you type in the app using guide records cached on the device or loaded from published content files. It does not send your question or answer to OpenAI, Gemini, another external AI provider, or a dedicated conversation API. The app does not save chat history to your account or the Hubaish server database. The published guide data itself may be fetched from public content URLs when a connection is available; those requests do not include your question. If you dictate a question using the microphone, the speech-processing terms above apply.</p>
     <h2>10. Information Sharing</h2>
-    <p>We do not sell users' personal information. Administrator account information is not made public merely because it is used for sign-in. Cloudflare and infrastructure providers process information needed to operate services on the developer's behalf.</p>
-    <p>When you submit a contribution, photo, video or media-directory suggestion, you ask us to send it for moderation. Marketplace advertisements, shop profiles, products and discounts submitted by sellers also remain unpublished until approved by a moderator. Once approved, the content you submitted may become visible to guide users. A seller's contact details are displayed publicly only when the seller has explicitly opted in.</p>
-    <p>We do not sell users' personal information. Cloudflare, the configured email provider and Google Identity process information needed to provide the functions the user chooses. Account details, email addresses, Google identifiers and sign-in sessions do not become public simply because they are used for authentication.</p>
+    <p>We do not sell users' personal information. Cloudflare hosts account, marketplace, moderation, report and consent records. Brevo processes the email address needed to deliver OTP messages. Google verifies OAuth sign-in and may provide the speech-recognition service selected by Android. GitHub hosts project files and approved public content, not account passwords. Administrator account information is not made public merely because it is used for sign-in.</p>
+    <p>When you submit a contribution, photo, video or media-directory suggestion, you ask us to send it for moderation. Marketplace advertisements, shop profiles, products and discounts submitted by sellers also remain unpublished until approved by a moderator. Once approved, the content you submitted may become visible to guide users. Phone numbers, seller contact details and submitted posts are displayed publicly only when their owner explicitly opts in to public display or publication.</p>
+    <p>Account details, email addresses, Google identifiers and sign-in sessions do not become public simply because they are used for authentication. Cloudflare, Brevo and Google process only the information needed to provide hosting, email verification, sign-in and the speech-recognition service selected by the device.</p>
     <h2>11. Advertising and Google AdMob</h2>
     <p>The current v1.0.420 release does not display in-app advertisements and does not use Google AdMob for advertising.</p>
     <p>We may consider adding Google AdMob or other advertising services in a future update. If these services are introduced, we will update this Privacy Policy and the Google Play Data Safety disclosures before enabling them. We will explain the types of information advertising services may process, the purposes of processing and the choices available to users under applicable requirements.</p>
@@ -226,17 +232,19 @@
 
     <h2>13. Retention and Deletion</h2>
     <ul>
-      <li>Favourites, reading preferences and exploration progress remain on your device until you clear the app data or uninstall the app. An unsent contribution may remain in a local queue until it is sent or cleared.</li>
+      <li>Guest favourites, reading preferences and exploration progress remain on the device until app data is cleared or the app is uninstalled. Signed-in favourites are stored in account_favorites, and job applications are stored in account_job_applications; both are deleted with the associated account. An unsent contribution may remain in a local queue until it is sent or cleared.</li>
       <li>Pending visitor photo and video submissions are kept in the private moderation queue for up to 90 days. Rejected media is deleted from that queue.</li>
       <li>After approval, a media copy may be retained by the media service for up to 365 days to serve the published gallery item.</li>
       <li>Text contributions are kept in the moderation system while being reviewed and, if approved, may remain in published content.</li>
-      <li>Push notification subscriptions are retained while needed to deliver notifications or until removed from the subscription system. You can revoke notification permission in your device settings.</li>
-      <li>Buyers and sellers can delete their account from inside the app by opening Account and choosing “Delete my account and data permanently”, then confirming the registered email address. This removes the account record and sessions, shop profile, products, discounts, favourites, linked media-directory requests, user-block records, UGC-consent records and associated media files. Recent marketplace listings linked to the account identifier are also removed from active publication.</li>
-      <li>Account-uploaded image files are stored with an expiry of up to 180 days and are deleted on account deletion when linked to that account. OTP records expire after 10 minutes. Rate-limit records are kept for short operational periods.</li>
+      <li>Push notification subscriptions are retained while needed to deliver notifications or until removed. New subscriptions created while signed in are linked to the account and deleted on account deletion. Older subscriptions created before account linkage remain anonymous and are not automatically matched to an account; remove them by revoking notification permission or unsubscribing.</li>
+      <li>Buyers and sellers can delete their account from inside the app by opening Account and choosing “Delete my account and data permanently”, then confirming the registered email address. This removes the account and sessions, shop profile, products, discounts, account_favorites, account_job_applications, linked jobs stored with the account owner ID, linked media-directory requests, account_user_blocks, account_ugc_consents, linked push subscriptions and associated media files. Recent marketplace listings linked to the account identifier are also removed from active publication.</li>
+      <li>Account-uploaded image files are stored with an expiry of up to 180 days and are deleted on account deletion when linked to that account. OTP records expire after 10 minutes. Rate-limit and cooldown records are deleted within 24 hours.</li>
       <li>Some older contributions or marketplace entries created before account ownership was linked may not have an account identifier. Those items must be identified separately through the data-deletion page or email.</li>
       <li>Administrator account information remains while the administrative account is active or until it is deleted through account management.</li>
       <li>Copies of published content may remain in GitHub change history after removal from the current public version.</li>
-      <li>Rate-limit records and derived network identifiers are used to prevent abuse and enforce submission limits.</li>
+      <li>community_reports records are retained for up to 180 days and do not contain the reporter's account ID. Their target item/account ID, reason, creation time and moderation status remain until scheduled deletion.</li>
+      <li>SHA-256 IP fingerprints and rate-limit/cooldown records are deleted within 24 hours. The raw IP address is not stored in the rate-limit record.</li>
+      <li>account_user_blocks, account_ugc_consents, account_favorites and account_job_applications are linked to the account and are removed when that account is deleted. Consent records include the accepted terms version, timestamp, app version and build code.</li>
     </ul>
     <p>Buyers and sellers can use the in-app account deletion flow. For older content that is not linked to an account identifier, or when you cannot access your account, use the <a href="./data-deletion.html">data deletion page</a> or email us. Historical copies of published content may remain in GitHub change history or backups, and limited security records may be retained to prevent abuse or comply with law.</p>
     <h2>14. Children's Privacy</h2>
@@ -253,7 +261,7 @@
 </main>
 <footer>
   SN Technologies AI · Hubaish Smart Guide · com.hubaish.guide<br>
-  آخر تحديث: 19 ديسمبر 2026 | Last updated: 19 December 2026
+  آخر تحديث: 20 ديسمبر 2026 | Last updated: 20 December 2026
 </footer>
 </body>
 </html>

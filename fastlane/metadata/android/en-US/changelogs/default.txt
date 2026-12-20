@@ -1,1 +1,1 @@
-Stability and background-task performance improvements. Community terms consent before contributions, user blocking and reporting, and interface refinements.
+Stability and splash-screen fixes. Updated Hubaish Pages and Media Directory with searchable page, creator and craftsman records and working contact actions. Added explicit community-terms consent, user blocking and reporting, and background-task reliability improvements.

@@ -700,15 +700,16 @@ async function handleAccount(request, env, path, resolveAdmin, beforeDeleteAccou
     if (!actor) return json({ error: "Account session expired." }, 401);
     const body = await readBody(request);
     if (normalizeEmail(body.confirmEmail) !== actor.email) return json({ error: "Type your account email exactly to confirm permanent deletion." }, 400);
-    try { await beforeDeleteAccount?.(actor); }
-    catch { return json({ error: "تعذر حذف إعلانات الحساب المرتبطة. لم يتم حذف الحساب." }, 503); }
+    let relatedRecords={};
+    try { relatedRecords=await beforeDeleteAccount?.(actor)||{}; }
+    catch { return json({ error: "تعذر حذف سجلات الحساب المرتبطة. لم يتم حذف الحساب." }, 503); }
     const sessions = await all(env, "SELECT id FROM account_sessions WHERE user_id=?", [actor.id]);
     const media = await all(env, "SELECT id,kv_key FROM account_media WHERE owner_id=?", [actor.id]);
     for (const item of sessions) await env.ADMINS.delete(SESSION_KEY + item.id).catch(() => {});
     for (const item of media) if (item.kv_key) await env.ADMINS.delete(item.kv_key).catch(() => {});
     const result = await run(env, "DELETE FROM account_users WHERE id=? AND email=?", [actor.id, actor.email]);
     if (!Number(result?.meta?.changes || 0)) return json({ error: "Account could not be deleted. Refresh your session and try again." }, 409);
-    return json({ ok: true, deleted: true, deletedAt: new Date().toISOString(), removed: { sessions:sessions.length, media:media.length, cascadingIdentityRecords:true } });
+    return json({ ok: true, deleted: true, deletedAt: new Date().toISOString(), removed: { sessions:sessions.length, media:media.length, ...relatedRecords, cascadingIdentityRecords:true } });
   }
   const clientVersionParts = String(request.headers.get("X-Hubaish-App-Version") || "").split(".").map(Number);
   const clientBuildCode = Number(request.headers.get("X-Hubaish-App-Code") || 0);

@@ -320,6 +320,27 @@ html[data-theme="light"] .hubaish-directory-platform {
   .hubaish-directory-filters {gap:5px}
   .hubaish-directory-filters button {padding-inline:3px;font-size:10px}
 }
+.hubaish-directory-card-actions {
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;min-width:0;
+}
+.hubaish-directory-card-actions a {
+  display:flex;align-items:center;justify-content:center;gap:7px;min-width:0;
+  min-height:44px;padding:9px 10px;border:1px solid var(--directory-border);
+  border-radius:13px;background:var(--directory-field);color:var(--directory-text);
+  font-size:12px;font-weight:800;line-height:1.4;text-align:center;text-decoration:none;
+  overflow-wrap:anywhere;
+}
+.hubaish-directory-card-actions a .hb-media-icon {width:20px;height:20px;flex:none}
+.hubaish-directory-card-actions .hubaish-gold-action {
+  background:linear-gradient(135deg,#e9cb7b,#c89e4a);border-color:#c89e4a;color:#163728;
+}
+.hubaish-directory-link-pending {
+  grid-column:1/-1;margin:0;padding:10px 12px;border:1px dashed var(--directory-border);
+  border-radius:12px;color:var(--directory-muted);font-size:12px;text-align:center;
+}
+.hubaish-directory-location,.hubaish-directory-service-area {
+  margin:0;color:var(--directory-muted);font-size:12px!important;line-height:1.7!important;
+}
 .hubaish-directory-panel button,.hubaish-directory-panel a {transition:transform .18s ease,box-shadow .18s ease}
 .hubaish-directory-panel button:active,.hubaish-directory-panel a:active {transform:scale(.98)}
 @media(prefers-reduced-motion:reduce) {

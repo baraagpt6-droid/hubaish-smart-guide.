@@ -1,4 +1,4 @@
-import { handleSmartSystemsRoute } from "./smart-systems.js";
+import { handleSmartSystemsRoute, deleteAccountPushSubscriptions, deleteAccountSmartJobs } from "./smart-systems.js";
 import { handleIdentityRoute, resolveIdentityAccount } from "./account-identity.js";
 import { buildPublicDailyRates, getOfficialRateDiagnostics, getOfficialRateSnapshot, refreshOfficialDailyRates, officialRateSnapshotStatus } from "./official-rates.js";
 import { handleGulfCommunityRoute } from "./gulf-community.js";
@@ -1152,12 +1152,15 @@ async function route(req,env){
    await mutateRecordIndex(env,SUBMISSIONS_INDEX_KEY,submissionPrefixes,record.id,"remove");
   }
   if(env.DB?.prepare){
-   const result=await env.DB.prepare("SELECT id FROM listings WHERE json_valid(data_json) AND json_extract(data_json,'$.ownerId')=?").bind(actor.id).all();
+   const result=await env.DB.prepare("SELECT id,listing_type FROM listings WHERE json_valid(data_json) AND json_extract(data_json,'$.ownerId')=?").bind(actor.id).all();
    for(const row of result.results||[]){
-    await env.ADMINS.delete("smart-listing:marketplace:"+row.id);
+    await env.ADMINS.delete("smart-listing:"+String(row.listing_type||"marketplace")+":"+row.id);
     await env.DB.prepare("DELETE FROM listings WHERE id=?").bind(row.id).run();
    }
   }
+  const jobsDeleted=await deleteAccountSmartJobs(env,actor.id);
+  const pushSubscriptionsDeleted=await deleteAccountPushSubscriptions(env,actor.id);
+  return {jobs:jobsDeleted,pushSubscriptions:pushSubscriptionsDeleted};
  });
  if(identityResponse)return identityResponse;
  // Enforce the current terms only for client v1.0.420 / Build 438 and newer; 1.0.418 remains compatible.
@@ -1192,7 +1195,7 @@ async function route(req,env){
   const facilityDutyAdminResponse=await handleFacilityDutyAdminApi(req,env,requestedPath,facilityAdminActor);
   if(facilityDutyAdminResponse)return facilityDutyAdminResponse;
  }
- const smartSystemsResponse=await handleSmartSystemsRoute(req,env,u,()=>["/api/marketplace","/api/listings","/api/services","/api/jobs","/public/community-submissions"].includes(requestedPath)?resolveIdentityAccount(req,env):auth(req,env),async type=>{
+ const smartSystemsResponse=await handleSmartSystemsRoute(req,env,u,()=>["/api/marketplace","/api/listings","/api/services","/api/jobs","/api/push/subscribe","/public/community-submissions"].includes(requestedPath)?resolveIdentityAccount(req,env):auth(req,env),async type=>{
   if(!env.ADMINS)return [];
   const indexed=await indexedRecords(env,SUBMISSIONS_INDEX_KEY,submissionPrefixes,["community-published:"],value=>value.status==="approved"&&value.type===type);
   return indexed.records.map(value=>({
@@ -2058,7 +2061,16 @@ export default {
   }
  },
  async scheduled(event,env,ctx){
-  const work=refreshExternalSources(env);
+  const retention=(async()=>{
+   if(!env.DB?.prepare)return;
+   const now=Date.now();
+   await Promise.all([
+    env.DB.prepare("DELETE FROM community_reports WHERE created_at < strftime('%Y-%m-%dT%H:%M:%fZ','now','-179 days')").run().catch(()=>{}),
+    env.DB.prepare("DELETE FROM submission_limits WHERE window_start < ?").bind(now-64800000).run().catch(()=>{}),
+    env.DB.prepare("DELETE FROM submission_cooldowns WHERE next_allowed_at < ?").bind(now-64800000).run().catch(()=>{})
+   ]);
+  })();
+  const work=Promise.all([refreshExternalSources(env),retention]);
   if(ctx&&typeof ctx.waitUntil==="function")ctx.waitUntil(work);
   else await work;
  }

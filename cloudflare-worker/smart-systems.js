@@ -90,6 +90,8 @@ async function enforceSubmissionLimit(env,request,scopeName="contribution"){
   if(hasD1(env)){
     try{
       const now=Date.now(),windowStart=now-86400000;
+      await d1Run(env,"DELETE FROM submission_limits WHERE window_start < ?",[windowStart]);
+      await d1Run(env,"DELETE FROM submission_cooldowns WHERE next_allowed_at < ?",[now-86400000]);
       const cooldown=await d1Run(env,"INSERT INTO submission_cooldowns(scope_key,next_allowed_at) VALUES(?,?) ON CONFLICT(scope_key) DO UPDATE SET next_allowed_at=excluded.next_allowed_at WHERE submission_cooldowns.next_allowed_at<=?",[cooldownKey,now+4000,now]);
       if(Number(cooldown?.meta?.changes||0)===0)throw requestError("انتظر بضع ثوانٍ قبل إرسال طلب آخر.",429);
       await d1Run(env,"INSERT INTO submission_limits(scope_key,window_start,hit_count) VALUES(?,?,1) ON CONFLICT(scope_key) DO UPDATE SET hit_count=CASE WHEN window_start<=? THEN 1 ELSE hit_count+1 END,window_start=CASE WHEN window_start<=? THEN ? ELSE window_start END",[scope,now,windowStart,windowStart,now]);
@@ -346,6 +348,52 @@ async function removePushSubscription(env,id){
   if(hasD1(env)){try{await d1Run(env,"DELETE FROM push_subscriptions WHERE id=?",[id])}catch{}}
   try{await env.ADMINS?.delete?.(KV_PREFIX.push+id)}catch{}
 }
+export async function deleteAccountPushSubscriptions(env,userId){
+  const owner=String(userId||"");if(!owner)return 0;
+  const ids=new Set();
+  if(hasD1(env)){
+    const rows=await d1All(env,"SELECT id FROM push_subscriptions WHERE user_id=?",[owner]);
+    for(const row of rows)if(row?.id)ids.add(String(row.id));
+  }
+  const records=await kvList(env,KV_PREFIX.push,1000);
+  for(const item of records){
+    if(item?.userId===owner&&item.id)ids.add(String(item.id));
+  }
+  // Remove the KV mirrors first so a failed D1 delete cannot leave a public
+  // notification record that may be restored by the compatibility reader.
+  if(typeof env.ADMINS?.delete==="function"){
+    for(const id of ids)await env.ADMINS.delete(KV_PREFIX.push+id);
+  }
+  if(hasD1(env)){
+    await d1Run(env,"DELETE FROM push_subscriptions WHERE user_id=?",[owner]);
+  }
+  return ids.size;
+}
+export async function deleteAccountSmartJobs(env,userId){
+  const owner=String(userId||"");if(!owner)return 0;
+  const ids=new Set();
+  const rows=hasD1(env)?await d1All(env,"SELECT id FROM jobs WHERE json_valid(data_json) AND json_extract(data_json,'$.ownerId')=?",[owner]):[];
+  for(const row of rows)if(row?.id)ids.add(String(row.id));
+  // Older job posts may exist only in the legacy KV mirror.
+  for(const prefix of [KV_PREFIX.listing,"community-submission:","community-published:"]){
+    for(const item of await kvList(env,prefix,1000)){
+      if(item?.type==="job"&&String(item.ownerId||"")===owner&&item.id)ids.add(String(item.id));
+    }
+  }
+  for(const id of ids){
+    if(typeof env.ADMINS?.delete==="function"){
+      await env.ADMINS.delete(KV_PREFIX.listing+"job:"+id);
+      await env.ADMINS.delete("community-submission:"+id);
+      await env.ADMINS.delete("community-published:"+id);
+    }
+  }
+  if(hasD1(env)){
+    for(const row of rows){
+      const id=String(row?.id||"");if(id)await d1Run(env,"DELETE FROM jobs WHERE id=?",[id]);
+    }
+  }
+  return ids.size;
+}
 async function sendPush(subscription,payload,env){
   const auth=await vapidAuthorization(subscription.endpoint,env),body=await encryptPush(subscription,payload);
   return fetch(subscription.endpoint,{method:"POST",headers:{Authorization:"vapid t="+auth.token+", k="+auth.publicKey,"Crypto-Key":"p256ecdsa="+auth.publicKey,"Content-Type":"application/octet-stream","Content-Encoding":"aes128gcm",TTL:"120",Urgency:"normal"},body});
@@ -431,11 +479,12 @@ export async function handleSmartSystemsRoute(request,env,url,resolveActor=async
     const p256dh=String(body.keys?.p256dh||""),auth=String(body.keys?.auth||"");
     if(!/^[A-Za-z0-9_-]{80,120}$/.test(p256dh)||!/^[A-Za-z0-9_-]{16,64}$/.test(auth))throw requestError("مفاتيح اشتراك الإشعارات غير صالحة.");
     const id=b64u(new Uint8Array(await crypto.subtle.digest("SHA-256",encoder.encode(endpoint))));
-    const record={id,endpoint,keys:{p256dh,auth},createdAt:nowIso(),updatedAt:nowIso()};
+    const actor=await actorFor(resolveActor),userId=String(actor?.id||"");
+    const record={id,userId,endpoint,keys:{p256dh,auth},createdAt:nowIso(),updatedAt:nowIso()};
     if(hasD1(env)){
       try{
-        await d1Run(env,"INSERT INTO push_subscriptions(id,endpoint,p256dh,auth_secret,created_at,updated_at,data_json) VALUES(?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET endpoint=excluded.endpoint,p256dh=excluded.p256dh,auth_secret=excluded.auth_secret,updated_at=excluded.updated_at,data_json=excluded.data_json",
-          [id,endpoint,p256dh,auth,record.createdAt,record.updatedAt,JSON.stringify(record)]);
+        await d1Run(env,"INSERT INTO push_subscriptions(id,user_id,endpoint,p256dh,auth_secret,created_at,updated_at,data_json) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET user_id=excluded.user_id,endpoint=excluded.endpoint,p256dh=excluded.p256dh,auth_secret=excluded.auth_secret,updated_at=excluded.updated_at,data_json=excluded.data_json",
+          [id,userId||null,endpoint,p256dh,auth,record.createdAt,record.updatedAt,JSON.stringify(record)]);
         try{await kvPut(env,KV_PREFIX.push+id,record,15552000)}catch{}
         return json({ok:true,storage:"d1"},201);
       }catch{}

@@ -5,7 +5,9 @@ const deletionPath = 'www/data-deletion.html';
 const workerPath = 'cloudflare-worker/oauth-public-pages.js';
 
 let privacy = readFileSync(privacyPath, 'utf8');
-const privacyUrl = 'https://hubaish-smart-guide.baraagpt6.workers.dev/privacy-policy.html';
+const privacyUrl = 'https://hubaish-cms.baraagpt6.workers.dev/privacy-policy.html';
+privacy = privacy.replace(/<link rel="canonical" href="[^"]*">/i, '<link rel="canonical" href="' + privacyUrl + '">');
+privacy = privacy.replace(/<meta property="og:url" content="[^"]*">/i, '<meta property="og:url" content="' + privacyUrl + '">');
 if (!privacy.includes('rel="canonical"')) {
   privacy = privacy.replace(/(<meta charset="utf-8">\s*)/i,
     '$1  <link rel="canonical" href="' + privacyUrl + '">\n  <meta property="og:url" content="' + privacyUrl + '">\n');
@@ -14,7 +16,9 @@ if (!privacy.includes('baraagpt6@gmail.com')) throw new Error('Privacy support a
 writeFileSync(privacyPath, privacy, 'utf8');
 
 let deletion = readFileSync(deletionPath, 'utf8');
-const deletionUrl = 'https://hubaish-smart-guide.baraagpt6.workers.dev/data-deletion.html';
+const deletionUrl = 'https://hubaish-cms.baraagpt6.workers.dev/data-deletion.html';
+ deletion = deletion.replace(/<link rel="canonical" href="[^"]*">/i, '<link rel="canonical" href="' + deletionUrl + '">');
+ deletion = deletion.replace(/<meta property="og:url" content="[^"]*">/i, '<meta property="og:url" content="' + deletionUrl + '">');
 if (!deletion.includes('application-release')) {
   deletion = deletion.replace(/(<meta charset="utf-8">\s*)/i,
     '$1  <meta name="application-release" content="1.0.420">\n  <meta name="application-version-code" content="438">\n  <meta name="application-release-label" content="v1.0.420 (Build 438)">\n');

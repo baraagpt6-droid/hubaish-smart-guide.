@@ -21,7 +21,24 @@
     {name:'SN Technologies على فيسبوك',url:'https://www.facebook.com/share/1Cmq2koW29/',
       topic:'صفحة الشريك التقني، منفصلة عن الحسابات الرسمية للدليل.',kind:'page',platform:'facebook',badge:'الشريك التقني'},
     {name:'SN Technologies AI على يوتيوب',url:'https://youtube.com/@sntechnologiesai',
-      topic:'قناة الشريك التقني للمحتوى التقني والذكاء الاصطناعي.',kind:'page',platform:'youtube',badge:'الشريك التقني'}
+      topic:'قناة الشريك التقني للمحتوى التقني والذكاء الاصطناعي.',kind:'page',platform:'youtube',badge:'الشريك التقني'},
+    {id:'page-suwar-min-biladi',name:'صور من بلادي من كل جبل وتل ووادي',
+      topic:'الشاعر عبدالعزيز عبدالغني القرشي — صفحة وتوثيق محلي (86,383 متابعاً)',
+      kind:'page',platform:'facebook',category:'founder_free_0_usd',badge:'صفحة / توثيق محلي · مؤسس مجاني',
+      url:'https://www.facebook.com/share/1Fc992pD98/',phone:'+967 711 149 888'},
+    {id:'creator-dhu-alkalaa-alshahab',name:'ذو الكلاع الشهاب',aliases:['ذؤ الكلاع الشهاب'],
+      topic:'بسام — منشئ محتوى رقمي (6.2K متابعاً)',
+      kind:'page',category:'founder_free_0_usd',badge:'منشئ محتوى رقمي · مؤسس مجاني',
+      statusText:'رابط الصفحة قيد الإضافة'},
+    {id:'craft-soliman-alhaimdi',name:'سليمان هاشم رواش الحيمدي',aliases:['سليمان راوش'],
+      topic:'فني دهانات وديكورات حديثة',location:'قرية مروحة، عزلة شباع، مديرية حبيش',
+      serviceArea:'كل محافظة إب — مديرية حبيش وبقية المديريات. يمتد إلى إب، ذمار، صنعاء، عمران',
+      kind:'page',platform:'facebook',category:'founder_free_0_usd',badge:'فني / حرفي',
+      phone:'+967 714 526 883',links:[
+        {platform:'tiktok',url:'https://www.tiktok.com/@.soliman75?_r=1&_t=ZS-9CMRZ6iWf92'},
+        {platform:'instagram',url:'https://www.instagram.com/slymnrwsh?dmpr=MWpyN3p4dGh5cnRwZw=='},
+        {platform:'facebook',url:'https://www.facebook.com/share/1T22KoQ7cy/'}
+      ]}
   ];
   let approvedMedia = [], ownRequests = [];
   const workerBase = () => window.HubaishAccount?.getWorkerBase?.() || window.HUBAISH_WORKER_BASE || 'https://hubaish-cms.baraagpt6.workers.dev';
@@ -94,6 +111,14 @@
         shape('rect',{x:'5',y:'11',width:'38',height:'26',rx:'8',fill:emerald,stroke:gold,'stroke-width':'1.8',filter:'url(#' + id + '-shadow)'});
         path('m20 17 12 7-12 7Z',gold);
         break;
+      case 'tiktok':
+        circle(24,24,18,emerald,rim);
+        path('M27 9h5c1 5 4 8 9 9v5c-4 0-7-1-9-4v10c0 6-4 10-10 10a9 9 0 1 1 3-17v6a4 4 0 1 0 2 4Z',gold);
+        path('M32 9c1 5 4 8 9 9v5c-5-1-8-3-10-7Z','#25F4EE');
+        break;
+      case 'phone':
+        path('M15 7h6l3 9-4 3c2 5 6 9 11 11l3-4 9 3v6c0 3-2 5-5 5C23 39 9 25 9 10c0-2 2-3 6-3Z',emerald,rim);
+        break;
       case 'megaphone':
         path('M5 20v8h7l17 9V11l-17 9H5Z',emerald,{...rim,'stroke-width':'2'});
         path('M12 28l4 10h6l-5-12',gold,rim);
@@ -144,6 +169,7 @@
       if (['facebook.com','m.facebook.com','fb.com'].includes(host)) return 'facebook';
       if (host === 'instagram.com') return 'instagram';
       if (host === 'youtube.com' || host === 'youtu.be') return 'youtube';
+      if (host === 'tiktok.com' || host.endsWith('.tiktok.com')) return 'tiktok';
       if (host === 'whatsapp.com' || host === 'whatsapp.net') return 'whatsapp';
       return '';
     } catch { return ''; }
@@ -156,8 +182,8 @@
     for (const key of [...url.searchParams.keys()]) if (/^(utm_|fbclid$|ref$|mibextid$)/i.test(key)) url.searchParams.delete(key);
     return url.origin + url.pathname.replace(/\/+$/,'') + url.search;
   };
-  const platformNames = {whatsapp:'واتساب',facebook:'فيسبوك',instagram:'إنستغرام',youtube:'يوتيوب'};
-  const platformLabels = row => platformNames[row.platform || socialPlatform(row.url)] || 'رابط خارجي';
+  const platformNames = {whatsapp:'واتساب',facebook:'فيسبوك',instagram:'إنستغرام',youtube:'يوتيوب',tiktok:'تيك توك'};
+  const platformLabels = row => platformNames[row.platform || socialPlatform(row.url)] || 'صفحة محلية';
   const normalize = text => String(text || '').toLocaleLowerCase('ar')
     .replace(/[\u064B-\u065F\u0670ـ]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').trim();
   const photoValid = value => typeof value === 'string' && value.length < 100000 &&
@@ -196,12 +222,22 @@
   let dialog, list, search, form, status, add, count, filters, filter = 'all', photo = '', photoVersion = 0;
   function render() {
     const q = normalize(search.value);
+    const rowPlatforms = r => [
+      r.platform || socialPlatform(r.url),
+      ...(Array.isArray(r.links) ? r.links.map(item => item.platform || socialPlatform(item.url)) : [])
+    ].filter(Boolean);
     const rows = [...reference, ...approvedMedia, ...ownRequests, ...read()].filter(r =>
       (filter === 'all' ||
         (filter === 'local' ? r.local === true :
           filter === 'group' || filter === 'page' ? r.kind === filter :
-            (r.platform || socialPlatform(r.url)) === filter)) &&
-      normalize([r.name,r.topic,r.url,r.badge || '',platformLabels(r)].join(' ')).includes(q));
+            rowPlatforms(r).includes(filter))) &&
+      normalize([
+        r.name,r.topic,r.url,r.badge || '',r.category || '',r.phone || '',
+        r.location || '',r.serviceArea || '',r.statusText || '',
+        ...(Array.isArray(r.aliases) ? r.aliases : []),
+        ...(Array.isArray(r.links) ? r.links.flatMap(item => [item.platform,item.url]) : []),
+        platformLabels(r)
+      ].join(' ')).includes(q));
     count.textContent = 'النتائج ' + rows.length;
     list.replaceChildren();
     if (!rows.length) {
@@ -229,14 +265,38 @@
       if (!row.local && row.kind === 'group') badge.title = 'اعتماد الرابط في الدليل لا يعني توثيق الحساب من فيسبوك';
       const platform = el('small','hubaish-directory-platform',platformLabels(row));
       copy.append(badge,platform,el('h3','',row.name),el('p','',row.topic));
+      if (row.location) copy.append(el('p','hubaish-directory-location',row.location));
+      if (row.serviceArea) copy.append(el('p','hubaish-directory-service-area','نطاق الخدمة: ' + row.serviceArea));
       head.append(mark,copy);
-      const link = el('a','hubaish-gold-action',
-        row.kind === 'group' ? 'الانضمام إلى الجروب' : (row.platform === 'whatsapp' ? 'فتح قناة واتساب' : 'فتح الحساب'));
-      icon(link,row.kind === 'group' ? 'group' : 'external');
-      link.href = row.url; link.rel = 'noopener noreferrer';
-      // Capacitor handles top-level external navigation with an Android intent.
-      link.target = window.Capacitor?.getPlatform?.() === 'android' ? '_self' : '_blank';
-      card.append(head,link); list.append(card);
+
+      const actions = el('div','hubaish-directory-card-actions');
+      const destinations = Array.isArray(row.links) ? row.links :
+        (validUrl(row.url) ? [{platform:row.platform || socialPlatform(row.url),url:row.url}] : []);
+      const androidTarget = window.Capacitor?.getPlatform?.() === 'android' ? '_self' : '_blank';
+      for (const destination of destinations) {
+        const destinationPlatform = destination.platform || socialPlatform(destination.url);
+        if (!validUrl(destination.url) || !destinationPlatform) continue;
+        const label = row.kind === 'group' ? 'الانضمام إلى الجروب' :
+          destinationPlatform === 'whatsapp' ? 'فتح قناة واتساب' : 'فتح ' + (platformNames[destinationPlatform] || 'الحساب');
+        const action = el('a',destinations.length === 1 && !row.phone ? 'hubaish-gold-action' : 'hubaish-directory-action',label);
+        icon(action,destinationPlatform);
+        action.href = destination.url; action.rel = 'noopener noreferrer'; action.target = androidTarget;
+        actions.append(action);
+      }
+      const phone = String(row.phone || '').replace(/[\s()-]/g,'');
+      if (/^\+?[0-9]{7,16}$/.test(phone)) {
+        const call = el('a','hubaish-directory-action','اتصال');
+        icon(call,'phone'); call.href = 'tel:' + phone; call.setAttribute('aria-label','اتصال بـ ' + row.name);
+        actions.append(call);
+        const whatsapp = el('a','hubaish-directory-action','واتساب');
+        icon(whatsapp,'whatsapp'); whatsapp.href = 'https://wa.me/' + phone.replace(/\D/g,'');
+        whatsapp.rel = 'noopener noreferrer'; whatsapp.target = androidTarget;
+        actions.append(whatsapp);
+      }
+      if (!actions.childElementCount) {
+        actions.append(el('p','hubaish-directory-link-pending',row.statusText || 'رابط الصفحة قيد الإضافة'));
+      }
+      card.append(head,actions); list.append(card);
     });
   }
   function setFilter(value) {
