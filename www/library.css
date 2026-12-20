@@ -27,7 +27,7 @@
 .library-record-status{background:var(--bg);color:var(--muted);font-weight:600}
 .library-record-title{margin:0;color:var(--text);font-size:calc(14px * var(--library-font-scale,1));line-height:1.55}
 .library-record-body{margin:0;color:var(--sub);font-size:calc(12px * var(--library-font-scale,1));line-height:var(--library-line-spacing,1.85);overflow-wrap:anywhere}
-.library-record-meta{display:flex;gap:6px;flex-wrap:wrap;color:var(--muted);font-size:9px}
+.library-record-meta{display:flex;gap:6px;flex-wrap:wrap;color:var(--muted);font-size:10px}
 .library-record-meta span{padding:4px 7px;border-radius:8px;background:var(--surface)}
 .library-result-count{color:var(--muted);font-size:10px}
 .library-empty,.library-data-note{margin:0;padding:16px;border:1px dashed var(--border);border-radius:13px;color:var(--muted);text-align:center;font-size:11px;line-height:1.8}

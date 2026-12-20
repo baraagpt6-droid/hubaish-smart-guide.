@@ -77,7 +77,8 @@ test('four daily tool tab labels are localized when created and whenever the lan
 test('English localization can be reversed to the original language without leaving stale text or attributes', () => {
   assert.match(releaseI18n, /const originalTextNodes=new WeakMap\(\)/);
   assert.match(releaseI18n, /const originalAttributes=new WeakMap\(\)/);
-  assert.match(releaseI18n, /const next=english\?translateValue\(original\):original/);
+  assert.match(releaseI18n, /record=\{original:current,rendered:current\}/);
+  assert.match(releaseI18n, /const next=english\?translateValue\(record\.original\):record\.original/);
   assert.match(releaseI18n, /const original=originalElementText\.get\(node\)/);
   assert.match(releaseI18n, /const next=english\?\(map\[key\]\|\|original\):original/);
   const applyStart=releaseI18n.indexOf('function apply(){');

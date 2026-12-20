@@ -24,7 +24,7 @@
   <meta property="og:title" content="دليل حبيش الذكي — الموسوعة الشاملة والخدمات المباشرة لمديرية حبيش">
   <meta property="og:description" content="تعرّف على عزل مديرية حبيش الـ22، والمكتبة الرقمية، وأدوات الأهالي اليومية، وطلبات الخدمات والوظائف والحرفيين.">
   <meta property="og:type" content="website">
-  <meta property="og:url" content="https://baraagpt6-droid.github.io/hubaish-smart-guide./index.html">
+  <meta property="og:url" content="https://baraagpt6-droid.github.io/hubaish-smart-guide/index.html">
   <link rel="stylesheet" href="./district-atlas.css">
   <link rel="stylesheet" href="./services.css">
   <link rel="stylesheet" href="./smart-win-win-hub.css">
@@ -172,7 +172,7 @@
             <span id="homeOfflineStatus" class="home-offline-status" role="status" aria-live="polite" hidden>دون اتصال</span>
           </div>
         </div>
-        <label class="search-box"><span aria-hidden="true">⌕</span><input id="globalSearchInput" class="search-input" type="search" placeholder="ابحث عن عزلة أو قرية أو حصن أو حدث..." data-i18n-placeholder="searchPlaceholder"><button class="mic-btn" id="globalMicBtn" type="button" aria-label="بحث صوتي"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3m-4 0h8"/></svg></button></label>
+        <label class="search-box"><svg class="ui-icon search-glyph" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.7"/><path d="m16 16 4.1 4.1"/></svg><input id="globalSearchInput" class="search-input" type="search" placeholder="ابحث عن عزلة أو قرية أو حصن أو حدث..." data-i18n-placeholder="searchPlaceholder"><button class="mic-btn" id="globalMicBtn" type="button" aria-label="بحث صوتي"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3m-4 0h8"/></svg></button></label>
         <div id="globalSearchResults" class="search-results-dock" aria-live="polite"></div>
         <div class="quick-searches" aria-label="بحث سريع في مواضع حبيش">
           <button class="quick-chip" data-query="حصن بريس" data-hubaish-quick="fort">حصن بريس</button>
@@ -495,7 +495,7 @@
             <button id="marketQuickBookExchange" type="button" class="market-book-quick-filter" aria-pressed="false">تبادل كتب</button>
             <button id="marketAddBookButton" type="button" class="market-book-quick-add">+ اعرض كتاباً للبيع أو التبادل</button>
           </div>
-          <input id="marketSearchInput" class="market-directory-search" type="search" maxlength="100" autocomplete="off" placeholder="ابحث عن محل أو منتج أو حرفة أو قرية">
+          <input id="marketSearchInput" class="market-directory-search" type="search" maxlength="100" autocomplete="off" placeholder="ابحث عن محل أو منتج أو حرفة أو قرية" data-i18n-placeholder="marketSearchPlaceholder">
           <div id="marketCategoryFilters" class="market-filter-row" role="group" aria-label="تصنيفات السوق"></div>
           <p id="marketDirectoryCount" class="market-directory-count" aria-live="polite">يجري تجهيز السوق…</p>
           <p id="marketDirectoryStatus" role="status" aria-live="polite">يجري تحميل الإعلانات المعتمدة…</p>
@@ -867,14 +867,14 @@
 
     <section id="view-history" class="view-section">
       <div class="section-header"><h2 class="section-title" data-i18n="navHistory">تاريخ مديرية حبيش</h2><p class="section-sub">خط زمني للمحطات التاريخية والروايات المحلية</p></div>
-      <label class="search-box"><span>⌕</span><input id="histSearchInput" class="search-input" type="search" placeholder="ابحث في المحطات التاريخية..."><button class="mic-btn" id="histMicBtn" type="button" aria-label="بحث صوتي"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3m-4 0h8"/></svg></button></label>
+      <label class="search-box"><svg class="ui-icon search-glyph" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.7"/><path d="m16 16 4.1 4.1"/></svg><input id="histSearchInput" class="search-input" type="search" placeholder="ابحث في المحطات التاريخية..."><button class="mic-btn" id="histMicBtn" type="button" aria-label="بحث صوتي"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3m-4 0h8"/></svg></button></label>
       <div id="histFilters" class="filter-row"><button class="filter-pill active" data-era="all">كل الحقب</button><button class="filter-pill" data-era="ancient">قديم وإسلامي</button><button class="filter-pill" data-era="modern">تاريخ حديث</button></div>
       <div id="historyList" class="timeline-list"></div>
     </section>
 
     <section id="view-places" class="view-section">
       <div class="section-header"><h2 class="section-title" data-i18n="navPlaces">المعالم</h2><p class="section-sub">الحصون والجبال والأودية والمساجد والمدارس التاريخية</p></div>
-      <label class="search-box"><span>⌕</span><input id="placeSearchInput" class="search-input" type="search" placeholder="ابحث عن حصن أو جبل أو وادٍ..."><button class="mic-btn" id="placeMicBtn" type="button" aria-label="بحث صوتي"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3m-4 0h8"/></svg></button></label>
+      <label class="search-box"><svg class="ui-icon search-glyph" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.7"/><path d="m16 16 4.1 4.1"/></svg><input id="placeSearchInput" class="search-input" type="search" placeholder="ابحث عن حصن أو جبل أو وادٍ..."><button class="mic-btn" id="placeMicBtn" type="button" aria-label="بحث صوتي"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3m-4 0h8"/></svg></button></label>
       <section class="knowledge-public-places" aria-labelledby="knowledgePublicPlacesTitle">
         <div class="section-header"><h3 id="knowledgePublicPlacesTitle" class="section-title">سجل المعالم التاريخية بحسب النوع</h3><p class="section-sub">تظهر النتائج المطابقة مباشرة تحت التصنيف المختار</p></div>
         <div class="filter-row" id="placeFilters">
@@ -907,7 +907,7 @@
 
     <section id="view-uzal" class="view-section">
       <div class="section-header"><h2 class="section-title" data-i18n="navUzal">عزل مديرية حبيش (22 عزلة)</h2><p class="section-sub" id="uzalProfileIntro">تضم المديرية 22 عزلة وتعرض ملفاتها موضوعات جغرافية وزراعية للاستكشاف.</p></div>
-      <label class="search-box"><span>⌕</span><input id="uzalSearchInput" class="search-input" type="search" placeholder="ابحث باسم العزلة أو القرية..."><button class="mic-btn" id="uzalMicBtn" type="button" aria-label="بحث صوتي"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3m-4 0h8"/></svg></button></label>
+      <label class="search-box"><svg class="ui-icon search-glyph" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.7"/><path d="m16 16 4.1 4.1"/></svg><input id="uzalSearchInput" class="search-input" type="search" placeholder="ابحث باسم العزلة أو القرية..."><button class="mic-btn" id="uzalMicBtn" type="button" aria-label="بحث صوتي"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3m-4 0h8"/></svg></button></label>
       <div class="uzal-filter-bar" id="uzalFilterBar">
         <label class="uzal-filter-field"><span id="uzalDistrictFilterLabel">اختيار العزلة</span><select id="uzalDistrictFilter" class="uzal-filter-select"><option value="all">كل العزل</option></select></label>
         <label class="uzal-filter-field"><span id="uzalTypeFilterLabel">نوع النتائج</span><select id="uzalTypeFilter" class="uzal-filter-select"><option value="all">كل السجلات</option><option value="villages">العزل ذات القرى المسجلة</option><option value="heritage">العزل ذات المراجع</option></select></label>
@@ -1082,7 +1082,7 @@
           <div id="districtAtlasStatus" class="ha-status-line" role="status" aria-live="polite">جاهز لتحميل البيانات المحلية</div>
         </header>
         <div class="ha-tools">
-          <label class="ha-search"><span class="ha-search-icon" aria-hidden="true">⌕</span><input id="districtAtlasSearch" type="search" maxlength="100" placeholder="ابحث في حبيش: معلم، مدرسة، مشروع، عزلة..." autocomplete="off"><span class="small muted">بحث</span></label>
+          <label class="ha-search"><svg class="ha-search-icon search-glyph" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.7"/><path d="m16 16 4.1 4.1"/></svg><input id="districtAtlasSearch" type="search" maxlength="100" placeholder="ابحث في حبيش: معلم، مدرسة، مشروع، عزلة..." autocomplete="off"><span class="small muted">بحث</span></label>
           <nav class="ha-tabs" aria-label="أقسام ملف مديرية حبيش">
             <button class="ha-tab active" type="button" data-atlas-tab="overview" aria-pressed="true">نظرة عامة</button>
             <button class="ha-tab" type="button" data-atlas-tab="heritage" aria-pressed="false">التراث</button>
@@ -1514,7 +1514,7 @@
     <button class="nav-btn active" data-tab="home" aria-current="page"><svg class="nav-icon" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7M5 9v12h14V9M9 21v-7h6v7"/></svg><span>الرئيسية</span></button>
     <button class="nav-btn" data-tab="heritage"><svg class="nav-icon" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M6 20V9l6-5 6 5v11M9 12h6M9 16h6"/></svg><span>التراث والعزل</span></button>
     <button class="nav-btn" data-tab="market"><svg class="nav-icon" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9 5 4h14l2 5M4 9v11h16V9M9 20v-6h6v6M3 9h18M8 9a2 2 0 0 0 4 0 2 2 0 0 0 4 0"/></svg><span>سوق حبيش</span></button>
-    <button class="nav-btn" data-tab="services"><svg class="nav-icon" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18M5 5l14 14M19 5 5 19"/></svg><span>الخدمات والوظائف</span></button>
+    <button class="nav-btn" data-tab="services"><svg class="nav-icon" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6V4a2 2 0 0 1 2-2 2 2 0 0 1 2 2v2M3 8h18v12H3V8Zm0 5h18"/></svg><span>الخدمات والوظائف</span></button>
     <button class="nav-btn" data-tab="more"><svg class="nav-icon" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg><span>المزيد</span></button>
   </nav>
 

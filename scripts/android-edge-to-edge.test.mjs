@@ -18,6 +18,12 @@ test('Android manifest declares runtime location permissions but keeps location 
   assert.match(patch, /android_required:\s*"false"/);
 });
 
+test('Android manifest generation disables OS-level app data backups', async () => {
+  const patch = await read('scripts/patch-android-config.py');
+  assert.match(patch, /allowBackup/);
+  assert.match(patch, /application\.set\("\{" \+ ANDROID_NS \+ "\}allowBackup", "false"\)/);
+});
+
 test('Android generation uses the current WindowCompat edge-to-edge API', async () => {
   const patch = await read('scripts/patch-android-config.py');
 
@@ -252,6 +258,8 @@ test('Android MainActivity registers Keystore-backed AES-GCM account storage and
   assert.match(patch, /addJavascriptInterface\(hubaishSecureStorageBridge, "HubaishSecureStorage"\)/);
   assert.match(patch, /FLAG_DEBUGGABLE/);
   assert.match(patch, /MIXED_CONTENT_COMPATIBILITY_MODE/);
+  assert.match(patch, /MIXED_CONTENT_NEVER_ALLOW/);
+  assert.match(patch, /webSettings\.setAllowFileAccess\(false\)/);
   assert.match(patch, /usesCleartextTraffic="true"/);
   assert.match(secure, /AndroidKeyStore/);
   assert.match(secure, /AES\/GCM\/NoPadding/);

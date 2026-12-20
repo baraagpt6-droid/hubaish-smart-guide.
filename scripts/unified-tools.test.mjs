@@ -99,7 +99,7 @@ test("services and admin navigation use the current seven-section and six-sectio
 });
 
 test("day and night themes define explicit readable cards, controls and tab states", () => {
-  for (const token of ["#13261d", "#183024", "#f4f1ea", "#b8923a", "#f6f5f0", "#F2F6F3", "#BDCEC5", "#132a1e"]) {
+  for (const token of ["#13261d", "#183024", "#f4f1ea", "#b8923a", "#F7F8F5", "#F2F6F3", "#BDCEC5", "#17382B"]) {
     assert.ok(styles.includes(token) || lifeStyles.includes(token) || uxStyles.includes(token), "Missing contrast token " + token);
   }
   assert.match(uxStyles, /html\[data-theme="dark"\] \.ux-tab-button:not\(\.is-active\)/);

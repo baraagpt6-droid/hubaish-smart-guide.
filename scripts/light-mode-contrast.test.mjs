@@ -9,6 +9,8 @@ const read = path => readFile(resolve(root, path), 'utf8');
 const html = await read('www/index.html');
 const css = await read('www/light-mode-refinement.css');
 const libraryCss = await read('www/library.css');
+const baseCss = await read('www/styles.css');
+const mirroredBaseCss = await read('www/assets/styles.css');
 
 test('light mode refinement loads after existing styles while the product remains dark by default', () => {
   assert.match(html, /<html[^>]+data-theme="dark"/);
@@ -43,6 +45,7 @@ test('light and dark body copy and primary-action colors meet WCAG AA contrast',
   const pairs = [
     ['#143328', '#EDF2EE'], ['#143328', '#FFFFFF'], ['#334D42', '#FFFFFF'],
     ['#586D63', '#FFFFFF'], ['#755515', '#FFFFFF'], ['#072E22', '#C9A145'],
+    ['#062C1E', '#B8923A'],
     ['#F4F6F1', '#061810'], ['#F4F6F1', '#0B2118'], ['#D0DBD4', '#0B2118'],
     ['#BDCCC3', '#0B2118'], ['#80D2A8', '#061810'], ['#E2C36D', '#0B2118'],
     ['#072E22', '#80D2A8'], ['#FFFFFF', '#14533C'], ['#F5E2A6', '#063B2C'],
@@ -68,6 +71,17 @@ test('dark emerald cards and primary market actions retain white text and icon c
   assert.match(css, /market-local-directory-intro[\s\S]*?\.market-local-directory-icon[\s\S]*?color:\s*#FFFFFF\s*!important/i);
   assert.match(css, /html\[data-theme="light"\]\s+:is\([^)]*\.btn-primary[^)]*\)[\s\S]*?color:\s*#FFFFFF\s*!important/i);
   assert.match(css, /\.story-card[\s\S]*?color:\s*#FFFFFF\s*!important/i);
+});
+
+test('daily tools and exchange cards use pearl surfaces and readable emerald text in light mode', () => {
+  assert.equal(baseCss, mirroredBaseCss, 'the root and offline styles mirrors must stay identical');
+  assert.match(css, /html\[data-theme="light"\] \.life-tools-grid\{background:#F7F8F5!important;border:1px solid #E5E9E2!important\}/);
+  assert.match(css, /html\[data-theme="light"\] \.life-tool-card \.life-tool-live\{background:#F1E9D4!important;color:#61480E!important\}/);
+  assert.match(css, /html\[data-theme="light"\] \.market-rate-card:not\(\.smart-hero\):not\(\.market-local-directory-intro\)\{background:#FFFFFF!important;border:1px solid #E5E9E2!important;color:#17382B!important/);
+  assert.match(css, /html\[data-theme="light"\] \.exchange-market-switch button:not\(\.active\)\{background:#F1F4F0!important;color:#17382B!important;border:1px solid #DDE4DD!important\}/);
+  assert.match(css, /html\[data-theme="light"\] \.ux-daily-tools:not\(\.smart-hero\):not\(\.market-local-directory-intro\)\{background:#F7F8F5!important;border:1px solid #E5E9E2!important;color:#17382B!important/);
+  assert.match(baseCss, /html\[data-theme="light"\] \.more-tab-button\.active,[\s\S]*?html\[data-theme="light"\] \.services-tab-button\.active\{[^}]*color:#062C1E!important;/);
+  assert.match(baseCss, /\.exchange-market-switch button\.active\{background:#063B2C;color:#fff;border-color:#C5A059\}/);
 });
 
 test('digital library knowledge hub adapts its background, labels and three actions to both themes', () => {
