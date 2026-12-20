@@ -9,6 +9,7 @@ const OTP_RATE_KEY = "identity:otp-rate:v1:";
 const SESSION_KEY = "identity:session:v1:";
 const MEDIA_KEY = "identity:media:v1:";
 const SESSION_TTL = 30 * 86400;
+const UGC_TERMS_VERSION = "2026-12-09";
 
 const json = (value, status = 200, headers = {}) => new Response(JSON.stringify(value), {
   status,
@@ -361,6 +362,46 @@ async function favoriteRoutes(request, env, path, actor) {
   return null;
 }
 function safeJson(value) { try { return JSON.parse(value || "{}"); } catch { return {}; } }
+async function accountUserSafetyRoutes(request, env, path, actor) {
+  if (path !== "/identity/account/user-blocks") return null;
+  if (!actor) return json({ error: "Account session expired." }, 401);
+  if (request.method === "GET") {
+    const rows = await all(env, "SELECT b.blocked_user_id,b.created_at,u.display_name FROM account_user_blocks b INNER JOIN account_users u ON u.id=b.blocked_user_id WHERE b.blocker_user_id=? ORDER BY b.created_at DESC LIMIT 500", [actor.id]);
+    return json({ blocks: rows.map(row => ({ userId: row.blocked_user_id, displayName: row.display_name || "", createdAt: row.created_at })) });
+  }
+  if (!["POST", "DELETE"].includes(request.method)) return json({ error: "Method not allowed." }, 405);
+  const body = await readBody(request, 4096);
+  const blockedUserId = String(body.blockedUserId || "").trim();
+  if (!UUID.test(blockedUserId) || blockedUserId === actor.id) return json({ error: "User identifier is invalid." }, 400);
+  const target = await first(env, "SELECT id FROM account_users WHERE id=? AND status='active'", [blockedUserId]);
+  if (!target) return json({ error: "User account was not found." }, 404);
+  if (request.method === "POST") {
+    await run(env, "INSERT INTO account_user_blocks(blocker_user_id,blocked_user_id,created_at) VALUES(?,?,?) ON CONFLICT(blocker_user_id,blocked_user_id) DO NOTHING",
+      [actor.id, blockedUserId, new Date().toISOString()]);
+    return json({ ok: true, blocked: true, userId: blockedUserId });
+  }
+  await run(env, "DELETE FROM account_user_blocks WHERE blocker_user_id=? AND blocked_user_id=?", [actor.id, blockedUserId]);
+  return json({ ok: true, blocked: false, userId: blockedUserId });
+}
+async function ugcConsentRoutes(request, env, path, actor) {
+  if (path !== "/identity/ugc-consent") return null;
+  if (!actor) return json({ error: "Account session expired." }, 401);
+  if (request.method === "GET") {
+    const consent = await first(env, "SELECT terms_version,accepted_at,accepted_client_version,accepted_client_code FROM account_ugc_consents WHERE user_id=?", [actor.id]);
+    return json({ accepted: consent?.terms_version === UGC_TERMS_VERSION, termsVersion: UGC_TERMS_VERSION, consent: consent || null });
+  }
+  if (request.method !== "POST") return json({ error: "Method not allowed." }, 405);
+  const body = await readBody(request, 4096);
+  if (body.accept !== true || String(body.termsVersion || "") !== UGC_TERMS_VERSION) {
+    return json({ error: "Review and accept the current community terms before contributing." }, 400);
+  }
+  const acceptedAt = new Date().toISOString();
+  const clientVersion = clean(request.headers.get("X-Hubaish-App-Version") || "", 32);
+  const clientCode = Number(request.headers.get("X-Hubaish-App-Code") || 0);
+  await run(env, "INSERT INTO account_ugc_consents(user_id,terms_version,accepted_at,accepted_client_version,accepted_client_code) VALUES(?,?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET terms_version=excluded.terms_version,accepted_at=excluded.accepted_at,accepted_client_version=excluded.accepted_client_version,accepted_client_code=excluded.accepted_client_code",
+    [actor.id, UGC_TERMS_VERSION, acceptedAt, clientVersion, Number.isInteger(clientCode) && clientCode > 0 ? clientCode : null]);
+  return json({ ok: true, accepted: true, termsVersion: UGC_TERMS_VERSION, acceptedAt });
+}
 async function accountBlockRoutes(request, env, path, actor) {
   if (path !== "/identity/account/blocks") return null;
   if (!actor) return json({ error: "Account session expired." }, 401);
@@ -669,7 +710,23 @@ async function handleAccount(request, env, path, resolveAdmin, beforeDeleteAccou
     if (!Number(result?.meta?.changes || 0)) return json({ error: "Account could not be deleted. Refresh your session and try again." }, 409);
     return json({ ok: true, deleted: true, deletedAt: new Date().toISOString(), removed: { sessions:sessions.length, media:media.length, cascadingIdentityRecords:true } });
   }
+  const clientVersionParts = String(request.headers.get("X-Hubaish-App-Version") || "").split(".").map(Number);
+  const clientBuildCode = Number(request.headers.get("X-Hubaish-App-Code") || 0);
+  const clientIs420OrNewer = clientVersionParts.length === 3 && clientVersionParts.every(Number.isInteger) &&
+    (clientVersionParts[0] > 1 ||
+      (clientVersionParts[0] === 1 && clientVersionParts[1] > 0) ||
+      (clientVersionParts[0] === 1 && clientVersionParts[1] === 0 && clientVersionParts[2] >= 420));
+  const accountContribution = request.method === "POST" &&
+    (path.startsWith("/identity/seller/") || path === "/identity/media" || path === "/identity/media-directory");
+  if (accountContribution && String(env.REQUIRE_UGC_CONSENT || "") === "1" && clientIs420OrNewer && clientBuildCode >= 438) {
+    if (!actor) return json({ error: "سجّل الدخول قبل المساهمة.", code: "UGC_ACCOUNT_REQUIRED" }, 401);
+    if (!env.DB?.prepare) return json({ error: "خدمة حفظ موافقة المجتمع غير متاحة حالياً.", code: "UGC_CONSENT_STORAGE_UNAVAILABLE" }, 503);
+    const accepted = await first(env, "SELECT terms_version FROM account_ugc_consents WHERE user_id=?", [actor.id]);
+    if (accepted?.terms_version !== UGC_TERMS_VERSION) return json({ error: "يجب مراجعة شروط المجتمع والموافقة عليها قبل المساهمة.", code: "UGC_CONSENT_REQUIRED", termsVersion: UGC_TERMS_VERSION }, 428);
+  }
   if (path === "/identity/account/blocks" && ["GET","POST","DELETE"].includes(request.method)) return await accountBlockRoutes(request, env, path, actor);
+  if (path === "/identity/account/user-blocks" && ["GET","POST","DELETE"].includes(request.method)) return await accountUserSafetyRoutes(request, env, path, actor);
+  if (path === "/identity/ugc-consent" && ["GET","POST"].includes(request.method)) return await ugcConsentRoutes(request, env, path, actor);
   if (path === "/identity/account/upgrade" && request.method === "POST") {
     if (!actor) return json({ error: "Account session expired." }, 401);
     if (actor.role === "seller") return json({ ok: true, alreadySeller: true, user: publicUser(await loadUserById(env, actor.id)) });

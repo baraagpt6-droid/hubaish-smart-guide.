@@ -196,7 +196,39 @@
         }
         try { window.localStorage.setItem(cooldownKey, String(Date.now())); } catch {}
       }
-      const result = await fetchOnce(url, options, timeoutMs);
+      const contributionPaths = [
+        '/public/community-submissions',
+        '/public/photo-submissions',
+        '/api/marketplace',
+        '/api/services',
+        '/api/lost-found',
+        '/api/jobs',
+        '/api/job-seekers'
+      ];
+      if (method === 'POST' && contributionPaths.includes(pathname)) {
+        await window.HubaishUgcConsent?.ensureAccepted?.();
+      }
+      const headers = typeof Headers === 'function'
+        ? new Headers(options.headers || {})
+        : { ...(options.headers || {}) };
+      if (typeof headers.set === 'function') {
+        headers.set('X-Hubaish-App-Version', '1.0.420');
+        headers.set('X-Hubaish-App-Code', '438');
+      } else {
+        headers['X-Hubaish-App-Version'] = '1.0.420';
+        headers['X-Hubaish-App-Code'] = '438';
+      }
+      const requestOptions = { ...options, headers };
+      const account=window.HubaishAccount;
+      const requiresAccount=method==='POST'&&contributionPaths.includes(pathname);
+      if(requiresAccount&&(!account?.getCurrentUser?.()||!account.fetchWithSession)){
+        const error=new Error('سجّل الدخول ووافق على شروط المجتمع قبل المساهمة.');
+        error.status=401;
+        throw error;
+      }
+      const result = requiresAccount
+        ? await account.fetchWithSession(url, requestOptions, timeoutMs)
+        : await fetchOnce(url, requestOptions, timeoutMs);
       if (method === 'POST' && isPublicSubmission) invalidate(String(url));
       return result;
     }

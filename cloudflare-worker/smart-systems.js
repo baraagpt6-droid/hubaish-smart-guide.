@@ -267,7 +267,7 @@ async function storeSmartListing(env,request,type,ownerId=""){
   await enforceSubmissionLimit(env,request,type);
   const createdAt=nowIso(),id=/^[0-9a-f-]{20,40}$/i.test(String(body.clientRequestId||""))?String(body.clientRequestId):uuid();
   const record={
-    id,type,ownerId:type==="marketplace"?String(ownerId||""):"",name,title,body:text,location,source,contact,contactPublic:publicContact,
+    id,type,ownerId:String(ownerId||""),name,title,body:text,location,source,contact,contactPublic:publicContact,
     contactPublicValue:publicContact?contact:"",publicContact,publishConsent:true,
     serviceCategory:type==="service"?String(body.serviceCategory||""):"",
     evidenceTier:type==="service"?String(body.evidenceTier||""):"",
@@ -376,7 +376,13 @@ export async function handleSmartSystemsRoute(request,env,url,resolveActor=async
   if(request.method==="GET"&&["/api/marketplace","/api/listings","/api/services","/api/jobs"].includes(path)){
     const type=path==="/api/marketplace"||path==="/api/listings"?"marketplace":path==="/api/services"?"service":"job";
     const submissions=await getSmartListings(env,type,legacyLoader);if(submissions===null)return null;
-    return json({schemaVersion:1,submissions,source:"d1-kv-compat"},200,{"Cache-Control":"public, max-age=0, s-maxage=30, stale-while-revalidate=60"});
+    const viewer=await actorFor(resolveActor);
+    let blockedOwners=new Set();
+    if(viewer&&hasD1(env)){
+      try{blockedOwners=new Set((await d1All(env,"SELECT blocked_user_id FROM account_user_blocks WHERE blocker_user_id=?",[viewer.id])).map(row=>String(row.blocked_user_id||"")))}catch{}
+    }
+    const visible=blockedOwners.size?submissions.filter(item=>!blockedOwners.has(String(item.ownerId||""))):submissions;
+    return json({schemaVersion:1,submissions:visible,source:"d1-kv-compat"},200,{"Cache-Control":"private, no-store"});
   }
   if(request.method==="POST"&&path==="/public/community-submissions"&&hasD1(env)){
     const preview=await parseJson(request.clone(),480000);
@@ -384,12 +390,12 @@ export async function handleSmartSystemsRoute(request,env,url,resolveActor=async
     const legacyTypes=new Set(["marketplace","service","job"]);
     if(legacyTypes.has(type)){
       let ownerId="";
+      const actor=await actorFor(resolveActor);
       if(type==="marketplace"){
-        const actor=await actorFor(resolveActor);
         if(!actor)return json({error:"سجّل الدخول بحساب بائع قبل إرسال إعلان السوق."},401);
         if(actor.role!=="seller")return json({error:"إعلانات السوق مخصصة لحسابات البائعين."},403);
-        ownerId=String(actor.id||"");
       }
+      ownerId=String(actor?.id||"");
       const response=await storeSmartListing(env,request.clone(),type,ownerId);
       if(response)return response;
     }
@@ -398,12 +404,12 @@ export async function handleSmartSystemsRoute(request,env,url,resolveActor=async
     const type=path==="/api/marketplace"||path==="/api/listings"?"marketplace":path==="/api/services"?"service":"job";
     if(!hasD1(env))return null;
     let ownerId="";
-    if(path==="/api/listings"||path==="/api/marketplace"){
-      const actor=await actorFor(resolveActor);
+    const actor=await actorFor(resolveActor);
+    if(type==="marketplace"){
       if(!actor)return json({error:"سجّل الدخول بحساب بائع قبل إرسال إعلان السوق."},401);
       if(actor.role!=="seller")return json({error:"إعلانات السوق مخصصة لحسابات البائعين."},403);
-      ownerId=String(actor.id||"");
     }
+    ownerId=String(actor?.id||"");
     const response=await storeSmartListing(env,request.clone(),type,ownerId);return response||null;
   }
   if(request.method==="GET"&&path==="/api/alerts"){

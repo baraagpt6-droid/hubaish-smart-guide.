@@ -6,6 +6,8 @@
   let ratesBackgroundRetries=0;
   let lostFoundFilter='all';
   let latestLostFound=[];
+  const blockedUserIds=new Set();
+  window.addEventListener('hubaish:user-blocked',event=>{const id=String(event.detail?.userId||'');if(id)blockedUserIds.add(id);});
   const weatherLabels={0:['سماء صافية','sun'],1:['غائم غالباً بشكل خفيف','partly'],2:['غائم جزئياً','partly'],3:['غائم','cloud'],45:['ضباب','fog'],48:['ضباب كثيف','fog'],51:['رذاذ خفيف','drizzle'],53:['رذاذ','drizzle'],55:['رذاذ كثيف','rain'],61:['مطر خفيف','rain'],63:['مطر','rain'],65:['مطر غزير','rain'],80:['زخات مطر','drizzle'],81:['زخات مطر','rain'],82:['زخات غزيرة','rain'],95:['عواصف رعدية','storm']};
   const cacheRead=key=>{try{return JSON.parse(localStorage.getItem(key)||'null')}catch{return null}};
   const cacheWrite=(key,value)=>{try{localStorage.setItem(key,JSON.stringify(value))}catch{}};
@@ -17,6 +19,10 @@
   }
   async function fetchJson(path,options={},timeout=10000){
     const request={...options,headers:{Accept:'application/json',...(options.headers||{})},cache:'no-store'};
+    const account=window.HubaishAccount,currentUser=account?.getCurrentUser?.();
+    if(['buyer','seller'].includes(String(currentUser?.type||''))&&['/api/services','/api/marketplace','/api/lost-found'].includes(path)&&account?.fetchWithSession){
+      return account.fetchWithSession(WORKER+path,request,timeout);
+    }
     if(window.HubaishApi?.fetchJSON)return window.HubaishApi.fetchJSON(WORKER+path,request,timeout);
     const controller=new AbortController(),timer=window.setTimeout(()=>controller.abort(),timeout);
     try{
@@ -131,7 +137,7 @@
       ...(Array.isArray(services)?services:[]).map(x=>({...x,_type:'service'})),
       ...(Array.isArray(market)?market:[]).map(x=>({...x,_type:'marketplace'})),
       ...(Array.isArray(lost)?lost:[]).map(x=>({...x,_type:'lost_found'}))
-    ].sort((a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||''))).slice(0,8);
+    ].filter(item=>!item.ownerId||!blockedUserIds.has(String(item.ownerId))).sort((a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||''))).slice(0,8);
     if(!entries.length){box.append(make('p','community-empty','لا توجد إضافات معتمدة. ستظهر هنا مساهمات المشرفين ومساهمات الأهالي بعد مراجعتها.'));return}
     entries.forEach(item=>{
       const card=make('article','community-activity-card'),head=make('div','community-activity-top');
@@ -152,7 +158,15 @@
         path.setAttribute('stroke-width','1.8');path.setAttribute('stroke-linecap','round');path.setAttribute('stroke-linejoin','round');
         mark.append(path);verified.append(mark,document.createTextNode('موثّق'));card.append(verified);
       }
-      const report=make('button','community-report-button','إبلاغ');report.type='button';report.addEventListener('click',()=>window.HubaishLifeTools?.reportRecord(item._type,item.id));card.querySelector('.community-card-actions').append(report);
+      const report=make('button','community-report-button','إبلاغ المحتوى');report.type='button';report.addEventListener('click',()=>window.HubaishLifeTools?.reportRecord(item._type,item.id));card.querySelector('.community-card-actions').append(report);
+      if(item.ownerId){
+        card.dataset.ownerUserId=String(item.ownerId);
+        const reportUser=make('button','community-report-button','إبلاغ عن المستخدم');reportUser.type='button';
+        reportUser.addEventListener('click',()=>window.HubaishUserModeration?.reportUser(item.ownerId));
+        const blockUser=make('button','community-report-button','حظر المستخدم');blockUser.type='button';
+        blockUser.addEventListener('click',async()=>{blockUser.disabled=true;try{const done=await window.HubaishUserModeration?.blockUser(item.ownerId,item.ownerName||item.name);if(!done)blockUser.disabled=false;}catch{blockUser.disabled=false;}});
+        card.querySelector('.community-card-actions').append(reportUser,blockUser);
+      }
       if(item.contactPublic&&item.contactPublicValue){
         const contact=make('a','','اتصال');contact.href='tel:'+String(item.contactPublicValue).replace(/[^\d+]/g,'');contact.rel='nofollow';actions.append(contact);
         if(/^\+?(?:967|966)/.test(String(item.contactPublicValue).replace(/\s/g,''))){
@@ -179,12 +193,13 @@
   function renderLostFound(rows){
     const root=$('communityLostReports');if(!root)return;
     latestLostFound=Array.isArray(rows)?rows.slice():[];
-    const visible=latestLostFound.filter(item=>lostFoundFilter==='all'||item.lostFoundStatus===lostFoundFilter)
+    const visible=latestLostFound.filter(item=>(!item.ownerId||!blockedUserIds.has(String(item.ownerId)))&&(lostFoundFilter==='all'||item.lostFoundStatus===lostFoundFilter))
       .sort((a,b)=>String(b.occurredAt||b.createdAt||'').localeCompare(String(a.occurredAt||a.createdAt||'')));
     root.replaceChildren();
     if(!visible.length){root.append(make('p','community-empty',lostText('empty')));return}
     visible.forEach(item=>{
       const card=make('article','community-lost-report-card');
+      if(item.ownerId)card.dataset.ownerUserId=String(item.ownerId);
       const state=item.lostFoundStatus==='found'?'found':'lost';
       card.append(make('span','community-lost-report-status '+state,lostText(state)));
       card.append(make('h4','',item.title||item.name||lostText('itemLabel')));
@@ -192,11 +207,22 @@
       const kinds={identity_document:'kindIdentity',phone:'kindPhone',keys:'kindKeys',personal_item:'kindPersonal',other:'kindOther'};
       const meta=[lostText(kinds[item.lostFoundKind]||'kindOther'),item.location?lostText('locationLabel')+': '+item.location:'',item.occurredAt?lostText('dateLabel')+': '+String(item.occurredAt).slice(0,10):''].filter(Boolean).join(' · ');
       if(meta)card.append(make('small','community-muted',meta));
+      if(item.ownerId){
+        const actions=make('div','community-card-actions');
+        const reportUser=make('button','community-report-button','إبلاغ عن المستخدم');reportUser.type='button';reportUser.addEventListener('click',()=>window.HubaishUserModeration?.reportUser(item.ownerId));
+        const blockUser=make('button','community-report-button','حظر المستخدم');blockUser.type='button';
+        blockUser.addEventListener('click',async()=>{blockUser.disabled=true;try{const done=await window.HubaishUserModeration?.blockUser(item.ownerId,item.name||item.title);if(!done)blockUser.disabled=false;}catch{blockUser.disabled=false;}});
+        actions.append(reportUser,blockUser);card.append(actions);
+      }
       // The public view intentionally excludes contact and owner-private fields.
       root.append(card);
     });
   }
   async function loadActivity(){
+    const account=window.HubaishAccount,currentUser=account?.getCurrentUser?.();
+    if(['buyer','seller'].includes(String(currentUser?.type||''))){
+      try{const rows=await window.HubaishUserModeration?.getBlockedUsers?.()||[];blockedUserIds.clear();rows.forEach(row=>{if(row.userId)blockedUserIds.add(String(row.userId));});}catch{}
+    }else blockedUserIds.clear();
     const cached={services:cacheRead(CACHE_KEYS.services),market:cacheRead(CACHE_KEYS.market),lost:cacheRead(CACHE_KEYS.lost)};
     renderActivity(cached.services?.submissions,cached.market?.submissions,cached.lost?.submissions);
     renderLostFound(cached.lost?.submissions);

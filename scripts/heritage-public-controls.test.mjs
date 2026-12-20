@@ -35,7 +35,7 @@ test("heritage and library retain attribution guidance and the shared correction
   for (const source of [knowledge, library]) assert.ok(source.includes("منهج التوثيق"));
   assert.match(lifeTools, /async function reportRecord\(type,id\)/);
   assert.match(lifeTools, /window\.HubaishLifeTools = \{[^}]*reportRecord/);
-  assert.match(lifeTools, /intro\.textContent=heritageTarget\?/);
+  assert.match(lifeTools, /intro\.textContent=userTarget\?[\s\S]*:heritageTarget\?/);
   assert.equal(appAssets, app);
 });
 

@@ -161,6 +161,7 @@
   function createServiceCard(item) {
     const card = create('article', 'service-card');
     card.dataset.serviceId = safeText(item.id, 100);
+    if(item.ownerId)card.dataset.ownerUserId=String(item.ownerId);
     const head = create('div', 'service-card-head');
     const category = create('span', 'service-category', CATEGORIES[item.serviceCategory] || 'خدمة محلية');
     const evidence = create('span', 'service-evidence service-evidence-' + (EVIDENCE[item.evidenceTier] ? item.evidenceTier : 'unverified'), EVIDENCE[item.evidenceTier] || EVIDENCE.unverified);
@@ -232,7 +233,19 @@
     }
     if (item.verified === true) card.append(create('span', 'service-evidence service-evidence-official_data', 'موثّق ✓'));
     const recordId = safeText(item.id, 100);
-    if (/^[0-9a-f-]{20,40}$/i.test(recordId)) { const actions = create('div', 'service-card-actions'); const report = create('button', 'service-card-report', 'إبلاغ'); report.type = 'button'; report.addEventListener('click', () => window.HubaishLifeTools?.reportRecord('service', recordId)); actions.append(report); card.append(actions); }
+    if (/^[0-9a-f-]{20,40}$/i.test(recordId)) {
+      const actions=create('div','service-card-actions');
+      const report=create('button','service-card-report','إبلاغ عن الخدمة');
+      report.type='button';report.addEventListener('click',()=>window.HubaishLifeTools?.reportRecord('service',recordId));actions.append(report);
+      if(item.ownerId){
+        const reportUser=create('button','service-card-report','إبلاغ عن المستخدم');
+        reportUser.type='button';reportUser.addEventListener('click',()=>window.HubaishUserModeration?.reportUser(item.ownerId));
+        const blockUser=create('button','service-card-report','حظر المستخدم');
+        blockUser.type='button';blockUser.addEventListener('click',async()=>{blockUser.disabled=true;try{const done=await window.HubaishUserModeration?.blockUser(item.ownerId,item.name||item.title);if(!done)blockUser.disabled=false;}catch{blockUser.disabled=false;}});
+        actions.append(reportUser,blockUser);
+      }
+      card.append(actions);
+    }
     card.append(create('small', 'service-card-reviewed', 'آخر مراجعة: ' + safeText(item.createdAt || item.reviewedAt || 'غير محدد', 40)));
     return card;
   }
@@ -458,8 +471,12 @@
       renderFilters();
       renderServices();
       try {
-        const payload = window.HubaishApi?.fetchJSON
-          ? await window.HubaishApi.fetchJSON(WORKER_URL + '/api/services', {
+        const account=window.HubaishAccount,currentUser=account?.getCurrentUser?.();
+        const authenticated=account?.fetchWithSession&&['buyer','seller'].includes(String(currentUser?.type||''));
+        const payload = authenticated
+          ? await account.fetchWithSession(WORKER_URL + '/api/services',{cache:'no-store',headers:{Accept:'application/json'}},10000)
+          : window.HubaishApi?.fetchJSON
+            ? await window.HubaishApi.fetchJSON(WORKER_URL + '/api/services', {
               cache: 'no-store',
               headers: { Accept: 'application/json' }
             }, 10000)

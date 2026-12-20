@@ -564,8 +564,8 @@
       for(const report of payload.reports||[]){
         const row=document.createElement('article');row.className='cloud-admin-row';
         const body=document.createElement('div'),title=document.createElement('strong'),meta=document.createElement('p'),reason=document.createElement('p'),actions=document.createElement('div');
-        title.textContent='بلاغ على '+({marketplace:'إعلان سوق',lost_found:'مفقودات',service:'خدمة',job:'وظيفة',candidate:'بطاقة مهنية',direct_request:'طلب مباشر'}[report.targetType]||report.targetType);
-        meta.className='small muted';meta.textContent=(report.createdAt||'')+' · '+report.targetId;
+        title.textContent='بلاغ على '+(report.targetTypeLabel||({marketplace:'إعلان سوق',lost_found:'مفقودات',service:'خدمة',job:'وظيفة',candidate:'بطاقة مهنية',direct_request:'طلب مباشر',user:'مستخدم'}[report.targetType]||report.targetType));
+        meta.className='small muted';meta.textContent=(report.createdAt||'')+' · '+(report.targetUserName?report.targetUserName+' · ':'')+report.targetId;
         reason.className='small';reason.textContent=report.reason||'بدون سبب';body.append(title,meta,reason);actions.className='cloud-row-actions';
         const close=document.createElement('button');close.type='button';close.className='btn-primary';close.textContent='إغلاق البلاغ';
         close.addEventListener('click',async()=>{close.disabled=true;try{await readWorkerJson(await workerRequest('/admin/community-reports',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:report.id,action:'review'})}),'تعذر إغلاق البلاغ.');await loadCommunityReports()}catch(error){close.disabled=false;toast(error.message)}});

@@ -211,6 +211,7 @@ else:
         if not class_match:
             raise SystemExit("Unable to locate MainActivity BridgeActivity declaration.")
         source = source[:class_match.end()] + "\n" + method + source[class_match.end():]
+source = re.sub(r"\n{3,}", "\n\n", source)
 main_activity.write_text(source, encoding="utf-8")
 
 # Generate a small native Android speech bridge without adding a Capacitor
@@ -604,14 +605,15 @@ import androidx.core.content.ContextCompat;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import java.io.InputStream;
-import java.io.BufferedReader;
-import java.io.InputStreamReader;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 public final class HubaishUpdatesJobService extends JobService {
     private static final int JOB_ID = 42815;
@@ -621,6 +623,14 @@ public final class HubaishUpdatesJobService extends JobService {
     private static final String KNOWN_KEY = "background_known_update_ids";
     private static final String NOTIFIED_KEY = "notified_update_ids";
     private static final String TARGET_EXTRA = "HUBAISH_NOTIFICATION_TARGET";
+    private static final int MAX_RESPONSE_BYTES = 96 * 1024;
+    private static final int MAX_ITEMS = 30;
+    private final AtomicBoolean pollRunning = new AtomicBoolean(false);
+    private final AtomicBoolean finishCalled = new AtomicBoolean(false);
+    private volatile Thread workerThread;
+    private volatile HttpURLConnection activeConnection;
+    private volatile JobParameters activeParams;
+    private volatile boolean stopRequested;
 
     public static void schedule(Context context) {
         JobScheduler scheduler = (JobScheduler) context.getSystemService(Context.JOB_SCHEDULER_SERVICE);
@@ -637,23 +647,54 @@ public final class HubaishUpdatesJobService extends JobService {
 
     @Override
     public boolean onStartJob(JobParameters params) {
+        if (!pollRunning.compareAndSet(false, true)) {
+            android.util.Log.w("HubaishNotify", "Skipping overlapping update job.");
+            return false;
+        }
+        finishCalled.set(false);
+        stopRequested = false;
+        activeParams = params;
         Thread worker = new Thread(() -> {
+            boolean reschedule = false;
             try { fetchAndNotify(); }
-            catch (Throwable error) { android.util.Log.e("HubaishNotify", "Background update poll failed", error); }
-            finally {
-                try { jobFinished(params, false); }
-                catch (Throwable error) { android.util.Log.e("HubaishNotify", "Could not finish background update job", error); }
+            catch (InterruptedException cancelled) { reschedule = true; }
+            catch (Throwable error) {
+                if (!stopRequested) android.util.Log.e("HubaishNotify", "Background update poll failed", error);
+            } finally {
+                HttpURLConnection connection = activeConnection;
+                activeConnection = null;
+                if (connection != null) connection.disconnect();
+                workerThread = null;
+                activeParams = null;
+                if (!stopRequested) finishJob(params, reschedule);
+                pollRunning.set(false);
             }
         }, "HubaishUpdatesBackgroundPoll");
+        workerThread = worker;
         worker.start();
         return true;
     }
 
     @Override
-    public boolean onStopJob(JobParameters params) { return true; }
+    public boolean onStopJob(JobParameters params) {
+        if (activeParams != params) return false;
+        stopRequested = true;
+        HttpURLConnection connection = activeConnection;
+        if (connection != null) connection.disconnect();
+        Thread worker = workerThread;
+        if (worker != null) worker.interrupt();
+        return true;
+    }
+
+    private void finishJob(JobParameters params, boolean reschedule) {
+        if (params == null || !finishCalled.compareAndSet(false, true)) return;
+        try { jobFinished(params, reschedule); }
+        catch (Throwable error) { android.util.Log.w("HubaishNotify", "Could not finish background update job", error); }
+    }
 
     private void fetchAndNotify() throws Exception {
         HttpURLConnection connection = (HttpURLConnection) new URL(API).openConnection();
+        activeConnection = connection;
         connection.setRequestMethod("GET");
         connection.setRequestProperty("Accept", "application/json");
         connection.setConnectTimeout(10000);
@@ -662,26 +703,33 @@ public final class HubaishUpdatesJobService extends JobService {
         String raw;
         try {
             int status = connection.getResponseCode();
-            InputStream stream = status >= 200 && status < 300
-                ? connection.getInputStream() : connection.getErrorStream();
-            if (status != 200 || stream == null) return;
-            StringBuilder body = new StringBuilder();
-            try (BufferedReader reader = new BufferedReader(new InputStreamReader(stream, StandardCharsets.UTF_8))) {
-                String line;
-                while ((line = reader.readLine()) != null) body.append(line);
+            if (status != 200 || stopRequested) return;
+            try (InputStream input = connection.getInputStream(); ByteArrayOutputStream body = new ByteArrayOutputStream()) {
+                byte[] buffer = new byte[4096];
+                int totalBytes = 0;
+                int count;
+                while ((count = input.read(buffer)) != -1) {
+                    if (stopRequested || Thread.currentThread().isInterrupted()) throw new InterruptedException("Update poll cancelled.");
+                    totalBytes += count;
+                    if (totalBytes > MAX_RESPONSE_BYTES) throw new IOException("Update feed exceeds the response size limit.");
+                    body.write(buffer, 0, count);
+                }
+                raw = new String(body.toByteArray(), StandardCharsets.UTF_8);
             }
-            raw = body.toString();
         } finally {
+            if (activeConnection == connection) activeConnection = null;
             connection.disconnect();
         }
+        if (stopRequested) return;
 
         JSONArray items = new JSONObject(raw).optJSONArray("items");
         if (items == null) return;
+        int itemCount = Math.min(items.length(), MAX_ITEMS);
         SharedPreferences preferences = getSharedPreferences(PREFS, Activity.MODE_PRIVATE);
         Set<String> known = new HashSet<>(preferences.getStringSet(KNOWN_KEY, Collections.emptySet()));
         Set<String> notified = new HashSet<>(preferences.getStringSet(NOTIFIED_KEY, Collections.emptySet()));
         if (!preferences.contains(KNOWN_KEY)) {
-            for (int i = 0; i < items.length(); i++) {
+            for (int i = 0; i < itemCount; i++) {
                 String id = items.optJSONObject(i) == null ? "" : items.optJSONObject(i).optString("id", "");
                 if (!id.isEmpty()) known.add(id);
             }
@@ -690,7 +738,7 @@ public final class HubaishUpdatesJobService extends JobService {
         }
 
         int delivered = 0;
-        for (int i = 0; i < items.length() && delivered < 3; i++) {
+        for (int i = 0; i < itemCount && delivered < 3; i++) {
             JSONObject item = items.optJSONObject(i);
             if (item == null) continue;
             String id = item.optString("id", "");
@@ -1260,6 +1308,15 @@ startup_fields_pattern = re.compile(
     r"    private WebView hubaishStartupRegisteredWebView;\n"
 )
 source = startup_fields_pattern.sub("", source)
+scheduler_fields_pattern = re.compile(
+r"(?m)^    private final java\.util\.concurrent\.atomic\.AtomicBoolean hubaishUpdateScheduleQueued = new java\.util\.concurrent\.atomic\.AtomicBoolean\(false\);\n"
+r"    private final java\.util\.concurrent\.ExecutorService hubaishBackgroundExecutor = java\.util\.concurrent\.Executors\.newSingleThreadExecutor\(runnable -> \{\n"
+r"        Thread thread = new Thread\(runnable, \"HubaishNativeInit\"\);\n"
+r"        thread\.setDaemon\(true\);\n"
+r"        return thread;\n"
+r"    \}\);\n"
+)
+source = scheduler_fields_pattern.sub("", source)
 class_match = re.search(r"(public\s+class\s+MainActivity\s+extends\s+BridgeActivity\s*\{)", source)
 if not class_match:
     raise SystemExit("Unable to locate MainActivity for startup readiness fields.")
@@ -1267,6 +1324,12 @@ startup_fields = """
     private final AtomicBoolean hubaishStartupReady = new AtomicBoolean(false);
     private long hubaishStartupDeadline;
     private WebView hubaishStartupRegisteredWebView;
+    private final java.util.concurrent.atomic.AtomicBoolean hubaishUpdateScheduleQueued = new java.util.concurrent.atomic.AtomicBoolean(false);
+    private final java.util.concurrent.ExecutorService hubaishBackgroundExecutor = java.util.concurrent.Executors.newSingleThreadExecutor(runnable -> {
+        Thread thread = new Thread(runnable, "HubaishNativeInit");
+        thread.setDaemon(true);
+        return thread;
+    });
 """
 source = source[:class_match.end()] + startup_fields + source[class_match.end():]
 # Inject bridge WebView tracking fields only after the startup anchor exists.
@@ -1406,8 +1469,20 @@ if "hubaishSpeechBridge.onRequestPermissionsResult" not in source:
         catch (Throwable t) { Log.e("HubaishNative", "Notification bridge creation error", t); }
         try { if (hubaishNotificationBridge != null) hubaishNotificationBridge.createNotificationChannel(); }
         catch (Throwable t) { Log.e("HubaishNative", "Notification channel init error", t); }
-        try { HubaishUpdatesJobService.schedule(this); }
-        catch (Throwable t) { Log.e("HubaishNative", "Background update job scheduling error", t); }
+        if (hubaishUpdateScheduleQueued.compareAndSet(false, true)) {
+            try {
+                hubaishBackgroundExecutor.execute(() -> {
+                    try { HubaishUpdatesJobService.schedule(getApplicationContext()); }
+                    catch (Throwable t) {
+                        hubaishUpdateScheduleQueued.set(false);
+                        Log.e("HubaishNative", "Background update job scheduling error", t);
+                    }
+                });
+            } catch (java.util.concurrent.RejectedExecutionException t) {
+                hubaishUpdateScheduleQueued.set(false);
+                Log.w("HubaishNative", "Background update scheduling executor is unavailable", t);
+            }
+        }
         try {
             if (getBridge() != null) {
                 WebView webView = getBridge().getWebView();
@@ -1484,8 +1559,20 @@ initialize_method = """    private void initializeHubaishNativeFeatures() {
         catch (Throwable t) { Log.e("HubaishNative", "Notification bridge creation error", t); }
         try { if (hubaishNotificationBridge != null) hubaishNotificationBridge.createNotificationChannel(); }
         catch (Throwable t) { Log.e("HubaishNative", "Notification channel init error", t); }
-        try { HubaishUpdatesJobService.schedule(this); }
-        catch (Throwable t) { Log.e("HubaishNative", "Background update job scheduling error", t); }
+        if (hubaishUpdateScheduleQueued.compareAndSet(false, true)) {
+            try {
+                hubaishBackgroundExecutor.execute(() -> {
+                    try { HubaishUpdatesJobService.schedule(getApplicationContext()); }
+                    catch (Throwable t) {
+                        hubaishUpdateScheduleQueued.set(false);
+                        Log.e("HubaishNative", "Background update job scheduling error", t);
+                    }
+                });
+            } catch (java.util.concurrent.RejectedExecutionException t) {
+                hubaishUpdateScheduleQueued.set(false);
+                Log.w("HubaishNative", "Background update scheduling executor is unavailable", t);
+            }
+        }
         try {
             if (getBridge() != null) {
                 WebView webView = getBridge().getWebView();
@@ -1539,6 +1626,21 @@ if "private final class HubaishStartupBridge" not in source:
 """
     source = source[:close_index] + startup_bridge + source[close_index:]
 
+if "hubaishBackgroundExecutor.shutdownNow()" not in source:
+    close_index = source.rfind("}")
+    if close_index < 0:
+        raise SystemExit("Unable to locate MainActivity class closing brace for executor shutdown.")
+    source = source[:close_index] + """
+    @Override
+    public void onDestroy() {
+        try { hubaishBackgroundExecutor.shutdownNow(); }
+        catch (Throwable error) { Log.w(\"HubaishNative\", \"Background initializer shutdown failed\", error); }
+        super.onDestroy();
+    }
+
+""" + source[close_index:]
+
+source = re.sub(r"\n{3,}", "\n\n", source)
 main_activity.write_text(source, encoding="utf-8")
 secure_store_path = main_activity.parent / "HubaishSecureStorageBridge.java"
 if write_secure_storage_bridge(secure_store_path):

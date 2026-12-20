@@ -1160,6 +1160,21 @@ async function route(req,env){
   }
  });
  if(identityResponse)return identityResponse;
+ // Enforce the current terms only for client v1.0.420 / Build 438 and newer; 1.0.418 remains compatible.
+ const contributionRoutes = new Set(["/public/community-submissions","/public/photo-submissions","/api/marketplace","/api/services","/api/lost-found","/api/jobs","/api/job-seekers"]);
+ const clientVersionParts = String(req.headers.get("X-Hubaish-App-Version") || "").split(".").map(Number);
+ const clientBuildCode = Number(req.headers.get("X-Hubaish-App-Code") || 0);
+ const is420OrNewer = clientVersionParts.length === 3 && clientVersionParts.every(Number.isInteger) &&
+   (clientVersionParts[0] > 1 ||
+    (clientVersionParts[0] === 1 && clientVersionParts[1] > 0) ||
+    (clientVersionParts[0] === 1 && clientVersionParts[1] === 0 && clientVersionParts[2] >= 420));
+ if(req.method === "POST" && contributionRoutes.has(requestedPath) && String(env.REQUIRE_UGC_CONSENT || "") === "1" && is420OrNewer && clientBuildCode >= 438){
+  const contributor = await resolveIdentityAccount(req, env);
+  if(!contributor)return json({error:"سجّل الدخول إلى حسابك قبل إرسال مساهمة.",code:"UGC_ACCOUNT_REQUIRED"},401);
+  if(!env.DB?.prepare)return json({error:"خدمة حفظ موافقة المجتمع غير متاحة حالياً.",code:"UGC_CONSENT_STORAGE_UNAVAILABLE"},503);
+  const accepted = await env.DB.prepare("SELECT terms_version FROM account_ugc_consents WHERE user_id=?").bind(contributor.id).first();
+  if(accepted?.terms_version !== "2026-12-09")return json({error:"يجب مراجعة شروط المجتمع والموافقة عليها قبل النشر.",code:"UGC_CONSENT_REQUIRED",termsVersion:"2026-12-09"},428);
+ }
  let marketplaceActor=null;
  if(req.method==="POST"&&(requestedPath==="/api/marketplace"||requestedPath==="/api/listings"||requestedPath==="/public/community-submissions")){
   const submissionBody=await req.clone().json().catch(()=>({}));
@@ -1177,7 +1192,7 @@ async function route(req,env){
   const facilityDutyAdminResponse=await handleFacilityDutyAdminApi(req,env,requestedPath,facilityAdminActor);
   if(facilityDutyAdminResponse)return facilityDutyAdminResponse;
  }
- const smartSystemsResponse=await handleSmartSystemsRoute(req,env,u,()=>["/api/marketplace","/api/listings","/public/community-submissions"].includes(requestedPath)?resolveIdentityAccount(req,env):auth(req,env),async type=>{
+ const smartSystemsResponse=await handleSmartSystemsRoute(req,env,u,()=>["/api/marketplace","/api/listings","/api/services","/api/jobs","/public/community-submissions"].includes(requestedPath)?resolveIdentityAccount(req,env):auth(req,env),async type=>{
   if(!env.ADMINS)return [];
   const indexed=await indexedRecords(env,SUBMISSIONS_INDEX_KEY,submissionPrefixes,["community-published:"],value=>value.status==="approved"&&value.type===type);
   return indexed.records.map(value=>({
@@ -1187,7 +1202,7 @@ async function route(req,env){
    contactPublic:["marketplace","service","job","candidate"].includes(value.type)&&(value.contactPublic===true||value.publicContact===true),
    contactPublicValue:["marketplace","service","job","candidate"].includes(value.type)&&(value.contactPublic===true||value.publicContact===true)?(value.contactPublicValue||value.contact||""):"",
    serviceCategory:value.serviceCategory||"",evidenceTier:value.evidenceTier||"",serviceUrl:value.type==="service"&&/^https:\/\//i.test(String(value.serviceUrl||""))?value.serviceUrl:"",
-   ownerName:value.ownerName||"",marketCategory:value.marketCategory||"",bookMode:value.bookMode||"",bookPrice:value.bookPrice||0,
+   ownerId:value.ownerId||"",ownerName:value.ownerName||"",marketCategory:value.marketCategory||"",bookMode:value.bookMode||"",bookPrice:value.bookPrice||0,
    bookCurrency:value.bookCurrency||"YER",jobRegion:value.jobRegion||"",jobCategory:value.jobCategory||"",location:value.location||""
   }));
  });
@@ -1268,7 +1283,15 @@ async function route(req,env){
  if(req.method==="POST"&&path==="/api/community-reports"){
   if(!env.ADMINS)return json({error:"Reporting store unavailable."},503);
   const b=await readJson(req,4096),targetType=String(b.targetType||""),targetId=String(b.targetId||"").trim(),reason=String(b.reason||"").replace(/[\u0000-\u001F\u007F]/g," ").replace(/<[^>]*>/g," ").trim().slice(0,240);
-  if(!["marketplace","lost_found","service","job","candidate","landmark","library"].includes(targetType)||! /^[A-Za-z0-9._:-]{1,100}$/.test(targetId)||reason.length<4)return json({error:"حدد العنصر وسبب الإبلاغ."},400);
+  if(!["marketplace","lost_found","service","job","candidate","landmark","library","user"].includes(targetType)||! /^[A-Za-z0-9._:-]{1,100}$/.test(targetId)||reason.length<4)return json({error:"حدد العنصر وسبب الإبلاغ."},400);
+  if(targetType==="user"){
+   const reporter=await resolveIdentityAccount(req,env);
+   if(!reporter)return json({error:"سجّل الدخول قبل الإبلاغ عن مستخدم."},401);
+   if(targetId===reporter.id)return json({error:"لا يمكنك الإبلاغ عن حسابك نفسه."},400);
+   if(!env.DB?.prepare)return json({error:"خدمة التحقق من الحسابات غير متاحة."},503);
+   const target=await env.DB.prepare("SELECT id FROM account_users WHERE id=? AND status='active'").bind(targetId).first();
+   if(!target)return json({error:"حساب المستخدم غير موجود."},404);
+  }
   const ip=String(req.headers.get("CF-Connecting-IP")||"unknown"),ipHash=b64u(await crypto.subtle.digest("SHA-256",enc(ip))),rateKey="community-report-rate:"+ipHash,rate=await env.ADMINS.get(rateKey,"json")||{count:0};
   if(Number(rate.count||0)>=5)return json({error:"بلغت حد الإبلاغ اليومي. حاول لاحقاً."},429);
   const id=crypto.randomUUID(),createdAt=new Date().toISOString(),report={id,targetType,targetId,reason,createdAt,status:"open"};
@@ -1276,7 +1299,7 @@ async function route(req,env){
   await env.ADMINS.put(COMMUNITY_REPORT_PREFIX+id,JSON.stringify(report),{expirationTtl:60*60*24*180});
   await mutateRecordIndex(env,COMMUNITY_REPORTS_INDEX_KEY,[COMMUNITY_REPORT_PREFIX],id,"add");
   await env.ADMINS.put(rateKey,JSON.stringify({count:Number(rate.count||0)+1}),{expirationTtl:86400});
-  return json({ok:true,id,status:"received",storage:env.DB?"d1":"kv"},201);
+  return json({ok:true,id,status:"received",storage:env.DB?"d1":"kv",targetType},201);
  }
 if(req.method==="GET"&&(path==="/api/daily-rates"||path==="/api/prices")){
   const [localMarketSnapshot,manualStore]=await Promise.all([
@@ -1416,10 +1439,14 @@ if(req.method==="GET"&&(path==="/api/daily-rates"||path==="/api/prices")){
  }
  if(req.method==="GET"&&path==="/public/community-submissions"){
   if(!env.ADMINS)return json({error:"Public submissions store unavailable."},503);
-  const result=await indexedRecords(env,SUBMISSIONS_INDEX_KEY,submissionPrefixes,["community-published:"],value=>value.status==="approved"&&(!publicType||value.type===publicType)),submissions=result.records.map(value=>({
+  const result=await indexedRecords(env,SUBMISSIONS_INDEX_KEY,submissionPrefixes,["community-published:"],value=>value.status==="approved"&&(!publicType||value.type===publicType));
+  const viewer=await resolveIdentityAccount(req,env);let blockedOwners=new Set();
+  if(viewer&&env.DB?.prepare){try{const rows=await env.DB.prepare("SELECT blocked_user_id FROM account_user_blocks WHERE blocker_user_id=?").bind(viewer.id).all();blockedOwners=new Set((rows.results||[]).map(row=>String(row.blocked_user_id||"")))}catch{}}
+  const visibleRecords=blockedOwners.size?result.records.filter(value=>!blockedOwners.has(String(value.ownerId||""))):result.records;
+  const submissions=visibleRecords.map(value=>({
    id:value.id,type:value.type,name:value.name,title:value.title,body:value.body,source:value.source,
    createdAt:value.reviewedAt||value.submittedAt,autoPublished:value.autoPublished===true,verified:value.verified===true,
-   contactPublic:["marketplace","service","job","candidate"].includes(value.type)&&(value.contactPublic===true||value.publicContact===true),contactPublicValue:["marketplace","service","job","candidate"].includes(value.type)&&(value.contactPublic===true||value.publicContact===true)?(value.contactPublicValue||value.contact||""):"",serviceCategory:value.serviceCategory||"",evidenceTier:value.evidenceTier||"",serviceUrl:value.type==="service"&&/^https:\/\//i.test(String(value.serviceUrl||""))?value.serviceUrl:"",ownerName:(value.type==="archive"||value.type==="photo")?(value.ownerName||value.name||""):"",marketCategory:value.marketCategory||"",bookMode:value.type==="marketplace"&&value.marketCategory==="book"?value.bookMode||"sale":"",bookPrice:value.type==="marketplace"&&value.marketCategory==="book"?Number(value.bookPrice)||0:0,bookCurrency:value.type==="marketplace"&&value.marketCategory==="book"?value.bookCurrency||"YER":"",jobRegion:value.type==="job"||value.type==="candidate"?value.jobRegion||"":"",jobCategory:value.type==="job"||value.type==="candidate"?value.jobCategory||"":"",lostFoundKind:value.type==="lost_found"?value.lostFoundKind||"":"",lostFoundStatus:value.type==="lost_found"?value.lostFoundStatus||"":"",occurredAt:value.type==="lost_found"?value.occurredAt||"":"",location:value.location||"",
+   ownerId:value.ownerId||"",contactPublic:["marketplace","service","job","candidate"].includes(value.type)&&(value.contactPublic===true||value.publicContact===true),contactPublicValue:["marketplace","service","job","candidate"].includes(value.type)&&(value.contactPublic===true||value.publicContact===true)?(value.contactPublicValue||value.contact||""):"",serviceCategory:value.serviceCategory||"",evidenceTier:value.evidenceTier||"",serviceUrl:value.type==="service"&&/^https:\/\//i.test(String(value.serviceUrl||""))?value.serviceUrl:"",ownerName:(value.type==="archive"||value.type==="photo")?(value.ownerName||value.name||""):"",marketCategory:value.marketCategory||"",bookMode:value.type==="marketplace"&&value.marketCategory==="book"?value.bookMode||"sale":"",bookPrice:value.type==="marketplace"&&value.marketCategory==="book"?Number(value.bookPrice)||0:0,bookCurrency:value.type==="marketplace"&&value.marketCategory==="book"?value.bookCurrency||"YER":"",jobRegion:value.type==="job"||value.type==="candidate"?value.jobRegion||"":"",jobCategory:value.type==="job"||value.type==="candidate"?value.jobCategory||"":"",lostFoundKind:value.type==="lost_found"?value.lostFoundKind||"":"",lostFoundStatus:value.type==="lost_found"?value.lostFoundStatus||"":"",occurredAt:value.type==="lost_found"?value.occurredAt||"":"",location:value.location||"",
    hasAttachment:!!value.attachment,attachmentName:value.attachment?.name||"",attachmentUrl:(value.type==="archive"||value.type==="photo")&&["image/jpeg","image/png","image/webp"].includes(value.attachment?.mimeType)?"/public/community-submissions/attachment?id="+encodeURIComponent(value.id):""
   }));
   return json({submissions,listDegraded:result.listDegraded});
@@ -1485,8 +1512,9 @@ if(req.method==="GET"&&(path==="/api/daily-rates"||path==="/api/prices")){
   };
   const fingerprint=b64u(await crypto.subtle.digest("SHA-256",enc(JSON.stringify(dedupePayload)))),duplicateKey="community-submit-dedupe:"+fingerprint;
   if(await env.ADMINS.get(duplicateKey))return json({error:"وصلتنا مساهمة مشابهة مؤخراً. راجع إعلانك السابق قبل التكرار."},409);
+  const contributorActor=await resolveIdentityAccount(req,env);
   const id=crypto.randomUUID(),submittedAt=new Date().toISOString(),autoPublished=type==="lost_found";
-  const record={id,type,ownerId:type==="marketplace"?(marketplaceActor?.id||""):"",name,title,body,source,location,contact,occurredAt:type==="lost_found"?occurredAt:"",ownerName:type==="archive"?ownerName:type==="photo"?(ownerName||name):"",marketCategory:type==="marketplace"?marketCategory:"",bookMode:type==="marketplace"&&marketCategory==="book"?bookMode:"",bookPrice:type==="marketplace"&&marketCategory==="book"?bookPrice:0,bookCurrency:type==="marketplace"&&marketCategory==="book"?bookCurrency:"",serviceCategory:type==="service"?serviceCategory:"",jobRegion:type==="job"||type==="candidate"?jobRegion:"",jobCategory:type==="job"||type==="candidate"?jobCategory:"",evidenceTier:type==="service"?evidenceTier:"",serviceUrl:type==="service"?serviceUrl:"",lostFoundKind:type==="lost_found"?lostFoundKind:"",lostFoundStatus:type==="lost_found"?lostFoundStatus:"",publicContact:type!=="lost_found"&&b.publicContact===true&&["marketplace","service","job","candidate"].includes(type),publishConsent:true,attachment:type==="lost_found"?null:attachment,submittedAt,reviewedAt:autoPublished?submittedAt:"",reviewedBy:autoPublished?"system:safe-auto-publish":"",status:autoPublished?"approved":"pending",autoPublished,verified:false};
+  const record={id,type,ownerId:marketplaceActor?.id||contributorActor?.id||"",name,title,body,source,location,contact,occurredAt:type==="lost_found"?occurredAt:"",ownerName:type==="archive"?ownerName:type==="photo"?(ownerName||name):"",marketCategory:type==="marketplace"?marketCategory:"",bookMode:type==="marketplace"&&marketCategory==="book"?bookMode:"",bookPrice:type==="marketplace"&&marketCategory==="book"?bookPrice:0,bookCurrency:type==="marketplace"&&marketCategory==="book"?bookCurrency:"",serviceCategory:type==="service"?serviceCategory:"",jobRegion:type==="job"||type==="candidate"?jobRegion:"",jobCategory:type==="job"||type==="candidate"?jobCategory:"",evidenceTier:type==="service"?evidenceTier:"",serviceUrl:type==="service"?serviceUrl:"",lostFoundKind:type==="lost_found"?lostFoundKind:"",lostFoundStatus:type==="lost_found"?lostFoundStatus:"",publicContact:type!=="lost_found"&&b.publicContact===true&&["marketplace","service","job","candidate"].includes(type),publishConsent:true,attachment:type==="lost_found"?null:attachment,submittedAt,reviewedAt:autoPublished?submittedAt:"",reviewedBy:autoPublished?"system:safe-auto-publish":"",status:autoPublished?"approved":"pending",autoPublished,verified:false};
   const storageKey=autoPublished?"community-published:"+id:"community-submission:"+id;
   await env.ADMINS.put(storageKey,JSON.stringify(record),{expirationTtl:autoPublished?60*60*24*365:60*60*24*90});
   await mutateRecordIndex(env,SUBMISSIONS_INDEX_KEY,submissionPrefixes,id,"add");
@@ -1807,10 +1835,11 @@ if(req.method==="GET"&&(path==="/api/daily-rates"||path==="/api/prices")){
  }
  if(req.method==="GET"&&path==="/admin/community-reports"){
   const result=await indexedRecords(env,COMMUNITY_REPORTS_INDEX_KEY,[COMMUNITY_REPORT_PREFIX],[COMMUNITY_REPORT_PREFIX],value=>value.status==="open");
-  if(!env.DB)return json({reports:result.records.map(value=>({id:value.id,targetType:value.targetType,targetId:value.targetId,reason:value.reason,createdAt:value.createdAt,status:value.status})),listDegraded:result.listDegraded});
-  const rows=await env.DB.prepare("SELECT id,target_type,target_id,reason,created_at,status FROM community_reports WHERE status='open' ORDER BY created_at DESC LIMIT 200").all();
-  const byId=new Map((rows.results||[]).map(row=>[row.id,{id:row.id,targetType:row.target_type,targetId:row.target_id,reason:row.reason,createdAt:row.created_at,status:row.status}]));
-  for(const value of result.records)if(!byId.has(value.id))byId.set(value.id,{id:value.id,targetType:value.targetType,targetId:value.targetId,reason:value.reason,createdAt:value.createdAt,status:value.status});
+  const labelReport=value=>({id:value.id,targetType:value.targetType,targetTypeLabel:value.targetType==="user"?"مستخدم":({marketplace:"إعلان سوق",lost_found:"مفقودات",service:"خدمة",job:"وظيفة",candidate:"بطاقة مهنية",landmark:"معلم",library:"مكتبة",direct_request:"طلب مباشر"}[value.targetType]||value.targetType),isUserReport:value.targetType==="user",targetId:value.targetId,targetUserName:value.targetUserName||"",reason:value.reason,createdAt:value.createdAt,status:value.status});
+  if(!env.DB)return json({reports:result.records.map(labelReport),listDegraded:result.listDegraded});
+  const rows=await env.DB.prepare("SELECT r.id,r.target_type,r.target_id,r.reason,r.created_at,r.status,u.display_name AS target_user_name FROM community_reports r LEFT JOIN account_users u ON r.target_type='user' AND u.id=r.target_id WHERE r.status='open' ORDER BY r.created_at DESC LIMIT 200").all();
+  const byId=new Map((rows.results||[]).map(row=>[row.id,labelReport({id:row.id,targetType:row.target_type,targetId:row.target_id,targetUserName:row.target_user_name||"",reason:row.reason,createdAt:row.created_at,status:row.status})]));
+  for(const value of result.records)if(!byId.has(value.id))byId.set(value.id,labelReport(value));
   return json({reports:[...byId.values()],listDegraded:result.listDegraded});
  }
  if((req.method==="PATCH"||req.method==="DELETE")&&path==="/admin/community-reports"){

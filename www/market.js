@@ -716,6 +716,7 @@
     const categoryLabels = FILTER_LABELS[marketLanguage()] || FILTER_LABELS.AR;
     const card = element('article', 'market-card');
     card.dataset.marketId = String(item.id || '');
+    if (item.ownerId) card.dataset.ownerUserId = String(item.ownerId);
     card.dataset.marketStatus = item.isLocalDirectory
       ? (item.placeVerified === true ? 'place-verified' : 'needs-confirmation')
       : (item.verified === true ? 'seller-verified' : 'community-listing');
@@ -873,6 +874,24 @@
       report.type = 'button';
       report.addEventListener('click', () => window.HubaishLifeTools?.reportRecord('marketplace', item.id));
       actions.append(report);
+      if (item.ownerId) {
+        const reportUser = element('button', 'market-report-button', 'إبلاغ عن المستخدم');
+        reportUser.type = 'button';
+        reportUser.addEventListener('click', () => window.HubaishUserModeration?.reportUser(item.ownerId));
+        const blockUser = element('button', 'market-report-button', 'حظر المستخدم');
+        blockUser.type = 'button';
+        blockUser.addEventListener('click', async () => {
+          blockUser.disabled = true;
+          try {
+            const done = await window.HubaishUserModeration?.blockUser(item.ownerId, item.name || item.title);
+            if (!done) blockUser.disabled = false;
+          } catch {
+            blockUser.disabled = false;
+            window.HubaishToast?.show?.('تعذر حظر المستخدم حالياً.');
+          }
+        });
+        actions.append(reportUser, blockUser);
+      }
     }
     const sourceUrl = safeSourceUrl(item.sourceUrl);
     if (sourceUrl && sourceUrl !== item.mapsUrl) {
@@ -1134,6 +1153,10 @@
   }
 
   async function fetchWorkerJson(url) {
+    const account=window.HubaishAccount,currentUser=account?.getCurrentUser?.();
+    if(['buyer','seller'].includes(String(currentUser?.type||''))&&account?.fetchWithSession){
+      return account.fetchWithSession(url,{method:'GET',headers:{Accept:'application/json'},cache:'no-store'},10000);
+    }
     if (window.HubaishApi?.fetchJSON) {
       return window.HubaishApi.fetchJSON(url,{
         method:'GET',headers:{Accept:'application/json'},cache:'no-store'

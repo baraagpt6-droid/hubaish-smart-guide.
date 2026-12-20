@@ -855,12 +855,13 @@
     const targetType=String(type||'').trim(),targetId=String(id||'').trim();
     if(!targetType||!targetId)return;
     const heritageTarget=['landmark','library'].includes(targetType);
+    const userTarget=targetType==='user';
     const dialog=document.createElement('dialog');
     dialog.className='community-report-dialog';
     dialog.dir=document.documentElement.dir==='ltr'?'ltr':'rtl';
     const panel=document.createElement('section');panel.className='community-report-panel';
-    const heading=document.createElement('h2');heading.textContent=heritageTarget?'إبلاغ أو طلب تصحيح':'الإبلاغ عن محتوى';
-    const intro=document.createElement('p');intro.textContent=heritageTarget?'اشرح التصحيح أو بلاغ حقوق الملكية، وأضف المصدر الصحيح عند توفره.':'اختر سبباً واضحاً يساعد فريق الإشراف على مراجعة المحتوى.';
+    const heading=document.createElement('h2');heading.textContent=userTarget?'الإبلاغ عن مستخدم':heritageTarget?'إبلاغ أو طلب تصحيح':'الإبلاغ عن محتوى';
+    const intro=document.createElement('p');intro.textContent=userTarget?'أرسل بلاغاً مستقلاً عن سلوك الحساب إلى فريق الإشراف. الحظر والإبلاغ إجراءان منفصلان.':heritageTarget?'اشرح التصحيح أو بلاغ حقوق الملكية، وأضف المصدر الصحيح عند توفره.':'اختر سبباً واضحاً يساعد فريق الإشراف على مراجعة المحتوى.';
     const form=document.createElement('form');form.className='community-report-form';
     const label=document.createElement('label');label.className='community-report-label';label.textContent='سبب البلاغ';
     const textarea=document.createElement('textarea');textarea.name='reason';textarea.required=true;textarea.minLength=4;textarea.maxLength=240;textarea.rows=4;textarea.placeholder=heritageTarget?'اكتب التصحيح المقترح أو مصدر المعلومة.':'صف المحتوى المخالف أو سبب الإبلاغ.';textarea.setAttribute('aria-label','سبب البلاغ');
@@ -883,7 +884,12 @@
       submit.disabled=true;submit.textContent='يجري إرسال البلاغ…';status.textContent='يتم إرسال البلاغ إلى قائمة مراجعة المشرفين.';
       try{
         const request={method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({targetType,targetId,reason})};
-        if(window.HubaishApi?.fetchJSON)await window.HubaishApi.fetchJSON('/api/community-reports',request,10000);
+        if(userTarget){
+          const account=window.HubaishAccount;
+          if(!account?.requireLogin?.()||!account.fetchWithSession)throw new Error('سجّل الدخول قبل الإبلاغ عن مستخدم.');
+          await account.fetchWithSession(DATA_WORKER+'/api/community-reports',request,10000);
+        }
+        else if(window.HubaishApi?.fetchJSON)await window.HubaishApi.fetchJSON('/api/community-reports',request,10000);
         else{
           const response=await fetch(DATA_WORKER+'/api/community-reports',request);
           const payload=await response.json().catch(()=>({}));

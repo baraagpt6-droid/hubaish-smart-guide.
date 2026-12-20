@@ -18,7 +18,7 @@ SCOPE = "https://www.googleapis.com/auth/androidpublisher"
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / "play-store" / "assets"
 REPORT_PATH = ROOT / "play-store-assets-upload-report.json"
-EXPECTED_ICON_SHA256 = "A52A10867BF7291AA7F52B39135A900A732D9A78BCEE6A0726EFD46C2BD1EB48"
+EXPECTED_ICON_SHA256 = "C3E3CA33B7D6D4BC9DD4109ABEF6389616BDB42B2CD929F34D70501C8B54DBEB"
 EXPECTED_NEXT_VERSION_CODE = 438
 IMAGE_TYPES = ("icon", "featureGraphic", "phoneScreenshots")
 
@@ -71,7 +71,7 @@ def validate_local_assets() -> dict[str, dict[str, list[dict[str, Any]]]]:
         )
 
     result: dict[str, dict[str, list[dict[str, Any]]]] = {}
-    for locale in ("ar", "en"):
+    for locale in ("ar", "en-US"):
         folder = ASSETS / locale
         icon = folder / "icon-512.png"
         feature = folder / "feature-graphic-1024x500.png"
@@ -205,7 +205,7 @@ def main() -> None:
 
         locale_map = {
             "ar": resolve_locale(available_locales, "ar", "ar"),
-            "en": resolve_locale(available_locales, "en", "en-US"),
+            "en-US": resolve_locale(available_locales, "en", "en-US"),
         }
 
         tracks_response = (
@@ -288,10 +288,10 @@ def main() -> None:
                         "featureGraphic": 1,
                         "phoneScreenshots": len(local_assets["ar"]["phoneScreenshots"]),
                     },
-                    locale_map["en"]: {
+                    locale_map["en-US"]: {
                         "icon": 1,
                         "featureGraphic": 1,
-                        "phoneScreenshots": len(local_assets["en"]["phoneScreenshots"]),
+                        "phoneScreenshots": len(local_assets["en-US"]["phoneScreenshots"]),
                     },
                 },
             }

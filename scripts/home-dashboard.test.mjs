@@ -63,7 +63,7 @@ test('Home cards use eleven transparent 160px WebP icons and pre-cache all artwo
   const appShell=sw.match(/const APP_SHELL = \[([\s\S]*?)\]\.map/);
   assert.ok(appShell,'service-worker app shell list exists');
   const cached=[...appShell[1].matchAll(/'([^']+)'/g)].map(([,asset])=>asset);
-  assert.equal(cached.length,158,'147 original paths plus eleven new WebP icons');
+  assert.equal(cached.length,161,'150 original paths plus eleven new WebP icons');
   assert.equal(iconFiles.filter(file=>sw.includes("'assets/icons-3d-webp/"+file+"'")).length,11);
   assert.doesNotMatch(sw,/assets\/icons-3d\//);
   assert.match(css,/\.home-lucide-icon\s*\{[^}]*width:56px;height:56px/);
@@ -132,7 +132,7 @@ test('Bottom content clearance is single-counted for navigation and fixed assist
   assert.match(css,/view-section\.active \{padding-bottom:78px!important\}/);
   assert.match(css,/main\.container>#view-home\.active \{padding-bottom:48px!important\}/);
   assert.doesNotMatch(css,/padding-bottom:100px/);
-  assert.match(sw,/header-controls-v85/);
+  assert.match(sw,/ugc-safety-v86/);
   assert.match(sw,/'assets\/lucide\/heart-pulse\.svg'/);
   assert.match(sw,/'haptics\.js'/);
 });

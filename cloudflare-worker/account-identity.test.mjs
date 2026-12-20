@@ -11,7 +11,7 @@ class MemoryKV {
   async list({prefix=""}={}) { return {keys:[...this.values.keys()].filter(key=>key.startsWith(prefix)).map(name=>({name})),list_complete:true}; }
 }
 class MemoryD1 {
-  constructor() { this.users=new Map(); this.sessions=new Map(); this.shops=new Map(); this.shopProfileReviews=new Map(); this.products=new Map(); this.discounts=new Map(); this.media=new Map(); this.mediaDirectory=new Map(); this.blocks=new Map(); this.favorites=new Map(); }
+  constructor() { this.users=new Map(); this.sessions=new Map(); this.shops=new Map(); this.shopProfileReviews=new Map(); this.products=new Map(); this.discounts=new Map(); this.media=new Map(); this.mediaDirectory=new Map(); this.blocks=new Map(); this.favorites=new Map(); this.userBlocks=new Map(); this.ugcConsents=new Map(); }
   prepare(sql) {
     const db=this;
     return { bind(...params) {
@@ -19,6 +19,7 @@ class MemoryD1 {
         async first() {
           if(sql.includes("FROM account_users WHERE email")) return [...db.users.values()].find(row=>row.email===params[0])||null;
           if(sql.includes("FROM account_users WHERE id")) return db.users.get(params[0])||null;
+          if(sql.includes("FROM account_ugc_consents WHERE user_id=?")) return db.ugcConsents.get(params[0])||null;
           if(sql.includes("FROM account_sessions s JOIN account_users")) {
             const session=db.sessions.get(params[0]), user=db.users.get(params[1]);
             return session&&user?{...session,...user}:null;
@@ -41,6 +42,8 @@ class MemoryD1 {
           if(sql.includes("FROM account_media WHERE owner_id")) return {results:[...db.media.values()].filter(x=>x.owner_id===params[0])};
           if(sql.includes("FROM seller_shop_profile_reviews")) return {results:[...db.shopProfileReviews.values()].filter(x=>x.status==="pending")};
           if(sql.includes("FROM account_content_blocks")) return {results:[...db.blocks.values()].filter(x=>x.user_id===params[0])};
+          if(sql.includes("FROM account_user_blocks b INNER JOIN account_users")) return {results:[...db.userBlocks.values()].filter(x=>x.blocker_user_id===params[0]).map(row=>({blocked_user_id:row.blocked_user_id,created_at:row.created_at,display_name:db.users.get(row.blocked_user_id)?.display_name||""}))};
+          if(sql.includes("FROM account_user_blocks WHERE blocker_user_id=?")) return {results:[...db.userBlocks.values()].filter(x=>x.blocker_user_id===params[0])};
           if(sql.includes("FROM media_directory_requests")) {
             let rows=[...db.mediaDirectory.values()];
             if(sql.includes("owner_id=?")) rows=rows.filter(x=>x.owner_id===params[0]);
@@ -88,6 +91,8 @@ class MemoryD1 {
             for(const [key,value] of db.mediaDirectory)if(value.owner_id===id)db.mediaDirectory.delete(key);
             for(const [key,value] of db.favorites)if(value.user_id===id)db.favorites.delete(key);
             for(const [key,value] of db.blocks)if(value.user_id===id)db.blocks.delete(key);
+            for(const [key,value] of db.userBlocks)if(value.blocker_user_id===id||value.blocked_user_id===id)db.userBlocks.delete(key);
+            db.ugcConsents.delete(id);
             return {meta:{changes:1}};
           }
           if(sql.startsWith("UPDATE account_users SET role='seller'")) {
@@ -110,6 +115,17 @@ class MemoryD1 {
           }
           if(sql.startsWith("DELETE FROM account_content_blocks")) {
             const key=params[0]+":"+params[1]+":"+params[2];return {meta:{changes:db.blocks.delete(key)?1:0}};
+          }
+          if(sql.startsWith("INSERT INTO account_user_blocks")) {
+            const [blocker_user_id,blocked_user_id,created_at]=params,key=blocker_user_id+":"+blocked_user_id;
+            const existed=db.userBlocks.has(key);db.userBlocks.set(key,{blocker_user_id,blocked_user_id,created_at});return {meta:{changes:existed?0:1}};
+          }
+          if(sql.startsWith("DELETE FROM account_user_blocks")) {
+            const key=params[0]+":"+params[1];return {meta:{changes:db.userBlocks.delete(key)?1:0}};
+          }
+          if(sql.startsWith("INSERT INTO account_ugc_consents")) {
+            const [user_id,terms_version,accepted_at,accepted_client_version,accepted_client_code]=params;
+            db.ugcConsents.set(user_id,{user_id,terms_version,accepted_at,accepted_client_version,accepted_client_code});return {meta:{changes:1}};
           }
           if(sql.startsWith("INSERT INTO media_directory_requests")) {
             const [id,owner_id,media_id,display_name,topic,platform,url,kind,created_at,consented_at]=params;
@@ -688,4 +704,81 @@ test("admin can approve a media-directory suggestion before it becomes public",a
  const rows=(await after.json()).items;
  assert.equal(rows.length,1);
  assert.equal(rows[0].name,"صفحة إعلامية");
+});
+
+test("user blocks are private to the blocker, reversible, and cascade on account deletion",async()=>{
+ const e=makeEnv({AUTH_LOCAL_TEST_MODE:"true"});
+ const blocker=await register(e,"buyer","blocker-safety@example.com");
+ const target=await register(e,"buyer","blocked-safety@example.com");
+ const unauthenticated=await worker.fetch(request("/identity/account/user-blocks"),e);
+ assert.equal(unauthenticated.status,401);
+ const selfBlock=await worker.fetch(request("/identity/account/user-blocks","POST",{blockedUserId:blocker.user.id},"https://localhost",blocker.token),e);
+ assert.equal(selfBlock.status,400);
+ const missing=await worker.fetch(request("/identity/account/user-blocks","POST",{blockedUserId:"00000000-0000-4000-8000-000000000000"},"https://localhost",blocker.token),e);
+ assert.equal(missing.status,404);
+ const created=await worker.fetch(request("/identity/account/user-blocks","POST",{blockedUserId:target.user.id},"https://localhost",blocker.token),e);
+ assert.equal(created.status,200);
+ assert.equal((await created.json()).blocked,true);
+ const listed=await worker.fetch(request("/identity/account/user-blocks","GET",undefined,"https://localhost",blocker.token),e);
+ const rows=(await listed.json()).blocks;
+ assert.equal(rows.length,1);
+ assert.equal(rows[0].userId,target.user.id);
+ assert.equal(rows[0].displayName,target.user.displayName);
+ const removed=await worker.fetch(request("/identity/account/user-blocks","DELETE",{blockedUserId:target.user.id},"https://localhost",blocker.token),e);
+ assert.equal((await removed.json()).blocked,false);
+ assert.equal((await (await worker.fetch(request("/identity/account/user-blocks","GET",undefined,"https://localhost",blocker.token),e)).json()).blocks.length,0);
+ const reblocked=await worker.fetch(request("/identity/account/user-blocks","POST",{blockedUserId:target.user.id},"https://localhost",blocker.token),e);
+ assert.equal(reblocked.status,200);
+ await worker.fetch(request("/identity/account/delete","POST",{confirmEmail:"blocker-safety@example.com"},"https://localhost",blocker.token),e);
+ assert.equal([...e.DB.userBlocks.values()].some(row=>row.blocker_user_id===blocker.user.id||row.blocked_user_id===blocker.user.id),false);
+});
+
+test("UGC consent stores version, timestamp and client build, with legacy-client compatibility",async()=>{
+ const e=makeEnv({AUTH_LOCAL_TEST_MODE:"true",REQUIRE_UGC_CONSENT:"1"});
+ const seller=await register(e,"seller","ugc-consent-seller@example.com");
+ const legacySeller=await register(e,"seller","ugc-legacy-seller@example.com");
+ const headers={"Origin":"https://localhost","Content-Type":"application/json","Authorization":"Bearer "+seller.token,"X-Hubaish-App-Version":"1.0.420","X-Hubaish-App-Code":"438"};
+ const legacyHeaders={"Origin":"https://localhost","Content-Type":"application/json","Authorization":"Bearer "+legacySeller.token};
+ const consentState=await worker.fetch(request("/identity/ugc-consent","GET",undefined,"https://localhost",seller.token),e);
+ assert.equal((await consentState.json()).accepted,false);
+ const shop={name:"متجر الاختبار",category:"artisan",description:"وصف متجر للاختبار",uzlahName:"شباع",mapsUrl:"",contact:"",images:[],publishConsent:true};
+ const blocked=await worker.fetch(new Request("https://worker.test/identity/seller/shop",{method:"POST",headers,body:JSON.stringify(shop)}),e);
+ assert.equal(blocked.status,428);
+ const wrongConsent=await worker.fetch(new Request("https://worker.test/identity/ugc-consent",{method:"POST",headers,body:JSON.stringify({accept:true,termsVersion:"2026-12-01"})}),e);
+ assert.equal(wrongConsent.status,400);
+ const accepted=await worker.fetch(new Request("https://worker.test/identity/ugc-consent",{method:"POST",headers,body:JSON.stringify({accept:true,termsVersion:"2026-12-09"})}),e);
+ assert.equal(accepted.status,200,JSON.stringify(await accepted.clone().json()));
+ const consent= e.DB.ugcConsents.get(seller.user.id);
+ assert.equal(consent.terms_version,"2026-12-09");
+ assert.equal(consent.accepted_client_version,"1.0.420");
+ assert.equal(consent.accepted_client_code,438);
+ assert.ok(Number.isFinite(Date.parse(consent.accepted_at)));
+ const allowed=await worker.fetch(new Request("https://worker.test/identity/seller/shop",{method:"POST",headers,body:JSON.stringify(shop)}),e);
+ assert.equal(allowed.status,201,JSON.stringify(await allowed.clone().json()));
+ const legacy=await worker.fetch(new Request("https://worker.test/identity/seller/shop",{method:"POST",headers:legacyHeaders,body:JSON.stringify({...shop,name:"متجر الإصدار السابق"})}),e);
+ assert.equal(legacy.status,201,JSON.stringify(await legacy.clone().json()));
+ assert.equal(e.DB.ugcConsents.has(legacySeller.user.id),false);
+});
+
+test("user-account reports require a signed-in reporter and validate an active target account",async()=>{
+ const e=makeEnv({AUTH_LOCAL_TEST_MODE:"true"});
+ const reporter=await register(e,"buyer","user-report-reporter@example.com");
+ const target=await register(e,"buyer","user-report-target@example.com");
+ const anonymous=await worker.fetch(request("/api/community-reports","POST",{targetType:"user",targetId:target.user.id,reason:"سلوك مسيء داخل المجتمع"}),e);
+ assert.equal(anonymous.status,401);
+ const self=await worker.fetch(request("/api/community-reports","POST",{targetType:"user",targetId:reporter.user.id,reason:"بلاغ ذاتي غير صالح"},"https://localhost",reporter.token),e);
+ assert.equal(self.status,400);
+ const missing=await worker.fetch(request("/api/community-reports","POST",{targetType:"user",targetId:"00000000-0000-4000-8000-000000000000",reason:"حساب غير موجود"},"https://localhost",reporter.token),e);
+ assert.equal(missing.status,404);
+ const shortReason=await worker.fetch(request("/api/community-reports","POST",{targetType:"user",targetId:target.user.id,reason:"لا"},"https://localhost",reporter.token),e);
+ assert.equal(shortReason.status,400);
+ const submitted=await worker.fetch(request("/api/community-reports","POST",{targetType:"user",targetId:target.user.id,reason:"سلوك مسيء داخل المجتمع"},"https://localhost",reporter.token),e);
+ assert.equal(submitted.status,201,JSON.stringify(await submitted.clone().json()));
+ const saved=[...e.ADMINS.values.entries()].find(([key])=>key.startsWith("community-report:"));
+ assert.ok(saved);
+ const report=JSON.parse(saved[1]);
+ assert.equal(report.targetType,"user");
+ assert.equal(report.targetId,target.user.id);
+ assert.equal(report.status,"open");
+ assert.equal(report.reason,"سلوك مسيء داخل المجتمع");
 });

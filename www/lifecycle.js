@@ -59,6 +59,7 @@
 
   function updateActivity() {
     const next = isActive();
+    document.documentElement.classList.toggle('hubaish-app-inactive', !next);
     if (next === active) return;
     active = next;
     if (active) {
