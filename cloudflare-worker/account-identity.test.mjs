@@ -61,6 +61,12 @@ class MemoryD1 {
         async run() {
           if(sql.includes("INSERT INTO submission_cooldowns")) return {meta:{changes:1}};
           if(sql.startsWith("INSERT INTO account_users")) {
+            if(sql.includes(",'buyer',0,'active'")){
+              const [id,email,display_name,created_at,updated_at]=params;
+              if([...db.users.values()].some(x=>x.email===email)) return {meta:{changes:0}};
+              db.users.set(id,{id,email,display_name,role:"buyer",email_verified:0,status:"active",created_at,updated_at,password_salt:null,password_hash:null,hash_iterations:120000,google_subject:null});
+              return {meta:{changes:1}};
+            }
             const [id,email,display_name,role,created_at,updated_at]=params;
             if([...db.users.values()].some(x=>x.email===email)) return {meta:{changes:0}};
             db.users.set(id,{id,email,display_name,role,email_verified:1,status:"active",created_at,updated_at,password_salt:null,password_hash:null,hash_iterations:120000});
@@ -502,6 +508,107 @@ test("Brevo delivery errors log a safe provider code without exposing email addr
   }finally{globalThis.fetch=originalFetch;console.error=originalError;}
 });
 
+test("Play review password login stays closed unless all dedicated Worker secrets are enabled",async()=>{
+  const secrets={PLAY_REVIEW_EMAIL:"play-review@example.invalid",PLAY_REVIEW_PASSWORD:"a-review-password-with-at-least-32-characters",PLAY_REVIEW_ENABLED:"0"};
+  for(const overrides of [{},{PLAY_REVIEW_ENABLED:"0"},{PLAY_REVIEW_ENABLED:"1",PLAY_REVIEW_PASSWORD:""},{PLAY_REVIEW_ENABLED:"1",PLAY_REVIEW_EMAIL:""}]){
+    const e=makeEnv({...secrets,...overrides});
+    const response=await worker.fetch(request("/identity/auth/password/login","POST",{email:secrets.PLAY_REVIEW_EMAIL,password:secrets.PLAY_REVIEW_PASSWORD}),e);
+    assert.equal(response.status,401);
+    assert.equal(e.DB.users.size,0,"disabled review auth must not create a D1 account");
+  }
+});
+test("Play review password login rejects wrong credentials without provisioning a user",async()=>{
+  const email="play-review@example.invalid";
+  const e=makeEnv({PLAY_REVIEW_EMAIL:email,PLAY_REVIEW_PASSWORD:"a-review-password-with-at-least-32-characters",PLAY_REVIEW_ENABLED:"1"});
+  const response=await worker.fetch(request("/identity/auth/password/login","POST",{email,password:"wrong-review-password"}),e);
+  assert.equal(response.status,401);
+  assert.equal(e.DB.users.size,0);
+});
+test("Play review password login provisions an unverified non-admin buyer and uses the normal session flow",async()=>{
+  const email="play-review@example.invalid";
+  const e=makeEnv({PLAY_REVIEW_EMAIL:email,PLAY_REVIEW_PASSWORD:"a-review-password-with-at-least-32-characters",PLAY_REVIEW_ENABLED:"1"});
+  const response=await worker.fetch(request("/identity/auth/password/login","POST",{email,password:e.PLAY_REVIEW_PASSWORD}),e);
+  assert.equal(response.status,200,JSON.stringify(await response.clone().json()));
+  const session=await response.json();
+  assert.equal(session.user.email,email);
+  assert.equal(session.user.role,"buyer");
+  assert.equal(session.user.emailVerified,false,"review login must not claim email ownership");
+  const stored=e.DB.users.get(session.user.id);
+  assert.equal(stored.email_verified,0);
+  assert.equal(stored.password_hash,null,"the review password is held only as a Worker secret");
+  const me=await worker.fetch(request("/identity/me","GET",undefined,"https://localhost",session.token),e);
+  assert.equal(me.status,200);
+  const admin=await handleIdentityRoute(request("/identity/admin/review-counts","GET",undefined,"https://localhost",session.token),e,new URL("https://worker.test/identity/admin/review-counts"),async()=>null);
+  assert.equal(admin.status,401,"buyer review sessions must not authenticate admin tools");
+});
+test("disabling Play review secrets invalidates review sessions and leaves normal accounts untouched",async()=>{
+  const email="play-review@example.invalid";
+  const e=makeEnv({PLAY_REVIEW_EMAIL:email,PLAY_REVIEW_PASSWORD:"a-review-password-with-at-least-32-characters",PLAY_REVIEW_ENABLED:"1"});
+  const login=await worker.fetch(request("/identity/auth/password/login","POST",{email,password:e.PLAY_REVIEW_PASSWORD}),e);
+  assert.equal(login.status,200,JSON.stringify(await login.clone().json()));
+  const session=await login.json();
+  e.PLAY_REVIEW_ENABLED="0";
+  const disabled=await worker.fetch(request("/identity/me","GET",undefined,"https://localhost",session.token),e);
+  assert.equal(disabled.status,401);
+  const stillClosed=await worker.fetch(request("/identity/auth/password/login","POST",{email,password:e.PLAY_REVIEW_PASSWORD}),e);
+  assert.equal(stillClosed.status,401);
+});
+test("rotating the Play review password invalidates old sessions and accepts only the replacement secret",async()=>{
+  const email="play-review@example.invalid";
+  const e=makeEnv({PLAY_REVIEW_EMAIL:email,PLAY_REVIEW_PASSWORD:"a-review-password-with-at-least-32-characters",PLAY_REVIEW_ENABLED:"1"});
+  const first=await worker.fetch(request("/identity/auth/password/login","POST",{email,password:e.PLAY_REVIEW_PASSWORD}),e);
+  const session=await first.json();
+  e.PLAY_REVIEW_PASSWORD="a-replacement-review-password-with-32-plus-characters";
+  const oldSession=await worker.fetch(request("/identity/me","GET",undefined,"https://localhost",session.token),e);
+  assert.equal(oldSession.status,401);
+  const oldPassword=await worker.fetch(request("/identity/auth/password/login","POST",{email,password:"a-review-password-with-at-least-32-characters"}),e);
+  assert.equal(oldPassword.status,401);
+  const replacement=await worker.fetch(request("/identity/auth/password/login","POST",{email,password:e.PLAY_REVIEW_PASSWORD}),e);
+  assert.equal(replacement.status,200);
+  assert.equal((await replacement.json()).user.role,"buyer");
+});
+test("deleting the shared Play review account clears reviewer data and the same secret credentials recreate it",async()=>{
+  const email="play-review@example.invalid";
+  const e=makeEnv({PLAY_REVIEW_EMAIL:email,PLAY_REVIEW_PASSWORD:"a-review-password-with-at-least-32-characters",PLAY_REVIEW_ENABLED:"1"});
+  const first=await worker.fetch(request("/identity/auth/password/login","POST",{email,password:e.PLAY_REVIEW_PASSWORD}),e);
+  const firstSession=await first.json(), accountId=firstSession.user.id;
+  const second=await worker.fetch(request("/identity/auth/password/login","POST",{email,password:e.PLAY_REVIEW_PASSWORD}),e);
+  const secondSession=await second.json();
+  const favorite=await worker.fetch(request("/identity/buyer/favorites","POST",{id:"review-favorite",type:"place",item:{id:"review-favorite"}}, "https://localhost", firstSession.token),e);
+  assert.equal(favorite.status,200);
+  const deleted=await worker.fetch(request("/identity/account/delete","POST",{confirmEmail:email},"https://localhost",firstSession.token),e);
+  assert.equal(deleted.status,200,JSON.stringify(await deleted.clone().json()));
+  assert.equal(e.DB.users.has(accountId),false);
+  assert.equal(e.DB.favorites.size,0);
+  const otherSession=await worker.fetch(request("/identity/me","GET",undefined,"https://localhost",secondSession.token),e);
+  assert.equal(otherSession.status,401,"deleting the shared demo account revokes all current reviewer sessions");
+  const recreated=await worker.fetch(request("/identity/auth/password/login","POST",{email,password:e.PLAY_REVIEW_PASSWORD}),e);
+  assert.equal(recreated.status,200);
+  const after=await recreated.json();
+  assert.equal(after.user.id,accountId,"the permanent KV marker restores the isolated review identity");
+  assert.equal(after.user.role,"buyer");
+  assert.equal((await (await worker.fetch(request("/identity/buyer/favorites","GET",undefined,"https://localhost",after.token),e)).json()).favorites.length,0);
+});
+test("Play review email cannot enter OTP registration, login or password-reset flows",async()=>{
+  const email="play-review@example.invalid";
+  const e=makeEnv({PLAY_REVIEW_EMAIL:email,PLAY_REVIEW_PASSWORD:"a-review-password-with-at-least-32-characters",PLAY_REVIEW_ENABLED:"1"});
+  for(const purpose of ["login","register","reset"]){
+    const response=await worker.fetch(request("/identity/auth/otp/start","POST",{email,purpose,role:"buyer",displayName:"Review"}, "https://localhost"),e);
+    assert.equal(response.status,403);
+  }
+  assert.equal(e.DB.users.size,0);
+});
+test("Play review password login never takes over an existing normal account",async()=>{
+  const email="play-review@example.invalid";
+  const e=makeEnv({AUTH_LOCAL_TEST_MODE:"true"});
+  const normal=await register(e,"buyer",email);
+  e.PLAY_REVIEW_EMAIL=email;
+  e.PLAY_REVIEW_PASSWORD="a-review-password-with-at-least-32-characters";
+  e.PLAY_REVIEW_ENABLED="1";
+  const review=await worker.fetch(request("/identity/auth/password/login","POST",{email,password:e.PLAY_REVIEW_PASSWORD}),e);
+  assert.equal(review.status,409,"a configured review email already owned by a normal account must not be hijacked");
+  assert.equal((await worker.fetch(request("/identity/me","GET",undefined,"https://localhost",normal.token),e)).status,200);
+});
 test("CORS preflight allows the Capacitor and local development origins with Authorization",async()=>{
   const e=makeEnv();
   for(const origin of ["https://baraagpt6-droid.github.io","https://localhost","capacitor://localhost","http://localhost"]){

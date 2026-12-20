@@ -8,6 +8,7 @@ const OTP_KEY = "identity:otp:v1:";
 const OTP_RATE_KEY = "identity:otp-rate:v1:";
 const SESSION_KEY = "identity:session:v1:";
 const MEDIA_KEY = "identity:media:v1:";
+const PLAY_REVIEW_ACCOUNT_KEY = "identity:play-review-account:v1";
 const SESSION_TTL = 30 * 86400;
 const UGC_TERMS_VERSION = "2026-12-09";
 
@@ -133,13 +134,100 @@ async function loadUserByEmail(env, email) {
 async function loadUserById(env, id) {
   return first(env, "SELECT * FROM account_users WHERE id = ? LIMIT 1", [id]);
 }
-async function issueSession(env, user) {
+function playReviewEnabled(env) {
+  const email = normalizeEmail(env.PLAY_REVIEW_EMAIL);
+  const password = String(env.PLAY_REVIEW_PASSWORD || "");
+  return String(env.PLAY_REVIEW_ENABLED || "") === "1" && EMAIL.test(email) && password.length >= 32;
+}
+function constantTimeTextEqual(leftValue, rightValue) {
+  const left = encoder.encode(String(leftValue ?? ""));
+  const right = encoder.encode(String(rightValue ?? ""));
+  let difference = left.length ^ right.length;
+  const length = Math.max(left.length, right.length);
+  for (let index = 0; index < length; index++) difference |= (left[index] || 0) ^ (right[index] || 0);
+  return difference === 0;
+}
+async function readPlayReviewMarker(env) {
+  if (!env.ADMINS?.get) return null;
+  try { return await env.ADMINS.get(PLAY_REVIEW_ACCOUNT_KEY, "json"); }
+  catch { return null; }
+}
+function isPlayReviewAccountRow(user, email, marker) {
+  return Boolean(user && marker && marker.email === email && marker.userId === user.id &&
+    user.email === email && user.display_name === "Google Play Review Account" &&
+    ACCOUNT_ROLES.has(user.role) && Number(user.email_verified) === 0 &&
+    user.status === "active" && !user.password_hash && !user.password_salt && !user.google_subject);
+}
+async function isReservedPlayReviewEmail(env, email) {
+  if (normalizeEmail(env.PLAY_REVIEW_EMAIL) === email && EMAIL.test(email)) return true;
+  const marker = await readPlayReviewMarker(env);
+  return marker?.email === email;
+}
+async function ensurePlayReviewAccount(env, email) {
+  if (!env.ADMINS?.get || !env.ADMINS?.put) throw Object.assign(new Error("Identity storage is not configured."), { status: 503 });
+  let marker;
+  try { marker = await env.ADMINS.get(PLAY_REVIEW_ACCOUNT_KEY, "json"); }
+  catch { throw Object.assign(new Error("Identity storage is temporarily unavailable."), { status: 503 }); }
+
+  const credentialDigest = await digest(env.PLAY_REVIEW_PASSWORD);
+  if (marker && (marker.email !== email || !UUID.test(String(marker.userId || "")))) {
+    throw Object.assign(new Error("The configured review account conflicts with its reserved identity."), { status: 409 });
+  }
+  if (marker && marker.passwordDigest !== credentialDigest) {
+    marker.passwordDigest = credentialDigest;
+    try { await env.ADMINS.put(PLAY_REVIEW_ACCOUNT_KEY, JSON.stringify(marker)); }
+    catch { throw Object.assign(new Error("The review credentials could not be rotated safely."), { status: 503 }); }
+  }
+  if (!marker) {
+    const existing = await loadUserByEmail(env, email);
+    if (existing) throw Object.assign(new Error("The configured review email already belongs to another account."), { status: 409 });
+    const id = crypto.randomUUID(), now = new Date().toISOString();
+    await run(env, "INSERT INTO account_users(id,email,display_name,role,email_verified,status,google_subject,password_salt,password_hash,hash_iterations,created_at,updated_at) VALUES(?,?,?,'buyer',0,'active',NULL,NULL,NULL,120000,?,?) ON CONFLICT(email) DO NOTHING",
+      [id, email, "Google Play Review Account", now, now]);
+    const created = await loadUserByEmail(env, email);
+    if (!created || created.id !== id || created.role !== "buyer" || Number(created.email_verified) !== 0 ||
+        created.status !== "active" || created.password_hash || created.password_salt || created.google_subject) {
+      throw Object.assign(new Error("The review account could not be provisioned safely."), { status: 409 });
+    }
+    marker = { email, userId: id, passwordDigest: credentialDigest };
+    try {
+      await env.ADMINS.put(PLAY_REVIEW_ACCOUNT_KEY, JSON.stringify(marker));
+      const saved = await env.ADMINS.get(PLAY_REVIEW_ACCOUNT_KEY, "json");
+      if (saved?.email !== email || saved?.userId !== id) throw new Error("Review marker verification failed.");
+    } catch {
+      await run(env, "DELETE FROM account_users WHERE id=? AND email=? AND email_verified=0", [id, email]).catch(() => {});
+      throw Object.assign(new Error("The review account could not be reserved safely."), { status: 503 });
+    }
+    return created;
+  }
+
+  const byId = await loadUserById(env, marker.userId);
+  const byEmail = await loadUserByEmail(env, email);
+  if (byId && byEmail && byId.id !== byEmail.id) {
+    throw Object.assign(new Error("The configured review email is attached to a different account."), { status: 409 });
+  }
+  let user = byId || byEmail;
+  if (user && !isPlayReviewAccountRow(user, email, marker)) {
+    throw Object.assign(new Error("The reserved review identity no longer matches its isolated account."), { status: 409 });
+  }
+  if (!user) {
+    const now = new Date().toISOString();
+    await run(env, "INSERT INTO account_users(id,email,display_name,role,email_verified,status,google_subject,password_salt,password_hash,hash_iterations,created_at,updated_at) VALUES(?,?,?,'buyer',0,'active',NULL,NULL,NULL,120000,?,?)",
+      [marker.userId, email, "Google Play Review Account", now, now]);
+    user = await loadUserById(env, marker.userId);
+    if (!isPlayReviewAccountRow(user, email, marker)) {
+      throw Object.assign(new Error("The deleted review account could not be recreated safely."), { status: 409 });
+    }
+  }
+  return user;
+}
+async function issueSession(env, user, options = {}) {
   const id = crypto.randomUUID(), now = new Date().toISOString();
   const expiresAtMs = Date.now() + SESSION_TTL * 1000;
   const expiresAt = new Date(expiresAtMs).toISOString();
   const token = await sign({ typ: "hubaish-account", sub: user.id, role: user.role, sid: id, exp: expiresAtMs }, env.SESSION_SECRET);
   const tokenHash = await digest(token);
-  const kvRecord = { userId: user.id, role: user.role, tokenHash, expiresAt, revokedAt: null };
+  const kvRecord = { userId: user.id, role: user.role, tokenHash, expiresAt, revokedAt: null, ...(options.playReview === true ? { playReview: true } : {}) };
   await kvPut(env, SESSION_KEY + id, kvRecord, SESSION_TTL);
   try {
     await run(env, "INSERT INTO account_sessions(id,user_id,token_hash,created_at,expires_at,revoked_at) VALUES(?,?,?,?,?,NULL)", [id, user.id, tokenHash, now, expiresAt]);
@@ -160,6 +248,14 @@ async function accountActor(request, env) {
   const session = await first(env, "SELECT s.id, s.token_hash, s.expires_at, s.revoked_at, u.* FROM account_sessions s JOIN account_users u ON u.id=s.user_id WHERE s.id=? AND s.user_id=? LIMIT 1", [payload.sid, payload.sub]).catch(() => null);
   if (!session || session.revoked_at || session.status !== "active" || Date.parse(session.expires_at) <= Date.now()) return null;
   if (session.role !== payload.role || session.token_hash !== tokenHash) return null;
+  if (kvSession.playReview === true) {
+    if (!playReviewEnabled(env)) return null;
+    const marker = await readPlayReviewMarker(env);
+    const configuredEmail = normalizeEmail(env.PLAY_REVIEW_EMAIL);
+    const credentialDigest = await digest(env.PLAY_REVIEW_PASSWORD);
+    if (!marker || marker.userId !== session.id || marker.email !== configuredEmail ||
+        marker.passwordDigest !== credentialDigest) return null;
+  }
   return { ...publicUser(session), token, sessionId: payload.sid };
 }
 export async function resolveIdentityAccount(request, env) {
@@ -211,6 +307,7 @@ async function startOtp(request, env) {
   const body = await readBody(request), email = normalizeEmail(body.email);
   const purpose = String(body.purpose || "login");
   if (!EMAIL.test(email)) return json({ error: "Enter a valid email address." }, 400);
+  if (await isReservedPlayReviewEmail(env, email)) return json({ error: "This review account uses the dedicated password sign-in method." }, 403);
   if (!["login", "register", "reset"].includes(purpose)) return json({ error: "Invalid OTP purpose." }, 400);
   if (purpose === "register" && !ACCOUNT_ROLES.has(String(body.role || "buyer"))) return json({ error: "Invalid account role." }, 400);
   if (purpose === "register" && !clean(body.displayName, 80)) return json({ error: "Name is required." }, 400);
@@ -309,6 +406,19 @@ async function resetPassword(request, env) {
 async function passwordLogin(request, env) {
   const body = await readBody(request), email = normalizeEmail(body.email), password = String(body.password || "");
   if (!EMAIL.test(email) || password.length < 1) return json({ error: "Enter email and password." }, 400);
+
+  const marker = await readPlayReviewMarker(env);
+  const configuredEmail = normalizeEmail(env.PLAY_REVIEW_EMAIL);
+  const isReviewEmail = email === configuredEmail || marker?.email === email;
+  if (isReviewEmail) {
+    if (!playReviewEnabled(env) || configuredEmail !== email ||
+        !constantTimeTextEqual(password, env.PLAY_REVIEW_PASSWORD)) {
+      return json({ error: "Email or password is incorrect." }, 401);
+    }
+    const user = await ensurePlayReviewAccount(env, email);
+    return json({ ok: true, ...await issueSession(env, user, { playReview: true }) });
+  }
+
   const user = await loadUserByEmail(env, email);
   if (!user || user.status !== "active" || !user.password_hash || !user.password_salt) return json({ error: "Email or password is incorrect." }, 401);
   const hash = await passwordHash(password, unb64(user.password_salt), Number(user.hash_iterations || 120000));

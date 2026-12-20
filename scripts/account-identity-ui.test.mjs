@@ -42,6 +42,17 @@ test("identity dialog provides separate login, registration, OTP reset and admin
   assert.ok(account.includes("cloudAdminCard"));
 });
 
+test("email password sign-in is directly available from the login dialog without OTP", () => {
+  const passwordStart = account.indexOf("if(mode==='login'&&passwordMode)");
+  const passwordEnd = account.indexOf("if(!otpStage){", passwordStart);
+  assert.ok(passwordStart >= 0 && passwordEnd > passwordStart, "password mode must render before the OTP branch");
+  const passwordBranch = account.slice(passwordStart, passwordEnd);
+  assert.match(passwordBranch, /field\(t\('password'\),'password','password'\)/);
+  assert.match(passwordBranch, /api\('\/identity\/auth\/password\/login','POST',\{email:email\.input\.value,password:pass\.input\.value\}\)/);
+  assert.match(passwordBranch, /acceptSession\(result\)/);
+  assert.doesNotMatch(passwordBranch, /\/identity\/auth\/otp\/start/);
+  assert.match(account, /if\(mode==='login'\)content\.append\(button\(t\('passwordLogin'\),'account-link',\(\)=>\{passwordMode=true;render\(\);\}\)\)/);
+});
 test("duplicate-email errors are localized and the Arabic status keeps RTL punctuation ordered", () => {
   assert.ok(account.includes("existingEmailAccount:'يوجد حساب مسجّل بهذا البريد الإلكتروني مسبقاً — انتقل إلى تبويب تسجيل الدخول.'"));
   assert.ok(account.includes('An account already exists for this email'));
