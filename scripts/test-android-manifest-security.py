@@ -1,4 +1,4 @@
-﻿from pathlib import Path
+from pathlib import Path
 import xml.etree.ElementTree as ET
 import sys
 
@@ -43,10 +43,14 @@ for permission in (
     "android.permission.POST_NOTIFICATIONS",
     "android.permission.RECEIVE_BOOT_COMPLETED",
     "android.permission.ACCESS_COARSE_LOCATION",
-    "android.permission.ACCESS_FINE_LOCATION",
 ):
     if permission not in permissions:
         issues.append(f"Required permission declaration missing: {permission}")
+
+if "android.permission.ACCESS_FINE_LOCATION" in permissions:
+    issues.append("Precise location permission must not be requested; nearby sorting uses approximate location only")
+if "android.permission.ACCESS_BACKGROUND_LOCATION" in permissions:
+    issues.append("Background location permission must not be requested")
 
 if issues:
     print("Android manifest security check failed:")
@@ -56,5 +60,5 @@ if issues:
 
 print(
     "Android manifest security check passed: backup disabled, no debuggable/cleartext "
-    "override, exported components constrained, seven expected permissions present."
+    "override, exported components constrained, six expected permissions present, coarse location only."
 )
