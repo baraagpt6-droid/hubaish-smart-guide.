@@ -285,7 +285,6 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ needs.build-android.outputs.version_name }}
-          target_commitish: ${{ github.sha }}
           name: Daleel Hubaish Smart Guide ${{ needs.build-android.outputs.version_name }}
           body: |
             Signed Android APK for direct download and installation.
