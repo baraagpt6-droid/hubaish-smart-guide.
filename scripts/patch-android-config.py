@@ -1676,9 +1676,9 @@ android_name = "{" + ANDROID_NS + "}name"
 application_node = manifest_root.find("application")
 if application_node is None:
     raise SystemExit("Android application node is missing.")
-# MainActivity must use a concrete no-ActionBar theme. The generated launch
-# theme is not sufficient on this Capacitor BridgeActivity because its
-# postSplashScreenTheme handoff is not invoked by MainActivity.
+# MainActivity must start with the AndroidX SplashScreen theme so the library
+# can inflate its compatibility view and resolve splashScreenIconSize. The
+# postSplashScreenTheme then switches to the app's no-ActionBar theme.
 main_activity_node = next(
     (item for item in application_node.findall("activity")
      if item.get(android_name) == ".MainActivity"),
@@ -1686,7 +1686,7 @@ main_activity_node = next(
 )
 if main_activity_node is None:
     raise SystemExit("Android MainActivity manifest declaration is missing.")
-main_activity_node.set("{" + ANDROID_NS + "}theme", "@style/AppTheme.NoActionBar")
+main_activity_node.set("{" + ANDROID_NS + "}theme", "@style/AppTheme.NoActionBarLaunch")
 application_index = list(manifest_root).index(application_node)
 if not any(item.get(android_name) == "android.permission.RECORD_AUDIO" for item in manifest_root.findall("uses-permission")):
     manifest_root.insert(application_index, ET.Element("uses-permission", {android_name: "android.permission.RECORD_AUDIO"}))

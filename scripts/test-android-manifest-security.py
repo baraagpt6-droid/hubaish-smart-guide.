@@ -30,6 +30,8 @@ provider = components.get(("provider", "androidx.core.content.FileProvider"))
 job = components.get(("service", ".HubaishUpdatesJobService"))
 if main is None or main.get(ns + "exported") != "true":
     issues.append("MainActivity must remain explicitly exported as the launcher")
+if main is not None and main.get(ns + "theme") != "@style/AppTheme.NoActionBarLaunch":
+    issues.append("MainActivity must use the AndroidX SplashScreen launch theme to inflate splash layout dimensions safely")
 if provider is None or provider.get(ns + "exported") != "false":
     issues.append("FileProvider must remain non-exported")
 if job is None or job.get(ns + "exported") != "false":

@@ -108,7 +108,7 @@ test('Android native splash and app theme both suppress the generated ActionBar'
   assert.match(patch, /androidx\.core\.splashscreen\.SplashScreen/);
   assert.ok(patch.includes('(?=^\\s*@Override\\s+public\\s+void\\s+onStart\\s*\\()'), 'onCreate replacement must stop at the next method boundary, not the first nested brace');
   assert.match(patch, /core-splashscreen:\$coreSplashScreenVersion/);
-  assert.match(patch, /main_activity_node\.set\("\{" \+ ANDROID_NS \+ "\}theme", "@style\/AppTheme\.NoActionBar"\)/);
+  assert.match(patch, /main_activity_node\.set\("\{" \+ ANDROID_NS \+ "\}theme", "@style\/AppTheme\.NoActionBarLaunch"\)/);
   assert.match(patch, /AppTheme\.NoActionBar/);
   assert.equal(capacitor.plugins.SplashScreen.backgroundColor, '#063B2C');
   assert.equal(capacitor.plugins.SplashScreen.launchAutoHide, false);
