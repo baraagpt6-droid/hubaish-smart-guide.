@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       apply:
-        description: Upload the reviewed images as pending Play Console changes. False performs a read-only preflight.
+        description: Upload the reviewed images and commit the store-listing image change for Google Play review. Does not upload an AAB or start an app rollout. False is read-only.
         required: true
         type: boolean
         default: false
@@ -53,7 +53,7 @@ jobs:
           PLAY_STORE_ASSETS_APPLY: 'false'
         run: python3 scripts/upload-play-store-assets.py
 
-      - name: Upload images and save as pending Console changes (not submitted for review)
+      - name: Upload images and submit the store-listing image edit for review (no app release)
         if: ${{ inputs.apply }}
         env:
           PLAY_STORE_ASSETS_APPLY: 'true'

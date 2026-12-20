@@ -155,6 +155,19 @@ def write_report(report: dict[str, Any]) -> None:
 
 def main() -> None:
     apply_changes = os.environ.get("PLAY_STORE_ASSETS_APPLY", "false").strip().casefold() == "true"
+    confirm_no_pending = (
+        os.environ.get("PLAY_STORE_ASSETS_CONFIRM_NO_PENDING_CONSOLE_CHANGES", "false")
+        .strip()
+        .casefold()
+        == "true"
+    )
+    if apply_changes and not confirm_no_pending:
+        fail(
+            "Google Play now sends an edit to review when it is committed. "
+            "That commit also sends any other pending Console changes. "
+            "Review Publishing overview first, then explicitly confirm that there "
+            "are no unrelated pending changes before enabling the upload."
+        )
     local_assets = validate_local_assets()
 
     credentials, _ = google.auth.default(scopes=[SCOPE])
@@ -327,14 +340,16 @@ def main() -> None:
                         }
                     )
 
-        # Save images as pending Console changes, never submit for review here.
+        # Play commits listing-image edits straight into its review queue.
         # ERROR_IF_IN_REVIEW prevents cancelling an active Google review.
+        # The API rejects changesNotSentForReview, so the only safe commit mode
+        # is ERROR_IF_IN_REVIEW. This blocks replacement while another review
+        # is active. No APK bundle, track or rollout is changed by this edit.
         commit = (
             service.edits()
             .commit(
                 packageName=PACKAGE,
                 editId=edit_id,
-                changesNotSentForReview=True,
                 changesInReviewBehavior="ERROR_IF_IN_REVIEW",
             )
             .execute()
@@ -342,9 +357,10 @@ def main() -> None:
         committed = True
         report.update(
             {
-                "status": "uploaded_to_play_pending_review_submission",
-                "changesNotSentForReview": True,
-                "reviewSubmissionRequested": False,
+                "status": "uploaded_and_submitted_for_store_listing_review",
+                "changesNotSentForReview": False,
+                "reviewSubmissionRequested": True,
+                "reviewScope": "Store listing images only; no AAB, track or rollout changes.",
                 "commitResponse": {
                     "expiryTimeSeconds": commit.get("expiryTimeSeconds"),
                     "id": commit.get("id"),
@@ -353,11 +369,22 @@ def main() -> None:
             }
         )
         write_report(report)
+    except Exception as upload_error:
+        report.update(
+            {
+                "status": "apply_failed",
+                "reviewSubmissionRequested": False,
+                "error": str(upload_error)[:1500],
+            }
+        )
+        write_report(report)
+        raise
     finally:
         if not committed:
             try:
                 service.edits().delete(packageName=PACKAGE, editId=edit_id).execute()
                 report["temporaryEditCleanedUp"] = True
+                write_report(report)
             except Exception as cleanup_error:  # pragma: no cover
                 report["temporaryEditCleanupError"] = str(cleanup_error)
                 write_report(report)
