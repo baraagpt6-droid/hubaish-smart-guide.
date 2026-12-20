@@ -16,7 +16,7 @@
     if(left===right)return true;
     try{return JSON.stringify(left)===JSON.stringify(right)}catch{return false}
   }
-  const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=String(text);return n};
+  const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined){n.textContent=String(text);n.dir='auto'}return n};
   const safe=value=>String(value??'').trim();
   const STATUS_LABELS=Object.freeze({school_record:'مدرسة تاريخية',community_reference_needs_verification:'سجل مجتمعي بحاجة إلى توثيق',documented_reference:'مرجع تاريخي',location_needs_field_check:'الموقع بحاجة إلى تحقق ميداني',book_description_needs_field_check:'بانتظار التحقق الميداني',listed_needs_field_check:'اسم مدرج بانتظار المسح الميداني',field_survey_required:'بحاجة إلى مسح ميداني',secondary_source:'إحالة إلى مصدر ثانوي',date_not_established:'تاريخ التأسيس غير مثبت',documented_school_founder_conflict_curriculum_pending:'المؤسس محل اختلاف في النقل؛ المقررات المحلية تحتاج مقابلة نصية'});
   const isEnglish=()=>/^en(?:-|$)/i.test(document.documentElement.lang||'');
@@ -150,20 +150,25 @@
   }
   async function renderKnowledgePass(){
     if(!data)return false;
+    const english=isEnglish();
     const submittedLandmarks=published.filter(x=>x.type==='landmark').map(x=>({id:x.id,title:x.title,summary:x.body,location:x.location||'',source:x.source||'',status:'approved_community'}));
     const landmarkRows=[...data.landmarkRecords,...submittedLandmarks];
     ensureMethodologyNote($('knowledgeLandmarksList'));
     fill($('knowledgeLandmarksList'),landmarkRows,x=>{
-      const node=card(x.title,[x.summary,x.conservation_rule].filter(Boolean).join('؛ '),(x.location||'')+' · '+(x.source||''),x.status==='approved_community'?'مساهمة راجعها المشرف':x.status==='documented_reference'?'مرجع تاريخي':x.status==='location_needs_field_check'?'اختلاف في تعيين الموقع':x.status==='image_attached_literal_transcription_pending'?'صورة مرفقة · التفريغ قيد المراجعة':'بحاجة إلى مسح أو تحقق ميداني');
+      const title=english?(x.title_en||x.title):x.title;
+      const summary=english?(x.summary_en||x.summary):x.summary;
+      const conservation=english?(x.conservation_rule_en||x.conservation_rule):x.conservation_rule;
+      const location=english?(x.location_en||x.location):x.location;
+      const source=english?(x.source_en||x.source):x.source;
+      const node=card(title,[summary,conservation].filter(Boolean).join(english?'; ':'؛ '),[location,source].filter(Boolean).join(' · '),x.status==='approved_community'?(english?'Reviewed community contribution':'مساهمة راجعها المشرف'):x.status==='documented_reference'?(english?'Historical reference':'مرجع تاريخي'):x.status==='location_needs_field_check'?(english?'Location needs field verification':'اختلاف في تعيين الموقع'):x.status==='image_attached_literal_transcription_pending'?(english?'Image attached · transcription pending review':'صورة مرفقة · التفريغ قيد المراجعة'):(english?'Field survey or verification required':'بحاجة إلى مسح أو تحقق ميداني'));
       return node;
     },'لا توجد بطاقات معالم.');
     fill($('knowledgeAdditionalMosquesList'),data.additionalMosques,x=>{
-      const node=card(x.title,x.summary,x.location+' · '+x.source,'أسماء مساجد وقباب تنتظر المسح الميداني');
+      const node=card(english?(x.title_en||x.title):x.title,english?(x.summary_en||x.summary):x.summary,[english?(x.location_en||x.location):x.location,english?(x.source_en||x.source):x.source].filter(Boolean).join(' · '),english?'Mosque and dome records awaiting field survey':'أسماء مساجد وقباب تنتظر المسح الميداني');
       return node;
     },'لا توجد سجلات إضافية.');
     await yieldKnowledgeFrame();
     if(!knowledgePanelIsActive())return false;
-    const english=isEnglish();
     const localized=(ar,en)=>english?(safe(en)||window.HubaishReleaseI18n?.text?.(ar)||''):(safe(ar)||'');
     fill($('knowledgeSchoolsList'),data.schools,(x)=>{
       const title=localized(x.title,x.title_en);
@@ -263,6 +268,7 @@
   function allRecords(){
     if(!data)return[];
     const rows=[];
+    const english=isEnglish();
     const add=(id,title,body,category,meta,source,status,extra={})=>{
       if(!safe(title))return;
       rows.push({id:String(id||category+'-'+rows.length),title:String(title),body:safe(body),category,meta:safe(meta),source:safe(source),status:safe(status),...extra});
@@ -272,22 +278,52 @@
         !isHiddenPublicRecord(x, group) && (!['families', 'archives'].includes(group) || isPubliclyApprovedRecord(x, group))
       );
       for (const x of publicRecords) {
-        const title=x.title||x.name||'';
-        const body=[x.summary,x.bio,x.description,x.note,x.body,x.role,x.activity_ar,(x.subjects||[]).join(' '),(x.claimsPending||[]).join(' '),x.location,x.era_year_ar||x.period,x.source].filter(Boolean).join(' ');
-        add(x.id||title,title,body,group,[x.location,x.cuzla,x.era_year_ar||x.period,x.source].filter(Boolean).join(' · '),x.source||x.source_text,x.status,{location:x.location||'',cuzla:x.cuzla||x.subdistrict||'',era:x.era_year_ar||x.period||''});
+        const titleAr=x.title||x.name||'';
+        const bodyAr=[x.summary,x.bio,x.description,x.note,x.body,x.role,x.activity_ar,(x.subjects||[]).join(' '),(x.claimsPending||[]).join(' ')].filter(Boolean).join(' ');
+        const metaAr=[x.location,x.cuzla,x.era_year_ar||x.period].filter(Boolean).join(' · ');
+        const titleEn=x.title_en||x.name_en||'';
+        const bodyEn=[x.summary_en,x.bio_en,x.description_en,x.note_en,x.body_en,x.role_en,x.activity_en,(x.subjects_en||[]).join(' '),(x.claimsPending_en||[]).join(' ')].filter(Boolean).join(' ');
+        const metaEn=[x.location_en,x.cuzla_en,x.era_year_en||x.period_en].filter(Boolean).join(' · ');
+        add(x.id||titleAr,english?(titleEn||titleAr):titleAr,english?(bodyEn||bodyAr):bodyAr,group,english?(metaEn||metaAr):metaAr,x.source_en&&english?x.source_en:(x.source||x.source_text),x.status,{
+          location:english?(x.location_en||x.location||''):(x.location||''),
+          cuzla:english?(x.cuzla_en||x.cuzla||x.subdistrict||''):(x.cuzla||x.subdistrict||''),
+          era:english?(x.era_year_en||x.period_en||x.era_year_ar||x.period||''):(x.era_year_ar||x.period||''),
+          title_ar:titleAr,title_en:titleEn,body_ar:bodyAr,body_en:bodyEn,meta_ar:metaAr,meta_en:metaEn
+        });
       }
     }
-    for(const x of liveData?.landmarks||[])add(x.id,x.title_ar,x.description_ar||x.summary_ar,'landmarkRecords',[x.location_ar,x.cuzla||x.subdistrict_ar,x.era_year_ar].filter(Boolean).join(' · '),x.source_text,x.status,{location:x.location_ar||'',cuzla:x.cuzla||x.subdistrict_ar||'',era:x.era_year_ar||x.period_ar||'',image_url:window.HubaishIsWithdrawnHeritageImage?.(x)?'':(x.image_url||'')});
-    for(const x of liveData?.historicalFigures||[])add(x.id,x.name_ar,[x.role_ar,x.biography_ar].filter(Boolean).join('؛'),'people',[x.location_ar,x.cuzla||x.subdistrict_ar,x.era_year_ar].filter(Boolean).join(' · '),x.source_text,x.status,{location:x.location_ar||'',cuzla:x.cuzla||x.subdistrict_ar||''});
-    for(const x of liveData?.historyEvents||[])add(x.id,x.title_ar,x.body_ar,'historyEvents',[x.period_ar,x.location_ar].filter(Boolean).join(' · '),x.source_text,x.status,{location:x.location_ar||''});
-    for(const x of liveData?.educationalRecords||[])add(x.id,x.title_ar,[x.activity_ar,x.summary_ar,(x.subject_claims_pending_verification_ar||[]).join(' ')].filter(Boolean).join('؛'),'schools',[x.location_ar,x.era_year_ar||x.period_ar,x.cuzla].filter(Boolean).join(' · '),x.source_text,x.status);
-    for(const x of liveData?.subDistrictUpdates||[])add(x.id,x.title_ar||x.name_ar,x.description_ar||x.body_ar,'districtUpdates',[x.subdistrict_ar,x.location_ar].filter(Boolean).join(' · '),x.source_text,x.status);
-    for(const x of liveData?.subDistricts||[])add('district:'+x.district_name_ar,'عزلة '+x.district_name_ar,[x.profile_ar,x.summary_ar].filter(Boolean).join(' '),'district','مديرية حبيش','تقرير قائمة العزل المرجعية، 2026م','reference_list_pending_district_approval');
-    for(const x of published||[]){const body=[x.title,x.body,x.name,x.source,x.location,x.marketCategory].filter(Boolean).join(' ');add(x.id,x.title||x.name,body,x.type,[x.location,x.createdAt].filter(Boolean).join(' · '),x.source,x.status||'approved');}
+    for(const x of liveData?.landmarks||[]){
+      const titleAr=x.title_ar||'',bodyAr=x.description_ar||x.summary_ar||'',metaAr=[x.location_ar,x.cuzla||x.subdistrict_ar,x.era_year_ar].filter(Boolean).join(' · ');
+      const titleEn=x.title_en||'',bodyEn=x.description_en||x.summary_en||'',metaEn=[x.location_en,x.cuzla_en||x.subdistrict_en,x.era_year_en].filter(Boolean).join(' · ');
+      add(x.id,english?(titleEn||titleAr):titleAr,english?(bodyEn||bodyAr):bodyAr,'landmarkRecords',english?(metaEn||metaAr):metaAr,english?(x.source_text_en||x.source_text):x.source_text,x.status,{
+        location:english?(x.location_en||x.location_ar||''):(x.location_ar||''),cuzla:x.cuzla||x.subdistrict_ar||'',era:x.era_year_en||x.era_year_ar||x.period_ar||'',
+        title_ar:titleAr,title_en:titleEn,body_ar:bodyAr,body_en:bodyEn,meta_ar:metaAr,meta_en:metaEn,
+        image_url:window.HubaishIsWithdrawnHeritageImage?.(x)?'':(x.image_url||'')
+      });
+    }
+    for(const x of liveData?.historicalFigures||[])add(x.id,english?(x.name_en||x.name_ar):x.name_ar,english?(x.biography_en||x.biography_ar):[x.role_ar,x.biography_ar].filter(Boolean).join('؛'),'people',english?(x.location_en||x.location_ar||''):(x.location_ar||''),english?(x.source_text_en||x.source_text):x.source_text,x.status,{location:x.location_ar||'',cuzla:x.cuzla||x.subdistrict_ar||''});
+    for(const x of liveData?.historyEvents||[])add(x.id,english?(x.title_en||x.title_ar):x.title_ar,english?(x.body_en||x.body_ar):x.body_ar,'historyEvents',english?(x.period_en||x.location_en||''):[x.period_ar,x.location_ar].filter(Boolean).join(' · '),english?(x.source_text_en||x.source_text):x.source_text,x.status,{location:x.location_ar||''});
+    for(const x of liveData?.educationalRecords||[])add(x.id,english?(x.title_en||x.title_ar):x.title_ar,english?(x.summary_en||x.activity_en||x.summary_ar||''):[x.activity_ar,x.summary_ar,(x.subject_claims_pending_verification_ar||[]).join(' ')].filter(Boolean).join('؛'),'schools',english?(x.location_en||''):[x.location_ar,x.era_year_ar||x.period_ar,x.cuzla].filter(Boolean).join(' · '),english?(x.source_text_en||x.source_text):x.source_text,x.status);
+    for(const x of liveData?.subDistrictUpdates||[])add(x.id,english?(x.title_en||x.name_en||x.title_ar||x.name_ar):(x.title_ar||x.name_ar),english?(x.description_en||x.body_en||x.description_ar||x.body_ar):(x.description_ar||x.body_ar),'districtUpdates',english?(x.subdistrict_en||x.location_en||''):[x.subdistrict_ar,x.location_ar].filter(Boolean).join(' · '),english?(x.source_text_en||x.source_text):x.source_text,x.status);
+    for(const x of liveData?.subDistricts||[])add('district:'+x.district_name_ar,english?('Sub-district '+(x.district_name_en||x.district_name_ar)):'عزلة '+x.district_name_ar,english?(x.profile_en||x.summary_en||''):[x.profile_ar,x.summary_ar].filter(Boolean).join(' '),'district',english?'Hubaish District':'مديرية حبيش','Reference sub-district register, 2026','reference_list_pending_district_approval');
+    for(const x of published||[]){const body=[x.title,x.body,x.name,x.location,x.marketCategory].filter(Boolean).join(' ');add(x.id,x.title||x.name,body,x.type,[x.location,x.createdAt].filter(Boolean).join(' · '),x.source,x.status||'approved');}
     const byId=new Map();
-    for(const row of rows){const key=row.id||norm(row.title),old=byId.get(key);if(!old||row.body.length>old.body.length)byId.set(key,row);}
+    for(const row of rows){
+      const key=row.id||norm(row.title),old=byId.get(key);
+      if(!old){byId.set(key,row);continue;}
+      const merged={...old,...row,
+        title_ar:row.title_ar||old.title_ar,title_en:row.title_en||old.title_en,
+        body_ar:row.body_ar||old.body_ar,body_en:row.body_en||old.body_en,
+        meta_ar:row.meta_ar||old.meta_ar,meta_en:row.meta_en||old.meta_en,
+        source:row.source||old.source
+      };
+      byId.set(key,(row.body.length>old.body.length)?merged:{...merged,...old,
+        title_ar:merged.title_ar,title_en:merged.title_en,body_ar:merged.body_ar,body_en:merged.body_en,
+        meta_ar:merged.meta_ar,meta_en:merged.meta_en,source:merged.source
+      });
+    }
     const byTitle=new Map();
-    for(const row of byId.values()){const key=norm(row.title),old=byTitle.get(key);if(!old||(row.body.length+row.meta.length)>(old.body.length+old.meta.length))byTitle.set(key,row);}
+    for(const row of byId.values()){const key=norm(row.title_ar||row.title),old=byTitle.get(key);if(!old||(row.body.length+row.meta.length)>(old.body.length+old.meta.length))byTitle.set(key,row);}
     return [...byTitle.values()];
   }
   function getRecord(id){return allRecords().find(x=>x.id===String(id))||null;}
@@ -302,7 +338,7 @@
       if(/^عز/.test(core))kind='district';else if(/^قر/.test(core))kind='village';else if(/^معلم/.test(core))kind='landmark';else if(/^حصن/.test(core))kind='fort';else if(/^مسجد/.test(core))kind='mosque';else if(/^مدرس/.test(core))kind='school';else if(/^اعلام|^علم/.test(core))kind='people';
       const rows=allRecords();
       const filtered=kind==='all'?rows:rows.filter(x=>{
-        const hay=norm([x.title,x.body,x.meta,x.category].filter(Boolean).join(' '));
+        const hay=norm([x.title,x.body,x.meta,x.source,x.category,x.title_ar,x.title_en,x.body_ar,x.body_en,x.meta_ar,x.meta_en].filter(Boolean).join(' '));
         if(kind==='district')return x.category==='district';
         if(kind==='village')return ['district','landmarkRecords','additionalMosques'].includes(x.category);
         if(kind==='landmark')return ['landmarkRecords','additionalMosques'].includes(x.category);
@@ -313,7 +349,7 @@
       });
       return filtered.slice(0,kind==='district'?40:36);
     }
-    return allRecords().filter(x=>matches([x.title,x.body,x.meta,x.source,x.location,x.cuzla,x.era].filter(Boolean).join(' '),q)).slice(0,16);
+    return allRecords().filter(x=>matches([x.title,x.body,x.meta,x.source,x.location,x.cuzla,x.era,x.title_ar,x.title_en,x.body_ar,x.body_en,x.meta_ar,x.meta_en].filter(Boolean).join(' '),q)).slice(0,16);
   }
   function heritageCategory(x){
     const kind=safe(x.kind||x.category||x.title);
@@ -458,7 +494,12 @@
       [/حصن العضادي|العضادي/,'حصن العضادي','يورد التقرير حصناً وسداً ومسجداً في قرية العضادي، وينقل عن مصدر ثانوي تقديراً بين 400 و500 سنة ونقوشاً كوفية وثلثاً ورقعة. يحتاج التأريخ والوصف إلى الرجوع إلى الدراسة الميدانية الأصلية.'],
       [/حصن يريس|شاحط|بني وائل/,'حصن يريس وقرية شاحط','يربط التقرير حصن يريس بإمارة بني وائل بن عيسى الحميريين ويذكر شاحط مدينةً لهم قبل القرن الخامس الهجري، نقلاً عن عمارة اليمني. لا تُعامل هذه الرواية اسماً إضافياً للعزل الـ22.']
     ];
-    for(const [re,title,body] of rules)if(re.test(q))return title+'\n'+body;
+    for(const [re,title,body] of rules)if(re.test(q)){
+      if(isEnglish()&&re.source==='بين الدور|359'){
+        return 'Bayn al-Dur Mosque and Dome\nThe dome is in Bayn al-Dur Village, Qahzah Sub-district. A published study reports an inscription dated 359 AH / 963 CE. The date and the description of the dome are attributed to that study; the original inscription should be reviewed before making a definitive archaeological claim.';
+      }
+      return title+'\n'+body;
+    }
     const found=search(question)[0];return found?found.title+'\n'+found.body+'\n'+found.meta+'\nالمصدر: '+found.source:null;
   }
   async function filePayload(form,type,overrideFile=null){

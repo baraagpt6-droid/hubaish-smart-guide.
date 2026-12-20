@@ -73,7 +73,10 @@ test('account identity events update both the header tooltip and the More accoun
   assert.match(account, /emailVerified:active\?\.emailVerified===true/);
   assert.match(account, /active\.emailVerified\?'بريد موثّق'/);
   assert.match(more, /user\?\.email/);
-  assert.match(more, /user\.emailVerified\?' · بريد موثّق':' · حساب بريد'/);
+  assert.match(more, /const isEnglish=state\.lang==='EN'/);
+  assert.match(more, /verified:'Verified email'/);
+  assert.match(more, /verified:'بريد موثّق'/);
+  assert.ok(more.includes("user.emailVerified?' · '+labels.verified:' · '+labels.emailAccount"));
   assert.match(more, /hubaish:account-change/);
 });
 

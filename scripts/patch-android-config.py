@@ -1454,8 +1454,12 @@ initialize_method = """    private void initializeHubaishNativeFeatures() {
                 if (webView != null) {
                     WebSettings webSettings = webView.getSettings();
                     webSettings.setMediaPlaybackRequiresUserGesture(false);
+                    webSettings.setAllowFileAccess(false);
                     if ((getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
                         webSettings.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
+                    } else {
+                        // Capacitor enables ALWAYS_ALLOW by default; explicitly close mixed content in Release.
+                        webSettings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
                     }
                     if (webView != hubaishSecureStoreRegisteredWebView) {
                         if (hubaishSecureStorageBridge == null) hubaishSecureStorageBridge = new HubaishSecureStorageBridge(this);
@@ -1651,6 +1655,8 @@ if not tts_check_query:
 application = manifest_root.find("application")
 if application is not None:
     application.set("{" + ANDROID_NS + "}label", "@string/app_name")
+    # Keep local school records and encrypted account state out of Android cloud backup.
+    application.set("{" + ANDROID_NS + "}allowBackup", "false")
 if not any(item.get(android_name) == ".HubaishUpdatesJobService" for item in application_node.findall("service")):
     ET.SubElement(application_node, "service", {
         android_name: ".HubaishUpdatesJobService",

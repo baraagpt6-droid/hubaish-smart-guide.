@@ -4,7 +4,7 @@
   const make = (tag, className, value) => {
     const node = document.createElement(tag);
     if (className) node.className = className;
-    if (value !== undefined) node.textContent = String(value);
+    if (value !== undefined) { node.textContent = String(value); node.dir = 'auto'; }
     return node;
   };
   const LINES = Object.freeze([

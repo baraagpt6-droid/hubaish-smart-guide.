@@ -467,6 +467,11 @@
     return node;
   }
 
+  function setAutoDirection(node) {
+    if (node) node.dir = 'auto';
+    return node;
+  }
+
   function normalizeArabic(value) {
     return String(value || '')
       .normalize('NFKD')
@@ -732,16 +737,20 @@
     if (!item.isLocalDirectory) head.append(element('time', 'market-card-date', dateLabel(item.createdAt)));
     if (item.autoPublished === true) head.append(element('span', 'market-card-publish-state', copy.auto));
     if (item.verified === true) head.append(element('span', 'market-card-verified', copy.verified));
-    const title = element('h3', 'market-card-title', item.title || item.name || copy.title);
-    const owner = element('p', 'market-card-owner', item.isLocalDirectory
+    const title = setAutoDirection(element('h3', 'market-card-title', item.title || item.name || copy.title));
+    const owner = setAutoDirection(element('p', 'market-card-owner', item.isLocalDirectory
       ? (item.placeVerified === true ? copy.directoryVerifiedBadge : copy.directoryBadge)
-      : item.name || copy.owner);
-    const body = element('p', 'market-card-body', item.body || copy.body);
+      : item.name || copy.owner));
+    const body = setAutoDirection(element('p', 'market-card-body', item.body || copy.body));
     const meta = element('div', 'market-card-meta');
-    if (item.location) meta.append(element('span', '', item.location));
+    if (item.location) meta.append(setAutoDirection(element('bdi', 'market-card-location', item.location)));
     if (item.marketPrice > 0) meta.append(element('strong', 'market-card-price', Number(item.marketPrice).toLocaleString(localeForMarket(), { maximumFractionDigits: 2 }) + ' ' + (item.marketCurrency || 'YER')));
     if (item.discountPercent > 0) meta.append(element('span', 'market-card-discount', String(item.discountPercent) + '% ' + (marketLanguage()==='AR'?'خصم':marketLanguage()==='EN'?'off':marketLanguage()==='TR'?'indirim':'de réduction')));
-    if (item.source) meta.append(element('span', '', copy.source + item.source));
+    if (item.source) {
+      const sourceLabel = element('span', 'market-card-source-label', copy.source);
+      const sourceValue = setAutoDirection(element('bdi', 'market-card-source-value', item.source));
+      meta.append(sourceLabel, sourceValue);
+    }
     if (Number(item.rating) > 0) {
       const reviewCount = Number(item.reviewCount) > 0
         ? ' · ' + Number(item.reviewCount).toLocaleString(localeForMarket())
@@ -770,7 +779,7 @@
           actions.append(whatsapp);
         }
       } else {
-        actions.append(element('span', 'market-card-contact-text', contact));
+        actions.append(setAutoDirection(element('span', 'market-card-contact-text', contact)));
       }
       card.append(actions);
     } else {
@@ -881,6 +890,7 @@
     const status = $('marketDirectoryStatus');
     if (!status) return;
     status.textContent = message;
+    status.dir = 'auto';
     status.dataset.state = state;
   }
 
