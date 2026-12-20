@@ -416,6 +416,13 @@ def discover_release():
                     f"highest={highest_code}, 436Present={436 in all_codes}."
                 )
             version_code = 436
+        elif release_mode == "preflight_production_438":
+            if highest_code >= 438 or 438 in all_codes:
+                fail(
+                    "The 1.0.420 / 438 candidate requires versionCode 438 to be unused and higher than every uploaded bundle; "
+                    f"highest={highest_code}, 438Present={438 in all_codes}."
+                )
+            version_code = 438
         else:
             version_code = highest_code + 1
         if version_code <= 0 or version_code > 2_100_000_000:
@@ -464,6 +471,8 @@ def discover_release():
             fail(f"The read-only Production preflight is locked to versionCode 435; Play resolved {version_code}.")
         if release_mode == "preflight_production_436" and version_code != 436:
             fail(f"The read-only Production preflight is locked to versionCode 436; Play resolved {version_code}.")
+        if release_mode == "preflight_production_438" and version_code != 438:
+            fail(f"The read-only Production preflight is locked to versionCode 438; Play resolved {version_code}.")
 
         version_name = read_release_version()
         if version_name == "1.0.413" and version_code != 431:
@@ -482,6 +491,10 @@ def discover_release():
             fail(f"VersionName 1.0.418 is reserved for versionCode 436; Play resolved {version_code}.")
         if version_code == 436 and version_name != "1.0.418":
             fail(f"VersionCode 436 is reserved for versionName 1.0.418; received {version_name}.")
+        if version_name == "1.0.420" and version_code != 438:
+            fail(f"VersionName 1.0.420 is reserved for versionCode 438; Play resolved {version_code}.")
+        if version_code == 438 and version_name != "1.0.420":
+            fail(f"VersionCode 438 is reserved for versionName 1.0.420; received {version_name}.")
         if version_name == "1.0.413":
             completed_target_releases = [
                 release
@@ -629,6 +642,45 @@ def discover_release():
                     f"highest={highest_code}, 436Present={436 in all_codes}."
                 )
 
+        if release_mode == "preflight_production_438":
+            if version_name != "1.0.420":
+                fail(f"The read-only Production preflight is locked to versionName 1.0.420; received {version_name}.")
+            production_drafts = [
+                release for release in production_releases
+                if str(release.get("status", "")).strip().casefold() == "draft"
+                and codes_for_release([release])
+            ]
+            if production_drafts:
+                fail(
+                    "Production must have zero versioned drafts before the 1.0.420 / 438 candidate; "
+                    f"found {[codes_for_release([item]) for item in production_drafts]}."
+                )
+            completed_production_releases = [
+                release for release in production_releases
+                if str(release.get("status", "")).strip().casefold() == "completed"
+            ]
+            completed_codes = [codes_for_release([item]) for item in completed_production_releases]
+            if (
+                len(production_releases) != 1
+                or len(completed_production_releases) != 1
+                or completed_codes[0] != [436]
+            ):
+                fail(
+                    "The 1.0.420 / 438 candidate requires exactly one completed Production release at versionCode 436; "
+                    f"found codes={production_codes}, statuses="
+                    f"{[str(item.get('status', '')).strip() for item in production_releases]}."
+                )
+            if any(
+                str(release.get("status", "")).strip().casefold() == "inprogress"
+                for release in production_releases
+            ):
+                fail("Production has an in-progress rollout. Refusing to prepare the 438 candidate.")
+            if highest_code >= 438 or 438 in all_codes:
+                fail(
+                    "The 1.0.420 / 438 candidate requires every uploaded bundle to be below 438 and versionCode 438 unused; "
+                    f"highest={highest_code}, 438Present={438 in all_codes}."
+                )
+
         if release_mode == "publish_426_release" and version_name != "1.0.408":
             fail(f"The one-shot 426 release is locked to versionName 1.0.408; received {version_name}.")
         if release_mode == "publish_427_release" and version_name != "1.0.409":
@@ -639,7 +691,7 @@ def discover_release():
             fail(f"The one-shot 429 release is locked to versionName 1.0.411; received {version_name}.")
         if release_mode in {"publish_430_release", "preflight_430"} and version_name != "1.0.412":
             fail(f"The one-shot 430 release is locked to versionName 1.0.412; received {version_name}.")
-        release_status = "preflight_only" if release_mode in {"preflight_429", "preflight_430", "preflight_production_435", "preflight_production_436"} else "draft"
+        release_status = "preflight_only" if release_mode in {"preflight_429", "preflight_430", "preflight_production_435", "preflight_production_436", "preflight_production_438"} else "draft"
         output_path = os.environ.get("GITHUB_OUTPUT")
         if not output_path:
             fail("GITHUB_OUTPUT is missing; cannot pass the resolved Play release to subsequent steps.")
@@ -661,7 +713,7 @@ def discover_release():
             "versionName": version_name,
             "hasPriorReviewedNonInternalRelease": has_reviewed_release,
             "releaseStatus": release_status,
-            "preflightOnly": release_mode in {"preflight_429", "preflight_430", "preflight_production_435", "preflight_production_436"},
+            "preflightOnly": release_mode in {"preflight_429", "preflight_430", "preflight_production_435", "preflight_production_436", "preflight_production_438"},
             "playTrackWritePerformed": False,
             "bundleUploadPerformed": False,
             "promotionPerformed": False,

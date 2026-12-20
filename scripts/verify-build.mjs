@@ -915,7 +915,7 @@ if (!playResolver.includes('/tracks') ||
     !playResolver.includes('nextVersionCode') ||
     !playResolver.includes('selectedClosedTestingTrack') ||
     !playResolver.includes('RELEASED_STATUSES') ||
-    !playResolver.includes('release_status = "preflight_only" if release_mode in {"preflight_429", "preflight_430", "preflight_production_435", "preflight_production_436"} else "draft"') ||
+    !playResolver.includes('release_status = "preflight_only" if release_mode in {"preflight_429", "preflight_430", "preflight_production_435", "preflight_production_436", "preflight_production_438"} else "draft"') ||
     !playResolver.includes('EXPECTED_TRACK = "Hubaish Closed Test"') ||
     !playResolver.includes('--verify-upload') ||
     !playResolver.includes('production_version_codes') ||
@@ -1177,16 +1177,16 @@ if(!workflow.includes('assembleRelease')||
    workflow.includes('upload-google-play')) {
   throw new Error('Direct-download build must produce exactly a signed APK and GitHub Release artifact; it must not build an AAB or invoke Google Play publishing.');
 }
-if (!productionAabWorkflow.includes("ANDROID_VERSION_CODE: '436'")||
-    !productionAabWorkflow.includes("ANDROID_VERSION_NAME: '1.0.418'")||
-    !productionAabWorkflow.includes('PLAY_RELEASE_MODE: preflight_production_436')||
+if (!productionAabWorkflow.includes("ANDROID_VERSION_CODE: '438'")||
+    !productionAabWorkflow.includes("ANDROID_VERSION_NAME: '1.0.420'")||
+    !productionAabWorkflow.includes('PLAY_RELEASE_MODE: preflight_production_438')||
     !productionAabWorkflow.includes('google-github-actions/auth@v3')||
     !productionAabWorkflow.includes('id-token: write')||
     !productionAabWorkflow.includes('KEYSTORE_BASE64')||
     !prepareAndroid.includes('signingConfig signingConfigs.hubaishPlayRelease')||
     !productionAabWorkflow.includes('Upload signed AAB artifact (no Play publishing)')||
-    !productionAabWorkflow.includes('release-out/hubaish-smart-guide-1.0.418-436.aab')) {
-  throw new Error('Production AAB workflow must preflight Production 436 read-only, sign with the existing upload key, and produce only an artifact without publishing to Play.');
+    !productionAabWorkflow.includes('release-out/hubaish-smart-guide-1.0.420-438.aab')) {
+  throw new Error('Production AAB workflow must preflight Production 438 read-only, sign with the existing upload key, and produce only an artifact without publishing to Play.');
 }
 if(!app.includes("'مدرسه'")||!app.includes("'قريه'")||!app.includes("'حصن'")||!app.includes("'مسجد'")||!app.includes("'عزله'")||!knowledgeJs.includes("kind==='school'"))throw new Error('Generic Arabic search must restore complete district, landmark, school, mosque and fort catalogues.');
 if(!html.includes('id="globalSearchResults"')||!html.includes('aria-live="polite"'))throw new Error('Live search result region is missing.');
