@@ -39,6 +39,17 @@ test("heritage and library retain attribution guidance and the shared correction
   assert.equal(appAssets, app);
 });
 
+test("same-title school and heritage records retain their distinct public identities", () => {
+  const school = heritage.schools.find(row => row.id === "al-zawahi-school");
+  const landmark = live.landmarks.find(row => row.id === "zawahi-islamic-school");
+  assert.ok(school, "the school record must exist in the base collection");
+  assert.ok(landmark, "the related heritage landmark must exist in live data");
+  assert.equal(school.title, "مدرسة الزواحي");
+  assert.equal(landmark.title_ar, "مدرسة الزواحي");
+  assert.match(knowledge, /norm\(row\.title_ar\|\|row\.title\)\+'\|'\+row\.category/);
+  assert.match(knowledge, /function getRecord\(id\)\{return allRecords\(\)\.find\(x=>x\.id===String\(id\)\)\|\|null;\}/);
+});
+
 test("visitor photo credits never expose Photo: undefined or the removed family surname", () => {
   assert.doesNotMatch(JSON.stringify(live), /النهمي/);
   assert.equal(live.landmarks.filter(row => row.image_credit === "Photo: undefined").length, 0);

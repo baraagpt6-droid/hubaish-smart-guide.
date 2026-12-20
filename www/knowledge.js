@@ -323,7 +323,11 @@
       });
     }
     const byTitle=new Map();
-    for(const row of byId.values()){const key=norm(row.title_ar||row.title),old=byTitle.get(key);if(!old||(row.body.length+row.meta.length)>(old.body.length+old.meta.length))byTitle.set(key,row);}
+    for(const row of byId.values()){
+      const key=norm(row.title_ar||row.title)+'|'+row.category;
+      const old=byTitle.get(key);
+      if(!old||(row.body.length+row.meta.length)>(old.body.length+old.meta.length))byTitle.set(key,row);
+    }
     return [...byTitle.values()];
   }
   function getRecord(id){return allRecords().find(x=>x.id===String(id))||null;}
