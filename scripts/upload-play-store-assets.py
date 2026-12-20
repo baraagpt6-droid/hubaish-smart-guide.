@@ -1,5 +1,5 @@
 ﻿#!/usr/bin/env python3
-"""Upload reviewed bilingual Play Store images without submitting them for review."""
+"""Validate and submit approved bilingual Play Store images for review."""
 from __future__ import annotations
 
 import hashlib
@@ -18,7 +18,7 @@ SCOPE = "https://www.googleapis.com/auth/androidpublisher"
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / "play-store" / "assets"
 REPORT_PATH = ROOT / "play-store-assets-upload-report.json"
-EXPECTED_ICON_SHA256 = "25306A1E8AB730A84A2AA4742166AC39EA7F22B8451F68A8054AB12D6CF7D879"
+EXPECTED_ICON_SHA256 = "A52A10867BF7291AA7F52B39135A900A732D9A78BCEE6A0726EFD46C2BD1EB48"
 EXPECTED_NEXT_VERSION_CODE = 438
 IMAGE_TYPES = ("icon", "featureGraphic", "phoneScreenshots")
 

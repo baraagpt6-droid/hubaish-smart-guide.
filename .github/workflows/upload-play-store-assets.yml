@@ -8,6 +8,11 @@ on:
         required: true
         type: boolean
         default: false
+      confirm_no_pending_console_changes:
+        description: I checked Publishing overview and confirmed there are no unrelated pending changes. A commit sends all pending Console changes for review.
+        required: true
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -57,6 +62,7 @@ jobs:
         if: ${{ inputs.apply }}
         env:
           PLAY_STORE_ASSETS_APPLY: 'true'
+          PLAY_STORE_ASSETS_CONFIRM_NO_PENDING_CONSOLE_CHANGES: ${{ inputs.confirm_no_pending_console_changes }}
         run: python3 scripts/upload-play-store-assets.py
 
       - name: Save Play Store asset upload report
