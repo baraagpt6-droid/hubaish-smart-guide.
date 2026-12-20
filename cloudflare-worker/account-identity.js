@@ -848,7 +848,8 @@ async function handleAccount(request, env, path, resolveAdmin, beforeDeleteAccou
     await run(env, "UPDATE account_sessions SET revoked_at=? WHERE user_id=? AND revoked_at IS NULL", [now, actor.id]);
     const user = await loadUserById(env, actor.id);
     if (!user || user.role !== "seller") return json({ error: "Seller role update could not be verified." }, 500);
-    const session = await issueSession(env, user);
+    const previousSession = await kvGet(env, SESSION_KEY + actor.sessionId).catch(() => null);
+    const session = await issueSession(env, user, { playReview: previousSession?.playReview === true });
     return json({ ok: true, upgraded: true, ...session }, 200);
   }
   if (path === "/identity/logout" && request.method === "POST") {

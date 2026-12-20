@@ -541,6 +541,20 @@ test("Play review password login provisions an unverified non-admin buyer and us
   const admin=await handleIdentityRoute(request("/identity/admin/review-counts","GET",undefined,"https://localhost",session.token),e,new URL("https://worker.test/identity/admin/review-counts"),async()=>null);
   assert.equal(admin.status,401,"buyer review sessions must not authenticate admin tools");
 });
+test("Play review buyer-to-seller upgrade retains the secret-gated reviewer session",async()=>{
+  const email="play-review@example.invalid";
+  const e=makeEnv({PLAY_REVIEW_EMAIL:email,PLAY_REVIEW_PASSWORD:"a-review-password-with-at-least-32-characters",PLAY_REVIEW_ENABLED:"1"});
+  const login=await worker.fetch(request("/identity/auth/password/login","POST",{email,password:e.PLAY_REVIEW_PASSWORD}),e);
+  const buyer=await login.json();
+  const upgrade=await worker.fetch(request("/identity/account/upgrade","POST",{}, "https://localhost",buyer.token),e);
+  assert.equal(upgrade.status,200,JSON.stringify(await upgrade.clone().json()));
+  const seller=await upgrade.json();
+  assert.equal(seller.user.role,"seller");
+  assert.equal((await worker.fetch(request("/identity/seller/shop","GET",undefined,"https://localhost",seller.token),e)).status,200);
+  e.PLAY_REVIEW_ENABLED="0";
+  assert.equal((await worker.fetch(request("/identity/me","GET",undefined,"https://localhost",seller.token),e)).status,401);
+  assert.equal((await worker.fetch(request("/identity/seller/shop","GET",undefined,"https://localhost",seller.token),e)).status,401);
+});
 test("disabling Play review secrets invalidates review sessions and leaves normal accounts untouched",async()=>{
   const email="play-review@example.invalid";
   const e=makeEnv({PLAY_REVIEW_EMAIL:email,PLAY_REVIEW_PASSWORD:"a-review-password-with-at-least-32-characters",PLAY_REVIEW_ENABLED:"1"});
