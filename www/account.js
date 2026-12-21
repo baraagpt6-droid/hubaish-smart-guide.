@@ -405,7 +405,7 @@
       roleWrap.append(choices);
       content.append(roleWrap);
     }
-    const email=field(t('email'),'email','email');email.input.required=true;email.input.autocomplete='email';email.input.inputMode='email';email.input.autocapitalize='none';email.input.spellcheck=false;email.input.addEventListener('input',()=>email.input.setCustomValidity(email.input.value&&!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.input.value.trim())?t('invalidEmail'):''));content.append(email.wrap);
+    const email=field(t('email'),'email','email');email.input.required=true;email.input.autocomplete='email';email.input.inputMode='email';email.input.autocapitalize='none';email.input.spellcheck=false;if(mode==='register'&&otpContext?.email)email.input.value=otpContext.email;email.input.addEventListener('input',()=>email.input.setCustomValidity(email.input.value&&!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.input.value.trim())?t('invalidEmail'):''));content.append(email.wrap);
     if(mode==='login'&&passwordMode){
       const pass=field(t('password'),'password','password');pass.input.autocomplete='current-password';content.append(pass.wrap);
       const forgot=button(t('forgotLink'),'account-link',()=>{mode='reset';otpStage=false;resetToken='';render();});
@@ -449,7 +449,16 @@
     }
     content.append(make('p','account-otp-email',email));
     content.append(make('p','account-otp-title',t('code')));
-    if(mode==='login')content.append(make('p','account-provider-note account-otp-guidance',t('checkEmail')));
+    if(mode==='login'){
+      content.append(make('p','account-provider-note account-otp-guidance',t('checkEmail')));
+      content.append(button(t('register'),'account-action account-create-new-cta',()=>{
+        const rememberedEmail=String(otpContext.email||email||'').trim();
+        clearInterval(resendTimer);
+        mode='register';otpStage=false;otpInputs=[];passwordMode=false;accountKind='buyer';
+        otpContext={email:rememberedEmail,purpose:'register',role:'buyer',displayName:''};
+        render();
+      }));
+    }
     content.append(sixDigitControl());
     if(result?.debugCode){
       const debug=make('div','account-local-code');

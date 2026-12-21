@@ -80,3 +80,61 @@ Any change to `www/`, the Service Worker shell, `src/`, `android/`, Capacitor co
 Use the next unused Play version code, verify both the Play App Signing certificate and Upload key as separate identities, and upload only the signed AAB. Review Play Console Notifications, Activity log, App access, Data safety, and the active Production submission before rollout. Do not halt or replace an existing Production rollout as part of routine recovery.
 
 Never publish a new D1 `latest_version` until the corresponding release is fully published and available from Google Play. Server-side content/config updates can reach installed clients without an AAB; executable or native changes cannot.
+
+## Zero-AAB content map — 2026-12-22
+
+The public data channel is `/public/app-content` and the shared configuration channel is `/public/app-config`. The content response now includes `config_version`, `feature_flags`, and `sections`; the ETag is based on the same monotonic version. A changed version must cause a request carrying the old ETag to receive HTTP 200 with the current payload instead of a stale 304.
+
+| Section | Live source | Release boundary |
+|---|---|---|
+| إعلاميو حبيش | Hybrid: approved `/identity/public/media-directory` records and `app_content_items.media_directory`; the checked-in reference directory remains a fallback | New/edited approved records are server-only; changing the renderer requires an AAB |
+| أقلام حبيش | `app_content_items.hubaish_pen` | Server-only |
+| المبادرات | `app_content_items.initiatives` | Server-only |
+| المفقودات | `/api/lost-found` public community submissions, with local last-known-good cache | Server-side submission/review is server-only; UI or permission changes require an AAB |
+| أعطال الخدمات | `/api/service-faults` public community submissions, with local last-known-good cache | Same boundary as lost-and-found |
+| الأسعار المحلية | `/api/daily-rates`, based on local-market and validated manual snapshots; returns freshness/fallback metadata | Server-only when updating a sourced quote; no invented or undated prices |
+| أسعار الصرف الدولية | `/api/exchange-rates`, external last-known-good snapshot | Server-only; the existing snapshot/source policy remains authoritative |
+| أرقام الطوارئ | `app_content_items.emergency_numbers`; the existing 191/199 pair remains the offline fallback | Number/label changes are server-only after source verification |
+| الإعلانات والبنرات | `app_config.banners` and `app_content_items.banners/ads` | Server-only |
+| الإعدادات والتحكم | `/public/app-config`, `feature_flags`, `sections`; user language/theme preferences remain local | Existing remote flags/config are server-only; a new UI capability still requires an AAB |
+
+The current public content inventory contained five published records before the emergency-number migration: three media-directory items, one Hubaish Pen item, and one initiative. The owner-protected IDs must not be edited/deleted by bulk operations. Always count or inspect only the relevant table/section before mutation; do not infer that IDs from another store are D1 UUIDs.
+
+## Unified idempotent publishing CLI
+
+Use one command for an item. The stable key is `section + slug`; existing records are patched, missing records are inserted. The CLI verifies the shared version increment and the public read-back. For example:
+
+```powershell
+node scripts/publish-live-content.mjs upsert --section emergency_numbers --slug police --title "الشرطة" --data '{"number":"199","label":"الشرطة"}' --backup
+node scripts/publish-live-content.mjs upsert --section emergency_numbers --slug ambulance --title "الإسعاف والدفاع المدني" --data '{"number":"191","label":"الإسعاف والدفاع المدني"}' --backup
+```
+
+For config replacement or deletion, `--backup` is mandatory. The CLI exports D1 remotely to a directory outside Git before the write and reports the path, byte count, and SHA-256. URL tracking parameters (`utm_*`, `fbclid`, `gclid`, and related keys) are removed before publication. `mailto:` is accepted only on validated email-platform links. Private/internal object keys are stripped, and the protected note `معاذ الزوقري 1` is explicitly rejected.
+
+A normal item mutation follows this invariant:
+
+1. Read `config_version` from `/public/app-config`.
+2. Upsert the stable section/slug using the super-admin API.
+3. Require the version to advance by exactly one.
+4. Fetch `/public/app-content?section=…` without a conditional ETag and require HTTP 200, one matching slug, the expected title, and the same `config_version` as public app-config.
+5. Do not build/upload an AAB for data-only operations.
+
+## Config-version and kill-switch proof
+
+The isolated Worker regression test now verifies: version 4 + an original ETag returns 304 when unchanged; an admin config write advances to version 5; the same old ETag then returns HTTP 200, a new ETag, and the new boolean flags/section state. No production D1 record or test flag is written by this test.
+
+Client-side feature flags map to actual DOM elements. Current gates include `media_directory`, `hubaish_pen`, `initiatives`, `banners`, `lost_found`, `service_faults`, `daily_rates`, `exchange_rates`, `emergency`, `emergency_numbers`, and `settings`. Only literal booleans are accepted. Keep production `feature_flags={}` unless an owner-authorized live incident switch is being applied.
+
+## Reading anonymous client-error aggregates
+
+The PowerShell reader prints grouped counts only; it does not print raw KV key names or individual records:
+
+```powershell
+.\scripts\read-client-error-telemetry.ps1 -Date ([DateTime]::UtcNow.ToString('yyyy-MM-dd'))
+```
+
+It reads the remote `ADMINS` KV namespace with Wrangler, caps the daily scan at the configured 500-event limit, and groups by `kind/code/appVersion/platform`. It never prints IPs, emails, message text, filenames, URLs, stack traces, or event IDs.
+
+## Browser runtime and Service Worker recovery
+
+The early `www/runtime-guard.js` listener reports only fixed allowlisted event codes. `www/lifecycle.js` retains bounded local recovery state and delegates anonymous reporting to the guard to avoid duplicate senders. The Worker rejects unknown fields. The Service Worker retries precache asset-by-asset after a failed bulk add, refuses to activate an incomplete shell, preserves the prior cache until successful activation, retries network requests, returns last-known-good resources, and displays a static Arabic offline recovery page when no cached index exists. A new Service Worker version is required for these shipped behaviours; config-only flags do not download or execute code.

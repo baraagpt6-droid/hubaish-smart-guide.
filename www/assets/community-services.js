@@ -957,6 +957,42 @@
     const row=getDistrictRow(district);
     village.setAttribute('aria-label',row?'قائمة قرى '+row.name:'قائمة القرى');
   }
+  const EMERGENCY_NUMBERS_FALLBACK = Object.freeze([
+    { number: '191', label: 'الإسعاف والدفاع المدني' },
+    { number: '199', label: 'الشرطة' }
+  ]);
+  function emergencyNumbersFromServer() {
+    const items = window.HubaishLiveAppConfig?.getItems?.('emergency_numbers') || [];
+    return items.map(item => {
+      const data = item?.data && typeof item.data === 'object' && !Array.isArray(item.data) ? item.data : {};
+      const number = String(data.number || data.phone || '').replace(/\D/g, '');
+      const label = String(data.label || item.title || '').trim().slice(0, 80);
+      if (!/^\d{2,6}$/.test(number) || !label) return null;
+      return { number, label };
+    }).filter(Boolean).slice(0, 12);
+  }
+  function renderEmergencyNumbers(root) {
+    if (!root) return;
+    const serverRows = emergencyNumbersFromServer();
+    const rows = serverRows.length ? serverRows : EMERGENCY_NUMBERS_FALLBACK;
+    root.replaceChildren();
+    rows.forEach(({ number, label }) => {
+      const link = make('a', 'hubaish-emergency-number');
+      link.href = 'tel:' + number;
+      link.setAttribute('aria-label', label + ' ' + number);
+      const copy = make('strong', '', label);
+      const value = make('b', '', number);
+      value.dir = 'ltr';
+      value.style.unicodeBidi = 'isolate';
+      value.style.whiteSpace = 'nowrap';
+      link.append(copy, value);
+      root.append(link);
+    });
+  }
+  function refreshEmergencyNumbers() {
+    document.querySelectorAll('.hubaish-emergency-numbers, #communityEmergencyNumbersList')
+      .forEach(renderEmergencyNumbers);
+  }
   function createFieldServicesCard() {
     const card=make('section','hubaish-community-card hubaish-field-card');
     card.id='hubaishFieldServices';
@@ -966,11 +1002,7 @@
     const emergency=make('section','hubaish-emergency-panel');
     emergency.append(make('h4','','أرقام الطوارئ العامة'));
     const emergencyNumbers=make('div','hubaish-emergency-numbers');
-    [['191','الإسعاف والدفاع المدني'],['199','الشرطة']].forEach(([number,label])=>{
-      const item=make('a','hubaish-emergency-number');item.href='tel:'+number;item.setAttribute('aria-label',label+' '+number);
-      const text=make('strong','',label);const value=make('b','',number);value.dir='ltr';value.style.unicodeBidi='isolate';value.style.whiteSpace='nowrap';
-      item.append(text,value);emergencyNumbers.append(item);
-    });
+    renderEmergencyNumbers(emergencyNumbers);
     emergency.append(emergencyNumbers,make('h4','','مراكز صحية وصيدليات مناوبة'),make('p','hubaish-data-note','تُعرض هنا المنشآت التي لها سجل محفوظ. حالة المناوبة غير مؤكدة ما لم تُرفق جهة النشر بتاريخ ووقت سريان.' ));
     const list=make('div','hubaish-emergency-list');list.id='hubaishEmergencyList';
     emergency.append(list);
@@ -1305,6 +1337,8 @@
     updateOfflineStatus();
   }
   function init() {
+    refreshEmergencyNumbers();
+    window.HubaishLiveAppConfig?.subscribe?.(refreshEmergencyNumbers);
     const tasks = [
       insertMoreCards,
       insertServicesCards,

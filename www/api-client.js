@@ -27,7 +27,7 @@
     [/\/api\/prayer-times\/?$/, 6 * 60 * 60 * 1000],
     [/\/api\/daily-rates\/?$/, 5 * 60 * 1000],
     [/\/api\/bulletins\/?$/, 2 * 60 * 1000],
-    [/\/api\/(?:services|marketplace|lost-found)\/?$/, 2 * 60 * 1000],
+    [/\/api\/(?:services|marketplace|lost-found|service-faults)\/?$/, 2 * 60 * 1000],
     [/\/public\/community-submissions\/?$/, 2 * 60 * 1000],
     [/\/api\/(?:jobs|job-seekers)\/?$/, 2 * 60 * 1000],
     [/\/api\/direct-requests\/?$/, 60 * 1000],
@@ -212,11 +212,11 @@
         ? new Headers(options.headers || {})
         : { ...(options.headers || {}) };
       if (typeof headers.set === 'function') {
-        headers.set('X-Hubaish-App-Version', '1.0.420');
-        headers.set('X-Hubaish-App-Code', '438');
+        headers.set('X-Hubaish-App-Version', '1.0.424');
+        headers.set('X-Hubaish-App-Code', '442');
       } else {
-        headers['X-Hubaish-App-Version'] = '1.0.420';
-        headers['X-Hubaish-App-Code'] = '438';
+        headers['X-Hubaish-App-Version'] = '1.0.424';
+        headers['X-Hubaish-App-Code'] = '442';
       }
       const requestOptions = { ...options, headers };
       const account=window.HubaishAccount;

@@ -1,6 +1,6 @@
 'use strict';
 (() => {
-  const APP_VERSION = '1.0.423';
+  const APP_VERSION = '1.0.424';
   const CONFIG_URL = '/public/app-config';
   const CONTENT_URL = '/public/app-content';
   const CONFIG_KEY = 'hubaish.live-app-config.v1';
@@ -8,12 +8,12 @@
   const ALLOWED_SECTIONS = new Set([
     'initiatives','contributions','hubaish_pen','media_directory','news','ads',
     'digital_library','events','quick_access','service_cards','banners',
-    'announcements','heritage','library','schools','campaigns','ambassadors'
+    'announcements','heritage','library','schools','campaigns','ambassadors','emergency_numbers'
   ]);
   const FALLBACK_CONFIG = {
     schema_version: 1,
     min_app_version: '1.0.420',
-    latest_version: APP_VERSION,
+    latest_version: '1.0.421',
     min_supported_version: '1.0.420',
     store_url: 'https://play.google.com/store/apps/details?id=com.hubaish.guide',
     ambassador: {
@@ -32,7 +32,8 @@
     welcome_audio_text: 'مَرْحَباً بِكُمْ فِي دَلِيلِ حُبَيْش الذَّكِيّ'
   };
   let config = FALLBACK_CONFIG;
-  let content = { schema_version: 1, version: 0, items: [] };
+  let configVersion = 0;
+  let content = { schema_version: 1, version: 0, config_version: 0, feature_flags: {}, sections: {}, items: [] };
   let readyResolve;
   const ready = new Promise(resolve => { readyResolve = resolve; });
   const listeners = new Set();
@@ -82,8 +83,9 @@
         !isHttps(value.store_url) ||
         !isHttps(value.ambassador.play_store_url) ||
         (value.admin_whatsapp && !/^\+?[0-9]{8,15}$/.test(String(value.admin_whatsapp).replace(/[\s()-]/g, ''))) ||
-        typeof value.feature_flags !== 'object' || !value.feature_flags ||
-        typeof value.sections !== 'object' || !value.sections ||
+        typeof value.feature_flags !== 'object' || !value.feature_flags || Array.isArray(value.feature_flags) ||
+        Object.entries(value.feature_flags).some(([key, enabled]) => !/^[a-z0-9_-]{1,60}$/.test(key) || typeof enabled !== 'boolean') ||
+        typeof value.sections !== 'object' || !value.sections || Array.isArray(value.sections) ||
         typeof value.copy !== 'object' || !value.copy ||
         !Array.isArray(value.banners) ||
         typeof value.dynamic_icons !== 'object' || !value.dynamic_icons ||
@@ -123,7 +125,12 @@
       rows.push(row);
     }
     const version = Math.max(0, Number(payload.version) || 0);
-    return { schema_version: 1, version, updated_at: payload.updated_at || null, items: rows };
+    const configVersion = Math.max(0, Number(payload.config_version) || 0);
+    const featureFlags = payload.feature_flags === undefined ? null : payload.feature_flags;
+    const sections = payload.sections === undefined ? null : payload.sections;
+    if ((featureFlags !== null && (!featureFlags || typeof featureFlags !== 'object' || Array.isArray(featureFlags) || Object.entries(featureFlags).some(([key, value]) => !/^[a-z0-9_-]{1,60}$/.test(key) || typeof value !== 'boolean'))) ||
+        (sections !== null && (!sections || typeof sections !== 'object' || Array.isArray(sections)))) return null;
+    return { schema_version: 1, version, config_version: configVersion, feature_flags: featureFlags, sections, updated_at: payload.updated_at || null, items: rows };
   };
   const workerBase = () => {
     try {
@@ -174,8 +181,10 @@
       if (!checked) throw new Error('Invalid app-config payload');
       if (raw.source === 'bundled' && saved?.payload?.config_version > 0) return;
       if (saved && checked.version < Number(saved.payload.config_version || 0)) return;
+      if (checked.version < configVersion) return;
       storageSet(CONFIG_KEY, { etag: response.headers.get('ETag') || '', payload: raw });
       config = checked.value;
+      configVersion = checked.version;
       emit();
     } catch {
       // Last-known-good local config remains active.
@@ -195,12 +204,22 @@
       if ((raw.source === 'bundled' || checked.version === 0) &&
           saved?.payload?.items?.length) return;
       if (saved && checked.version < Number(saved.payload.version || 0)) return;
-      if (!checked.items.length && saved?.payload?.items?.length) return;
+      const retainLastKnownItems = !checked.items.length && !!saved?.payload?.items?.length;
+      if (retainLastKnownItems && (!checked.config_version || checked.config_version <= configVersion || raw.source !== 'd1')) return;
+      if (checked.config_version > 0 && checked.config_version >= configVersion) {
+        config = {
+          ...config,
+          ...(checked.feature_flags ? { feature_flags: checked.feature_flags } : {}),
+          ...(checked.sections ? { sections: checked.sections } : {})
+        };
+        configVersion = checked.config_version;
+      }
+      const retainedItems = retainLastKnownItems ? saved.payload.items : checked.items;
       storageSet(CONTENT_KEY, {
         etag: response.headers.get('ETag') || '',
-        payload: { ...raw, items: checked.items }
+        payload: { ...raw, version: retainLastKnownItems ? Number(saved.payload.version || 0) : checked.version, items: retainedItems }
       });
-      content = checked;
+      content = { ...checked, version: retainLastKnownItems ? Number(saved.payload.version || 0) : checked.version, items: retainedItems };
       emit();
     } catch {
       // Malformed or unavailable payloads never replace the last valid snapshot.
@@ -223,6 +242,13 @@
       initiatives: ['#liveAppInitiatives'],
       contributions: ['#liveAppContributions'],
       media_directory: ['#hubaishMediaDirectoryOpen', '#hubaishFacebookHeader'],
+      lost_found: ['#communityLostFormCard', '#communityLostReports', '#communityLostHub [data-report-mode="lost_found"]', '#lostKindField', '#lostStatusField', '#lostSerialField'],
+      service_faults: ['#communityServiceFaultReports', '#communityLostHub [data-report-mode="service_fault"]', '#serviceFaultCategoryField'],
+      daily_rates: ['#communityRatesList', '#communityRatesUpdated'],
+      exchange_rates: ['.exchange-card'],
+      emergency: ['#hubaishFieldServices'],
+      emergency_numbers: ['#hubaishFieldServices .hubaish-emergency-numbers', '#communityEmergencyNumbersList', '.community-emergency-note'],
+      settings: ['.reading-settings', '[data-more-tab="settings"]', '#moreAccountProfile'],
       hubaish_pen: ['#liveAppPen'],
       digital_library: ['#liveAppLibrary'],
       events: ['#liveAppEvents'],
@@ -243,6 +269,8 @@
         });
       }
     }
+    const communityHub = document.getElementById('communityLostHub');
+    if (communityHub) communityHub.hidden = !(sectionEnabled('lost_found') || sectionEnabled('service_faults'));
     const quickOrder = config.sections?.quick_access?.order;
     if (Array.isArray(quickOrder)) {
       const grid = document.querySelector('.home-quick-grid');
@@ -482,12 +510,34 @@
     if (document.visibilityState !== 'visible' || navigator.onLine === false) return;
     void refresh();
   }
+  let dynamicVisibilityObserver = null;
+  function watchDynamicallyCreatedSections() {
+    if (dynamicVisibilityObserver || typeof MutationObserver !== 'function' || !document.body) return;
+    try {
+      dynamicVisibilityObserver = new MutationObserver(records => {
+        const addedDynamicSection = records.some(record => [...(record.addedNodes || [])].some(node =>
+          node?.nodeType === 1 && (node.id === 'hubaishFieldServices' || node.querySelector?.('#hubaishFieldServices'))
+        ));
+        if (addedDynamicSection) applySectionVisibility();
+      });
+      dynamicVisibilityObserver.observe(document.body, { childList: true, subtree: true });
+    } catch { dynamicVisibilityObserver = null; }
+  }
   async function init() {
+    watchDynamicallyCreatedSections();
     const localConfig = await loadBundledConfig();
     const savedConfig = cachedEnvelope(CONFIG_KEY, validateConfig);
-    config = savedConfig ? validateConfig(savedConfig.payload).value : localConfig;
+    const checkedConfig = savedConfig ? validateConfig(savedConfig.payload) : null;
+    config = checkedConfig?.value || localConfig;
+    configVersion = checkedConfig?.version || 0;
     const savedContent = cachedEnvelope(CONTENT_KEY, validateContent);
-    if (savedContent) content = validateContent(savedContent.payload);
+    if (savedContent) {
+      content = validateContent(savedContent.payload);
+      if (content.config_version > 0 && content.config_version >= configVersion) {
+        config = { ...config, ...(content.feature_flags ? { feature_flags: content.feature_flags } : {}), ...(content.sections ? { sections: content.sections } : {}) };
+        configVersion = content.config_version;
+      }
+    }
     emit();
     readyResolve(api);
     await refresh();

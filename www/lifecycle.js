@@ -212,42 +212,11 @@
     updateActivity();
   });
 
-  const CLIENT_ERROR_ENDPOINT = 'https://hubaish-cms.baraagpt6.workers.dev/api/client-error';
-  let runtimeErrorReportCount = 0;
-  let lastRuntimeErrorReportAt = 0;
-
+  // Anonymous telemetry is owned by runtime-guard.js. Keep this layer local-only.
   function reportRuntimeError(item) {
-    const now = Date.now();
-    if (!item || runtimeErrorReportCount >= 5 || now - lastRuntimeErrorReportAt < 5000) return;
-    const codeByKind = {
-      javascript: 'JS_RUNTIME_ERROR',
-      promise: 'PROMISE_REJECTION',
-      resource: 'RESOURCE_LOAD_ERROR'
-    };
-    const code = codeByKind[item.kind];
-    if (!code) return;
-    const nativePlatform = window.Capacitor?.getPlatform?.();
-    const payload = {
-      kind: item.kind,
-      code,
-      appVersion: '1.0.423',
-      platform: nativePlatform === 'android' ? 'android' : nativePlatform === 'ios' ? 'ios' : 'web'
-    };
-    runtimeErrorReportCount += 1;
-    lastRuntimeErrorReportAt = now;
-    try {
-      window.fetch(CLIENT_ERROR_ENDPOINT, {
-        method: 'POST',
-        mode: 'cors',
-        credentials: 'omit',
-        cache: 'no-store',
-        keepalive: true,
-        referrerPolicy: 'no-referrer',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      }).catch(() => {});
-    } catch {
-      // Telemetry must never interrupt the app or replace the original error.
+    if (!item) return;
+    try { window.HubaishRuntimeGuard?.report?.(item.kind); } catch {
+      // Local recovery state remains available if the guard is unavailable.
     }
   }
 

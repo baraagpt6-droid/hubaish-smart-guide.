@@ -5,19 +5,20 @@ on:
 
 permissions:
   contents: read
+  id-token: write
 
 concurrency:
-  group: hubaish-production-aab-439
+  group: hubaish-production-aab-442
   cancel-in-progress: false
 
 jobs:
   build-production-aab:
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/fix/1.0.421-bugs'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 75
     env:
-      ANDROID_VERSION_CODE: '439'
-      ANDROID_VERSION_NAME: '1.0.421'
+      ANDROID_VERSION_CODE: '442'
+      ANDROID_VERSION_NAME: '1.0.424'
 
     steps:
       - name: Checkout the authorized release branch source
@@ -30,21 +31,37 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          [[ "$GITHUB_REF" == "refs/heads/fix/1.0.421-bugs" ]]
+          [[ "$GITHUB_REF" == "refs/heads/main" ]]
           [[ "$GITHUB_REPOSITORY" == "baraagpt6-droid/hubaish-smart-guide." ]]
-          [[ "$(tr -d '[:space:]' < release-version.txt)" == "1.0.421" ]]
+          [[ "$(tr -d '[:space:]' < release-version.txt)" == "1.0.424" ]]
           if [[ -f android/app/build.gradle ]]; then
             echo "::error::A generated Android project must not be committed or reused."
             exit 1
           fi
-          [[ "$ANDROID_VERSION_CODE" == "439" && "$ANDROID_VERSION_NAME" == "1.0.421" ]]
+          [[ "$ANDROID_VERSION_CODE" == "442" && "$ANDROID_VERSION_NAME" == "1.0.424" ]]
           [[ "$GITHUB_REPOSITORY" == "baraagpt6-droid/hubaish-smart-guide." ]]
-          echo "PASS: package=com.hubaish.guide versionName=1.0.421 versionCode=439"
+          echo "PASS: package=com.hubaish.guide versionName=1.0.424 versionCode=442"
 
       - name: Set up Python 3.12
         uses: actions/setup-python@v6
         with:
           python-version: '3.12'
+
+      - name: Install Google Play read-only preflight dependencies
+        run: python -m pip install --disable-pip-version-check "google-auth>=2.40,<3" "requests>=2.32,<3"
+
+      - name: Authenticate to Google Cloud using GitHub OIDC for read-only Play preflight
+        uses: google-github-actions/auth@v3
+        with:
+          project_id: dalilna-play-automation-516000
+          workload_identity_provider: projects/28058491662/locations/global/workloadIdentityPools/github-pool/providers/github-provider
+          service_account: dalilna-play-automation@dalilna-play-automation-516000.iam.gserviceaccount.com
+          create_credentials_file: true
+          export_environment_variables: true
+          access_token_scopes: https://www.googleapis.com/auth/androidpublisher
+
+      - name: Confirm Production 441 and protected Closed Test 430 before building
+        run: python3 scripts/preflight-production-442.py
 
       - name: Set up Node.js 22
         uses: actions/setup-node@v7
@@ -127,7 +144,7 @@ jobs:
           done
           echo "PASS: the existing Play upload-signing secrets are configured."
 
-      - name: Configure version 439 and the existing Play upload key
+      - name: Configure version 442 and the existing Play upload key
         shell: bash
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
@@ -164,7 +181,7 @@ jobs:
           path.write_bytes(data)
           PY
           keytool -list -keystore "$ANDROID_KEYSTORE_PATH" -storetype JKS -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" >/dev/null
-          export PLAY_RELEASE_MODE=build_only_production_439
+          export PLAY_RELEASE_MODE=build_only_production_442
           python3 scripts/prepare-android-release.py
           python3 - <<'PY'
           from pathlib import Path
@@ -172,8 +189,8 @@ jobs:
           gradle = Path("android/app/build.gradle").read_text(encoding="utf-8")
           checks = [
               (r'applicationId\s+["\']com\.hubaish\.guide["\']', "applicationId"),
-              (r'(?m)^\s*versionCode\s+439\s*$', "versionCode"),
-              (r'(?m)^\s*versionName\s*(?:=\s*)?["\']1\.0\.421["\']\s*$', "versionName"),
+              (r'(?m)^\s*versionCode\s+442\s*$', "versionCode"),
+              (r'(?m)^\s*versionName\s*(?:=\s*)?["\']1\.0\.424["\']\s*$', "versionName"),
               (r'signingConfig\s+signingConfigs\.hubaishPlayRelease', "release signing config"),
           ]
           for pattern, label in checks:
@@ -236,6 +253,7 @@ jobs:
           sha1_match = re.search(r"SHA1:\s*([0-9A-Fa-f:]{40,59})", report)
           apk_sha256_match = re.search(r"SHA-?256 digest:\s*([0-9A-Fa-f:]{64,95})", apk_report, re.IGNORECASE)
           expected_sha1 = "e0295d1191222324fd3f282718f83f148835e400"
+          expected_sha256 = "f45f803ce24e3428af262ec0e3669bb758d4647ce3d59bf62fd0fb1840a6b45b"
           if not sha1_match or sha1_match.group(1).replace(":", "").lower() != expected_sha1:
               raise SystemExit("AAB signer does not match the existing Play upload SHA-1.")
           if not apk_sha256_match:
@@ -245,6 +263,8 @@ jobs:
           if not match:
               raise SystemExit("Could not read the AAB signing certificate SHA-256 fingerprint.")
           bundle_fingerprint = match.group(1).replace(":", "").lower()
+          if bundle_fingerprint != expected_sha256:
+              raise SystemExit("AAB signer SHA-256 does not match the existing Play upload certificate.")
           command = ["keytool", "-exportcert", "-alias", os.environ["KEY_ALIAS"], "-keystore", os.environ["ANDROID_KEYSTORE_PATH"], "-storetype", "JKS", "-storepass", os.environ["KEYSTORE_PASSWORD"]]
           exported = subprocess.run(command, check=True, capture_output=True).stdout
           keystore_fingerprint = hashlib.sha256(exported).hexdigest()
@@ -256,28 +276,62 @@ jobs:
           print("PASS: AAB SHA-1 matches the existing Play upload key; AAB and APK SHA-256 match its exported certificate.")
           PY
           mkdir -p release-out
-          cp "$AAB_SOURCE" release-out/hubaish-smart-guide-1.0.421-439.aab
-          cp "$APK_SOURCE" release-out/hubaish-smart-guide-1.0.421-439.apk
+          cp "$AAB_SOURCE" release-out/hubaish-smart-guide-1.0.424-442.aab
+          cp "$APK_SOURCE" release-out/hubaish-smart-guide-1.0.424-442.apk
           python3 - <<'PY'
           import re
           import zipfile
           from pathlib import Path
-          for path in [Path("release-out/hubaish-smart-guide-1.0.421-439.aab"), Path("release-out/hubaish-smart-guide-1.0.421-439.apk")]:
+          for path in [Path("release-out/hubaish-smart-guide-1.0.424-442.aab"), Path("release-out/hubaish-smart-guide-1.0.424-442.apk")]:
               with zipfile.ZipFile(path) as archive:
                   dex = [(entry.filename, entry.file_size) for entry in archive.infolist() if re.search(r"(?:^|/)classes\d*\.dex$", entry.filename)]
               print("{}: size={} bytes, dex_files={}, dex_total={} bytes".format(path.name, path.stat().st_size, len(dex), sum(size for _, size in dex)))
           PY
-          sha256sum release-out/hubaish-smart-guide-1.0.421-439.aab release-out/hubaish-smart-guide-1.0.421-439.apk | tee release-out/SHA256SUMS.txt
-          stat -c 'AAB size: %s bytes' release-out/hubaish-smart-guide-1.0.421-439.aab
-          stat -c 'APK size: %s bytes' release-out/hubaish-smart-guide-1.0.421-439.apk
+          python3 - <<'PY'
+          import os
+          import re
+          from pathlib import Path
+          report = Path(os.environ["RUNNER_TEMP"], "aab-certificate.txt")
+          content = report.read_text(encoding="utf-8", errors="replace")
+          sha1 = re.search(r"SHA1:\s*([0-9A-Fa-f:]{40,59})", content)
+          sha256 = re.search(r"SHA256:\s*([0-9A-Fa-f:]{64,95})", content)
+          if not sha1 or not sha256:
+              raise SystemExit("AAB certificate fingerprints could not be extracted.")
+          Path("release-out/release-certificate.txt").write_text(
+              "SHA1=" + sha1.group(1).replace(":", "").lower() + "\n" +
+              "SHA256=" + sha256.group(1).replace(":", "").lower() + "\n",
+              encoding="utf-8"
+          )
+          PY
+          python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          source = {
+              "workflow": ".github/workflows/build-production-aab.yml",
+              "repository": os.environ["GITHUB_REPOSITORY"],
+              "branch": os.environ["GITHUB_REF_NAME"],
+              "event": os.environ["GITHUB_EVENT_NAME"],
+              "commit": os.environ["GITHUB_SHA"],
+              "run_id": os.environ["GITHUB_RUN_ID"],
+          }
+          if source["repository"] != "baraagpt6-droid/hubaish-smart-guide." or source["branch"] != "main" or source["event"] != "workflow_dispatch":
+              raise SystemExit("Build provenance does not match the authorized repository/branch/trigger.")
+          Path("release-out/build-source.json").write_text(json.dumps(source, indent=2) + "\n", encoding="utf-8")
+          PY
+          sha256sum release-out/hubaish-smart-guide-1.0.424-442.aab release-out/hubaish-smart-guide-1.0.424-442.apk | tee release-out/SHA256SUMS.txt
+          stat -c 'AAB size: %s bytes' release-out/hubaish-smart-guide-1.0.424-442.aab
+          stat -c 'APK size: %s bytes' release-out/hubaish-smart-guide-1.0.424-442.apk
 
       - name: Upload signed AAB artifact (no Play publishing)
         uses: actions/upload-artifact@v7
         with:
-          name: hubaish-production-1.0.421-439
+          name: hubaish-production-1.0.424-442
           path: |
-            release-out/hubaish-smart-guide-1.0.421-439.aab
-            release-out/hubaish-smart-guide-1.0.421-439.apk
+            release-out/hubaish-smart-guide-1.0.424-442.aab
+            release-out/hubaish-smart-guide-1.0.424-442.apk
             release-out/SHA256SUMS.txt
+            release-out/release-certificate.txt
+            release-out/build-source.json
           if-no-files-found: error
           retention-days: 30

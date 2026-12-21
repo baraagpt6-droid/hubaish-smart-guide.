@@ -9,7 +9,7 @@ const SECURITY_HEADERS = {
 export const LIVE_APP_DEFAULT_CONFIG = Object.freeze({
   schema_version:1,
   min_app_version:"1.0.420",
-  latest_version:"1.0.422",
+  latest_version:"1.0.421",
   min_supported_version:"1.0.420",
   store_url:"https://play.google.com/store/apps/details?id=com.hubaish.guide",
   ambassador:{
@@ -31,7 +31,7 @@ export const LIVE_APP_DEFAULT_CONFIG = Object.freeze({
 const SECTIONS = new Set([
   "initiatives","contributions","hubaish_pen","media_directory","news","ads",
   "digital_library","events","quick_access","service_cards","banners",
-  "announcements","heritage","library","schools","campaigns","ambassadors"
+  "announcements","heritage","library","schools","campaigns","ambassadors","emergency_numbers"
 ]);
 const STATUSES = new Set(["draft","published","archived"]);
 const CONTENT_TYPES = new Set(["article","initiative","contribution","media_profile","news","ad","book","event","banner","icon","notice","card","custom"]);
@@ -223,7 +223,14 @@ export async function handleLiveAppPublicRoute(req,env,path){
     const current=await readConfig(env),tag=etag("hubaish-app-content-v1-"+(section||"all")+"-"+current.version);
     const headers={"ETag":tag,"X-Hubaish-Content-Version":String(current.version),"Cache-Control":"public, max-age=0, must-revalidate"};
     if(notModified(req,tag))return new Response(null,{status:304,headers:{...SECURITY_HEADERS,...headers}});
-    if(!env.DB?.prepare)return jsonResponse({schema_version:1,version:current.version,updated_at:null,source:"bundled",items:[]},200,headers);
+    const sharedState={
+      config_version:current.version,
+      version:current.version,
+      updated_at:current.updatedAt,
+      feature_flags:current.config.feature_flags,
+      sections:current.config.sections
+    };
+    if(!env.DB?.prepare)return jsonResponse({schema_version:1,...sharedState,source:"bundled",items:[]},200,headers);
     try{
       const query=section
         ? "SELECT * FROM app_content_items WHERE section=? AND status='published' AND is_active=1 AND (publish_at IS NULL OR publish_at='' OR publish_at<=?) AND (expires_at IS NULL OR expires_at='' OR expires_at>?) ORDER BY sort_order ASC, updated_at DESC LIMIT 300"
@@ -232,9 +239,9 @@ export async function handleLiveAppPublicRoute(req,env,path){
       const result=section
         ? await env.DB.prepare(query).bind(section,now,now).all()
         : await env.DB.prepare(query).bind(now,now).all();
-      return jsonResponse({schema_version:1,version:current.version,updated_at:current.updatedAt,source:"d1",items:(result.results||[]).map(itemFromRow)},200,headers);
+      return jsonResponse({schema_version:1,...sharedState,source:"d1",items:(result.results||[]).map(itemFromRow)},200,headers);
     }catch{
-      return jsonResponse({schema_version:1,version:0,updated_at:null,source:"bundled",items:[]},200,headers);
+      return jsonResponse({schema_version:1,...sharedState,source:"bundled",items:[]},200,headers);
     }
   }
   return null;

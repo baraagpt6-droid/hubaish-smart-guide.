@@ -18,6 +18,27 @@ function makeResponse(payload, etag = '"v3"') {
 }
 function createClient({ failNetwork = false, malformed = false, includeMailto = false } = {}) {
   const values = new Map();
+  const featureNodes = new Map([
+    ['#communityLostFormCard', [{ hidden: false }]],
+    ['#communityLostReports', [{ hidden: false }]],
+    ['#communityLostHub [data-report-mode="lost_found"]', [{ hidden: false }]],
+    ['#lostKindField', [{ hidden: false }]],
+    ['#lostStatusField', [{ hidden: false }]],
+    ['#lostSerialField', [{ hidden: false }]],
+    ['#communityServiceFaultReports', [{ hidden: false }]],
+    ['#communityLostHub [data-report-mode="service_fault"]', [{ hidden: false }]],
+    ['#serviceFaultCategoryField', [{ hidden: false }]],
+    ['#communityRatesList', [{ hidden: false }]],
+    ['#communityRatesUpdated', [{ hidden: false }]],
+    ['.exchange-card', [{ hidden: false }]],
+    ['#hubaishFieldServices', [{ hidden: false }]],
+    ['#hubaishFieldServices .hubaish-emergency-numbers', [{ hidden: false }]],
+    ['.community-emergency-note', [{ hidden: false }]],
+    ['.reading-settings', [{ hidden: false }]],
+    ['[data-more-tab="settings"]', [{ hidden: false }]],
+    ['#moreAccountProfile', [{ hidden: false }]],
+    ['#communityLostHub', [{ hidden: false }]]
+  ]);
   const listeners = new Map();
   const documentListeners = new Map();
   const intervals = [];
@@ -58,7 +79,7 @@ function createClient({ failNetwork = false, malformed = false, includeMailto = 
     sort_order: 1,
     version: 1
   };
-  const configPayload = {
+  let configPayload = {
     schema_version: 1,
     config_version: 3,
     source: 'd1',
@@ -73,6 +94,9 @@ function createClient({ failNetwork = false, malformed = false, includeMailto = 
   let contentPayload = {
     schema_version: 1,
     version: 3,
+    config_version: 3,
+    feature_flags: {},
+    sections: {},
     source: 'd1',
     items: [
       item,
@@ -89,8 +113,9 @@ function createClient({ failNetwork = false, malformed = false, includeMailto = 
   };
   const document = {
     readyState: 'complete',
-    querySelectorAll() { return []; },
-    getElementById() { return null; },
+    querySelectorAll(selector) { return featureNodes.get(selector) || []; },
+    querySelector() { return null; },
+    getElementById(id) { return id === 'communityLostHub' ? featureNodes.get('#communityLostHub')[0] : null; },
     addEventListener(name, callback) {
       const rows = documentListeners.get(name) || [];
       rows.push(callback);
@@ -131,11 +156,12 @@ function createClient({ failNetwork = false, malformed = false, includeMailto = 
   const context = { window, document, navigator, localStorage, fetch, CustomEvent, URL, console, structuredClone };
   vm.runInNewContext(clientSource, context, { filename: 'live-app-config.js' });
   return {
-    window, listeners, documentListeners, intervals, values, dispatched,
+    window, listeners, documentListeners, intervals, values, dispatched, featureNodes,
     get networkCalls() { return networkCalls; },
     get api() { return window.HubaishLiveAppConfig; },
     setOffline(value) { failNetwork = value; },
     setMalformed(value) { malformed = value; },
+    setConfig(value) { configPayload = value; },
     setContent(value) { contentPayload = value; }
   };
 }
@@ -153,6 +179,75 @@ test('bundled config and server content load and update without app replacement'
   assert.equal(client.values.has('hubaish.live-app-content.v1'), true);
 });
 
+test('server-driven kill switches hide the actual application sections and restore them on the next config_version', async () => {
+  const client = createClient();
+  await client.api.ready;
+  await client.api.refresh();
+
+  const disabledFlags = {
+    lost_found: false,
+    service_faults: false,
+    daily_rates: false,
+    exchange_rates: false,
+    emergency: false,
+    emergency_numbers: false,
+    settings: false
+  };
+  client.setContent({
+    schema_version: 1,
+    version: 4,
+    config_version: 4,
+    feature_flags: disabledFlags,
+    sections: {},
+    source: 'd1',
+    items: []
+  });
+  await client.api.refresh();
+  assert.equal(client.api.getConfig().feature_flags.lost_found, false, JSON.stringify(client.api.getConfig()));
+
+  const hiddenSelectors = [
+    '#communityLostFormCard',
+    '#communityLostReports',
+    '#communityLostHub [data-report-mode="lost_found"]',
+    '#lostKindField',
+    '#lostStatusField',
+    '#lostSerialField',
+    '#communityServiceFaultReports',
+    '#communityLostHub [data-report-mode="service_fault"]',
+    '#serviceFaultCategoryField',
+    '#communityRatesList',
+    '#communityRatesUpdated',
+    '.exchange-card',
+    '#hubaishFieldServices',
+    '#hubaishFieldServices .hubaish-emergency-numbers',
+    '.community-emergency-note',
+    '.reading-settings',
+    '[data-more-tab="settings"]',
+    '#moreAccountProfile'
+  ];
+  for (const selector of hiddenSelectors) {
+    assert.equal(client.featureNodes.get(selector)[0].hidden, true, selector);
+  }
+  assert.equal(client.featureNodes.get('#communityLostHub')[0].hidden, true);
+
+  client.setContent({
+    schema_version: 1,
+    version: 5,
+    config_version: 5,
+    feature_flags: Object.fromEntries(Object.keys(disabledFlags).map(key => [key, true])),
+    sections: {},
+    source: 'd1',
+    items: []
+  });
+  await client.api.refresh();
+
+  for (const selector of hiddenSelectors) {
+    assert.equal(client.featureNodes.get(selector)[0].hidden, false, selector);
+  }
+  assert.equal(client.featureNodes.get('#communityLostHub')[0].hidden, false);
+  assert.equal(client.api.getConfig().feature_flags.lost_found, true);
+});
+
 test('malformed config and incomplete content keep the previous valid snapshot', async () => {
   const client = createClient();
   await client.api.ready;
@@ -164,6 +259,29 @@ test('malformed config and incomplete content keep the previous valid snapshot',
   assert.equal(client.api.getVersion(), 3);
 });
 
+test('feature flags accept only allowlisted-key boolean maps and object sections', async () => {
+  const client = createClient();
+  await client.api.ready;
+  await client.api.refresh();
+  const before = client.api.getConfig();
+  const invalidConfigs = [
+    { ...before, feature_flags: [] },
+    { ...before, feature_flags: { lost_found: 'false' } },
+    { ...before, feature_flags: { 'bad key': false } },
+    { ...before, sections: [] }
+  ];
+  for (const invalid of invalidConfigs) {
+    client.setConfig({
+      schema_version: 1,
+      config_version: 99,
+      source: 'd1',
+      config: { ...invalid, schema_version: 1 }
+    });
+    await client.api.refresh();
+    assert.equal(client.api.getConfig().latest_version, '1.0.421');
+    assert.deepEqual(JSON.parse(JSON.stringify(client.api.getConfig().feature_flags)), {});
+  }
+});
 test('offline refresh keeps the previous valid content available', async () => {
   const client = createClient();
   await client.api.ready;

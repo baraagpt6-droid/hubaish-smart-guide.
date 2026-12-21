@@ -99,6 +99,32 @@ test("public app config sends an ETag and returns 304 for the unchanged version"
   assert.equal(await second.text(),"");
 });
 
+test("app-content returns remote feature flags and invalidates an old ETag when config_version increments",async()=>{
+  const config=baseConfig();
+  config.feature_flags={lost_found:false};
+  config.sections={initiatives:{enabled:true}};
+  const db=new MemoryD1({config_key:"default",schema_version:1,config_version:4,config_json:JSON.stringify(config),updated_at:"2026-12-22T00:00:00.000Z",updated_by:"root"});
+  const env=envWith(db,makeKV());
+  const first=await worker.fetch(request("/public/app-content?section=initiatives"),env);
+  assert.equal(first.status,200);
+  const firstTag=first.headers.get("ETag");
+  const firstBody=await first.json();
+  assert.equal(firstBody.version,4);
+  assert.deepEqual(firstBody.feature_flags,{lost_found:false});
+  assert.deepEqual(firstBody.sections,{initiatives:{enabled:true}});
+  const cached=await worker.fetch(request("/public/app-content?section=initiatives",{headers:{"If-None-Match":firstTag}}),env);
+  assert.equal(cached.status,304);
+  const nextConfig={...config,feature_flags:{lost_found:false,service_faults:false}};
+  const saved=await worker.fetch(request("/admin/app-config",{method:"PUT",authToken:await token(),body:{config:nextConfig}}),env);
+  assert.equal(saved.status,200);
+  assert.equal(db.config.config_version,5);
+  const refreshed=await worker.fetch(request("/public/app-content?section=initiatives",{headers:{"If-None-Match":firstTag}}),env);
+  assert.equal(refreshed.status,200);
+  const refreshedBody=await refreshed.json();
+  assert.equal(refreshedBody.version,5);
+  assert.deepEqual(refreshedBody.feature_flags,{lost_found:false,service_faults:false});
+  assert.notEqual(refreshed.headers.get("ETag"),firstTag);
+});
 test("malformed stored config safely falls back instead of returning invalid JSON",async()=>{
   const db=new MemoryD1({config_key:"default",schema_version:1,config_version:2,config_json:"{broken",updated_at:"",updated_by:""});
   const response=await worker.fetch(request("/public/app-config"),envWith(db,makeKV()));

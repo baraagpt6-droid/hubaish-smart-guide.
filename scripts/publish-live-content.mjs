@@ -1,14 +1,17 @@
 #!/usr/bin/env node
-import { readFile } from 'node:fs/promises';
+import { readFile, mkdir, stat } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { basename, extname, resolve } from 'node:path';
+import { homedir } from 'node:os';
+import { spawnSync } from 'node:child_process';
+import { sanitizePublicData, sanitizePublicUrl, sanitizeLinks, sanitizeAttachments } from './live-content-sanitizer.mjs';
 
 const worker = String(process.env.HUBAISH_WORKER_URL || 'https://hubaish-cms.baraagpt6.workers.dev').replace(/\/+$/, '');
 const token = String(process.env.HUBAISH_ADMIN_TOKEN || '').trim();
 const allowedSections = new Set([
   'initiatives','contributions','hubaish_pen','media_directory','news','ads',
   'digital_library','events','quick_access','service_cards','banners',
-  'announcements','heritage','library','schools','campaigns','ambassadors'
+  'announcements','heritage','library','schools','campaigns','ambassadors','emergency_numbers'
 ]);
 const allowedQuickIcons = new Set([
   'districts','places','library','market','services','gallery',
@@ -17,7 +20,7 @@ const allowedQuickIcons = new Set([
 const usage = () => {
   process.stdout.write([
     'Usage:',
-    '  node scripts/publish-live-content.mjs upsert --section initiatives --slug clean-village --title "..." --body "..."',
+    '  node scripts/publish-live-content.mjs upsert --section initiatives --slug clean-village --title "..." --body "..." [--backup]',
     '  node scripts/publish-live-content.mjs upload ./icon.webp',
     '  node scripts/publish-live-content.mjs welcome-audio ./welcome-ar.mp3',
     '  node scripts/publish-live-content.mjs welcome-audio --off',
@@ -60,8 +63,54 @@ async function api(path, options = {}) {
 }
 const jsonValue = (value, fallback) => {
   if (value === undefined) return fallback;
-  try { return JSON.parse(value); } catch { fail('Invalid JSON supplied for --' + value); }
+  try { return JSON.parse(value); } catch { fail('Invalid JSON supplied for command option.'); }
 };
+function samePublicRecord(existing, payload) {
+  if (!existing) return false;
+  const comparable = {
+    title: existing.title || '',
+    type: existing.type || 'custom',
+    body: existing.body || '',
+    summary: existing.summary || '',
+    icon_url: existing.icon_url || '',
+    image_url: existing.image_url || '',
+    status: existing.status || 'published',
+    is_active: existing.is_active === true,
+    sort_order: Number(existing.sort_order || 0),
+    data: existing.data || {},
+    links: existing.links || [],
+    attachments: existing.attachments || []
+  };
+  return JSON.stringify(comparable) === JSON.stringify(payload);
+}
+async function publicJson(path) {
+  const response = await fetch(worker + path, {
+    method: 'GET',
+    headers: { Accept: 'application/json', 'Cache-Control': 'no-cache' },
+    cache: 'no-store',
+    credentials: 'omit'
+  });
+  if (response.status !== 200) fail('Public verification requires HTTP 200; received ' + response.status + '.');
+  return response.json();
+}
+async function backupD1(reason) {
+  const base = process.env.HUBAISH_D1_BACKUP_DIR || process.env.LOCALAPPDATA || homedir();
+  const folder = resolve(base, 'Hubaish-D1-Backups');
+  await mkdir(folder, { recursive: true });
+  const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+  const output = resolve(folder, 'hubaish-smart-guide-' + stamp + '-' + reason + '.sql');
+  const args = [
+    '--yes', 'wrangler@4', 'd1', 'export', 'hubaish-smart-guide',
+    '--remote', '--config', 'cloudflare-worker/wrangler.toml',
+    '--output', output, '--skip-confirmation'
+  ];
+  const command = process.platform === 'win32' ? 'npx.cmd' : 'npx';
+  const result = spawnSync(command, args, { cwd: resolve('.'), encoding: 'utf8', windowsHide: true });
+  if (result.status !== 0) fail('D1 backup failed. No data write was attempted. ' + String(result.stderr || result.stdout || '').slice(0, 600));
+  const file = await readFile(output);
+  if (!file.length) fail('D1 backup file is empty. No data write was attempted.');
+  return { path: output, bytes: file.length, sha256: createHash('sha256').update(file).digest('hex') };
+}
 async function main() {
   const [command, ...rest] = process.argv.slice(2);
   if (!command || command === '--help' || command === 'help') { usage(); return; }
@@ -79,27 +128,51 @@ async function main() {
       type: String(args.type || 'custom'),
       body: String(args.body || ''),
       summary: String(args.summary || ''),
-      icon_url: String(args['icon-url'] || ''),
-      image_url: String(args['image-url'] || ''),
+      icon_url: sanitizePublicUrl(args['icon-url']),
+      image_url: sanitizePublicUrl(args['image-url']),
       status: String(args.status || 'published'),
       is_active: args.inactive === true || String(args.active).toLowerCase() === 'false' ? false : true,
       sort_order: Number(args['sort-order'] || 0),
-      data: jsonValue(args.data, {}),
-      links: jsonValue(args.links, []),
-      attachments: jsonValue(args.attachments, [])
+      data: sanitizePublicData(jsonValue(args.data, {})),
+      links: sanitizeLinks(jsonValue(args.links, [])),
+      attachments: sanitizeAttachments(jsonValue(args.attachments, []))
     };
+    const publicCopy = JSON.stringify({ title, body: payload.body, summary: payload.summary, data: payload.data, links: payload.links, attachments: payload.attachments });
+    if (/معاذ الزوقري 1/i.test(publicCopy)) fail('The private seed note is not publishable.');
+    const beforeConfig = await publicJson('/public/app-config');
+    const versionBefore = Number(beforeConfig.config_version || 0);
     const listing = await api('/admin/app-content?section=' + encodeURIComponent(section));
     const existing = (listing.items || []).find(item => item.slug === slug);
-    const saved = existing
+    const unchanged = samePublicRecord(existing, payload);
+    const backup = args.backup === true ? await backupD1('content-' + section + '-' + slug) : null;
+    const saved = unchanged ? existing : existing
       ? await api('/admin/app-content/' + encodeURIComponent(existing.id), { method: 'PATCH', body: JSON.stringify(payload) })
       : await api('/admin/app-content', { method: 'POST', body: JSON.stringify(payload) });
+    const configAfter = await publicJson('/public/app-config');
+    const versionAfter = Number(configAfter.config_version || 0);
+    if (!unchanged && versionAfter !== versionBefore + 1) {
+      fail('Content was written but config_version did not advance by exactly one. Check the D1 and Worker state before retrying.');
+    }
+    const verification = await publicJson('/public/app-content?section=' + encodeURIComponent(section));
+    const matches = (verification.items || []).filter(item => item.slug === slug);
+    if (payload.status === 'published' && payload.is_active) {
+      if (matches.length !== 1 || matches[0].title !== title) fail('Public verification failed: expected exactly one published record with the new title.');
+      if (/معاذ الزوقري 1/i.test(JSON.stringify(matches[0]))) fail('Public verification detected the protected internal note.');
+      if (Number(verification.config_version) !== versionAfter) fail('Public content config_version does not match public app-config.');
+    } else if (matches.length !== 0) {
+      fail('Public verification failed: an inactive/draft record appeared in the public section.');
+    }
     process.stdout.write(JSON.stringify({
       ok: true,
-      action: existing ? 'updated' : 'created',
+      action: unchanged ? 'unchanged' : existing ? 'updated' : 'created',
       id: saved.id,
-      version: saved.version,
       section,
-      slug
+      slug,
+      config_version_before: versionBefore,
+      config_version_after: versionAfter,
+      public_http: 200,
+      public_matches: matches.length,
+      backup: backup ? { path: backup.path, bytes: backup.bytes, sha256: backup.sha256 } : null
     }, null, 2) + '\n');
     return;
   }
@@ -107,10 +180,11 @@ async function main() {
     const args = parseArgs(rest);
     const current = await api('/admin/app-config');
     const config = { ...(current.config || {}) };
+    const backup = await backupD1('welcome-audio');
     if (args.off === true) {
       config.welcome_audio_enabled = false;
       const saved = await api('/admin/app-config', { method: 'PUT', body: JSON.stringify({ config }) });
-      process.stdout.write(JSON.stringify({ ok: true, enabled: false, version: saved.version }, null, 2) + '\n');
+      process.stdout.write(JSON.stringify({ ok: true, enabled: false, version: saved.version, backup: { path: backup.path, bytes: backup.bytes, sha256: backup.sha256 } }, null, 2) + '\n');
       return;
     }
     const file = rest.find(value => !value.startsWith('--'));
@@ -136,7 +210,8 @@ async function main() {
       media_version: config.welcome_audio_version,
       mime_type: mime,
       bytes: bytes.byteLength,
-      file: basename(path)
+      file: basename(path),
+      backup: { path: backup.path, bytes: backup.bytes, sha256: backup.sha256 }
     }, null, 2) + '\n');
     return;
   }
@@ -146,6 +221,7 @@ async function main() {
     if (!allowedQuickIcons.has(key)) fail('Unknown icon key. Use one of the 11 quick-access keys.');
     const file = args.file || rest.find(value => !value.startsWith('--'));
     if (!file) fail('Pass a JPEG, PNG or WebP icon file.');
+    const backup = await backupD1('quick-icon-' + key);
     const path = resolve(file);
     const bytes = await readFile(path);
     if (!bytes.byteLength || bytes.byteLength > 350 * 1024) fail('Quick-access icon must be between 1 byte and 350 KB.');
@@ -161,16 +237,26 @@ async function main() {
     const saved = await api('/admin/app-config', { method: 'PUT', body: JSON.stringify({ config }) });
     process.stdout.write(JSON.stringify({
       ok: true, key, config_version: saved.version, media_version: Number(uploaded.version || 1),
-      mime_type: mime, bytes: bytes.byteLength, file: basename(path)
+      mime_type: mime, bytes: bytes.byteLength, file: basename(path),
+      backup: { path: backup.path, bytes: backup.bytes, sha256: backup.sha256 }
     }, null, 2) + '\\n');
     return;
   }
   if (command === 'config') {
-    const file = rest[0];
+    const args = parseArgs(rest);
+    const file = rest.find(value => !value.startsWith('--'));
     if (!file) fail('Pass a JSON config file path.');
+    if (args.backup !== true) fail('App-wide config changes require --backup.');
+    const backup = await backupD1('app-config');
+    const before = await publicJson('/public/app-config');
     const config = JSON.parse(await readFile(resolve(file), 'utf8'));
     const saved = await api('/admin/app-config', { method: 'PUT', body: JSON.stringify({ config }) });
-    process.stdout.write(JSON.stringify({ ok: true, version: saved.version, updated_at: saved.updated_at }, null, 2) + '\n');
+    const after = await publicJson('/public/app-config');
+    if (Number(after.config_version || 0) !== Number(before.config_version || 0) + 1) fail('Config saved but config_version did not advance by exactly one.');
+    process.stdout.write(JSON.stringify({
+      ok: true, version: saved.version, config_version: after.config_version, updated_at: saved.updated_at,
+      backup: { path: backup.path, bytes: backup.bytes, sha256: backup.sha256 }
+    }, null, 2) + '\n');
     return;
   }
   if (command === 'upload') {
@@ -190,10 +276,25 @@ async function main() {
   }
   if (command === 'delete') {
     const args = parseArgs(rest);
-    const id = String(args.id || '');
+    const id = String(args.id || '').toLowerCase();
+    const protectedIds = new Set([
+      '42200000-0000-4000-8000-0001','42200000-0000-4000-8000-0002',
+      '42200000-0000-4000-8000-0003','42200000-0000-4000-8000-0004',
+      '42200000-0000-4000-8000-0005'
+    ]);
     if (!/^[0-9a-f-]{36}$/i.test(id)) fail('Pass a valid content UUID with --id.');
+    if (protectedIds.has(id)) fail('This is a protected Hubaish seed record and cannot be deleted by the live-content CLI.');
+    if (args.backup !== true) fail('Content deletion requires --backup.');
+    const backup = await backupD1('delete-content');
+    const before = await publicJson('/public/app-config');
     const result = await api('/admin/app-content/' + encodeURIComponent(id), { method: 'DELETE' });
-    process.stdout.write(JSON.stringify(result, null, 2) + '\n');
+    const after = await publicJson('/public/app-config');
+    if (Number(after.config_version || 0) !== Number(before.config_version || 0) + 1) fail('Delete completed but config_version did not advance by exactly one.');
+    const publicContent = await publicJson('/public/app-content');
+    if ((publicContent.items || []).some(item => item.id === id)) fail('Delete read-back still contains the public record.');
+    process.stdout.write(JSON.stringify({
+      ok: true, id, config_version: after.config_version, public_http: 200, backup: { path: backup.path, bytes: backup.bytes, sha256: backup.sha256 }, result
+    }, null, 2) + '\n');
     return;
   }
   usage();

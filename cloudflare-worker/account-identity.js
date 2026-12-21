@@ -275,9 +275,9 @@ async function sendOtpEmail(env, email, code, purpose) {
     "<main dir=\"rtl\" style=\"max-width:520px;margin:0 auto;background:#fff;border:1px solid #e6d8ad;border-radius:20px;padding:28px;text-align:center;direction:rtl;unicode-bidi:plaintext\">" +
     "<div style=\"display:inline-block;padding:9px 15px;border-radius:14px;background:#082f24;color:#e8ca70;font-weight:700\">دليل حبيش الذكي</div>" +
     "<h1 dir=\"rtl\" style=\"font-size:22px;margin:22px 0 10px;color:#0a2e24;direction:rtl;unicode-bidi:plaintext;text-align:center\">" + heading + "</h1>" +
-    "<p dir=\"rtl\" style=\"font-size:15px;line-height:1.9;color:#38584e;direction:rtl;unicode-bidi:plaintext;text-align:right\">استخدم رمز التحقق التالي لإكمال العملية. لا تشارك هذا الرمز مع أي شخص.</p>" +
+    "<p dir=\"rtl\" style=\"font-size:15px;line-height:1.9;color:#38584e;direction:rtl;unicode-bidi:embed;text-align:right\">استخدم رمز التحقق التالي لإكمال العملية. لا تشارك هذا الرمز مع أي شخص.&rlm;</p>" +
     "<div style=\"margin:22px auto;padding:18px 12px;border:1px solid #d4af37;border-radius:16px;background:#fbf8f0;direction:ltr\"><strong style=\"font-size:34px;letter-spacing:9px;color:#0a2e24\">" + code + "</strong></div>" +
-    "<p dir=\"rtl\" style=\"font-size:13px;line-height:1.8;color:#52675f;direction:rtl;unicode-bidi:plaintext;text-align:right\">تنتهي صلاحية الرمز خلال 10 دقائق. إذا لم تطلب هذا الرمز، فتجاهل الرسالة.</p>" +
+    "<p dir=\"rtl\" style=\"font-size:13px;line-height:1.8;color:#52675f;direction:rtl;unicode-bidi:embed;text-align:right\">تنتهي صلاحية الرمز خلال 10 دقائق. إذا لم تطلب هذا الرمز، فتجاهل الرسالة.&rlm;</p>" +
     "<div dir=\"rtl\" style=\"margin-top:24px;padding-top:16px;border-top:1px solid #eee7d5;color:#7a887f;font-size:11px;direction:rtl;unicode-bidi:plaintext;text-align:center\">رسالة آلية من دليل حبيش الذكي</div></main></body></html>";
   const text = "دليل حبيش الذكي\n" + heading + "\nرمز التحقق: " + code + "\nتنتهي صلاحية الرمز خلال 10 دقائق. لا تشاركه مع أي شخص.";
   if (env.RESEND_API_KEY) {

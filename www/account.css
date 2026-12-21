@@ -34,7 +34,7 @@
 .account-action-danger{border-color:#9D2C27;color:#9D2C27}
 .account-link{border:0;background:transparent;color:#14532D;font-size:12px;font-weight:800;min-height:34px}
 .account-otp-title{margin:0;color:#234A37;font-size:13px;font-weight:850;text-align:center}
-.account-otp-email{margin:0;color:#49685A;font-size:12px;text-align:center;direction:ltr}
+.account-otp-email{margin:0;color:#49685A;font-size:12px;text-align:center;direction:ltr}.account-create-new-cta{border-width:2px;border-color:#C7A23A;background:#F7F3E9;color:#164735;font-weight:900;box-shadow:0 4px 12px rgba(6,44,30,.08)}.account-create-new-cta:focus-visible{outline:3px solid rgba(199,162,58,.45);outline-offset:2px}html[data-theme="dark"] .account-create-new-cta{background:#153B2B;color:#F7F3E9;border-color:#D4AF37}
 .account-otp-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px;direction:ltr}
 .account-otp-cell{width:100%;height:52px;border:1px solid rgba(6,44,30,.2);border-radius:12px;background:#fff;color:#062C1E;font-size:24px;font-weight:900;text-align:center}
 .account-otp-cell:focus{outline:2px solid #D4AF37;outline-offset:2px}

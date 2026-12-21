@@ -218,6 +218,26 @@ async function register(e,role="buyer",email="person@example.com") {
   return verified.json();
 }
 
+test("OTP email HTML forces Arabic RTL paragraph punctuation with right-to-left marks",async()=>{
+  const originalFetch=globalThis.fetch;
+  let sentHtml="";
+  globalThis.fetch=async(_url,options)=>{
+    const payload=JSON.parse(options.body);
+    sentHtml=payload.html;
+    return new Response(JSON.stringify({messageId:"unit-test-only"}),{status:201,headers:{"Content-Type":"application/json"}});
+  };
+  try{
+    const e=makeEnv({AUTH_LOCAL_TEST_MODE:"true",RESEND_API_KEY:"unit-test-provider-key",AUTH_EMAIL_FROM:"accounts@example.test"});
+    const response=await worker.fetch(request("/identity/auth/otp/start","POST",{
+      email:"rtl-template@example.test",purpose:"register",role:"buyer",displayName:"RTL Template"
+    }),e);
+    assert.equal(response.status,200);
+    assert.match(sentHtml,/<html lang="ar" dir="rtl">/);
+    assert.match(sentHtml,/direction:rtl;unicode-bidi:embed;text-align:right/);
+    assert.match(sentHtml,/لا تشارك هذا الرمز مع أي شخص\.&rlm;<\/p>/);
+    assert.match(sentHtml,/فتجاهل الرسالة\.&rlm;<\/p>/);
+  }finally{globalThis.fetch=originalFetch;}
+});
 test("identity config keeps visitors anonymous and reports missing providers honestly",async()=>{
   const response=await worker.fetch(request("/identity/config"),makeEnv());
   assert.equal(response.status,200);
@@ -529,7 +549,9 @@ test("email delivery uses Arabic Hubaish branding and sends the OTP only to the 
     assert.match(sent.body.subject,/رمز التحقق/);
     assert.match(sent.body.html,/دليل حبيش الذكي/);
     assert.ok(sent.body.html.includes('dir="rtl"'));
-    assert.match(sent.body.html,/<p dir="rtl" style="[^"]*direction:rtl;unicode-bidi:plaintext;text-align:right">/);
+    assert.match(sent.body.html,/<p dir="rtl" style="[^"]*direction:rtl;unicode-bidi:embed;text-align:right">/);
+    assert.match(sent.body.html,/لا تشارك هذا الرمز مع أي شخص\.&rlm;<\/p>/);
+    assert.match(sent.body.html,/فتجاهل الرسالة\.&rlm;<\/p>/);
     assert.match(sent.body.html,/[0-9]{6}/);
     assert.equal((await response.json()).debugCode,undefined);
   }finally{globalThis.fetch=originalFetch;}

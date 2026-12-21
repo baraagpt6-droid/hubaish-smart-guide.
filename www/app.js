@@ -2203,7 +2203,11 @@ function bindServiceWorkerUpdates() {
       registration.update().catch(() => {});
     })
     .catch(() => showToast('تعذر تفعيل وضع العمل دون إنترنت.'));
-  window.addEventListener('online', () => registrationRef?.update?.().catch(() => {}));
+  const checkForWorkerUpdate = () => {
+    if (document.visibilityState === 'visible' && navigator.onLine !== false) registrationRef?.update?.().catch(() => {});
+  };
+  window.addEventListener('online', checkForWorkerUpdate);
+  document.addEventListener('visibilitychange', checkForWorkerUpdate);
 }
 
 

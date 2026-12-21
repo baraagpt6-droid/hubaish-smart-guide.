@@ -2,6 +2,31 @@
 
 Read this file before changing the repository. Keep its durable release rules aligned with PROJECT_MEMORY.md. Update both files when project identity, the security model, or release policy changes.
 
+## Current owner override — Zero-AAB Live Ops and release 1.0.424 (2026-12-22)
+
+This section is the current owner-approved instruction and takes precedence over older dated release examples below. The repository name, including its trailing period, is immutable. Work only in this repository; never access Dalilna.
+
+### Server-driven content is the default
+- For any request to add or update إعلاميو حبيش, أقلام حبيش, مبادرة, إعلان/banner, media profile, emergency number, or another approved public content item, use `node scripts/publish-live-content.mjs upsert ...` against the production Worker/D1. The command is idempotent by `section + slug`, sanitizes tracking parameters, allows `mailto:` only for email-platform links, strips internal/private object keys, blocks the protected seed IDs, checks the version bump, and verifies the public item with HTTP 200.
+- For large changes, config replacement, icon/audio updates, or deletion, create a remote D1 export first. Config replacement and deletion require `--backup`; the CLI makes those backups outside the repository and reports the path and SHA-256.
+- Any successful app-content insert/update/delete or app-config change must increment `config_version` exactly once. Verify `/public/app-config` and `/public/app-content` after the write. Never leave test data or test feature flags in production.
+- Do not rebuild an AAB for content-only, price-source, emergency-number, initiative, media-directory, or banner data changes. Build an AAB only for shipped web/JavaScript/CSS/Service Worker, native, permission, or manifest changes.
+- Read `docs/LIVE_OPS_PLAYBOOK.md` before modifying live content, D1/KV, Worker config, or telemetry. Never expose personal notes, credentials, OTPs, stack traces, email addresses, raw URLs, phone numbers, or IP addresses in telemetry or public content.
+- Emergency telephone records use `app_content_items.section='emergency_numbers'`; validate digit-only numbers and labels, preserve 191/199 as local fallback, and do not add other numbers without a verified source.
+
+### Remote feature controls and recovery
+- `/public/app-config` and `/public/app-content` share the monotonic D1 `config_version`; their ETags must include that version. Keep the client’s last-known-good snapshot on malformed responses or offline failures.
+- Feature flags are boolean kill-switches applied to actual DOM sections. Current keys include `media_directory`, `hubaish_pen`, `initiatives`, `banners`, `lost_found`, `service_faults`, `daily_rates`, `exchange_rates`, `emergency`, `emergency_numbers`, and `settings`. A flag value of `false` hides/disables that section; production must remain `{}` unless the owner explicitly requests a live incident switch.
+- The early `www/runtime-guard.js` is the sole browser telemetry sender. It sends only `kind`, `code`, `appVersion`, and `platform` to `POST /api/client-error`. Never add error messages, stack traces, filenames, URLs, user/account fields, phone numbers, or raw IPs.
+- The Service Worker may activate and delete an old cache only after all required new shell assets are cached. Preserve local last-known-good assets and provide a bounded retry/offline recovery response.
+- Anonymous daily telemetry summaries are read with `.\scripts\read-client-error-telemetry.ps1 -Date ([DateTime]::UtcNow.ToString('yyyy-MM-dd'))`; the command prints aggregates only, never raw keys or event records.
+
+### Version and store state
+- Production 1.0.423 / 441 is the last confirmed completed build; Hubaish Closed Test 430 is protected and must not be modified. The current candidate is 1.0.424 / 442.
+- Keep D1 `latest_version` at `1.0.421` until a fresh public Google Play Store read confirms that the new Production build is actually downloadable. Only then update D1 and verify its public response. Keep `PLAY_REVIEW_ENABLED="1"`.
+- Production promotion must use `changesInReviewBehavior=ERROR_IF_IN_REVIEW`. If Google returns `CHANGES_ALREADY_IN_REVIEW`, stop that commit, discard the uncommitted Play Edit, preserve the existing review, and keep the signed artifact. Never cancel a review or use `CANCEL_IN_REVIEW_AND_SUBMIT`.
+- Play Console App access, Data safety, App signing certificate fingerprints, and Android Vitals may be edited/verified only in the owner's visible, headed Chrome session with account `baraagpt6@gmail.com`. Do not use the background BCD browser for those UI actions. Never use `baraauthm@gmail.com`.
+
 ## Owner-enforced operating rules — 2026-12-07 (highest priority)
 
 This directive is the current owner-approved operating contract. It supersedes conflicting historical release examples, old one-shot marker instructions, and any older permission to publish a Play release.
