@@ -234,12 +234,12 @@ jobs:
           report = Path(os.environ["RUNNER_TEMP"], "aab-certificate.txt").read_text(encoding="utf-8", errors="replace")
           apk_report = Path(os.environ["RUNNER_TEMP"], "apk-certificate.txt").read_text(encoding="utf-8", errors="replace")
           sha1_match = re.search(r"SHA1:\s*([0-9A-Fa-f:]{40,59})", report)
-          apk_sha1_match = re.search(r"Signer #1 certificate SHA-1 digest:\s*([0-9A-Fa-f]{40})", apk_report)
+          apk_sha1_match = re.search(r"Signer #1 certificate SHA-1 digest:\s*([0-9A-Fa-f:]{40,59})", apk_report)
           expected_sha1 = "e0295d1191222324fd3f282718f83f148835e400"
           if not sha1_match or sha1_match.group(1).replace(":", "").lower() != expected_sha1:
               raise SystemExit("AAB signer does not match the existing Play upload SHA-1.")
-          if not apk_sha1_match or apk_sha1_match.group(1).lower() != expected_sha1:
-              raise SystemExit("APK signer does not match the existing Play upload SHA-1.")
+          if not apk_sha1_match or apk_sha1_match.group(1).replace(":", "").lower() != expected_sha1:
+              raise SystemExit("APK signer does not match the existing Play upload SHA-1; parsed fingerprint=" + (apk_sha1_match.group(1) if apk_sha1_match else "unavailable"))
           match = re.search(r"SHA256:\s*([0-9A-Fa-f:]{64,95})", report)
           if not match:
               raise SystemExit("Could not read the AAB signing certificate SHA-256 fingerprint.")
