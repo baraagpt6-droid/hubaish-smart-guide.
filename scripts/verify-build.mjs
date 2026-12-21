@@ -1195,6 +1195,7 @@ if (!productionAabWorkflow.includes("ANDROID_VERSION_CODE: '439'")||
     !productionAabWorkflow.includes('expected_sha1 = "e0295d1191222324fd3f282718f83f148835e400"')||
 !productionAabWorkflow.includes('Signer #1 certificate SHA-256 digest:')||
 !productionAabWorkflow.includes('apk_fingerprint = apk_sha256_match.group(1).replace(":", "").lower()')||
+!productionAabWorkflow.includes('--print-certs "$APK_SOURCE" > "$RUNNER_TEMP/apk-certificate.txt" 2>&1')||
     productionAabWorkflow.includes('id-token: write')||
     productionAabWorkflow.includes('google-github-actions/auth@v3')||
     productionAabWorkflow.includes('androidpublisher')||
