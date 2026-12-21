@@ -28,8 +28,8 @@ const required = [
   'Gemfile','fastlane/Appfile','fastlane/Fastfile',
   'fastlane/metadata/android/ar/title.txt','fastlane/metadata/android/ar/short_description.txt','fastlane/metadata/android/ar/full_description.txt','fastlane/metadata/android/ar/changelogs/default.txt',
   'fastlane/metadata/android/en-US/title.txt','fastlane/metadata/android/en-US/short_description.txt','fastlane/metadata/android/en-US/full_description.txt','fastlane/metadata/android/en-US/changelogs/default.txt',
-  'play-store/assets/ar/feature-graphic-1024x500.png','scripts/render-play-feature-graphic.mjs','scripts/prepare-play-store-assets.py','scripts/normalize-play-screenshots.py','scripts/capture-play-screenshots.mjs','scripts/normalize-play-screenshots.py','scripts/verify-play-store.mjs','scripts/prepare-android-release.py','scripts/resolve-play-release.py','scripts/retire-obsolete-play-draft.py','scripts/retire-preview-419-draft.py','scripts/cleanup-430-draft.py',
-  '.github/workflows/google-play-closed-testing.yml','.github/workflows/play-status-monitor.yml','.github/workflows/build-production-aab.yml',
+  'play-store/assets/ar/feature-graphic-1024x500.png','scripts/render-play-feature-graphic.mjs','scripts/prepare-play-store-assets.py','scripts/normalize-play-screenshots.py','scripts/capture-play-screenshots.mjs','scripts/normalize-play-screenshots.py','scripts/verify-play-store.mjs','scripts/prepare-android-release.py','scripts/resolve-play-release.py','scripts/publish-production-441.py','scripts/retire-obsolete-play-draft.py','scripts/retire-preview-419-draft.py','scripts/cleanup-430-draft.py',
+  '.github/workflows/google-play-closed-testing.yml','.github/workflows/play-status-monitor.yml','.github/workflows/build-production-aab.yml','.github/workflows/publish-production-441.yml',
   'scripts/monitor-play-status.py','scripts/audit-runtime.mjs','docs/google-play-setup.md'
 ];
 for (const file of required) await access(resolve(root,file));
@@ -884,7 +884,7 @@ if (!playWorkflow.includes('workflow_dispatch:') ||
     playWorkflow.includes("approve_draft")) {
   throw new Error('Google Play workflow must run automatically on main only for explicit .publish-* markers, preserve manual dispatch, require explicit release approval, use WIF, verify signing and read back the release.');
 }
-const pythonSyntax = spawnSync('python3', ['-m','py_compile','scripts/android_gradle_repositories.py','scripts/test-android-gradle-repositories.py','scripts/android_tts_audio.py','scripts/test-android-tts-audio.py','scripts/android_secure_storage.py','scripts/test-android-secure-storage.py','scripts/android_debug_csp.py','scripts/test-android-debug-csp.py','scripts/patch-android-config.py','scripts/prepare-android-release.py','scripts/resolve-play-release.py','scripts/promote-play-draft.py','scripts/retire-obsolete-play-draft.py','scripts/retire-preview-419-draft.py','scripts/cleanup-430-draft.py','scripts/verify-android-web-assets.py','scripts/export-hubaish-boundary.py','scripts/test-export-hubaish-boundary.py'], { encoding: 'utf8' });
+const pythonSyntax = spawnSync('python3', ['-m','py_compile','scripts/android_gradle_repositories.py','scripts/test-android-gradle-repositories.py','scripts/android_tts_audio.py','scripts/test-android-tts-audio.py','scripts/android_secure_storage.py','scripts/test-android-secure-storage.py','scripts/android_debug_csp.py','scripts/test-android-debug-csp.py','scripts/patch-android-config.py','scripts/prepare-android-release.py','scripts/resolve-play-release.py','scripts/publish-production-441.py','scripts/promote-play-draft.py','scripts/retire-obsolete-play-draft.py','scripts/retire-preview-419-draft.py','scripts/cleanup-430-draft.py','scripts/verify-android-web-assets.py','scripts/export-hubaish-boundary.py','scripts/test-export-hubaish-boundary.py'], { encoding: 'utf8' });
 if(pythonSyntax.status!==0)throw new Error('Python release/native build script syntax error: '+(pythonSyntax.stderr||pythonSyntax.stdout));
 const ochaBoundaryFallbackTests = spawnSync('python3', ['scripts/test-export-hubaish-boundary.py'], { encoding: 'utf8' });
 if(ochaBoundaryFallbackTests.status!==0)throw new Error('OCHA boundary fallback tests failed: '+(ochaBoundaryFallbackTests.stdout||'')+(ochaBoundaryFallbackTests.stderr||''));
@@ -1188,6 +1188,23 @@ if(!workflow441.includes("github.ref == 'refs/heads/main'")||
    !prepareAndroid.includes('version_code != "441"')||
    !prepareAndroid.includes('version_name != "1.0.423"')) {
   throw new Error('The fixed 1.0.423 / 441 artifact-only workflow must run on main and enforce the matching Android release identity.');
+}
+const productionPublishWorkflow = await read('.github/workflows/publish-production-441.yml');
+const productionPublishScript = await read('scripts/publish-production-441.py');
+if(!productionPublishWorkflow.includes('refs/heads/main')||
+   !productionPublishWorkflow.includes('actions/download-artifact@v4')||
+   !productionPublishWorkflow.includes('run-id: ${{ inputs.build_run_id }}')||
+   !productionPublishWorkflow.includes('google-github-actions/auth@v3')||
+   !productionPublishWorkflow.includes('scripts/publish-production-441.py')||
+   !productionPublishScript.includes('EXPECTED_BUILD_RUN_ID = "50856102984"')||
+   !productionPublishScript.includes('EXPECTED_AAB_SHA256 = "3bea5afb2b618be75599eda1f3a06d3f462d3e75da411649afb2a516de269b17"')||
+   !productionPublishScript.includes('"changesInReviewBehavior": "ERROR_IF_IN_REVIEW"')||
+   !productionPublishScript.includes('CHANGES_ALREADY_IN_REVIEW')||
+   !productionPublishScript.includes('PREVIOUS_PRODUCTION_CODE = 439')||
+   !productionPublishScript.includes('EXPECTED_CLOSED_CODE = 430')||
+   !productionPublishScript.includes('discard_edit(session, edit_url)')||
+   productionPublishScript.includes('CANCEL_IN_REVIEW_AND_SUBMIT')) {
+  throw new Error('Production 441 publishing must use the pinned signed artifact, lock the current Play track identities, and refuse to cancel any existing Google Play review.');
 }
 if(!workflow.includes('assembleRelease')||
    workflow.includes('bundleRelease')||
