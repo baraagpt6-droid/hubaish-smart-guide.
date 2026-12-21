@@ -234,7 +234,7 @@ jobs:
           report = Path(os.environ["RUNNER_TEMP"], "aab-certificate.txt").read_text(encoding="utf-8", errors="replace")
           apk_report = Path(os.environ["RUNNER_TEMP"], "apk-certificate.txt").read_text(encoding="utf-8", errors="replace")
           sha1_match = re.search(r"SHA1:\s*([0-9A-Fa-f:]{40,59})", report)
-          apk_sha256_match = re.search(r"Signer #1 certificate SHA-256 digest:\s*([0-9A-Fa-f:]{64,95})", apk_report)
+          apk_sha256_match = re.search(r"SHA-?256 digest:\s*([0-9A-Fa-f:]{64,95})", apk_report, re.IGNORECASE)
           expected_sha1 = "e0295d1191222324fd3f282718f83f148835e400"
           if not sha1_match or sha1_match.group(1).replace(":", "").lower() != expected_sha1:
               raise SystemExit("AAB signer does not match the existing Play upload SHA-1.")
