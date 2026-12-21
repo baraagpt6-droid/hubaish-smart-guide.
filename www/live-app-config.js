@@ -1,6 +1,6 @@
 'use strict';
 (() => {
-  const APP_VERSION = '1.0.422';
+  const APP_VERSION = '1.0.423';
   const CONFIG_URL = '/public/app-config';
   const CONTENT_URL = '/public/app-content';
   const CONFIG_KEY = 'hubaish.live-app-config.v1';

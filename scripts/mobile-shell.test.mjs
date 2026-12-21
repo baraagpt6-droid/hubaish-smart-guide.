@@ -240,14 +240,14 @@ test('Android launcher, adaptive icons, PWA and native splash use the Hudhud v15
   assert.match(androidGenerator, /ic_launcher_foreground\.png/);
   assert.match(androidGenerator, /mipmap-anydpi-v26/);
   assert.match(androidGenerator, /SAFE_RATIO\s*=\s*0\.68/);
-  assert.match(sw, /ugc-safety-v94/);
+  assert.match(sw, /self-healing-v95/);
   assert.match(sw, /'mobile-shell\.css'/);
 });
 
-test('the 1.0.422 release refresh exposes the app identity', async () => {
+test('the 1.0.423 release refresh exposes the app identity', async () => {
   const html = await read('www/index.html');
   const version = (await read('release-version.txt')).trim();
-  assert.equal(version, '1.0.422');
-  assert.match(html, /application-version-code" content="440"/);
-  assert.match(html, /data-build="440" data-version-name="1\.0.422"/);
+  assert.equal(version, '1.0.423');
+  assert.match(html, /application-version-code" content="441"/);
+  assert.match(html, /data-build="441" data-version-name="1\.0.423"/);
 });

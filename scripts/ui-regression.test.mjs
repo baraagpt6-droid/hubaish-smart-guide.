@@ -268,11 +268,11 @@ test("seeded health facilities have source URLs, coordinates and a verified Huba
   assert.match(read("www/services.js"), /service-map-facility-point/);
 });
 
-test("the public app release identity is 1.0.422 / versionCode 440", () => {
-  assert.equal(release, "1.0.422");
-  assert.match(html, /application-release" content="1\.0\.422"/);
-  assert.match(html, /application-version-code" content="440"/);
-  assert.match(html, /data-build="440" data-version-name="1\.0.422"/);
+test("the public app release identity is 1.0.423 / versionCode 441", () => {
+  assert.equal(release, "1.0.423");
+  assert.match(html, /application-release" content="1\.0\.423"/);
+  assert.match(html, /application-version-code" content="441"/);
+  assert.match(html, /data-build="441" data-version-name="1\.0.423"/);
 });
 
 
@@ -791,7 +791,7 @@ test("digital library is a first-class heritage pane with seven reader sections 
   assert.ok(!libraryCss.includes(".library-author-card-official"));
   assert.ok(!library.includes("innerHTML"), "reader must render source text with safe DOM nodes");
   assert.ok(sw.includes("'library.js'") && sw.includes("'library.css'") && sw.includes("'reliefweb.js'"));
-  assert.ok(sw.includes("hubaish-guide-v1.0.422-440-ugc-safety-v94"));
+  assert.ok(sw.includes("hubaish-guide-v1.0.423-441-self-healing-v95"));
 });
 
 test("home shortcut opens the fourth library sub-tab and daily spotlight prefers verified imagery with a sourced fallback", () => {
@@ -843,14 +843,14 @@ test("market shows official covers, one-touch sale and exchange filters, and wor
   assert.ok(library.includes("addBook({"));
 });
 
-test("splash screen appears at every app entry and the current 1.0.422 / 440 identity is exposed", () => {
+test("splash screen appears at every app entry and the current 1.0.423 / 441 identity is exposed", () => {
   const splash = read("www/splash.js");
   assert.ok(!splash.includes("hubaishIntroSeenSessionV3"));
   assert.match(splash, /welcomeHoldDuration\s*=\s*3500/);
   assert.match(splash, /hubaish:hudhud-finalized/);
   assert.ok(splash.includes("params.has('intro-test')"));
-  assert.equal(release, "1.0.422");
-  assert.match(html, /application-version-code" content="440"/);
+  assert.equal(release, "1.0.423");
+  assert.match(html, /application-version-code" content="441"/);
   assert.ok(!html.includes('versionCode="435"'));
   for (const path of [".publish-418", ".publish-420"]) {
     const marker = read(path);
@@ -1078,7 +1078,7 @@ test("services page uses seven shortcuts including Lost & Found and an isolated 
   assert.match(communityCss, /\.hubaish-expat-category\.is-active/);
   assert.match(communityCss, /\.hubaish-expat-category:focus-visible/);
 
-  assert.ok(serviceWorker.includes("hubaish-guide-v1.0.422-440-ugc-safety-v94"));
+  assert.ok(serviceWorker.includes("hubaish-guide-v1.0.423-441-self-healing-v95"));
   assert.equal(read("www/ux-polish.js"), read("www/assets/ux-polish.js"));
   assert.equal(read("www/ux-polish.css"), read("www/assets/ux-polish.css"));
 });
@@ -1255,7 +1255,7 @@ test("unified Hubaish community and Gulf portal stays inside the five-tab servic
   assert.match(portalCss, /@media print/);
   assert.deepEqual([...html.matchAll(/<button class="nav-btn(?: active)?" data-tab="([^"]+)"/g)].map(item=>item[1]),
     ["home","heritage","market","services","more"]);
-  assert.ok(sw.includes("hubaish-guide-v1.0.422-440-ugc-safety-v94"));
+  assert.ok(sw.includes("hubaish-guide-v1.0.423-441-self-healing-v95"));
 });
 
 test("community support motion respects reduced-motion, 35ms stagger and safe areas", () => {
@@ -1278,7 +1278,7 @@ test("community support motion respects reduced-motion, 35ms stagger and safe ar
   assert.ok(communityServices.includes("#districtAtlasPanel .ha-record-card[data-record-id]"));
   assert.ok(communityServices.includes("Math.min(index,9)*35+'ms'"));
 
-  assert.ok(sw.includes("hubaish-guide-v1.0.422-440-ugc-safety-v94"));
+  assert.ok(sw.includes("hubaish-guide-v1.0.423-441-self-healing-v95"));
   assert.ok(sw.includes("'assets/community-services.js'"));
   assert.ok(sw.includes("'assets/community-services.css'"));
   assert.ok(html.includes('./assets/community-services.js'));
@@ -1364,7 +1364,7 @@ test("admin, services, gallery, More and market-rate updates are wired to live c
   assert.ok(worker.includes("manualUpdatedAt"));
   assert.ok(life.includes("hubaish:daily-rates-updated"));
   assert.ok(life.includes("refreshLocalMarketRates(refreshKey"));
-  assert.ok(read("www/sw.js").includes("ugc-safety-v94"));
+  assert.ok(read("www/sw.js").includes("self-healing-v95"));
 });
 
 test("privacy policy matches 1.0.420 and describes optional local-only location use", () => {
@@ -1420,13 +1420,13 @@ test("Open-Meteo uses source observation time, separate metric badges and a sing
   assert.match(community,/document\.querySelectorAll\('\.community-weather'\)/);
 });
 
-test("release 1.0.422 / 440 is the only current public build identity", () => {
+test("release 1.0.423 / 441 is the only current public build identity", () => {
   const html = read("www/index.html");
   const version = read("release-version.txt").trim();
-  assert.equal(version, "1.0.422");
-  assert.match(html, /application-release" content="1\.0\.422"/);
-  assert.match(html, /application-version-code" content="440"/);
-  assert.match(html, /data-build="440" data-version-name="1\.0\.422"/);
+  assert.equal(version, "1.0.423");
+  assert.match(html, /application-release" content="1\.0\.423"/);
+  assert.match(html, /application-version-code" content="441"/);
+  assert.match(html, /data-build="441" data-version-name="1\.0\.423"/);
 });
 
 test("Lost & Found has a dedicated Services tab, dated reports and status filters", () => {
@@ -1946,7 +1946,7 @@ test("polished interactions use local palette tokens and respect direction and r
   assert.doesNotMatch(interactionStyles, /\.hubaish-quick-fab-toggle::after\{\s*content:"×"/);
   assert.match(interactionStyles, /body:has\(#view-heritage\.active #heritageRouteScreens \[data-heritage-screen\]:not\(\[hidden\]\)\)[\s\S]*?visibility:hidden!important/);
   assert.match(interactionStyles, /prefers-reduced-motion:reduce/);
-  assert.match(read("www/sw.js"), /ugc-safety-v94/);
+  assert.match(read("www/sw.js"), /self-healing-v95/);
 });
 
 test("services landing keeps six balanced cards and prevents Arabic word breaking", () => {

@@ -1171,6 +1171,46 @@ async function handleWinWinApi(req,env,url,path){
  return null;
 }
 
+const CLIENT_ERROR_KIND_CODES = Object.freeze({
+ javascript: "JS_RUNTIME_ERROR",
+ promise: "PROMISE_REJECTION",
+ resource: "RESOURCE_LOAD_ERROR"
+});
+async function handleClientErrorReport(req,env){
+ const disabled=()=>new Response(null,{status:204,headers:{"Cache-Control":"no-store"}});
+ if(!env.ADMINS||typeof env.ADMINS.get!=="function"||typeof env.ADMINS.put!=="function")return disabled();
+ const body=await readJson(req,1024);
+ if(!body||typeof body!=="object"||Array.isArray(body))return json({error:"Invalid telemetry payload."},400);
+ const allowedFields=new Set(["kind","code","appVersion","platform"]);
+ if(Object.keys(body).some(key=>!allowedFields.has(key)))return json({error:"Telemetry accepts allowlisted fields only."},400);
+ const kind=String(body.kind||""),code=String(body.code||"");
+ if(CLIENT_ERROR_KIND_CODES[kind]!==code)return json({error:"Unsupported telemetry event."},400);
+ const appVersion=String(body.appVersion||"");
+ if(!/^\d{1,3}\.\d{1,3}\.\d{1,5}$/.test(appVersion))return json({error:"Invalid app version."},400);
+ const platform=String(body.platform||"");
+ if(!["android","ios","web"].includes(platform))return json({error:"Invalid client platform."},400);
+ const now=Date.now(),createdAt=new Date(now).toISOString(),day=createdAt.slice(0,10);
+ const sourceIp=String(req.headers.get("CF-Connecting-IP")||"unknown").slice(0,80);
+ const ipDigest=b64u(await crypto.subtle.digest("SHA-256",enc(String(env.SESSION_SECRET||"client-error-rate")+":"+sourceIp)));
+ const rateKey="client-error:rate:v1:"+ipDigest,dailyKey="client-error:daily:v1:"+day;
+ try{
+  const currentRate=await env.ADMINS.get(rateKey,"json");
+  const rateWindow=currentRate&&now-Number(currentRate.windowStart||0)<3600000
+   ?{windowStart:Number(currentRate.windowStart),count:Number(currentRate.count||0)}
+   :{windowStart:now,count:0};
+  if(rateWindow.count>=10)return disabled();
+  const daily=await env.ADMINS.get(dailyKey,"json")||{count:0};
+  if(Number(daily.count||0)>=500)return disabled();
+  const nextRate={windowStart:rateWindow.windowStart,count:rateWindow.count+1};
+  await env.ADMINS.put(rateKey,JSON.stringify(nextRate),{expirationTtl:3600});
+  await env.ADMINS.put(dailyKey,JSON.stringify({count:Number(daily.count||0)+1}),{expirationTtl:86400});
+  const record={kind,code,appVersion,platform,createdAt};
+  await env.ADMINS.put("client-error:event:v1:"+day+":"+crypto.randomUUID(),JSON.stringify(record),{expirationTtl:14*86400});
+ }catch{
+  return disabled();
+ }
+ return new Response(null,{status:202,headers:{"Cache-Control":"no-store"}});
+}
 async function route(req,env){
  const u=new URL(req.url),requestedPath=u.pathname;
  if(requestedPath.startsWith("/api")&&!API_NAMESPACE_RE.test(requestedPath))return json({error:"Not found."},404);
@@ -1178,6 +1218,10 @@ async function route(req,env){
  const publicType=publicRouteTypes[requestedPath]||"";
  const path=publicType?"/public/community-submissions":requestedPath;
  if(req.method==="OPTIONS")return new Response(null,{status:204});
+ if(requestedPath==="/api/client-error"){
+  if(req.method!=="POST")return json({error:"Not found."},404);
+  return handleClientErrorReport(req,env);
+ }
  const liveAppPublicResponse=await handleLiveAppPublicRoute(req,env,requestedPath);if(liveAppPublicResponse)return liveAppPublicResponse;
  if((requestedPath==="/"||requestedPath==="/index.html"||requestedPath==="/privacy-policy.html"||requestedPath==="/data-deletion.html")&&req.method!=="GET")return json({error:"Not found."},404);
  // Public OAuth consent-screen pages. These static responses do not access KV or D1.

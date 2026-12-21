@@ -9,6 +9,7 @@ const OTP_RATE_KEY = "identity:otp-rate:v1:";
 const SESSION_KEY = "identity:session:v1:";
 const MEDIA_KEY = "identity:media:v1:";
 const PLAY_REVIEW_ACCOUNT_KEY = "identity:play-review-account:v1";
+const RETIRED_BOUNCED_EMAILS = new Set(["play-review@sntechnologiesai.com"]);
 const SESSION_TTL = 30 * 86400;
 const UGC_TERMS_VERSION = "2026-12-09";
 
@@ -159,6 +160,7 @@ function isPlayReviewAccountRow(user, email, marker) {
     user.status === "active" && !user.password_hash && !user.password_salt && !user.google_subject);
 }
 async function isReservedPlayReviewEmail(env, email) {
+  if (RETIRED_BOUNCED_EMAILS.has(email)) return true;
   if (normalizeEmail(env.PLAY_REVIEW_EMAIL) === email && EMAIL.test(email)) return true;
   const marker = await readPlayReviewMarker(env);
   return marker?.email === email;
@@ -269,14 +271,14 @@ async function sendOtpEmail(env, email, code, purpose) {
   const senderEmail = String(env.AUTH_EMAIL_FROM || "").trim();
   const subject = purpose === "reset" ? "رمز استعادة كلمة المرور | دليل حبيش الذكي" : purpose === "register" ? "رمز التحقق لتأكيد حسابك | دليل حبيش الذكي" : "رمز تسجيل الدخول | دليل حبيش الذكي";
   const heading = purpose === "reset" ? "استعادة كلمة المرور" : purpose === "register" ? "تأكيد البريد الإلكتروني" : "تسجيل الدخول";
-  const html = "<!doctype html><html lang=\"ar\" dir=\"rtl\"><body style=\"margin:0;background:#f7f5ef;padding:28px 12px;font-family:Arial,Tahoma,sans-serif;color:#0a2e24\">" +
-    "<main style=\"max-width:520px;margin:0 auto;background:#fff;border:1px solid #e6d8ad;border-radius:20px;padding:28px;text-align:center\">" +
+  const html = "<!doctype html><html lang=\"ar\" dir=\"rtl\"><head><meta charset=\"utf-8\"></head><body dir=\"rtl\" style=\"margin:0;background:#f7f5ef;padding:28px 12px;font-family:Arial,Tahoma,sans-serif;color:#0a2e24;direction:rtl;unicode-bidi:plaintext;text-align:right\">" +
+    "<main dir=\"rtl\" style=\"max-width:520px;margin:0 auto;background:#fff;border:1px solid #e6d8ad;border-radius:20px;padding:28px;text-align:center;direction:rtl;unicode-bidi:plaintext\">" +
     "<div style=\"display:inline-block;padding:9px 15px;border-radius:14px;background:#082f24;color:#e8ca70;font-weight:700\">دليل حبيش الذكي</div>" +
-    "<h1 style=\"font-size:22px;margin:22px 0 10px;color:#0a2e24\">" + heading + "</h1>" +
-    "<p style=\"font-size:15px;line-height:1.9;color:#38584e\">استخدم رمز التحقق التالي لإكمال العملية. لا تشارك هذا الرمز مع أي شخص.</p>" +
+    "<h1 dir=\"rtl\" style=\"font-size:22px;margin:22px 0 10px;color:#0a2e24;direction:rtl;unicode-bidi:plaintext;text-align:center\">" + heading + "</h1>" +
+    "<p dir=\"rtl\" style=\"font-size:15px;line-height:1.9;color:#38584e;direction:rtl;unicode-bidi:plaintext;text-align:right\">استخدم رمز التحقق التالي لإكمال العملية. لا تشارك هذا الرمز مع أي شخص.</p>" +
     "<div style=\"margin:22px auto;padding:18px 12px;border:1px solid #d4af37;border-radius:16px;background:#fbf8f0;direction:ltr\"><strong style=\"font-size:34px;letter-spacing:9px;color:#0a2e24\">" + code + "</strong></div>" +
-    "<p style=\"font-size:13px;line-height:1.8;color:#52675f\">تنتهي صلاحية الرمز خلال 10 دقائق. إذا لم تطلب هذا الرمز، فتجاهل الرسالة.</p>" +
-    "<div style=\"margin-top:24px;padding-top:16px;border-top:1px solid #eee7d5;color:#7a887f;font-size:11px\">رسالة آلية من دليل حبيش الذكي</div></main></body></html>";
+    "<p dir=\"rtl\" style=\"font-size:13px;line-height:1.8;color:#52675f;direction:rtl;unicode-bidi:plaintext;text-align:right\">تنتهي صلاحية الرمز خلال 10 دقائق. إذا لم تطلب هذا الرمز، فتجاهل الرسالة.</p>" +
+    "<div dir=\"rtl\" style=\"margin-top:24px;padding-top:16px;border-top:1px solid #eee7d5;color:#7a887f;font-size:11px;direction:rtl;unicode-bidi:plaintext;text-align:center\">رسالة آلية من دليل حبيش الذكي</div></main></body></html>";
   const text = "دليل حبيش الذكي\n" + heading + "\nرمز التحقق: " + code + "\nتنتهي صلاحية الرمز خلال 10 دقائق. لا تشاركه مع أي شخص.";
   if (env.RESEND_API_KEY) {
     const response = await fetch("https://api.resend.com/emails", {

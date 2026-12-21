@@ -529,6 +529,7 @@ test("email delivery uses Arabic Hubaish branding and sends the OTP only to the 
     assert.match(sent.body.subject,/رمز التحقق/);
     assert.match(sent.body.html,/دليل حبيش الذكي/);
     assert.ok(sent.body.html.includes('dir="rtl"'));
+    assert.match(sent.body.html,/<p dir="rtl" style="[^"]*direction:rtl;unicode-bidi:plaintext;text-align:right">/);
     assert.match(sent.body.html,/[0-9]{6}/);
     assert.equal((await response.json()).debugCode,undefined);
   }finally{globalThis.fetch=originalFetch;}
@@ -685,6 +686,29 @@ test("Play review password login never takes over an existing normal account",as
   const review=await worker.fetch(request("/identity/auth/password/login","POST",{email,password:e.PLAY_REVIEW_PASSWORD}),e);
   assert.equal(review.status,409,"a configured review email already owned by a normal account must not be hijacked");
   assert.equal((await worker.fetch(request("/identity/me","GET",undefined,"https://localhost",normal.token),e)).status,200);
+});
+test("retired hard-bounced review email is blocked before any OTP provider request",async()=>{
+  const e=makeEnv({
+    PLAY_REVIEW_EMAIL:"hubaishguidesupport+playreview@gmail.com",
+    PLAY_REVIEW_PASSWORD:"a-review-password-with-at-least-32-characters",
+    PLAY_REVIEW_ENABLED:"1",
+    BREVO_API_KEY:"test-brevo-key",
+    AUTH_EMAIL_FROM:"accounts@example.test"
+  });
+  const originalFetch=globalThis.fetch;
+  let providerCalls=0;
+  globalThis.fetch=async()=>{providerCalls++;return new Response("{}",{status:201});};
+  try{
+    const response=await worker.fetch(request("/identity/auth/otp/start","POST",{
+      email:"play-review@sntechnologiesai.com",
+      purpose:"register",
+      role:"buyer",
+      displayName:"Review"
+    }),e);
+    assert.equal(response.status,403);
+    assert.equal(providerCalls,0,"the permanently retired bounce address must never reach Brevo or Resend");
+    assert.equal(e.DB.users.size,0);
+  }finally{globalThis.fetch=originalFetch;}
 });
 test("CORS preflight allows the Capacitor and local development origins with Authorization",async()=>{
   const e=makeEnv();
