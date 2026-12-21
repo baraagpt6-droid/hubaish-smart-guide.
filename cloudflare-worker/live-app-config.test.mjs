@@ -136,6 +136,40 @@ test("published live content supports dynamic initiative records and versioned r
   assert.ok(Number(result.version)>1,JSON.stringify({result,config:db.config,calls:db.calls.map(x=>x.sql)}));
 });
 
+test("live content accepts a validated multi-image gallery, X and mailto links, and public contact fields",async()=>{
+  const db=new MemoryD1({config_key:"default",schema_version:1,config_version:1,config_json:JSON.stringify(baseConfig()),updated_at:"",updated_by:""});
+  const env=envWith(db,makeKV()),adminToken=await token();
+  const payload={
+    section:"hubaish_pen",slug:"ali-ahmed-gallery",type:"media_profile",
+    title:"علي أحمد عبد قاسم",body:"6 كتب منفردة و5 كتب مشتركة",
+    summary:"معرض الكاتب",status:"published",is_active:true,
+    data:{solo_books:6,collaborative_books:5,whatsapp_phone:"+905365648731",contact_email:"poet@example.test"},
+    attachments:[
+      {url:"https://cdn.example.test/ali/book-1.webp",mime_type:"image/webp"},
+      {url:"https://cdn.example.test/ali/book-2.webp",mime_type:"image/webp"}
+    ],
+    links:[
+      {platform:"facebook",label:"فيسبوك",url:"https://www.facebook.com/share/1DW8ZTmvbF/"},
+      {platform:"x",label:"X",url:"https://x.com/example"},
+      {platform:"email",label:"البريد الإلكتروني",url:"mailto:poet@example.test"}
+    ]
+  };
+  const saved=await worker.fetch(request("/admin/app-content",{method:"POST",authToken:adminToken,body:payload}),env);
+  assert.equal(saved.status,201,await saved.clone().text());
+  const publicRead=await worker.fetch(request("/public/app-content?section=hubaish_pen"),env);
+  const result=await publicRead.json();
+  assert.equal(result.items.length,1);
+  assert.equal(result.items[0].attachments.length,2);
+  assert.equal(result.items[0].links[1].platform,"x");
+  assert.equal(result.items[0].links[2].url,"mailto:poet@example.test");
+  assert.equal(result.items[0].data.whatsapp_phone,"+905365648731");
+  const bad=await worker.fetch(request("/admin/app-content",{method:"POST",authToken:adminToken,body:{
+    ...payload,slug:"bad-mailto",links:[{platform:"email",url:"mailto:javascript:alert(1)"}]
+  }}),env);
+  assert.equal(bad.status,400);
+  assert.equal(db.items.size,1);
+});
+
 test("live content rejects insecure icon and image URLs before persistence",async()=>{
   const db=new MemoryD1({config_key:"default",schema_version:1,config_version:1,config_json:JSON.stringify(baseConfig()),updated_at:"",updated_by:""});
   const env=envWith(db,makeKV()),adminToken=await token();

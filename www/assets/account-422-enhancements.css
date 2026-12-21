@@ -1,0 +1,14 @@
+.account-shop-contacts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;min-width:0;margin:0;padding:12px;border:1px solid rgba(199,168,106,.42);border-radius:15px;background:#F9F7F0}
+.account-shop-contacts legend{padding-inline:6px;color:#76591E;font-size:12px;font-weight:900}
+.account-shop-contacts-note{grid-column:1/-1;margin:0;color:#49685A;font-size:10px;line-height:1.6}
+.account-shop-social-links{margin-block-start:8px}
+.account-shop-social-links .account-shop-contact-field{grid-column:1/-1}
+.account-shop-contact-field{min-width:0}
+.account-shop-contact-field .account-input{min-width:0;font-size:13px;font-variant-numeric:tabular-nums}
+.account-status.is-connected,.account-status.is-success{color:#14532D!important;font-weight:850}
+.account-status.is-error{color:#9D2C27!important;font-weight:800}
+html[data-theme=dark] .account-dialog .account-status.is-connected,html[data-theme=dark] .account-dialog .account-status.is-success{color:#14532D!important}
+html[data-theme=dark] .account-dialog .account-shop-contacts{background:#F9F7F0;border-color:rgba(199,168,106,.55)}
+html[data-theme=dark] .account-dialog .account-shop-contacts legend{color:#76591E}
+html[data-theme=dark] .account-dialog .account-shop-contacts-note{color:#49685A}
+@media(max-width:380px){.account-shop-contacts{grid-template-columns:minmax(0,1fr);gap:8px}.account-shop-contacts-note{grid-column:auto}}

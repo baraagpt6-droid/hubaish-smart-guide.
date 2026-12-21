@@ -472,6 +472,49 @@ async function favoriteRoutes(request, env, path, actor) {
   return null;
 }
 function safeJson(value) { try { return JSON.parse(value || "{}"); } catch { return {}; } }
+const SHOP_CONTACT_KEYS = new Set(["customer_service","inquiries","mobiles","accessories","solar_energy"]);
+function normalizeShopContacts(value) {
+  if (!Array.isArray(value) || value.length > 5) return null;
+  const seen = new Set(), result = [];
+  for (const entry of value) {
+    const key = clean(entry?.key, 32), label = clean(entry?.label, 48);
+    const phone = String(entry?.phone || "").replace(/[^+0-9]/g, "");
+    const digits = phone.replace(/\D/g, "");
+    if (!SHOP_CONTACT_KEYS.has(key) || seen.has(key) || !label ||
+        !/^\+?[0-9]{7,15}$/.test(phone) || digits.length < 7 || digits.length > 15) return null;
+    seen.add(key);
+    result.push({ key, label, phone });
+  }
+  return result;
+}
+const SHOP_SOCIAL_HOSTS = Object.freeze({
+  facebook: new Set(["facebook.com","m.facebook.com","fb.com"]),
+  instagram: new Set(["instagram.com"]),
+  whatsapp: new Set(["whatsapp.com","whatsapp.net"])
+});
+function normalizeShopSocialLinks(value) {
+  if (!Array.isArray(value) || value.length > 3) return null;
+  const seen = new Set(), result = [];
+  for (const entry of value) {
+    const platform = clean(entry?.platform, 24).toLowerCase();
+    const raw = String(entry?.url || "").trim();
+    if (!SHOP_SOCIAL_HOSTS[platform] || seen.has(platform) || !raw || raw.length > 500) return null;
+    let url;
+    try { url = new URL(raw); } catch { return null; }
+    if (url.protocol !== "https:" || url.username || url.password ||
+        (url.port && url.port !== "443") || !SHOP_SOCIAL_HOSTS[platform].has(url.hostname.toLowerCase().replace(/^www\./,""))) return null;
+    if (platform === "whatsapp" && !url.pathname.startsWith("/channel/")) return null;
+    if (platform === "facebook" && url.pathname === "/") return null;
+    if (platform === "instagram" && url.pathname === "/") return null;
+    seen.add(platform);
+    result.push({
+      platform,
+      label: platform === "facebook" ? "فيسبوك" : platform === "instagram" ? "إنستغرام" : "قناة واتساب",
+      url: url.href
+    });
+  }
+  return result;
+}
 async function accountUserSafetyRoutes(request, env, path, actor) {
   if (path !== "/identity/account/user-blocks") return null;
   if (!actor) return json({ error: "Account session expired." }, 401);
@@ -539,26 +582,38 @@ async function accountBlockRoutes(request, env, path, actor) {
 async function sellerRoutes(request, env, path, actor) {
   if (path === "/identity/seller/shop" && request.method === "GET") {
     const shop = await first(env, "SELECT * FROM seller_shops WHERE seller_id=? LIMIT 1", [actor.id]);
-    return json({ shop: shop ? { ...shop, images: safeJson(shop.images_json), mapsUrl: shop.maps_url } : null });
+    const contacts = Array.isArray(safeJson(shop?.contacts_json)) ? safeJson(shop.contacts_json) : [];
+    const socialLinks = Array.isArray(safeJson(shop?.social_links_json)) ? safeJson(shop.social_links_json) : [];
+    return json({ shop: shop ? { ...shop, images: safeJson(shop.images_json), mapsUrl: shop.maps_url, contacts, socialLinks } : null });
   }
   if (path === "/identity/seller/shop" && request.method === "POST") {
     const body = await readBody(request), name = clean(body.name, 100), uzlah = clean(body.uzlahName, 80), mapsUrl = String(body.mapsUrl || "");
     if (body.publishConsent !== true) return json({ error: "Confirm that the shop profile may be reviewed and published after approval." }, 400);
     const category = clean(body.category, 60), description = clean(body.description, 1000), contact = clean(body.contact, 40);
+    const allowedShopCategories = new Set(["coffee","honey","food","shop","family","craft","artisan","service","books","book","electronics","phones","solar"]);
+    if (category && !allowedShopCategories.has(category)) return json({ error: "Shop category is not supported." }, 400);
+    const contacts = body.contacts === undefined ? null : normalizeShopContacts(body.contacts);
+    if (body.contacts !== undefined && !contacts) return json({ error: "Shop department contacts are invalid." }, 400);
+    const socialLinks = body.socialLinks === undefined ? null : normalizeShopSocialLinks(body.socialLinks);
+    if (body.socialLinks !== undefined && !socialLinks) return json({ error: "Shop social links are invalid." }, 400);
     const imagesJson = JSON.stringify(Array.isArray(body.images) ? body.images.slice(0, 5) : []);
     if (!name || !uzlah) return json({ error: "Shop name and sub-district are required." }, 400);
     if (mapsUrl && !validMapsUrl(mapsUrl)) return json({ error: "Use a valid Google Maps HTTPS link." }, 400);
     const now = new Date().toISOString();
     const existing = await first(env, "SELECT * FROM seller_shops WHERE seller_id=? LIMIT 1", [actor.id]);
+    const contactsJson = JSON.stringify(contacts ?? (Array.isArray(safeJson(existing?.contacts_json)) ? safeJson(existing.contacts_json) : []));
+    const socialLinksJson = JSON.stringify(socialLinks ?? (Array.isArray(safeJson(existing?.social_links_json)) ? safeJson(existing.social_links_json) : []));
     if (!existing) {
       const id = crypto.randomUUID();
-      await run(env, "INSERT INTO seller_shops(id,seller_id,name,category,description,uzlah_name,maps_url,contact,images_json,status,is_verified,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,'pending',0,?,?)",
-        [id, actor.id, name, category, description, uzlah, mapsUrl, contact, imagesJson, now, now]);
+      await run(env, "INSERT INTO seller_shops(id,seller_id,name,category,description,uzlah_name,maps_url,contact,images_json,contacts_json,social_links_json,status,is_verified,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,'pending',0,?,?)",
+        [id, actor.id, name, category, description, uzlah, mapsUrl, contact, imagesJson, contactsJson, socialLinksJson, now, now]);
       return json({ ok: true, id, status: "pending", reviewRequired: true }, 201);
     }
-    const changedSensitive = name !== String(existing.name || "") || uzlah !== String(existing.uzlah_name || "") || contact !== String(existing.contact || "");
+    const existingContactsJson = JSON.stringify(Array.isArray(safeJson(existing.contacts_json)) ? safeJson(existing.contacts_json) : []);
+    const existingSocialLinksJson = JSON.stringify(Array.isArray(safeJson(existing.social_links_json)) ? safeJson(existing.social_links_json) : []);
+    const changedSensitive = name !== String(existing.name || "") || uzlah !== String(existing.uzlah_name || "") || contact !== String(existing.contact || "") || contactsJson !== existingContactsJson || socialLinksJson !== existingSocialLinksJson;
     if (existing.status === "approved" && changedSensitive) {
-      const proposed = { name, category, description, uzlahName: uzlah, mapsUrl, contact, images: JSON.parse(imagesJson) };
+      const proposed = { name, category, description, uzlahName: uzlah, mapsUrl, contact, contacts: JSON.parse(contactsJson), socialLinks: JSON.parse(socialLinksJson), images: JSON.parse(imagesJson) };
       const pending = await first(env, "SELECT id FROM seller_shop_profile_reviews WHERE shop_id=? AND status='pending' ORDER BY created_at DESC LIMIT 1", [existing.id]);
       if (pending) {
         await run(env, "UPDATE seller_shop_profile_reviews SET proposed_json=?,created_at=? WHERE id=?", [JSON.stringify(proposed), now, pending.id]);
@@ -572,8 +627,8 @@ async function sellerRoutes(request, env, path, actor) {
       return json({ ok: true, id: existing.id, status: "approved", profileReview: "pending", reviewRequired: true, visibleProfileUnchanged: true });
     }
     const nextStatus = existing.status === "rejected" ? "pending" : existing.status;
-    await run(env, "UPDATE seller_shops SET name=?,category=?,description=?,uzlah_name=?,maps_url=?,contact=?,images_json=?,status=?,updated_at=? WHERE id=? AND seller_id=?",
-      [name, category, description, uzlah, mapsUrl, contact, imagesJson, nextStatus, now, existing.id, actor.id]);
+    await run(env, "UPDATE seller_shops SET name=?,category=?,description=?,uzlah_name=?,maps_url=?,contact=?,images_json=?,contacts_json=?,social_links_json=?,status=?,updated_at=? WHERE id=? AND seller_id=?",
+      [name, category, description, uzlah, mapsUrl, contact, imagesJson, contactsJson, socialLinksJson, nextStatus, now, existing.id, actor.id]);
     return json({ ok: true, id: existing.id, status: nextStatus, reviewRequired: nextStatus === "pending" });
   }
   if (path === "/identity/seller/products" && request.method === "GET") {
@@ -624,7 +679,7 @@ async function publicRoutes(request, env, path) {
     return json({ items });
   }
   if (path === "/identity/public/shops" && request.method === "GET") {
-    const rows = await all(env, "SELECT id,name,category,description,uzlah_name,maps_url,contact,images_json,is_verified FROM seller_shops WHERE status='approved' ORDER BY created_at DESC LIMIT 200");
+    const rows = await all(env, "SELECT id,name,category,description,uzlah_name,maps_url,contact,images_json,contacts_json,social_links_json,is_verified FROM seller_shops WHERE status='approved' ORDER BY created_at DESC LIMIT 200");
     const products = await all(env, "SELECT p.id,p.shop_id,p.title,p.description,p.category,p.price,p.currency,p.image_ids_json FROM seller_products p INNER JOIN seller_shops s ON s.id=p.shop_id WHERE s.status='approved' AND p.status='approved' ORDER BY p.created_at DESC LIMIT 1000");
     const discounts = await all(env, "SELECT d.id,d.product_id,d.title,d.percent,d.valid_from,d.valid_until FROM seller_discounts d INNER JOIN seller_shops s ON s.seller_id=d.seller_id WHERE s.status='approved' AND d.status='approved' ORDER BY d.created_at DESC LIMIT 1000");
     const productsByShop = new Map(), discountsByProduct = new Map();
@@ -640,6 +695,8 @@ async function publicRoutes(request, env, path) {
     return json({ shops: rows.map(row => ({
       id: row.id, name: row.name, category: row.category, description: row.description,
       uzlahName: row.uzlah_name, mapsUrl: row.maps_url, contact: row.contact,
+      contacts: Array.isArray(safeJson(row.contacts_json)) ? safeJson(row.contacts_json) : [],
+      socialLinks: Array.isArray(safeJson(row.social_links_json)) ? safeJson(row.social_links_json) : [],
       images: safeJson(row.images_json), verified: Boolean(row.is_verified),
       products: productsByShop.get(row.id) || [],
       discounts: (productsByShop.get(row.id) || []).flatMap(item => discountsByProduct.get(item.id) || [])
@@ -648,11 +705,11 @@ async function publicRoutes(request, env, path) {
   if (path === "/identity/public/shop" && request.method === "GET") {
     const id = new URL(request.url).searchParams.get("id") || "";
     if (!UUID.test(id)) return json({ error: "Shop id is invalid." }, 400);
-    const shop = await first(env, "SELECT id,name,category,description,uzlah_name,maps_url,contact,images_json,is_verified FROM seller_shops WHERE id=? AND status='approved'", [id]);
+    const shop = await first(env, "SELECT id,name,category,description,uzlah_name,maps_url,contact,images_json,contacts_json,social_links_json,is_verified FROM seller_shops WHERE id=? AND status='approved'", [id]);
     if (!shop) return json({ error: "Shop not found." }, 404);
     const products = await all(env, "SELECT id,title,description,category,price,currency,image_ids_json FROM seller_products WHERE shop_id=? AND status='approved' ORDER BY created_at DESC LIMIT 200", [id]);
     const discounts = await all(env, "SELECT id,product_id,title,percent,valid_from,valid_until FROM seller_discounts WHERE seller_id=(SELECT seller_id FROM seller_shops WHERE id=?) AND status='approved'", [id]);
-    return json({ shop: { id: shop.id, name: shop.name, category: shop.category, description: shop.description, uzlahName: shop.uzlah_name, mapsUrl: shop.maps_url, contact: shop.contact, images: safeJson(shop.images_json), verified: Boolean(shop.is_verified) }, products: products.map(item => ({ ...item, imageIds: safeJson(item.image_ids_json) })), discounts });
+    return json({ shop: { id: shop.id, name: shop.name, category: shop.category, description: shop.description, uzlahName: shop.uzlah_name, mapsUrl: shop.maps_url, contact: shop.contact, contacts: Array.isArray(safeJson(shop.contacts_json)) ? safeJson(shop.contacts_json) : [], socialLinks: Array.isArray(safeJson(shop.social_links_json)) ? safeJson(shop.social_links_json) : [], images: safeJson(shop.images_json), verified: Boolean(shop.is_verified) }, products: products.map(item => ({ ...item, imageIds: safeJson(item.image_ids_json) })), discounts });
   }
   return null;
 }
@@ -774,9 +831,12 @@ async function moderationRoutes(request, env, path, resolveAdmin) {
       if (!review) return json({ error: "Pending shop profile review was not found." }, 404);
       if (action === "approve") {
         const proposed = safeJson(review.proposed_json);
-        if (!clean(proposed.name,100) || !clean(proposed.uzlahName,80) || (proposed.mapsUrl && !validMapsUrl(proposed.mapsUrl))) return json({ error: "The proposed shop profile is invalid." }, 400);
-        await run(env, "UPDATE seller_shops SET name=?,category=?,description=?,uzlah_name=?,maps_url=?,contact=?,images_json=?,updated_at=? WHERE id=? AND seller_id=?",
-          [clean(proposed.name,100),clean(proposed.category,60),clean(proposed.description,1000),clean(proposed.uzlahName,80),String(proposed.mapsUrl||""),clean(proposed.contact,40),JSON.stringify(Array.isArray(proposed.images)?proposed.images.slice(0,5):[]),now,review.shop_id,review.seller_id]);
+        const approvedContacts = proposed.contacts === undefined ? [] : normalizeShopContacts(proposed.contacts);
+        const approvedSocialLinks = proposed.socialLinks === undefined ? [] : normalizeShopSocialLinks(proposed.socialLinks);
+        if (!clean(proposed.name,100) || !clean(proposed.uzlahName,80) || (proposed.mapsUrl && !validMapsUrl(proposed.mapsUrl)) ||
+            !approvedContacts || !approvedSocialLinks) return json({ error: "The proposed shop profile is invalid." }, 400);
+        await run(env, "UPDATE seller_shops SET name=?,category=?,description=?,uzlah_name=?,maps_url=?,contact=?,images_json=?,contacts_json=?,social_links_json=?,updated_at=? WHERE id=? AND seller_id=?",
+          [clean(proposed.name,100),clean(proposed.category,60),clean(proposed.description,1000),clean(proposed.uzlahName,80),String(proposed.mapsUrl||""),clean(proposed.contact,40),JSON.stringify(Array.isArray(proposed.images)?proposed.images.slice(0,5):[]),JSON.stringify(approvedContacts),JSON.stringify(approvedSocialLinks),now,review.shop_id,review.seller_id]);
       }
       await run(env, "UPDATE seller_shop_profile_reviews SET status=?,reviewed_at=?,reviewed_by=? WHERE id=?", [status,now,admin.username,id]);
       return json({ ok: true, id, type, status, visibleProfileUpdated: action === "approve" });

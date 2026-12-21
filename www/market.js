@@ -21,6 +21,9 @@
     weekly_market: 'السوق الأسبوعي',
     driver: 'النقل والسائقون',
     service: 'الخدمات',
+    electronics: 'الإلكترونيات',
+    phones: 'الهواتف الذكية',
+    solar: 'الطاقة الشمسية',
     sale: 'للبيع',
     wanted: 'للطلب',
     book: 'كتب ومراجع',
@@ -427,16 +430,16 @@
       : '')
   }));
   const FILTER_LABELS = {
-    AR: {coffee:'البن الحبيشي',honey:'العسل البلدي',family:'الأسر المنتجة',food:'المحلات والأسر',shop:'المحلات التجارية',artisan:'الحرف اليدوية',craft:'الحرف والمنتجات المحلية',all:'كل السوق',weekly_market:'السوق الأسبوعي',driver:'النقل والسائقون',service:'الخدمات',sale:'للبيع',wanted:'للطلب',book:'كتب ومراجع',books:'الكتب والمراجع',book_sale:'بيع كتب',book_exchange:'تبادل كتب'},
-    EN: {coffee:'Hubaish coffee',honey:'Local honey',family:'Home producers',food:'Shops and families',shop:'Local shops',artisan:'Handicrafts',craft:'Crafts and local products',all:'All market',weekly_market:'Weekly market',driver:'Transport',service:'Services',sale:'For sale',wanted:'Wanted',book:'Books',books:'Books and references',book_sale:'Books for sale',book_exchange:'Book exchange'},
-    TR: {coffee:'Hubaish kahvesi',honey:'Yerel bal',family:'Ev üreticileri',food:'Dükkânlar ve aileler',shop:'Yerel dükkânlar',artisan:'El sanatları',craft:'El sanatları ve yerel ürünler',all:'Tüm pazar',weekly_market:'Haftalık pazar',driver:'Ulaşım',service:'Hizmetler',sale:'Satılık',wanted:'Aranıyor',book:'Kitaplar',books:'Kitap ve kaynaklar',book_sale:'Satılık kitaplar',book_exchange:'Kitap değişimi'},
-    FR: {coffee:'Café de Hubaish',honey:'Miel local',family:'Producteurs familiaux',food:'Commerces et familles',shop:'Commerces locaux',artisan:'Artisanat',craft:'Artisanat et produits locaux',all:'Tout le marché',weekly_market:'Marché hebdomadaire',driver:'Transport',service:'Services',sale:'À vendre',wanted:'Recherché',book:'Livres',books:'Livres et références',book_sale:'Livres à vendre',book_exchange:'Échange de livres'}
+    AR: {coffee:'البن الحبيشي',honey:'العسل البلدي',family:'الأسر المنتجة',food:'المحلات والأسر',shop:'المحلات التجارية',artisan:'الحرف اليدوية',craft:'الحرف والمنتجات المحلية',all:'كل السوق',weekly_market:'السوق الأسبوعي',driver:'النقل والسائقون',service:'الخدمات',electronics:'الإلكترونيات',phones:'الهواتف الذكية',solar:'الطاقة الشمسية',sale:'للبيع',wanted:'للطلب',book:'كتب ومراجع',books:'الكتب والمراجع',book_sale:'بيع كتب',book_exchange:'تبادل كتب'},
+    EN: {coffee:'Hubaish coffee',honey:'Local honey',family:'Home producers',food:'Shops and families',shop:'Local shops',artisan:'Handicrafts',craft:'Crafts and local products',all:'All market',weekly_market:'Weekly market',driver:'Transport',service:'Services',electronics:'Electronics',phones:'Smartphones',solar:'Solar energy',sale:'For sale',wanted:'Wanted',book:'Books',books:'Books and references',book_sale:'Books for sale',book_exchange:'Book exchange'},
+    TR: {coffee:'Hubaish kahvesi',honey:'Yerel bal',family:'Ev üreticileri',food:'Dükkânlar ve aileler',shop:'Yerel dükkânlar',artisan:'El sanatları',craft:'El sanatları ve yerel ürünler',all:'Tüm pazar',weekly_market:'Haftalık pazar',driver:'Ulaşım',service:'Hizmetler',electronics:'Elektronik',phones:'Akıllı telefonlar',solar:'Güneş enerjisi',sale:'Satılık',wanted:'Aranıyor',book:'Kitaplar',books:'Kitap ve kaynaklar',book_sale:'Satılık kitaplar',book_exchange:'Kitap değişimi'},
+    FR: {coffee:'Café de Hubaish',honey:'Miel local',family:'Producteurs familiaux',food:'Commerces et familles',shop:'Commerces locaux',artisan:'Artisanat',craft:'Artisanat et produits locaux',all:'Tout le marché',weekly_market:'Marché hebdomadaire',driver:'Transport',service:'Services',electronics:'Électronique',phones:'Smartphones',solar:'Énergie solaire',sale:'À vendre',wanted:'Recherché',book:'Livres',books:'Livres et références',book_sale:'Livres à vendre',book_exchange:'Échange de livres'}
   };
   const MARKET_FILTER_COPY = {
-    AR:{all:'الكل',coffee_honey:'البن والعسل',family_shop:'المحلات والأسر',artisan_service:'الحرف والخدمات',book:'الكتب والمراجع',verified:'الموثّقون فقط',hidden:'المحتوى المخفي',bookSale:'بيع الكتب',bookExchange:'تبادل الكتب',addBook:'+ اعرض كتاباً'},
-    EN:{all:'All',coffee_honey:'Coffee and honey',family_shop:'Shops and families',artisan_service:'Crafts and services',book:'Books and references',verified:'Verified only',hidden:'Hidden content',bookSale:'Books for sale',bookExchange:'Book exchange',addBook:'+ List a book'},
-    TR:{all:'Tümü',coffee_honey:'Kahve ve bal',family_shop:'Dükkânlar ve aileler',artisan_service:'El sanatları ve hizmetler',book:'Kitaplar ve kaynaklar',verified:'Yalnızca doğrulanmış',hidden:'Gizlenen içerik',bookSale:'Satılık kitaplar',bookExchange:'Kitap takası',addBook:'+ Kitap ekle'},
-    FR:{all:'Tout',coffee_honey:'Café et miel',family_shop:'Commerces et familles',artisan_service:'Artisanat et services',book:'Livres et références',verified:'Vérifiés uniquement',hidden:'Contenu masqué',bookSale:'Livres à vendre',bookExchange:'Échange de livres',addBook:'+ Ajouter un livre'}
+    AR:{all:'الكل',coffee_honey:'البن والعسل',family_shop:'المحلات والأسر',artisan_service:'الحرف والخدمات',book:'الكتب والمراجع',electronics:'الإلكترونيات',phones:'الهواتف',solar:'الطاقة الشمسية',verified:'الموثّقون فقط',hidden:'المحتوى المخفي',bookSale:'بيع الكتب',bookExchange:'تبادل الكتب',addBook:'+ اعرض كتاباً'},
+    EN:{all:'All',coffee_honey:'Coffee and honey',family_shop:'Shops and families',artisan_service:'Crafts and services',book:'Books and references',electronics:'Electronics',phones:'Phones',solar:'Solar energy',verified:'Verified only',hidden:'Hidden content',bookSale:'Books for sale',bookExchange:'Book exchange',addBook:'+ List a book'},
+    TR:{all:'Tümü',coffee_honey:'Kahve ve bal',family_shop:'Dükkânlar ve aileler',artisan_service:'El sanatları ve hizmetler',book:'Kitaplar ve kaynaklar',electronics:'Elektronik',phones:'Telefonlar',solar:'Güneş enerjisi',verified:'Yalnızca doğrulanmış',hidden:'Gizlenen içerik',bookSale:'Satılık kitaplar',bookExchange:'Kitap takası',addBook:'+ Kitap ekle'},
+    FR:{all:'Tout',coffee_honey:'Café et miel',family_shop:'Commerces et familles',artisan_service:'Artisanat et services',book:'Livres et références',electronics:'Électronique',phones:'Téléphones',solar:'Énergie solaire',verified:'Vérifiés uniquement',hidden:'Contenu masqué',bookSale:'Livres à vendre',bookExchange:'Échange de livres',addBook:'+ Ajouter un livre'}
   };
   const CARD_COPY = {
     AR:{auto:'نُشر بعد فحص الحماية',verified:'موثّق ✓',hide:'إخفاء من عرضي',unhide:'إلغاء الإخفاء',hideFailed:'تعذر تحديث الإخفاء. حاول مرة أخرى.',hiddenEmpty:'لا توجد عناصر مخفية.',local:'إعلان محلي',title:'إعلان من المجتمع',owner:'معلن من المجتمع',body:'لا يوجد وصف إضافي.',source:'المصدر: ',call:'اتصال',private:'وسيلة التواصل غير منشورة',admin:'التواصل مع إدارة الدليل',inquiry:'استفسار أو ملاحظة بخصوص إعلان في سوق حبيش',id:'معرّف الإعلان: ',unavailable:'غير متاح',listingTitle:'العنوان: ',category:'التصنيف: ',location:'الموقع: ',published:'رقم المعلن المنشور: ',sale:'للبيع',exchange:'للتبادل',addBook:'أضف إلى سلة الكتب',share:'مشاركة الإعلان',shareTitle:'إعلان من سوق حبيش',copied:'تم نسخ تفاصيل الإعلان للمشاركة.',shareError:'تعذرت مشاركة الإعلان من هذا الجهاز.',qr:'بطاقة رقمية QR',report:'إبلاغ',sourceOpen:'فتح المصدر',dateUnavailable:'تاريخ النشر غير متوفر',count:'إعلان',noResults:'لا توجد نتائج مطابقة',noCategory:'لا توجد إعلانات في هذا التصنيف.',noListings:'سوق حبيش يبدأ بمساهمات أهله.',changeFilter:'غيّر التصنيف أو كلمة البحث.',emptyListings:'لا توجد إعلانات معتمدة حالياً. أرسل إعلانك، وسيظهر بعد فحصه واعتماده.',submitListing:'أعلن عن منتج أو خدمة',directoryBadge:'دليل الأماكن العام · يحتاج تأكيداً',directoryVerifiedBadge:'موقع مطابق لبيانات الخرائط',directoryContactUnavailable:'لا يوجد رقم هاتف منشور.',directoryContactPending:'رقم الاتصال يحتاج تأكيداً قبل عرضه.',placeCount:'مكان',rating:'تقييم خرائط Google',directoryCorrection:'طلب تصحيح بيانات مكان',map:'فتح خرائط Google'},
@@ -637,6 +640,8 @@
         categoryMatch = ['family','shop','food','weekly_market'].includes(item.marketCategory);
       } else if (activeCategory === 'artisan_service') {
         categoryMatch = ['artisan','craft','service','driver','weekly_market'].includes(item.marketCategory);
+      } else if (['electronics','phones','solar'].includes(activeCategory)) {
+        categoryMatch = item.marketCategory === activeCategory;
       } else if (activeCategory === 'book') {
         categoryMatch = ['book','books'].includes(item.marketCategory);
       } else if (activeCategory === 'book_sale') {
@@ -657,7 +662,7 @@
     const bookActions = document.querySelector('.market-book-quick-actions');
     root.replaceChildren();
     const translated = MARKET_FILTER_COPY[marketLanguage()] || MARKET_FILTER_COPY.AR;
-    const filters = ['all','coffee_honey','family_shop','artisan_service','book'];
+    const filters = ['all','coffee_honey','family_shop','artisan_service','electronics','phones','solar','book'];
     const bookSelected = ['book','book_sale','book_exchange'].includes(activeCategory);
     const categoryRail = element('div','market-category-scroll');
     categoryRail.setAttribute('role','group');
@@ -761,9 +766,50 @@
     card.append(head, title, owner, body);
     if (meta.childElementCount) card.append(meta);
 
+    const departmentContacts = (Array.isArray(item.contacts) ? item.contacts : []).filter(entry => {
+      const phone=String(entry?.phone||'').replace(/[^\d+]/g,'');
+      return /^\+?[0-9]{7,15}$/.test(phone) && String(entry?.label||'').trim();
+    }).slice(0,5);
     const contactIsDisplayable = item.contactPublic === true &&
       item.contactPublicValue &&
-      (!item.isLocalDirectory || (item.contactVerified === true && item.placeVerified === true));
+      (!item.isLocalDirectory || (item.contactVerified === true && item.placeVerified === true)) &&
+      !departmentContacts.some(entry=>String(entry.phone||'').replace(/[^\d]/g,'')===String(item.contactPublicValue||'').replace(/[^\d]/g,''));
+    if (departmentContacts.length) {
+      const group=element('section','market-shop-department-contact');
+      group.append(element('strong','market-shop-department-title','أقسام التواصل'));
+      const actions=element('div','market-card-actions');
+      departmentContacts.forEach(entry=>{
+        const digits=String(entry.phone).replace(/\D/g,'');
+        const link=element('a','market-contact-link market-shop-department-link',entry.label);
+        link.href='tel:+'+digits;link.rel='nofollow';
+        link.setAttribute('aria-label','اتصال '+entry.label);
+        actions.append(link);
+      });
+      group.append(actions);card.append(group);
+    }
+    const shopSocialLinks = (Array.isArray(item.socialLinks) ? item.socialLinks : []).filter(entry => {
+      const platform=String(entry?.platform||'').toLowerCase(),raw=String(entry?.url||'');
+      const hosts={facebook:['facebook.com','m.facebook.com','fb.com'],instagram:['instagram.com'],whatsapp:['whatsapp.com','whatsapp.net']};
+      if(!hosts[platform]||raw.length>500)return false;
+      try{
+        const url=new URL(raw);
+        return url.protocol==='https:'&&!url.username&&!url.password&&(!url.port||url.port==='443')&&
+          hosts[platform].includes(url.hostname.toLowerCase().replace(/^www\./,''))&&
+          (platform!=='whatsapp'||url.pathname.startsWith('/channel/'));
+      }catch{return false}
+    }).slice(0,3);
+    if(shopSocialLinks.length){
+      const group=element('section','market-shop-social-links');
+      group.append(element('strong','market-shop-department-title','حسابات المتجر الرسمية'));
+      const links=element('div','market-card-actions');
+      const labels={facebook:'فيسبوك',instagram:'إنستغرام',whatsapp:'قناة واتساب'};
+      shopSocialLinks.forEach(entry=>{
+        const link=element('a','market-contact-link market-shop-social-link',labels[entry.platform]);
+        link.href=entry.url;link.target='_blank';link.rel='noopener noreferrer nofollow';
+        links.append(link);
+      });
+      group.append(links);card.append(group);
+    }
     if (contactIsDisplayable) {
       const contact = String(item.contactPublicValue).trim();
       const actions = element('div', 'market-card-actions');
@@ -783,7 +829,7 @@
         actions.append(setAutoDirection(element('span', 'market-card-contact-text', contact)));
       }
       card.append(actions);
-    } else {
+    } else if (!departmentContacts.length) {
       card.append(element('p', 'market-private-note', item.isLocalDirectory
         ? (item.contactPublic ? copy.directoryContactPending : copy.directoryContactUnavailable)
         : copy.private));
@@ -1111,7 +1157,7 @@
 
   function normalizeSellerCategory(value) {
     const category = String(value || '').toLowerCase();
-    if (['coffee','honey','food','craft','service','books','book'].includes(category)) return category === 'books' ? 'book' : category;
+    if (['coffee','honey','food','craft','service','books','book','electronics','phones','solar'].includes(category)) return category === 'books' ? 'book' : category;
     if (['shop','family','family_shop'].includes(category)) return category === 'family_shop' ? 'family' : category;
     if (['artisan','crafts'].includes(category)) return 'craft';
     return 'service';
@@ -1126,7 +1172,9 @@
         type:'marketplace',name:shop.name||'',location:shop.uzlahName||'',
         contactPublic:Boolean(shop.contact),contactPublicValue:shop.contact||'',
         verified:shop.verified===true,mapsUrl:shop.mapsUrl||'',
-        shopDescription:shop.description||'',shopId:shop.id
+        shopDescription:shop.description||'',shopId:shop.id,
+        contacts:Array.isArray(shop.contacts)?shop.contacts.slice(0,5):[],
+        socialLinks:Array.isArray(shop.socialLinks)?shop.socialLinks.slice(0,3):[]
       };
       if (!products.length) {
         output.push({
@@ -1276,6 +1324,13 @@
     });
     $('marketQuickBookSale')?.addEventListener('click', () => setBookFilter('book_sale'));
     $('marketQuickBookExchange')?.addEventListener('click', () => setBookFilter('book_exchange'));
+    $('marketExchangeShortcut')?.addEventListener('click', () => {
+      if (typeof window.HubaishOpenDailyTool === 'function') window.HubaishOpenDailyTool('exchange');
+      else {
+        document.querySelector('[data-community-action="exchange"]')?.click();
+        document.getElementById('exchangeTitle')?.scrollIntoView({behavior:'smooth',block:'start'});
+      }
+    });
     bindMarketActionDelegation();
     const { form } = moveSubmissionForm();
     bindSubmissionForm(form);

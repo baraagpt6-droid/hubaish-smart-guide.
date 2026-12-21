@@ -164,12 +164,22 @@ class MemoryD1 {
             return {meta:{changes:row?1:0}};
           }
           if(sql.startsWith("UPDATE seller_shops SET name=")) {
-            const row=db.shops.get(params[8]);if(row){row.name=params[0];row.category=params[1];row.description=params[2];row.uzlah_name=params[3];row.maps_url=params[4];row.contact=params[5];row.images_json=params[6];row.updated_at=params[7];}
+            const isReview = sql.includes("social_links_json");
+            const idIndex = isReview ? 10 : 11;
+            const row=db.shops.get(params[idIndex]);
+            if(row){
+              Object.assign(row,{
+                name:params[0],category:params[1],description:params[2],uzlah_name:params[3],
+                maps_url:params[4],contact:params[5],images_json:params[6],
+                ...(isReview?{contacts_json:params[7],social_links_json:params[8],updated_at:params[9]}:
+                  {contacts_json:params[7],social_links_json:params[8],status:params[9],updated_at:params[10]})
+              });
+            }
             return {meta:{changes:row?1:0}};
           }
           if(sql.startsWith("INSERT INTO seller_shops")) {
-            const [id,seller_id,name,category,description,uzlah_name,maps_url,contact,images_json,created_at,updated_at]=params;
-            db.shops.set(id,{id,seller_id,name,category,description,uzlah_name,maps_url,contact,images_json,status:"pending",is_verified:0,created_at,updated_at});
+            const [id,seller_id,name,category,description,uzlah_name,maps_url,contact,images_json,contacts_json,social_links_json,created_at,updated_at]=params;
+            db.shops.set(id,{id,seller_id,name,category,description,uzlah_name,maps_url,contact,images_json,contacts_json,social_links_json,status:"pending",is_verified:0,created_at,updated_at});
             return {meta:{changes:1}};
           }
           if(sql.startsWith("INSERT INTO seller_products")) {
@@ -347,6 +357,59 @@ test("seller profile stores category and description and publishes only after ap
   const discounts=await worker.fetch(request("/identity/seller/discounts","GET",undefined,"https://localhost",seller.token),e);
   assert.equal(discounts.status,200);
   assert.deepEqual((await discounts.json()).discounts,[]);
+});
+
+test("seller shop stores validated department phones and Facebook, Instagram and WhatsApp channel links",async()=>{
+  const e=makeEnv({AUTH_LOCAL_TEST_MODE:"true"});
+  const seller=await register(e,"seller","shop-contacts@example.com");
+  const invalid=await worker.fetch(request("/identity/seller/shop","POST",{
+    name:"متجر تواصل",category:"phones",description:"اختبار روابط المتجر",
+    uzlahName:"إب",contact:"771555755",images:[],publishConsent:true,
+    contacts:[{key:"customer_service",label:"خدمة العملاء",phone:"771555755"}],
+    socialLinks:[{platform:"facebook",url:"https://evil.example/profile"}]
+  },"https://localhost",seller.token),e);
+  assert.equal(invalid.status,400,"unapproved social hosts must be rejected");
+  assert.equal(e.DB.shops.size,0,"invalid public links must not create a shop");
+
+  const contacts=[
+    {key:"customer_service",label:"خدمة العملاء",phone:"771555755"},
+    {key:"inquiries",label:"الاستعلامات",phone:"733300581"},
+    {key:"mobiles",label:"الجوالات",phone:"783300581"},
+    {key:"accessories",label:"الإكسسوارات",phone:"711596785"},
+    {key:"solar_energy",label:"الطاقة الشمسية",phone:"773334916"}
+  ];
+  const socialLinks=[
+    {platform:"facebook",url:"https://www.facebook.com/share/1MbFhgbUH8/?mibextid=wwXIfr"},
+    {platform:"instagram",url:"https://www.instagram.com/alzo.q"},
+    {platform:"whatsapp",url:"https://whatsapp.com/channel/0029VbC9ChcAojYoWfHJZ91y"}
+  ];
+  const saved=await worker.fetch(request("/identity/seller/shop","POST",{
+    name:"الزوقري للهواتف الذكية والطاقة",category:"phones",
+    description:"إب · خبرة 12 عاماً",uzlahName:"إب",
+    contact:"771555755",contacts,socialLinks,images:[],publishConsent:true
+  },"https://localhost",seller.token),e);
+  assert.equal(saved.status,201,JSON.stringify(await saved.clone().json()));
+  const savedData=await saved.json();
+  const shop=e.DB.shops.get(savedData.id);
+  assert.equal(shop.status,"pending");
+  assert.deepEqual(JSON.parse(shop.contacts_json),contacts);
+  assert.equal(JSON.parse(shop.social_links_json).length,3);
+
+  const privateRead=await worker.fetch(request("/identity/seller/shop","GET",undefined,"https://localhost",seller.token),e);
+  const privateShop=(await privateRead.json()).shop;
+  assert.equal(privateShop.contacts.length,5);
+  assert.equal(privateShop.socialLinks.length,3);
+  shop.status="approved";
+
+  const publicResponse=await worker.fetch(request("/identity/public/shops"),e);
+  assert.equal(publicResponse.status,200);
+  const publicShop=(await publicResponse.json()).shops[0];
+  assert.equal(publicShop.contact,"771555755","the legacy contact remains visible to 1.0.421 clients");
+  assert.equal(publicShop.contacts.length,5);
+  assert.equal(publicShop.socialLinks.length,3);
+  const detail=await worker.fetch(request("/identity/public/shop?id="+encodeURIComponent(savedData.id)),e);
+  assert.equal(detail.status,200);
+  assert.equal((await detail.json()).shop.socialLinks[2].platform,"whatsapp");
 });
 
 test("buyer session synchronizes favorites and cannot call seller dashboard",async()=>{

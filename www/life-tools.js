@@ -606,7 +606,11 @@
   function parseRatePayload(payload) {
     const root = payload?.yer || payload?.data?.yer || payload?.rates?.yer;
     if (!root || !Number(root.usd) || !Number(root.sar)) return null;
-    return { date: String(payload.date || payload.updatedAt || new Date().toISOString().slice(0,10)), yer: root };
+    const cross=payload?.usd||payload?.data?.usd||payload?.rates?.usd||{};
+    const usd={};
+    if(Number.isFinite(Number(cross.eur))&&Number(cross.eur)>0)usd.eur=Number(cross.eur);
+    if(Number.isFinite(Number(cross.try))&&Number(cross.try)>0)usd.try=Number(cross.try);
+    return { date: String(payload.date || payload.updatedAt || new Date().toISOString().slice(0,10)), yer: root, usd };
   }
   async function getRates() {
     try {
@@ -702,17 +706,46 @@
     const output = $('currencyResult');
     if (!output) return;
     const marketRates = selectedMarketRates();
-    if (!Number.isFinite(amount) || amount < 0 || !marketRates || !['YER', 'SAR', 'USD'].includes(from) || !['YER', 'SAR', 'USD'].includes(to)) {
+    const allowed=['YER','SAR','USD','EUR','TRY'];
+    const needsLocal=['YER','SAR'].includes(from)||['YER','SAR'].includes(to);
+    if (!Number.isFinite(amount) || amount < 0 || !allowed.includes(from) || !allowed.includes(to) || (needsLocal&&!marketRates)) {
       output.textContent = '—';
       return;
     }
     let value = amount;
     if (from !== to) {
-      if (from === 'YER') value = amount / Number(marketRates[to].sell);
-      else if (to === 'YER') value = amount * Number(marketRates[from].buy);
-      else value = amount * Number(marketRates[from].buy) / Number(marketRates[to].sell);
+      if (!['EUR','TRY'].includes(from) && !['EUR','TRY'].includes(to)) {
+        if (from === 'YER') value = amount / Number(marketRates[to].sell);
+        else if (to === 'YER') value = amount * Number(marketRates[from].buy);
+        else value = amount * Number(marketRates[from].buy) / Number(marketRates[to].sell);
+      } else {
+        const usdRates=rates?.usd||{};
+        const toUsd=(amount,currency)=>{
+          if(currency==='USD')return amount;
+          if(currency==='EUR'||currency==='TRY'){
+            const rate=Number(usdRates[currency.toLowerCase()]);
+            return rate>0?amount/rate:NaN;
+          }
+          if(currency==='YER')return amount/Number(marketRates.USD.sell);
+          if(currency==='SAR')return amount*Number(marketRates.SAR.buy)/Number(marketRates.USD.sell);
+          return NaN;
+        };
+        const fromUsd=(usdAmount,currency)=>{
+          if(currency==='USD')return usdAmount;
+          if(currency==='EUR'||currency==='TRY'){
+            const rate=Number(usdRates[currency.toLowerCase()]);
+            return rate>0?usdAmount*rate:NaN;
+          }
+          if(currency==='YER')return usdAmount*Number(marketRates.USD.buy);
+          if(currency==='SAR')return usdAmount*Number(marketRates.USD.buy)/Number(marketRates.SAR.sell);
+          return NaN;
+        };
+        value=fromUsd(toUsd(amount,from),to);
+      }
     }
-    output.textContent = value.toLocaleString('ar-YE', { maximumFractionDigits: 4 }) + ' ' + to;
+    output.textContent = Number.isFinite(value) && value>=0
+      ? value.toLocaleString('ar-YE', { maximumFractionDigits: 4 }) + ' ' + to
+      : 'لا يتوفر سعر مرجعي لهذه العملة حالياً';
   }
   function drawFallbackChart(history) {
     const root = $('currencyChartFallback');
@@ -930,7 +963,16 @@
       const payload=window.HubaishApi?.fetchJSON
         ? await window.HubaishApi.fetchJSON(DATA_WORKER + '/api/daily-rates',{cache:'no-store'},5000)
         : await fetch(DATA_WORKER + '/api/daily-rates',{cache:'no-store'}).then(async response=>{if(!response.ok)throw new Error('HTTP '+response.status);return response.json();});
-      const items=Array.isArray(payload.rates)?payload.rates.filter(row=>['fuel','gas','grain','commodity'].includes(row.type)):[];
+      const items=Array.isArray(payload.rates)?payload.rates.filter(row=>['fuel','gas','grain','commodity','metal','gold'].includes(row.type)):[];
+      const goldTerms=items.filter(row=>Number.isFinite(Number(row.value))&&Number(row.value)>0&&String(row.source||'').trim()&&/(?:gold|ذهب)/i.test(String(row.name||row.code||'')));
+      const goldPurity={24:/(?:24\s?(?:k|قيراط|عيار)|عيار\s?24)/i,21:/(?:21\s?(?:k|قيراط|عيار)|عيار\s?21)/i,18:/(?:18\s?(?:k|قيراط|عيار)|عيار\s?18)/i};
+      [24,21,18].forEach(purity=>{
+        const row=goldTerms.find(item=>goldPurity[purity].test(String(item.name||'')+' '+String(item.code||'')));
+        const value=$('gold'+purity+'Price'),source=$('gold'+purity+'Source');
+        if(!row||!value||!source)return;
+        value.textContent=Number(row.value).toLocaleString('ar-YE',{maximumFractionDigits:2})+' '+String(row.unit||'');
+        source.textContent=String(row.source)+' · '+String(row.updatedAt||'تاريخ التحديث غير متاح').slice(0,16);
+      });
       if(!items.length){
         if(status)status.textContent='لا توجد أسعار سلع موثقة بعد. يضيف المشرف السعر مع الوحدة والمصدر وتاريخ التحديث.';
         if($('commodityChartFallback')){$('commodityChartFallback').hidden=false;$('commodityChartFallback').textContent='لا توجد سلسلة أسعار منشورة حتى الآن.';}
