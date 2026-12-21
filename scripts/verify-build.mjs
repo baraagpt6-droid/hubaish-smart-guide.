@@ -1193,8 +1193,8 @@ if (!productionAabWorkflow.includes("ANDROID_VERSION_CODE: '439'")||
     !productionAabWorkflow.includes('release-out/hubaish-smart-guide-1.0.421-439.aab')||
     !productionAabWorkflow.includes('release-out/hubaish-smart-guide-1.0.421-439.apk')||
     !productionAabWorkflow.includes('expected_sha1 = "e0295d1191222324fd3f282718f83f148835e400"')||
-!productionAabWorkflow.includes('[0-9A-Fa-f:]{40,59}')||
-!productionAabWorkflow.includes('apk_sha1_match.group(1).replace(":", "").lower()')||
+!productionAabWorkflow.includes('Signer #1 certificate SHA-256 digest:')||
+!productionAabWorkflow.includes('apk_fingerprint = apk_sha256_match.group(1).replace(":", "").lower()')||
     productionAabWorkflow.includes('id-token: write')||
     productionAabWorkflow.includes('google-github-actions/auth@v3')||
     productionAabWorkflow.includes('androidpublisher')||
