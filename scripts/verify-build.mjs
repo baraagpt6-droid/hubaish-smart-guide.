@@ -1182,6 +1182,8 @@ if(!workflow441.includes("github.ref == 'refs/heads/main'")||
    !workflow441.includes('build_only_production_441')||
    !workflow441.includes('Upload signed AAB artifact (no Play publishing)')||
    !workflow441.includes('hubaish-smart-guide-1.0.423-441.aab')||
+   !workflow441.includes("(r'(?m)^\\s*versionName\\s*(?:=\\s*)?[\"\\']1\\.0\\.423[\"\\']\\s*$', \"versionName\"),")||
+   workflow441.includes('1.0.422')||
    !prepareAndroid.includes('build_only_production_441')||
    !prepareAndroid.includes('version_code != "441"')||
    !prepareAndroid.includes('version_name != "1.0.423"')) {
