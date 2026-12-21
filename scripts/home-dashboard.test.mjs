@@ -132,15 +132,17 @@ test('Bottom content clearance is single-counted for navigation and fixed assist
   assert.match(css,/view-section\.active \{padding-bottom:78px!important\}/);
   assert.match(css,/main\.container>#view-home\.active \{padding-bottom:48px!important\}/);
   assert.doesNotMatch(css,/padding-bottom:100px/);
-  assert.match(sw,/ugc-safety-v89/);
+  assert.match(sw,/ugc-safety-v90/);
   assert.match(sw,/'assets\/lucide\/heart-pulse\.svg'/);
   assert.match(sw,/'haptics\.js'/);
 });
 
-test('Local interaction layer provides Capacitor light impact with a browser fallback',()=>{
-  assert.match(haptics,/nativePromise\('Haptics', 'impact', \{style:'LIGHT'\}\)/);
-  assert.match(haptics,/navigator\.vibrate\?\.\(8\)/);
-  assert.match(haptics,/document\.addEventListener\('pointerdown'/);
+test('Global interaction layer disables all tap haptics and exposes safe no-op methods',()=>{
+  assert.match(haptics,/HAPTICS_ENABLED\s*=\s*false/);
+  assert.match(haptics,/lightImpact/);
+  assert.match(haptics,/Promise\.resolve\(false\)/);
+  assert.doesNotMatch(haptics,/nativePromise|navigator\.vibrate|performHapticFeedback|Vibrator|VibrationEffect/);
+  assert.doesNotMatch(haptics,/addEventListener\('pointerdown'/);
   assert.match(js,/\[data-home-share\]/);
 });
 

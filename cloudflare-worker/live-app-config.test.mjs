@@ -168,6 +168,33 @@ test("super_admin can upload a small HTTPS image and public image URLs are immut
   assert.equal((await publicRead.text()).length,1);
 });
 
+test("super_admin can upload compressed welcome audio and read it cross-origin",async()=>{
+  const kv=makeKV(),db=new MemoryD1(),env=envWith(db,kv),adminToken=await token();
+  const bytes=Buffer.from([1,2,3,4,5]);
+  const uploaded=await worker.fetch(request("/admin/app-media",{
+    method:"POST",authToken:adminToken,
+    body:{mime_type:"audio/mpeg",data_url:"data:audio/mpeg;base64,"+bytes.toString("base64")}
+  }),env);
+  assert.equal(uploaded.status,201);
+  const result=await uploaded.json();
+  const publicRead=await worker.fetch(request("/public/app-media?id="+encodeURIComponent(result.id)+"&v=1"),env);
+  assert.equal(publicRead.status,200);
+  assert.equal(publicRead.headers.get("Content-Type"),"audio/mpeg");
+  assert.equal(publicRead.headers.get("Access-Control-Allow-Origin"),"*");
+  assert.equal(publicRead.headers.get("Cross-Origin-Resource-Policy"),"cross-origin");
+  assert.deepEqual(Buffer.from(await publicRead.arrayBuffer()),bytes);
+});
+
+test("welcome audio rejects decoded media larger than 350 KiB",async()=>{
+  const env=envWith(new MemoryD1(),makeKV()),adminToken=await token();
+  const bytes=Buffer.alloc(350*1024+1,7);
+  const response=await worker.fetch(request("/admin/app-media",{
+    method:"POST",authToken:adminToken,
+    body:{mime_type:"audio/mpeg",data_url:"data:audio/mpeg;base64,"+bytes.toString("base64")}
+  }),env);
+  assert.equal(response.status,413);
+});
+
 test("media upload rejects unauthenticated callers and unsafe image types",async()=>{
   const env=envWith(new MemoryD1(),makeKV());
   const denied=await worker.fetch(request("/admin/app-media",{

@@ -1,6 +1,6 @@
 'use strict';
 (() => {
-  const APP_VERSION = '1.0.420';
+  const APP_VERSION = '1.0.421';
   const CONFIG_URL = '/public/app-config';
   const CONTENT_URL = '/public/app-content';
   const CONFIG_KEY = 'hubaish.live-app-config.v1';
@@ -12,9 +12,9 @@
   ]);
   const FALLBACK_CONFIG = {
     schema_version: 1,
-    min_app_version: APP_VERSION,
+    min_app_version: '1.0.420',
     latest_version: APP_VERSION,
-    min_supported_version: APP_VERSION,
+    min_supported_version: '1.0.420',
     store_url: 'https://play.google.com/store/apps/details?id=com.hubaish.guide',
     ambassador: {
       play_store_url: 'https://play.google.com/store/apps/details?id=com.hubaish.guide',
@@ -25,7 +25,11 @@
     feature_flags: {},
     sections: {},
     banners: [],
-    dynamic_icons: {}
+    dynamic_icons: {},
+    welcome_audio_enabled: false,
+    welcome_audio_url: '',
+    welcome_audio_version: '',
+    welcome_audio_text: 'مَرْحَباً بِكُمْ فِي دَلِيلِ حُبَيْش الذَّكِيّ'
   };
   let config = FALLBACK_CONFIG;
   let content = { schema_version: 1, version: 0, items: [] };
@@ -74,7 +78,12 @@
         typeof value.sections !== 'object' || !value.sections ||
         typeof value.copy !== 'object' || !value.copy ||
         !Array.isArray(value.banners) ||
-        typeof value.dynamic_icons !== 'object' || !value.dynamic_icons) return null;
+        typeof value.dynamic_icons !== 'object' || !value.dynamic_icons ||
+        typeof value.welcome_audio_enabled !== 'boolean' ||
+        !isHttps(value.welcome_audio_url) ||
+        !/^[a-zA-Z0-9._-]{0,80}$/.test(String(value.welcome_audio_version || '')) ||
+        typeof value.welcome_audio_text !== 'string' || value.welcome_audio_text.length > 160 ||
+        (value.welcome_audio_enabled && !value.welcome_audio_url)) return null;
     for (const [key, icon] of Object.entries(value.dynamic_icons)) {
       if (!/^[a-z0-9_-]{1,60}$/.test(key) || !icon || typeof icon !== 'object' || !isHttps(icon.url)) return null;
     }
@@ -198,6 +207,7 @@
       prayer: ['.prayer-card'],
       weather: ['.weather-card'],
       initiatives: ['#liveAppInitiatives'],
+      contributions: ['#liveAppContributions'],
       media_directory: ['#hubaishMediaDirectoryOpen', '#hubaishFacebookHeader'],
       hubaish_pen: ['#liveAppPen'],
       digital_library: ['#liveAppLibrary'],
@@ -205,8 +215,13 @@
       news: ['#liveAppNews'],
       banners: ['#liveAppBanners']
     };
+    const sharedVisibility = {
+      digital_library: sectionEnabled('digital_library') || sectionEnabled('library'),
+      news: sectionEnabled('news') || sectionEnabled('ads') || sectionEnabled('announcements')
+    };
     for (const [name, selectors] of Object.entries(mappings)) {
-      const enabled = sectionEnabled(name);
+      const enabled = Object.prototype.hasOwnProperty.call(sharedVisibility, name)
+        ? sharedVisibility[name] : sectionEnabled(name);
       for (const selector of selectors) {
         document.querySelectorAll(selector).forEach(node => {
           if (name === 'media_directory' && node.id === 'hubaishFacebookHeader') return;
@@ -362,7 +377,7 @@
   function renderBanners() {
     const root = document.getElementById('liveAppBanners');
     if (!root) return;
-    const banners = (Array.isArray(config.banners) ? config.banners : [])
+    const banners = (sectionEnabled('banners') && Array.isArray(config.banners) ? config.banners : [])
       .filter(item => item && item.is_active !== false && typeof item.title === 'string')
       .slice(0, 4);
     renderCards(root, '', banners.map((item, index) => ({
@@ -375,14 +390,23 @@
     const rows = content.items || [];
     const bySection = name => rows.filter(row => row.section === name);
     const home = document.getElementById('liveAppInitiatives');
-    if (home) renderCards(home, 'مبادرات حبيش', bySection('initiatives').slice(0, 6));
+    if (home) renderCards(home, 'مبادرات حبيش', sectionEnabled('initiatives') ? bySection('initiatives').slice(0, 6) : []);
     const hub = document.getElementById('liveAppContentHub');
     if (hub) {
-      renderCards(document.getElementById('liveAppPen'), 'قلم حبيش', bySection('hubaish_pen'));
-      renderCards(document.getElementById('liveAppLibrary'), 'إضافات المكتبة الرقمية', [...bySection('digital_library'), ...bySection('library')]);
-      renderCards(document.getElementById('liveAppEvents'), 'فعاليات حبيش', bySection('events'));
-      renderCards(document.getElementById('liveAppNews'), 'الأخبار والإعلانات', [...bySection('news'), ...bySection('ads'), ...bySection('announcements')]);
-      renderCards(document.getElementById('liveAppContributions'), 'مساهمات المجتمع المنشورة', bySection('contributions'));
+      renderCards(document.getElementById('liveAppPen'), 'قلم حبيش', sectionEnabled('hubaish_pen') ? bySection('hubaish_pen') : []);
+      const libraryItems = [
+        ...(sectionEnabled('digital_library') ? bySection('digital_library') : []),
+        ...(sectionEnabled('library') ? bySection('library') : [])
+      ];
+      renderCards(document.getElementById('liveAppLibrary'), 'إضافات المكتبة الرقمية', libraryItems);
+      renderCards(document.getElementById('liveAppEvents'), 'فعاليات حبيش', sectionEnabled('events') ? bySection('events') : []);
+      const newsItems = [
+        ...(sectionEnabled('news') ? bySection('news') : []),
+        ...(sectionEnabled('ads') ? bySection('ads') : []),
+        ...(sectionEnabled('announcements') ? bySection('announcements') : [])
+      ];
+      renderCards(document.getElementById('liveAppNews'), 'الأخبار والإعلانات', newsItems);
+      renderCards(document.getElementById('liveAppContributions'), 'مساهمات المجتمع المنشورة', sectionEnabled('contributions') ? bySection('contributions') : []);
       renderCards(document.getElementById('liveAppBanners'), '', []);
     }
     renderBanners();

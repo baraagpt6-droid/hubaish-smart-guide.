@@ -1249,10 +1249,11 @@
   function openAudioDb() {
     if (!root.indexedDB) return Promise.reject(new Error('IndexedDB is unavailable'));
     return new Promise((resolve, reject) => {
-      const request = root.indexedDB.open('hubaish-hudhud-offline-v1', 1);
+      const request = root.indexedDB.open('hubaish-hudhud-offline-v1', 2);
       request.onupgradeneeded = () => {
         const database = request.result;
         if (!database.objectStoreNames.contains('greetings')) database.createObjectStore('greetings');
+        if (!database.objectStoreNames.contains('welcome-audio')) database.createObjectStore('welcome-audio');
       };
       request.onsuccess = () => resolve(request.result);
       request.onerror = () => reject(request.error || new Error('Database open failed'));
@@ -1311,13 +1312,126 @@
     return getWelcomeSpeechText(new Date(), currentLanguage());
   }
 
-  function playWelcomeAudio(button = null) {
-    if (button && activeSpeakButton === button &&
-        (activeGreetingAudio || activeNativeTts || activeUtterance)) {
+  async function readWelcomeAudioCache(key) {
+    const database = await openAudioDb();
+    try {
+      return await new Promise((resolve, reject) => {
+        const transaction = database.transaction('welcome-audio', 'readonly');
+        const request = transaction.objectStore('welcome-audio').get(key);
+        request.onsuccess = () => resolve(request.result || null);
+        request.onerror = () => reject(request.error || new Error('Welcome audio cache read failed'));
+      });
+    } finally { database.close(); }
+  }
+
+  async function writeWelcomeAudioCache(key, record) {
+    const database = await openAudioDb();
+    try {
+      await new Promise((resolve, reject) => {
+        const transaction = database.transaction('welcome-audio', 'readwrite');
+        transaction.objectStore('welcome-audio').put(record, key);
+        transaction.oncomplete = resolve;
+        transaction.onerror = () => reject(transaction.error || new Error('Welcome audio cache write failed'));
+        transaction.onabort = () => reject(transaction.error || new Error('Welcome audio cache write aborted'));
+      });
+    } finally { database.close(); }
+  }
+
+  async function loadWelcomeAudioBlob(url, version) {
+    const key = 'welcome:' + url + ':' + String(version || '1');
+    let cached = null;
+    try {
+      cached = await readWelcomeAudioCache(key);
+      if (cached?.blob instanceof Blob && cached.blob.size > 0 && cached.blob.size <= 350 * 1024) return cached.blob;
+    } catch {}
+    try {
+      const response = await root.fetch(url, { method: 'GET', credentials: 'omit', cache: 'no-store' });
+      if (!response.ok) throw new Error('Welcome audio HTTP ' + response.status);
+      const mime = String(response.headers.get('Content-Type') || '').split(';')[0].toLowerCase();
+      if (!['audio/mpeg', 'audio/mp4', 'audio/ogg', 'audio/webm'].includes(mime)) throw new Error('Unsupported welcome audio type');
+      const blob = await response.blob();
+      if (!blob.size || blob.size > 350 * 1024) throw new Error('Welcome audio exceeds the media limit');
+      await writeWelcomeAudioCache(key, { url, version: String(version || '1'), mime, blob, savedAt: Date.now() }).catch(() => {});
+      return blob;
+    } catch {
+      if (cached?.blob instanceof Blob && cached.blob.size > 0 && cached.blob.size <= 350 * 1024) return cached.blob;
+      return null;
+    }
+  }
+
+  async function playWelcomeAudio(button = null) {
+    if (!isWelcomeAudioEnabled()) return false;
+    if (button && activeSpeakButton === button && activeGreetingAudio) {
       stopSpeech();
       return true;
     }
-    return speakText(currentWelcomeText(), button);
+    stopSpeech();
+
+    const live = root.HubaishLiveAppConfig;
+    if (live?.refresh) {
+      try {
+        await Promise.race([
+          live.refresh(),
+          new Promise(resolve => root.setTimeout(resolve, 4000))
+        ]);
+      } catch {}
+    }
+    const config = live?.getConfig?.() || {};
+    if (config.welcome_audio_enabled !== true) return false;
+
+    const url = String(config.welcome_audio_url || '');
+    try {
+      const parsed = new URL(url);
+      if (parsed.protocol !== 'https:' || parsed.username || parsed.password) return false;
+    } catch { return false; }
+
+    const blob = await loadWelcomeAudioBlob(url, config.welcome_audio_version);
+    if (!blob || !root.Audio || !root.URL?.createObjectURL) return false;
+
+    let objectUrl = '';
+    try {
+      objectUrl = root.URL.createObjectURL(blob);
+      const audio = new root.Audio(objectUrl);
+      audio.preload = 'auto';
+      audio.loop = false;
+      audio.playsInline = true;
+      activeGreetingAudio = audio;
+      activeGreetingUrl = objectUrl;
+      activeSpeakButton = button || null;
+      if (button) setSpeechButtonState(button, true);
+      const clear = () => {
+        if (activeGreetingAudio !== audio) return;
+        activeGreetingAudio = null;
+        if (activeGreetingUrl) {
+          root.URL.revokeObjectURL(activeGreetingUrl);
+          activeGreetingUrl = null;
+        }
+        if (activeSpeakButton) {
+          setSpeechButtonState(activeSpeakButton, false);
+          activeSpeakButton = null;
+        }
+      };
+      audio.addEventListener('ended', clear, { once: true });
+      audio.addEventListener('error', clear, { once: true });
+      await audio.play();
+      return true;
+    } catch {
+      if (activeGreetingAudio) {
+        try { activeGreetingAudio.pause(); } catch {}
+        activeGreetingAudio = null;
+      }
+      if (activeGreetingUrl) {
+        try { root.URL.revokeObjectURL(activeGreetingUrl); } catch {}
+        activeGreetingUrl = null;
+      } else if (objectUrl) {
+        try { root.URL.revokeObjectURL(objectUrl); } catch {}
+      }
+      if (activeSpeakButton) {
+        setSpeechButtonState(activeSpeakButton, false);
+        activeSpeakButton = null;
+      }
+      return false;
+    }
   }
 
   function toggleWelcomeAudio(button = null) {

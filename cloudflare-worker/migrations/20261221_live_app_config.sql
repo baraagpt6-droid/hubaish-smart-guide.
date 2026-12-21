@@ -46,6 +46,6 @@ INSERT OR IGNORE INTO app_config (
   config_key, schema_version, config_version, config_json, updated_at, updated_by
 ) VALUES (
   'default', 1, 1,
-  '{"schema_version":1,"min_app_version":"1.0.420","latest_version":"1.0.420","min_supported_version":"1.0.420","store_url":"https://play.google.com/store/apps/details?id=com.hubaish.guide","ambassador":{"play_store_url":"https://play.google.com/store/apps/details?id=com.hubaish.guide","invite_template":"دليل حبيش الذكي\nكود السفير: {code}\nرابط التطبيق: {app_link}"},"admin_whatsapp":"","copy":{},"feature_flags":{},"sections":{},"banners":[],"dynamic_icons":{}}',
+  '{"schema_version":1,"min_app_version":"1.0.420","latest_version":"1.0.421","min_supported_version":"1.0.420","store_url":"https://play.google.com/store/apps/details?id=com.hubaish.guide","ambassador":{"play_store_url":"https://play.google.com/store/apps/details?id=com.hubaish.guide","invite_template":"دليل حبيش الذكي\nكود السفير: {code}\nرابط التطبيق: {app_link}"},"admin_whatsapp":"","copy":{},"feature_flags":{},"sections":{},"banners":[],"dynamic_icons":{},"welcome_audio_enabled":false,"welcome_audio_url":"","welcome_audio_version":"","welcome_audio_text":"مَرْحَباً بِكُمْ فِي دَلِيلِ حُبَيْش الذَّكِيّ"}',
   strftime('%Y-%m-%dT%H:%M:%fZ','now'), 'migration:20261221'
 );

@@ -7,17 +7,17 @@ permissions:
   contents: read
 
 concurrency:
-  group: hubaish-production-aab-438
+  group: hubaish-production-aab-439
   cancel-in-progress: false
 
 jobs:
   build-production-aab:
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/release/1.0.420-ready'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/release/1.0.421-ready'
     runs-on: ubuntu-24.04
     timeout-minutes: 75
     env:
-      ANDROID_VERSION_CODE: '438'
-      ANDROID_VERSION_NAME: '1.0.420'
+      ANDROID_VERSION_CODE: '439'
+      ANDROID_VERSION_NAME: '1.0.421'
 
     steps:
       - name: Checkout the authorized release branch source
@@ -30,16 +30,16 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          [[ "$GITHUB_REF" == "refs/heads/release/1.0.420-ready" ]]
-          [[ "$GITHUB_REPOSITORY" == "baraagpt6-droid/hubaish-smart-guide." ]]
-          [[ "$(tr -d '[:space:]' < release-version.txt)" == "1.0.420" ]]
+          [[ "$GITHUB_REF" == "refs/heads/release/1.0.421-ready" ]]
+          [[ "$GITHUB_REPOSITORY" == "baraagpt6-droid/hubaish-smart-guide" ]]
+          [[ "$(tr -d '[:space:]' < release-version.txt)" == "1.0.421" ]]
           if [[ -f android/app/build.gradle ]]; then
             echo "::error::A generated Android project must not be committed or reused."
             exit 1
           fi
-          [[ "$ANDROID_VERSION_CODE" == "438" && "$ANDROID_VERSION_NAME" == "1.0.420" ]]
-          [[ "$GITHUB_REPOSITORY" == "baraagpt6-droid/hubaish-smart-guide." ]]
-          echo "PASS: package=com.hubaish.guide versionName=1.0.420 versionCode=438"
+          [[ "$ANDROID_VERSION_CODE" == "439" && "$ANDROID_VERSION_NAME" == "1.0.421" ]]
+          [[ "$GITHUB_REPOSITORY" == "baraagpt6-droid/hubaish-smart-guide" ]]
+          echo "PASS: package=com.hubaish.guide versionName=1.0.421 versionCode=439"
 
       - name: Set up Python 3.12
         uses: actions/setup-python@v6
@@ -127,7 +127,7 @@ jobs:
           done
           echo "PASS: the existing Play upload-signing secrets are configured."
 
-      - name: Configure version 438 and the existing Play upload key
+      - name: Configure version 439 and the existing Play upload key
         shell: bash
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
@@ -164,7 +164,7 @@ jobs:
           path.write_bytes(data)
           PY
           keytool -list -keystore "$ANDROID_KEYSTORE_PATH" -storetype JKS -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" >/dev/null
-          export PLAY_RELEASE_MODE=build_only_production_438
+          export PLAY_RELEASE_MODE=build_only_production_439
           python3 scripts/prepare-android-release.py
           python3 - <<'PY'
           from pathlib import Path
@@ -172,7 +172,7 @@ jobs:
           gradle = Path("android/app/build.gradle").read_text(encoding="utf-8")
           checks = [
               (r'applicationId\s+["\']com\.hubaish\.guide["\']', "applicationId"),
-              (r'(?m)^\s*versionCode\s+438\s*$', "versionCode"),
+              (r'(?m)^\s*versionCode\s+439\s*$', "versionCode"),
               (r'(?m)^\s*versionName\s*(?:=\s*)?["\']1\.0\.420["\']\s*$', "versionName"),
               (r'signingConfig\s+signingConfigs\.hubaishPlayRelease', "release signing config"),
           ]
@@ -236,16 +236,16 @@ jobs:
           print("PASS: bundle is signed with the existing Play upload certificate.")
           PY
           mkdir -p release-out
-          cp "$AAB_SOURCE" release-out/hubaish-smart-guide-1.0.420-438.aab
-          sha256sum release-out/hubaish-smart-guide-1.0.420-438.aab | tee release-out/SHA256SUMS.txt
-          stat -c 'AAB size: %s bytes' release-out/hubaish-smart-guide-1.0.420-438.aab
+          cp "$AAB_SOURCE" release-out/hubaish-smart-guide-1.0.421-439.aab
+          sha256sum release-out/hubaish-smart-guide-1.0.421-439.aab | tee release-out/SHA256SUMS.txt
+          stat -c 'AAB size: %s bytes' release-out/hubaish-smart-guide-1.0.421-439.aab
 
       - name: Upload signed AAB artifact (no Play publishing)
         uses: actions/upload-artifact@v7
         with:
-          name: hubaish-production-1.0.420-438
+          name: hubaish-production-1.0.421-439
           path: |
-            release-out/hubaish-smart-guide-1.0.420-438.aab
+            release-out/hubaish-smart-guide-1.0.421-439.aab
             release-out/SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 30

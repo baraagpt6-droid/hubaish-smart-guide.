@@ -9,7 +9,7 @@ const SECURITY_HEADERS = {
 export const LIVE_APP_DEFAULT_CONFIG = Object.freeze({
   schema_version:1,
   min_app_version:"1.0.420",
-  latest_version:"1.0.420",
+  latest_version:"1.0.421",
   min_supported_version:"1.0.420",
   store_url:"https://play.google.com/store/apps/details?id=com.hubaish.guide",
   ambassador:{
@@ -21,7 +21,11 @@ export const LIVE_APP_DEFAULT_CONFIG = Object.freeze({
   feature_flags:{},
   sections:{},
   banners:[],
-  dynamic_icons:{}
+  dynamic_icons:{},
+  welcome_audio_enabled:false,
+  welcome_audio_url:"",
+  welcome_audio_version:"",
+  welcome_audio_text:"مَرْحَباً بِكُمْ فِي دَلِيلِ حُبَيْش الذَّكِيّ"
 });
 
 const SECTIONS = new Set([
@@ -68,6 +72,10 @@ const canonical = value => {
   if(!result.copy||typeof result.copy!=="object"||Array.isArray(result.copy))return null;
   if(!Array.isArray(result.banners))return null;
   if(!result.dynamic_icons||typeof result.dynamic_icons!=="object"||Array.isArray(result.dynamic_icons))return null;
+  if(typeof result.welcome_audio_enabled!=="boolean"||!validHttps(result.welcome_audio_url)||
+     !/^[a-zA-Z0-9._-]{0,80}$/.test(String(result.welcome_audio_version||""))||
+     typeof result.welcome_audio_text!=="string"||result.welcome_audio_text.length>160||
+     (result.welcome_audio_enabled&&!result.welcome_audio_url))return null;
   for(const [key,item] of Object.entries(result.dynamic_icons)){
     if(!/^[a-z0-9_-]{1,60}$/.test(key)||!item||typeof item!=="object"||!validHttps(item.url))return null;
     if(item.version!=null&&!/^[a-zA-Z0-9._-]{1,80}$/.test(String(item.version)))return null;
@@ -172,14 +180,17 @@ export async function handleLiveAppPublicRoute(req,env,path){
     if(!/^[0-9a-f-]{36}$/i.test(id)||!env.ADMINS?.get)return jsonResponse({error:"Media not found."},404);
     try{
       const item=await env.ADMINS.get("app-media:"+id,"json");
-      if(!item||!["image/jpeg","image/png","image/webp"].includes(item.mimeType)||typeof item.data!=="string"||item.data.length>500000)return jsonResponse({error:"Media not found."},404);
+      const supportedMedia=["image/jpeg","image/png","image/webp","audio/mpeg","audio/mp4","audio/ogg","audio/webm"];
+      if(!item||!supportedMedia.includes(item.mimeType)||typeof item.data!=="string"||item.data.length>477868)return jsonResponse({error:"Media not found."},404);
       const bytes=Uint8Array.from(atob(item.data),character=>character.charCodeAt(0));
+      if(bytes.byteLength>350*1024)return jsonResponse({error:"Media not found."},404);
       return new Response(bytes,{status:200,headers:{
         "Content-Type":item.mimeType,
         "Content-Length":String(bytes.byteLength),
         "Cache-Control":"public, max-age=31536000, immutable",
         "ETag":'"app-media-'+id+'-v1"',
         "X-Content-Type-Options":"nosniff",
+        "Access-Control-Allow-Origin":"*",
         "Cross-Origin-Resource-Policy":"cross-origin"
       }});
     }catch{return jsonResponse({error:"Media not found."},404)}
@@ -222,13 +233,16 @@ export async function handleLiveAppAdminRoute(req,env,path,actor){
     let body;
     try{
       const raw=await req.text();
-      if(raw.length>480000)return jsonResponse({error:"Image is larger than the allowed 350 KB limit."},413);
+      if(raw.length>480000)return jsonResponse({error:"Media is larger than the allowed 350 KB limit."},413);
       body=JSON.parse(raw);
     }catch{return jsonResponse({error:"Valid JSON is required."},400)}
     const mime=String(body?.mime_type||body?.mimeType||"");
     const dataUrl=String(body?.data_url||body?.dataUrl||"");
-    const match=dataUrl.match(/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/]+={0,2})$/);
-    if(!match||match[1]!==mime||match[2].length>466700)return jsonResponse({error:"Only JPEG, PNG or WebP images up to 350 KB are accepted."},400);
+    const match=dataUrl.match(/^data:(image\/(?:jpeg|png|webp)|audio\/(?:mpeg|mp4|ogg|webm));base64,([A-Za-z0-9+/]+={0,2})$/);
+    if(!match||match[1]!==mime||match[2].length>477868)return jsonResponse({error:"Only JPEG, PNG, WebP or compressed audio up to 350 KB is accepted."},400);
+    let mediaBytes;
+    try{mediaBytes=Uint8Array.from(atob(match[2]),character=>character.charCodeAt(0))}catch{return jsonResponse({error:"Invalid base64 media data."},400)}
+    if(mediaBytes.byteLength>350*1024)return jsonResponse({error:"Media must be 350 KB or smaller."},413);
     const id=crypto.randomUUID(),createdAt=timestamp();
     try{
       await env.ADMINS.put("app-media:"+id,JSON.stringify({mimeType:mime,data:match[2],createdAt,createdBy:actor.username}),{expirationTtl:60*60*24*3650});

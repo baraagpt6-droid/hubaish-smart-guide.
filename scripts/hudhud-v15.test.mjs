@@ -74,7 +74,7 @@ test('integration keeps the approved splash template and places the daily story 
 });
 
 test('v67 service worker caches the added offline integration and advances the cache generation', () => {
-  assert.match(worker, /ugc-safety-v89/);
+  assert.match(worker, /ugc-safety-v90/);
   assert.match(worker, /'hudhud-integration\.js'/);
   assert.match(worker, /'hudhud-integration\.css'/);
 });
@@ -185,18 +185,22 @@ test('More exposes only the Arabic welcome-audio preference and keeps assistant 
   assert.equal((html.match(/id="hudhudWelcomeAudioEnabled"/g) || []).length, 1);
 });
 
-test('the existing Hudhud voice engine exposes the splash greeting toggle without replacing local audio or Android TTS', () => {
+test('the splash greeting toggle uses remote audio and never speaks the welcome text with device TTS', () => {
   const source = read('www/hudhud-integration.js');
-  assert.match(source, /playWelcomeAudio/);
+  const start = source.indexOf('async function playWelcomeAudio(');
+  const end = source.indexOf('function toggleWelcomeAudio(', start);
+  const player = source.slice(start, end);
+  assert.ok(start >= 0 && end > start);
   assert.match(source, /toggleWelcomeAudio/);
   assert.match(source, /root\.HubaishHudHud = Object\.freeze/);
   assert.match(source, /root\.Capacitor\?\.Plugins\?\.TextToSpeech/);
-  assert.match(source, /readGreetingAudio/);
-  assert.match(source, /speakText\(currentWelcomeText\(\)/);
+  assert.match(player, /loadWelcomeAudioBlob/);
+  assert.match(player, /welcome_audio_enabled/);
+  assert.doesNotMatch(player, /speakText|speechSynthesis|TextToSpeech/);
 });
 
 test('the v67 app shell keeps the original splash assets and new scene script cached', () => {
-  assert.match(worker, /ugc-safety-v89/);
+  assert.match(worker, /ugc-safety-v90/);
   for (const entry of ['hudhud-v15-splash.js', 'hudhud-v15-splash.css', 'hudhud-v15-logo.png', 'hudhud-v15-logo-transparent.png', 'hudhud-v15-logo-header.png', 'hudhud-v15-atlas.png']) {
     assert.ok(worker.includes(entry), entry + ' must remain available after an offline launch');
   }
@@ -226,7 +230,7 @@ test('the global header uses a compact dark emerald glass badge with a thin gold
   assert.match(css, /@media \(max-width: 359px\)[\s\S]*?\.app-header-logo-button \{[\s\S]*?width: 38px[\s\S]*?height: 38px/);
 });
 
-test('the welcome screen auto-plays locally by default and exposes only a small speaker control', () => {
+test('the welcome screen permits one server-enabled audio playback and exposes only a small speaker control', () => {
   const start = html.indexOf('<div id="appSplash"');
   const end = html.indexOf('<header id="appHeader"', start);
   const splashMarkup = html.slice(start, end);
@@ -291,11 +295,19 @@ test('Arabic TTS selects the highest-quality installed Arabic voice and prefers 
   assert.equal(choose([{ lang: 'en-US', localService: true, quality: 500 }], 'ar-YE'), null);
 });
 
-test('welcome audio uses natural speech rate and pitch and waits for the splash animation to settle', async () => {
+test('welcome audio uses the server file player and waits for the splash animation to settle', async () => {
   const integration = await read('www/hudhud-integration.js');
+  const start = integration.indexOf('async function playWelcomeAudio(');
+  const end = integration.indexOf('function toggleWelcomeAudio(', start);
+  const player = integration.slice(start, end);
   const splash = await read('www/hudhud-v15-splash.js');
-  assert.match(integration, /rate:\s*0\.90/);
-  assert.match(integration, /pitch:\s*0\.98/);
+  assert.ok(start >= 0 && end > start);
+  assert.match(player, /welcome_audio_enabled/);
+  assert.match(player, /welcome_audio_url/);
+  assert.match(player, /loadWelcomeAudioBlob/);
+  assert.match(player, /audio\.play\(\)/);
+  assert.doesNotMatch(player, /speakText|speechSynthesis|TextToSpeech/);
+  assert.match(splash, /welcomeAudioAutoPlayed/);
   assert.match(splash, /setTimeout\(\(\)\s*=>\s*\{/);
   assert.match(splash, /\},\s*400\)/);
 });

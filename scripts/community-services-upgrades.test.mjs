@@ -333,13 +333,13 @@ test('pages-only commits skip Cloudflare Worker production deployment while manu
   assert.match(workflow, /workflow_dispatch:/);
 });
 
-test('service worker cache revision and Android web asset mirrors match the 1.0.420 release', async () => {
+test('service worker cache revision and Android web asset mirrors match the 1.0.421 release', async () => {
   const sw = await read('www/sw.js');
   const verifier = await read('scripts/verify-build.mjs');
   const app = await read('www/app.js');
   const appAssets = await read('www/assets/app.js');
-  assert.match(sw, /ugc-safety-v89/);
-  assert.match(verifier, /ugc-safety-v89/);
+  assert.match(sw, /ugc-safety-v90/);
+  assert.match(verifier, /ugc-safety-v90/);
   assert.equal(appAssets, app);
-  assert.match(await read('release-version.txt'), /1\.0\.420/);
+  assert.match(await read('release-version.txt'), /1\.0\.421/);
 });

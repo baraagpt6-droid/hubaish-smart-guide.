@@ -193,8 +193,9 @@ function scene(t,put){
   }
   let autoAudioWaits = 0;
   let autoAudioTimer = 0;
+  let welcomeAudioAutoPlayed = false;
   const autoWelcomeAudio = () => {
-    if (!audioButton || disposed || document.hidden) return;
+    if (!audioButton || disposed || document.hidden || welcomeAudioAutoPlayed) return;
     const core = window.HubaishHudHud;
     if (!core?.playWelcomeAudio) {
       if (autoAudioWaits++ < 40) window.setTimeout(autoWelcomeAudio, 150);
@@ -204,7 +205,8 @@ function scene(t,put){
     requestAnimationFrame(() => requestAnimationFrame(() => {
       autoAudioTimer = window.setTimeout(() => {
         autoAudioTimer = 0;
-        if (!splash.isConnected || disposed || document.hidden || !core.isWelcomeAudioEnabled?.()) return;
+        if (!splash.isConnected || disposed || document.hidden || welcomeAudioAutoPlayed || !core.isWelcomeAudioEnabled?.()) return;
+        welcomeAudioAutoPlayed = true;
         setAudioState(true);
         const playback = core.playWelcomeAudio(audioButton);
         if (playback && typeof playback.then === 'function') {

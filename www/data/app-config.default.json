@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "min_app_version": "1.0.420",
-  "latest_version": "1.0.420",
+  "latest_version": "1.0.421",
   "min_supported_version": "1.0.420",
   "store_url": "https://play.google.com/store/apps/details?id=com.hubaish.guide",
   "ambassador": {
@@ -13,5 +13,9 @@
   "feature_flags": {},
   "sections": {},
   "banners": [],
-  "dynamic_icons": {}
+  "dynamic_icons": {},
+  "welcome_audio_enabled": false,
+  "welcome_audio_url": "",
+  "welcome_audio_version": "",
+  "welcome_audio_text": "مَرْحَباً بِكُمْ فِي دَلِيلِ حُبَيْش الذَّكِيّ"
 }

@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { readFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
 import { basename, extname, resolve } from 'node:path';
 
 const worker = String(process.env.HUBAISH_WORKER_URL || 'https://hubaish-cms.baraagpt6.workers.dev').replace(/\/+$/, '');
@@ -9,11 +10,18 @@ const allowedSections = new Set([
   'digital_library','events','quick_access','service_cards','banners',
   'announcements','heritage','library','schools','campaigns','ambassadors'
 ]);
+const allowedQuickIcons = new Set([
+  'districts','places','library','market','services','gallery',
+  'media','initiatives','nabd','memory','schools'
+]);
 const usage = () => {
   process.stdout.write([
     'Usage:',
     '  node scripts/publish-live-content.mjs upsert --section initiatives --slug clean-village --title "..." --body "..."',
     '  node scripts/publish-live-content.mjs upload ./icon.webp',
+    '  node scripts/publish-live-content.mjs welcome-audio ./welcome-ar.mp3',
+    '  node scripts/publish-live-content.mjs welcome-audio --off',
+    '  node scripts/publish-live-content.mjs icon --key services ./services.webp',
     '  node scripts/publish-live-content.mjs config ./app-config.json',
     '  node scripts/publish-live-content.mjs delete --id <uuid>',
     '',
@@ -93,6 +101,68 @@ async function main() {
       section,
       slug
     }, null, 2) + '\n');
+    return;
+  }
+  if (command === 'welcome-audio') {
+    const args = parseArgs(rest);
+    const current = await api('/admin/app-config');
+    const config = { ...(current.config || {}) };
+    if (args.off === true) {
+      config.welcome_audio_enabled = false;
+      const saved = await api('/admin/app-config', { method: 'PUT', body: JSON.stringify({ config }) });
+      process.stdout.write(JSON.stringify({ ok: true, enabled: false, version: saved.version }, null, 2) + '\n');
+      return;
+    }
+    const file = rest.find(value => !value.startsWith('--'));
+    if (!file) fail('Pass welcome-ar.mp3, .m4a, .ogg or .webm, or use --off.');
+    const path = resolve(file);
+    const bytes = await readFile(path);
+    if (!bytes.byteLength || bytes.byteLength > 350 * 1024) fail('Welcome audio must be between 1 byte and 350 KB.');
+    const mime = ({ '.mp3': 'audio/mpeg', '.m4a': 'audio/mp4', '.ogg': 'audio/ogg', '.webm': 'audio/webm' })[extname(path).toLowerCase()];
+    if (!mime) fail('Only MP3, M4A, OGG or WebM compressed audio is accepted.');
+    const uploaded = await api('/admin/app-media', {
+      method: 'POST',
+      body: JSON.stringify({ mime_type: mime, data_url: 'data:' + mime + ';base64,' + bytes.toString('base64') })
+    });
+    config.welcome_audio_enabled = true;
+    config.welcome_audio_url = uploaded.url;
+    config.welcome_audio_version = createHash('sha256').update(bytes).digest('hex').slice(0, 16);
+    config.welcome_audio_text = String(args.text || config.welcome_audio_text || 'مَرْحَباً بِكُمْ فِي دَلِيلِ حُبَيْش الذَّكِيّ').slice(0, 160);
+    const saved = await api('/admin/app-config', { method: 'PUT', body: JSON.stringify({ config }) });
+    process.stdout.write(JSON.stringify({
+      ok: true,
+      enabled: true,
+      version: saved.version,
+      media_version: config.welcome_audio_version,
+      mime_type: mime,
+      bytes: bytes.byteLength,
+      file: basename(path)
+    }, null, 2) + '\n');
+    return;
+  }
+  if (command === 'icon') {
+    const args = parseArgs(rest);
+    const key = String(args.key || '');
+    if (!allowedQuickIcons.has(key)) fail('Unknown icon key. Use one of the 11 quick-access keys.');
+    const file = args.file || rest.find(value => !value.startsWith('--'));
+    if (!file) fail('Pass a JPEG, PNG or WebP icon file.');
+    const path = resolve(file);
+    const bytes = await readFile(path);
+    if (!bytes.byteLength || bytes.byteLength > 350 * 1024) fail('Quick-access icon must be between 1 byte and 350 KB.');
+    const mime = ({ '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp' })[extname(path).toLowerCase()];
+    if (!mime) fail('Only JPEG, PNG or WebP icon files are accepted.');
+    const uploaded = await api('/admin/app-media', {
+      method: 'POST',
+      body: JSON.stringify({ mime_type: mime, data_url: 'data:' + mime + ';base64,' + bytes.toString('base64') })
+    });
+    const current = await api('/admin/app-config');
+    const config = { ...(current.config || {}) };
+    config.dynamic_icons = { ...(config.dynamic_icons || {}), [key]: { url: uploaded.url, version: Number(uploaded.version || 1) } };
+    const saved = await api('/admin/app-config', { method: 'PUT', body: JSON.stringify({ config }) });
+    process.stdout.write(JSON.stringify({
+      ok: true, key, config_version: saved.version, media_version: Number(uploaded.version || 1),
+      mime_type: mime, bytes: bytes.byteLength, file: basename(path)
+    }, null, 2) + '\\n');
     return;
   }
   if (command === 'config') {
