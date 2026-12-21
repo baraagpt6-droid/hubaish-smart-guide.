@@ -152,7 +152,7 @@ html[data-theme="light"] .hubaish-speed-dial-item>svg{stroke:#14533C}
 .account-google-note{margin:0;padding:8px 10px;border-inline-start:2px solid #D4AF37;background:rgba(212,175,55,.08);border-radius:8px;color:#475569;font-size:11px;line-height:1.6}
 html[data-theme="dark"] .account-google-note{color:#CBD5E1;background:rgba(212,175,55,.1)}
 
-.account-dialog[open]{position:fixed;inset-block-start:12px;inset-block-end:calc(var(--app-nav-height,68px) + env(safe-area-inset-bottom,0px) + 12px);margin-block:0;max-height:none;overflow-y:auto;overscroll-behavior:contain}
+.account-dialog[open]{position:fixed;inset-block-start:12px;inset-block-end:calc(var(--app-nav-height,68px) + env(safe-area-inset-bottom,0px) + 12px);margin-block:0;max-height:min(calc(var(--account-viewport-height, 100dvh) - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 24px),860px);min-height:0;overflow-y:auto;overscroll-behavior:contain}
 
 
 .account-delete-confirm{display:grid;gap:11px;margin-top:14px;padding:15px;border:1px solid #9b4b37;border-radius:15px;background:#fff4ef;color:#4a2018;}

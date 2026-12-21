@@ -1361,33 +1361,30 @@
 
   async function playWelcomeAudio(button = null) {
     if (!isWelcomeAudioEnabled()) return false;
-    if (button && activeSpeakButton === button && activeGreetingAudio) {
+    if (button && activeSpeakButton === button && (activeGreetingAudio || activeNativeTts || activeUtterance)) {
       stopSpeech();
       return true;
     }
     stopSpeech();
-
     const live = root.HubaishLiveAppConfig;
     if (live?.refresh) {
       try {
-        await Promise.race([
-          live.refresh(),
-          new Promise(resolve => root.setTimeout(resolve, 4000))
-        ]);
+        await Promise.race([live.refresh(), new Promise(resolve => root.setTimeout(resolve, 4000))]);
       } catch {}
     }
     const config = live?.getConfig?.() || {};
-    if (config.welcome_audio_enabled !== true) return false;
-
+    const fallback = () => speakText(
+      String(config.welcome_audio_text || 'مَرْحَباً بِكُمْ فِي دَلِيلِ حُبَيْش الذَّكِيّ').trim().slice(0, 1800),
+      button
+    );
+    if (config.welcome_audio_enabled !== true) return fallback();
     const url = String(config.welcome_audio_url || '');
     try {
       const parsed = new URL(url);
-      if (parsed.protocol !== 'https:' || parsed.username || parsed.password) return false;
-    } catch { return false; }
-
+      if (parsed.protocol !== 'https:' || parsed.username || parsed.password) return fallback();
+    } catch { return fallback(); }
     const blob = await loadWelcomeAudioBlob(url, config.welcome_audio_version);
-    if (!blob || !root.Audio || !root.URL?.createObjectURL) return false;
-
+    if (!blob || !root.Audio || !root.URL?.createObjectURL) return fallback();
     let objectUrl = '';
     try {
       objectUrl = root.URL.createObjectURL(blob);
@@ -1430,7 +1427,7 @@
         setSpeechButtonState(activeSpeakButton, false);
         activeSpeakButton = null;
       }
-      return false;
+      return fallback();
     }
   }
 

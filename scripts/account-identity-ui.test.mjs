@@ -68,12 +68,17 @@ test("buyer dashboard shows one buyer-tools heading and account dialog clears th
   assert.doesNotMatch(buyerTools, /make\('h3','',t\('buyerPanel'\)\)/);
   assert.ok(css.includes('inset-block-end:calc(var(--app-nav-height,68px)'));
   assert.ok(css.includes('env(safe-area-inset-bottom,0px)'));
+  const openDialogRule = css.match(/\.account-dialog\[open\]\{([^}]*)\}/)?.[1] || "";
+  assert.match(openDialogRule, /max-height:min\(/);
+  assert.match(openDialogRule, /min-height:0/);
 });
 
 test("seller sub-district selector is loaded from the approved 22-district local reference", () => {
   assert.equal(districts.length, 22);
   assert.ok(account.includes("./data/district-profile.json"));
   assert.ok(account.includes("loadDistrictOptions"));
+  assert.ok(account.includes("name.trim().slice(0,80)"));
+  assert.ok(!account.includes("data.subDistricts.map(name=>clean(name,80))"));
   assert.ok(!account.includes("ربع ظلمة"));
 });
 

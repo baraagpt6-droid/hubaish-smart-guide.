@@ -18,7 +18,7 @@ test('welcome audio is server-controlled and disabled in the bundled defaults', 
   assert.match(worker, /welcome_audio_url:""/);
 });
 
-test('welcome greeting never falls back to device speech synthesis or Android TTS', async () => {
+test('welcome audio prefers the server recording and falls back to local Arabic TTS when unavailable', async () => {
   const integration = await read('www/hudhud-integration.js');
   const playerStart = integration.indexOf('function playWelcomeAudio(');
   const playerEnd = integration.indexOf('function toggleWelcomeAudio(', playerStart);
@@ -27,9 +27,13 @@ test('welcome greeting never falls back to device speech synthesis or Android TT
   assert.match(player, /welcome_audio_enabled/);
   assert.match(player, /welcome_audio_url/);
   assert.match(player, /loadWelcomeAudioBlob/);
-  assert.doesNotMatch(player, /speakText|speechSynthesis|TextToSpeech/);
-  assert.match(integration, /createObjectStore\('welcome-audio'\)/);
-  assert.match(integration, /indexedDB\.open\('hubaish-hudhud-offline-v1',\s*2\)/);
+  assert.ok(player.includes('const fallback = () => speakText('));
+  assert.ok(player.includes('if (config.welcome_audio_enabled !== true) return fallback()'));
+  assert.ok(player.includes('if (!blob || !root.Audio || !root.URL?.createObjectURL) return fallback()'));
+  assert.ok(player.includes('مَرْحَباً بِكُمْ فِي دَلِيلِ حُبَيْش الذَّكِيّ'));
+  assert.ok(player.includes('return fallback()'));
+  assert.ok(integration.includes("createObjectStore('welcome-audio')"));
+  assert.ok(integration.includes("indexedDB.open('hubaish-hudhud-offline-v1', 2)"));
 });
 
 test('welcome audio is limited to one startup playback and retains a user mute preference', async () => {

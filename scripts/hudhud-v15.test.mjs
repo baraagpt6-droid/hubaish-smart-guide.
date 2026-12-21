@@ -74,7 +74,7 @@ test('integration keeps the approved splash template and places the daily story 
 });
 
 test('v67 service worker caches the added offline integration and advances the cache generation', () => {
-  assert.match(worker, /ugc-safety-v90/);
+  assert.match(worker, /ugc-safety-v91/);
   assert.match(worker, /'hudhud-integration\.js'/);
   assert.match(worker, /'hudhud-integration\.css'/);
 });
@@ -185,7 +185,7 @@ test('More exposes only the Arabic welcome-audio preference and keeps assistant 
   assert.equal((html.match(/id="hudhudWelcomeAudioEnabled"/g) || []).length, 1);
 });
 
-test('the splash greeting toggle uses remote audio and never speaks the welcome text with device TTS', () => {
+test('the splash greeting prefers remote audio and falls back to local TTS', () => {
   const source = read('www/hudhud-integration.js');
   const start = source.indexOf('async function playWelcomeAudio(');
   const end = source.indexOf('function toggleWelcomeAudio(', start);
@@ -196,11 +196,13 @@ test('the splash greeting toggle uses remote audio and never speaks the welcome 
   assert.match(source, /root\.Capacitor\?\.Plugins\?\.TextToSpeech/);
   assert.match(player, /loadWelcomeAudioBlob/);
   assert.match(player, /welcome_audio_enabled/);
-  assert.doesNotMatch(player, /speakText|speechSynthesis|TextToSpeech/);
+  assert.ok(player.includes('const fallback = () => speakText('));
+  assert.ok(player.includes('welcome_audio_enabled !== true'));
+  assert.ok(player.includes('return fallback()'));
 });
 
 test('the v67 app shell keeps the original splash assets and new scene script cached', () => {
-  assert.match(worker, /ugc-safety-v90/);
+  assert.match(worker, /ugc-safety-v91/);
   for (const entry of ['hudhud-v15-splash.js', 'hudhud-v15-splash.css', 'hudhud-v15-logo.png', 'hudhud-v15-logo-transparent.png', 'hudhud-v15-logo-header.png', 'hudhud-v15-atlas.png']) {
     assert.ok(worker.includes(entry), entry + ' must remain available after an offline launch');
   }
@@ -306,7 +308,9 @@ test('welcome audio uses the server file player and waits for the splash animati
   assert.match(player, /welcome_audio_url/);
   assert.match(player, /loadWelcomeAudioBlob/);
   assert.match(player, /audio\.play\(\)/);
-  assert.doesNotMatch(player, /speakText|speechSynthesis|TextToSpeech/);
+  assert.ok(player.includes('const fallback = () => speakText('));
+  assert.ok(player.includes('welcome_audio_enabled !== true'));
+  assert.ok(player.includes('return fallback()'));
   assert.match(splash, /welcomeAudioAutoPlayed/);
   assert.match(splash, /setTimeout\(\(\)\s*=>\s*\{/);
   assert.match(splash, /\},\s*400\)/);

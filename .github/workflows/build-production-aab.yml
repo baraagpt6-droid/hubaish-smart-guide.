@@ -12,7 +12,7 @@ concurrency:
 
 jobs:
   build-production-aab:
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/release/1.0.421-ready'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/fix/1.0.421-bugs'
     runs-on: ubuntu-24.04
     timeout-minutes: 75
     env:
@@ -30,15 +30,15 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          [[ "$GITHUB_REF" == "refs/heads/release/1.0.421-ready" ]]
-          [[ "$GITHUB_REPOSITORY" == "baraagpt6-droid/hubaish-smart-guide" ]]
+          [[ "$GITHUB_REF" == "refs/heads/fix/1.0.421-bugs" ]]
+          [[ "$GITHUB_REPOSITORY" == "baraagpt6-droid/hubaish-smart-guide." ]]
           [[ "$(tr -d '[:space:]' < release-version.txt)" == "1.0.421" ]]
           if [[ -f android/app/build.gradle ]]; then
             echo "::error::A generated Android project must not be committed or reused."
             exit 1
           fi
           [[ "$ANDROID_VERSION_CODE" == "439" && "$ANDROID_VERSION_NAME" == "1.0.421" ]]
-          [[ "$GITHUB_REPOSITORY" == "baraagpt6-droid/hubaish-smart-guide" ]]
+          [[ "$GITHUB_REPOSITORY" == "baraagpt6-droid/hubaish-smart-guide." ]]
           echo "PASS: package=com.hubaish.guide versionName=1.0.421 versionCode=439"
 
       - name: Set up Python 3.12
@@ -173,7 +173,7 @@ jobs:
           checks = [
               (r'applicationId\s+["\']com\.hubaish\.guide["\']', "applicationId"),
               (r'(?m)^\s*versionCode\s+439\s*$', "versionCode"),
-              (r'(?m)^\s*versionName\s*(?:=\s*)?["\']1\.0\.420["\']\s*$', "versionName"),
+              (r'(?m)^\s*versionName\s*(?:=\s*)?["\']1\.0\.421["\']\s*$', "versionName"),
               (r'signingConfig\s+signingConfigs\.hubaishPlayRelease', "release signing config"),
           ]
           for pattern, label in checks:
@@ -196,7 +196,7 @@ jobs:
           for attempt in 1 2 3 4; do
             gradle_log="$RUNNER_TEMP/hubaish-gradle-production-$attempt.log"
             set +e
-            (cd android && ./gradlew --no-daemon --console=plain bundleRelease) > "$gradle_log" 2>&1
+            (cd android && ./gradlew --no-daemon --console=plain bundleRelease assembleRelease) > "$gradle_log" 2>&1
             gradle_status=$?
             set -e
             cat "$gradle_log"
@@ -213,7 +213,15 @@ jobs:
           done
           [[ "$gradle_success" == "1" ]] || { echo "::error::Gradle remained rate-limited after four attempts."; exit 1; }
           AAB_SOURCE="android/app/build/outputs/bundle/release/app-release.aab"
+          APK_SOURCE="android/app/build/outputs/apk/release/app-release.apk"
           [[ -s "$AAB_SOURCE" ]] || { echo "::error::Signed Release AAB was not produced."; exit 1; }
+          [[ -s "$APK_SOURCE" ]] || { echo "::error::Signed Release APK was not produced."; exit 1; }
+          SDK_ROOT="$ANDROID_HOME"
+          if [[ -z "$SDK_ROOT" ]]; then SDK_ROOT="$ANDROID_SDK_ROOT"; fi
+          if [[ -z "$SDK_ROOT" ]]; then SDK_ROOT="$HOME/Android/Sdk"; fi
+          APKSIGNER="$(find "$SDK_ROOT/build-tools" -type f -name apksigner -print | sort -V | tail -n 1)"
+          [[ -n "$APKSIGNER" && -x "$APKSIGNER" ]] || { echo "::error::Android apksigner is unavailable."; exit 1; }
+          "$APKSIGNER" verify --verbose --print-certs "$APK_SOURCE" > "$RUNNER_TEMP/apk-certificate.txt"
           jarsigner -verify "$AAB_SOURCE" >/dev/null
           keytool -printcert -jarfile "$AAB_SOURCE" > "$RUNNER_TEMP/aab-certificate.txt"
           python3 - <<'PY'
@@ -224,6 +232,14 @@ jobs:
           from pathlib import Path
 
           report = Path(os.environ["RUNNER_TEMP"], "aab-certificate.txt").read_text(encoding="utf-8", errors="replace")
+          apk_report = Path(os.environ["RUNNER_TEMP"], "apk-certificate.txt").read_text(encoding="utf-8", errors="replace")
+          sha1_match = re.search(r"SHA1:\s*([0-9A-Fa-f:]{40,59})", report)
+          apk_sha1_match = re.search(r"Signer #1 certificate SHA-1 digest:\s*([0-9A-Fa-f]{40})", apk_report)
+          expected_sha1 = "e0295d1191222324fd3f282718f83f148835e400"
+          if not sha1_match or sha1_match.group(1).replace(":", "").lower() != expected_sha1:
+              raise SystemExit("AAB signer does not match the existing Play upload SHA-1.")
+          if not apk_sha1_match or apk_sha1_match.group(1).lower() != expected_sha1:
+              raise SystemExit("APK signer does not match the existing Play upload SHA-1.")
           match = re.search(r"SHA256:\s*([0-9A-Fa-f:]{64,95})", report)
           if not match:
               raise SystemExit("Could not read the AAB signing certificate SHA-256 fingerprint.")
@@ -233,12 +249,23 @@ jobs:
           keystore_fingerprint = hashlib.sha256(exported).hexdigest()
           if bundle_fingerprint != keystore_fingerprint:
               raise SystemExit("AAB signer does not match the existing Play upload keystore.")
-          print("PASS: bundle is signed with the existing Play upload certificate.")
+          print("PASS: AAB and APK match the existing Play upload SHA-1; AAB matches the configured keystore.")
           PY
           mkdir -p release-out
           cp "$AAB_SOURCE" release-out/hubaish-smart-guide-1.0.421-439.aab
-          sha256sum release-out/hubaish-smart-guide-1.0.421-439.aab | tee release-out/SHA256SUMS.txt
+          cp "$APK_SOURCE" release-out/hubaish-smart-guide-1.0.421-439.apk
+          python3 - <<'PY'
+          import re
+          import zipfile
+          from pathlib import Path
+          for path in [Path("release-out/hubaish-smart-guide-1.0.421-439.aab"), Path("release-out/hubaish-smart-guide-1.0.421-439.apk")]:
+              with zipfile.ZipFile(path) as archive:
+                  dex = [(entry.filename, entry.file_size) for entry in archive.infolist() if re.search(r"(?:^|/)classes\d*\.dex$", entry.filename)]
+              print("{}: size={} bytes, dex_files={}, dex_total={} bytes".format(path.name, path.stat().st_size, len(dex), sum(size for _, size in dex)))
+          PY
+          sha256sum release-out/hubaish-smart-guide-1.0.421-439.aab release-out/hubaish-smart-guide-1.0.421-439.apk | tee release-out/SHA256SUMS.txt
           stat -c 'AAB size: %s bytes' release-out/hubaish-smart-guide-1.0.421-439.aab
+          stat -c 'APK size: %s bytes' release-out/hubaish-smart-guide-1.0.421-439.apk
 
       - name: Upload signed AAB artifact (no Play publishing)
         uses: actions/upload-artifact@v7
@@ -246,6 +273,7 @@ jobs:
           name: hubaish-production-1.0.421-439
           path: |
             release-out/hubaish-smart-guide-1.0.421-439.aab
+            release-out/hubaish-smart-guide-1.0.421-439.apk
             release-out/SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 30

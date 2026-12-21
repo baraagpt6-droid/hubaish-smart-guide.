@@ -726,7 +726,7 @@
   }
   let districtOptionsPromise=null;
   async function loadDistrictOptions(select){
-    if(!districtOptionsPromise){districtOptionsPromise=fetchJSONWithTimeout('./data/district-profile.json',{cache:'force-cache'}).then(({response,data})=>{if(!response.ok)throw new Error('District reference is unavailable.');return Array.isArray(data.subDistricts)?data.subDistricts.map(name=>clean(name,80)).filter(Boolean):[];}).catch(()=>[]);}
+    if(!districtOptionsPromise){districtOptionsPromise=fetchJSONWithTimeout('./data/district-profile.json',{cache:'force-cache'}).then(({response,data})=>{if(!response.ok)throw new Error('District reference is unavailable.');return Array.isArray(data.subDistricts)?data.subDistricts.map(name=>typeof name==='string'?name.trim().slice(0,80):'').filter(Boolean):[];}).catch(()=>[]);}
     const names=await districtOptionsPromise;
     if(!select||!names.length)return;
     const selected=select.value;select.replaceChildren();
