@@ -1,0 +1,27 @@
+/* Consistent native controls across RTL WebView and desktop preview. */
+.account-input:is(select),#currencyFrom,#currencyTo,#communityLostForm select,#communityLostForm input[type=date]{
+  min-width:0;max-width:100%;min-height:44px;padding-inline:12px 34px;border:1px solid var(--border);border-radius:12px;
+  background-color:var(--surface);color:var(--text);font:inherit;font-size:14px;line-height:1.4;direction:rtl;
+  color-scheme:dark;appearance:none;-webkit-appearance:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23D4AF37' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:left 11px center;background-size:15px;
+}
+.account-input:is(select) option,#currencyFrom option,#currencyTo option,#communityLostForm select option{background:#10251B;color:#F1F6F0}
+#currencyFrom,#currencyTo{width:100%;padding-inline:10px 30px}
+#communityLostForm input[type=date]{padding-inline:10px;direction:ltr;text-align:left;background-image:none}
+.account-input:is(select):focus-visible,#currencyFrom:focus-visible,#currencyTo:focus-visible,#communityLostForm select:focus-visible,#communityLostForm input[type=date]:focus-visible{
+  outline:2px solid var(--gold);outline-offset:2px;border-color:var(--gold)
+}
+html[data-theme=light] .account-input:is(select),html[data-theme=light] #currencyFrom,html[data-theme=light] #currencyTo,html[data-theme=light] #communityLostForm select,html[data-theme=light] #communityLostForm input[type=date]{
+  color-scheme:light
+}
+html[data-theme=light] .account-input:is(select) option,html[data-theme=light] #currencyFrom option,html[data-theme=light] #currencyTo option,html[data-theme=light] #communityLostForm select option{background:#fff;color:#173D2D}
+.gold-rate-heading{margin:16px 0 8px}
+.gold-rate-heading h3{font-size:14px;font-weight:900;color:var(--text)}
+.gold-rate-heading span{font-size:10px;color:var(--muted)}
+.gold-rate-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;min-width:0}
+.gold-rate-card{display:grid;align-content:start;gap:7px;min-width:0;min-height:90px;padding:11px 8px;border:1px solid rgba(199,168,106,.48);border-radius:14px;background:var(--surface,#fff);color:var(--text,#173f32);text-align:center}
+.gold-rate-card>span{font-size:11px;font-weight:850;line-height:1.45;overflow-wrap:anywhere}
+.gold-rate-card>strong{font-size:17px;font-weight:900;font-variant-numeric:tabular-nums;color:var(--gold,#9a752f)}
+.gold-rate-card>small{font-size:9px;line-height:1.5;color:var(--muted,#6b7d74);overflow-wrap:anywhere}
+@media(max-width:380px){.gold-rate-grid{gap:6px}.gold-rate-card{padding:9px 5px;min-height:88px}.gold-rate-card>span{font-size:10px}.gold-rate-card>strong{font-size:15px}}

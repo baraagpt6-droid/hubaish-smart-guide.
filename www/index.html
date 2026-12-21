@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#063B2C">
-  <meta name="application-release" content="1.0.421">
-  <meta name="application-version-code" content="439">
+  <meta name="application-release" content="1.0.422">
+  <meta name="application-version-code" content="440">
   <meta name="description" content="دليل مديرية حبيش، موسوعة جغرافية وتاريخية للعزل والمعالم والتاريخ والمجتمع ومواقيت الصلاة ومعرض الصور الموثقة والأرشيف الوثائقي.">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src 'self' https://cdn.jsdelivr.net https://accounts.google.com; style-src 'self' https://cdn.jsdelivr.net; font-src 'self' https://cdn.jsdelivr.net data:; img-src 'self' data: blob: https://upload.wikimedia.org https://al-jandprovince.com https://hekmahyemanya.com; connect-src 'self' https://api.mymemory.translated.net https://api.github.com https://raw.githubusercontent.com https://*.workers.dev https://cdn.jsdelivr.net https://oauth2.googleapis.com; media-src 'self' blob: https:; worker-src 'self'; manifest-src 'self'; upgrade-insecure-requests">
@@ -42,6 +42,9 @@
   <link rel="stylesheet" href="./contribution-form-fix.css">
   <link rel="stylesheet" href="./mobile-shell.css">
   <link rel="stylesheet" href="./live-app-content.css">
+  <link rel="stylesheet" href="./assets/account-422-enhancements.css">
+  <link rel="stylesheet" href="./assets/release-422-controls.css">
+  <link rel="stylesheet" href="./assets/release-422-community.css">
   <link rel="stylesheet" href="./assets/experience-upgrades.css">
   <link id="hubaishQrPrintA4Page" rel="stylesheet" href="./assets/qr-print-a4.css" media="not all">
   <link id="hubaishQrPrintA5Page" rel="stylesheet" href="./assets/qr-print-a5.css" media="not all">
@@ -246,11 +249,17 @@
           <div class="life-tool-heading"><div><span class="life-tool-eyebrow">تحويل مرجعي</span><h2 id="exchangeTitle">حاسبة الصرف</h2></div><span id="exchangeUpdateLabel" class="life-tool-live">آخر سعر محفوظ</span></div>
           <div class="exchange-market-switch" role="group" aria-label="اختر سوق الصرف"><button type="button" class="active" data-exchange-market="sanaa" aria-pressed="true">صنعاء / إب</button><button type="button" data-exchange-market="aden" aria-pressed="false">عدن</button></div>
           <div class="market-rate-grid" aria-live="polite"><article class="market-rate-card"><strong>الدولار الأمريكي USD</strong><div><span>شراء</span><b id="marketUsdBuy">—</b></div><div><span>بيع</span><b id="marketUsdSell">—</b></div></article><article class="market-rate-card"><strong>الريال السعودي SAR</strong><div><span>شراء</span><b id="marketSarBuy">—</b></div><div><span>بيع</span><b id="marketSarSell">—</b></div></article></div>
-          <div class="exchange-input-row"><label for="currencyAmount">المبلغ<input id="currencyAmount" type="number" min="0" step="any" value="1000" inputmode="decimal"></label><label for="currencyFrom">من<select id="currencyFrom"><option value="YER">ريال يمني</option><option value="SAR">ريال سعودي</option><option value="USD">دولار أمريكي</option></select></label><label for="currencyTo">إلى<select id="currencyTo"><option value="SAR">ريال سعودي</option><option value="YER">ريال يمني</option><option value="USD">دولار أمريكي</option></select></label></div>
+          <div class="exchange-input-row"><label for="currencyAmount">المبلغ<input id="currencyAmount" type="number" min="0" step="any" value="1000" inputmode="decimal"></label><label for="currencyFrom">من<select id="currencyFrom"><option value="YER">ريال يمني</option><option value="SAR">ريال سعودي</option><option value="USD">دولار أمريكي</option><option value="EUR">يورو EUR</option><option value="TRY">ليرة تركية TRY</option></select></label><label for="currencyTo">إلى<select id="currencyTo"><option value="SAR">ريال سعودي</option><option value="YER">ريال يمني</option><option value="USD">دولار أمريكي</option><option value="EUR">يورو EUR</option><option value="TRY">ليرة تركية TRY</option></select></label></div>
           <div class="ux-currency-presets" role="group" aria-label="مبالغ جاهزة للتحويل"><button type="button" data-currency-preset="100">100</button><button type="button" data-currency-preset="500">500</button><button type="button" data-currency-preset="1000">1,000</button><button type="button" data-currency-preset="5000">5,000</button></div>
           <div class="exchange-result"><span>الناتج التقريبي</span><strong id="currencyResult" aria-live="polite">—</strong><button type="button" id="currencySwapButton" aria-label="عكس عملتي التحويل">⇄</button></div>
           <p id="currencySourceNote" class="life-tool-footnote">بيانات الصرف المرجعية مؤجلة حتى اعتماد المصدر. لا تعرض الحاسبة سعر سوق محلياً.</p>
           <div class="exchange-chart-wrap"><div class="life-tool-heading"><h3>تغير مرجع الصرف</h3><span id="currencyChartRange">آخر 30 يوماً</span></div><canvas id="currencyHistoryChart" aria-label="رسم تغير أسعار الصرف"></canvas><div id="currencyChartFallback" class="currency-chart-fallback" hidden></div></div>
+          <div class="life-tool-heading gold-rate-heading"><h3>أسعار الذهب بحسب العيار</h3><span>مصدر موثق فقط</span></div>
+          <div class="gold-rate-grid" aria-label="أسعار الذهب حسب العيار">
+            <article class="gold-rate-card"><span>ذهب 24 قيراط</span><strong id="gold24Price">—</strong><small id="gold24Source">لا يوجد سعر موثق</small></article>
+            <article class="gold-rate-card"><span>ذهب 21 قيراط</span><strong id="gold21Price">—</strong><small id="gold21Source">لا يوجد سعر موثق</small></article>
+            <article class="gold-rate-card"><span>ذهب 18 قيراط</span><strong id="gold18Price">—</strong><small id="gold18Source">لا يوجد سعر موثق</small></article>
+          </div>
           <details class="ux-commodity-details" id="commodityRatesDetails">
             <summary><span>أسعار السلع المحلية</span><small>تظهر عند نشر أسعار موثقة من المشرف</small></summary>
             <div class="exchange-chart-wrap commodity-chart-wrap"><div class="life-tool-heading"><h3>حركة أسعار السلع المحلية</h3><span>سجل المشرف</span></div><canvas id="commodityHistoryChart" aria-label="رسم أسعار السلع المحلية المسجلة"></canvas><div id="commodityChartFallback" class="currency-chart-fallback" hidden></div></div>
@@ -345,15 +354,22 @@
       <section id="communityLostHub" class="community-lost-hub" aria-label="المفقودات والموجودات">
       <section class="community-lost-form-card" id="communityLostFormCard" aria-labelledby="communityLostTitle">
         <div class="community-panel-head"><div><span class="tag tag-gold">مساعدة الأهالي</span><h2 id="communityLostTitle" data-lost-i18n="title">المفقودات والموجودات</h2></div><span class="community-muted">مراجعة المشرف أولاً</span></div>
-        <p class="community-muted" data-lost-i18n="intro">أبلغ عن غرض مفقود أو موجود. لا تكتب أرقام الهوية أو الوثائق. وسيلة التواصل تبقى خاصة ولا تظهر للعامة.</p>
+        <p id="communityLostIntro" class="community-muted" data-lost-i18n="intro">أبلغ عن غرض مفقود أو موجود. لا تكتب أرقام الهوية أو الوثائق. وسيلة التواصل تبقى خاصة ولا تظهر للعامة.</p>
+        <div class="community-report-mode-tabs" role="tablist" aria-label="نوع البلاغ">
+          <button type="button" class="community-report-mode is-active" data-report-mode="lost_found" aria-pressed="true">المفقودات</button>
+          <button type="button" class="community-report-mode" data-report-mode="service_fault" aria-pressed="false">أعطال الخدمات</button>
+        </div>
+        <label class="community-reports-search"><span>بحث في البلاغات المنشورة</span><input id="communityReportsSearch" type="search" maxlength="80" autocomplete="off" placeholder="ابحث عن غرض أو موقع أو رقم تسلسلي"></label>
         <form id="communityLostForm" class="community-form" novalidate>
           <label><span data-lost-i18n="reporter">اسم للتواصل مع المشرف</span><input name="name" maxlength="120" required autocomplete="name"></label>
           <label><span data-lost-i18n="itemName">اسم الغرض أو عنوان البلاغ</span><input name="title" maxlength="180" required placeholder="مثال: مفتاح مفقود قرب السوق"></label>
           <div class="community-form-grid">
             <label><span data-lost-i18n="date">تاريخ الفقد أو العثور</span><input name="occurredAt" type="date" required></label>
-          <label><span data-lost-i18n="kind">نوع الغرض</span><select name="lostFoundKind" required><option value="identity_document">بطاقة أو وثيقة</option><option value="phone">جوال</option><option value="keys">مفاتيح</option><option value="personal_item">غرض شخصي</option><option value="other">شيء آخر</option></select></label>
-            <label><span data-lost-i18n="status">الحالة</span><select name="lostFoundStatus" required><option value="lost">مفقود</option><option value="found">تم العثور عليه</option></select></label>
+            <label id="lostKindField"><span data-lost-i18n="kind">نوع الغرض</span><select name="lostFoundKind" required><option value="identity_document">بطاقة أو وثيقة</option><option value="phone">جوال</option><option value="keys">مفاتيح</option><option value="personal_item">غرض شخصي</option><option value="solar_panel">لوح شمسي</option><option value="solar_equipment">معدات طاقة شمسية</option><option value="other">شيء آخر</option></select></label>
+            <label id="lostStatusField"><span data-lost-i18n="status">الحالة</span><select name="lostFoundStatus" required><option value="lost">مفقود</option><option value="found">تم العثور عليه</option></select></label>
+            <label id="serviceFaultCategoryField" hidden><span>نوع عطل الخدمة</span><select name="faultCategory"><option value="electricity">الكهرباء</option><option value="water">المياه</option><option value="roads">الطرق</option><option value="telecom">الاتصالات</option><option value="solar_equipment">معدات الطاقة الشمسية</option><option value="other">أخرى</option></select></label>
           </div>
+          <label id="lostSerialField"><span>الرقم التسلسلي (اختياري)</span><input name="serialNumber" maxlength="80" autocomplete="off" placeholder="رقم الجهاز أو اللوح إن كان معروفاً"></label>
           <label><span data-lost-i18n="location">العزلة أو القرية</span><input name="location" maxlength="120" required placeholder="العزلة أو القرية أو أقرب معلم"></label>
           <label><span data-lost-i18n="description">وصف الغرض دون أرقام وثائق</span><textarea name="body" rows="3" maxlength="2000" required></textarea></label>
           <label><span data-lost-i18n="contact">وسيلة تواصل خاصة للمشرف فقط</span><input name="contact" type="tel" dir="ltr" inputmode="tel" maxlength="40" placeholder="+967 أو +966"></label>
@@ -363,14 +379,20 @@
         </form>
         <section class="community-lost-reports" aria-labelledby="communityLostReportsTitle">
           <div class="community-lost-reports-head"><div><h3 id="communityLostReportsTitle" data-lost-i18n="reports">البلاغات المنشورة</h3><p class="small muted" data-lost-i18n="reportsNote">تظهر البلاغات بعد فحص الحماية. لا تُعرض وسائل التواصل الخاصة.</p></div></div>
-          <div class="community-lost-filterbar" role="group" aria-label="تصفية البلاغات">
+          <div id="communityLostFilterbar" class="community-lost-filterbar" role="group" aria-label="تصفية المفقودات">
             <button type="button" class="community-lost-filter is-active" data-lost-found-filter="all" aria-pressed="true" data-lost-i18n="all">الكل</button>
             <button type="button" class="community-lost-filter" data-lost-found-filter="lost" aria-pressed="false" data-lost-i18n="lost">مفقود</button>
             <button type="button" class="community-lost-filter" data-lost-found-filter="found" aria-pressed="false" data-lost-i18n="found">موجود</button>
           </div>
           <div id="communityLostReports" class="community-lost-reports-list" aria-live="polite"></div>
+          <div id="communityServiceFaultReports" class="community-lost-reports-list" aria-live="polite" hidden></div>
         </section>
       </section>
+      <aside class="community-emergency-note" aria-label="أرقام طوارئ في اليمن">
+        <strong>أرقام طوارئ استرشادية</strong>
+        <div><a href="tel:199">الشرطة 199</a><a href="tel:191">الإسعاف والإطفاء 191</a></div>
+        <p>ملاحظة: موثوقية خدمات الطوارئ وأرقام الاستجابة في اليمن محدودة وقد تختلف حسب المنطقة. تحقّق من الجهات المحلية المتاحة.</p>
+      </aside>
       </section>
 
       <section class="two-feature-grid home-feature-grid">
@@ -501,6 +523,7 @@
             <button id="marketAddBookButton" type="button" class="market-book-quick-add">+ اعرض كتاباً للبيع أو التبادل</button>
           </div>
           <input id="marketSearchInput" class="market-directory-search" type="search" maxlength="100" autocomplete="off" placeholder="ابحث عن محل أو منتج أو حرفة أو قرية" data-i18n-placeholder="marketSearchPlaceholder">
+          <button id="marketExchangeShortcut" type="button" class="market-exchange-shortcut"><span aria-hidden="true">↔</span><span><strong>أسعار الصرف والذهب</strong><small>افتح الحاسبة الحالية وتحويل العملات</small></span></button>
           <div id="marketCategoryFilters" class="market-filter-row" role="group" aria-label="تصنيفات السوق"></div>
           <p id="marketDirectoryCount" class="market-directory-count" aria-live="polite">يجري تجهيز السوق…</p>
           <p id="marketDirectoryStatus" role="status" aria-live="polite">يجري تحميل الإعلانات المعتمدة…</p>
@@ -1516,7 +1539,7 @@
             <section class="cloud-manager-section"><h4 class="item-title">إدارة المحتوى المنشور</h4><div id="cloudContentList" class="cloud-list"><p class="empty-state">يجري تحميل القائمة...</p></div></section>
         </div>
         <p class="cloud-security-note">جلسات المشرفين تمر عبر Cloudflare Worker. لا يُحفظ GitHub Token في التطبيق ولا تظهر أدوات الإدارة للزوار.</p>
-        <p class="build-version-label" data-build="439" data-version-name="1.0.421" aria-label="إصدار التطبيق">v1.0.421 • Build 439</p>
+        <p class="build-version-label" data-build="440" data-version-name="1.0.422" aria-label="إصدار التطبيق">v1.0.422 • Build 440</p>
       </article>
     </section>
   </main>
@@ -1553,7 +1576,7 @@
   </section></div>
   <div class="modal-backdrop" id="favModal" aria-hidden="true"><section class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="favTitle"><div class="modal-head"><strong id="favTitle">المحفوظات والمفضلة</strong><button class="btn-sm" data-close="favModal" aria-label="إغلاق"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div class="search-box"><input id="favSearch" class="search-input" placeholder="تصفية المحفوظات"><select id="favTypeFilter" class="fav-select" aria-label="Favorite type"><option value="all">الكل</option><option value="place">المعالم</option><option value="history">التاريخ</option><option value="district">العزل</option><option value="service">الخدمات</option><option value="heritage">مواد التراث</option><option value="library">المكتبة</option></select><button class="btn-sm" id="favExportBtn">تصدير</button></div><nav id="favFilterTabs" class="fav-filter-tabs" role="tablist" aria-label="تصنيف المحفوظات"><button type="button" class="fav-filter-tab active" role="tab" aria-selected="true" data-fav-filter="all">الكل</button><button type="button" class="fav-filter-tab" role="tab" aria-selected="false" data-fav-filter="place">المعالم</button><button type="button" class="fav-filter-tab" role="tab" aria-selected="false" data-fav-filter="history">التاريخ</button><button type="button" class="fav-filter-tab" role="tab" aria-selected="false" data-fav-filter="district">العزل</button><button type="button" class="fav-filter-tab" role="tab" aria-selected="false" data-fav-filter="service">الخدمات</button><button type="button" class="fav-filter-tab" role="tab" aria-selected="false" data-fav-filter="heritage">مواد التراث</button><button type="button" class="fav-filter-tab" role="tab" aria-selected="false" data-fav-filter="library">المكتبة</button></nav><div id="favListContainer"></div></section></div>
   <div class="modal-backdrop" id="detailModal" aria-hidden="true"><section class="modal-sheet detail-sheet" role="dialog" aria-modal="true" aria-labelledby="detailTitle"><div class="modal-head"><strong id="detailTitle">تفاصيل العنصر</strong><button class="btn-sm" data-close="detailModal" aria-label="إغلاق"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div id="detailContent"></div></section></div>
-  <footer class="site-footer"><span>دليل مديرية حبيش</span><span id="appVersion" data-build="439" data-version-name="1.0.421">v1.0.421 • Build 439</span></footer>
+  <footer class="site-footer"><span>دليل مديرية حبيش</span><span id="appVersion" data-build="440" data-version-name="1.0.422">v1.0.422 • Build 440</span></footer>
 <div class="modal-backdrop" id="contributionModal" aria-hidden="true">
   <section class="modal-sheet community-contribution-modal" role="dialog" aria-modal="true" aria-labelledby="contributionModalTitle">
     <header class="modal-head"><div><strong id="contributionModalTitle">شارك بمعرفتك</strong><p class="small muted">يراجع المشرف المساهمة قبل نشرها.</p></div><button class="community-contribution-close" id="contributionModalClose" type="button" aria-label="إغلاق نافذة المساهمة">×</button></header>
@@ -1589,6 +1612,7 @@
   <script src="./heritage-frame.js" defer></script>
   <script src="./experience-upgrades.js" defer></script>
   <script src="./app-experience-controls.js" defer></script>
+  <script src="./account-422-enhancements.js" defer></script>
   <script src="./media-directory.js" defer></script>
   <script src="./live-app-config.js" defer></script>
   <script src="./memory-studio.js" defer></script>

@@ -4,8 +4,20 @@
   const groupUrl = 'https://www.facebook.com/share/g/1JMCzDUsdZ/';
   const reference = [
     {name:'جروب مديرية حُبيش',url:groupUrl,topic:'ملتقى أبناء مديرية حُبيش لمشاركة الأخبار المحلية والفعاليات والتواصل المجتمعي.',kind:'group',platform:'facebook'},
-    {name:'مرجع إعلامي من مالك الدليل',url:'https://www.facebook.com/share/1HeEGDocc9/',
-      topic:'رابط إعلامي شاركه مالك الدليل للوصول إلى صفحة فيسبوك ومتابعة محتواها.',kind:'page',platform:'facebook'},
+    {id:'owner-media-reference',name:'مرجع إعلامي من مالك الدليل',url:'https://www.facebook.com/share/1HeEGDocc9/',
+      topic:'مرجع إعلامي موحد من مالك الدليل. رابطا فيسبوك والحساب على إنستغرام في بطاقة واحدة.',
+      kind:'page',platform:'facebook',badge:'مرجع إعلامي من المالك',links:[
+        {platform:'facebook',url:'https://www.facebook.com/share/1HeEGDocc9/'},
+        {platform:'facebook',url:'https://www.facebook.com/share/1C1hH3bbDK/'},
+        {platform:'instagram',url:'https://www.instagram.com/2mohammedahmed'}
+      ]},
+    {id:'judge-ezzadin-amin-marai-alomawi',name:'القاضي الدكتور/ عزالدين أمين مرعي الأموي',
+      topic:'قاضٍ وخبير قانوني. روابط التواصل المعتمدة في صفحة واحدة.',
+      kind:'page',platform:'facebook',badge:'باحث قانوني',links:[
+        {platform:'facebook',url:'https://www.facebook.com/JudgeEzzadinAlOmawi'},
+        {platform:'x',url:'https://x.com/Judge_ALomawi'},
+        {platform:'email',url:'mailto:judgealomawi@gmail.com'}
+      ]},
     {name:'دليل حبيش الذكي | نبض حبيش',url:'https://whatsapp.com/channel/0029VbEEnV9DuMRfM2Mn1H1n',
       topic:'قناة واتساب الرسمية للدليل لمتابعة أخبار حبيش ومحتوى نبض حبيش.',kind:'page',platform:'whatsapp',badge:'حساب رسمي للدليل'},
     {name:'دليل حبيش الذكي على يوتيوب',url:'https://youtube.com/@hubaish_district',
@@ -154,6 +166,14 @@
         path('M14 7h19v12H14Z', gold);
         path('M15 26h18v15H15Z', gold);
         break;
+      case 'x':
+        circle(24,24,18,emerald,rim);
+        path('M14 11h6.2l5.5 7.3 6.1-7.3H36l-8 9.5L37 37h-6.2l-6.1-8.1L18 37h-4.4l8.8-10.4L14 11Zm5 3 12 20h2L21 14h-2Z',gold);
+        break;
+      case 'email':
+        shape('rect',{x:'6',y:'10',width:'36',height:'28',rx:'5',fill:emerald,stroke:gold,'stroke-width':'2'});
+        path('m8 13 16 13 16-13', 'none', {stroke:'#fff0ae','stroke-width':'2.4','stroke-linecap':'round','stroke-linejoin':'round'});
+        break;
       case 'close':
         path('m15 15 18 18m0-18L15 33', 'none', {stroke:'currentColor','stroke-width':'3.5','stroke-linecap':'round'});
         break;
@@ -171,10 +191,12 @@
       if (host === 'youtube.com' || host === 'youtu.be') return 'youtube';
       if (host === 'tiktok.com' || host.endsWith('.tiktok.com')) return 'tiktok';
       if (host === 'whatsapp.com' || host === 'whatsapp.net') return 'whatsapp';
+      if (host === 'x.com' || host === 'twitter.com') return 'x';
       return '';
     } catch { return ''; }
   };
-  const validUrl = value => Boolean(socialPlatform(value));
+  const validMailto = value => /^mailto:[A-Z0-9.!#$%&'*+/=?^_\u0060{|}~-]+@[A-Z0-9](?:[A-Z0-9-]{0,61}[A-Z0-9])?(?:\.[A-Z0-9](?:[A-Z0-9-]{0,61}[A-Z0-9])?)+$/i.test(String(value || ''));
+  const validUrl = value => Boolean(socialPlatform(value) || validMailto(value));
   const canonical = value => {
     const url = new URL(value);
     url.hostname = url.hostname.toLowerCase().replace(/^www\./,'');
@@ -182,9 +204,13 @@
     for (const key of [...url.searchParams.keys()]) if (/^(utm_|fbclid$|ref$|mibextid$)/i.test(key)) url.searchParams.delete(key);
     return url.origin + url.pathname.replace(/\/+$/,'') + url.search;
   };
-  const platformNames = {whatsapp:'واتساب',facebook:'فيسبوك',instagram:'إنستغرام',youtube:'يوتيوب',tiktok:'تيك توك'};
-  const platformLabels = row => platformNames[row.platform || socialPlatform(row.url)] || 'صفحة محلية';
+  const platformNames = {whatsapp:'واتساب',facebook:'فيسبوك',instagram:'إنستغرام',youtube:'يوتيوب',tiktok:'تيك توك',x:'X',email:'البريد الإلكتروني'};
+  const platformLabels = row => {
+    const values = [row.platform || socialPlatform(row.url), ...(Array.isArray(row.links) ? row.links.map(item => item.platform || socialPlatform(item.url)) : [])];
+    return [...new Set(values.filter(Boolean))].map(value => platformNames[value] || 'صفحة محلية').join(' · ') || 'صفحة محلية';
+  };
   function destinationPlatformFor(destination) {
+    if (validMailto(destination?.url)) return 'email';
     const detected = socialPlatform(destination?.url);
     if (detected) return detected;
     return Object.prototype.hasOwnProperty.call(platformNames,destination?.platform) ? destination.platform : '';
@@ -246,8 +272,9 @@
         kind: data.kind === 'group' ? 'group' : 'page',
         platform: data.platform || firstLink?.platform || socialPlatform(firstLink?.url || ''),
         category: data.category || '',
-        badge: data.badge || 'محتوى منشور من إدارة الدليل',
-        phone: data.phone || '',
+        badge: data.badge || (data.profile_kind === 'merchant_directory' ? 'متجر وخدمات محلية' : 'محتوى منشور من إدارة الدليل'),
+        phone: data.whatsapp_phone || (Array.isArray(data.contacts) && data.contacts.length ? '' : data.phone || ''),
+        contacts: Array.isArray(data.contacts) ? data.contacts.slice(0, 8) : [],
         aliases: Array.isArray(data.aliases) ? data.aliases : [],
         links,
         url: data.url || firstLink?.url || '',
@@ -303,6 +330,17 @@
       head.append(mark,copy);
 
       const actions = el('div','hubaish-directory-card-actions');
+      const contactEntries = Array.isArray(row.contacts) ? row.contacts : [];
+      for (const entry of contactEntries) {
+        const digits = String(entry?.phone || '').replace(/\\D/g,'');
+        if (digits.length < 7 || digits.length > 15) continue;
+        const label = String(entry?.label || 'اتصال').trim().slice(0, 48);
+        const call = el('a','hubaish-directory-action','اتصال · ' + label);
+        icon(call,'phone');
+        call.href = 'tel:+' + digits;
+        call.setAttribute('aria-label','اتصال · ' + label + ' · ' + digits);
+        actions.append(call);
+      }
       const destinations = Array.isArray(row.links) ? row.links :
         (validUrl(row.url) ? [{platform:row.platform || socialPlatform(row.url),url:row.url}] : []);
       const androidTarget = window.Capacitor?.getPlatform?.() === 'android' ? '_self' : '_blank';
@@ -310,7 +348,8 @@
         const destinationPlatform=destinationPlatformFor(destination);
         if (!validUrl(destination.url) || !destinationPlatform) continue;
         const label = row.kind === 'group' ? 'الانضمام إلى الجروب' :
-          destinationPlatform === 'whatsapp' ? 'فتح قناة واتساب' : 'فتح ' + (platformNames[destinationPlatform] || 'الحساب');
+          destinationPlatform === 'whatsapp' ? 'فتح قناة واتساب' :
+          destinationPlatform === 'email' ? 'إرسال بريد إلكتروني' : 'فتح ' + (platformNames[destinationPlatform] || 'الحساب');
         const action = el('a',destinations.length === 1 && !row.phone ? 'hubaish-gold-action' : 'hubaish-directory-action',label);
         icon(action,destinationPlatform);
         action.href = destination.url; action.rel = 'noopener noreferrer'; action.target = androidTarget;
@@ -374,7 +413,7 @@
     filters = el('div','hubaish-directory-filters'); filters.setAttribute('aria-label','تصفية الدليل');
     for (const [key,label] of [
       ['all','الكل'],['whatsapp','واتساب'],['facebook','فيسبوك'],['instagram','إنستغرام'],
-      ['youtube','يوتيوب'],['group','الجروب'],['page','الصفحات'],['local','اقتراحاتي']
+      ['youtube','يوتيوب'],['tiktok','تيك توك'],['x','X'],['email','البريد'],['group','الجروب'],['page','الصفحات'],['local','اقتراحاتي']
     ]) {
       const b = el('button','',label); b.type = 'button'; b.dataset.filter = key;
       b.setAttribute('aria-pressed',String(key === filter)); b.onclick = () => setFilter(key); filters.append(b);

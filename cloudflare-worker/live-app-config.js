@@ -9,7 +9,7 @@ const SECURITY_HEADERS = {
 export const LIVE_APP_DEFAULT_CONFIG = Object.freeze({
   schema_version:1,
   min_app_version:"1.0.420",
-  latest_version:"1.0.421",
+  latest_version:"1.0.422",
   min_supported_version:"1.0.420",
   store_url:"https://play.google.com/store/apps/details?id=com.hubaish.guide",
   ambassador:{
@@ -126,6 +126,17 @@ const itemFromRow = row => {
     created_at:row.created_at,updated_at:row.updated_at
   };
 };
+const validMailto = value => {
+  const raw=String(value||"").trim();
+  if(raw.length>254||!/^mailto:[A-Z0-9.!#$%&'*+/=?^_\u0060{|}~-]+@[A-Z0-9](?:[A-Z0-9-]{0,61}[A-Z0-9])?(?:\.[A-Z0-9](?:[A-Z0-9-]{0,61}[A-Z0-9])?)+$/i.test(raw))return false;
+  try{const url=new URL(raw);return url.protocol==="mailto:"&&!url.search&&!url.hash&&!url.username&&!url.password}
+  catch{return false}
+};
+const validContentLinks = links => Array.isArray(links)&&links.every(link=>{
+  if(!link||typeof link!=="object"||Array.isArray(link))return false;
+  const url=String(link.url||"");
+  return String(link.platform||"").toLowerCase()==="email"?validMailto(url):validHttps(url);
+});
 const safeHttpsFields = value => {
   if(value==null)return true;
   if(Array.isArray(value))return value.every(safeHttpsFields);
@@ -145,7 +156,11 @@ const normalizedItem = body => {
   const attachments=Array.isArray(body.attachments)?body.attachments:[];
   const links=Array.isArray(body.links)?body.links:[];
   if(!SECTIONS.has(section)||!validSlug(slug)||!title||!CONTENT_TYPES.has(type)||!STATUSES.has(status))return null;
-  if(!validHttps(iconUrl)||!validHttps(imageUrl)||!safeHttpsFields(data)||!safeHttpsFields(attachments)||!safeHttpsFields(links))return null;
+  const phone=String(data.whatsapp_phone||data.phone||"");
+  const email=String(data.contact_email||data.email||"");
+  if((phone&&(!/^\+?[0-9][0-9\s().-]{6,18}[0-9]$/.test(phone)||phone.replace(/\D/g,"").length<7||phone.replace(/\D/g,"").length>15))||
+     (email&&(!/^[A-Z0-9.!#$%&'*+/=?^_\u0060{|}~-]+@[A-Z0-9](?:[A-Z0-9-]{0,61}[A-Z0-9])?(?:\.[A-Z0-9](?:[A-Z0-9-]{0,61}[A-Z0-9])?)+$/i.test(email))))return null;
+  if(!validHttps(iconUrl)||!validHttps(imageUrl)||!safeHttpsFields(data)||!safeHttpsFields(attachments)||!validContentLinks(links))return null;
   if(JSON.stringify({data,attachments,links}).length>32000)return null;
   const publishAt=body.publish_at?text(body.publish_at,40):"";
   const expiresAt=body.expires_at?text(body.expires_at,40):"";

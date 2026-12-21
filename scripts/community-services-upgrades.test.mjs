@@ -254,6 +254,24 @@ test('book quick-add opens the book listing form and exposes book fields', async
   assert.match(market, /bookFields\.hidden = category\?\.value !== 'book'/);
 });
 
+test('published media directory profiles merge by slug and render each business contact as a telephone action', async () => {
+  const source = await read('www/media-directory.js');
+  assert.match(source, /window\.HubaishLiveAppConfig\?\.getItems\?\.\('media_directory'\)/);
+  assert.match(source, /id: item\.slug \|\| item\.id/);
+  assert.match(source, /contacts: Array\.isArray\(data\.contacts\)/);
+  assert.match(source, /contactEntries/);
+  assert.match(source, /href = 'tel:\+' \+ digits/);
+  assert.match(source, /data\.whatsapp_phone \|\| \(Array\.isArray\(data\.contacts\)/);
+});
+test('currency calculator uses fresh Banca d’Italia reference rates for EUR and TRY and shows their date', async () => {
+  const source = await read('www/life-tools.js');
+  assert.match(source, /function normalizeOfficialReferenceRates\(value\)/);
+  assert.match(source, /tassidicambio\.bancaditalia\.it/);
+  assert.match(source, /referenceRates\.rates\.eur/);
+  assert.match(source, /referenceRates\.rates\.try/);
+  assert.match(source, /reference\.date/);
+  assert.match(source, /أسعار إرشادية غير لحظية/);
+});
 test('currency summary actions are attached after the result and use the same summary builder', async () => {
   const community = await read('www/assets/community-services.js');
   assert.match(community, /function buildCurrencySummary\(\)/);
@@ -333,13 +351,13 @@ test('pages-only commits skip Cloudflare Worker production deployment while manu
   assert.match(workflow, /workflow_dispatch:/);
 });
 
-test('service worker cache revision and Android web asset mirrors match the 1.0.421 release', async () => {
+test('service worker cache revision and Android web asset mirrors match the 1.0.422 release', async () => {
   const sw = await read('www/sw.js');
   const verifier = await read('scripts/verify-build.mjs');
   const app = await read('www/app.js');
   const appAssets = await read('www/assets/app.js');
-  assert.match(sw, /ugc-safety-v91/);
-  assert.match(verifier, /ugc-safety-v91/);
+  assert.match(sw, /ugc-safety-v93/);
+  assert.match(verifier, /ugc-safety-v93/);
   assert.equal(appAssets, app);
-  assert.match(await read('release-version.txt'), /1\.0\.421/);
+  assert.match(await read('release-version.txt'), /1\.0\.422/);
 });

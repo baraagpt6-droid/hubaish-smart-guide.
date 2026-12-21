@@ -45,11 +45,11 @@ test('daily utilities move out of the home feed into one cross-page bottom sheet
   assert.match(css, /prefers-reduced-motion/);
   assert.doesNotMatch(html, /class="community-live"/);
 });
-test('market filter rail exposes five grouped categories plus verified-only', () => {
+test('market filter rail exposes grouped legacy and device categories plus verified-only', () => {
   for (const token of ['coffee_honey','family_shop','artisan_service','data-market-verified','verifiedOnly']) {
     assert.ok(market.includes(token), 'Missing market filter: ' + token);
   }
-  assert.match(market, /const filters = \['all','coffee_honey','family_shop','artisan_service','book'\]/);
+  assert.match(market, /const filters = \['all','coffee_honey','family_shop','artisan_service','electronics','phones','solar','book'\]/);
   assert.match(market, /bookActions\.hidden = !bookSelected/);
   assert.match(market, /FILTER_LABELS/);
   assert.match(css, /market-category-scroll\{[^}]*overflow-x:auto/s);

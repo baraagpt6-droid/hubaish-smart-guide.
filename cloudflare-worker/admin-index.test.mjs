@@ -1491,6 +1491,11 @@ test("six-hour schedule caches validated Open-Meteo, Aladhan, Fawazahmed0 and Re
   if(url.hostname==="cdn.jsdelivr.net"||url.hostname==="latest.currency-api.pages.dev")return Response.json({
    date:"2026-12-06",usd:{usd:1,sar:3.75,yer:250.25}
   });
+  if(url.hostname==="tassidicambio.bancaditalia.it")return new Response([
+   "Country,Currency,ISO Code,UIC Code,Euro,US dollar,Rate convention against Dollar,Rate convention against Euro,Reference date (CET)",
+   "EUROPEAN MONETARY UNION,Euro,EUR,242,1,0.9342,Foreign currency amount for 1 Dollar.,Foreign currency amount for 1 Euro.,2026-12-18",
+   "TURKEY,Turkey Lira (new),TRY,267,55.0372,51.4174,Foreign currency amount for 1 Dollar.,Foreign currency amount for 1 Euro.,2026-12-18"
+  ].join("\n"),{status:200,headers:{"content-type":"text/csv"}});
   if(url.hostname==="api.reliefweb.int")return Response.json({
    data:[{id:"rw-1",fields:{title:"Yemen humanitarian update",date:{created:"2026-12-05T10:00:00+00:00"},url:"https://reliefweb.int/report/yemen/example",source:[{name:"OCHA"}]}}]
   });
@@ -1505,7 +1510,11 @@ test("six-hour schedule caches validated Open-Meteo, Aladhan, Fawazahmed0 and Re
   assert.equal((await kv.get("external:prayer-times:v1","json")).timings.Fajr,"04:55");
   assert.equal((await kv.get("external:exchange-rates:v1","json")).rates.yer.sar,3.75/250.25);
   assert.equal((await kv.get("external:exchange-rates:v1","json")).history[0].yerPerUsd,250.25);
-  assert.equal((await kv.get("external:exchange-rates:v1","json")).history[0].yerPerSar,250.25/3.75);
+  assert.equal((await kv.get("external:exchange-rates:v1","json")).history[0].yerPerSar,250.25/3.75);  const exchangeSnapshot=await kv.get("external:exchange-rates:v1","json");
+  assert.equal(exchangeSnapshot.rates.usd.eur,0.9342);
+  assert.equal(exchangeSnapshot.rates.usd.try,51.4174);
+  assert.deepEqual(exchangeSnapshot.referenceRates,{base:"USD",rates:{eur:0.9342,try:51.4174},date:"2026-12-18",source:"Banca d’Italia",sourceUrl:"https://tassidicambio.bancaditalia.it/terzevalute-wf-web/rest/v1.0/latestRates?lang=en",referenceConvention:"Foreign currency amount for 1 USD",disclaimer:"Indicative daily reference rates; publication may lag the reference date."});
+  assert.ok(calls.some(url=>url.hostname==="tassidicambio.bancaditalia.it"));
   const relief=await kv.get("external:reliefweb:v1","json");
   assert.equal(relief.items[0].source,"OCHA");
   assert.ok(calls.some(url=>url.hostname==="api.open-meteo.com"));
@@ -1515,7 +1524,12 @@ test("six-hour schedule caches validated Open-Meteo, Aladhan, Fawazahmed0 and Re
   assert.equal(reliefRequest.searchParams.get("appname"),"hubaish-test-approved");
   const response=await worker.fetch(makeRequest("/api/reliefweb"),env);
   assert.equal(response.status,200);
-  assert.equal((await response.json()).items.length,1);
+  assert.equal((await response.json()).items.length,1);  const exchangeApi=await worker.fetch(makeRequest("/api/exchange-rates"),env);
+  assert.equal(exchangeApi.status,200);
+  const exchangeBody=await exchangeApi.json();
+  assert.equal(exchangeBody.referenceRates.date,"2026-12-18");
+  assert.equal(exchangeBody.referenceRates.rates.eur,0.9342);
+  assert.equal(exchangeBody.referenceRates.rates.try,51.4174);
  } finally {
   globalThis.fetch=originalFetch;
  }
@@ -1996,4 +2010,80 @@ test("community reports are persisted and reviewed in D1, including legacy herit
  assert.equal(db.reports.get(payload.id).status,"reviewed");
  const closed=await worker.fetch(makeRequest("/admin/community-reports","GET",undefined,token),env);
  assert.equal((await closed.json()).reports.length,0);
+});
+test("service faults stay pending until review and retain their category and date after approval", async () => {
+  const kv = new MemoryKV({ "user:root": rootUser() });
+  const env = makeEnv(kv);
+  const token = await makeToken("root", "super_admin", "root-v1");
+  const payload = {
+    type: "service_fault",
+    name: "مشارك تجريبي",
+    title: "انقطاع كهرباء تجريبي",
+    body: "بلاغ اختبار اصطناعي لانقطاع الكهرباء.",
+    location: "ربع ظلمة",
+    occurredAt: "2026-12-21",
+    faultCategory: "electricity",
+    publicContact: false,
+    publishConsent: true
+  };
+
+  const submitted = await worker.fetch(makeRequest("/api/service-faults", "POST", payload), env);
+  const created = await submitted.json();
+  assert.equal(submitted.status, 201);
+  assert.equal(created.status, "pending");
+  assert.equal(created.autoPublished, false);
+
+  const pendingFaults = await worker.fetch(makeRequest("/api/service-faults"), env);
+  const pendingLostFound = await worker.fetch(makeRequest("/api/lost-found"), env);
+  assert.deepEqual((await pendingFaults.json()).submissions, []);
+  assert.deepEqual((await pendingLostFound.json()).submissions, []);
+
+  const queueResponse = await worker.fetch(makeRequest("/review/community-submissions", "GET", undefined, token), env);
+  const queue = await queueResponse.json();
+  const pending = queue.submissions.find(item => item.id === created.id);
+  assert.equal(queueResponse.status, 200);
+  assert.equal(pending.faultCategory, "electricity");
+  assert.equal(pending.occurredAt, "2026-12-21");
+
+  const originalFetch = globalThis.fetch;
+  let liveContent = {
+    schemaVersion: 1,
+    updatedAt: "2026-12-21T00:00:00.000Z",
+    landmarks: [], historyEvents: [], subDistrictUpdates: [], subDistricts: [],
+    historicalFigures: [], communityLinks: []
+  };
+  globalThis.fetch = async (url, options = {}) => {
+    if (options.method === "PUT") {
+      const body = JSON.parse(options.body);
+      liveContent = JSON.parse(Buffer.from(body.content, "base64").toString("utf8"));
+      return new Response(JSON.stringify({ commit: { sha: "synthetic-service-fault-commit" } }), { status: 200 });
+    }
+    return new Response(JSON.stringify({
+      sha: "synthetic-service-fault-sha",
+      content: Buffer.from(JSON.stringify(liveContent)).toString("base64")
+    }), { status: 200 });
+  };
+  let approval;
+  try {
+    approval = await worker.fetch(makeRequest("/review/community-submissions", "PATCH", {
+      id: created.id,
+      action: "approve"
+    }, token), env);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+  assert.equal(approval.status, 200);
+
+  const stored = await kv.get("community-published:" + created.id, "json");
+  assert.equal(stored.faultCategory, "electricity");
+  assert.equal(stored.occurredAt, "2026-12-21");
+
+  const publicFaultResponse = await worker.fetch(makeRequest("/api/service-faults"), env);
+  const publicFaults = await publicFaultResponse.json();
+  assert.equal(publicFaultResponse.status, 200);
+  assert.equal(publicFaults.submissions.length, 1);
+  assert.equal(publicFaults.submissions[0].faultCategory, "electricity");
+  assert.equal(publicFaults.submissions[0].occurredAt, "2026-12-21");
+  const publicLostFound = await worker.fetch(makeRequest("/api/lost-found"), env);
+  assert.deepEqual((await publicLostFound.json()).submissions, []);
 });

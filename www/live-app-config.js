@@ -1,6 +1,6 @@
 'use strict';
 (() => {
-  const APP_VERSION = '1.0.421';
+  const APP_VERSION = '1.0.422';
   const CONFIG_URL = '/public/app-config';
   const CONTENT_URL = '/public/app-content';
   const CONFIG_KEY = 'hubaish.live-app-config.v1';
@@ -333,6 +333,35 @@
     if (!isHttps(value)) return '';
     return String(value);
   }
+  function safeCardLink(value) {
+    const url = safeCardUrl(value);
+    if (url) return url;
+    const mail = String(value || '').trim();
+    return /^mailto:[A-Z0-9.!#$%&'*+/=?^_\u0060{|}~-]+@[A-Z0-9](?:[A-Z0-9-]{0,61}[A-Z0-9])?(?:\.[A-Z0-9](?:[A-Z0-9-]{0,61}[A-Z0-9])?)+$/i.test(mail) ? mail : '';
+  }
+  function renderAttachmentGallery(card, row) {
+    const sources = [
+      row.image_url,
+      ...(Array.isArray(row.attachments) ? row.attachments.map(item => item?.url || item?.image_url || item?.src) : [])
+    ].map(safeCardUrl).filter(Boolean);
+    const urls = [...new Set(sources)].slice(0, 6);
+    if (!urls.length) return false;
+    const gallery = make('div', 'live-app-content-gallery');
+    for (const [index, url] of urls.entries()) {
+      const image = make('img', 'live-app-content-image');
+      image.alt = urls.length > 1 ? (row.title || '') + ' · ' + (index + 1) : '';
+      image.loading = 'lazy';
+      image.decoding = 'async';
+      image.addEventListener('error', () => {
+        image.remove();
+        if (!gallery.childElementCount) gallery.remove();
+      }, { once: true });
+      image.src = url;
+      gallery.append(image);
+    }
+    card.append(gallery);
+    return true;
+  }
   function renderCards(root, title, rows) {
     root.replaceChildren();
     if (!rows.length) {
@@ -344,25 +373,40 @@
     const grid = make('div', 'live-app-content-grid');
     rows.forEach(row => {
       const card = make('article', 'live-app-content-card');
-      if (safeCardUrl(row.image_url)) {
-        const image = make('img', 'live-app-content-image');
-        image.alt = '';
-        image.loading = 'lazy';
-        image.src = row.image_url;
-        card.append(image);
-      } else if (safeCardUrl(row.icon_url)) {
+      const hasGallery = renderAttachmentGallery(card, row);
+      if (!hasGallery && safeCardUrl(row.icon_url)) {
         const image = make('img', 'live-app-content-icon');
         image.alt = '';
         image.loading = 'lazy';
         image.src = row.icon_url;
+        image.addEventListener('error', () => image.remove(), { once: true });
         card.append(image);
       }
       card.append(make('strong', 'live-app-content-title', row.title));
       const summary = row.summary || row.body || '';
       if (summary) card.append(make('p', 'live-app-content-summary', summary));
+      const data = row.data && typeof row.data === 'object' && !Array.isArray(row.data) ? row.data : {};
+      const whatsapp = String(data.whatsapp_phone || data.phone || '').trim();
+      if (/^\+?[0-9][0-9\s().-]{6,18}[0-9]$/.test(whatsapp)) {
+        const digits = whatsapp.replace(/\D/g, '');
+        if (digits.length >= 7 && digits.length <= 15) {
+          const contact = make('a', 'live-app-content-link live-app-content-contact', 'واتساب · ' + whatsapp);
+          contact.href = 'https://wa.me/' + digits;
+          contact.target = '_blank';
+          contact.rel = 'noopener noreferrer';
+          card.append(contact);
+        }
+      }
+      const email = String(data.contact_email || data.email || '').trim();
+      if (/^[A-Z0-9.!#$%&'*+/=?^_\u0060{|}~-]+@[A-Z0-9](?:[A-Z0-9-]{0,61}[A-Z0-9])?(?:\.[A-Z0-9](?:[A-Z0-9-]{0,61}[A-Z0-9])?)+$/i.test(email)) {
+        const contact = make('a', 'live-app-content-link live-app-content-contact', 'البريد الإلكتروني · ' + email);
+        contact.href = 'mailto:' + email;
+        contact.rel = 'noopener noreferrer';
+        card.append(contact);
+      }
       const links = Array.isArray(row.links) ? row.links : [];
       for (const item of links.slice(0, 3)) {
-        const url = safeCardUrl(item?.url);
+        const url = safeCardLink(item?.url);
         if (!url) continue;
         const link = make('a', 'live-app-content-link', item.label || item.title || 'فتح الرابط');
         link.href = url;

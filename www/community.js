@@ -2,10 +2,12 @@
 (() => {
   const WORKER='https://hubaish-cms.baraagpt6.workers.dev';
   const $=id=>document.getElementById(id);
-  const CACHE_KEYS={weather:'hubaish.community.weather.v1',rates:'hubaish.community.rates.v1',bulletins:'hubaish.community.bulletins.v1',services:'hubaish.community.services.v1',market:'hubaish.community.market.v1',lost:'hubaish.community.lost.v1'};
+  const CACHE_KEYS={weather:'hubaish.community.weather.v1',rates:'hubaish.community.rates.v1',bulletins:'hubaish.community.bulletins.v1',services:'hubaish.community.services.v1',market:'hubaish.community.market.v1',lost:'hubaish.community.lost.v1',faults:'hubaish.community.faults.v1'};
   let ratesBackgroundRetries=0;
   let lostFoundFilter='all';
-  let latestLostFound=[];
+  let activeReportMode='lost_found';
+  let reportsSearch='';
+  let latestLostFound=[],latestServiceFaults=[];
   const blockedUserIds=new Set();
   window.addEventListener('hubaish:user-blocked',event=>{const id=String(event.detail?.userId||'');if(id)blockedUserIds.add(id);});
   const weatherLabels={0:['سماء صافية','sun'],1:['غائم غالباً بشكل خفيف','partly'],2:['غائم جزئياً','partly'],3:['غائم','cloud'],45:['ضباب','fog'],48:['ضباب كثيف','fog'],51:['رذاذ خفيف','drizzle'],53:['رذاذ','drizzle'],55:['رذاذ كثيف','rain'],61:['مطر خفيف','rain'],63:['مطر','rain'],65:['مطر غزير','rain'],80:['زخات مطر','drizzle'],81:['زخات مطر','rain'],82:['زخات غزيرة','rain'],95:['عواصف رعدية','storm']};
@@ -20,7 +22,7 @@
   async function fetchJson(path,options={},timeout=10000){
     const request={...options,headers:{Accept:'application/json',...(options.headers||{})},cache:'no-store'};
     const account=window.HubaishAccount,currentUser=account?.getCurrentUser?.();
-    if(['buyer','seller'].includes(String(currentUser?.type||''))&&['/api/services','/api/marketplace','/api/lost-found'].includes(path)&&account?.fetchWithSession){
+    if(['buyer','seller'].includes(String(currentUser?.type||''))&&['/api/services','/api/marketplace','/api/lost-found','/api/service-faults'].includes(path)&&account?.fetchWithSession){
       return account.fetchWithSession(WORKER+path,request,timeout);
     }
     if(window.HubaishApi?.fetchJSON)return window.HubaishApi.fetchJSON(WORKER+path,request,timeout);
@@ -190,10 +192,15 @@
       button.setAttribute('aria-pressed',String(button.dataset.lostFoundFilter===lostFoundFilter));
     });
   }
+  function dateOnlyLabel(value){
+    const raw=String(value||'').slice(0,10),date=/^\d{4}-\d{2}-\d{2}$/.test(raw)?new Date(raw+'T12:00:00Z'):new Date(value);
+    return Number.isFinite(date.getTime())?new Intl.DateTimeFormat('ar-YE',{dateStyle:'medium',timeZone:'Asia/Aden'}).format(date):'تاريخ غير متوفر';
+  }
   function renderLostFound(rows){
     const root=$('communityLostReports');if(!root)return;
     latestLostFound=Array.isArray(rows)?rows.slice():[];
-    const visible=latestLostFound.filter(item=>(!item.ownerId||!blockedUserIds.has(String(item.ownerId)))&&(lostFoundFilter==='all'||item.lostFoundStatus===lostFoundFilter))
+    const query=reportsSearch.toLocaleLowerCase('ar').trim();
+    const visible=latestLostFound.filter(item=>(!item.ownerId||!blockedUserIds.has(String(item.ownerId)))&&(lostFoundFilter==='all'||item.lostFoundStatus===lostFoundFilter)&&(!query||[item.title,item.body,item.location,item.serialNumber].join(' ').toLocaleLowerCase('ar').includes(query)))
       .sort((a,b)=>String(b.occurredAt||b.createdAt||'').localeCompare(String(a.occurredAt||a.createdAt||'')));
     root.replaceChildren();
     if(!visible.length){root.append(make('p','community-empty',lostText('empty')));return}
@@ -204,8 +211,8 @@
       card.append(make('span','community-lost-report-status '+state,lostText(state)));
       card.append(make('h4','',item.title||item.name||lostText('itemLabel')));
       const description=String(item.body||'').slice(0,320);if(description)card.append(make('p','',description));
-      const kinds={identity_document:'kindIdentity',phone:'kindPhone',keys:'kindKeys',personal_item:'kindPersonal',other:'kindOther'};
-      const meta=[lostText(kinds[item.lostFoundKind]||'kindOther'),item.location?lostText('locationLabel')+': '+item.location:'',item.occurredAt?lostText('dateLabel')+': '+String(item.occurredAt).slice(0,10):''].filter(Boolean).join(' · ');
+      const kinds={identity_document:'kindIdentity',phone:'kindPhone',keys:'kindKeys',personal_item:'kindPersonal',solar_panel:'kindSolarPanel',solar_equipment:'kindSolarEquipment',other:'kindOther'};
+      const meta=[lostText(kinds[item.lostFoundKind]||'kindOther'),item.location?lostText('locationLabel')+': '+item.location:'',item.occurredAt?lostText('dateLabel')+': '+dateOnlyLabel(item.occurredAt):'',item.serialNumber?'الرقم التسلسلي: '+item.serialNumber:''].filter(Boolean).join(' · ');
       if(meta)card.append(make('small','community-muted',meta));
       if(item.ownerId){
         const actions=make('div','community-card-actions');
@@ -218,22 +225,47 @@
       root.append(card);
     });
   }
+  function renderServiceFaults(rows){
+    const root=$('communityServiceFaultReports');if(!root)return;
+    latestServiceFaults=Array.isArray(rows)?rows.slice():[];
+    const query=reportsSearch.toLocaleLowerCase('ar').trim();
+    const visible=latestServiceFaults.filter(item=>(!item.ownerId||!blockedUserIds.has(String(item.ownerId)))&&(!query||[item.title,item.body,item.location,item.faultCategory].join(' ').toLocaleLowerCase('ar').includes(query)))
+      .sort((a,b)=>String(b.occurredAt||b.createdAt||'').localeCompare(String(a.occurredAt||a.createdAt||'')));
+    root.replaceChildren();
+    if(!visible.length){root.append(make('p','community-empty',query?'لا توجد أعطال مطابقة للبحث.':'لا توجد أعطال خدمات معتمدة حالياً. تظهر البلاغات بعد مراجعة المشرف.'));return;}
+    const labels={electricity:'الكهرباء',water:'المياه',roads:'الطرق',telecom:'الاتصالات',solar_equipment:'معدات الطاقة الشمسية',other:'أخرى'};
+    visible.forEach(item=>{
+      const card=make('article','community-lost-report-card community-service-fault-card');
+      card.append(make('span','community-lost-report-status pending','تمت المراجعة والنشر'));
+      card.append(make('h4','',item.title||'بلاغ عطل خدمة'));
+      if(item.body)card.append(make('p','',String(item.body).slice(0,320)));
+      const meta=[labels[item.faultCategory]||'عطل خدمة',item.location?'الموقع: '+item.location:'',item.occurredAt?dateOnlyLabel(item.occurredAt):''].filter(Boolean).join(' · ');
+      if(meta)card.append(make('small','community-muted',meta));
+      if(item.ownerId){
+        const actions=make('div','community-card-actions');
+        const report=make('button','community-report-button','إبلاغ عن المحتوى');report.type='button';report.addEventListener('click',()=>window.HubaishLifeTools?.reportRecord('service_fault',item.id));
+        actions.append(report);card.append(actions);
+      }
+      root.append(card);
+    });
+  }
   async function loadActivity(){
     const account=window.HubaishAccount,currentUser=account?.getCurrentUser?.();
     if(['buyer','seller'].includes(String(currentUser?.type||''))){
       try{const rows=await window.HubaishUserModeration?.getBlockedUsers?.()||[];blockedUserIds.clear();rows.forEach(row=>{if(row.userId)blockedUserIds.add(String(row.userId));});}catch{}
     }else blockedUserIds.clear();
-    const cached={services:cacheRead(CACHE_KEYS.services),market:cacheRead(CACHE_KEYS.market),lost:cacheRead(CACHE_KEYS.lost)};
+    const cached={services:cacheRead(CACHE_KEYS.services),market:cacheRead(CACHE_KEYS.market),lost:cacheRead(CACHE_KEYS.lost),faults:cacheRead(CACHE_KEYS.faults)};
     renderActivity(cached.services?.submissions,cached.market?.submissions,cached.lost?.submissions);
-    renderLostFound(cached.lost?.submissions);
-    const [services,market,lost]=await Promise.all([
+    renderLostFound(cached.lost?.submissions);renderServiceFaults(cached.faults?.submissions);
+    const [services,market,lost,faults]=await Promise.all([
       fetchJson('/api/services').catch(()=>cached.services||{submissions:[]}),
       fetchJson('/api/marketplace').catch(()=>cached.market||{submissions:[]}),
-      fetchJson('/api/lost-found').catch(()=>cached.lost||{submissions:[]})
+      fetchJson('/api/lost-found').catch(()=>cached.lost||{submissions:[]}),
+      fetchJson('/api/service-faults').catch(()=>cached.faults||{submissions:[]})
     ]);
-    cacheWrite(CACHE_KEYS.services,services);cacheWrite(CACHE_KEYS.market,market);cacheWrite(CACHE_KEYS.lost,lost);
+    cacheWrite(CACHE_KEYS.services,services);cacheWrite(CACHE_KEYS.market,market);cacheWrite(CACHE_KEYS.lost,lost);cacheWrite(CACHE_KEYS.faults,faults);
     renderActivity(services.submissions,market.submissions,lost.submissions);
-    renderLostFound(lost.submissions);
+    renderLostFound(lost.submissions);renderServiceFaults(faults.submissions);
     $('communityActivityUpdated').textContent='تُعرض الخدمات المعتمدة والإعلانات المنشورة بعد فحص الحماية';
   }
   async function updateInteraction(button){
@@ -425,16 +457,41 @@
   function setStatus(message,state='info'){
     const node=$('communityLostStatus');node.textContent=message;node.dataset.state=state;
   }
+  function setReportMode(mode){
+    activeReportMode=mode==='service_fault'?'service_fault':'lost_found';
+    const hub=$('communityLostHub');
+    hub?.querySelectorAll('[data-report-mode]').forEach(button=>{
+      const active=button.dataset.reportMode===activeReportMode;
+      button.classList.toggle('is-active',active);button.setAttribute('aria-pressed',String(active));
+    });
+    const lostMode=activeReportMode==='lost_found';
+    ['lostKindField','lostStatusField','lostSerialField'].forEach(id=>{const field=$(id);if(field)field.hidden=!lostMode;});
+    const faultField=$('serviceFaultCategoryField');if(faultField)faultField.hidden=lostMode;
+    const form=$('communityLostForm');
+    const kind=form?.elements.namedItem('lostFoundKind'),statusField=form?.elements.namedItem('lostFoundStatus'),faultCategory=form?.elements.namedItem('faultCategory');
+    if(kind)kind.required=lostMode;
+    if(statusField)statusField.required=lostMode;
+    if(faultCategory)faultCategory.required=!lostMode;
+    const title=$('communityLostTitle');if(title)title.textContent=lostMode?'المفقودات والموجودات':'أعطال الخدمات';
+    const intro=$('communityLostIntro');if(intro)intro.textContent=lostMode?'أبلغ عن غرض مفقود أو موجود. لا تكتب أرقام الهوية أو الوثائق. وسيلة التواصل تبقى خاصة.':'أبلغ عن انقطاع أو تلف خدمة. يراجع المشرف البلاغ قبل نشره. لا تضع معلومات شخصية أو أرقام حسابات.';
+    const submit=$('communityLostForm')?.querySelector('button[type=submit]');if(submit)submit.textContent=lostMode?'إرسال بلاغ المفقودات للمراجعة':'إرسال عطل الخدمة للمراجعة';
+    const reports=$('communityLostReports');if(reports)reports.hidden=!lostMode;
+    const faults=$('communityServiceFaultReports');if(faults)faults.hidden=lostMode;
+    const filters=$('communityLostFilterbar');if(filters)filters.hidden=!lostMode;
+    renderLostFound(latestLostFound);renderServiceFaults(latestServiceFaults);
+  }
   async function submitLostFound(event){
     event.preventDefault();
     const form=event.currentTarget,data=new FormData(form),value=name=>String(data.get(name)||'').trim();
     if(!form.reportValidity())return;
-    const payload={type:'lost_found',website:value('website'),name:value('name'),title:value('title'),body:value('body'),location:value('location'),contact:value('contact'),occurredAt:value('occurredAt'),lostFoundKind:value('lostFoundKind'),lostFoundStatus:value('lostFoundStatus'),publicContact:false,publishConsent:data.get('publishConsent')==='on'};
-    if(!payload.name||!payload.title||!payload.body||!payload.location||!payload.occurredAt||!payload.publishConsent){setStatus(lostText('complete'),'error');return}
-    const submit=form.querySelector('button[type=submit]');submit.disabled=true;setStatus(lostText('sending'));
+    const fault=activeReportMode==='service_fault';
+    const payload={type:fault?'service_fault':'lost_found',website:value('website'),name:value('name'),title:value('title'),body:value('body'),location:value('location'),contact:value('contact'),occurredAt:value('occurredAt'),lostFoundKind:fault?'':value('lostFoundKind'),lostFoundStatus:fault?'':value('lostFoundStatus'),serialNumber:fault?'':value('serialNumber'),faultCategory:fault?value('faultCategory'):'',publicContact:false,publishConsent:data.get('publishConsent')==='on'};
+    if(!payload.name||!payload.title||!payload.body||!payload.location||!payload.occurredAt||!payload.publishConsent||(fault&&!payload.faultCategory)){setStatus(lostText('complete'),'error');return}
+    const submit=form.querySelector('button[type=submit]');submit.disabled=true;setStatus(fault?'يجري إرسال البلاغ إلى مراجعة المشرف…':lostText('sending'));
     try{
-      const response=await fetchJson('/api/lost-found',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
-      form.reset();setStatus(lostText('sent'),'success');await loadActivity();
+      const path=fault?'/api/service-faults':'/api/lost-found';
+      await fetchJson(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+      form.reset();setStatus(fault?'تم استلام بلاغ العطل. لن يُنشر قبل مراجعة المشرف.':lostText('sent'),'success');await loadActivity();
     }catch(error){setStatus(error.message||lostText('failed'),'error')}
     finally{submit.disabled=false}
   }
@@ -447,7 +504,10 @@
   function init(){
     $('communityRefresh')?.addEventListener('click',refresh);
     $('communityLostForm')?.addEventListener('submit',submitLostFound);
+    $('communityLostHub')?.querySelectorAll('[data-report-mode]').forEach(button=>button.addEventListener('click',()=>setReportMode(button.dataset.reportMode)));
+    $('communityReportsSearch')?.addEventListener('input',event=>{reportsSearch=event.target.value||'';renderLostFound(latestLostFound);renderServiceFaults(latestServiceFaults);});
     $('communityLostHub')?.querySelectorAll('[data-lost-found-filter]').forEach(button=>button.addEventListener('click',()=>{lostFoundFilter=button.dataset.lostFoundFilter||'all';localizeLostFound();renderLostFound(latestLostFound)}));
+    setReportMode('lost_found');
     localizeLostFound();
     document.addEventListener('hubaish:languagechange',()=>{localizeLostFound();renderLostFound(latestLostFound)});
     $('communityNearbyClose')?.addEventListener('click',()=>{$('communityNearbyPanel').hidden=true;document.body.classList.remove('nearby-sheet-open')});
