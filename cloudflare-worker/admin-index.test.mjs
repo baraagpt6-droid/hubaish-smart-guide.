@@ -1491,6 +1491,11 @@ test("six-hour schedule caches validated Open-Meteo, Aladhan, Fawazahmed0 and Re
   if(url.hostname==="cdn.jsdelivr.net"||url.hostname==="latest.currency-api.pages.dev")return Response.json({
    date:"2026-12-06",usd:{usd:1,sar:3.75,yer:250.25}
   });
+  if(url.hostname==="tassidicambio.bancaditalia.it")return new Response([
+   "Country,Currency,ISO Code,UIC Code,Euro,US dollar,Rate convention against Dollar,Rate convention against Euro,Reference date (CET)",
+   "EUROPEAN MONETARY UNION,Euro,EUR,242,1,0.9342,Foreign currency amount for 1 Dollar.,Foreign currency amount for 1 Euro.,2026-12-18",
+   "TURKEY,Turkey Lira (new),TRY,267,55.0372,51.4174,Foreign currency amount for 1 Dollar.,Foreign currency amount for 1 Euro.,2026-12-18"
+  ].join("\n"),{status:200,headers:{"content-type":"text/csv"}});
   if(url.hostname==="api.reliefweb.int")return Response.json({
    data:[{id:"rw-1",fields:{title:"Yemen humanitarian update",date:{created:"2026-12-05T10:00:00+00:00"},url:"https://reliefweb.int/report/yemen/example",source:[{name:"OCHA"}]}}]
   });
@@ -1505,7 +1510,11 @@ test("six-hour schedule caches validated Open-Meteo, Aladhan, Fawazahmed0 and Re
   assert.equal((await kv.get("external:prayer-times:v1","json")).timings.Fajr,"04:55");
   assert.equal((await kv.get("external:exchange-rates:v1","json")).rates.yer.sar,3.75/250.25);
   assert.equal((await kv.get("external:exchange-rates:v1","json")).history[0].yerPerUsd,250.25);
-  assert.equal((await kv.get("external:exchange-rates:v1","json")).history[0].yerPerSar,250.25/3.75);
+  assert.equal((await kv.get("external:exchange-rates:v1","json")).history[0].yerPerSar,250.25/3.75);  const exchangeSnapshot=await kv.get("external:exchange-rates:v1","json");
+  assert.equal(exchangeSnapshot.rates.usd.eur,0.9342);
+  assert.equal(exchangeSnapshot.rates.usd.try,51.4174);
+  assert.deepEqual(exchangeSnapshot.referenceRates,{base:"USD",rates:{eur:0.9342,try:51.4174},date:"2026-12-18",source:"Banca d’Italia",sourceUrl:"https://tassidicambio.bancaditalia.it/terzevalute-wf-web/rest/v1.0/latestRates?lang=en",referenceConvention:"Foreign currency amount for 1 USD",disclaimer:"Indicative daily reference rates; publication may lag the reference date."});
+  assert.ok(calls.some(url=>url.hostname==="tassidicambio.bancaditalia.it"));
   const relief=await kv.get("external:reliefweb:v1","json");
   assert.equal(relief.items[0].source,"OCHA");
   assert.ok(calls.some(url=>url.hostname==="api.open-meteo.com"));
@@ -1515,7 +1524,12 @@ test("six-hour schedule caches validated Open-Meteo, Aladhan, Fawazahmed0 and Re
   assert.equal(reliefRequest.searchParams.get("appname"),"hubaish-test-approved");
   const response=await worker.fetch(makeRequest("/api/reliefweb"),env);
   assert.equal(response.status,200);
-  assert.equal((await response.json()).items.length,1);
+  assert.equal((await response.json()).items.length,1);  const exchangeApi=await worker.fetch(makeRequest("/api/exchange-rates"),env);
+  assert.equal(exchangeApi.status,200);
+  const exchangeBody=await exchangeApi.json();
+  assert.equal(exchangeBody.referenceRates.date,"2026-12-18");
+  assert.equal(exchangeBody.referenceRates.rates.eur,0.9342);
+  assert.equal(exchangeBody.referenceRates.rates.try,51.4174);
  } finally {
   globalThis.fetch=originalFetch;
  }

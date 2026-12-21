@@ -597,10 +597,31 @@
     });
     qiblaNeedleUpdate();
   }
+  function normalizeOfficialReferenceRates(value) {
+    if (!value || value.source !== 'Banca d’Italia') return null;
+    let sourceUrl;
+    try { sourceUrl = new URL(String(value.sourceUrl || '')); } catch { return null; }
+    if (sourceUrl.protocol !== 'https:' || sourceUrl.hostname !== 'tassidicambio.bancaditalia.it') return null;
+    const date = String(value.date || '');
+    const stamp = Date.parse(date + 'T12:00:00Z');
+    const age = Date.now() - stamp;
+    const eur = Number(value.rates?.eur), tryRate = Number(value.rates?.try);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(stamp) || age < -86400000 || age > 7 * 86400000 ||
+      !Number.isFinite(eur) || eur <= 0 || !Number.isFinite(tryRate) || tryRate <= 0) return null;
+    return { ...value, base: 'USD', date, rates: { eur, try: tryRate } };
+  }
   function loadCachedRates() {
     try {
       const value = JSON.parse(localStorage.getItem(CACHE_RATES) || 'null');
-      return value && value.yer && Number(value.yer.usd) > 0 && Number(value.yer.sar) > 0 ? value : null;
+      if (!value || !value.yer || Number(value.yer.usd) <= 0 || Number(value.yer.sar) <= 0) return null;
+      const referenceRates = normalizeOfficialReferenceRates(value.referenceRates);
+      if (referenceRates) {
+        value.referenceRates = referenceRates;
+        value.usd = { ...(value.usd || {}), eur: referenceRates.rates.eur, try: referenceRates.rates.try };
+      } else {
+        value.referenceRates = null;
+      }
+      return value;
     } catch { return null; }
   }
   function parseRatePayload(payload) {
@@ -621,11 +642,14 @@
           ? await window.HubaishOffline.fetchJSON(url,{cache:'no-store'},5000)
           : await fetch(url,{cache:'no-store'}).then(async response=>{if(!response.ok)throw new Error('HTTP '+response.status);return response.json();});
       const parsed = parseRatePayload(json.rates || json);
-      if (parsed) return { ...parsed, history: Array.isArray(json.history) ? json.history : [] , source: json.source || 'Fawazahmed0 Currency API' };
+      if (parsed) {
+        const referenceRates = normalizeOfficialReferenceRates(json.referenceRates);
+        if (referenceRates) parsed.usd = { ...parsed.usd, eur: referenceRates.rates.eur, try: referenceRates.rates.try };
+        return { ...parsed, history: Array.isArray(json.history) ? json.history : [], source: json.source || 'Fawazahmed0 Currency API', referenceRates };
+      }
     } catch {}
     return null;
-  }
-  function validateLocalMarketSnapshot(payload) {
+  }  function validateLocalMarketSnapshot(payload) {
     if (!payload || !payload.markets || payload.stale === true) return false;
     const sourceStamp=Date.parse(payload.sourceUpdatedAt||'');
     if(!Number.isFinite(sourceStamp)||Date.now()-sourceStamp<0||Date.now()-sourceStamp>24*60*60*1000)return false;
@@ -691,9 +715,14 @@
     const sourceStamp = Number.isFinite(sourceTimestamp) ? new Date(sourceTimestamp).toLocaleString('ar-YE', { dateStyle: 'short', timeStyle: 'short' }) : 'تاريخ المصدر غير متاح';
     const syncStamp = Number.isFinite(syncTimestamp) ? new Date(syncTimestamp).toLocaleString('ar-YE', { dateStyle: 'short', timeStyle: 'short' }) : 'وقت المزامنة غير متاح';
     $('exchangeUpdateLabel') && ($('exchangeUpdateLabel').textContent = status + ' · ' + (market?.name || 'السوق المحلي'));
-    $('currencySourceNote') && ($('currencySourceNote').textContent = rows
+    const localSourceNote = rows
       ? 'أسعار سوق محلية استرشادية · ' + (localMarketRates?.source || 'المصدر') + ' · آخر تحديث لدى المصدر: ' + sourceStamp + ' · آخر مزامنة للخادم: ' + syncStamp
-      : 'لا توجد أسعار سوق حديثة موثقة. لا تُستخدم أي قيمة محفوظة قديمة.');
+      : 'لا توجد أسعار سوق حديثة موثقة. لا تُستخدم أي قيمة محفوظة قديمة.';
+    const reference = rates?.referenceRates;
+    const referenceNote = reference
+      ? ' · مرجع دولي يومي من ' + reference.source + ' بتاريخ ' + reference.date + ' · 1 USD = ' + Number(reference.rates.eur).toLocaleString('en-US',{maximumFractionDigits:4}) + ' EUR / ' + Number(reference.rates.try).toLocaleString('en-US',{maximumFractionDigits:4}) + ' TRY · أسعار إرشادية غير لحظية.'
+      : ' · لا تتوفر حالياً قراءة دولية موثقة لليورو والليرة التركية.';
+    $('currencySourceNote') && ($('currencySourceNote').textContent = localSourceNote + referenceNote);
     convertCurrency();
   }
   async function refreshLocalMarketRates(refreshKey='') {
@@ -807,9 +836,11 @@
       rates = fresh;
       localStorage.setItem(CACHE_RATES, JSON.stringify(fresh));
       renderRates();
+      renderLocalMarketRates();
     } else {
       rates = loadCachedRates();
       renderRates();
+      renderLocalMarketRates();
     }
   }
   function initRates() {

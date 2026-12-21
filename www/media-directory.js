@@ -272,8 +272,9 @@
         kind: data.kind === 'group' ? 'group' : 'page',
         platform: data.platform || firstLink?.platform || socialPlatform(firstLink?.url || ''),
         category: data.category || '',
-        badge: data.badge || 'محتوى منشور من إدارة الدليل',
-        phone: data.phone || '',
+        badge: data.badge || (data.profile_kind === 'merchant_directory' ? 'متجر وخدمات محلية' : 'محتوى منشور من إدارة الدليل'),
+        phone: data.whatsapp_phone || (Array.isArray(data.contacts) && data.contacts.length ? '' : data.phone || ''),
+        contacts: Array.isArray(data.contacts) ? data.contacts.slice(0, 8) : [],
         aliases: Array.isArray(data.aliases) ? data.aliases : [],
         links,
         url: data.url || firstLink?.url || '',
@@ -329,6 +330,17 @@
       head.append(mark,copy);
 
       const actions = el('div','hubaish-directory-card-actions');
+      const contactEntries = Array.isArray(row.contacts) ? row.contacts : [];
+      for (const entry of contactEntries) {
+        const digits = String(entry?.phone || '').replace(/\\D/g,'');
+        if (digits.length < 7 || digits.length > 15) continue;
+        const label = String(entry?.label || 'اتصال').trim().slice(0, 48);
+        const call = el('a','hubaish-directory-action','اتصال · ' + label);
+        icon(call,'phone');
+        call.href = 'tel:+' + digits;
+        call.setAttribute('aria-label','اتصال · ' + label + ' · ' + digits);
+        actions.append(call);
+      }
       const destinations = Array.isArray(row.links) ? row.links :
         (validUrl(row.url) ? [{platform:row.platform || socialPlatform(row.url),url:row.url}] : []);
       const androidTarget = window.Capacitor?.getPlatform?.() === 'android' ? '_self' : '_blank';

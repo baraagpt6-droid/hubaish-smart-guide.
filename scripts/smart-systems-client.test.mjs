@@ -94,10 +94,10 @@ test("queued contributions reuse the client ID so retries are idempotent", async
   assert.match(worker,/ON CONFLICT\(id\) DO NOTHING/);
 });
 
-test("web cache advances to v92 for the 1.0.422 / 440 live daily utility panel routing", async () => {
+test("web cache advances to v93 for the 1.0.422 / 440 live daily utility panel routing", async () => {
   const sw=await read("www/sw.js"),html=await read("www/index.html");
   const workflow=await read(".github/workflows/build-and-deploy.yml");
-  assert.match(sw,/hubaish-guide-v1\.0\.422-440-ugc-safety-v92/);
+  assert.match(sw,/hubaish-guide-v1\.0\.422-440-ugc-safety-v93/);
   assert.match(sw,/assets\/unified-community-gulf\.js/);
   assert.match(html,/data-build="440"/);assert.match(html,/data-version-name="1\.0\.422"/);
   assert.match(workflow,/build-android:[\s\S]{0,180}contains\(github\.event\.head_commit\.message \|\| '', '\[pages-only\]'\)/);

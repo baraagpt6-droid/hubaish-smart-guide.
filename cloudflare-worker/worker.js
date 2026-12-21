@@ -253,7 +253,7 @@ async function visitorVideoMultipart(req,env){
  if(env.MEDIA_BUCKET){
   const key=visitorMediaKey(id);
   try{
-   await env.MEDIA_BUCKET.put(key,file.stream(),{httpMetadata:{contentType:mimeType,contentDisposition:'inline; filename="'+fileName.replace(/["\\\r\n]/g,"_")+'"'} ,customMetadata:{submissionId:id,photographer,location,mediaType:"video"}});
+   await env.MEDIA_BUCKET.put(key,file.stream(),{httpMetadata:{contentType:mimeType,contentDisposition:'inline; filename="'+fileName.replace(/["\\r\n]/g,"_")+'"'} ,customMetadata:{submissionId:id,photographer,location,mediaType:"video"}});
    attachment={storage:"r2",key,name:fileName,mimeType,size:file.size};
   }catch(error){return json({error:"تعذر حفظ الفيديو في مخزن الوسائط. لم يتم إرسال الطلب."},503)}
  }else{
@@ -459,6 +459,46 @@ async function externalFetchJson(url,options={}){
  if(!payload||typeof payload!=="object")throw new Error("Upstream JSON payload is invalid.");
  return payload;
 }
+async function externalFetchText(url,options={}){
+ const signal=typeof AbortSignal!=="undefined"&&typeof AbortSignal.timeout==="function"?AbortSignal.timeout(12000):undefined;
+ const response=await fetch(url,{...options,...(signal?{signal}:{})});
+ if(!response.ok)throw new Error("Upstream HTTP "+response.status);
+ const payload=await response.text();
+ if(typeof payload!=="string"||!payload.trim()||payload.length>250000)throw new Error("Upstream text payload is invalid or oversized.");
+ return payload.replace(/^\uFEFF/,"");
+}
+function parseCsvRows(input){
+ const source=String(input||"").replace(/^\uFEFF/,""),rows=[];let row=[],field="",quoted=false;
+ for(let i=0;i<source.length;i++){
+  const char=source[i];
+  if(quoted){
+   if(char==='"'&&source[i+1]==='"'){field+='"';i++;}
+   else if(char==='"')quoted=false;
+   else field+=char;
+  }else if(char==='"'&&field.length===0)quoted=true;
+  else if(char===","){row.push(field);field="";}
+  else if(char==="\n"){row.push(field.replace(/\r$/,""));if(row.some(value=>value.trim()))rows.push(row);row=[];field="";}
+  else field+=char;
+ }
+ if(field.length||row.length){row.push(field.replace(/\r$/,""));if(row.some(value=>value.trim()))rows.push(row);}
+ return rows;
+}
+function parseBancaItaliaReferenceRates(csv,now=Date.now()){
+ const rows=parseCsvRows(csv);if(rows.length<3)return null;
+ const header=rows.shift().map(value=>value.trim()),index=name=>header.indexOf(name);
+ const required=["ISO Code","US dollar","Rate convention against Dollar","Reference date (CET)"];
+ if(required.some(name=>index(name)<0))return null;
+ const byCode=new Map(rows.map(row=>[String(row[index("ISO Code")]||"").trim().toUpperCase(),row]));
+ const euro=byCode.get("EUR"),tryRow=byCode.get("TRY");if(!euro||!tryRow)return null;
+ const value=row=>Number(String(row[index("US dollar")]||"").replace(/,/g,"."));
+ const convention=row=>String(row[index("Rate convention against Dollar")]||"").trim().toLowerCase();
+ const eur=value(euro),tryRate=value(tryRow),date=String(euro[index("Reference date (CET)")]||"").trim(),tryDate=String(tryRow[index("Reference date (CET)")]||"").trim();
+ if(!Number.isFinite(eur)||eur<=0||!Number.isFinite(tryRate)||tryRate<=0||date!==tryDate)return null;
+ if(convention(euro)!=="foreign currency amount for 1 dollar."||convention(tryRow)!=="foreign currency amount for 1 dollar.")return null;
+ const day=Date.parse(date+"T12:00:00Z"),age=now-day;
+ if(!Number.isFinite(day)||age< -24*60*60*1000||age>7*24*60*60*1000)return null;
+ return {base:"USD",rates:{eur,try:tryRate},date,source:"Banca d’Italia",sourceUrl:"https://tassidicambio.bancaditalia.it/terzevalute-wf-web/rest/v1.0/latestRates?lang=en",referenceConvention:"Foreign currency amount for 1 USD",disclaimer:"Indicative daily reference rates; publication may lag the reference date."};
+}
 async function putExternalSnapshot(env,key,payload){
  if(!env.ADMINS)throw new Error("External snapshot KV is unavailable.");
  await env.ADMINS.put(key,JSON.stringify({...payload,updatedAt:new Date().toISOString()}),{expirationTtl:60*60*72});
@@ -497,12 +537,18 @@ async function refreshExchangeRates(env){
  const usdToEur=Number(usd.eur),usdToTry=Number(usd.try);
  if(Number.isFinite(usdToEur)&&usdToEur>0)rates.usd.eur=usdToEur;
  if(Number.isFinite(usdToTry)&&usdToTry>0)rates.usd.try=usdToTry;
+ let referenceRates=null;
+ try{
+  const csv=await externalFetchText("https://tassidicambio.bancaditalia.it/terzevalute-wf-web/rest/v1.0/latestRates?lang=en",{headers:{Accept:"text/csv"}});
+  referenceRates=parseBancaItaliaReferenceRates(csv);
+  if(referenceRates){rates.usd.eur=referenceRates.rates.eur;rates.usd.try=referenceRates.rates.try;}
+ }catch{}
  let history=[];
  try{const previous=await env.ADMINS.get(EXTERNAL_RATES_KEY,"json");if(Array.isArray(previous?.history))history=previous.history;}catch{}
  const date=String(data.date||yemenDate());
  const point={date,yerPerUsd:1/rates.yer.usd,yerPerSar:1/rates.yer.sar,source:"Fawazahmed0 Currency API"};
  history=history.filter(item=>item?.date!==date).concat(point).sort((a,b)=>String(a.date).localeCompare(String(b.date))).slice(-30);
- await putExternalSnapshot(env,EXTERNAL_RATES_KEY,{schemaVersion:1,base:"USD",rates,history,date,source:"Fawazahmed0 Currency API",sourceUrl:"https://github.com/fawazahmed0/exchange-api"});
+ await putExternalSnapshot(env,EXTERNAL_RATES_KEY,{schemaVersion:1,base:"USD",rates,history,date,source:"Fawazahmed0 Currency API",sourceUrl:"https://github.com/fawazahmed0/exchange-api",referenceRates});
 }
 function validLocalMarketRate(market,currency,value){
  if(!value||!Number.isFinite(Number(value.buy))||!Number.isFinite(Number(value.sell)))return false;
@@ -1261,7 +1307,7 @@ async function route(req,env){
   }
   if(req.method==="GET"&&path==="/api/exchange-rates"){
   const stored=await readExternalSnapshot(env,EXTERNAL_RATES_KEY);
-  return json({schemaVersion:1,rates:stored?.rates||null,history:Array.isArray(stored?.history)?stored.history:[],date:stored?.date||null,updatedAt:stored?.updatedAt||null,source:stored?.source||"Fawazahmed0 Currency API",sourceStatus:externalSnapshotStatus(stored)},200);
+  return json({schemaVersion:1,rates:stored?.rates||null,history:Array.isArray(stored?.history)?stored.history:[],date:stored?.date||null,updatedAt:stored?.updatedAt||null,source:stored?.source||"Fawazahmed0 Currency API",sourceUrl:stored?.sourceUrl||null,referenceRates:stored?.referenceRates||null,sourceStatus:externalSnapshotStatus(stored)},200);
  }
  if(req.method==="GET"&&path==="/api/weather"){
   const stored=await readExternalSnapshot(env,EXTERNAL_WEATHER_KEY);
