@@ -22,8 +22,8 @@ This section is the current owner-approved instruction and takes precedence over
 - Anonymous daily telemetry summaries are read with `.\scripts\read-client-error-telemetry.ps1 -Date ([DateTime]::UtcNow.ToString('yyyy-MM-dd'))`; the command prints aggregates only, never raw keys or event records.
 
 ### Version and store state
-- Production 1.0.423 / 441 is the last confirmed completed build; Hubaish Closed Test 430 is protected and must not be modified. The current candidate is 1.0.424 / 442.
-- Keep D1 `latest_version` at `1.0.421` until a fresh public Google Play Store read confirms that the new Production build is actually downloadable. Only then update D1 and verify its public response. Keep `PLAY_REVIEW_ENABLED="1"`.
+- Production 1.0.424 / Build 442 is now confirmed completed at 100% through Google Play Publishing API commit and track read-back (2026-12-22); 1.0.423 / 441 is the previous Production release. Hubaish Closed Test 430 remains protected and unchanged. For the next release, discover the next unused versionCode with a read-only Play preflight; never assume it.
+- After the 2026-12-22 Play Publishing API read-back confirmed Production 442 completed at 100%, D1 was conditionally advanced to `latest_version=1.0.424` and `config_version=6`; public `/public/app-config` returned HTTP 200 with those values. For every future release, keep `latest_version` unchanged until the corresponding Production release is verified completed and available. Keep `PLAY_REVIEW_ENABLED="1"`.
 - Production promotion must use `changesInReviewBehavior=ERROR_IF_IN_REVIEW`. If Google returns `CHANGES_ALREADY_IN_REVIEW`, stop that commit, discard the uncommitted Play Edit, preserve the existing review, and keep the signed artifact. Never cancel a review or use `CANCEL_IN_REVIEW_AND_SUBMIT`.
 - Play Console App access, Data safety, App signing certificate fingerprints, and Android Vitals may be edited/verified only in the owner's visible, headed Chrome session with account `baraagpt6@gmail.com`. Do not use the background BCD browser for those UI actions. Never use `baraauthm@gmail.com`.
 
