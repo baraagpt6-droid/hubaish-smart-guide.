@@ -64,6 +64,14 @@
       return url.protocol === 'https:' && !url.username && !url.password;
     } catch { return false; }
   };
+  const isSafeMailto = value => {
+    const raw = String(value || '').trim();
+    if (raw.length > 254 || !/^mailto:[A-Z0-9.!#$%&'*+/=?{|}~-]+@[A-Z0-9](?:[A-Z0-9-]{0,61}[A-Z0-9])?(?:\.[A-Z0-9](?:[A-Z0-9-]{0,61}[A-Z0-9])?)+$/i.test(raw)) return false;
+    try {
+      const url = new URL(raw);
+      return url.protocol === 'mailto:' && !url.search && !url.hash && !url.username && !url.password;
+    } catch { return false; }
+  };
   const validateConfig = payload => {
     if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return null;
     if (Number(payload.schema_version) !== 1 || !payload.config || typeof payload.config !== 'object' || Array.isArray(payload.config)) return null;
@@ -104,8 +112,14 @@
           !['published'].includes(String(row.status || '')) ||
           row.is_active !== true ||
           !isHttps(row.icon_url) || !isHttps(row.image_url)) return null;
-      const urls = [...(Array.isArray(row.links) ? row.links : []), ...(Array.isArray(row.attachments) ? row.attachments : [])];
-      if (urls.some(item => !item || typeof item !== 'object' || (item.url && !isHttps(item.url)))) return null;
+      const links = Array.isArray(row.links) ? row.links : [];
+      const attachments = Array.isArray(row.attachments) ? row.attachments : [];
+      if (links.some(item => !item || typeof item !== 'object' || Array.isArray(item) ||
+          (item.url && (String(item.platform || '').toLowerCase() === 'email'
+            ? !isSafeMailto(item.url)
+            : !isHttps(item.url)))) ||
+          attachments.some(item => !item || typeof item !== 'object' || Array.isArray(item) ||
+            (item.url && !isHttps(item.url)))) return null;
       rows.push(row);
     }
     const version = Math.max(0, Number(payload.version) || 0);

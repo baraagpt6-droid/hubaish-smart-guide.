@@ -16,7 +16,7 @@ function makeResponse(payload, etag = '"v3"') {
     async json() { return structuredClone(payload); }
   };
 }
-function createClient({ failNetwork = false, malformed = false } = {}) {
+function createClient({ failNetwork = false, malformed = false, includeMailto = false } = {}) {
   const values = new Map();
   const listeners = new Map();
   const documentListeners = new Map();
@@ -70,7 +70,23 @@ function createClient({ failNetwork = false, malformed = false } = {}) {
       dynamic_icons: { initiatives: { url: 'https://cdn.example.test/initiatives.webp', version: 3 } }
     }
   };
-  const contentPayload = { schema_version: 1, version: 3, source: 'd1', items: [item] };
+  let contentPayload = {
+    schema_version: 1,
+    version: 3,
+    source: 'd1',
+    items: [
+      item,
+      ...(includeMailto ? [{
+        ...item,
+        id: 'media-profile-1',
+        section: 'media_directory',
+        slug: 'judge-directory',
+        type: 'media_profile',
+        title: 'القاضي عزالدين',
+        links: [{ platform: 'email', label: 'البريد الإلكتروني', url: 'mailto:judge@example.test' }]
+      }] : [])
+    ]
+  };
   const document = {
     readyState: 'complete',
     querySelectorAll() { return []; },
@@ -119,7 +135,8 @@ function createClient({ failNetwork = false, malformed = false } = {}) {
     get networkCalls() { return networkCalls; },
     get api() { return window.HubaishLiveAppConfig; },
     setOffline(value) { failNetwork = value; },
-    setMalformed(value) { malformed = value; }
+    setMalformed(value) { malformed = value; },
+    setContent(value) { contentPayload = value; }
   };
 }
 
@@ -193,4 +210,40 @@ test('live content refreshes when the app returns to foreground, online and ever
   interval.callback();
   await client.api.refresh();
   assert.equal(client.networkCalls, afterForeground + 2);
+});
+
+
+test('published media directory content accepts valid mailto links and rejects unsafe destinations', async () => {
+  const client = createClient({ includeMailto: true });
+  await client.api.ready;
+  await client.api.refresh();
+  assert.equal(client.api.getItems('media_directory').length, 1);
+  assert.equal(client.api.getItems('media_directory')[0].links[0].url, 'mailto:judge@example.test');
+  assert.equal(client.api.getVersion(), 3);
+
+  const safeRow = client.api.getItems('media_directory')[0];
+  client.setContent({
+    schema_version: 1,
+    version: 4,
+    source: 'd1',
+    items: [{
+      ...safeRow,
+      links: [{ platform: 'email', url: 'mailto:javascript:alert(1)' }]
+    }]
+  });
+  await client.api.refresh();
+  assert.equal(client.api.getVersion(), 3, 'unsafe mailto must not replace the last valid snapshot');
+
+  client.setContent({
+    schema_version: 1,
+    version: 5,
+    source: 'd1',
+    items: [{
+      ...safeRow,
+      links: [],
+      attachments: [{ url: 'http://insecure.example.test/image.webp' }]
+    }]
+  });
+  await client.api.refresh();
+  assert.equal(client.api.getVersion(), 3, 'insecure attachments must remain rejected');
 });
