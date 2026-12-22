@@ -199,6 +199,13 @@ jobs:
           print("PASS: applicationId, versionCode, versionName and upload signing config are exact.")
           PY
 
+      - name: Ensure Maven mirror covers every generated Capacitor Android module
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/android_gradle_repositories.py android node_modules/@capacitor/android/capacitor
+          python3 scripts/test-android-gradle-repositories.py
+
       - name: Build and sign the Android App Bundle
         shell: bash
         env:

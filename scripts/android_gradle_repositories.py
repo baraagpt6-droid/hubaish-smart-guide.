@@ -78,19 +78,54 @@ def ensure_maven_central_mirror(android_dir: Path):
         "modified_files": modified_files,
     }
 
-def ensure_android_gradle_mirrors(android_dir: Path, capacitor_android_dir: Path):
-    """Patch both the generated Android shell and Capacitor's source project.
+def _installed_capacitor_android_roots(project_root: Path):
+    """Return installed Capacitor plugin Android source trees, if present."""
+    node_modules = Path(project_root) / "node_modules"
+    roots = []
+    for scope in ("@capacitor", "@capacitor-community"):
+        scope_dir = node_modules / scope
+        if not scope_dir.is_dir():
+            continue
+        for package_dir in sorted(scope_dir.iterdir()):
+            if not package_dir.is_dir():
+                continue
+            android_source = package_dir / "android"
+            if android_source.is_dir():
+                gradle_files = [
+                    path for path in android_source.rglob("*")
+                    if path.is_file() and path.suffix in {".gradle", ".kts"}
+                ]
+                if any("mavenCentral()" in path.read_text(encoding="utf-8") for path in gradle_files):
+                    roots.append(android_source)
+    return roots
 
-    Capacitor's Android library is included from node_modules and is outside
-    the generated android/ tree. Its own buildscript repositories resolve AGP
-    transitive dependencies, so it needs the same Maven Central mirror.
+
+def ensure_android_gradle_mirrors(android_dir: Path, capacitor_android_dir: Path):
+    """Patch generated Android files and every installed Capacitor Android module.
+
+    The generated shell may contain Cordova Gradle projects and each installed
+    Capacitor plugin may declare its own buildscript and project repositories.
+    A mirror only in the root Gradle project is insufficient because Gradle
+    resolves each subproject's dependencies against that subproject's ordered
+    repositories. Scan the complete generated Android tree plus the Capacitor
+    Android source and all installed Capacitor Android plugin projects.
     """
-    generated = ensure_maven_central_mirror(android_dir)
-    capacitor = ensure_maven_central_mirror(capacitor_android_dir)
+    roots = [Path(android_dir), Path(capacitor_android_dir)]
+    roots.extend(_installed_capacitor_android_roots(Path(android_dir).parent))
+    unique_roots = []
+    seen = set()
+    for root in roots:
+        resolved = root.resolve()
+        if resolved not in seen:
+            seen.add(resolved)
+            unique_roots.append(root)
+
+    results = [ensure_maven_central_mirror(root) for root in unique_roots]
     return {
-        "declarations": generated["declarations"] + capacitor["declarations"],
-        "inserted": generated["inserted"] + capacitor["inserted"],
-        "modified_files": generated["modified_files"] + capacitor["modified_files"],
+        "declarations": sum(item["declarations"] for item in results),
+        "inserted": sum(item["inserted"] for item in results),
+        "modified_files": sum(item["modified_files"] for item in results),
+        "roots_scanned": len(unique_roots),
     }
 
 

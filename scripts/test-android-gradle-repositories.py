@@ -87,7 +87,7 @@ class MavenMirrorTests(unittest.TestCase):
             )
 
             result = ensure_android_gradle_mirrors(android, capacitor)
-            self.assertEqual(result, {"declarations": 3, "inserted": 3, "modified_files": 2})
+            self.assertEqual(result, {"declarations": 3, "inserted": 3, "modified_files": 2, "roots_scanned": 2})
             for path in (android / "build.gradle", capacitor / "build.gradle"):
                 lines = path.read_text(encoding="utf-8").splitlines()
                 indexes = [i for i, line in enumerate(lines) if "mavenCentral()" in line]
@@ -96,7 +96,54 @@ class MavenMirrorTests(unittest.TestCase):
                     self.assertIn(MAVEN_CENTRAL_MIRROR, lines[index - 1])
 
             second = ensure_android_gradle_mirrors(android, capacitor)
-            self.assertEqual(second, {"declarations": 3, "inserted": 0, "modified_files": 0})
+            self.assertEqual(second, {"declarations": 3, "inserted": 0, "modified_files": 0, "roots_scanned": 2})
+
+
+    def test_mirror_covers_all_installed_capacitor_android_plugins(self):
+        with tempfile.TemporaryDirectory(prefix="hubaish-all-capacitor-mirrors-") as temporary:
+            root = Path(temporary)
+            android = root / "android"
+            capacitor = root / "node_modules" / "@capacitor" / "android" / "capacitor"
+            app_plugin = root / "node_modules" / "@capacitor" / "app" / "android"
+            tts_plugin = root / "node_modules" / "@capacitor-community" / "text-to-speech" / "android"
+            for directory in (android, capacitor, app_plugin, tts_plugin):
+                directory.mkdir(parents=True, exist_ok=True)
+
+            (android / "build.gradle").write_text(
+                "repositories {\n    mavenCentral()\n}\n", encoding="utf-8"
+            )
+            (capacitor / "build.gradle").write_text(
+                "buildscript {\n    repositories {\n        mavenCentral()\n    }\n}\n",
+                encoding="utf-8",
+            )
+            (app_plugin / "build.gradle").write_text(
+                "buildscript {\n    repositories {\n        mavenCentral()\n    }\n}\n"
+                "repositories {\n    mavenCentral()\n}\n",
+                encoding="utf-8",
+            )
+            (tts_plugin / "build.gradle").write_text(
+                "repositories {\n    mavenCentral()\n}\n", encoding="utf-8"
+            )
+
+            result = ensure_android_gradle_mirrors(android, capacitor)
+            self.assertEqual(result["roots_scanned"], 4)
+            self.assertEqual(result["declarations"], 5)
+            self.assertEqual(result["inserted"], 5)
+            self.assertEqual(result["modified_files"], 4)
+
+            for directory in (android, capacitor, app_plugin, tts_plugin):
+                for gradle_file in directory.rglob("*"):
+                    if not gradle_file.is_file() or gradle_file.suffix not in {".gradle", ".kts"}:
+                        continue
+                    lines = gradle_file.read_text(encoding="utf-8").splitlines()
+                    for index, line in enumerate(lines):
+                        if "mavenCentral()" in line:
+                            self.assertGreater(index, 0)
+                            self.assertIn(MAVEN_CENTRAL_MIRROR, lines[index - 1])
+
+            second = ensure_android_gradle_mirrors(android, capacitor)
+            self.assertEqual(second["inserted"], 0)
+            self.assertEqual(second["modified_files"], 0)
 
 
 if __name__ == "__main__":

@@ -1257,6 +1257,8 @@ if (!productionAabWorkflow.includes("ANDROID_VERSION_CODE: '444'")||
     !productionAabWorkflow.includes('release-out/hubaish-smart-guide-1.0.426-444.aab')||
     !productionAabWorkflow.includes('release-out/release-certificate.txt')||
     !productionAabWorkflow.includes('release-out/build-source.json')||
+    !productionAabWorkflow.includes('scripts/android_gradle_repositories.py')||
+    !productionAabWorkflow.includes('scripts/test-android-gradle-repositories.py')||
     !productionAabWorkflow.includes('1.0.426')||
     !productionAabWorkflow.includes('1\\.0\\.426')||
     productionAabWorkflow.includes('fastlane supply')||
