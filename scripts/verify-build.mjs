@@ -1230,9 +1230,9 @@ if(!workflow.includes('assembleRelease')||
    !workflow.includes('release/SHA256SUMS.txt')||
    !workflow.includes('cp "$APK_SOURCE" "release-out/hubaish-smart-guide.apk"')||
    !workflow.includes('versionCode\\s*(?:=\\s*)?')||
-   !workflow.includes('VERSION_CODE=439')||
-   !workflow.includes('versionName "1.0.421"')||
-   !workflow.includes('This direct-download release workflow is locked to versionCode 439.')||
+   !workflow.includes('VERSION_CODE=444')||
+   !workflow.includes('versionName "1.0.426"')||
+   !workflow.includes('This direct-download release workflow is locked to versionCode 444.')||
    !workflow.includes('secrets.KEYSTORE_BASE64')||
    !workflow.includes('APKSIGNER="$(find "$ANDROID_HOME/build-tools"')||
    !workflow.includes('"$APKSIGNER" verify --verbose --print-certs')||
@@ -1257,6 +1257,8 @@ if (!productionAabWorkflow.includes("ANDROID_VERSION_CODE: '444'")||
     !productionAabWorkflow.includes('release-out/hubaish-smart-guide-1.0.426-444.aab')||
     !productionAabWorkflow.includes('release-out/release-certificate.txt')||
     !productionAabWorkflow.includes('release-out/build-source.json')||
+    !productionAabWorkflow.includes('1.0.426')||
+    !productionAabWorkflow.includes('1\\.0\\.426')||
     productionAabWorkflow.includes('fastlane supply')||
     productionAabWorkflow.includes('upload-google-play')) {
   throw new Error('Production 444 build workflow must preflight Play, use the existing Upload key, and emit a signed artifact without publishing.');
