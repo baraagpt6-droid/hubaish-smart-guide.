@@ -57,7 +57,7 @@ jobs:
         with:
           apiToken: ${{ env.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ env.CLOUDFLARE_ACCOUNT_ID }}
-          command: deploy --config cloudflare-worker/wrangler.toml
+          command: deploy --keep-vars --config cloudflare-worker/wrangler.toml
 
       - name: Resolve and enable the actual Cloudflare workers.dev hostname
         id: worker-url

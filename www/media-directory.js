@@ -170,6 +170,10 @@
         circle(24,24,18,emerald,rim);
         path('M14 11h6.2l5.5 7.3 6.1-7.3H36l-8 9.5L37 37h-6.2l-6.1-8.1L18 37h-4.4l8.8-10.4L14 11Zm5 3 12 20h2L21 14h-2Z',gold);
         break;
+      case 'telegram':
+        circle(24,24,18,emerald,rim);
+        path('M10 22.5 37 12c1.6-.6 2.4.2 1.9 2.1l-4.6 21.2c-.3 1.5-1.2 1.9-2.5 1.1l-7.2-5.3-3.8 3.7c-.4.4-.8.7-1.6.7l.6-8.1 14.8-13.4c.6-.5-.1-.8-.9-.3L16.4 25.3 9.2 23c-1.5-.5-1.5-1.3.8-2.2Z',gold,rim);
+        break;
       case 'email':
         shape('rect',{x:'6',y:'10',width:'36',height:'28',rx:'5',fill:emerald,stroke:gold,'stroke-width':'2'});
         path('m8 13 16 13 16-13', 'none', {stroke:'#fff0ae','stroke-width':'2.4','stroke-linecap':'round','stroke-linejoin':'round'});
@@ -190,7 +194,8 @@
       if (host === 'instagram.com') return 'instagram';
       if (host === 'youtube.com' || host === 'youtu.be') return 'youtube';
       if (host === 'tiktok.com' || host.endsWith('.tiktok.com')) return 'tiktok';
-      if (host === 'whatsapp.com' || host === 'whatsapp.net') return 'whatsapp';
+      if (host === 'whatsapp.com' || host === 'whatsapp.net' || host === 'wa.me') return 'whatsapp';
+      if (host === 't.me' || host === 'telegram.me') return 'telegram';
       if (host === 'x.com' || host === 'twitter.com') return 'x';
       return '';
     } catch { return ''; }
@@ -204,7 +209,7 @@
     for (const key of [...url.searchParams.keys()]) if (/^(utm_|fbclid$|ref$|mibextid$)/i.test(key)) url.searchParams.delete(key);
     return url.origin + url.pathname.replace(/\/+$/,'') + url.search;
   };
-  const platformNames = {whatsapp:'واتساب',facebook:'فيسبوك',instagram:'إنستغرام',youtube:'يوتيوب',tiktok:'تيك توك',x:'X',email:'البريد الإلكتروني'};
+  const platformNames = {whatsapp:'واتساب',telegram:'تيليغرام',facebook:'فيسبوك',instagram:'إنستغرام',youtube:'يوتيوب',tiktok:'تيك توك',x:'X',email:'البريد الإلكتروني'};
   const platformLabels = row => {
     const values = [row.platform || socialPlatform(row.url), ...(Array.isArray(row.links) ? row.links.map(item => item.platform || socialPlatform(item.url)) : [])];
     return [...new Set(values.filter(Boolean))].map(value => platformNames[value] || 'صفحة محلية').join(' · ') || 'صفحة محلية';
@@ -433,6 +438,9 @@
       const androidTarget = window.Capacitor?.getPlatform?.() === 'android' ? '_self' : '_blank';
       for (const destination of destinations) {
         const destinationPlatform=destinationPlatformFor(destination);
+        const phoneDigits = String(row.phone || '').replace(/[^0-9]/g,'');
+        const destinationDigits = destinationPlatform === 'whatsapp' ? String(destination.url || '').replace(/[^0-9]/g,'') : '';
+        if (destinationPlatform === 'whatsapp' && phoneDigits && destinationDigits.endsWith(phoneDigits)) continue;
         if (!validUrl(destination.url) || !destinationPlatform) continue;
         const label = row.kind === 'group' ? 'الانضمام إلى الجروب' :
           destinationPlatform === 'whatsapp' ? (isWhatsAppChannel(destination.url) ? 'فتح قناة واتساب' : 'واتساب') :
@@ -505,7 +513,7 @@
     search.setAttribute('aria-label','بحث في صفحات وإعلاميي حُبيش'); search.oninput = render;
     filters = el('div','hubaish-directory-filters'); filters.setAttribute('aria-label','تصفية الدليل');
     for (const [key,label] of [
-      ['all','الكل'],['whatsapp','واتساب'],['facebook','فيسبوك'],['instagram','إنستغرام'],
+      ['all','الكل'],['whatsapp','واتساب'],['telegram','تيليغرام'],['facebook','فيسبوك'],['instagram','إنستغرام'],
       ['youtube','يوتيوب'],['tiktok','تيك توك'],['x','X'],['email','البريد'],['group','الجروب'],['page','الصفحات'],['local','اقتراحاتي']
     ]) {
       const b = el('button','',label); b.type = 'button'; b.dataset.filter = key;
@@ -524,7 +532,7 @@
       wrap.append(input,el('small','hubaish-field-help',help)); form.append(wrap);
     };
     field('اسم الصفحة أو الإعلامي','name','text',120,'مثلاً اسم الصفحة الظاهر على فيسبوك.');
-    field('رابط الصفحة أو القناة','url','url',500,'يُقبل رابط HTTPS من فيسبوك أو إنستغرام أو يوتيوب أو واتساب.');
+    field('رابط الصفحة أو القناة','url','url',500,'يُقبل رابط HTTPS من فيسبوك أو إنستغرام أو يوتيوب أو واتساب أو تيليغرام.');
     field('التخصص أو العزلة','topic','text',120,'اكتب مجال الإعلام أو اسم العزلة.');
     const consentLabel=el('label','hubaish-directory-consent');
     const consent=el('input');consent.type='checkbox';consent.name='publishConsent';consent.required=true;

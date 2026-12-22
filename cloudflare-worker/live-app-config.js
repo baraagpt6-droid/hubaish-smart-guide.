@@ -113,11 +113,54 @@ const notModified = (req,tag) => {
   const provided=String(req.headers.get("If-None-Match")||"").split(",").map(x=>x.trim());
   return provided.includes(tag)||provided.includes("*");
 };
-const itemFromRow = row => {
+const INTERNAL_PUBLIC_DATA_KEYS = new Set([
+  "tier","founder_free_0_usd","finance_bucket","04_finance_gumroad_institutional_free",
+  "owner_publication_authorized","owner_publication_authorized_at","owner_publication_basis",
+  "owner_authorized","owner_authorization","consent_published","consent_date",
+  "source_section","requested_images","gallery_support_required","gallery_image_search",
+  "review_status","review_note","review_notes","reviewed_by","reviewed_at",
+  "moderation_note","admin_note","admin_notes"
+]);
+const INTERNAL_PUBLIC_DATA_KEY_PATTERN = /(?:^|_)(?:private|internal|secret|moderator)(?:_|$)|^(?:owner|reviewer|review|admin(?!_whatsapp$)|moderator|finance)_[a-z0-9_]+$|^(?:tier|founder_free_0_usd|consent_published|consent_date|source_section|requested_images|gallery_support_required|gallery_image_search)(?:_|$)/i;
+const INTERNAL_PUBLIC_TEXT_PATTERN = /founder_free_0_usd|04_Finance_Gumroad_institutional_free|مؤسس\s+مجاني|مرجع\s+إعلامي\s+من\s+مالك\s+الدليل|رابطا\s+فيسبوك\s+منفصلان(?:\s+محفوظان\s+داخل\s+البطاقة\s+نفسها)?|تحرير\s+JSON\s+المتقدم|verified-sources\.json|more-sources-references\.html|src-janadi-suluk|play-review@sntechnologiesai\.com|RTL\s*\+/giu;
+const TRACKING_PUBLIC_PARAM = /^(?:utm_[a-z0-9_]+|fbclid|gclid|dclid|msclkid|mc_cid|mc_eid|igshid|s|t|jplx|_r|_t|cnvx)$/i;
+const PUBLIC_MAILTO = /^mailto:[A-Z0-9.!#$%&'*+/?=\x60{|}~-]+@[A-Z0-9](?:[A-Z0-9-]{0,61}[A-Z0-9])?(?:\.[A-Z0-9](?:[A-Z0-9-]{0,61}[A-Z0-9])?)+$/i;
+const sanitizePublicString = value => String(value??"")
+  .replace(INTERNAL_PUBLIC_TEXT_PATTERN,"")
+  .replace(/(?:^|\s)javascript\s*:/giu," ")
+  .replace(/\s+/gu," ").trim();
+const sanitizePublicValue = (value,key="",allowMailto=false) => {
+  if(key&&(INTERNAL_PUBLIC_DATA_KEYS.has(key.toLowerCase())||INTERNAL_PUBLIC_DATA_KEY_PATTERN.test(key)))return undefined;
+  if(Array.isArray(value))return value.map(item=>sanitizePublicValue(item)).filter(item=>item!==undefined&&item!=="");
+  if(value&&typeof value==="object"){
+    const output={};
+    for(const [childKey,child] of Object.entries(value)){
+      const safe=sanitizePublicValue(child,childKey,childKey==="url"&&String(value.platform||"").toLowerCase()==="email");
+      if(safe!==undefined&&safe!=="")output[childKey]=safe;
+    }
+    return output;
+  }
+  if(typeof value==="string"){
+    const raw=value.trim();
+    if(/^mailto:/i.test(raw))return allowMailto&&PUBLIC_MAILTO.test(raw)?raw:undefined;
+    if(/^https?:\/\//i.test(raw)){
+      try{
+        const url=new URL(raw);
+        if(url.protocol!=="https:"||url.username||url.password)return undefined;
+        for(const name of [...url.searchParams.keys()])if(TRACKING_PUBLIC_PARAM.test(name))url.searchParams.delete(name);
+        return url.href;
+      }catch{return undefined}
+    }
+    const clean=sanitizePublicString(value);
+    return clean||"";
+  }
+  return value;
+};
+export const itemFromRow = (row,{includePrivateData=false}={}) => {
   const data=parseStored(row.data_json)||{};
   const attachments=(()=>{try{const value=JSON.parse(row.attachments_json||"[]");return Array.isArray(value)?value:[]}catch{return []}})();
   const links=(()=>{try{const value=JSON.parse(row.links_json||"[]");return Array.isArray(value)?value:[]}catch{return []}})();
-  return {
+  const publicProjection={
     id:row.id,section:row.section,slug:row.slug,type:row.content_type,title:row.title,
     body:row.body||"",summary:row.summary||"",icon_url:row.icon_url||"",image_url:row.image_url||"",
     data,attachments,links,is_active:Number(row.is_active)===1,status:row.status,
@@ -125,6 +168,7 @@ const itemFromRow = row => {
     publish_at:row.publish_at||null,expires_at:row.expires_at||null,
     created_at:row.created_at,updated_at:row.updated_at
   };
+  return includePrivateData?publicProjection:sanitizePublicValue(publicProjection);
 };
 const validMailto = value => {
   const raw=String(value||"").trim();
@@ -301,7 +345,7 @@ export async function handleLiveAppAdminRoute(req,env,path,actor){
         const result=section
           ? await env.DB.prepare("SELECT * FROM app_content_items WHERE section=? ORDER BY sort_order ASC,updated_at DESC LIMIT 500").bind(section).all()
           : await env.DB.prepare("SELECT * FROM app_content_items ORDER BY section ASC,sort_order ASC,updated_at DESC LIMIT 1000").all();
-        return jsonResponse({items:(result.results||[]).map(itemFromRow)});
+        return jsonResponse({items:(result.results||[]).map(item=>itemFromRow(item,{includePrivateData:true}))});
       }catch{return jsonResponse({error:"Content table is not ready. Apply the reviewed migration."},503)}
     }
     if(req.method!=="POST")return jsonResponse({error:"Method not allowed."},405,{"Allow":"GET, POST"});
@@ -335,7 +379,7 @@ export async function handleLiveAppAdminRoute(req,env,path,actor){
   let before;
   try{before=await env.DB.prepare("SELECT * FROM app_content_items WHERE id=?").bind(id).first()}catch{return jsonResponse({error:"Content table is not ready."},503)}
   if(!before)return jsonResponse({error:"Content item not found."},404);
-  const merged=normalizedItem({...itemFromRow(before),...body,section:before.section,slug:before.slug});
+  const merged=normalizedItem({...itemFromRow(before,{includePrivateData:true}),...body,section:before.section,slug:before.slug});
   if(!merged)return jsonResponse({error:"Invalid content record or non-HTTPS media URL."},400);
   const now=timestamp();
   try{

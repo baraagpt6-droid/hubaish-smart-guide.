@@ -52,6 +52,9 @@ if os.environ.get("PLAY_RELEASE_MODE", "").strip() == "build_only_production_441
 if os.environ.get("PLAY_RELEASE_MODE", "").strip() == "build_only_production_443":
     if version_code != "443" or version_name != "1.0.425":
         raise SystemExit("The artifact-only Production build is locked to versionCode 443 and versionName 1.0.425.")
+if os.environ.get("PLAY_RELEASE_MODE", "").strip() == "build_only_production_444":
+    if version_code != "444" or version_name != "1.0.426":
+        raise SystemExit("The artifact-only Production build is locked to versionCode 444 and versionName 1.0.426.")
 if os.environ.get("PLAY_RELEASE_MODE", "").strip() == "publish_427_release":
     if version_code != "427" or version_name != "1.0.409":
         raise SystemExit("The authorized 427 build is locked to versionCode 427 and versionName 1.0.409.")

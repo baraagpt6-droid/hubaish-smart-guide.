@@ -1,1 +1,1 @@
-Stability and splash-screen fixes. Updated Hubaish Pages and Media Directory with searchable page, creator and craftsman records and working contact actions. Added explicit community-terms consent, user blocking and reporting, and background-task reliability improvements.
+Unified media profiles, improved full-profile and WhatsApp/Telegram links, hid empty sections, and strengthened public data sanitization.

@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import worker from "./worker.js";
+import * as liveAppConfig from "./live-app-config.js";
 
 const SESSION_SECRET = "unit-test-session-secret-with-at-least-32-bytes";
 const encoder = new TextEncoder();
@@ -287,4 +288,58 @@ test("public config ETag revalidation is allowed by cross-origin CORS",async()=>
   assert.equal(response.status,200);
   assert.equal(response.headers.get("Access-Control-Expose-Headers"),"ETag,X-Hubaish-Config-Version,X-Hubaish-Content-Version");
   assert.ok(response.headers.get("ETag"));
+});
+
+
+test("itemFromRow uses a strict public allowlist and keeps private owner data available only to admin reads",()=>{
+  const row={
+    id:"public-row",section:"media_directory",slug:"safe-profile",content_type:"media_profile",
+    title:"ملف عام",body:"نبذة عامة",summary:"تخصص عام",icon_url:"",image_url:"",
+    data_json:JSON.stringify({
+      name:"صاحب الملف",category:"أديب وشاعر",
+      consent_published:false,consent_date:"2026-12-22",source_section:"internal-source",
+      tier:"founder_free_0_usd",founder_free_0_usd:true,
+      finance_bucket:"04_Finance_Gumroad_institutional_free",
+      "04_Finance_Gumroad_institutional_free":"internal",
+      owner_publication_authorized:true,owner_publication_authorized_at:"2026-12-22",
+      owner_publication_basis:"تعليمات المالك المكتوبة",owner_email:"owner@example.test",owner_token:"private-token",
+      reviewer_id:"reviewer-only",admin_role:"internal-admin",finance_note:"private-finance",
+      review_status:"approved-internal",admin_note:"لا تعرض",admin_whatsapp:"+967777000000",
+      description:"ملف عام verified-sources.json more-sources-references.html src-janadi-suluk play-review@sntechnologiesai.com RTL +",
+      profile:{birth:"1970",memberships:["عضوية عامة"],internal_review:"ملاحظة داخلية"}
+    }),
+    attachments_json:JSON.stringify([
+      {url:"https://cdn.example.test/public.webp",mime_type:"image/webp"},
+      {url:"https://cdn.example.test/private.webp",internal_note:"private"}
+    ]),
+    links_json:JSON.stringify([{platform:"facebook",label:"فيسبوك",url:"https://facebook.com/example"}]),
+    is_active:1,status:"published",sort_order:10,version:2,
+    publish_at:null,expires_at:null,created_at:"2026-12-22",updated_at:"2026-12-22",
+    created_by:"owner-only",updated_by:"owner-only"
+  };
+  const publicItem=liveAppConfig.itemFromRow(row);
+  assert.equal(typeof liveAppConfig.itemFromRow,"function");
+  const publicJson=JSON.stringify(publicItem);
+  for(const marker of [
+    "consent_published","consent_date","source_section","requested_images",
+    "tier","founder_free_0_usd","finance_bucket","04_Finance_Gumroad_institutional_free",
+    "owner_publication_authorized","owner_publication_authorized_at",
+    "owner_publication_basis","owner_email","owner_token","reviewer_id","admin_role","finance_note",
+    "review_status","internal_review","admin_note","verified-sources.json","more-sources-references.html",
+    "src-janadi-suluk","play-review@sntechnologiesai.com","RTL +","private-token","reviewer-only","internal-admin","private-finance",
+    "owner-only","internal_note"
+  ]) assert.equal(publicJson.includes(marker),false,"public JSON must not include "+marker);
+  assert.equal(publicItem.data.name,"صاحب الملف");
+  assert.equal(publicItem.data.admin_whatsapp,"+967777000000");
+  assert.deepEqual(publicItem.data.profile.memberships,["عضوية عامة"]);
+  assert.equal(publicItem.attachments.length,2);
+  assert.equal(publicItem.attachments[1].internal_note,undefined);
+  assert.equal(publicItem.links[0].url,"https://facebook.com/example");
+  assert.equal(publicItem.created_by,undefined);
+  assert.equal(publicItem.updated_by,undefined);
+
+  const adminItem=liveAppConfig.itemFromRow(row,{includePrivateData:true});
+  assert.equal(adminItem.data.consent_published,false);
+  assert.equal(adminItem.data.owner_publication_authorized,true);
+  assert.equal(adminItem.data.profile.internal_review,"ملاحظة داخلية");
 });

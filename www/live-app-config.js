@@ -1,6 +1,6 @@
 'use strict';
 (() => {
-  const APP_VERSION = '1.0.425';
+  const APP_VERSION = '1.0.426';
   const CONFIG_URL = '/public/app-config';
   const CONTENT_URL = '/public/app-content';
   const CONFIG_KEY = 'hubaish.live-app-config.v1';
@@ -596,6 +596,7 @@
       renderCards(document.getElementById('liveAppNews'), 'الأخبار والإعلانات', newsItems);
       renderCards(document.getElementById('liveAppContributions'), 'مساهمات المجتمع المنشورة', sectionEnabled('contributions') ? bySection('contributions') : []);
       renderCards(document.getElementById('liveAppBanners'), '', []);
+      hub.hidden = [...hub.children].every(section => section.hidden || !section.childElementCount);
     }
     renderBanners();
   }
