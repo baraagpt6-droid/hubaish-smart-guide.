@@ -4,14 +4,15 @@ import { createHash } from 'node:crypto';
 import { basename, extname, resolve } from 'node:path';
 import { homedir } from 'node:os';
 import { spawnSync } from 'node:child_process';
-import { sanitizePublicData, sanitizePublicUrl, sanitizeLinks, sanitizeAttachments } from './live-content-sanitizer.mjs';
+import { sanitizePublicData, sanitizePublicText, sanitizePublicUrl, sanitizeLinks, sanitizeAttachments } from './live-content-sanitizer.mjs';
 
 const worker = String(process.env.HUBAISH_WORKER_URL || 'https://hubaish-cms.baraagpt6.workers.dev').replace(/\/+$/, '');
 const token = String(process.env.HUBAISH_ADMIN_TOKEN || '').trim();
 const allowedSections = new Set([
   'initiatives','contributions','hubaish_pen','media_directory','news','ads',
   'digital_library','events','quick_access','service_cards','banners',
-  'announcements','heritage','library','schools','campaigns','ambassadors','emergency_numbers'
+  'announcements','heritage','library','schools','campaigns','ambassadors','emergency_numbers',
+  'merchants_creators_services'
 ]);
 const allowedQuickIcons = new Set([
   'districts','places','library','market','services','gallery',
@@ -124,10 +125,10 @@ async function main() {
     if (!allowedSections.has(section)) fail('Unknown section. See the supported sections in the runbook.');
     if (!/^[a-z0-9][a-z0-9-]{0,79}$/.test(slug) || !title) fail('--slug and --title are required.');
     const payload = {
-      section, slug, title,
+      section, slug, title: sanitizePublicText(title),
       type: String(args.type || 'custom'),
-      body: String(args.body || ''),
-      summary: String(args.summary || ''),
+      body: sanitizePublicText(args.body || ''),
+      summary: sanitizePublicText(args.summary || ''),
       icon_url: sanitizePublicUrl(args['icon-url']),
       image_url: sanitizePublicUrl(args['image-url']),
       status: String(args.status || 'published'),

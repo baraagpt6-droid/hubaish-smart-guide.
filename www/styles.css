@@ -1774,3 +1774,5 @@ html body .bottom-nav .nav-btn.active{color:#E6CE97!important}
 html[data-theme="light"] body .bottom-nav{background:#FFFFFF!important;border-top-color:#DCE7DF!important}
 html[data-theme="light"] body .bottom-nav .nav-btn{color:#4A6B60!important}
 html[data-theme="light"] body .bottom-nav .nav-btn.active{color:#064B3B!important}
+
+.phone-ltr{direction:ltr;unicode-bidi:isolate;display:inline-block;font-variant-numeric:tabular-nums}

@@ -267,14 +267,13 @@
     const head = $('libraryCoverGrid')?.closest('.library-section')?.querySelector('.library-section-head');
     if (!head || head.querySelector('[data-library-sources-link]')) return;
     const link = el('a', 'btn-secondary', 'المصادر والمراجع');
-    link.href = './more-sources-references.html';
+    link.href = './references.html';
     link.dataset.librarySourcesLink = 'true';
     link.style.display = 'inline-flex';
     link.style.marginTop = '10px';
     head.append(link);
   }
   function renderCovers() {
-    addSourcesShortcut();
     const root = $('libraryCoverGrid');
     if (!root) return;
     root.replaceChildren();

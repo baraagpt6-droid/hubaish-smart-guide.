@@ -39,8 +39,9 @@ test('memory card canvas uses the app font, avoids outlined text, and swatches r
   assert.doesNotMatch(memory,/strokeText/);
   assert.match(memory,/hubaish-theme-swatch/);
   assert.match(controls,/\.hubaish-theme-swatch\{[^}]*border-radius:50%/);
-  for(const file of ['index.html','hobeish_book.html','more-sources-references.html','sources-editor.html'])
+  for(const file of ['index.html','hobeish_book.html','references.html'])
     assert.doesNotMatch(await read('www/'+file),/fonts\.(?:googleapis|gstatic)\.com/);
+  assert.doesNotMatch(await read('tools/sources-editor.html'),/fonts\.(?:googleapis|gstatic)\.com/);
 });
 
 test('visitor media dialog has an accessible close control and a live branded-frame preview', async () => {

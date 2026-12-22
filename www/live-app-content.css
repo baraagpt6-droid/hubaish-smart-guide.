@@ -2,7 +2,7 @@
 .live-app-update-banner[hidden]{display:none}
 .live-app-update-banner a{color:var(--accent,#0b684a);font-weight:700;text-decoration:underline;text-underline-offset:3px}
 .live-app-content-shell{display:grid;gap:16px;margin:16px 0}
-.live-app-content-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.live-app-content-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}@media(min-width:520px){.live-app-content-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .live-app-content-card{min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:12px;border:1px solid var(--border,#ded7c8);border-radius:16px;background:var(--card-bg,#fff);color:var(--text,#173f32)}
 .live-app-content-image{width:100%;height:110px;object-fit:cover;border-radius:11px}
 .live-app-content-icon{width:52px;height:52px;object-fit:contain}
@@ -14,4 +14,30 @@
 .live-app-content-gallery .live-app-content-image{width:100%;min-width:0;height:clamp(105px,32vw,170px);aspect-ratio:16/9;object-fit:cover;scroll-snap-align:start;background:var(--elevated,#13241b)}
 .live-app-content-gallery:empty{display:none}
 @media(min-width:520px){.live-app-content-gallery{grid-auto-columns:minmax(0,48%)}}
-@media(min-width:620px){.live-app-content-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:760px){.live-app-content-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.phone-ltr{direction:ltr;unicode-bidi:isolate;display:inline-block;font-variant-numeric:tabular-nums}
+.live-app-detail-button{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:8px 14px;border:1px solid var(--border,#c7a86a);border-radius:12px;background:var(--card-bg,#f7f3e9);color:var(--text,#173f32);font:inherit;font-size:12px;font-weight:800;cursor:pointer}
+.live-app-details-dialog{width:min(94vw,760px);max-width:760px;max-height:88dvh;margin:auto;padding:0;border:1px solid var(--border,#c7a86a);border-radius:20px;background:var(--card-bg,#fff);color:var(--text,#173f32);box-shadow:0 22px 60px rgba(0,0,0,.3)}
+.live-app-details-dialog::backdrop{background:rgba(3,16,11,.68);backdrop-filter:blur(3px)}
+.live-app-details-panel{padding:18px;overflow:auto;max-height:88dvh}
+.live-app-details-header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.live-app-details-header h2{margin:0;font-size:17px;line-height:1.5}
+.live-app-details-list{display:grid;gap:10px}
+.live-app-detail-field{padding:12px;border:1px solid var(--border,#ded7c8);border-radius:14px;background:var(--surface,#fff)}
+.live-app-detail-field h3{margin:0 0 7px;font-size:13px;color:var(--accent,#0b684a)}
+.live-app-detail-field p{margin:0;line-height:1.8;font-size:13px;white-space:pre-line}
+.live-app-details-items{margin:0;padding-inline-start:22px;display:grid;gap:7px;font-size:13px;line-height:1.8}
+.live-app-details-links{display:flex;flex-wrap:wrap;gap:9px}.hubaish-profile-dialog{width:min(94vw,760px);max-width:760px;max-height:88dvh;margin:auto;padding:0;border:1px solid var(--line,#c7a86a);border-radius:20px;background:var(--card-bg,#fff);color:var(--text,#173f32);box-shadow:0 22px 60px rgba(0,0,0,.3)}
+.hubaish-profile-dialog::backdrop{background:rgba(3,16,11,.68);backdrop-filter:blur(3px)}
+.hubaish-profile-panel{padding:18px;overflow:auto;max-height:88dvh}
+.hubaish-profile-header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.hubaish-profile-header h2{margin:0;font-size:17px;line-height:1.5}
+.hubaish-profile-fields{display:grid;gap:10px}
+.hubaish-profile-field{padding:12px;border:1px solid var(--line,#ded7c8);border-radius:14px;background:var(--surface,#fff)}
+.hubaish-profile-field h3{margin:0 0 7px;font-size:13px;color:var(--accent,#0b684a)}
+.hubaish-profile-field p{margin:0;line-height:1.8;font-size:13px;white-space:pre-line}
+.hubaish-profile-list{margin:0;padding-inline-start:22px;display:grid;gap:7px;font-size:13px;line-height:1.8}
+.hubaish-profile-links{display:flex;flex-wrap:wrap;gap:9px}
+.phone-ltr{direction:ltr;unicode-bidi:isolate;display:inline-block;font-variant-numeric:tabular-nums}
+
+.live-app-content-grid.is-single{grid-template-columns:minmax(0,1fr)!important}

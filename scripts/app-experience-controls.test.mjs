@@ -44,7 +44,7 @@ test('media directory lists the verified guide, founder and technical partner so
 });
 test('media directory includes the three reviewed founder records with safe actions and complete searchable aliases', () => {
   for (const id of ['page-suwar-min-biladi','creator-dhu-alkalaa-alshahab','craft-soliman-alhaimdi']) assert.ok(media.includes(id), 'Missing record id: '+id);
-  for (const value of ['صور من بلادي من كل جبل وتل ووادي','ذو الكلاع الشهاب','سليمان هاشم رواش المليحي','سليمان راوش','قرية مروحة','عزلة شباع','دهانات','86,383','6.2K','+967 714 526 883','founder_free_0_usd']) assert.ok(media.includes(value), 'Missing searchable record detail: '+value);
+  for (const value of ['صور من بلادي من كل جبل وتل ووادي','ذو الكلاع الشهاب','سليمان هاشم رواش المليحي','سليمان راوش','قرية مروحة','عزلة شباع','دهانات','86,383','6.2K','+967 714 526 883','صفحة مجتمعية','صانع محتوى رقمي']) assert.ok(media.includes(value), 'Missing searchable record detail: '+value);
   for (const host of ['tiktok.com/@.soliman75','instagram.com/slymnrwsh','facebook.com/share/1T22KoQ7cy','facebook.com/share/1Fc992pD98']) assert.ok(media.includes(host), 'Missing social destination: '+host);
   assert.match(media, /رابط الصفحة قيد الإضافة/);
   assert.match(media, /phone/);

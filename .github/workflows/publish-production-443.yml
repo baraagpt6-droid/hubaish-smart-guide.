@@ -1,0 +1,89 @@
+name: Publish Hubaish Production 1.0.425 / 443
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_run_id:
+        description: Exact successful build-production-aab.yml run ID from the same main commit
+        required: true
+        type: string
+
+permissions:
+  actions: read
+  contents: read
+  id-token: write
+
+concurrency:
+  group: hubaish-production-publish-443
+  cancel-in-progress: false
+
+jobs:
+  publish-production:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      PLAY_PACKAGE_NAME: com.hubaish.guide
+      BUILD_RUN_ID: ${{ inputs.build_run_id }}
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 1
+
+      - name: Validate the 443 publisher
+        run: python3 -m py_compile scripts/publish-production-443.py
+
+      - name: Download the exact signed 443 artifact from the selected run
+        uses: actions/download-artifact@v4
+        with:
+          name: hubaish-production-1.0.425-443
+          path: release-out
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: ${{ inputs.build_run_id }}
+
+      - name: Set up Java 21 for AAB signature verification
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Verify AAB structure and upload-certificate fingerprints
+        shell: bash
+        run: |
+          set -euo pipefail
+          AAB="release-out/hubaish-smart-guide-1.0.425-443.aab"
+          CERT="release-out/release-certificate.txt"
+          SOURCE="release-out/build-source.json"
+          [[ -s "$AAB" && -s "$CERT" && -s "$SOURCE" ]]
+          jarsigner -verify "$AAB" >/dev/null
+          grep -Eiq '^SHA1=e0295d1191222324fd3f282718f83f148835e400$' "$CERT"
+          grep -Eiq '^SHA256=f45f803ce24e3428af262ec0e3669bb758d4647ce3d59bf62fd0fb1840a6b45b$' "$CERT"
+          sha256sum --check release-out/SHA256SUMS.txt
+
+      - name: Install the Google Play API client
+        run: python3 -m pip install --disable-pip-version-check "google-auth>=2.40,<3"
+
+      - name: Authenticate to Google Cloud using GitHub OIDC and WIF
+        uses: google-github-actions/auth@v3
+        with:
+          project_id: dalilna-play-automation-516000
+          workload_identity_provider: projects/28058491662/locations/global/workloadIdentityPools/github-pool/providers/github-provider
+          service_account: dalilna-play-automation@dalilna-play-automation-516000.iam.gserviceaccount.com
+          create_credentials_file: true
+          export_environment_variables: true
+          access_token_scopes: https://www.googleapis.com/auth/androidpublisher
+
+      - name: Upload and publish 443 with the no-cancel review guard
+        run: python3 scripts/publish-production-443.py
+
+      - name: Save Google Play 443 publish report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: hubaish-production-1.0.425-443-publish-report
+          path: play-production-443-report.json
+          if-no-files-found: ignore
+          retention-days: 30

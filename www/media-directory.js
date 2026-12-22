@@ -4,16 +4,16 @@
   const groupUrl = 'https://www.facebook.com/share/g/1JMCzDUsdZ/';
   const reference = [
     {name:'جروب مديرية حُبيش',url:groupUrl,topic:'ملتقى أبناء مديرية حُبيش لمشاركة الأخبار المحلية والفعاليات والتواصل المجتمعي.',kind:'group',platform:'facebook'},
-    {id:'owner-media-reference',name:'مرجع إعلامي من مالك الدليل',url:'https://www.facebook.com/share/1HeEGDocc9/',
-      topic:'مرجع إعلامي موحد من مالك الدليل. رابطا فيسبوك والحساب على إنستغرام في بطاقة واحدة.',
-      kind:'page',platform:'facebook',badge:'مرجع إعلامي من المالك',links:[
-        {platform:'facebook',url:'https://www.facebook.com/share/1HeEGDocc9/'},
-        {platform:'facebook',url:'https://www.facebook.com/share/1C1hH3bbDK/'},
-        {platform:'instagram',url:'https://www.instagram.com/2mohammedahmed'}
+    {id:'owner-media-reference',name:'محمد أحمد مقبل رفيق',url:'https://www.facebook.com/share/1C1hH3bbDK/',
+      topic:'محاسب · مهتم بالسفر والتصوير. حساباته وصفحته معروضة بروابط مستقلة.',
+      kind:'page',platform:'facebook',category:'محاسب',badge:'محاسب',links:[
+        {platform:'facebook',label:'حساب فيسبوك',url:'https://www.facebook.com/share/1HeEGDocc9/'},
+        {platform:'facebook',label:'صفحة فيسبوك',url:'https://www.facebook.com/share/1C1hH3bbDK/'},
+        {platform:'instagram',label:'إنستغرام',url:'https://www.instagram.com/2mohammedahmed'}
       ]},
     {id:'judge-ezzadin-amin-marai-alomawi',name:'القاضي الدكتور/ عزالدين أمين مرعي الأموي',
       topic:'قاضٍ وخبير قانوني. روابط التواصل المعتمدة في صفحة واحدة.',
-      kind:'page',platform:'facebook',badge:'باحث قانوني',links:[
+      kind:'page',platform:'facebook',category:'قاضٍ وخبير قانوني',badge:'قاضٍ وخبير قانوني',links:[
         {platform:'facebook',url:'https://www.facebook.com/JudgeEzzadinAlOmawi'},
         {platform:'x',url:'https://x.com/Judge_ALomawi'},
         {platform:'email',url:'mailto:judgealomawi@gmail.com'}
@@ -36,16 +36,16 @@
       topic:'قناة الشريك التقني للمحتوى التقني والذكاء الاصطناعي.',kind:'page',platform:'youtube',badge:'الشريك التقني'},
     {id:'page-suwar-min-biladi',name:'صور من بلادي من كل جبل وتل ووادي',
       topic:'الشاعر عبدالعزيز عبدالغني القرشي — صفحة وتوثيق محلي (86,383 متابعاً)',
-      kind:'page',platform:'facebook',category:'founder_free_0_usd',badge:'صفحة / توثيق محلي · مؤسس مجاني',
+      kind:'page',platform:'facebook',category:'صفحة مجتمعية',badge:'صفحة مجتمعية',
       url:'https://www.facebook.com/share/1Fc992pD98/',phone:'+967 711 149 888'},
     {id:'creator-dhu-alkalaa-alshahab',name:'ذو الكلل الشهاب',aliases:['ذو الكلاع الشهاب','ذؤ الكلاع الشهاب'],
       topic:'بسام — منشئ محتوى رقمي (6.2K متابعاً)',
-      kind:'page',category:'founder_free_0_usd',badge:'منشئ محتوى رقمي · مؤسس مجاني',
+      kind:'page',category:'صانع محتوى رقمي',badge:'صانع محتوى رقمي',
       statusText:'رابط الصفحة قيد الإضافة'},
     {id:'craft-soliman-alhaimdi',name:'سليمان هاشم رواش المليحي',aliases:['سليمان راوش'],
       topic:'دهانات وديكورات حديثة',location:'قرية مروحة، عزلة شباع، مديرية حبيش',
       serviceArea:'كل محافظة إب — مديرية حبيش وبقية المديريات. يمتد إلى إب، ذمار، صنعاء، عمران',
-      kind:'page',platform:'facebook',category:'founder_free_0_usd',badge:'فني / حرفي',
+      kind:'page',platform:'facebook',category:'فني / حرفي',badge:'فني / حرفي',
       phone:'+967 714 526 883',links:[
         {platform:'tiktok',url:'https://www.tiktok.com/@.soliman75?_r=1&_t=ZS-9CMRZ6iWf92'},
         {platform:'instagram',url:'https://www.instagram.com/slymnrwsh?dmpr=MWpyN3p4dGh5cnRwZw=='},
@@ -215,6 +215,12 @@
     if (detected) return detected;
     return Object.prototype.hasOwnProperty.call(platformNames,destination?.platform) ? destination.platform : '';
   }
+  function isWhatsAppChannel(value) {
+    try {
+      const url = new URL(String(value || ''));
+      return url.hostname.toLowerCase().endsWith('whatsapp.com') && /^\/channel\/[A-Za-z0-9]+\/?$/i.test(url.pathname);
+    } catch { return false; }
+  }
   const normalize = text => String(text || '').toLocaleLowerCase('ar')
     .replace(/[\u064B-\u065F\u0670ـ]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').trim();
   const photoValid = value => typeof value === 'string' && value.length < 100000 &&
@@ -251,6 +257,86 @@
     if (dialog) render();
   }
   let dialog, list, search, form, status, add, count, filters, filter = 'all', photo = '', photoVersion = 0;
+  const profileLabels = {
+    bio:'النبذة', slogan:'الشعار', category:'التصنيف', contact_page:'صفحة التواصل', instagram_handle:'معرّف إنستغرام',
+    background:'الخلفية', role:'المسمى الوظيفي', title:'الصفة', birth:'الميلاد والمنشأ',
+    birth_place:'الميلاد والمنشأ', residence:'الإقامة', education:'التعليم',
+    experience:'الخبرة', journalism:'النشاط الصحفي', positions:'المناصب والجهات',
+    services:'الخدمات', memberships:'العضويات', books_solo:'الكتب المنفردة',
+    books_shared:'الكتب المشتركة', judging:'التحكيم', specialties:'التخصصات',
+    interests:'الاهتمامات', vision:'الرؤية', contact_page:'صفحة التواصل',
+    profession:'المهنة', hobbies:'الهوايات', phone:'الهاتف', whatsapp_phone:'واتساب',
+    email:'البريد الإلكتروني'
+  };
+  function showFullProfile(row) {
+    const profile = row?.profile && typeof row.profile === 'object' ? row.profile : {};
+    if (!Object.keys(profile).length) return;
+    const detail = el('dialog','experience-dialog hubaish-profile-dialog');
+    detail.dir = 'rtl'; detail.lang = 'ar';
+    detail.setAttribute('aria-labelledby','hubaishProfileTitle');
+    const panel = el('section','hubaish-profile-panel');
+    const head = el('header','hubaish-profile-header');
+    const heading = el('h2','','الملف الكامل · ' + row.name);
+    heading.id = 'hubaishProfileTitle';
+    const close = el('button','experience-dialog-close','إغلاق');
+    close.type = 'button'; close.setAttribute('aria-label','إغلاق الملف الكامل');
+    close.addEventListener('click',()=>detail.close());
+    head.append(heading,close);
+    const intro = el('p','hubaish-profile-intro',row.topic || row.name);
+    const content = el('div','hubaish-profile-fields');
+    const appendValue = (parent,value,key) => {
+      if (value === null || value === undefined || value === '') return false;
+      if (Array.isArray(value)) {
+        const values = value.filter(item => item !== null && item !== undefined && String(item).trim() !== '');
+        if (!values.length) return false;
+        const ul = el('ul','hubaish-profile-list');
+        values.forEach(item => {
+          const li = el('li');
+          if (typeof item === 'object' && item) {
+            const line = Object.entries(item).filter(([,v]) => v !== null && v !== undefined && String(v).trim() !== '')
+              .map(([k,v]) => (profileLabels[k] || k) + ': ' + String(v)).join(' · ');
+            if (line) li.textContent = line;
+          } else li.textContent = String(item);
+          if (li.textContent.trim()) ul.append(li);
+        });
+        if (!ul.childElementCount) return false;
+        parent.append(ul); return true;
+      }
+      const text = String(value).trim();
+      if (!text || /^(?:undefined|null)$/i.test(text)) return false;
+      if (/(?:phone|whatsapp|mobile|telephone)/i.test(key) && /^\+?[0-9\s().-]{7,20}$/.test(text)) {
+        const bdi = el('bdi','phone-ltr',text); bdi.dir = 'ltr'; parent.append(bdi);
+      } else parent.append(el('p','',text));
+      return true;
+    };
+    Object.entries(profile).forEach(([key,value]) => {
+      if (value === null || value === undefined || value === '' ||
+          /^(?:tier|finance_bucket|internal|private|admin_note)$/i.test(key)) return;
+      const field = el('section','hubaish-profile-field');
+      field.append(el('h3','',profileLabels[key] || key.replace(/_/g,' ')));
+      if (!appendValue(field,value,key)) return;
+      content.append(field);
+    });
+    if (Array.isArray(row.links) && row.links.length) {
+      const field = el('section','hubaish-profile-field');
+      field.append(el('h3','','روابط التواصل'));
+      const links = el('div','hubaish-profile-links');
+      row.links.forEach(item => {
+        if (!validUrl(item?.url) && !validMailto(item?.url)) return;
+        const a = el('a','hubaish-directory-action',item.label || platformNames[item.platform] || 'فتح الرابط');
+        a.href = item.url; a.rel = 'noopener noreferrer';
+        if (!validMailto(item.url)) a.target = '_blank';
+        links.append(a);
+      });
+      if (links.childElementCount) { field.append(links); content.append(field); }
+    }
+    if (!content.childElementCount) content.append(el('p','hubaish-profile-empty','لا توجد تفاصيل إضافية منشورة.'));
+    panel.append(head,intro,content);
+    detail.append(panel); document.body.append(detail);
+    detail.addEventListener('close',()=>detail.remove(),{once:true});
+    detail.addEventListener('click',event=>{if(event.target===detail)detail.close()});
+    detail.showModal();
+  }
   function render() {
     const q = normalize(search.value);
     const rowPlatforms = r => [
@@ -272,13 +358,14 @@
         kind: data.kind === 'group' ? 'group' : 'page',
         platform: data.platform || firstLink?.platform || socialPlatform(firstLink?.url || ''),
         category: data.category || '',
-        badge: data.badge || (data.profile_kind === 'merchant_directory' ? 'متجر وخدمات محلية' : 'محتوى منشور من إدارة الدليل'),
+        badge: data.badge || (data.profile_kind === 'merchant_directory' ? 'متجر وخدمات محلية' : data.category || data.profession || 'صفحة إعلامية'),
         phone: data.whatsapp_phone || (Array.isArray(data.contacts) && data.contacts.length ? '' : data.phone || ''),
         contacts: Array.isArray(data.contacts) ? data.contacts.slice(0, 8) : [],
         aliases: Array.isArray(data.aliases) ? data.aliases : [],
         links,
         url: data.url || firstLink?.url || '',
-        statusText: data.statusText || ''
+        statusText: data.statusText || '',
+        profile: data.profile && typeof data.profile === 'object' && !Array.isArray(data.profile) ? data.profile : null
       };
     }).filter(row => row.name && (validUrl(row.url) || row.links.some(link => validUrl(link?.url)) || row.statusText));
     const mergedReference = reference.map(baseRow => {
@@ -348,7 +435,7 @@
         const destinationPlatform=destinationPlatformFor(destination);
         if (!validUrl(destination.url) || !destinationPlatform) continue;
         const label = row.kind === 'group' ? 'الانضمام إلى الجروب' :
-          destinationPlatform === 'whatsapp' ? 'فتح قناة واتساب' :
+          destinationPlatform === 'whatsapp' ? (isWhatsAppChannel(destination.url) ? 'فتح قناة واتساب' : 'واتساب') :
           destinationPlatform === 'email' ? 'إرسال بريد إلكتروني' : 'فتح ' + (platformNames[destinationPlatform] || 'الحساب');
         const action = el('a',destinations.length === 1 && !row.phone ? 'hubaish-gold-action' : 'hubaish-directory-action',label);
         icon(action,destinationPlatform);
@@ -364,6 +451,12 @@
         icon(whatsapp,'whatsapp'); whatsapp.href = 'https://wa.me/' + phone.replace(/\D/g,'');
         whatsapp.rel = 'noopener noreferrer'; whatsapp.target = androidTarget;
         actions.append(whatsapp);
+      }
+      if (row.profile && typeof row.profile === 'object' && Object.keys(row.profile).length) {
+        const details = el('button','hubaish-directory-action hubaish-profile-open','عرض الملف الكامل');
+        details.type = 'button';
+        details.addEventListener('click',()=>showFullProfile(row));
+        actions.append(details);
       }
       if (!actions.childElementCount) {
         actions.append(el('p','hubaish-directory-link-pending',row.statusText || 'رابط الصفحة قيد الإضافة'));

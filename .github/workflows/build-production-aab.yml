@@ -8,7 +8,7 @@ permissions:
   id-token: write
 
 concurrency:
-  group: hubaish-production-aab-442
+  group: hubaish-production-aab-443
   cancel-in-progress: false
 
 jobs:
@@ -17,8 +17,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 75
     env:
-      ANDROID_VERSION_CODE: '442'
-      ANDROID_VERSION_NAME: '1.0.424'
+      ANDROID_VERSION_CODE: '443'
+      ANDROID_VERSION_NAME: '1.0.425'
 
     steps:
       - name: Checkout the authorized release branch source
@@ -33,14 +33,14 @@ jobs:
           set -euo pipefail
           [[ "$GITHUB_REF" == "refs/heads/main" ]]
           [[ "$GITHUB_REPOSITORY" == "baraagpt6-droid/hubaish-smart-guide." ]]
-          [[ "$(tr -d '[:space:]' < release-version.txt)" == "1.0.424" ]]
+          [[ "$(tr -d '[:space:]' < release-version.txt)" == "1.0.425" ]]
           if [[ -f android/app/build.gradle ]]; then
             echo "::error::A generated Android project must not be committed or reused."
             exit 1
           fi
-          [[ "$ANDROID_VERSION_CODE" == "442" && "$ANDROID_VERSION_NAME" == "1.0.424" ]]
+          [[ "$ANDROID_VERSION_CODE" == "443" && "$ANDROID_VERSION_NAME" == "1.0.425" ]]
           [[ "$GITHUB_REPOSITORY" == "baraagpt6-droid/hubaish-smart-guide." ]]
-          echo "PASS: package=com.hubaish.guide versionName=1.0.424 versionCode=442"
+          echo "PASS: package=com.hubaish.guide versionName=1.0.425 versionCode=443"
 
       - name: Set up Python 3.12
         uses: actions/setup-python@v6
@@ -60,8 +60,8 @@ jobs:
           export_environment_variables: true
           access_token_scopes: https://www.googleapis.com/auth/androidpublisher
 
-      - name: Confirm Production 441 and protected Closed Test 430 before building
-        run: python3 scripts/preflight-production-442.py
+      - name: Confirm Production 442 and protected Closed Test 430 before building
+        run: python3 scripts/preflight-production-443.py
 
       - name: Set up Node.js 22
         uses: actions/setup-node@v7
@@ -144,7 +144,7 @@ jobs:
           done
           echo "PASS: the existing Play upload-signing secrets are configured."
 
-      - name: Configure version 442 and the existing Play upload key
+      - name: Configure version 443 and the existing Play upload key
         shell: bash
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
@@ -181,7 +181,7 @@ jobs:
           path.write_bytes(data)
           PY
           keytool -list -keystore "$ANDROID_KEYSTORE_PATH" -storetype JKS -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" >/dev/null
-          export PLAY_RELEASE_MODE=build_only_production_442
+          export PLAY_RELEASE_MODE=build_only_production_443
           python3 scripts/prepare-android-release.py
           python3 - <<'PY'
           from pathlib import Path
@@ -189,8 +189,8 @@ jobs:
           gradle = Path("android/app/build.gradle").read_text(encoding="utf-8")
           checks = [
               (r'applicationId\s+["\']com\.hubaish\.guide["\']', "applicationId"),
-              (r'(?m)^\s*versionCode\s+442\s*$', "versionCode"),
-              (r'(?m)^\s*versionName\s*(?:=\s*)?["\']1\.0\.424["\']\s*$', "versionName"),
+              (r'(?m)^\s*versionCode\s+443\s*$', "versionCode"),
+              (r'(?m)^\s*versionName\s*(?:=\s*)?["\']1\.0\.425["\']\s*$', "versionName"),
               (r'signingConfig\s+signingConfigs\.hubaishPlayRelease', "release signing config"),
           ]
           for pattern, label in checks:
@@ -276,13 +276,13 @@ jobs:
           print("PASS: AAB SHA-1 matches the existing Play upload key; AAB and APK SHA-256 match its exported certificate.")
           PY
           mkdir -p release-out
-          cp "$AAB_SOURCE" release-out/hubaish-smart-guide-1.0.424-442.aab
-          cp "$APK_SOURCE" release-out/hubaish-smart-guide-1.0.424-442.apk
+          cp "$AAB_SOURCE" release-out/hubaish-smart-guide-1.0.425-443.aab
+          cp "$APK_SOURCE" release-out/hubaish-smart-guide-1.0.425-443.apk
           python3 - <<'PY'
           import re
           import zipfile
           from pathlib import Path
-          for path in [Path("release-out/hubaish-smart-guide-1.0.424-442.aab"), Path("release-out/hubaish-smart-guide-1.0.424-442.apk")]:
+          for path in [Path("release-out/hubaish-smart-guide-1.0.425-443.aab"), Path("release-out/hubaish-smart-guide-1.0.425-443.apk")]:
               with zipfile.ZipFile(path) as archive:
                   dex = [(entry.filename, entry.file_size) for entry in archive.infolist() if re.search(r"(?:^|/)classes\d*\.dex$", entry.filename)]
               print("{}: size={} bytes, dex_files={}, dex_total={} bytes".format(path.name, path.stat().st_size, len(dex), sum(size for _, size in dex)))
@@ -319,17 +319,17 @@ jobs:
               raise SystemExit("Build provenance does not match the authorized repository/branch/trigger.")
           Path("release-out/build-source.json").write_text(json.dumps(source, indent=2) + "\n", encoding="utf-8")
           PY
-          sha256sum release-out/hubaish-smart-guide-1.0.424-442.aab release-out/hubaish-smart-guide-1.0.424-442.apk | tee release-out/SHA256SUMS.txt
-          stat -c 'AAB size: %s bytes' release-out/hubaish-smart-guide-1.0.424-442.aab
-          stat -c 'APK size: %s bytes' release-out/hubaish-smart-guide-1.0.424-442.apk
+          sha256sum release-out/hubaish-smart-guide-1.0.425-443.aab release-out/hubaish-smart-guide-1.0.425-443.apk | tee release-out/SHA256SUMS.txt
+          stat -c 'AAB size: %s bytes' release-out/hubaish-smart-guide-1.0.425-443.aab
+          stat -c 'APK size: %s bytes' release-out/hubaish-smart-guide-1.0.425-443.apk
 
       - name: Upload signed AAB artifact (no Play publishing)
         uses: actions/upload-artifact@v7
         with:
-          name: hubaish-production-1.0.424-442
+          name: hubaish-production-1.0.425-443
           path: |
-            release-out/hubaish-smart-guide-1.0.424-442.aab
-            release-out/hubaish-smart-guide-1.0.424-442.apk
+            release-out/hubaish-smart-guide-1.0.425-443.aab
+            release-out/hubaish-smart-guide-1.0.425-443.apk
             release-out/SHA256SUMS.txt
             release-out/release-certificate.txt
             release-out/build-source.json

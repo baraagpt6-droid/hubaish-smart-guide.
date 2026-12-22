@@ -82,9 +82,6 @@
       markLandscape.setAttribute('d','m5 17 5-4 3 2 3.2-3 3.8 3');
       markSvg.append(markFrame,markLens,markLandscape);mark.append(markSvg);
       empty.append(mark,el('p','item-body',t().empty));
-      if(window.HubaishCloud?.isAdmin?.()){
-        const add=el('button','btn-primary heritage-gallery-admin',t().add);add.type='button';add.addEventListener('click',openEditor);empty.append(add);
-      }
       grid.append(empty);return;
     }
     if(!visible.length){grid.append(el('p','empty-state heritage-gallery-filter-empty',t().emptyFilter));return}

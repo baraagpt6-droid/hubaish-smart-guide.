@@ -1,6 +1,6 @@
 'use strict';
 (() => {
-  const APP_VERSION = '1.0.424';
+  const APP_VERSION = '1.0.425';
   const CONFIG_URL = '/public/app-config';
   const CONTENT_URL = '/public/app-content';
   const CONFIG_KEY = 'hubaish.live-app-config.v1';
@@ -8,12 +8,13 @@
   const ALLOWED_SECTIONS = new Set([
     'initiatives','contributions','hubaish_pen','media_directory','news','ads',
     'digital_library','events','quick_access','service_cards','banners',
-    'announcements','heritage','library','schools','campaigns','ambassadors','emergency_numbers'
+    'announcements','heritage','library','schools','campaigns','ambassadors','emergency_numbers',
+    'merchants_creators_services'
   ]);
   const FALLBACK_CONFIG = {
     schema_version: 1,
     min_app_version: '1.0.420',
-    latest_version: '1.0.421',
+    latest_version: '1.0.424',
     min_supported_version: '1.0.420',
     store_url: 'https://play.google.com/store/apps/details?id=com.hubaish.guide',
     ambassador: {
@@ -250,6 +251,7 @@
       emergency_numbers: ['#hubaishFieldServices .hubaish-emergency-numbers', '#communityEmergencyNumbersList', '.community-emergency-note'],
       settings: ['.reading-settings', '[data-more-tab="settings"]', '#moreAccountProfile'],
       hubaish_pen: ['#liveAppPen'],
+      merchants_creators_services: ['#liveAppMerchants'],
       digital_library: ['#liveAppLibrary'],
       events: ['#liveAppEvents'],
       news: ['#liveAppNews'],
@@ -404,6 +406,97 @@
     card.append(gallery);
     return true;
   }
+  function showFullContentProfile(title, profile, links = []) {
+    const labels = {
+      bio:'النبذة', slogan:'الشعار', category:'التصنيف', background:'الخلفية',
+      contact_page:'صفحة التواصل', instagram_handle:'معرّف إنستغرام',
+      role:'المسمى الوظيفي', birth:'الميلاد والمنشأ', birth_place:'الميلاد والمنشأ',
+      residence:'الإقامة', education:'التعليم', journalism:'النشاط الصحفي',
+      experience:'الخبرة', positions:'المناصب والجهات', services:'الخدمات',
+      memberships:'العضويات', books_solo:'الكتب المنفردة', books_shared:'الكتب المشتركة',
+      judging:'التحكيم', specialties:'التخصصات', interests:'الاهتمامات',
+      vision:'الرؤية', profession:'المهنة', hobbies:'الهوايات',
+      phone:'الهاتف', whatsapp_phone:'واتساب', email:'البريد الإلكتروني'
+    };
+    const dialog = make('dialog','live-app-details-dialog');
+    dialog.dir = 'rtl';
+    dialog.lang = 'ar';
+    const panel = make('section','live-app-details-panel');
+    const header = make('header','live-app-details-header');
+    const heading = make('h2','', 'الملف الكامل · ' + title);
+    const close = make('button','live-app-detail-button','إغلاق');
+    close.type = 'button';
+    close.addEventListener('click',()=>dialog.close());
+    header.append(heading,close);
+    const body = make('div','live-app-details-list');
+    const appendValue = (target,value,key) => {
+      if (value === null || value === undefined || value === '') return false;
+      if (Array.isArray(value)) {
+        const ul = make('ul','live-app-details-items');
+        value.forEach(item => {
+          if (item === null || item === undefined || item === '') return;
+          const li = document.createElement('li');
+          if (typeof item === 'object') {
+            const parts = Object.entries(item)
+              .filter(([,v]) => v !== null && v !== undefined && String(v).trim() !== '')
+              .map(([k,v]) => (labels[k] || k.replace(/_/g,' ')) + ': ' + String(v));
+            li.textContent = parts.join(' · ');
+          } else {
+            li.textContent = String(item);
+          }
+          if (li.textContent.trim() && !/^(?:undefined|null)$/i.test(li.textContent.trim())) ul.append(li);
+        });
+        if (!ul.childElementCount) return false;
+        target.append(ul);
+        return true;
+      }
+      const text = String(value).trim();
+      if (!text || /^(?:undefined|null)$/i.test(text)) return false;
+      if (/(?:phone|whatsapp|mobile|telephone)/i.test(key) && /^\+?[0-9\s().-]{7,20}$/.test(text)) {
+        const number = make('bdi','phone-ltr',text);
+        number.dir = 'ltr';
+        number.style.unicodeBidi = 'isolate';
+        target.append(number);
+      } else {
+        target.append(make('p','',text));
+      }
+      return true;
+    };
+    Object.entries(profile || {}).forEach(([key,value]) => {
+      if (value === null || value === undefined || value === '' ||
+          /^(?:tier|finance_bucket|internal|private|admin_note)$/i.test(key)) return;
+      const field = make('section','live-app-detail-field');
+      field.append(make('h3','',labels[key] || key.replace(/_/g,' ')));
+      if (!appendValue(field,value,key)) return;
+      body.append(field);
+    });
+    if (Array.isArray(links) && links.length) {
+      const field = make('section','live-app-detail-field');
+      field.append(make('h3','','روابط التواصل'));
+      const actions = make('div','live-app-details-links');
+      links.forEach(item => {
+        const url = safeCardLink(item?.url);
+        if (!url && !isSafeMailto(item?.url)) return;
+        const link = make('a','live-app-content-link',item.label || item.title || 'فتح الرابط');
+        link.href = url || item.url;
+        link.rel = 'noopener noreferrer';
+        if (url) link.target = '_blank';
+        actions.append(link);
+      });
+      if (actions.childElementCount) {
+        field.append(actions);
+        body.append(field);
+      }
+    }
+    if (!body.childElementCount) body.append(make('p','live-app-content-summary','لا توجد تفاصيل إضافية منشورة.'));
+    panel.append(header,body);
+    dialog.append(panel);
+    document.body.append(dialog);
+    dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+    dialog.addEventListener('click',event=>{if(event.target===dialog)dialog.close()});
+    dialog.showModal();
+  }
+
   function renderCards(root, title, rows) {
     root.replaceChildren();
     if (!rows.length) {
@@ -413,6 +506,7 @@
     root.hidden = false;
     root.append(make('h3', 'live-app-section-title', title));
     const grid = make('div', 'live-app-content-grid');
+    if (rows.length === 1) grid.classList.add('is-single');
     rows.forEach(row => {
       const card = make('article', 'live-app-content-card');
       const hasGallery = renderAttachmentGallery(card, row);
@@ -456,6 +550,13 @@
         link.rel = 'noopener noreferrer';
         card.append(link);
       }
+      const profile = data.profile && typeof data.profile === 'object' && !Array.isArray(data.profile) ? data.profile : null;
+      if (profile && Object.keys(profile).length) {
+        const details = make('button','live-app-detail-button','عرض الملف الكامل');
+        details.type = 'button';
+        details.addEventListener('click',()=>showFullContentProfile(row.title,profile,links));
+        card.append(details);
+      }
       grid.append(card);
     });
     root.append(grid);
@@ -480,6 +581,7 @@
     const hub = document.getElementById('liveAppContentHub');
     if (hub) {
       renderCards(document.getElementById('liveAppPen'), 'قلم حبيش', sectionEnabled('hubaish_pen') ? bySection('hubaish_pen') : []);
+      renderCards(document.getElementById('liveAppMerchants'), 'التجار والخدمات والمبدعون', sectionEnabled('merchants_creators_services') ? bySection('merchants_creators_services') : []);
       const libraryItems = [
         ...(sectionEnabled('digital_library') ? bySection('digital_library') : []),
         ...(sectionEnabled('library') ? bySection('library') : [])
