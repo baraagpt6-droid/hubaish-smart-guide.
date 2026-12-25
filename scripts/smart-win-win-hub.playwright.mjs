@@ -403,9 +403,23 @@ async function runTheme(browser, theme) {
   assert.equal(await requestList.locator('.wwh-request-card').count(), 1);
   assert.match(await requestList.innerText(), /فني صيانة/);
   await clickStablePortalFilter(activePortal, '[data-wwh-category="all"]');
-  await districtFilter.selectOption('ربع ظلمة');
+  const districtTrigger = districtFilter.locator('xpath=..').locator('.custom-select-trigger');
+  const districtSheet = page.locator('.custom-select-backdrop:not([hidden])');
+  await districtTrigger.click();
+  await districtSheet.waitFor({ state: 'visible', timeout: 5000 });
+  await districtSheet.locator('.custom-select-option').filter({ hasText: 'ربع ظلمة' }).click();
+  await page.waitForFunction(selector => {
+    const portal = [...document.querySelectorAll(selector)].find(element => element.getClientRects().length > 0);
+    return portal?.querySelector('#wwhDistrictFilter')?.value === 'ربع ظلمة';
+  }, activePortalSelector, { timeout: 5000 });
   assert.equal(await requestList.locator('.wwh-request-card').count(), 1);
-  await districtFilter.selectOption('');
+  await districtTrigger.click();
+  await districtSheet.waitFor({ state: 'visible', timeout: 5000 });
+  await districtSheet.locator('.custom-select-option').filter({ hasText: 'كل عزل حبيش' }).click();
+  await page.waitForFunction(selector => {
+    const portal = [...document.querySelectorAll(selector)].find(element => element.getClientRects().length > 0);
+    return portal?.querySelector('#wwhDistrictFilter')?.value === '';
+  }, activePortalSelector, { timeout: 5000 });
   await clickStablePortalFilter(activePortal, '[data-wwh-category="book"]');
   assert.equal(await requestList.locator('.wwh-request-card').count(), 1);
   assert.match(await requestList.innerText(), /كتاب/);
