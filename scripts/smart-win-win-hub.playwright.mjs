@@ -335,7 +335,21 @@ async function openServices(page) {
       if (button) window.__wwhServicesEntryClick = { id: button.dataset.servicesOpen, tag: event.target?.tagName || '', className: event.target?.className?.toString?.() || '' };
     }, true);
   });
-  await requestsEntry.click({ timeout: 10000 });
+  try {
+    await requestsEntry.click({ timeout: 15000 });
+  } catch (error) {
+    const clickState = await page.evaluate(() => {
+      const button = [...document.querySelectorAll('#view-services.active .ux-services-entry-card[data-services-open="requests"]')].find(item => item.getClientRects().length > 0);
+      const rect = button?.getBoundingClientRect();
+      return {
+        reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
+        scrollY: window.scrollY,
+        buttonRect: rect ? { x: rect.x, y: rect.y, width: rect.width, height: rect.height } : null,
+        animations: button?.getAnimations().map(animation => ({ playState: animation.playState, currentTime: animation.currentTime, effect: animation.effect?.getTiming?.() })) || []
+      };
+    });
+    throw new Error('Requests entry card remained unstable during click. State=' + JSON.stringify(clickState) + '; ' + error.message);
+  }
 
   const activeRequestsScreen = page.locator('#view-services.active [data-service-screen="requests"]:not([hidden])');
   try {
@@ -404,6 +418,7 @@ async function clickActivePortalControl(portal, selector) {
     control.click();
   }, { portalSelector, selector });
 }
+
 async function runTheme(browser, theme) {
   const state = seedState();
   const context = await browser.newContext({
@@ -411,10 +426,12 @@ async function runTheme(browser, theme) {
     deviceScaleFactor: 2,
     isMobile: true,
     hasTouch: true,
+    reducedMotion: 'reduce',
     serviceWorkers: 'block'
   });
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await context.addInitScript(() => {
+    localStorage.setItem('hubaish_hoopoe_enabled_v1', 'false');
     Object.defineProperty(navigator, 'clipboard', {
       configurable: true,
       value: {
@@ -740,18 +757,28 @@ async function runTheme(browser, theme) {
     assert.equal(await page.locator('#cloudAdminPanel .ux-admin-tabs [data-ux-tab="' + id + '"]').count(), 1);
   }
   const reviewCounter = page.locator('#cloudAdminPanel .ux-admin-tabs .ux-live-count[data-admin-shortcut-count="review"]');
-  assert.equal(await reviewCounter.count(), 1, 'the unified review queue must expose its live counter');
-  await reviewCounter.waitFor({ state: 'visible', timeout: 5000 });
+  assert.equal(await reviewCounter.count(), 1, 'the unified review queue must retain its live counter in the restricted tab');
+  await reviewCounter.waitFor({ state: 'attached', timeout: 5000 });
+  assert.equal(await reviewCounter.textContent(), '—', 'unknown review counts must remain explicitly unavailable');
+  assert.equal(await reviewCounter.isVisible(), false, 'review count must not leak through the hidden editor-only tab');
+
+  const visibleAdminTabs = page.locator('#cloudAdminPanel .ux-admin-tabs [role="tab"]:visible');
+  assert.equal(await visibleAdminTabs.count(), 1, 'an editor must only see the publishing workspace');
+  for (const id of ['review','rates','alerts','verified','system']) {
+    const restrictedTab = page.locator('#cloudAdminPanel .ux-admin-tabs [data-ux-tab="' + id + '"]');
+    assert.equal(await restrictedTab.evaluate(node => node.hidden), true, 'editor role must keep ' + id + ' tab hidden');
+    assert.equal(await restrictedTab.isVisible(), false, 'hidden ' + id + ' tab must not render or intercept input');
+  }
 
   const publishTab = page.locator('#cloudAdminPanel .ux-admin-tabs [data-ux-tab="publish"]');
   await publishTab.waitFor({ state: 'visible', timeout: 5000 });
   assert.equal(await publishTab.getAttribute('aria-selected'), 'true', 'the editor role must open on the publishing workspace');
-  await publishTab.click();
+  await publishTab.focus();
+  await publishTab.press('Enter');
   assert.equal(await page.locator('#cloudAdminPanel [data-ux-panel="publish"] #communityBulletinAdmin').count(), 1);
   assert.equal(await page.locator('#cloudAdminPanel [data-ux-panel="rates"] #dailyRatesAdmin').count(), 1);
   assert.equal(await page.locator('#dailyRatesAdmin').evaluate(node => node.hidden), true, 'non-super-admin session must not expose daily rates editor');
-  await page.locator('#cloudAdminPanel .ux-admin-tabs [data-ux-tab="system"]').click();
-  assert.equal(await page.locator('#cloudAdminPanel [data-ux-panel="system"]').evaluate(node => node.hidden), false);
+  assert.equal(await page.locator('#cloudAdminPanel [data-ux-panel="system"]').evaluate(node => node.hidden), true, 'editor role must not activate the restricted system panel');
 
   if (pageErrors.length || consoleErrors.some(value => !/favicon|net::ERR_ABORTED/.test(value))) {
     throw new Error('Browser errors in ' + theme + ' theme: ' + JSON.stringify({ pageErrors, consoleErrors }));

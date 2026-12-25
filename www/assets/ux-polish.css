@@ -69,6 +69,7 @@ button.btn-primary:active,button.wwh-primary-button:active{animation:ux-button-p
 /* Single UX tab system: dark/cream contrast and mobile 2x2 grids. */
 .ux-services-tabs{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;overflow:visible!important;scroll-snap-type:none!important;padding:5px 0}
 .ux-admin-tabs{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;overflow:visible!important;scroll-snap-type:none!important}
+.ux-admin-tabs .ux-tab-button[hidden]{display:none!important}
 .ux-tab-button{display:flex;align-items:center;justify-content:center;gap:7px;min-width:0;white-space:normal!important;line-height:1.35;text-align:center;overflow-wrap:anywhere}
 .ux-tab-icon{display:inline-grid;place-items:center;flex:none;font-size:16px;line-height:1}
 .ux-tab-label{min-width:0}
