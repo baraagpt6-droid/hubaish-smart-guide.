@@ -403,12 +403,30 @@ async function clickStablePortalFilter(portal, selector) {
 async function clickActivePortalControl(portal, selector) {
   const page = portal.page();
   const portalSelector = '#view-services.active [data-service-screen="requests"]:not([hidden]) #smartWinWinHub';
-  await page.waitForFunction(({ portalSelector, selector }) => {
-    const activePortal = [...document.querySelectorAll(portalSelector)].find(element => element.getClientRects().length > 0);
-    const control = activePortal?.querySelector(selector);
-    return Boolean(control && control.isConnected && !control.disabled &&
-      control.getClientRects().length > 0 && getComputedStyle(control).visibility === 'visible');
-  }, { portalSelector, selector }, { timeout: 10000 });
+  try {
+    await page.waitForFunction(({ portalSelector, selector }) => {
+      const activePortal = [...document.querySelectorAll(portalSelector)].find(element => element.getClientRects().length > 0);
+      const control = activePortal?.querySelector(selector);
+      return Boolean(control && control.isConnected && !control.disabled &&
+        control.getClientRects().length > 0 && getComputedStyle(control).visibility === 'visible');
+    }, { portalSelector, selector }, { timeout: 10000 });
+  } catch (error) {
+    const state = await page.evaluate(({ portalSelector, selector }) => {
+      const portals = [...document.querySelectorAll(portalSelector)];
+      return {
+        requestedSelector: selector,
+        viewport: { width: innerWidth, height: innerHeight },
+        activeTab: portals[0]?.querySelector('[data-wwh-tab][aria-selected="true"]')?.dataset.wwhTab || null,
+        portalCount: portals.length,
+        portal: portals.map(item => ({ rect: (() => { const r=item.getBoundingClientRect(); return [r.x,r.y,r.width,r.height]; })(),
+          panel: item.querySelector('#wwhPanelAmbassadors')?.hidden,
+          panelRect: (() => { const r=item.querySelector('#wwhPanelAmbassadors')?.getBoundingClientRect(); return r ? [r.x,r.y,r.width,r.height] : null; })(),
+          control: (() => { const node=item.querySelector(selector); if(!node)return null; const r=node.getBoundingClientRect(); const css=getComputedStyle(node); return {hidden:node.hidden,disabled:node.disabled,display:css.display,visibility:css.visibility,opacity:css.opacity,rect:[r.x,r.y,r.width,r.height],parentHidden:node.closest('[hidden]')?.id||null}; })()
+        }))
+      };
+    }, { portalSelector, selector });
+    throw new Error('Win-Win control did not become visible: ' + JSON.stringify(state) + '; ' + error.message);
+  }
   await page.evaluate(({ portalSelector, selector }) => {
     const activePortal = [...document.querySelectorAll(portalSelector)].find(element => element.getClientRects().length > 0);
     const control = activePortal?.querySelector(selector);
