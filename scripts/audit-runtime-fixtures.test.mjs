@@ -17,6 +17,9 @@ test('runtime audit uses reproducible tracked fixtures instead of ignored qa-out
   assert.match(auditSource, /node_modules\/glightbox\/dist\/js\/glightbox\.min\.js/);
   assert.match(auditSource, /node_modules\/glightbox\/dist\/css\/glightbox\.min\.css/);
   assert.doesNotMatch(auditSource, /qa-output\/(?:gallery-runtime-photo|glightbox-3\.3\.1)/);
+  const introNavigation = auditSource.indexOf("await page.goto(baseUrl + '/?intro-test=1'");
+  const foregroundPage = auditSource.lastIndexOf('await page.bringToFront()', introNavigation);
+  assert.ok(introNavigation > 0 && foregroundPage >= 0 && foregroundPage < introNavigation, 'the cinematic intro test must foreground its page before waiting for the splash animation');
   assert.deepEqual(image.subarray(0, 8), Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
 
   await Promise.all([
