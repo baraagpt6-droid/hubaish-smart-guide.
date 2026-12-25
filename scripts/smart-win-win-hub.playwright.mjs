@@ -293,7 +293,11 @@ async function openServices(page) {
   await page.locator('#wwhRequestList .wwh-request-card').first().waitFor({ state: 'visible', timeout: 15000 });
   await page.locator('.nav-btn[data-tab="home"]').click();
   await page.locator('#homeDashboard [data-home-destination="services"]').click();
-  await page.locator('#view-services.active #smartWinWinHub').waitFor({ state: 'visible', timeout: 10000 });
+  const requestsEntry = page.locator('#view-services.active [data-services-open="requests"]');
+  await requestsEntry.waitFor({ state: 'visible', timeout: 10000 });
+  await requestsEntry.click();
+  await page.locator('#view-services.active [data-service-screen="requests"]:not([hidden]) #smartWinWinHub').waitFor({ state: 'visible', timeout: 10000 });
+  await page.locator('#view-services.active [data-service-screen="requests"] [data-wwh-category="craft"]').waitFor({ state: 'visible', timeout: 10000 });
 }
 
 async function clickStablePortalFilter(page, selector) {
