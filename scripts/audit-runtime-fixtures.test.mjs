@@ -504,3 +504,13 @@ test('final Speed Dial runtime audit measures the active page, the real toggle a
   assert.match(restoreBlock, /togglePointerEvents/);
   assert.match(restoreBlock, /data-runtime-scroll-spacer/);
 });
+
+test('runtime audit returns to Home before measuring the initial Speed Dial after restored-tab startup', async () => {
+  const source = await readFile(resolve(root, 'scripts/audit-runtime.mjs'), 'utf8');
+  const boot = source.indexOf('const assistantBoot = await page.evaluate(() => ({');
+  const fabVisible = source.indexOf("await expect(page.locator('#hubaishQuickFabWrap')).toBeVisible({timeout:5000});", boot);
+  const homeNav = source.indexOf("await page.locator('.nav-btn[data-tab=\"home\"]').click();", boot);
+  const homeReady = source.indexOf("await page.locator('#view-home.active').waitFor({state:'visible',timeout:5000});", homeNav);
+  assert.ok(boot >= 0 && homeNav > boot && homeReady > homeNav && fabVisible > homeReady,
+    'restored nested-tab state must return to Home before initial Speed Dial visibility and geometry checks');
+});

@@ -1035,6 +1035,10 @@ try {
         consoleErrors: consoleErrors.slice(-20)
       }));
   }
+  // The intro page can preserve the user's last nested tab. Bring the audit to
+  // the Home root before asserting that the shared Speed Dial is visible.
+  await page.locator('.nav-btn[data-tab="home"]').click();
+  await page.locator('#view-home.active').waitFor({state:'visible',timeout:5000});
   const initialFabDiagnostics = await page.evaluate(() => {
     const wrap=document.getElementById('hubaishQuickFabWrap');
     const active=document.activeElement;
@@ -1058,8 +1062,6 @@ try {
   if (!fabBox || !navBox || fabBox.x < 0 || fabBox.x + fabBox.width > viewportWidth || fabBox.y + fabBox.height > navBox.y - 4) {
     throw new Error('The single Speed Dial must stay within the viewport and above the bottom navigation: ' + JSON.stringify({ fabBox, navBox, viewportWidth }));
   }
-  await page.locator('.nav-btn[data-tab="home"]').click();
-  await page.locator('#view-home.active').waitFor({state:'visible',timeout:5000});
   const speedDialWrap=page.locator('#hubaishQuickFabWrap');
   await page.evaluate(()=>window.HubaishCloseQuickFab?.());
   await expect(speedDialWrap).toBeVisible();
