@@ -81,6 +81,8 @@
       if(item.section==='media'){
         const details=[item.mediaType==='video'?'فيديو': 'صورة',item.attachment?.name,item.mimeType||item.attachment?.mimeType,item.byteSize?Math.round(item.byteSize/1024)+' كيلوبايت':''].filter(Boolean).join(' · ');
         card.append(node('small','smart-admin-media-meta',details));
+        if(item.photographer)card.append(node('small','smart-admin-media-meta','المصوّر: '+item.photographer));
+        if(item.license)card.append(node('small','smart-admin-media-meta','الرخصة: '+item.license));
         if(item.metadata?.attribution)card.append(node('small','','النسبة: '+item.metadata.attribution));
         const frame=node('div','smart-admin-media-preview');card.append(frame);
         if(item.recordKind==='account_media'){
@@ -99,6 +101,8 @@
               else{media.alt=item.title||'صورة للمراجعة';media.loading='lazy'}
               frame.append(media);
             }).catch(()=>{if(frame.isConnected)frame.textContent='تعذرت معاينة الملف من الخادم.'});
+          }else if(item.mediaUrl&&item.mediaType==='video'){
+            const video=node('video','');video.src=item.mediaUrl;video.controls=true;video.preload='metadata';video.playsInline=true;video.referrerPolicy='no-referrer';video.setAttribute('aria-label','معاينة الفيديو من الرابط المباشر');frame.append(video);
           }else if(item.mediaUrl){
             const link=node('a','btn-sm','فتح ملف الوسائط');link.href=item.mediaUrl;link.target='_blank';link.rel='noopener noreferrer';frame.append(link);
           }else frame.textContent='لم يُرفق ملف قابل للمعاينة.';

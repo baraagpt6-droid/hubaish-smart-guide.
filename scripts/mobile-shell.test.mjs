@@ -241,7 +241,7 @@ test('Android launcher, adaptive icons, PWA and native splash use the new Hubais
   assert.match(androidGenerator, /ic_launcher_foreground\.png/);
   assert.match(androidGenerator, /mipmap-anydpi-v26/);
   assert.match(androidGenerator, /SAFE_RATIO\s*=\s*0\.68/);
-  assert.match(sw, /self-healing-v140/);
+  assert.match(sw, /self-healing-v142/);
   assert.match(sw, /'mobile-shell\.css'/);
 });
 

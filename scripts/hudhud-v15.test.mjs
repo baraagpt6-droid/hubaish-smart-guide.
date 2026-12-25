@@ -74,7 +74,7 @@ test('integration keeps the approved splash template and places the daily story 
 });
 
 test('v106 service worker caches the added offline integration and advances the cache generation', () => {
-  assert.match(worker, /self-healing-v140/);
+  assert.match(worker, /self-healing-v142/);
   assert.match(worker, /'hudhud-integration\.js'/);
   assert.match(worker, /'hudhud-integration\.css'/);
 });
@@ -211,7 +211,7 @@ test('the splash greeting prefers remote audio and falls back to local TTS', () 
 });
 
 test('the v105 app shell keeps the original splash assets and new scene script cached', () => {
-  assert.match(worker, /self-healing-v140/);
+  assert.match(worker, /self-healing-v142/);
   for (const entry of ['hudhud-v15-splash.js', 'hudhud-v15-splash.css', 'hudhud-v15-logo.png', 'hudhud-v15-logo-transparent.png', 'hudhud-v15-logo-header.png', 'hudhud-v15-atlas.png']) {
     assert.ok(worker.includes(entry), entry + ' must remain available after an offline launch');
   }
@@ -437,7 +437,7 @@ test('the interactive guide uses the approved transparent reference hoopoe asset
   const serviceWorker=read('www/sw.js');
   const asset=readFileSync(resolve(process.cwd(),'www/assets/images/hudhud-mascot.webp'));
   assert.ok(asset.length>1000);
-  assert.match(serviceWorker,/hubaish-guide-v1\.0\.427-445-self-healing-v140/);
+  assert.match(serviceWorker,/hubaish-guide-v1\.0\.427-445-self-healing-v142/);
   assert.match(serviceWorker,/'assets\/images\/hudhud-mascot\.webp'/);
   assert.ok(source.includes('assets/images/hudhud-mascot.webp'));
   assert.ok(source.includes('hoopoe:open-advisor'));

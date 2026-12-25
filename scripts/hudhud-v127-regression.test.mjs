@@ -149,6 +149,6 @@ test('each tour step navigates through the public tab API and verifies the activ
 test('the Service Worker and build verifier advance together to cache v129', () => {
   const sw = read('www/sw.js');
   const verifier = read('scripts/verify-build.mjs');
-  assert.match(sw, /hubaish-guide-v1\.0\.427-445-self-healing-v140/);
-  assert.match(verifier, /hubaish-guide-v1\.0\.427-445-self-healing-v140/);
+  assert.match(sw, /hubaish-guide-v1\.0\.427-445-self-healing-v142/);
+  assert.match(verifier, /hubaish-guide-v1\.0\.427-445-self-healing-v142/);
 });

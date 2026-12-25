@@ -198,7 +198,7 @@ test('the UI exposes district highlights, matched chips, combined filters and of
   assert.doesNotMatch(serviceCss, /#serviceCategoryFilters\s*\{[^}]*overflow-x: auto/s);
   assert.match(sw, /smart-favorites\.js/);
   assert.match(sw, /district-villages\.js/);
-  assert.match(sw, /hubaish-guide-v1\.0\.427-445-self-healing-v140/);
+  assert.match(sw, /hubaish-guide-v1\.0\.427-445-self-healing-v142/);
 });
 
 

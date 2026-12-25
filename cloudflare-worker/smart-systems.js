@@ -625,10 +625,11 @@ async function getUnifiedModerationRecords(env,status="pending"){
       const mediaRows=await d1All(env,"SELECT id,media_type,status,storage_provider,storage_file_id,storage_path,mime_type,byte_size,metadata_json,submitted_at,reviewed_at,reviewed_by FROM visitor_media_submissions WHERE "+where+" ORDER BY submitted_at DESC LIMIT 500",values);
       for(const row of mediaRows){
         let metadata={};try{metadata=JSON.parse(row.metadata_json||"{}")}catch{}
+        const attachment=row.storage_provider==="link"?null:{storage:row.storage_provider,fileId:row.storage_file_id||"",filePath:row.storage_path||"",name:metadata.name||"",mimeType:row.mime_type||"",size:Number(row.byte_size||0)};
         visitorMedia.set(String(row.id),{
           ...metadata,id:String(row.id),mediaType:row.media_type,status:row.status,
           submittedAt:row.submitted_at||"",reviewedAt:row.reviewed_at||"",reviewedBy:row.reviewed_by||"",
-          attachment:{storage:row.storage_provider,fileId:row.storage_file_id,filePath:row.storage_path,name:metadata.name||"",mimeType:row.mime_type,size:Number(row.byte_size||0)}
+          mediaUrl:metadata.mediaUrl||"",attachment
         });
       }
     }catch(error){listDegraded=true;listIssue=listIssue||"D1_READ_FAILED";console.error("smart visitor media D1 read failed",{code:"D1_READ_FAILED"});}
@@ -655,6 +656,7 @@ async function getUnifiedModerationRecords(env,status="pending"){
       placeName:String(item.landmarkName||"").slice(0,160),
       uzlahName:String(item.location||"").slice(0,120),location:String(item.location||"").slice(0,120),
       body:String(item.body||"").slice(0,3000),source:String(item.source||"").slice(0,1000),
+      photographer:String(item.photographer||item.name||"").slice(0,120),license:String(item.license||"CC BY 4.0").slice(0,40),
       mediaType:item.mediaType==="video"?"video":"photo",
       mimeType:attachment?.mimeType||"",byteSize:Number(item.attachment?.size||item.attachment?.byteSize||0),
       attachment,previewPath:attachment?"/review/photo-submissions/media?id="+encodeURIComponent(item.id):"",

@@ -302,3 +302,12 @@ test('memory studio hands off the final framed WebP without reframing and isolat
   assert.match(formFix, /beginMemoryHandoff/);
   assert.match(formFix, /photo-contribution-memory-staging/);
 });
+
+test("direct HTTPS video previews remain permitted by the page media-src policy",async()=>{
+  const html=await read("www/index.html");
+  const match=html.match(/<meta http-equiv="Content-Security-Policy" content="([^"]+)"/);
+  assert.ok(match,"Content Security Policy meta tag is present");
+  assert.match(match[1],/media-src 'self' blob: https:/);
+  assert.match(match[1],/script-src 'self' https:\/\/cdn\.jsdelivr\.net https:\/\/accounts\.google\.com/);
+  assert.match(match[1],/img-src 'self' data: blob:/);
+});

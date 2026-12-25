@@ -554,3 +554,53 @@ test("admin moderation and queue counts stay available when legacy KV list is ov
   assert.equal(summaryBody.listIssue,"KV_LIST_FAILED");
   assert.equal(listCalls,callsAfterModeration,"the 15-minute compatibility cache prevents repeated KV.list calls");
 });
+
+
+test("D1 direct-link videos remain in the unified moderation queue during KV list failures and expose review metadata", async () => {
+  const id="eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee";
+  const mediaUrl="https://media.example.org/hubaish/video-review.mp4";
+  const metadata={
+    name:"مساهم الاختبار",
+    title:"فيديو اختبار الرابط المباشر",
+    landmarkName:"وادي حبيش",
+    location:"عزلة بني شبيب",
+    body:"مساهمة فيديو محفوظة كرابط مباشر للمراجعة.",
+    source:"",
+    photographer:"مصور الاختبار",
+    license:"CC BY 4.0",
+    mediaType:"video",
+    mediaUrl
+  };
+  const DB={
+    prepare(sql){return {bind(){return {
+      async all(){
+        if(sql.includes("FROM visitor_media_submissions"))return {results:[{
+          id,media_type:"video",status:"pending",storage_provider:"link",storage_file_id:"",storage_path:"",
+          mime_type:"video/mp4",byte_size:0,metadata_json:JSON.stringify(metadata),submitted_at:"2026-12-25T10:00:00.000Z"
+        }]};
+        return {results:[]};
+      },
+      async run(){return {success:true,meta:{changes:1}};}
+    }}}}
+  };
+  const base=makeKV();
+  const ADMINS={...base,async list(){throw new Error("KV list quota exceeded");}};
+  const response=await callRoute(
+    request("/admin/moderation?status=pending"),
+    {DB,ADMINS},
+    new URL("https://worker.test/admin/moderation?status=pending"),
+    async()=>({username:"root",role:"super_admin"})
+  );
+  assert.equal(response.status,200,await response.clone().text());
+  const body=await response.json();
+  const item=body.items.find(row=>row.id===id);
+  assert.ok(item,"D1 link-media rows remain available even when KV.list is unavailable");
+  assert.equal(body.listDegraded,true);
+  assert.equal(body.listIssue,"KV_LIST_FAILED");
+  assert.equal(item.mediaType,"video");
+  assert.equal(item.mediaUrl,mediaUrl);
+  assert.equal(item.attachment,null,"direct URLs must not be treated as private R2/ImageKit attachments");
+  assert.equal(item.previewPath,"","direct URLs use their validated source URL for preview");
+  assert.equal(item.photographer,metadata.photographer);
+  assert.equal(item.license,"CC BY 4.0");
+});
