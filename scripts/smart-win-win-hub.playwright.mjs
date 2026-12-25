@@ -316,28 +316,17 @@ async function clickStablePortalFilter(portal, selector) {
   await page.waitForFunction(({ panelSelector, selector }) => {
     const panel = [...document.querySelectorAll(panelSelector)].find(element => element.getClientRects().length > 0);
     const button = panel?.querySelector(selector);
-    const key = panelSelector + ' ' + selector;
-    if (!button || !button.isConnected || button.disabled || button.getClientRects().length === 0 || getComputedStyle(button).visibility !== 'visible') {
-      if (window.__hubaishPwFilterStability) delete window.__hubaishPwFilterStability[key];
-      return false;
-    }
-    const rect = button.getBoundingClientRect();
-    const signature = [rect.x, rect.y, rect.width, rect.height].map(value => Math.round(value * 2) / 2).join(':');
-    const state = window.__hubaishPwFilterStability ||= {};
-    const previous = state[key];
-    const frames = previous?.signature === signature ? previous.frames + 1 : 1;
-    state[key] = { signature, frames };
-    return frames >= 4;
-  }, { panelSelector, selector }, { polling: 'raf', timeout: 10000 });
+    return Boolean(button && button.isConnected && !button.disabled &&
+      button.getClientRects().length > 0 && getComputedStyle(button).visibility === 'visible');
+  }, { panelSelector, selector }, { timeout: 10000 });
   await page.evaluate(({ panelSelector, selector }) => {
     const panel = [...document.querySelectorAll(panelSelector)].find(element => element.getClientRects().length > 0);
     const button = panel?.querySelector(selector);
-    if (!button || !button.isConnected || button.getClientRects().length === 0 || getComputedStyle(button).visibility !== 'visible') {
+    if (!button || !button.isConnected || button.disabled || button.getClientRects().length === 0 ||
+        getComputedStyle(button).visibility !== 'visible') {
       throw new Error('The active portal filter disappeared before activation.');
     }
     button.click();
-    const key = panelSelector + ' ' + selector;
-    if (window.__hubaishPwFilterStability) delete window.__hubaishPwFilterStability[key];
   }, { panelSelector, selector });
   await page.waitForFunction(({ panelSelector, selector }) => {
     const panel = [...document.querySelectorAll(panelSelector)].find(element => element.getClientRects().length > 0);
