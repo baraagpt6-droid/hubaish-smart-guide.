@@ -26,6 +26,9 @@ test('runtime audit uses reproducible tracked fixtures instead of ignored qa-out
   const visibleSignal = auditSource.indexOf("document.dispatchEvent(new Event('visibilitychange'))", introVisibilityShim);
   const splashReadyWait = auditSource.indexOf("splash.classList.contains('is-ready')", introVisibilityShim);
   assert.ok(visibleSignal > introVisibilityShim && visibleSignal < splashReadyWait, 'the intro audit must dispatch visibilitychange before waiting for the splash ready state');
+  const introWorkerStub = auditSource.indexOf("new URLSearchParams(location.search).has('intro-test')");
+  const registrationStub = auditSource.indexOf("Object.defineProperty(navigator.serviceWorker,'register'", introWorkerStub);
+  assert.ok(introWorkerStub >= 0 && introWorkerStub < introNavigation && registrationStub > introWorkerStub && registrationStub < introNavigation, 'the intro-only audit route must avoid first-install Service Worker reloads');
   assert.deepEqual(image.subarray(0, 8), Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
 
   await Promise.all([

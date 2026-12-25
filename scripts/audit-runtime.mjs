@@ -145,6 +145,18 @@ try {
     }
   });
   await page.addInitScript((exchangeRateFixture) => {
+    if (new URLSearchParams(location.search).has('intro-test') && navigator.serviceWorker) {
+      Object.defineProperty(navigator.serviceWorker,'register',{
+        configurable:true,
+        value:async()=>({
+          waiting:null,
+          installing:null,
+          active:null,
+          addEventListener(){},
+          update:async()=>{}
+        })
+      });
+    }
     const nativeFetch = window.fetch.bind(window);
     window.__hubaishExchangeRateFixtureRequests = 0;
     window.fetch = (input, init) => {
