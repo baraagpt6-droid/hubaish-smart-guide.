@@ -299,7 +299,6 @@ async function openServices(page) {
 async function clickStablePortalFilter(page, selector) {
   const button = page.locator(selector);
   await button.waitFor({ state: 'visible', timeout: 10000 });
-  await button.scrollIntoViewIfNeeded();
   await button.evaluate(element => {
     if (!element.isConnected || element.getClientRects().length === 0) {
       throw new Error('The portal filter is no longer attached to a visible page.');
