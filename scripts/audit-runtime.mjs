@@ -1016,6 +1016,22 @@ try {
         consoleErrors: consoleErrors.slice(-20)
       }));
   }
+  const initialFabDiagnostics = await page.evaluate(() => {
+    const wrap=document.getElementById('hubaishQuickFabWrap');
+    const active=document.activeElement;
+    const style=wrap?getComputedStyle(wrap):null;
+    return {
+      bodyClasses:document.body.className,
+      activeElement:active?{tag:active.tagName,id:active.id,classes:typeof active.className==='string'?active.className:'',form:active.closest('form')?.id||''}:null,
+      activeTab:document.querySelector('.bottom-nav .nav-btn.active')?.dataset.tab||'',
+      fabClasses:wrap?.className||'missing',
+      fabVisibility:style?.visibility||'missing',
+      fabOpacity:style?.opacity||'missing',
+      splashPresent:Boolean(document.getElementById('appSplash')),
+      keyboardHeight:Math.round(window.innerHeight-(window.visualViewport?.height||window.innerHeight))
+    };
+  });
+  console.log('Initial Speed Dial visibility:',JSON.stringify(initialFabDiagnostics));
   await expect(page.locator('#hubaishQuickFabWrap')).toBeVisible({timeout:5000});
   const fabBox = await page.locator('#hubaishQuickFabWrap').boundingBox();
   const navBox = await page.locator('.bottom-nav').boundingBox();
