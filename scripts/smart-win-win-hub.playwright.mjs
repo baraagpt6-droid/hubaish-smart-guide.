@@ -293,6 +293,11 @@ async function openServices(page) {
   await page.locator('#wwhRequestList .wwh-request-card').first().waitFor({ state: 'visible', timeout: 15000 });
   await page.locator('.nav-btn[data-tab="home"]').click();
   await page.locator('#homeDashboard [data-home-destination="services"]').click();
+  // The prior public-search route left the nested Requests screen active.
+  // Return to the Services entry screen through its visible Back control.
+  const requestsBack = page.locator('#view-services.active [data-service-screen="requests"]:not([hidden]) [data-services-back]');
+  await requestsBack.waitFor({ state: 'visible', timeout: 10000 });
+  await requestsBack.click();
   const requestsEntry = page.locator('#view-services.active [data-services-open="requests"]');
   await requestsEntry.waitFor({ state: 'visible', timeout: 10000 });
   await requestsEntry.click();
