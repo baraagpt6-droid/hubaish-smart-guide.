@@ -724,7 +724,12 @@ try {
   });
 
   // Exercise the first-run cinematic intro explicitly; normal automated runs skip it.
-  // The splash intentionally waits for a foreground/visible document before starting.
+  // Headless Chrome may mark a background tab hidden even after bringToFront().
+  // The real mobile app starts in the foreground, so model that deterministic state.
+  await page.addInitScript(() => {
+    Object.defineProperty(document,'visibilityState',{configurable:true,value:'visible'});
+    Object.defineProperty(document,'hidden',{configurable:true,value:false});
+  });
   await page.bringToFront();
   await page.goto(baseUrl + '/?intro-test=1', { waitUntil: 'domcontentloaded', timeout: 30000 });
   await page.locator('#appSplash').waitFor({ state: 'visible', timeout: 5000 });
