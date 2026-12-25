@@ -509,11 +509,16 @@ async function runTheme(browser, theme) {
   await activePortal.waitFor({ state: 'visible', timeout: 10000 });
   await activePortal.locator('#wwhRequestList .wwh-request-card').first().waitFor({ state: 'visible', timeout: 15000 });
 
-  await activePortal.locator('[data-wwh-tab="ambassadors"]').click();
+  await clickActivePortalControl(activePortal, '[data-wwh-tab="ambassadors"]');
+  const ambassadorsPanel = activePortal.locator('#wwhPanelAmbassadors:not([hidden])');
   await page.waitForFunction(selector => {
     const portal = [...document.querySelectorAll(selector)].find(element => element.getClientRects().length > 0);
-    return portal?.querySelector('#wwhPoints')?.textContent === '4' && portal?.querySelector('#wwhDailyReward')?.disabled === false;
+    const tab = portal?.querySelector('[data-wwh-tab="ambassadors"]');
+    const panel = portal?.querySelector('#wwhPanelAmbassadors');
+    return tab?.getAttribute('aria-selected') === 'true' && panel && !panel.hidden && panel.getClientRects().length > 0 &&
+      portal?.querySelector('#wwhPoints')?.textContent === '4' && portal?.querySelector('#wwhDailyReward')?.disabled === false;
   }, activePortalSelector, { timeout: 10000 });
+  await ambassadorsPanel.waitFor({ state: 'visible', timeout: 5000 });
   assert.equal(await activePortal.locator('#wwhPoints').innerText(), '4');
   await clickActivePortalControl(activePortal, '#wwhDailyReward');
   await page.waitForFunction(selector => {
@@ -523,13 +528,13 @@ async function runTheme(browser, theme) {
   assert.equal(state.dailyRewardClaims, 1);
   assert.equal(state.wallet.points, 5);
 
-  await activePortal.locator('#wwhCopyCode').click();
+  await clickActivePortalControl(activePortal, '#wwhCopyCode');
   await page.waitForFunction(() => window.__wwhCopiedText === 'HB-ABC123');
-  await activePortal.locator('#wwhCopyInvite').click();
+  await clickActivePortalControl(activePortal, '#wwhCopyInvite');
   await page.waitForFunction(() => String(window.__wwhCopiedText || '').includes('https://play.google.com/store/apps/details?id=com.hubaish.guide&referrer=ref%3DHB-ABC123'));
   let sharePopup = null;
   page.once('popup', popup => { sharePopup = popup; });
-  await activePortal.locator('#wwhShareApp').click();
+  await clickActivePortalControl(activePortal, '#wwhShareApp');
   await page.waitForTimeout(150);
   if (sharePopup) {
     await sharePopup.waitForLoadState('domcontentloaded').catch(() => {});
