@@ -733,6 +733,11 @@ try {
   await page.bringToFront();
   await page.goto(baseUrl + '/?intro-test=1', { waitUntil: 'domcontentloaded', timeout: 30000 });
   await page.locator('#appSplash').waitFor({ state: 'visible', timeout: 5000 });
+  await page.evaluate(() => {
+    Object.defineProperty(document,'visibilityState',{configurable:true,get:()=> 'visible'});
+    Object.defineProperty(document,'hidden',{configurable:true,get:()=> false});
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
   await page.waitForFunction(() => {
     const title = document.querySelector('#welcomeTitle')?.textContent || '';
     const copy = document.querySelector('#welcomeCopy')?.textContent || '';

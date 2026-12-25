@@ -23,6 +23,9 @@ test('runtime audit uses reproducible tracked fixtures instead of ignored qa-out
   const introVisibilityShim = auditSource.lastIndexOf('await page.addInitScript(() => {', introNavigation);
   assert.ok(introVisibilityShim >= 0 && introVisibilityShim < introNavigation, 'the cinematic intro audit must model a visible foreground document in headless Chrome');
   assert.match(auditSource.slice(introVisibilityShim, introNavigation), /Object\.defineProperty\(document,\s*['"]visibilityState['"],\s*\{\s*configurable:true,\s*value:['"]visible['"]\s*\}\)/);
+  const visibleSignal = auditSource.indexOf("document.dispatchEvent(new Event('visibilitychange'))", introVisibilityShim);
+  const splashReadyWait = auditSource.indexOf("splash.classList.contains('is-ready')", introVisibilityShim);
+  assert.ok(visibleSignal > introVisibilityShim && visibleSignal < splashReadyWait, 'the intro audit must dispatch visibilitychange before waiting for the splash ready state');
   assert.deepEqual(image.subarray(0, 8), Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
 
   await Promise.all([
