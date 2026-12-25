@@ -309,17 +309,13 @@ async function openServices(page) {
 async function clickStablePortalFilter(portal, selector) {
   const requestsPanel = portal.locator('#wwhPanelRequests:not([hidden])');
   await requestsPanel.waitFor({ state: 'visible', timeout: 10000 });
+  const scopedSelector = '#view-services.active [data-service-screen="requests"]:not([hidden]) #smartWinWinHub #wwhPanelRequests:not([hidden]) ' + selector;
   const button = requestsPanel.locator(selector);
   await button.waitFor({ state: 'visible', timeout: 10000 });
-  await button.evaluate(element => {
-    if (!element.isConnected || element.getClientRects().length === 0) {
-      throw new Error('The portal filter is no longer attached to a visible page.');
-    }
-    element.click();
-    if (element.getAttribute('aria-pressed') !== 'true') {
-      throw new Error('The active portal filter did not become selected.');
-    }
-  });
+  await button.click({ timeout: 10000 });
+  await page.waitForFunction(target => [...document.querySelectorAll(target)].some(element =>
+    element.getClientRects().length > 0 && element.getAttribute('aria-pressed') === 'true'),
+    scopedSelector, { timeout: 5000 });
 }
 
 async function runTheme(browser, theme) {
