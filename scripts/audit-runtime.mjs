@@ -1746,8 +1746,7 @@ try {
   await page.locator('#jobListingForm [name="body"]').fill('إعلان آلي اصطناعي للتحقق من مسار الوظائف فقط.');
   await page.locator('#jobListingForm [name="contact"]').fill('+966500000000');
   const jobPublishConsent = page.locator('#jobListingForm [name="publishConsent"]');
-  await jobPublishConsent.focus();
-  await jobPublishConsent.press('Space');
+  await jobPublishConsent.check();
   await expect(jobPublishConsent).toBeChecked();
   const jobSubmitButton = page.locator('#jobListingForm button[type="submit"]');
   await jobSubmitButton.evaluate(node => node.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' }));
