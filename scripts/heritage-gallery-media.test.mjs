@@ -279,3 +279,26 @@ test('visitor photo data URLs decode locally into a Blob without fetching a data
   assert.deepEqual([...new Uint8Array(await blob.arrayBuffer())], [0, 1, 2, 3, 4]);
   assert.throws(() => decode('not-a-data-url'), /تعذر قراءة ملف الصورة المجهز/);
 });
+
+test('memory studio hands off the final framed WebP without reframing and isolates an existing contribution draft', async () => {
+  const memory = await read('www/memory-studio.js');
+  const frame = await read('www/heritage-frame.js');
+  const formFix = await read('www/contribution-form-fix.js');
+  const reviewStart = memory.indexOf('async function review()');
+  const reviewEnd = memory.indexOf('\n  function create()', reviewStart);
+  assert.ok(reviewStart >= 0 && reviewEnd > reviewStart);
+  const review = memory.slice(reviewStart, reviewEnd);
+  assert.match(memory, /async function fileForReview\(/);
+  assert.match(memory, /image\/webp/);
+  assert.match(memory, /MAX_MEMORY_PHOTO_BYTES/);
+  assert.match(review, /await fileForReview\(\)/);
+  assert.match(review, /photographer/);
+  assert.match(review, /field\('quote'\)/);
+  assert.match(review, /beginMemoryHandoff/);
+  assert.match(review, /publishConsent[\s\S]*checked=false/);
+  assert.doesNotMatch(review, /transfer\.items\.add\(file\)/);
+  assert.match(frame, /memoryFrameTransferred/);
+  assert.match(frame, /return Promise\.resolve\(selected\)/);
+  assert.match(formFix, /beginMemoryHandoff/);
+  assert.match(formFix, /photo-contribution-memory-staging/);
+});

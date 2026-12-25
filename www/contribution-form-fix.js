@@ -4,6 +4,8 @@
   const DRAFT_DB = 'hubaish-community-drafts-v1';
   const DRAFT_STORE = 'drafts';
   const DRAFT_KEY = 'photo-contribution';
+  let activeDraftKey = DRAFT_KEY;
+  const localDraftKey = key => key === DRAFT_KEY ? 'hubaish_photo_contribution_draft_v1' : 'hubaish_'+String(key).replace(/[^a-z0-9_-]/gi,'_')+'_v1';
   const TEXT_FIELDS = ['name', 'mediaType', 'title', 'landmarkName', 'location', 'body', 'photographer', 'source', 'videoUrl'];
   const MAX_VIDEO_BYTES = 20 * 1024 * 1024;
   const MAX_IMAGE_SOURCE_BYTES = 16 * 1024 * 1024;
@@ -31,48 +33,49 @@
     return databasePromise;
   };
 
-  async function readDraft() {
+  async function readDraft(key = activeDraftKey) {
     try {
       const db = await openDraftDatabase();
       return await new Promise((resolve, reject) => {
-        const request = db.transaction(DRAFT_STORE, 'readonly').objectStore(DRAFT_STORE).get(DRAFT_KEY);
+        const request = db.transaction(DRAFT_STORE, 'readonly').objectStore(DRAFT_STORE).get(key);
         request.onsuccess = () => resolve(request.result || null);
         request.onerror = () => reject(request.error || new Error('Draft could not be read'));
       });
     } catch {
-      try { return JSON.parse(localStorage.getItem('hubaish_photo_contribution_draft_v1') || 'null'); } catch { return null; }
+      try { return JSON.parse(localStorage.getItem(localDraftKey(key)) || 'null'); } catch { return null; }
     }
   }
 
-  async function writeDraft(value) {
+  async function writeDraft(value, key = activeDraftKey) {
     try {
       const db = await openDraftDatabase();
       return await new Promise((resolve, reject) => {
         const transaction = db.transaction(DRAFT_STORE, 'readwrite');
-        transaction.objectStore(DRAFT_STORE).put(value, DRAFT_KEY);
+        transaction.objectStore(DRAFT_STORE).put(value, key);
         transaction.oncomplete = () => resolve(true);
         transaction.onerror = () => reject(transaction.error || new Error('Draft could not be saved'));
         transaction.onabort = () => reject(transaction.error || new Error('Draft save was interrupted'));
       });
     } catch {
       const fallback = { version: 1, savedAt: value.savedAt, values: value.values, attachmentPreserved: false };
-      localStorage.setItem('hubaish_photo_contribution_draft_v1', JSON.stringify(fallback));
+      localStorage.setItem(localDraftKey(key), JSON.stringify(fallback));
       return true;
     }
   }
 
-  async function removeDraft() {
+  async function removeDraft(key = activeDraftKey) {
     try {
       const db = await openDraftDatabase();
       await new Promise((resolve, reject) => {
         const transaction = db.transaction(DRAFT_STORE, 'readwrite');
-        transaction.objectStore(DRAFT_STORE).delete(DRAFT_KEY);
+        transaction.objectStore(DRAFT_STORE).delete(key);
         transaction.oncomplete = () => resolve(true);
         transaction.onerror = () => reject(transaction.error || new Error('Draft could not be removed'));
       });
-    } finally {
-      try { localStorage.removeItem('hubaish_photo_contribution_draft_v1'); } catch {}
+    } catch {
+      // Keep the legacy localStorage fallback usable when IndexedDB is unavailable.
     }
+    try { localStorage.removeItem(localDraftKey(key)); } catch {}
   }
 
   function setFieldLabel(form, selector, text) {
@@ -161,7 +164,7 @@
     if (note) note.textContent = message;
   }
 
-  async function saveDraftNow(form) {
+  async function saveDraftNow(form, key = activeDraftKey) {
     if (restoring) return false;
     const values = {};
     TEXT_FIELDS.forEach(name => {
@@ -176,7 +179,7 @@
       attachment: selectedFile || null
     };
     try {
-      await writeDraft(draft);
+      await writeDraft(draft, key);
       showDraftStatus(form, 'حُفظت المسودة على هذا الجهاز. ستبقى حتى إرسالها بنجاح أو مسحها.');
       return true;
     } catch {
@@ -191,9 +194,9 @@
     saveTimer = window.setTimeout(() => { void saveDraftNow(form); }, 420);
   }
 
-  async function restoreDraft(form) {
+  async function restoreDraft(form, key = activeDraftKey) {
     try {
-      const draft = await readDraft();
+      const draft = await readDraft(key);
       if (!draft || draft.version !== 1 || !draft.values) return;
       restoring = true;
       TEXT_FIELDS.forEach(name => {
@@ -241,7 +244,31 @@
 
     updateMode(form);
     window.HubaishPhotoContributionDraft = Object.freeze({
-      saveNow: candidate => candidate === form ? saveDraftNow(form) : Promise.resolve(false)
+      saveNow: candidate => candidate === form ? saveDraftNow(form) : Promise.resolve(false),
+      beginMemoryHandoff: async candidate => {
+        if (candidate !== form) return null;
+        window.clearTimeout(saveTimer);
+        const previousKey = activeDraftKey;
+        const stagingKey = 'photo-contribution-memory-staging';
+        activeDraftKey = stagingKey;
+        await removeDraft(stagingKey);
+        return Object.freeze({
+          cancel: async () => {
+            if (activeDraftKey !== stagingKey) return false;
+            window.clearTimeout(saveTimer);
+            await removeDraft(stagingKey);
+            activeDraftKey = previousKey;
+            form.dataset.memoryFrameTransferred = 'false';
+            await restoreDraft(form, previousKey);
+            return true;
+          },
+          finish: async () => {
+            if (activeDraftKey === stagingKey) activeDraftKey = previousKey;
+            await removeDraft(stagingKey);
+            return true;
+          }
+        });
+      }
     });
     mediaType?.addEventListener('change', () => {
       if (fileInput?.files?.length) {
@@ -295,7 +322,9 @@
         updateMode(form);
         if (form.dataset.submissionSucceeded === 'true') {
           form.dataset.submissionSucceeded = 'false';
-          removeDraft().catch(() => {});
+          const completedKey = form.dataset.completedDraftKey || activeDraftKey;
+          delete form.dataset.completedDraftKey;
+          removeDraft(completedKey).catch(() => {});
           return;
         }
         const preview = form.querySelector('.heritage-frame-preview');
@@ -309,7 +338,9 @@
     form.addEventListener('hubaish:submission-complete', () => {
       window.clearTimeout(saveTimer);
       form.dataset.submissionSucceeded = 'true';
-      removeDraft().catch(() => {});
+      form.dataset.completedDraftKey = activeDraftKey;
+      removeDraft(activeDraftKey).catch(() => {});
+      if (activeDraftKey === 'photo-contribution-memory-staging') activeDraftKey = DRAFT_KEY;
       showDraftStatus(form, 'تم إرسال المساهمة للمراجعة ومسح المسودة المحلية.');
       pendingFile = null;
       fileLabel?.classList.remove('has-file');

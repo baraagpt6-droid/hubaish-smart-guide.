@@ -108,7 +108,9 @@
     ctx.fillStyle=banner; round(ctx,110,1240,1220,125,22);ctx.fill();
     text(ctx,field('quote')?.value||quotes[0],720,1320,43,t.ink,800,1160);
     text(ctx,[field('district')?.value,field('village')?.value].filter(Boolean).join(' · ')||'مديرية حُبيش، محافظة إب',720,1465,43,t.light,700);
-    const name=field('name')?.value.trim(); if(name) text(ctx,'تصوير: '+name,720,1555,36,t.light);
+    const owner=field('name')?.value.trim(),photographer=field('photographer')?.value.trim();
+    if(owner) text(ctx,'صاحب الصورة: '+owner,720,1535,32,t.light,700);
+    if(photographer) text(ctx,'تصوير: '+photographer,720,1600,32,t.light,700);
     text(ctx,'دليل حُبيش الذكي',720,1680,35,t.accent,700);
   }
   function resetView() { zoom=1;pan={x:0,y:0};const range=$('[data-memory-zoom]',dialog);if(range)range.value='1';draw(); }
@@ -152,6 +154,26 @@
     canvas.addEventListener('wheel',e=>{if(!image)return;e.preventDefault();updateZoom(zoom+(e.deltaY<0?.1:-.1));},{passive:false});
   }
   function blob() { return new Promise(resolve=>canvas.toBlob(resolve,'image/png')); }
+  async function fileForReview() {
+    await document.fonts?.ready;
+    draw();
+    const scales=[1,.85,.7,.55],qualities=[.88,.82,.76,.7,.64,.58];
+    for(const scale of scales){
+      const output=document.createElement('canvas');
+      output.width=Math.max(1,Math.round(canvas.width*scale));
+      output.height=Math.max(1,Math.round(canvas.height*scale));
+      const context=output.getContext('2d',{alpha:false});
+      if(!context)throw new Error('تعذر تجهيز صورة إطار الذكرى.');
+      context.drawImage(canvas,0,0,output.width,output.height);
+      for(const quality of qualities){
+        const value=await new Promise(resolve=>output.toBlob(resolve,'image/webp',quality));
+        if(!value||value.size<=0||value.size>MAX_MEMORY_PHOTO_BYTES)continue;
+        const result=new File([value],'hubaish-memory-frame-'+Date.now()+'.webp',{type:'image/webp',lastModified:Date.now()});
+        if(result.type==='image/webp'&&result.size>0&&result.size<=MAX_MEMORY_PHOTO_BYTES)return result;
+      }
+    }
+    throw new Error('تعذر تجهيز الإطار بصيغة WebP ضمن حد 10 ميغابايت.');
+  }
   function ready() {
     if(image)return true;
     status('اختر صورة من الاستوديو أولاً.');return false;
@@ -291,6 +313,7 @@
       const cardBlob=await blob();if(!cardBlob)throw Error('تعذر تجهيز صورة البطاقة.');
       const id=window.crypto?.randomUUID?.()||('memory-'+Date.now()+'-'+Math.random().toString(36).slice(2));
       const name=field('name')?.value.trim()||'';
+      const photographer=field('photographer')?.value.trim()||'';
       const district=field('district')?.value||'';
       const village=field('village')?.value.trim()||'';
       const quote=field('quote')?.value||quotes[0];
@@ -300,7 +323,7 @@
         title:village ? 'ذكرى من '+village : 'ذكرى من حُبيش',
         fileName:'hubaish-memory-card-'+id+'.png',
         blob:cardBlob,
-        name,district,village,quote,
+        name,photographer,district,village,quote,
         themeName:themes[theme].name,
         createdAt
       };
@@ -348,29 +371,61 @@
       status('فُتحت خيارات المشاركة.');
     } catch(error) { if(error?.name!=='AbortError')status('تعذرت المشاركة. يمكنك حفظ البطاقة.'); }
   }
-  function review() {
+  async function review() {
     if(!ready())return;
-    const name=field('name').value.trim(),district=field('district').value,village=field('village').value.trim();
-    if(!name||!district||!village){status('أكمل اسم المصور والعزلة والقرية أولاً.');return;}
+    const owner=field('name').value.trim(),photographer=field('photographer').value.trim();
+    const district=field('district').value,village=field('village').value.trim(),quote=field('quote').value||quotes[0];
+    if(!photographer||!district||!village){status('أكمل اسم المصوّر والعزلة والقرية أولاً.');return;}
     const form=document.getElementById('photoContributionForm');if(!form)return;
-    const trigger=el('button');trigger.type='button';trigger.dataset.contributionOpen='photo';document.body.append(trigger);trigger.click();trigger.remove();
-    const put=(key,value)=>{const n=form.elements.namedItem(key);if(n)n.value=value;};
-    put('mediaType','photo');put('name',name);put('title','صورة من حُبيش — '+village);
-    put('landmarkName','قرية '+village);put('location','عزلة '+district+' - قرية '+village+'، حُبيش');
-    put('body','صورة من '+village+'، '+quotes[0]);put('source','أُرسلت عبر استوديو إطار الذكرى.');
-    const photographer=form.elements.namedItem('photographer');if(photographer&&!String(photographer.value||'').trim())photographer.value=name;
-    try {
-      const transfer=new DataTransfer();transfer.items.add(file);
-      const attachment=form.elements.namedItem('attachment');
-      if(!attachment)throw new Error('حقل إرفاق الصورة غير موجود.');
+    const attachment=form.elements.namedItem('attachment');
+    if(!attachment){status('حقل إرفاق الصورة غير موجود.');return;}
+    let handoff=null;
+    try{
+      const framedFile=await fileForReview();
+      if(!framedFile||framedFile.type!=='image/webp'||framedFile.size<=0||framedFile.size>MAX_MEMORY_PHOTO_BYTES)throw new Error('ملف البطاقة المؤطّرة غير صالح أو يتجاوز 10 ميغابايت.');
+      handoff=await window.HubaishPhotoContributionDraft?.beginMemoryHandoff?.(form);
+      if(!handoff)throw new Error('تعذر عزل المسودة الحالية عن بطاقة الذكرى.');
+      const trigger=el('button');trigger.type='button';trigger.dataset.contributionOpen='photo';document.body.append(trigger);trigger.click();trigger.remove();
+      const put=(key,value)=>{
+        const control=form.elements.namedItem(key);if(!control)return;
+        control.value=value;
+        control.dispatchEvent(new Event('input',{bubbles:true}));
+      };
+      put('mediaType','photo');put('name',owner||photographer);put('title','إطار الذكرى من حُبيش — '+village);
+      put('landmarkName','قرية '+village);put('location','عزلة '+district+' — قرية '+village+'، مديرية حبيش');
+      put('body','إطار الذكرى من حُبيش. العبارة التراثية: '+quote);
+      put('source','أُرسلت عبر استوديو إطار الذكرى. صاحب الصورة: '+(owner||'غير محدد')+'.');
+      put('photographer',photographer);put('videoUrl','');
+      const transfer=new DataTransfer();transfer.items.add(framedFile);
+      attachment.dataset.skipImageCompression='true';
+      form.dataset.memoryFrameTransferPending='true';form.dataset.memoryFrameTransferred='true';
       attachment.files=transfer.files;
       attachment.dispatchEvent(new Event('change',{bubbles:true}));
-    } catch(error) {
-      status('تعذر نقل الصورة إلى نموذج المعرض. أعد اختيار الصورة من نموذج المعرض.');
-      return;
+      delete attachment.dataset.skipImageCompression;
+      delete form.dataset.memoryFrameTransferPending;
+      const consent=form.elements.namedItem('publishConsent');if(consent)consent.checked=false;
+      const modal=document.getElementById('contributionModal');
+      if(modal){
+        const observer=new MutationObserver(()=>{
+          if(modal.classList.contains('open'))return;
+          observer.disconnect();
+          if(form.dataset.submissionSucceeded!=='true'){
+            form.dataset.memoryFrameTransferred='false';
+            Promise.resolve(handoff.cancel()).catch(()=>{});
+          }
+        });
+        observer.observe(modal,{attributes:true,attributeFilter:['class']});
+        form.addEventListener('hubaish:submission-complete',()=>observer.disconnect(),{once:true});
+      }
+      dialog.close();setTimeout(()=>form.scrollIntoView({behavior:'smooth',block:'center'}),220);
+      status('نُقلت البطاقة المؤطّرة النهائية إلى نموذج المعرض. راجع البيانات وأكد رخصة CC BY 4.0 قبل الإرسال.');
+    }catch(error){
+      delete attachment.dataset.skipImageCompression;
+      delete form.dataset.memoryFrameTransferPending;
+      if(handoff)await handoff.cancel().catch(()=>{});
+      form.dataset.memoryFrameTransferred='false';
+      status(error?.message||'تعذر نقل البطاقة إلى نموذج المعرض.');
     }
-    const consent=form.elements.namedItem('publishConsent');if(consent)consent.checked=false;
-    dialog.close();setTimeout(()=>form.scrollIntoView({behavior:'smooth',block:'center'}),220);
   }
   function create() {
     if(dialog)return;
@@ -388,7 +443,8 @@
     function addField(label,control,key) {
       const wrap=el('label','',label);control.dataset.memoryField=key;control.classList.add('hubaish-styled-input');wrap.append(control);fields.append(wrap);
     }
-    const name=el('input');name.maxLength=120;name.placeholder='اسم صاحب الصورة';addField('اسم المصور',name,'name');
+    const name=el('input');name.maxLength=120;name.placeholder='اسم صاحب الصورة';addField('اسم صاحب الصورة',name,'name');
+    const photographer=el('input');photographer.maxLength=120;photographer.placeholder='اسم المصوّر الذي سيظهر في المعرض';addField('اسم المصوّر',photographer,'photographer');
     const district=el('select');district.append(new Option('اختر العزلة…',''));
     const districts=window.hubayshOfficial22Uzlahs||[];
     const names=districts.map(x=>typeof x==='string'?x:x.name||x.title).filter(Boolean);
@@ -402,7 +458,7 @@
       const values=index?.[district.value]?.villages||window.HubaishDistrictVillages?.knownVillages?.(district.value)||[];
       values.forEach(n=>data.append(new Option(n,n)));
     }
-    district.onchange=()=>{villages();draw();};name.oninput=village.oninput=draw;
+    district.onchange=()=>{villages();draw();};name.oninput=photographer.oninput=village.oninput=draw;
     const quote=el('select');quotes.forEach(q=>quote.append(new Option(q,q)));addField('عبارة تراثية',quote,'quote');quote.onchange=draw;
     const themesRow=el('div','hubaish-studio-themes');themesRow.setAttribute('aria-label','قوالب الإطار');
     themes.forEach((t,i)=>{
@@ -441,5 +497,5 @@
     if(!dialog.open)dialog.showModal();
     if(memoryShelf?.hidden)await toggleMemoryShelf();
   }
-  window.HubaishMemoryStudio={open,openMemories};
+  window.HubaishMemoryStudio={open,openMemories,fileForReview};
 })();

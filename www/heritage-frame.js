@@ -193,7 +193,28 @@
         setStatus(form,copy.video);return;
       }
       if(!selected.type.startsWith('image/')){setStatus(form,'اختر صورة JPEG أو PNG أو WebP.',true);share.disabled=true;return}
-      clearVideo();canvas.hidden=false;panel.classList.remove('is-video','is-empty');heading.textContent='معاينة الصورة داخل البرواز التراثي';copyNode.hidden=true;panel.setAttribute('aria-label','معاينة البرواز التراثي');share.hidden=false;share.disabled=true;setStatus(form,copy.preparing);
+      clearVideo();canvas.hidden=false;panel.classList.remove('is-video','is-empty');heading.textContent='معاينة الصورة داخل البرواز التراثي';copyNode.hidden=true;panel.setAttribute('aria-label','معاينة البرواز التراثي');share.hidden=false;share.disabled=true;
+      if(form.dataset.memoryFrameTransferred==='true'){
+        setStatus(form,'تم نقل البطاقة المؤطّرة النهائية من استوديو الذكرى. لن يُضاف إطار ثانٍ.');
+        rendering=(async()=>{
+          await ensureFont();
+          const image=await loadImage(selected);
+          try{
+            if(ticket!==generation)return;
+            canvas.width=WIDTH;canvas.height=HEIGHT;
+            const context=canvas.getContext('2d',{alpha:false});
+            if(!context)throw new Error('متصفحك لا يدعم Canvas.');
+            context.fillStyle=FRAME_GREEN;context.fillRect(0,0,WIDTH,HEIGHT);
+            fitImage(context,image,0,0,WIDTH,HEIGHT);
+            currentBlob=null;currentFile=selected;
+            copyNode.hidden=false;copyNode.textContent='هذه هي البطاقة النهائية التي ستُرسل كما هي إلى المراجعة.';
+            share.disabled=false;setStatus(form,'معاينة البطاقة المؤطّرة النهائية جاهزة. لن يعاد تأطيرها.');
+          }finally{image.close?.()}
+        })();
+        try{await rendering}catch(error){currentFile=null;share.disabled=true;setStatus(form,error.message||'تعذر عرض البطاقة المنقولة.',true)}
+        return;
+      }
+      setStatus(form,copy.preparing);
       rendering=(async()=>{
         await ensureFont();
         const image=await loadImage(selected);
@@ -209,7 +230,10 @@
       try{await rendering}catch(error){currentBlob=null;currentFile=null;setStatus(form,error.message||'تعذر تجهيز البرواز.',true)}
     };
     const scheduleDraw=()=>((window.requestAnimationFrame||((callback)=>window.setTimeout(callback,0)))(()=>{void draw()}));
-    input.addEventListener('change',scheduleDraw);
+    input.addEventListener('change',()=>{
+      if(form.dataset.memoryFrameTransferPending!=='true')form.dataset.memoryFrameTransferred='false';
+      scheduleDraw();
+    });
     field(form,'mediaType')?.addEventListener('change',scheduleDraw);
     input.addEventListener('hubaish:image-compressed',scheduleDraw);
     ['title','location','photographer'].forEach(name=>field(form,name)?.addEventListener('input',()=>{
@@ -217,6 +241,7 @@
       scheduleDraw();
     }));
     form.addEventListener('reset',()=>{
+      delete form.dataset.memoryFrameTransferred;delete form.dataset.memoryFrameTransferPending;
       generation++;currentBlob=null;currentFile=null;share.disabled=true;share.hidden=true;clearVideo();canvas.hidden=true;panel.classList.remove('is-video');panel.classList.add('is-empty');panel.hidden=false;heading.textContent=field(form,'mediaType')?.value==='video'?'معاينة الفيديو قبل الإرسال':'معاينة الصورة داخل البرواز التراثي';copyNode.hidden=true;panel.setAttribute('aria-label','معاينة الصورة أو الفيديو');
       setStatus(form,copy.reset);progress.hidden=true;fill.style.width='0%';
       const ctx=canvas.getContext('2d');ctx.clearRect(0,0,WIDTH,HEIGHT);
@@ -262,7 +287,12 @@
   }
   function fileForUpload(form){
     const input=fileInput(form);
-    if(!input?.files?.[0]||input.files[0].type.startsWith('video/'))return null;
+    const selected=input?.files?.[0];
+    if(form?.dataset.memoryFrameTransferred==='true'){
+      if(!selected||selected.type!=='image/webp'||selected.size<=0||selected.size>10*1024*1024)throw new Error('ملف إطار الذكرى المنقول غير صالح أو يتجاوز 10 ميغابايت.');
+      return Promise.resolve(selected);
+    }
+    if(!selected||selected.type.startsWith('video/'))return null;
     const ticket=form.dataset.heritageFrameReady==='true';
     if(!ticket)throw new Error('معاينة البرواز لم تجهز بعد.');
     return input.closest('form').querySelector('[data-heritage-frame-preview]')?new Promise(async(resolve,reject)=>{
