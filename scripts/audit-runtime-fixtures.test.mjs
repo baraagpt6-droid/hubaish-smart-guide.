@@ -116,6 +116,9 @@ test('runtime audit closes the notification overlay before interacting with the 
   assert.ok(hiddenPanel > closePanel);
   assert.ok(returnHome > hiddenPanel);
   assert.ok(openFab > returnHome);
+  const fabGeometry = auditSource.indexOf('const fabBox = await page.locator(\'#hubaishQuickFabWrap\').boundingBox()', returnHome);
+  const visibleBeforeMeasure = auditSource.lastIndexOf("await expect(page.locator('#hubaishQuickFabWrap')).toBeVisible({timeout:5000})", fabGeometry);
+  assert.ok(fabGeometry > returnHome && visibleBeforeMeasure > returnHome && visibleBeforeMeasure < fabGeometry, 'the runtime audit must wait for the auto-hidden Speed Dial to become visible before measuring its bounds');
   assert.match(auditSource, /page\.evaluate\(\(\) => document\.getElementById\('hubaishQuickFabToggle'\)\?\.click\(\)\)/);
   assert.match(auditSource, /#hubaishQuickFabToggle'\)\)\.toHaveAttribute\('aria-expanded','true'\)/);
   assert.match(overlayCss, /body\.hubaish-overlay-open #hubaishQuickFabWrap/);

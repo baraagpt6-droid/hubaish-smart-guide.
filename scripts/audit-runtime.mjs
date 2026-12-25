@@ -992,6 +992,7 @@ try {
         consoleErrors: consoleErrors.slice(-20)
       }));
   }
+  await expect(page.locator('#hubaishQuickFabWrap')).toBeVisible({timeout:5000});
   const fabBox = await page.locator('#hubaishQuickFabWrap').boundingBox();
   const navBox = await page.locator('.bottom-nav').boundingBox();
   const viewportWidth = page.viewportSize().width;
