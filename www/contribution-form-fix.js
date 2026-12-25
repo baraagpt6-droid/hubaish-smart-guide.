@@ -293,14 +293,15 @@
       pendingFile = null;
       window.setTimeout(() => {
         updateMode(form);
+        if (form.dataset.submissionSucceeded === 'true') {
+          form.dataset.submissionSucceeded = 'false';
+          removeDraft().catch(() => {});
+          return;
+        }
         const preview = form.querySelector('.heritage-frame-preview');
         const status = preview?.querySelector('[data-heritage-frame-status]');
         if (status) status.textContent = mediaType?.value === 'video' ? 'اختر فيديو لعرض معاينته.' : 'اختر صورة لعرض البرواز التراثي.';
         removeDraft().catch(() => {});
-        if (form.dataset.submissionSucceeded === 'true') {
-          form.dataset.submissionSucceeded = 'false';
-          return;
-        }
         showDraftStatus(form, '');
       }, 0);
     });

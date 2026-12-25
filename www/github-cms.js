@@ -26,6 +26,14 @@
     const timeout=window.setTimeout(()=>controller.abort(),timeoutMs);
     return fetch(url,{...options,signal:controller.signal}).finally(()=>window.clearTimeout(timeout));
   }
+  function dataUrlToBlob(value){
+    const match=/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/]*={0,2})$/.exec(String(value||''));
+    if(!match)throw new Error('تعذر قراءة ملف الصورة المجهز.');
+    const binary=atob(match[2]);
+    const bytes=new Uint8Array(binary.length);
+    for(let index=0;index<binary.length;index++)bytes[index]=binary.charCodeAt(index);
+    return new Blob([bytes],{type:match[1]});
+  }
   let documentData=readCache();
   const LEGACY_EXCLUDED_IDS=new Set(['p1','p12','p15','h3','al-dhuhrah-historic-settlement','\u006a\u0061\u0062\u0061\u006c-\u0064\u0068\u0069-\u0068\u0061\u0072\u0072\u0061\u006e']);
   const LEGACY_EXCLUDED_TEXT=/\u0645\u062f\u064a\u0646\u0629\s*\u0627\u0644\u0638\u0627\u0647\u0631\u0629|\u0635\u0647\u0628\u0627\u0646|\u0073\u0061\u0068\u0062\u0061\u006e|\u0648\u0627\u062f\u064a\s*\u0628\u0646\u0627\u0621|\u0077\u0061\u0064\u0069\s*\u0062\u0069\u006e\u0061|\u062c\u0628\u0644(?:\s*\u0630\u064a)?\s*\u0647\u0631\u0651?\u0627\u0646|\u006a\u0061\u0062\u0061\u006c\s*(?:\u0064\u0068\u0069\s*)?\u0068\u0061\u0072\u0072\u0061\u006e/i;
@@ -480,7 +488,7 @@
   }
   async function submitVisitorMedia(payload){
     if(payload?.attachment?.dataUrl&&['image/jpeg','image/png','image/webp'].includes(String(payload.attachment.mimeType||''))){
-      const blob=await fetch(payload.attachment.dataUrl).then(response=>response.blob());
+      const blob=dataUrlToBlob(payload.attachment.dataUrl);
       const file=new File([blob],payload.attachment.name||'hubaish-photo.webp',{type:payload.attachment.mimeType});
       const uploaded=await uploadVisitorFileToImageKit(file,payload,'photo');
       if(uploaded)return uploaded;

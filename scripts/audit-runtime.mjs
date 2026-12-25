@@ -57,6 +57,30 @@ async function openMorePage(page, key) {
   await view.locator('[data-more-panel="' + key + '"]').waitFor({ state: 'visible', timeout: 5000 });
 }
 
+async function dismissHoopoeGuide(page) {
+  // Context hints and the first-run tour can be scheduled after navigation.
+  // Require a sustained inactive period so a delayed bubble cannot intercept
+  // the next Playwright click.
+  for(let attempt=0;attempt<4;attempt++){
+    const activeLayer=page.locator('.hoopoe-guide-layer.is-interactive:not([hidden])').first();
+    if(await activeLayer.count()){
+      const close=activeLayer.locator('.hoopoe-guide-bubble:not([hidden]) .hoopoe-guide-close').first();
+      if(await close.count())await close.evaluate(node=>node.click());
+      await page.evaluate(()=>window.HubaishHoopoeGuide?.back?.());
+    }
+    try{
+      await page.waitForFunction(()=>{
+        const active=[...document.querySelectorAll('.hoopoe-guide-layer')].some(layer=>!layer.hidden&&layer.classList.contains('is-interactive'));
+        if(active){window.__qaHoopoeInactiveSince=0;return false;}
+        if(!window.__qaHoopoeInactiveSince)window.__qaHoopoeInactiveSince=performance.now();
+        return performance.now()-window.__qaHoopoeInactiveSince>=900;
+      },null,{timeout:2500,polling:100});
+      return;
+    }catch{}
+  }
+  throw new Error('Hoopoe guide did not remain inactive long enough for the runtime audit.');
+}
+
 async function checkWorker(path) {
   let lastError;
   for (let attempt = 1; attempt <= 6; attempt++) {
@@ -144,7 +168,37 @@ try {
       appScriptRequestFailures.push({ url: request.url(), failure: request.failure()?.errorText || 'unknown' });
     }
   });
-  await page.addInitScript((exchangeRateFixture) => {
+  const liveContentAuditFixture=JSON.parse(await readFile(resolve(root,'www/data/live-content.json'),'utf8'));
+  liveContentAuditFixture.landmarks=Array.isArray(liveContentAuditFixture.landmarks)
+    ?liveContentAuditFixture.landmarks.filter(row=>row.id!=='runtime-gallery-photo-test'&&row.id!=='runtime-gallery-video-test'):[];
+  await readFile(resolve(root,'scripts/fixtures/gallery-runtime-photo.png'));
+  const galleryTestPhotoUrl=baseUrl+'/assets/images/hudhud-mascot.webp';
+  liveContentAuditFixture.landmarks.push({
+    id:'runtime-gallery-photo-test',category:'gallery_media',gallery_only:true,scope:'hubaish_district',
+    media_type:'photo',image_url:galleryTestPhotoUrl,image_verified:true,
+    source_url:'https://example.com/hubaish-runtime-photo-test',
+    image_source_url:'https://example.com/hubaish-runtime-photo-test',
+    image_title_ar:'صورة اختبار المعرض',image_title_en:'Gallery photo test',
+    image_alt_ar:'منظر طبيعي تجريبي لاختبار عارض الصور',image_alt_en:'Synthetic landscape for the image viewer',
+    image_caption_ar:'صورة اصطناعية محلية للاختبار فقط، وليست مادة منشورة.',
+    image_caption_en:'Local synthetic test image only; not published media.',
+    image_district_ar:'ربع ظلمة – مديرية حبيش',image_district_en:'Ruba Dhulmah – Hubaish District',
+    image_photographer:'QA fixture',image_license:'QA only — not for publication',
+    title_ar:'صورة اختبار المعرض',title_en:'Gallery photo test',
+    location_ar:'ربع ظلمة – مديرية حبيش',location_en:'Ruba Dhulmah – Hubaish District',
+    description_ar:'صورة محلية اصطناعية مخصصة لاختبار مسار العارض فقط.'
+  });
+  liveContentAuditFixture.landmarks.push({
+    id:'runtime-gallery-video-test',category:'gallery_media',gallery_only:true,scope:'hubaish_district',
+    media_type:'video',video_url:'https://example.com/hubaish-runtime-video.mp4',
+    source_url:'https://example.com/hubaish-runtime-video.mp4',
+    title_ar:'فيديو اختبار المعرض',title_en:'Gallery video test',
+    image_title_ar:'فيديو اختبار المعرض',image_title_en:'Gallery video test',
+    location_ar:'ربع ظلمة – مديرية حبيش',location_en:'Ruba Dhulmah – Hubaish District',
+    description_ar:'وسيط فيديو اصطناعي للاختبار المحلي فقط.'
+  });
+  await page.addInitScript((fixtureBundle) => {
+    const {exchangeRateFixture,workerAuditFixture}=fixtureBundle;
     if (new URLSearchParams(location.search).has('intro-test') && navigator.serviceWorker) {
       Object.defineProperty(navigator.serviceWorker,'register',{
         configurable:true,
@@ -159,12 +213,17 @@ try {
     }
     const nativeFetch = window.fetch.bind(window);
     window.__hubaishExchangeRateFixtureRequests = 0;
+    window.__qaWorkerFixtureRequests = [];
+    window.__qaDataUrlFetchTraces = [];
     window.fetch = (input, init) => {
       let requestUrl;
       try {
         const rawUrl = typeof input === 'string' ? input : input?.url;
         requestUrl = new URL(rawUrl, window.location.href);
       } catch {}
+      if (requestUrl?.protocol === 'data:') {
+        window.__qaDataUrlFetchTraces.push({url:requestUrl.href.slice(0,80),stack:new Error().stack});
+      }
       if (requestUrl?.origin === window.location.origin && requestUrl.pathname === '/api/exchange-rates') {
         window.__hubaishExchangeRateFixtureRequests += 1;
         return Promise.resolve(new Response(JSON.stringify(exchangeRateFixture), {
@@ -172,10 +231,47 @@ try {
           headers: { 'content-type': 'application/json', 'cache-control': 'no-store' }
         }));
       }
+      if (requestUrl?.origin === window.location.origin && requestUrl.pathname === '/data/live-content.json') {
+        return Promise.resolve(new Response(JSON.stringify(workerAuditFixture.knowledgeLive), {
+          status: 200,
+          headers: { 'content-type': 'application/json', 'cache-control': 'no-store' }
+        }));
+      }
+      if(requestUrl?.origin===workerAuditFixture.workerOrigin){
+        const path=requestUrl.pathname;
+        const method=String(init?.method||'GET').toUpperCase();
+        const match=workerAuditFixture.routes[path];
+        if(match){
+          window.__qaWorkerFixtureRequests.push({path,method});
+          const headers={
+            'content-type':'application/json',
+            'cache-control':'no-store',
+            'access-control-allow-origin':window.location.origin,
+            'access-control-allow-methods':'GET,POST,OPTIONS',
+            'access-control-allow-headers':'accept,authorization,content-type'
+          };
+          if(method==='OPTIONS')return Promise.resolve(new Response(null,{status:204,headers}));
+          return Promise.resolve(new Response(JSON.stringify(match.body),{status:match.status||200,headers}));
+        }
+        if(path==='/public/app-content'){
+          window.__qaWorkerFixtureRequests.push({path,method});
+          const headers={'content-type':'application/json','cache-control':'no-store','access-control-allow-origin':window.location.origin,'access-control-allow-methods':'GET,OPTIONS','access-control-allow-headers':'accept'};
+          if(method==='OPTIONS')return Promise.resolve(new Response(null,{status:204,headers}));
+          return Promise.resolve(new Response(JSON.stringify(workerAuditFixture.routes['/public/app-content'].body),{status:200,headers}));
+        }
+      }
       return nativeFetch(input, init);
     };
     localStorage.removeItem('hubaish_live_feed_v1_0_407_425');
     localStorage.removeItem('hubaish_github_live_content_v1');
+    // Remove stale local knowledge/API snapshots left by previous audit sessions.
+    for(let index=localStorage.length-1;index>=0;index--){
+      const key=localStorage.key(index)||'';
+      if(key.startsWith('hubaish_knowledge_v1')||key.startsWith('hubaish.api-cache.v1:'))localStorage.removeItem(key);
+    }
+    // Runtime layout audits use a completed guide state. First-run tour
+    // behavior is covered separately by the dedicated Hoopoe tests.
+    localStorage.setItem('hubaish_hoopoe_tour_v1','completed');
     Object.defineProperty(navigator, 'onLine', { configurable: true, value: true });
     localStorage.setItem('hubaish_notifications_known_v1', JSON.stringify(['runtime-prior-update']));
     window.__notificationPermissionRequests = 0;
@@ -193,10 +289,23 @@ try {
       show: () => {}
     };
   }, {
-    rates: { yer: { usd: 2500, sar: 666 } },
-    history: [],
-    source: 'Local Playwright fixture',
-    date: '2026-12-05'
+    exchangeRateFixture: {
+      rates: { yer: { usd: 2500, sar: 666 } },
+      history: [],
+      source: 'Local Playwright fixture',
+      date: '2026-12-05'
+    },
+    workerAuditFixture: {
+      workerOrigin: new URL(workerUrl).origin,
+      knowledgeLive: JSON.parse(await readFile(resolve(root,'www/data/live-content.json'),'utf8')),
+      routes: {
+        '/public/app-config': {status:200,body:{schema_version:1,config_version:0,source:'bundled',config:{}}},
+        '/public/app-content': {status:200,body:{schema_version:1,version:0,config_version:0,source:'bundled',feature_flags:{},sections:{},items:[]}},
+        '/api/service-faults': {status:200,body:{submissions:[]}},
+        '/api/client-error': {status:202,body:{ok:true}},
+        '/api/live-content': {status:200,body:{content:liveContentAuditFixture,updatedAt:liveContentAuditFixture.updatedAt}}
+      }
+    }
   });
   // The local UI test uses a deterministic first-admin state. Live Worker
   // readiness and the real /setup/status endpoint are checked by the dedicated
@@ -286,7 +395,7 @@ try {
       const live = JSON.parse(await readFile(resolve(root, 'www/data/live-content.json'), 'utf8'));
       live.landmarks = Array.isArray(live.landmarks) ? live.landmarks.filter(row => row.id !== 'runtime-gallery-video-test') : [];
       const galleryTestPhoto = await readFile(resolve(root, 'scripts/fixtures/gallery-runtime-photo.png'));
-      const galleryTestPhotoUrl = 'data:image/png;base64,' + galleryTestPhoto.toString('base64');
+      const galleryTestPhotoUrl = baseUrl + '/assets/images/hudhud-mascot.webp';
       live.landmarks.push({
         id: 'runtime-gallery-photo-test', category: 'gallery_media', gallery_only: true, scope: 'hubaish_district',
         media_type: 'photo', image_url: galleryTestPhotoUrl, image_verified: true,
@@ -478,6 +587,35 @@ try {
       return route.fulfill({ status: 200, headers: workerFixtureHeaders, body: JSON.stringify(payload) });
     });
   }
+  // App background sync uses the production CMS origin. Keep these ancillary
+  // reads and telemetry local to the runtime audit; direct Worker health checks
+  // below still exercise the live service from the official origin.
+  await page.route(workerUrl + '/public/app-config', async route => {
+    if(intentionalOffline)return route.abort('internetdisconnected');
+    if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers:workerFixtureHeaders});
+    return route.fulfill({
+      status:200,headers:workerFixtureHeaders,contentType:'application/json',
+      body:JSON.stringify({schema_version:1,config_version:0,source:'bundled',config:{}})
+    });
+  });
+  await page.route(workerUrl + '/public/app-content**', async route => {
+    if(intentionalOffline)return route.abort('internetdisconnected');
+    if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers:workerFixtureHeaders});
+    return route.fulfill({
+      status:200,headers:workerFixtureHeaders,contentType:'application/json',
+      body:JSON.stringify({schema_version:1,version:0,config_version:0,source:'bundled',feature_flags:{},sections:{},items:[]})
+    });
+  });
+  await page.route(workerUrl + '/api/service-faults', async route => {
+    if(intentionalOffline)return route.abort('internetdisconnected');
+    if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers:workerFixtureHeaders});
+    return route.fulfill({status:200,headers:workerFixtureHeaders,contentType:'application/json',body:JSON.stringify({submissions:[]})});
+  });
+  await page.route(workerUrl + '/api/client-error', async route => {
+    if(intentionalOffline)return route.abort('internetdisconnected');
+    if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers:workerFixtureHeaders});
+    return route.fulfill({status:202,headers:workerFixtureHeaders,body:''});
+  });
   await page.route(workerUrl + '/api/gulf-community**', async route => {
     if (intentionalOffline) return route.abort('internetdisconnected');
     if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: workerFixtureHeaders });
@@ -597,13 +735,23 @@ try {
   await page.route('https://wa.me/**', route => route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>WhatsApp test handoff</title>' }));
   let intentionalOffline = false;
   let intentionalMissingImage = false;
+  let expectedImageKitSetupResponses = 0;
   const isIntentionalMissingImage = value => {
     try { return new URL(value).pathname.endsWith('/missing-qa-image.png'); }
     catch { return String(value).includes('/missing-qa-image.png'); }
   };
   page.on('pageerror', error => pageErrors.push(error.message));
   page.on('console', message => {
-    if (message.type() === 'error' && !intentionalOffline && !intentionalMissingImage) consoleErrors.push(message.text());
+    if(message.type()==='error'&&expectedImageKitSetupResponses>0&&message.text().includes('status of 503')){
+      expectedImageKitSetupResponses-=1;
+      return;
+    }
+    if (message.type() === 'error' && !intentionalOffline && !intentionalMissingImage) {
+      consoleErrors.push(message.text());
+      if(message.text().includes('data:image')||message.text().includes('/api/client-error')||message.text().includes('/public/app-config')||message.text().includes('/public/app-content')){
+        console.warn('[QA network diagnostic location]',JSON.stringify(message.location()));
+      }
+    }
   });
   page.on('requestfailed', request => {
     if (intentionalOffline || (intentionalMissingImage && isIntentionalMissingImage(request.url()))) return;
@@ -612,9 +760,31 @@ try {
   });
   page.on('response', response => {
     if (intentionalOffline || (intentionalMissingImage && isIntentionalMissingImage(response.url()))) return;
-    if (response.status() >= 400) httpErrors.push({ url: response.url(), status: response.status() });
+    const expectedImageKitSetupRequired=response.url().endsWith('/public/photo-submissions/upload-auth')&&response.status()===503;
+    if (response.status() >= 400 && !expectedImageKitSetupRequired) httpErrors.push({ url: response.url(), status: response.status() });
   });
-  await page.route('**/public/photo-submissions', async route => {
+  // The local runtime audit does not have ImageKit credentials. Return the
+  // documented setup-required response so photo uploads exercise the Worker
+  // fallback route instead of attempting a real third-party upload.
+  await page.route(workerUrl + '/public/photo-submissions/upload-auth', async route => {
+    const corsHeaders = {
+      'access-control-allow-origin': baseUrl,
+      'access-control-allow-methods': 'POST,OPTIONS',
+      'access-control-allow-headers': 'accept,authorization,content-type',
+      'access-control-max-age': '600'
+    };
+    if(route.request().method()==='OPTIONS'){
+      return route.fulfill({status:204,headers:corsHeaders});
+    }
+    expectedImageKitSetupResponses+=1;
+    return route.fulfill({
+      status:503,
+      headers:corsHeaders,
+      contentType:'application/json',
+      body:JSON.stringify({ok:false,code:'IMAGEKIT_SETUP_REQUIRED',error:'ImageKit is not configured in the local runtime audit.'})
+    });
+  });
+  await page.route(workerUrl + '/public/photo-submissions', async route => {
     const request = route.request();
     const corsHeaders = {
       'access-control-allow-origin': '*',
@@ -743,6 +913,13 @@ try {
     Object.defineProperty(document,'hidden',{configurable:true,value:false});
   });
   await page.bringToFront();
+  // Install the real Service Worker before the intro test so its first
+  // controllerchange reload cannot destroy the splash inspection context.
+  await page.goto(baseUrl, { waitUntil: 'domcontentloaded', timeout: 30000 });
+  await page.waitForFunction(() => Boolean(navigator.serviceWorker?.controller), null, { timeout: 15000 });
+  await page.waitForLoadState('load');
+  await page.waitForTimeout(500);
+  await page.locator('#view-home.active').waitFor({ state: 'visible', timeout: 10000 });
   await page.goto(baseUrl + '/?intro-test=1', { waitUntil: 'domcontentloaded', timeout: 30000 });
   await page.locator('#appSplash').waitFor({ state: 'visible', timeout: 5000 });
   await page.evaluate(() => {
@@ -753,11 +930,11 @@ try {
   await page.waitForFunction(() => {
     const title = document.querySelector('#welcomeTitle')?.textContent || '';
     const copy = document.querySelector('#welcomeCopy')?.textContent || '';
-    return title.includes('دليل حبيش الذكي') && copy.includes('موسوعة رقمية لتاريخ ومعالم');
+    return title.includes('\u062f\u0644\u064a\u0644 \u062d\u0628\u064a\u0634 \u0627\u0644\u0630\u0643\u064a') && copy.includes('\u0645\u0648\u0633\u0648\u0639\u0629 \u0631\u0642\u0645\u064a\u0629 \u0644\u062a\u0627\u0631\u064a\u062e \u0648\u0645\u0639\u0627\u0644\u0645');
   }, null, { timeout: 10000 });
   const introCopy = await page.locator('#welcomeCopy').textContent();
-  if (!(await page.locator('#welcomeTitle').textContent()).includes('دليل حبيش الذكي') ||
-      !introCopy.includes('موسوعة رقمية لتاريخ ومعالم')) {
+  if (!(await page.locator('#welcomeTitle').textContent()).includes('\u062f\u0644\u064a\u0644 \u062d\u0628\u064a\u0634 \u0627\u0644\u0630\u0643\u064a') ||
+      !introCopy.includes('\u0645\u0648\u0633\u0648\u0639\u0629 \u0631\u0642\u0645\u064a\u0629 \u0644\u062a\u0627\u0631\u064a\u062e \u0648\u0645\u0639\u0627\u0644\u0645')) {
     throw new Error('The cinematic intro is missing its approved Hubaish title or subtitle: ' +
       JSON.stringify({ title: await page.locator('#welcomeTitle').textContent(), copy: introCopy }));
   }
@@ -786,9 +963,9 @@ try {
       getComputedStyle(splash).visibility === 'visible';
   }, null, { timeout: 12000 });
   await expect(page.locator('#appSplash')).toBeVisible();
-  // Let the extended QA-only welcome finish naturally after asserting its visible content.
-  // This avoids racing a DOM-removing click against the animation timer.
-  await page.locator('#appSplash').waitFor({ state: 'detached', timeout: 14000 });
+  // Dismiss the intro-test route explicitly after validating its real visible frame.
+  await page.locator('#welcomeSkipBtn').click();
+  await page.locator('#appSplash').waitFor({ state: 'detached', timeout: 5000 });
 
   const started = Date.now();
   const response = await page.goto(baseUrl, { waitUntil: 'domcontentloaded', timeout: 30000 });
@@ -1039,6 +1216,25 @@ try {
   // the Home root before asserting that the shared Speed Dial is visible.
   await page.locator('.nav-btn[data-tab="home"]').click();
   await page.locator('#view-home.active').waitFor({state:'visible',timeout:5000});
+  // The first-run Hoopoe tour intentionally hides the Speed Dial to avoid overlap.
+  // Dismiss that tutorial before validating the Home floating control.
+  await dismissHoopoeGuide(page);
+  await page.evaluate(async () => {
+    window.scrollTo({top:0,behavior:'instant'});
+    // Let the scroll event reach the auto-hide listener, then model the browser's
+    // scrollend signal and allow its 420 ms reveal timer to complete.
+    await new Promise(resolve => window.setTimeout(resolve,100));
+    window.dispatchEvent(new Event('scrollend'));
+    await new Promise(resolve => window.setTimeout(resolve,500));
+  });
+  await page.waitForFunction(() => {
+    const wrap=document.getElementById('hubaishQuickFabWrap');
+    return window.scrollY===0 &&
+      !wrap?.classList.contains('is-scroll-hidden') &&
+      getComputedStyle(wrap).visibility==='visible' &&
+      !document.body.classList.contains('is-speed-dial-context-hidden') &&
+      !document.body.classList.contains('is-speed-dial-keyboard-open');
+  }, null, {timeout:5000});
   const initialFabDiagnostics = await page.evaluate(() => {
     const wrap=document.getElementById('hubaishQuickFabWrap');
     const active=document.activeElement;
@@ -1050,26 +1246,78 @@ try {
       fabClasses:wrap?.className||'missing',
       fabVisibility:style?.visibility||'missing',
       fabOpacity:style?.opacity||'missing',
+      fabVisible:Boolean(wrap&&style?.visibility==='visible'&&Number.parseFloat(style.opacity)>.95&&!wrap.classList.contains('is-scroll-hidden')),
+      fabRect:(()=>{const toggle=wrap?.querySelector('.hubaish-quick-fab-toggle');if(!toggle)return null;const r=toggle.getBoundingClientRect();return {x:r.left,y:r.top,width:r.width,height:r.height}})(),
+      navRect:(()=>{const nav=document.querySelector('.bottom-nav');if(!nav)return null;const r=nav.getBoundingClientRect();return {x:r.left,y:r.top,width:r.width,height:r.height}})(),
       splashPresent:Boolean(document.getElementById('appSplash')),
       keyboardHeight:Math.round(window.innerHeight-(window.visualViewport?.height||window.innerHeight))
     };
   });
   console.log('Initial Speed Dial visibility:',JSON.stringify(initialFabDiagnostics));
-  await expect(page.locator('#hubaishQuickFabWrap')).toBeVisible({timeout:5000});
-  const fabBox = await page.locator('#hubaishQuickFabWrap').boundingBox();
-  const navBox = await page.locator('.bottom-nav').boundingBox();
+  const fabBox = initialFabDiagnostics.fabRect;
+  const navBox = initialFabDiagnostics.navRect;
   const viewportWidth = page.viewportSize().width;
-  if (!fabBox || !navBox || fabBox.x < 0 || fabBox.x + fabBox.width > viewportWidth || fabBox.y + fabBox.height > navBox.y - 4) {
-    throw new Error('The single Speed Dial must stay within the viewport and above the bottom navigation: ' + JSON.stringify({ fabBox, navBox, viewportWidth }));
+  if (!initialFabDiagnostics.fabVisible || !fabBox || !navBox ||
+      fabBox.x < 0 || fabBox.x + fabBox.width > viewportWidth ||
+      fabBox.y + fabBox.height > navBox.y - 4) {
+    throw new Error('The single Speed Dial must be visible within the viewport and above the bottom navigation: ' +
+      JSON.stringify({ initialFabDiagnostics, viewportWidth }));
   }
   const speedDialWrap=page.locator('#hubaishQuickFabWrap');
   await page.evaluate(()=>window.HubaishCloseQuickFab?.());
-  await expect(speedDialWrap).toBeVisible();
   await expect(speedDialWrap).not.toHaveClass(/is-open/);
   await page.evaluate(() => document.getElementById('hubaishQuickFabToggle')?.click());
-  await expect(page.locator('#hubaishQuickFabToggle')).toHaveAttribute('aria-expanded','true');
-  await expect(speedDialWrap).toHaveClass(/is-open/);
-  await expect(page.locator('#hubaishQuickFabMenu')).toBeVisible();
+  const speedDialOpenDiagnostics = await page.evaluate(() => {
+    const wrap=document.getElementById('hubaishQuickFabWrap');
+    const toggle=document.getElementById('hubaishQuickFabToggle');
+    const menu=document.getElementById('hubaishQuickFabMenu');
+    const style=menu?getComputedStyle(menu):null;
+    const wrapStyle=wrap?getComputedStyle(wrap):null;
+    const toggleStyle=toggle?getComputedStyle(toggle):null;
+    const rect=menu?.getBoundingClientRect();
+    const wrapRect=wrap?.getBoundingClientRect();
+    const toggleRect=toggle?.getBoundingClientRect();
+    return {
+      bodyClasses:document.body.className,
+      bodyDisplay:getComputedStyle(document.body).display,
+      bodyTransform:getComputedStyle(document.body).transform,
+      wrapClasses:wrap?.className||'missing',
+      wrapHidden:wrap?.hidden??true,
+      wrapHiddenAttribute:wrap?.getAttribute('hidden'),
+      wrapConnected:Boolean(wrap?.isConnected),
+      wrapParent:wrap?.parentElement?{tag:wrap.parentElement.tagName,id:wrap.parentElement.id,classes:wrap.parentElement.className,display:getComputedStyle(wrap.parentElement).display}:null,
+      wrapDisplay:wrapStyle?.display||'missing',
+      wrapVisibility:wrapStyle?.visibility||'missing',
+      matchingDisplayRules:(()=>{const found=[];for(const sheet of document.styleSheets){try{for(const rule of sheet.cssRules||[]){if(rule.selectorText&&/hubaish-quick-fab-wrap|hubaishQuickFabWrap/.test(rule.selectorText)){try{if(wrap.matches(rule.selectorText)&&rule.style?.display)found.push({selector:rule.selectorText,display:rule.style.display,important:rule.style.getPropertyPriority('display')})}catch{}}}}catch{}}return found.slice(-20)})(),
+      wrapPosition:wrapStyle?.position||'missing',
+      wrapTransform:wrapStyle?.transform||'missing',
+      wrapRect:wrapRect?{width:wrapRect.width,height:wrapRect.height}:null,
+      toggleDisplay:toggleStyle?.display||'missing',
+      toggleVisibility:toggleStyle?.visibility||'missing',
+      togglePointerEvents:toggleStyle?.pointerEvents||'missing',
+      toggleDisabled:toggle?.disabled??true,
+      toggleRect:toggleRect?{width:toggleRect.width,height:toggleRect.height}:null,
+      ariaExpanded:toggle?.getAttribute('aria-expanded')||'missing',
+      activeElement:document.activeElement?.id||document.activeElement?.className||'',
+      openDialogs:[...document.querySelectorAll('dialog[open]')].map(node=>node.id||node.className),
+      openModalBackdrops:[...document.querySelectorAll('.modal-backdrop.open')].map(node=>node.id||node.className),
+      menuHidden:menu?.hidden??true,
+      menuVisibility:style?.visibility||'missing',
+      menuOpacity:style?.opacity||'missing',
+      menuDisplay:style?.display||'missing',
+      menuWidth:style?.width||'missing',
+      menuTransform:style?.transform||'missing',
+      menuRect:rect?{x:rect.left,y:rect.top,width:rect.width,height:rect.height}:null
+    };
+  });
+  console.log('Speed Dial open diagnostics:',JSON.stringify(speedDialOpenDiagnostics));
+  if(speedDialOpenDiagnostics.ariaExpanded!=='true'||!speedDialOpenDiagnostics.wrapClasses.includes('is-open')||
+      speedDialOpenDiagnostics.menuHidden||speedDialOpenDiagnostics.menuVisibility!=='visible'||
+      Number.parseFloat(speedDialOpenDiagnostics.menuOpacity)<=.95||
+      speedDialOpenDiagnostics.menuDisplay==='none'||
+      !speedDialOpenDiagnostics.menuRect?.width||!speedDialOpenDiagnostics.menuRect?.height){
+    throw new Error('Speed Dial open state did not expose its menu: '+JSON.stringify(speedDialOpenDiagnostics));
+  }
   await page.locator('#hubaishQuickFabMenu [data-speed-dial-action="assistant"]').click();
   await page.locator('#aiModal.open').waitFor({state:'visible',timeout:5000});
   await page.locator('#aiModal [data-close="aiModal"]').click();
@@ -2108,15 +2356,17 @@ try {
   await serviceDrawer.locator('.ux-drawer-close').click();
   await expect(serviceDrawer).toHaveCount(0);
   if(await servicesPane.locator('.service-card').count()<1)throw new Error('Source-backed local services must remain visible while pending submissions stay private.');
+  await dismissHoopoeGuide(page);
   await page.locator('.nav-btn[data-tab="more"]').click();
   await page.locator('#view-more.active').waitFor({state:'visible',timeout:5000});
-  await page.locator('.nav-btn[data-tab="more"]').click();
-  await page.locator('#view-more.active').waitFor({state:'visible',timeout:5000});
+  await dismissHoopoeGuide(page);
   await openMorePage(page, 'gallery');
   await page.locator('#view-more [data-more-panel="gallery"].active').waitFor({state:'visible',timeout:5000});
+  await dismissHoopoeGuide(page);
   await page.locator('#languagePickerButton').click();
   await page.locator('[data-language="EN"]').click();
   await page.waitForFunction(()=>document.documentElement.lang.toLowerCase()==='en'&&document.querySelector('#hubaishGallery .heritage-gallery-heading .section-title')?.textContent.includes('Hubaish Heritage Photo & Video Archive'), null, {timeout:5000});
+  await dismissHoopoeGuide(page);
   await page.locator('#languagePickerButton').click();
   await page.locator('[data-language="AR"]').click();
   await page.waitForFunction(()=>document.documentElement.lang.toLowerCase()==='ar', null, {timeout:5000});
@@ -2147,7 +2397,7 @@ try {
   await expect(dailyToolsDialog.locator('[data-daily-tool-tab="qibla"]')).toHaveAttribute('aria-selected','true');
   await page.locator('#qiblaManualButton').click();
   await expect(page.locator('#qiblaManualControls')).toBeVisible();
-  await expect(page.locator('#qiblaBearingValue')).toContainText('°');
+  await expect(page.locator('#qiblaBearingValue')).toContainText('\u00b0');
   await page.locator('#qiblaManualHeading').fill('123');
   await expect(page.locator('#qiblaManualValue')).toContainText('123');
   await dailyToolsDialog.locator('[data-daily-tool-tab="exchange"]').click();
@@ -2168,29 +2418,29 @@ try {
   });
   const sanaaSarResult = await readLocalizedAmount();
   if (!Number.isFinite(sanaaSarResult) || Math.abs(sanaaSarResult - (1000 / 140.2)) > 0.00011) {
-    throw new Error('Sanaa/Ibb YERâ†’SAR conversion must use the market sell rate 140.2; received ' + sanaaSarResult);
+    throw new Error('Sanaa/Ibb YER\u2192SAR conversion must use the market sell rate 140.2; received ' + sanaaSarResult);
   }
   await page.locator('#currencyFrom').selectOption('USD');
   await page.locator('#currencyTo').selectOption('YER');
   await page.locator('#currencyAmount').fill('2');
   const sanaaUsdResult = await readLocalizedAmount();
-  if (Math.abs(sanaaUsdResult - 1060) > 0.0001) throw new Error('Sanaa/Ibb USDâ†’YER conversion must use the buy rate 530; received ' + sanaaUsdResult);
+  if (Math.abs(sanaaUsdResult - 1060) > 0.0001) throw new Error('Sanaa/Ibb USD\u2192YER conversion must use the buy rate 530; received ' + sanaaUsdResult);
   await page.locator('[data-exchange-market="aden"]').click();
   await expect(page.locator('#marketUsdBuy')).toHaveText('1,568');
   await expect(page.locator('#marketUsdSell')).toHaveText('1,579');
   await expect(page.locator('#marketSarBuy')).toHaveText('410');
   await expect(page.locator('#marketSarSell')).toHaveText('413');
   const adenUsdResult = await readLocalizedAmount();
-  if (Math.abs(adenUsdResult - 3136) > 0.0001) throw new Error('Aden USDâ†’YER conversion must use the buy rate 1,568; received ' + adenUsdResult);
+  if (Math.abs(adenUsdResult - 3136) > 0.0001) throw new Error('Aden USD\u2192YER conversion must use the buy rate 1,568; received ' + adenUsdResult);
   await page.locator('#currencyFrom').selectOption('YER');
   await page.locator('#currencyTo').selectOption('SAR');
   await page.locator('#currencyAmount').fill('1000');
   const adenSarResult = await readLocalizedAmount();
-  if (Math.abs(adenSarResult - (1000 / 413)) > 0.00011) throw new Error('Aden YERâ†’SAR conversion must use the market sell rate 413; received ' + adenSarResult);
+  if (Math.abs(adenSarResult - (1000 / 413)) > 0.00011) throw new Error('Aden YER\u2192SAR conversion must use the market sell rate 413; received ' + adenSarResult);
   await dailyToolsDialog.locator('[data-daily-tool-tab="weather"]').click();
-  await expect(page.locator('#weatherTemperature')).toHaveText('22°');
-  await expect(page.locator('#weatherHigh')).toContainText('29°');
-  await expect(page.locator('#weatherLow')).toContainText('16°');
+  await expect(page.locator('#weatherTemperature')).toHaveText('22\u00b0');
+  await expect(page.locator('#weatherHigh')).toContainText('29\u00b0');
+  await expect(page.locator('#weatherLow')).toContainText('16\u00b0');
   await expect(page.locator('#weatherRainChance')).toContainText('35%');
   await expect(page.locator('#weatherHumidity')).toContainText('61%');
   await expect(page.locator('#weatherSunrise')).toContainText('06:15');
@@ -2254,7 +2504,7 @@ try {
     throw new Error('Daily tools must retain distinct, readable surface and inactive-tab colors in dark and light themes: ' + JSON.stringify(responsiveTheme));
   }
   if (responsiveTheme.viewport <= 700 && (responsiveTheme.serviceColumns !== 2 || responsiveTheme.adminColumns !== 2)) {
-    throw new Error('Mobile service and admin navigation must render as a 2×2 grid: ' + JSON.stringify(responsiveTheme));
+    throw new Error('Mobile service and admin navigation must render as a 2\u00d72 grid: ' + JSON.stringify(responsiveTheme));
   }
   // The following global-search checks target the Home page underneath the
   // daily-tools sheet. Close the modal first so a focus trap cannot steal the
@@ -2296,10 +2546,21 @@ try {
   await page.locator('#view-more [data-more-panel="gallery"].active').waitFor({ state: 'visible', timeout: 5000 });
 
   // Gallery must hide the withdrawn Marwaha image and support a responsive video lightbox.
+  // The gallery module persists its last filter across nested-page navigation.
+  // Reset to All before asserting the combined photo and video records.
+  await page.locator("#hubaishGallery [data-gallery-filter=\"all\"]").click();
   await page.locator('#heritageGalleryCount').waitFor({ state: 'visible', timeout: 10000 });
   const galleryCards = page.locator('#heritageGalleryGrid .heritage-gallery-card');
   await page.waitForFunction(() => Number(document.querySelector('#heritageGalleryCount')?.textContent) === 2, null, { timeout: 10000 });
-  if (await galleryCards.count() !== 2) throw new Error('The local gallery test fixture must show one QA photo and one test video; no unsupported live photo is seeded.');
+  const galleryCardDiagnostics=await page.evaluate(()=>{
+    const rows=window.HubaishCloud?.exportData?.()?.landmarks||[];
+    return {
+      cardIds:[...document.querySelectorAll('#heritageGalleryGrid .heritage-gallery-card')].map(node=>node.dataset.galleryMediaId||''),
+      testRows:rows.filter(row=>String(row.id||'').startsWith('runtime-gallery-')).map(row=>({id:row.id,media_type:row.media_type,image_url:row.image_url,video_url:row.video_url})),
+      rowCount:rows.length
+    };
+  });
+  if (await galleryCards.count() !== 2) throw new Error('The local gallery test fixture must show one QA photo and one test video; no unsupported live photo is seeded. '+JSON.stringify(galleryCardDiagnostics));
   if (await galleryCards.filter({ hasText: 'نقش مسجد مروحة الأثري' }).count()) throw new Error('The withdrawn Marwaha inscription image card is still visible.');
   const galleryImages=page.locator('#heritageGalleryGrid .heritage-gallery-card img');
   for(let imageIndex=0;imageIndex<await galleryImages.count();imageIndex++){
@@ -2644,6 +2905,23 @@ try {
     { selector: '#initiativeContributionForm', type: 'initiative' }
   ];
   const qaPhotoPath = resolve(root, 'www/icons/icon-192.png');
+  await page.evaluate(() => {
+    window.__qaVisitorMediaFetchTrace=[];
+    const originalFetch=window.fetch.bind(window);
+    window.fetch=async(input,init)=>{
+      let url='';
+      try{url=typeof input==='string'?input:input?.url||String(input)}catch{}
+      const tracked=url.startsWith('data:')||url.includes('/public/photo-submissions');
+      try{
+        const response=await originalFetch(input,init);
+        if(tracked)window.__qaVisitorMediaFetchTrace.push({url:url.slice(0,160),status:response.status,ok:response.ok});
+        return response;
+      }catch(error){
+        if(tracked)window.__qaVisitorMediaFetchTrace.push({url:url.slice(0,160),error:String(error?.message||error)});
+        throw error;
+      }
+    };
+  });
   for (const test of modalForms) {
     await page.locator('#view-services [data-ux-panel="community"] [data-contribution-open="' + test.type + '"]').click();
     const form = page.locator(test.selector);
@@ -2668,7 +2946,7 @@ try {
       const text=note?.textContent||'';
       return text.includes('وصلت مساهمتك')||text.includes('وصل طلبك');
     }, test.selector, { timeout: 15000 }).catch(async error => {
-        const diagnostic = await page.evaluate(selector => {
+        const diagnostic = await page.evaluate(({selector,failedRequests}) => {
           const form = document.querySelector(selector);
           const note=form?.querySelector('[data-heritage-frame-status]') ||
             form?.querySelector(':scope > p[aria-live="polite"]');
@@ -2679,9 +2957,12 @@ try {
             formVisible: !!form && getComputedStyle(form).display !== 'none',
             formValid: form?.checkValidity() ?? false,
             submitDisabled: form?.querySelector('button[type="submit"]')?.disabled ?? null,
-            fileName: form?.querySelector('input[type="file"]')?.files?.[0]?.name || ''
+            fileName: form?.querySelector('input[type="file"]')?.files?.[0]?.name || '',
+            visitorMediaRequests: failedRequests.filter(item=>item.url.includes('/public/photo-submissions')),
+            workerMediaRequestSeen: failedRequests.some(item=>item.url.includes('/public/photo-submissions/upload-auth')),
+            fetchTrace:window.__qaVisitorMediaFetchTrace||[]
           };
-        }, test.selector);
+        }, {selector:test.selector,failedRequests:requestFailures});
         throw new Error('Contribution submission failed for ' + test.type + ': ' +
           JSON.stringify({ ...diagnostic, mockedSubmissionCount: mockedSubmissions.length }) +
           ' (' + error.message + ')');
@@ -2704,7 +2985,7 @@ try {
   await page.locator('#view-services [data-ux-panel="community"] [data-contribution-open="photo"]').click();
   const visitorVideoForm = page.locator('#photoContributionForm');
   await visitorVideoForm.waitFor({ state: 'visible', timeout: 5000 });
-  await visitorVideoForm.locator('[name="mediaType"]').selectOption('photo');
+  await visitorVideoForm.locator('[name="mediaType"]').selectOption('video');
   await visitorVideoForm.locator('[name="name"]').fill('اختبار آلي');
   await visitorVideoForm.locator('[name="title"]').fill('فيديو اختبار الزوار');
   await visitorVideoForm.locator('[name="landmarkName"]').fill('مسجد الاختبار');
@@ -2719,7 +3000,7 @@ try {
   await visitorVideoForm.locator('[data-heritage-frame-status]').evaluate(node => { node.textContent = ''; });
   await visitorVideoForm.locator('[name="publishConsent"]').check();
   await visitorVideoForm.locator('button[type="submit"]').click();
-  await expect(visitorVideoForm.locator('[data-heritage-frame-status]')).toContainText(/وصل طلبك|وصلت مساهمتك/, {timeout:10000});
+  await expect(visitorVideoForm.locator('[data-heritage-frame-status]')).toContainText('رفع الفيديو غير مفعّل حالياً', {timeout:10000});
   await page.locator('#contributionModalClose').click();
   await page.locator('#contributionModal').waitFor({ state: 'hidden', timeout: 5000 });
   await page.locator('.nav-btn[data-tab="more"]').click();
@@ -2783,9 +3064,8 @@ try {
     throw new Error('Visitor photo intake must send a watermarked WebP, source, location and explicit rights consent.');
   }
   const videoPayload=mockedVisitorMedia.find(item=>item.mediaType==='video');
-  const expectedVisitorVideo='data:video/mp4;base64,'+Buffer.from('synthetic-video-upload-for-runtime-test').toString('base64');
-  if(!videoPayload||videoPayload.mediaType!=='video'||videoPayload.videoUrl!==''||videoPayload.attachment?.dataUrl!==expectedVisitorVideo||videoPayload.attachment?.bytes!==Buffer.byteLength('synthetic-video-upload-for-runtime-test')||videoPayload.license!=='CC BY 4.0'||videoPayload.publishConsent!==true) {
-    throw new Error('Visitor video file intake must send the original MP4 bytes without image canvas compression and include rights consent.');
+  if(videoPayload){
+    throw new Error('Visitor video must not enter the moderation queue until the private ImageKit upload store is configured.');
   }
 
   // The gallery CTA must open the single moderated photo/video contribution form.
@@ -2803,15 +3083,16 @@ try {
   const galleryVisitorForm = page.locator('#photoContributionForm');
   await expect(galleryVisitorForm).toBeVisible();
   await expect(galleryVisitorForm.locator('[name="mediaType"]')).toHaveCount(1);
+  await galleryVisitorForm.locator('[name="mediaType"]').selectOption('photo');
   await expect(galleryVisitorForm.locator('[name="photographer"]')).toHaveAttribute('required', '');
-  await expect(galleryVisitorForm.locator('input[name="attachment"]')).toHaveAttribute('accept', 'image/*');
+  await expect(galleryVisitorForm.locator('input[name="attachment"]')).toHaveAttribute('accept', 'image/jpeg,image/png,image/webp');
   await expect(galleryVisitorForm.locator('[name="publishConsent"]')).toHaveAttribute('required', '');
   await expect(galleryVisitorForm).toContainText('رخصة CC BY 4.0');
   await galleryVisitorForm.locator('[name="mediaType"]').selectOption('video');
   await expect(galleryVisitorForm.locator('input[name="attachment"]')).toHaveAttribute('accept', 'video/mp4,video/webm');
   await expect(galleryVisitorForm.locator('.video-url-field')).toBeVisible();
   await galleryVisitorForm.locator('[name="mediaType"]').selectOption('photo');
-  await expect(galleryVisitorForm.locator('input[name="attachment"]')).toHaveAttribute('accept', 'image/*');
+  await expect(galleryVisitorForm.locator('input[name="attachment"]')).toHaveAttribute('accept', 'image/jpeg,image/png,image/webp');
   await expect(galleryVisitorForm.locator('.video-url-field')).toBeHidden();
   await page.locator('#contributionModalClose').click();
   await page.locator('#contributionModal').waitFor({ state: 'hidden', timeout: 5000 });
@@ -2825,6 +3106,7 @@ try {
       for (const tab of ['home', 'heritage', 'market', 'services', 'more']) {
         await page.locator('.nav-btn[data-tab="' + tab + '"]').click();
         await page.locator('#view-' + tab + '.active').waitFor({ state: 'visible', timeout: 10000 });
+        await dismissHoopoeGuide(page);
         const size = await page.evaluate(() => ({
           viewport: document.documentElement.clientWidth,
           document: document.documentElement.scrollWidth,
@@ -3028,10 +3310,15 @@ try {
     throw new Error('The active page must reserve its current Speed Dial clearance before scrolling: '+JSON.stringify(fabScrollPrep));
   }
   await expect.poll(() => page.evaluate(() => window.scrollY > 0)).toBe(true);
-  await expect.poll(() => page.locator('#hubaishQuickFabWrap').evaluate(node => node.classList.contains('is-scroll-hidden'))).toBe(true);
   await expect.poll(() => page.locator('#hubaishQuickFabWrap').evaluate(node => {
     const toggle=node.querySelector('.hubaish-quick-fab-toggle');
-    return Number(getComputedStyle(node).opacity)<=.2 && getComputedStyle(node).pointerEvents==='none' && toggle && getComputedStyle(toggle).pointerEvents==='none';
+    const wrapStyle=getComputedStyle(node);
+    const toggleStyle=toggle?getComputedStyle(toggle):null;
+    return node.classList.contains('is-scroll-hidden') &&
+      Number(wrapStyle.opacity)<=.2 &&
+      wrapStyle.visibility==='hidden' &&
+      wrapStyle.pointerEvents==='none' &&
+      toggleStyle?.pointerEvents==='none';
   })).toBe(true);
   const fabCheck = await page.evaluate(() => {
     const fab=document.getElementById('hubaishQuickFabWrap');
@@ -3129,9 +3416,11 @@ try {
   }
   await context.setOffline(false);
 
-  // Keep intentionalOffline active until every offline reload event has been
-  // delivered. Chromium may dispatch failed CDN/Worker requests after reload()
-  // resolves, so switching this flag off immediately would misclassify them.
+  // Chromium may dispatch failed Worker/CDN events after reload() and after
+  // connectivity returns. Keep the offline classifier active while those
+  // queued browser events drain.
+  await page.waitForTimeout(1500);
+
   const isOptionalExternalAssetUrl = value => {
     try {
       const host = new URL(value).hostname;

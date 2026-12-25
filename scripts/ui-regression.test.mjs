@@ -1908,6 +1908,13 @@ test("photo contribution draft persists text and attachment, restores without au
   assert.match(fix,/hubaish:submission-complete/);
   assert.match(fix,/form\.dataset\.submissionSucceeded = 'true'/);
   assert.match(fix,/if \(form\.dataset\.submissionSucceeded === 'true'\)/);
+  const resetStart=fix.indexOf("form.addEventListener('reset'");
+  const resetEnd=fix.indexOf("form.addEventListener('hubaish:submission-complete'",resetStart);
+  const resetHandler=fix.slice(resetStart,resetEnd);
+  const successGuard=resetHandler.indexOf("if (form.dataset.submissionSucceeded === 'true')");
+  const resetPreviewStatus=resetHandler.indexOf("if (status) status.textContent");
+  assert.ok(successGuard>=0&&resetPreviewStatus>successGuard,
+    'a successful form reset must preserve the submission receipt instead of overwriting it with the empty-preview prompt');
   assert.match(knowledge,/HubaishPhotoContributionDraft\?\.saveNow\?\.\(form\)/);
   assert.match(knowledge,/hubaish:submission-complete/);
   assert.match(knowledge,/publishConsent/);

@@ -91,6 +91,9 @@
     frame = 0;
     if (progress) progress.setAttribute('aria-valuenow', '100');
     if (bar) bar.style.width = '100%';
+    // Keep the intro-test route deterministic until Playwright has inspected it.
+    // Normal app startup retains the original 420 ms logo hold and crossfade.
+    if (params.has('intro-test')) return;
     completionTimer = window.setTimeout(() => finish(false), welcomeHoldDuration);
   };
   document.addEventListener('hubaish:hudhud-finalized', finishAfterLogoHold, { once: true });

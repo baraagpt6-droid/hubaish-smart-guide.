@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { runInNewContext } from 'node:vm';
 
 const read = path => readFile(new URL('../' + path, import.meta.url), 'utf8');
 
@@ -250,4 +251,30 @@ test('Android heritage frame export saves a PNG through the native Downloads bri
   assert.match(bridge, /Environment\.DIRECTORY_DOWNLOADS\s*\+\s*"\/Hubaish Guide"/);
   assert.match(bridge, /public synchronized String savePoster\(/);
   assert.match(bridge, /public synchronized String sharePoster\(/);
+});
+
+test('visitor photo data URLs decode locally into a Blob without fetching a data URL', async () => {
+  const cms = await read('www/github-cms.js');
+  assert.match(cms, /function dataUrlToBlob\(value\)/);
+  assert.match(cms, /const match=\/\^data:/);
+  assert.match(cms, /const binary=atob\(match\[2\]\)/);
+  assert.match(cms, /const bytes=new Uint8Array\(binary\.length\)/);
+  assert.match(cms, /new Blob\(\[bytes\],\{type:match\[1\]\}\)/);
+  assert.match(cms, /const blob=dataUrlToBlob\(payload\.attachment\.dataUrl\)/);
+  assert.doesNotMatch(cms, /fetch\(payload\.attachment\.dataUrl\)/);
+
+  const start = cms.indexOf('function dataUrlToBlob(value){');
+  const end = cms.indexOf('\n  let documentData=', start);
+  assert.ok(start >= 0 && end > start, 'the local data URL decoder must remain a bounded helper');
+  const decode = runInNewContext(cms.slice(start, end) + '\ndataUrlToBlob', {
+    atob: globalThis.atob,
+    Blob: globalThis.Blob,
+    Uint8Array,
+    Error,
+    String
+  });
+  const blob = decode('data:image/webp;base64,AAECAwQ=');
+  assert.equal(blob.type, 'image/webp');
+  assert.deepEqual([...new Uint8Array(await blob.arrayBuffer())], [0, 1, 2, 3, 4]);
+  assert.throws(() => decode('not-a-data-url'), /تعذر قراءة ملف الصورة المجهز/);
 });

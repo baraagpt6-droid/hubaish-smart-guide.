@@ -446,3 +446,15 @@ test('the interactive guide uses the approved transparent reference hoopoe asset
   assert.match(styles,/\.hoopoe-guide-mascot\{[\s\S]*?border-radius:0!important/);
   assert.doesNotMatch(styles,/\.hoopoe-guide-mascot\{[^}]*background:linear-gradient/);
 });
+
+test('intro-test mode holds the finalized splash until Playwright explicitly dismisses it', () => {
+  const splash = read('www/splash.js');
+  const audit = read('scripts/audit-runtime.mjs');
+  const start = splash.indexOf('const finishAfterLogoHold');
+  const end = splash.indexOf("document.addEventListener('hubaish:hudhud-finalized'", start);
+  const finalizer = splash.slice(start, end);
+  assert.match(finalizer, /if\s*\(params\.has\('intro-test'\)\)\s*return/);
+  assert.match(audit, /await page\.goto\(baseUrl, \{ waitUntil: 'domcontentloaded', timeout: 30000 \}\);\s*await page\.waitForFunction\(\(\) => Boolean\(navigator\.serviceWorker\?\.controller\)/);
+  assert.match(audit, /await page\.locator\('#welcomeSkipBtn'\)\.click\(\)/);
+  assert.match(audit, /await page\.locator\('#appSplash'\)\.waitFor\(\{\s*state:\s*'detached'/);
+});
