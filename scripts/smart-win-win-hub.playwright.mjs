@@ -328,10 +328,37 @@ async function openServices(page) {
     })));
     throw new Error('No visible Requests entry card in the active Services view. DOM=' + JSON.stringify(serviceDom) + '; ' + error.message);
   }
+  await page.evaluate(() => {
+    window.__wwhServicesEntryClick = null;
+    document.addEventListener('click', event => {
+      const button = event.target?.closest?.('[data-services-open]');
+      if (button) window.__wwhServicesEntryClick = { id: button.dataset.servicesOpen, tag: event.target?.tagName || '', className: event.target?.className?.toString?.() || '' };
+    }, true);
+  });
   await requestsEntry.click({ timeout: 10000 });
 
   const activeRequestsScreen = page.locator('#view-services.active [data-service-screen="requests"]:not([hidden])');
-  await activeRequestsScreen.waitFor({ state: 'visible', timeout: 10000 });
+  try {
+    await activeRequestsScreen.waitFor({ state: 'visible', timeout: 10000 });
+  } catch (error) {
+    const screenState = await page.evaluate(() => ({
+      click: window.__wwhServicesEntryClick,
+      hash: location.hash,
+      viewClass: document.querySelector('#view-services')?.className || null,
+      entries: [...document.querySelectorAll('#view-services .ux-services-entry')].map((entry, index) => ({
+        index, hidden: entry.hidden,
+        requestsCards: [...entry.querySelectorAll('[data-services-open="requests"]')].map(button => ({
+          hidden: button.hidden, text: button.innerText, rect: (() => { const r = button.getBoundingClientRect(); return [r.width, r.height]; })()
+        }))
+      })),
+      screens: [...document.querySelectorAll('#view-services [data-service-screen]')].map(screen => ({
+        id: screen.dataset.serviceScreen, hidden: screen.hidden,
+        display: getComputedStyle(screen).display, visibility: getComputedStyle(screen).visibility,
+        classes: screen.className
+      }))
+    }));
+    throw new Error('Requests card click did not open its service screen. State=' + JSON.stringify(screenState) + '; ' + error.message);
+  }
   const openedRequestsPortal = activeRequestsScreen.locator('#smartWinWinHub');
   await openedRequestsPortal.waitFor({ state: 'visible', timeout: 15000 });
   await openedRequestsPortal.locator('#wwhRequestList .wwh-request-card').first().waitFor({ state: 'visible', timeout: 15000 });
