@@ -3104,6 +3104,9 @@ try {
     for (const width of [360, 375, 390, 414, 600, 768, 820, 1024, 1440]) {
       await page.setViewportSize({ width, height: width < 500 ? 800 : 900 });
       for (const tab of ['home', 'heritage', 'market', 'services', 'more']) {
+        // A delayed first-run/context hint can appear between viewport changes.
+        // Clear it before navigation so it cannot intercept the next user-like tap.
+        await dismissHoopoeGuide(page);
         await page.locator('.nav-btn[data-tab="' + tab + '"]').click();
         await page.locator('#view-' + tab + '.active').waitFor({ state: 'visible', timeout: 10000 });
         await dismissHoopoeGuide(page);
@@ -3296,7 +3299,6 @@ try {
     spacer.style.cssText='display:block;width:1px;height:720px;min-height:720px;visibility:hidden;pointer-events:none;';
     document.body.append(spacer);
     const scrollTarget=Math.min(480,Math.max(160,document.scrollingElement.scrollHeight-innerHeight));
-    window.scrollTo({top:scrollTarget,behavior:'instant'});
     return {
       activeView:activeView?.id||null,
       pageBottomPadding,
@@ -3309,6 +3311,13 @@ try {
   if(!fabScrollPrep.activeView||fabScrollPrep.pageBottomPadding<fabScrollPrep.requiredBottomPadding||!fabScrollPrep.hasFab) {
     throw new Error('The active page must reserve its current Speed Dial clearance before scrolling: '+JSON.stringify(fabScrollPrep));
   }
+  // Use real, repeated wheel input instead of an instant scroll jump.
+  // scrollend intentionally restores the FAB after 420ms, so maintain a
+  // short stream of scroll input while asserting that the FAB stays hidden.
+  await page.mouse.move(320, 420);
+  await page.mouse.wheel(0, Math.min(180, fabScrollPrep.scrollTarget));
+  await page.waitForTimeout(80);
+  await page.mouse.wheel(0, Math.min(180, fabScrollPrep.scrollTarget));
   await expect.poll(() => page.evaluate(() => window.scrollY > 0)).toBe(true);
   await expect.poll(() => page.locator('#hubaishQuickFabWrap').evaluate(node => {
     const toggle=node.querySelector('.hubaish-quick-fab-toggle');
