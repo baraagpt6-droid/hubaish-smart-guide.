@@ -181,7 +181,7 @@ test('the offline matcher corrects common Yemeni Arabic typos and section aliase
 
 test('the new graph is included in v130 offline pre-cache and build validation', () => {
   const sw = read('www/sw.js');
-  assert.match(sw, /hubaish-guide-v1\.0\.427-445-self-healing-v143/);
+  assert.match(sw, /hubaish-guide-v1\.0\.427-445-self-healing-v144/);
   assert.match(sw, /'data\/hoopoe-knowledge\.json'/);
   assert.match(read('scripts/verify-build.mjs'), /data\/hoopoe-knowledge\.json/);
 });

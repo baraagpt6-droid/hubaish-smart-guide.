@@ -257,6 +257,7 @@
             if (activeDraftKey !== stagingKey) return false;
             window.clearTimeout(saveTimer);
             await removeDraft(stagingKey);
+            form.reset();
             activeDraftKey = previousKey;
             form.dataset.memoryFrameTransferred = 'false';
             await restoreDraft(form, previousKey);
@@ -318,12 +319,13 @@
     });
 
     form.addEventListener('reset', () => {
+      const resetDraftKey = activeDraftKey;
       pendingFile = null;
       window.setTimeout(() => {
         updateMode(form);
         if (form.dataset.submissionSucceeded === 'true') {
           form.dataset.submissionSucceeded = 'false';
-          const completedKey = form.dataset.completedDraftKey || activeDraftKey;
+          const completedKey = form.dataset.completedDraftKey || resetDraftKey;
           delete form.dataset.completedDraftKey;
           removeDraft(completedKey).catch(() => {});
           return;
@@ -331,7 +333,7 @@
         const preview = form.querySelector('.heritage-frame-preview');
         const status = preview?.querySelector('[data-heritage-frame-status]');
         if (status) status.textContent = mediaType?.value === 'video' ? 'اختر فيديو لعرض معاينته.' : 'اختر صورة لعرض البرواز التراثي.';
-        removeDraft().catch(() => {});
+        removeDraft(resetDraftKey).catch(() => {});
         showDraftStatus(form, '');
       }, 0);
     });

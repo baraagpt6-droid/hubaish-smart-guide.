@@ -364,8 +364,8 @@ test('service worker cache revision and Android web asset mirrors match the 1.0.
   const verifier = await read('scripts/verify-build.mjs');
   const app = await read('www/app.js');
   const appAssets = await read('www/assets/app.js');
-  assert.match(sw, /self-healing-v143/);
-  assert.match(verifier, /self-healing-v143/);
+  assert.match(sw, /self-healing-v144/);
+  assert.match(verifier, /self-healing-v144/);
   assert.equal(appAssets, app);
   assert.match(await read('release-version.txt'), /1\.0\.427/);
 });

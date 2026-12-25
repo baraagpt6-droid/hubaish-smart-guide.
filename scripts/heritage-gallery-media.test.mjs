@@ -311,6 +311,9 @@ test('memory studio hands off the final framed WebP without reframing and isolat
   assert.match(frame, /return Promise\.resolve\(selected\)/);
   assert.match(formFix, /beginMemoryHandoff/);
   assert.match(formFix, /photo-contribution-memory-staging/);
+  assert.ok(formFix.includes('cancel: async () =>') && formFix.includes('form.reset();'));
+  assert.ok(formFix.includes('const resetDraftKey = activeDraftKey'));
+  assert.ok(formFix.includes('removeDraft(resetDraftKey)'));
 });
 
 test("direct HTTPS video previews remain permitted by the page media-src policy",async()=>{

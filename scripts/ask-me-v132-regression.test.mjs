@@ -105,11 +105,11 @@ test('Market, districts and Home quick tours retain two explicit steps with sele
   }
 });
 
-test('Ask Me Service Worker and Build Validator advance together to cache generation v143', () => {
+test('Ask Me Service Worker and Build Validator advance together to cache generation v144', () => {
   const sw = read('www/sw.js');
   const verifier = read('scripts/verify-build.mjs');
-  assert.ok(sw.includes('self-healing-v143'));
-  assert.ok(verifier.includes('self-healing-v143'));
+  assert.ok(sw.includes('self-healing-v144'));
+  assert.ok(verifier.includes('self-healing-v144'));
   assert.equal(sw.includes('self-healing-v131'), false);
 });
 
