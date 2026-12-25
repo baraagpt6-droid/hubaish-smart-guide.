@@ -369,3 +369,14 @@ test('service worker cache revision and Android web asset mirrors match the 1.0.
   assert.equal(appAssets, app);
   assert.match(await read('release-version.txt'), /1\.0\.427/);
 });
+
+test('nearby services dialog owns focus and restores a visible trigger when closed', async () => {
+  const source = await read('www/community.js');
+  assert.match(source, /let nearbyReturnFocus=null/);
+  assert.match(source, /function closeNearby\(options=\{\}\)/);
+  assert.match(source, /const active=document\.activeElement;\s*nearbyReturnFocus=active/);
+  assert.match(source, /window\.requestAnimationFrame\(\(\)=>\{\s*if\(!panel\.hidden\)\$\('communityNearbyClose'\)\?\.focus\(\{preventScroll:true\}\)/);
+  assert.match(source, /function closeNearby\(options=\{\}\)[\s\S]*?panel\.hidden=true[\s\S]*?document\.body\.classList\.remove\('nearby-sheet-open'\)[\s\S]*?fallback\.focus\(\{preventScroll:true\}\)/);
+  assert.match(source, /communityNearbyClose[\s\S]*?addEventListener\('click',\(\)=>closeNearby\(\)\)/);
+  assert.match(source, /event\.key==='Escape'[^\n]*[\s\S]*?closeNearby\(\)/);
+});
