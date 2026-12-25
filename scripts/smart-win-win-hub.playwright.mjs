@@ -306,7 +306,9 @@ async function openServices(page) {
 }
 
 async function clickStablePortalFilter(page, selector) {
-  const button = page.locator(selector);
+  const activeRequestsPanel = page.locator('#view-services.active [data-service-screen="requests"]:not([hidden]) #smartWinWinHub #wwhPanelRequests:not([hidden])');
+  await activeRequestsPanel.waitFor({ state: 'visible', timeout: 10000 });
+  const button = activeRequestsPanel.locator(selector);
   await button.waitFor({ state: 'visible', timeout: 10000 });
   await button.evaluate(element => {
     if (!element.isConnected || element.getClientRects().length === 0) {
@@ -364,16 +366,19 @@ async function runTheme(browser, theme) {
   assert.ok(layout.width > 300 && layout.scrollWidth <= layout.clientWidth + 1,
     'The mobile portal must not create horizontal overflow in ' + theme + ' theme: ' + JSON.stringify(layout));
 
+  const activeRequestsPanel = page.locator('#view-services.active [data-service-screen="requests"]:not([hidden]) #smartWinWinHub #wwhPanelRequests:not([hidden])');
+  const requestList = activeRequestsPanel.locator('#wwhRequestList');
+  const districtFilter = activeRequestsPanel.locator('#wwhDistrictFilter');
   await clickStablePortalFilter(page, '[data-wwh-category="craft"]');
-  assert.equal(await page.locator('#wwhRequestList .wwh-request-card').count(), 1);
-  assert.match(await page.locator('#wwhRequestList').innerText(), /فني صيانة/);
+  assert.equal(await requestList.locator('.wwh-request-card').count(), 1);
+  assert.match(await requestList.innerText(), /فني صيانة/);
   await clickStablePortalFilter(page, '[data-wwh-category="all"]');
-  await page.locator('#wwhDistrictFilter').selectOption('ربع ظلمة');
-  assert.equal(await page.locator('#wwhRequestList .wwh-request-card').count(), 1);
-  await page.locator('#wwhDistrictFilter').selectOption('');
+  await districtFilter.selectOption('ربع ظلمة');
+  assert.equal(await requestList.locator('.wwh-request-card').count(), 1);
+  await districtFilter.selectOption('');
   await clickStablePortalFilter(page, '[data-wwh-category="book"]');
-  assert.equal(await page.locator('#wwhRequestList .wwh-request-card').count(), 1);
-  assert.match(await page.locator('#wwhRequestList').innerText(), /كتاب/);
+  assert.equal(await requestList.locator('.wwh-request-card').count(), 1);
+  assert.match(await requestList.innerText(), /كتاب/);
 
   await page.locator('.nav-btn[data-tab="home"]').click();
   await page.locator('#globalSearchInput').waitFor({ state: 'visible' });
