@@ -2146,7 +2146,7 @@ test('Win-Win Playwright selects request and partner districts through the visib
   const districts = JSON.parse(read('www/data/district-profile.json')).subDistricts;
   for (const id of ['wwhRequestDistrict', 'wwhGoldDistrict']) {
     assert.doesNotMatch(playwright, new RegExp("page\\.locator\\('#" + id + "'\\)\\.selectOption"));
-    assert.ok(playwright.includes("document.getElementById('" + id + "')?.options.length === 23"));
+    assert.ok(playwright.includes("portal?.querySelector('#" + id + "')?.options.length === 23"));
   }
   assert.match(playwright, /\.custom-select-backdrop:not\(\[hidden\]\) \.custom-select-option/);
   assert.ok(districts.includes('تقيل العقاب'));

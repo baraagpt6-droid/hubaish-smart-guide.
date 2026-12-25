@@ -305,22 +305,20 @@ async function openServices(page) {
   await page.locator('#view-services.active [data-service-screen="requests"] [data-wwh-category="craft"]').waitFor({ state: 'visible', timeout: 10000 });
 }
 
-async function clickStablePortalFilter(page, selector) {
-  const activeRequestsPanel = page.locator('#view-services.active [data-service-screen="requests"]:not([hidden]) #smartWinWinHub #wwhPanelRequests:not([hidden])');
-  await activeRequestsPanel.waitFor({ state: 'visible', timeout: 10000 });
-  const button = activeRequestsPanel.locator(selector);
+async function clickStablePortalFilter(portal, selector) {
+  const requestsPanel = portal.locator('#wwhPanelRequests:not([hidden])');
+  await requestsPanel.waitFor({ state: 'visible', timeout: 10000 });
+  const button = requestsPanel.locator(selector);
   await button.waitFor({ state: 'visible', timeout: 10000 });
   await button.evaluate(element => {
     if (!element.isConnected || element.getClientRects().length === 0) {
       throw new Error('The portal filter is no longer attached to a visible page.');
     }
     element.click();
+    if (element.getAttribute('aria-pressed') !== 'true') {
+      throw new Error('The active portal filter did not become selected.');
+    }
   });
-  await page.waitForFunction(
-    target => document.querySelector(target)?.getAttribute('aria-pressed') === 'true',
-    selector,
-    { timeout: 5000 }
-  );
 }
 
 async function runTheme(browser, theme) {
@@ -358,7 +356,11 @@ async function runTheme(browser, theme) {
   }
   assert.equal(appliedTheme, theme, 'The page should be tested in ' + theme + ' theme.');
 
-  const layout = await page.locator('#smartWinWinHub').evaluate(element => ({
+  const activePortalSelector = '#view-services.active [data-service-screen="requests"]:not([hidden]) #smartWinWinHub';
+  const activePortal = page.locator(activePortalSelector);
+  await activePortal.waitFor({ state: 'visible', timeout: 10000 });
+
+  const layout = await activePortal.evaluate(element => ({
     width: Math.round(element.getBoundingClientRect().width),
     scrollWidth: document.documentElement.scrollWidth,
     clientWidth: document.documentElement.clientWidth
@@ -366,17 +368,17 @@ async function runTheme(browser, theme) {
   assert.ok(layout.width > 300 && layout.scrollWidth <= layout.clientWidth + 1,
     'The mobile portal must not create horizontal overflow in ' + theme + ' theme: ' + JSON.stringify(layout));
 
-  const activeRequestsPanel = page.locator('#view-services.active [data-service-screen="requests"]:not([hidden]) #smartWinWinHub #wwhPanelRequests:not([hidden])');
-  const requestList = activeRequestsPanel.locator('#wwhRequestList');
+  const activeRequestsPanel = activePortal.locator('#wwhPanelRequests:not([hidden])');
+  const requestList = activePortal.locator('#wwhRequestList');
   const districtFilter = activeRequestsPanel.locator('#wwhDistrictFilter');
-  await clickStablePortalFilter(page, '[data-wwh-category="craft"]');
+  await clickStablePortalFilter(activePortal, '[data-wwh-category="craft"]');
   assert.equal(await requestList.locator('.wwh-request-card').count(), 1);
   assert.match(await requestList.innerText(), /فني صيانة/);
-  await clickStablePortalFilter(page, '[data-wwh-category="all"]');
+  await clickStablePortalFilter(activePortal, '[data-wwh-category="all"]');
   await districtFilter.selectOption('ربع ظلمة');
   assert.equal(await requestList.locator('.wwh-request-card').count(), 1);
   await districtFilter.selectOption('');
-  await clickStablePortalFilter(page, '[data-wwh-category="book"]');
+  await clickStablePortalFilter(activePortal, '[data-wwh-category="book"]');
   assert.equal(await requestList.locator('.wwh-request-card').count(), 1);
   assert.match(await requestList.innerText(), /كتاب/);
 
@@ -388,24 +390,30 @@ async function runTheme(browser, theme) {
   assert.match(await themedHomeResults.innerText(), /فني صيانة/);
   assert.equal(await themedHomeResults.getAttribute('data-query'), 'فني');
   await page.locator('#globalSearchResults .wwh-search-row').first().click();
-  await page.locator('#smartWinWinHub').waitFor({ state: 'visible', timeout: 10000 });
-  await page.locator('#wwhRequestList .wwh-request-card').first().waitFor({ state: 'visible', timeout: 15000 });
+  await activePortal.waitFor({ state: 'visible', timeout: 10000 });
+  await activePortal.locator('#wwhRequestList .wwh-request-card').first().waitFor({ state: 'visible', timeout: 15000 });
 
-  await page.locator('[data-wwh-tab="ambassadors"]').click();
-  await page.waitForFunction(() => document.getElementById('wwhPoints')?.textContent === '4' && document.getElementById('wwhDailyReward')?.disabled === false);
-  assert.equal(await page.locator('#wwhPoints').innerText(), '4');
-  await page.locator('#wwhDailyReward').click();
-  await page.waitForFunction(() => document.getElementById('wwhPoints')?.textContent === '5');
+  await activePortal.locator('[data-wwh-tab="ambassadors"]').click();
+  await page.waitForFunction(selector => {
+    const portal = [...document.querySelectorAll(selector)].find(element => element.getClientRects().length > 0);
+    return portal?.querySelector('#wwhPoints')?.textContent === '4' && portal?.querySelector('#wwhDailyReward')?.disabled === false;
+  }, activePortalSelector, { timeout: 10000 });
+  assert.equal(await activePortal.locator('#wwhPoints').innerText(), '4');
+  await activePortal.locator('#wwhDailyReward').click();
+  await page.waitForFunction(selector => {
+    const portal = [...document.querySelectorAll(selector)].find(element => element.getClientRects().length > 0);
+    return portal?.querySelector('#wwhPoints')?.textContent === '5';
+  }, activePortalSelector, { timeout: 5000 });
   assert.equal(state.dailyRewardClaims, 1);
   assert.equal(state.wallet.points, 5);
 
-  await page.locator('#wwhCopyCode').click();
+  await activePortal.locator('#wwhCopyCode').click();
   await page.waitForFunction(() => window.__wwhCopiedText === 'HB-ABC123');
-  await page.locator('#wwhCopyInvite').click();
+  await activePortal.locator('#wwhCopyInvite').click();
   await page.waitForFunction(() => String(window.__wwhCopiedText || '').includes('https://play.google.com/store/apps/details?id=com.hubaish.guide&referrer=ref%3DHB-ABC123'));
   let sharePopup = null;
   page.once('popup', popup => { sharePopup = popup; });
-  await page.locator('#wwhShareApp').click();
+  await activePortal.locator('#wwhShareApp').click();
   await page.waitForTimeout(150);
   if (sharePopup) {
     await sharePopup.waitForLoadState('domcontentloaded').catch(() => {});
@@ -416,54 +424,74 @@ async function runTheme(browser, theme) {
     await page.waitForFunction(() => String(window.__wwhCopiedText || '').includes('HB-ABC123'));
   }
 
-  await page.locator('[data-wwh-tab="submit"]').click();
-  await page.locator('#wwhRequestCategory').selectOption('book');
-  await page.locator('#wwhRequestTitle').fill('طلب توصيل كتاب حبيش ذاكرة الغيم');
-  await page.waitForFunction(() => document.getElementById('wwhRequestDistrict')?.options.length === 23, null, { timeout: 15000 });
-  await page.locator('#wwhRequestDistrict').locator('xpath=..').locator('.custom-select-trigger').click();
+  await activePortal.locator('[data-wwh-tab="submit"]').click();
+  await activePortal.locator('#wwhRequestCategory').selectOption('book');
+  await activePortal.locator('#wwhRequestTitle').fill('طلب توصيل كتاب حبيش ذاكرة الغيم');
+  const requestDistrict = activePortal.locator('#wwhRequestDistrict');
+  await page.waitForFunction(selector => {
+    const portal = [...document.querySelectorAll(selector)].find(element => element.getClientRects().length > 0);
+    return portal?.querySelector('#wwhRequestDistrict')?.options.length === 23;
+  }, activePortalSelector, { timeout: 15000 });
+  await requestDistrict.locator('xpath=..').locator('.custom-select-trigger').click();
   await page.locator('.custom-select-backdrop:not([hidden])').waitFor({ state: 'visible', timeout: 5000 });
   await page.locator('.custom-select-backdrop:not([hidden]) .custom-select-option').filter({hasText:'تقيل العقاب'}).click();
-  await page.waitForFunction(() => document.getElementById('wwhRequestDistrict')?.value === 'تقيل العقاب');
-  await page.locator('#wwhOwnerName').fill('قارئ من حبيش');
-  await page.locator('#wwhWhatsapp').fill('+60123456789');
-  await page.locator('#wwhPublishConsent').check();
-  await page.locator('#wwhPinRequest').waitFor({ state: 'visible' });
-  assert.equal(await page.locator('#wwhPinRequest').isEnabled(), true);
-  await page.locator('#wwhPinRequest').check();
-  await page.locator('#wwhSubmitRequest').click();
-  await page.waitForFunction(() => document.getElementById('wwhRequestFormStatus')?.dataset.state === 'success', null, { timeout: 10000 });
+  await page.waitForFunction(selector => {
+    const portal = [...document.querySelectorAll(selector)].find(element => element.getClientRects().length > 0);
+    return portal?.querySelector('#wwhRequestDistrict')?.value === 'تقيل العقاب';
+  }, activePortalSelector, { timeout: 5000 });
+  await activePortal.locator('#wwhOwnerName').fill('قارئ من حبيش');
+  await activePortal.locator('#wwhWhatsapp').fill('+60123456789');
+  await activePortal.locator('#wwhPublishConsent').check();
+  await activePortal.locator('#wwhPinRequest').waitFor({ state: 'visible' });
+  assert.equal(await activePortal.locator('#wwhPinRequest').isEnabled(), true);
+  await activePortal.locator('#wwhPinRequest').check();
+  await activePortal.locator('#wwhSubmitRequest').click();
+  await page.waitForFunction(selector => {
+    const portal = [...document.querySelectorAll(selector)].find(element => element.getClientRects().length > 0);
+    return portal?.querySelector('#wwhRequestFormStatus')?.dataset.state === 'success';
+  }, activePortalSelector, { timeout: 10000 });
   assert.equal(state.receivedRequests.length, 1);
   assert.equal(state.receivedRequests[0].category, 'book');
   assert.equal(state.receivedRequests[0].pinWithPoints, true);
   assert.equal(state.wallet.points, 0);
   assert.equal(state.requests[0].pinned, true);
-  await clickStablePortalFilter(page, '[data-wwh-category="all"]');
-  await page.locator('#wwhRequestList .wwh-pinned-tag').waitFor({ state: 'visible', timeout: 5000 });
+  await activePortal.locator('[data-wwh-tab="requests"]').click();
+  await clickStablePortalFilter(activePortal, '[data-wwh-category="all"]');
+  await requestList.locator('.wwh-pinned-tag').waitFor({ state: 'visible', timeout: 5000 });
 
-  const whatsapp = page.locator('#wwhRequestList .wwh-whatsapp-link').first();
+  const whatsapp = requestList.locator('.wwh-whatsapp-link').first();
   assert.match(await whatsapp.getAttribute('href'), /^https:\/\/wa\.me\//);
 
-  await page.locator('[data-wwh-tab="ambassadors"]').click();
-  assert.match(await page.locator('#wwhGoldAction').innerText(), /واتساب الإدارة/);
-  await page.locator('#wwhGoldFormOpen').click();
-  await page.locator('#wwhGoldForm').waitFor({ state: 'visible' });
-  await page.locator('#wwhTraderName').fill('تاجر اختبار');
-  await page.locator('#wwhStoreName').fill('متجر اختبار حبيش');
-  await page.waitForFunction(() => document.getElementById('wwhGoldDistrict')?.options.length === 23, null, { timeout: 15000 });
-  await page.locator('#wwhGoldDistrict').locator('xpath=..').locator('.custom-select-trigger').click();
+  await activePortal.locator('[data-wwh-tab="ambassadors"]').click();
+  assert.match(await activePortal.locator('#wwhGoldAction').innerText(), /واتساب الإدارة/);
+  await activePortal.locator('#wwhGoldFormOpen').click();
+  await activePortal.locator('#wwhGoldForm').waitFor({ state: 'visible' });
+  await activePortal.locator('#wwhTraderName').fill('تاجر اختبار');
+  await activePortal.locator('#wwhStoreName').fill('متجر اختبار حبيش');
+  const goldDistrict = activePortal.locator('#wwhGoldDistrict');
+  await page.waitForFunction(selector => {
+    const portal = [...document.querySelectorAll(selector)].find(element => element.getClientRects().length > 0);
+    return portal?.querySelector('#wwhGoldDistrict')?.options.length === 23;
+  }, activePortalSelector, { timeout: 15000 });
+  await goldDistrict.locator('xpath=..').locator('.custom-select-trigger').click();
   await page.locator('.custom-select-backdrop:not([hidden]) .custom-select-option').filter({hasText:'شباع'}).click();
-  await page.waitForFunction(() => document.getElementById('wwhGoldDistrict')?.value === 'شباع');
-  await page.locator('#wwhTraderWhatsapp').fill('+60123456789');
-  await page.locator('#wwhGoldConsent').check();
-  await page.locator('#wwhGoldForm button[type="submit"]').click();
-  await page.waitForFunction(() => document.getElementById('wwhGoldStatus')?.dataset.state === 'success', null, { timeout: 10000 });
+  await page.waitForFunction(selector => {
+    const portal = [...document.querySelectorAll(selector)].find(element => element.getClientRects().length > 0);
+    return portal?.querySelector('#wwhGoldDistrict')?.value === 'شباع';
+  }, activePortalSelector, { timeout: 5000 });
+  await activePortal.locator('#wwhTraderWhatsapp').fill('+60123456789');
+  await activePortal.locator('#wwhGoldConsent').check();
+  await activePortal.locator('#wwhGoldForm button[type="submit"]').click();
+  await page.waitForFunction(selector => {
+    const portal = [...document.querySelectorAll(selector)].find(element => element.getClientRects().length > 0);
+    return portal?.querySelector('#wwhGoldStatus')?.dataset.state === 'success';
+  }, activePortalSelector, { timeout: 10000 });
   assert.equal(state.goldRequests.length, 1);
   assert.equal(state.goldRequests[0].storeName, 'متجر اختبار حبيش');
   assert.equal(state.requests.some(item => item.storeName === 'متجر اختبار حبيش'), false);
-  assert.equal(await page.locator('#wwhCopyGoldMessage').isEnabled(), true);
-  await page.locator('#wwhCopyGoldMessage').click();
+  assert.equal(await activePortal.locator('#wwhCopyGoldMessage').isEnabled(), true);
+  await activePortal.locator('#wwhCopyGoldMessage').click();
   await page.waitForFunction(() => String(window.__wwhCopiedText || '').includes('متجر اختبار حبيش'));
-
   const returnToServicesEntry = async () => {
     const back = page.locator('#view-services .ux-services-screen:not([hidden]) [data-services-back]');
     await back.waitFor({ state: 'visible', timeout: 5000 });
