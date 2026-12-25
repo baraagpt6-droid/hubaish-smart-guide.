@@ -76,3 +76,5 @@ button:active,.item-card:active,.market-card:active,.service-card:active{transfo
 .smart-admin-alert-preview{padding:12px;border:1px dashed var(--border);border-radius:12px;background:var(--surface);color:var(--text)}
 .smart-admin-alert-preview p{margin:5px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px}
 @media(max-width:480px){.smart-admin-queue-tools{grid-template-columns:1fr}.smart-admin-queue-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.smart-admin-record-head{display:grid}.smart-admin-record-tag{width:max-content}}
+.smart-admin-queue-error{display:block;margin:6px 0;padding:11px 12px;border:1px solid rgba(194,75,67,.58);border-radius:12px;background:rgba(194,75,67,.12);color:#A53A32!important;font-size:12px;font-weight:800;line-height:1.7}
+html[data-theme=dark] .smart-admin-queue-error{color:#FFC1B9!important;background:rgba(170,55,48,.19);border-color:rgba(244,136,124,.6)}

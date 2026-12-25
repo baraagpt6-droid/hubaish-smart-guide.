@@ -147,12 +147,13 @@
       const profile=window.HubaishCloud?.getDistrictProfile?.(name,lang)||null;
       const d=D.find(x=>x[0]===name)||[name,name,name,name,'الريف','Rural landscape','Kırsal görünüm','Paysage rural'];
       const record=villageIndex[name]||{villages:[],references:0};
+      const details=window.HubaishDistrictVillages?.getDistrictDetails?.(name)||null;
       const isFavorite=window.HubaishSmartFavorites?.isSaved?.('district:'+name)||false;
-      return {name,i,d,profile,villages:record.villages||[],references:record.references||0,isFavorite};
+      return {name,i,d,profile,details,searchTerms:record.searchTerms||[],villages:record.villages||[],references:record.references||0,isFavorite};
     });
     const items=window.HubaishDistrictVillages?.filterDistricts
       ?window.HubaishDistrictVillages.filterDistricts(baseItems,{query:q,district:options.district,type:options.type,favoriteOnly:options.favoriteOnly})
-      :baseItems.filter(x=>(!q||norm([x.name,...x.villages].join(' ')).includes(q))&&(!options.district||options.district==='all'||x.name===options.district));
+      :baseItems.filter(x=>(!q||norm([x.name,...x.villages,...(x.searchTerms||[])].join(' ')).includes(q))&&(!options.district||options.district==='all'||x.name===options.district));
     const labels={
       district:lang==='EN'?'Sub-district':lang==='TR'?'Bucak':lang==='FR'?'Sous-district':'عزلة',
       villageCount:lang==='EN'?'villages recorded in this guide':lang==='TR'?'rehberde kayıtlı köy':lang==='FR'?'villages répertoriés dans le guide':'قرى مسجلة في الدليل',
@@ -180,16 +181,60 @@
       });
       if(item.villages.length)host.append(wrap);
     };
+    const createJaafaraDetailSections=(box,details)=>{
+      if(!details)return;
+      const stats=document.createElement('div');stats.className='uzal-jaafara-stats';
+      [
+        ['السكان — تعداد 2004','نحو 3,003 نسمة'],
+        ['الارتفاع التقريبي','نحو 1,517 م']
+      ].forEach(([label,value])=>{
+        const stat=document.createElement('div');stat.className='uzal-jaafara-stat';
+        const caption=document.createElement('small');caption.textContent=label;
+        const amount=document.createElement('strong');amount.textContent=value;
+        stat.append(caption,amount);stats.append(stat);
+      });
+      box.append(stats);
+      const appendSection=(heading,items,kind)=>{
+        const section=document.createElement('section');section.className='uzal-jaafara-section '+kind;
+        const title=document.createElement('h4');title.className='village-chips-title';title.textContent=heading;
+        section.append(title);
+        const list=document.createElement('div');list.className='uzal-jaafara-items';
+        items.forEach(item=>{
+          const pill=document.createElement('div');pill.className='uzal-jaafara-item';
+          const name=document.createElement('strong');name.textContent=item.name;
+          pill.append(name);
+          if(item.population){
+            const population=document.createElement('small');population.textContent=item.population.toLocaleString('en-US')+' نسمة';pill.append(population);
+          }
+          if(item.parent){
+            const parent=document.createElement('small');parent.textContent='تابعة لقرية '+item.parent;pill.append(parent);
+          }
+          if(item.label){
+            const label=document.createElement('small');label.className='uzal-jaafara-note-label';label.textContent=item.label;pill.append(label);
+          }
+          if(item.description){
+            const description=document.createElement('p');description.textContent=item.description;pill.append(description);
+          }
+          list.append(pill);
+        });
+        section.append(list);box.append(section);
+      };
+      appendSection('قرى مرتبطة بالعزلة',details.mainVillages,'main-villages');
+      appendSection('محلات وتجمعات تابعة (تعداد 2004)',details.localities,'localities');
+      appendSection('ملاحظات محلية قيد التحقق',details.localNotes,'local-notes');
+    };
     const createHighlight=item=>{
       const box=document.createElement('section');box.className='uzlah-highlight-card';
       box.setAttribute('aria-label',labels.district+' '+item.name);
       const top=document.createElement('div');top.className='uzlah-highlight-head';
       const title=document.createElement('h3');title.textContent=labels.district+' '+(item.profile?.name||item.name);
-      const count=document.createElement('strong');count.className='uzlah-village-count';count.textContent=item.villages.length+' '+(item.villages.length===1?labels.villageCountOne:labels.villageCount);
+      const count=document.createElement('strong');count.className='uzal-village-count';count.textContent=item.villages.length+' '+(item.villages.length===1?labels.villageCountOne:labels.villageCount);
       top.append(title,count);
       const note=document.createElement('p');note.className='uzlah-note';note.textContent=item.profile?.description||labels.note;
       box.append(top,note);
-      if(item.villages.length){
+      if(item.name==='الجعافرة'&&item.details){
+        createJaafaraDetailSections(box,item.details);
+      }else if(item.villages.length){
         const subheading=document.createElement('strong');subheading.className='village-chips-title';subheading.textContent=labels.villages;
         box.append(subheading);addVillageChips(box,item);
       }else{
@@ -214,8 +259,8 @@
       const h=document.createElement('h3');h.className='item-title';h.textContent=(lang==='AR'?'عزلة ':lang==='EN'?'Sub-district ':lang==='TR'?'Bucak ':'Sous-district ')+visibleName;
       const origin=document.createElement('small');origin.className='uzal-original';origin.textContent=lang==='AR'?'':x.name;origin.hidden=lang==='AR';
       const defaultBody=lang==='AR'?'ملف لاستكشاف المشهد الجبلي والريفي، والمدرجات والحقول ومسارات المياه والمواضع المرتبطة بالعزلة.':lang==='EN'?'Explore this sub-district’s highland and rural setting, terraces, fields, water routes and associated place names.':lang==='TR'?'Bu bucağın dağlık çevresini, teraslarını, tarlalarını, su yollarını ve yer adlarını keşfedin.':'Découvrez les reliefs, terrasses, champs, voies d’eau et noms de lieux de ce sous-district.';
-      const body=document.createElement('p');body.className='item-body uzal-note';body.textContent=x.profile?.description||defaultBody;
-      const btn=document.createElement('button');btn.className='btn-sm';btn.type='button';btn.dataset.ask=(lang==='AR'?'عرفني على عزلة ':lang==='EN'?'Tell me about sub-district ':lang==='TR'?'Bana şu bucağı anlat: ':'Présentez-moi le sous-district ')+visibleName;btn.textContent=txt('ask',lang);
+      const body=document.createElement('p');body.className='item-body uzal-note';body.textContent=(x.name==='الجعافرة'&&lang==='AR'&&x.details?.summary)||x.profile?.description||defaultBody;
+      const btn=document.createElement('button');btn.className='btn-sm';btn.type='button';btn.dataset.ask=(lang==='AR'?'عرفني على عزلة ':lang==='EN'?'Tell me about sub-district ':lang==='TR'?'Bana şu bucağı anlat: ':'Présentez-moi le sous-district ')+visibleName;btn.dataset.askEntityType='district';btn.dataset.askEntityId='district:'+x.name;btn.dataset.askEntityLabel='عزلة '+visibleName;btn.textContent=txt('ask',lang);
       card.append(meta,h,origin,body,btn);
       if(x.villages.length)addVillageChips(card,x);
       if(window.HubaishSmartFavorites?.createButton)card.append(window.HubaishSmartFavorites.createButton('district:'+x.name,labels.district+' '+x.name,'district'));
@@ -299,7 +344,7 @@
     const list=document.createElement('div');list.className='radar-landmark-list';
     const rows=Array.isArray(places)?places:[];
     const createChip=item=>{
-      const button=document.createElement('button');button.type='button';button.className='radar-chip';button.textContent=localize(item,lang).title;button.dataset.ask=button.textContent;return button;
+      const button=document.createElement('button');button.type='button';button.className='radar-chip';button.textContent=localize(item,lang).title;button.dataset.ask=button.textContent;button.dataset.askEntityType=String(item.category||item.type||item.cat||(item.period?'history':'record'));button.dataset.askEntityId=String(item.id||'');button.dataset.askEntityLabel=button.textContent;return button;
     };
     rows.slice(0,8).forEach(item=>list.append(createChip(item)));
     const remaining=document.createElement('div');remaining.className='radar-landmark-rest';remaining.hidden=true;

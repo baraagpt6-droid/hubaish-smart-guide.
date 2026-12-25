@@ -49,19 +49,23 @@
   const progress = splash.querySelector('.welcome-progress');
   const bar = splash.querySelector('#welcomeProgressBar');
   const params = new URLSearchParams(location.search);
-  const progressDuration = 14350;
-  const welcomeHoldDuration = 3500;
+  const progressDuration = 6000;
+  const welcomeHoldDuration = 420;
+  const splashWatchdogDuration = 12000;
   let finished = false;
   let started = false;
   let finalizationStarted = false;
   let frame = 0;
   let completionTimer = 0;
+  let splashWatchdogTimer = 0;
   const finish = (instant = false) => {
     if (finished) return;
     finished = true;
     if (frame) window.cancelAnimationFrame(frame);
     if (completionTimer) window.clearTimeout(completionTimer);
+    if (splashWatchdogTimer) window.clearTimeout(splashWatchdogTimer);
     completionTimer = 0;
+    splashWatchdogTimer = 0;
     if (progress) progress.setAttribute('aria-valuenow', '100');
     if (bar) bar.style.width = '100%';
     splash.classList.add('is-leaving');
@@ -81,6 +85,8 @@
   const finishAfterLogoHold = () => {
     if (finished || finalizationStarted) return;
     finalizationStarted = true;
+    if (splashWatchdogTimer) window.clearTimeout(splashWatchdogTimer);
+    splashWatchdogTimer = 0;
     if (frame) window.cancelAnimationFrame(frame);
     frame = 0;
     if (progress) progress.setAttribute('aria-valuenow', '100');
@@ -122,6 +128,13 @@
     if (!rect.width || !rect.height || !splash.isConnected) return;
     started = true;
     splash.classList.add('is-ready');
+    splashWatchdogTimer = window.setTimeout(() => {
+      splashWatchdogTimer = 0;
+      if (finished || finalizationStarted) return;
+      console.error('[HubaishSplash] Welcome sequence exceeded its 12-second startup budget; releasing the native splash and showing the application.');
+      signalNativeStartupReady();
+      finish(true);
+    }, splashWatchdogDuration);
     frame = window.requestAnimationFrame(() => {
       // Let the first HTML welcome frame reach the compositor.
       frame = window.requestAnimationFrame(now => {

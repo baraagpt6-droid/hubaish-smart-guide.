@@ -70,7 +70,7 @@ test('splash hides the global header and single Speed Dial until the splash exit
   assert.match(splashMarkup, /class="hudhud-v15-logo"/);
   assert.match(splashMarkup, /id="welcomeAudioToggle"/);
   assert.doesNotMatch(splashMarkup, /welcome-current-logo|<img[^>]+icon-512\.png/);
-  assert.match(html, /class="app-header-logo"[^>]+src="\.\/assets\/images\/hudhud-v15-logo-header\.png"/);
+  assert.match(html, /class="app-header-logo"[^>]+src="\.\/assets\/images\/ali-ahmad-qasim\/hubaish-new-logo\.webp"/);
   assert.match(splash, /is-splash-active/);
   assert.match(splash, /hubaish:splashhidden/);
   assert.match(splash, /splash\.remove\(\)/);
@@ -99,13 +99,13 @@ test('splash presentation uses the native launch background, custom heritage art
   assert.match(splashMarkup, /class="hudhud-v15-logo"/);
   assert.match(splashMarkup, /id="welcomeAudioToggle"/);
   assert.doesNotMatch(splashMarkup, /welcome-current-logo|<img[^>]+icon-512\.png/);
-  assert.match(html, /class="app-header-logo"[^>]+src="\.\/assets\/images\/hudhud-v15-logo-header\.png"/);
+  assert.match(html, /class="app-header-logo"[^>]+src="\.\/assets\/images\/ali-ahmad-qasim\/hubaish-new-logo\.webp"/);
   assert.doesNotMatch(css, /welcome-current-logo/);
   assert.match(css, /#062C1E/);
   assert.match(css, /\.welcome-visual \.welcome-terrace/);
   assert.match(css, /welcomeGoldShimmer/);
   assert.match(css, /\.app-splash\.is-leaving\s*\{[^}]*opacity:\s*0/s);
-  assert.match(splash, /welcomeHoldDuration\s*=\s*3500/);
+  assert.match(splash, /welcomeHoldDuration\s*=\s*420/);
   assert.match(splash, /hubaish:hudhud-finalized/);
   assert.ok(splash.includes('window.HubaishStartup.ready();'));
   assert.ok(splash.includes('window.Capacitor?.Plugins?.SplashScreen?.hide'));
@@ -157,7 +157,7 @@ test('splash preserves the original parent emblem and announces a completed exit
   assert.match(splashMarkup, /class="hudhud-v15-logo"/);
   assert.match(splashMarkup, /id="welcomeAudioToggle"/);
   assert.doesNotMatch(splashMarkup, /welcome-current-logo|<img[^>]+icon-512\.png/);
-  assert.match(html, /class="app-header-logo"[^>]+src="\.\/assets\/images\/hudhud-v15-logo-header\.png"/);
+  assert.match(html, /class="app-header-logo"[^>]+src="\.\/assets\/images\/ali-ahmad-qasim\/hubaish-new-logo\.webp"/);
   assert.match(splash, /is-splash-active/);
   assert.match(splash, /hubaish:splashhidden/);
   assert.match(splash, /splash\.remove\(\)/);
@@ -205,7 +205,7 @@ test('mobile shell CSS handles safe areas, responsive images, and compact bottom
   assert.match(css, /@media\s*\(min-width:\s*431px\)/);
 });
 
-test('Android launcher, adaptive icons, PWA and native splash use the Hudhud v15 brand source', async () => {
+test('Android launcher, adaptive icons, PWA and native splash use the new Hubaish navy seal', async () => {
   const manifest = JSON.parse(await read('www/manifest.webmanifest'));
   const jsonManifest = JSON.parse(await read('www/manifest.json'));
   const sw = await read('www/sw.js');
@@ -222,11 +222,12 @@ test('Android launcher, adaptive icons, PWA and native splash use the Hudhud v15
   assert.equal(manifest.background_color, '#063B2C');
   assert.equal(jsonManifest.theme_color, manifest.theme_color);
   assert.equal(jsonManifest.background_color, manifest.background_color);
-  assert.match(generator, /hudhud-v15-logo-transparent\.png/);
+  assert.match(generator, /ali-ahmad-qasim\/hubaish-new-logo\.webp/);
   assert.match(generator, /android-launcher-icon-approved\.png/);
   assert.match(generator, /hubaish-launcher-foreground\.png/);
   assert.match(generator, /hubaish-launcher-background\.png/);
-  assert.match(generator, /#062C1E/);
+  assert.match(generator, /#0A192F/);
+  assert.match(generator, /SPLASH_BACKGROUND = "#063B2C"/);
   assert.match(generator, /#D4AF37/);
   assert.match(androidGenerator, /hubaish-launcher-foreground\.png/);
   assert.match(androidGenerator, /hubaish-launcher-background\.png/);
@@ -240,14 +241,14 @@ test('Android launcher, adaptive icons, PWA and native splash use the Hudhud v15
   assert.match(androidGenerator, /ic_launcher_foreground\.png/);
   assert.match(androidGenerator, /mipmap-anydpi-v26/);
   assert.match(androidGenerator, /SAFE_RATIO\s*=\s*0\.68/);
-  assert.match(sw, /self-healing-v101/);
+  assert.match(sw, /self-healing-v138/);
   assert.match(sw, /'mobile-shell\.css'/);
 });
 
-test('the 1.0.426 release refresh exposes the app identity', async () => {
+test('the 1.0.427 release refresh exposes the app identity', async () => {
   const html = await read('www/index.html');
   const version = (await read('release-version.txt')).trim();
-  assert.equal(version, '1.0.426');
-  assert.match(html, /application-version-code" content="444"/);
-  assert.match(html, /data-build="444" data-version-name="1\.0.426"/);
+  assert.equal(version, '1.0.427');
+  assert.match(html, /application-version-code" content="445"/);
+  assert.match(html, /data-build="445" data-version-name="1\.0.427"/);
 });

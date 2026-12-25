@@ -64,7 +64,7 @@ test('visitor media dialog has an accessible close control and a live branded-fr
   assert.match(formFix, /video\/mp4,video\/webm/);
   assert.match(legacy, /gallery\?\.querySelectorAll\('\.visitor-photo-tools'\)\.forEach/);
   assert.doesNotMatch(legacy, /new MutationObserver\(\(\)=>makeVisitorForm/);
-  assert.match(formFix, /image\/\*/);
+  assert.match(formFix, /image\/jpeg,image\/png,image\/webp/);
   assert.match(app, /HubaishOpenPhotoContribution/);
   assert.match(gallery, /window\.HubaishOpenPhotoContribution/);
   assert.doesNotMatch(app, /more-gallery-add/);
@@ -82,23 +82,26 @@ test('visitor media dialog has an accessible close control and a live branded-fr
   assert.match(upgradeCss, /#aiFabWrap/);
 });
 
-test('video upload exposes XMLHttpRequest progress and a 20 MiB R2 path', async () => {
+test('visitor media uses signed private ImageKit uploads with progress; optional R2 is not active by default', async () => {
   const cms = await read('www/github-cms.js');
   const knowledge = await read('www/knowledge.js');
   const worker = await read('cloudflare-worker/worker.js');
   const wrangler = await read('cloudflare-worker/wrangler.toml');
-  assert.match(cms, /submitVisitorVideo/);
+  assert.match(cms, /uploadVisitorFileToImageKit/);
+  assert.match(cms, /photo-submissions\/upload-auth/);
   assert.match(cms, /XMLHttpRequest/);
   assert.match(cms, /xhr\.upload/);
   assert.match(cms, /onProgress/);
+  assert.match(cms, /file\.size>10\*1024\*1024/);
   assert.match(knowledge, /submitVisitorVideo/);
-  assert.match(knowledge, /20\s*\*\s*1024\s*\*\s*1024/);
-  assert.match(worker, /MEDIA_BUCKET/);
-  assert.match(worker, /multipart\/form-data/);
+  assert.match(knowledge, /mediaFile\.size>10\*1024\*1024/);
+  assert.match(worker, /\/public\/photo-submissions\/upload-auth/);
+  assert.match(worker, /visitorVideoMultipart/);
+  assert.match(worker, /if\(!env\.MEDIA_BUCKET\)return json/);
   assert.match(worker, /visitor-media\//);
-  assert.match(worker, /20\s*\*\s*1024\s*\*\s*1024/);
   assert.match(worker, /attachment\.storage\s*===?\s*["']r2["']/);
-  assert.match(wrangler, /binding\s*=\s*["']MEDIA_BUCKET["']/);
+  assert.match(wrangler, /# \[\[r2_buckets\]\]/);
+  assert.doesNotMatch(wrangler, /^\s*\[\[r2_buckets\]\]/m);
 });
 
 test('approved gallery cards and admin review show photographer and village credit for images and videos', async () => {
@@ -152,4 +155,98 @@ test('service and heritage shortcuts navigate to their existing destination pane
   }
   assert.match(app, /HubaishOpenHeritagePane/);
   for (const pane of ['library','history','places','districts']) assert.ok(app.includes("'" + pane + "'"));
+});
+
+
+test('memory studio stores saved cards as persistent IndexedDB blobs and restores a deletable memories shelf',async()=>{
+  const memory=await read('www/memory-studio.js');
+  assert.match(memory,/indexedDB\.open\(/);
+  assert.match(memory,/createObjectStore\(['"]cards['"]/);
+  assert.match(memory,/database\.transaction\(['"]cards['"],\s*['"]readwrite['"]\)/);
+  assert.match(memory,/transaction\.objectStore\(['"]cards['"]\)\.put\(/);
+  assert.match(memory,/objectStore\(['"]cards['"]\)\.getAll\(/);
+  assert.match(memory,/transaction\.objectStore\(['"]cards['"]\)\.delete\(/);
+  assert.match(memory,/ذكرياتي/);
+  assert.match(memory,/لا توجد ذكريات محفوظة/);
+  assert.match(memory,/range\.dir\s*=\s*['"]rtl['"]/);
+  assert.match(memory,/saving/);
+  assert.doesNotMatch(memory,/localStorage\.(?:setItem|getItem)\([^)]*(?:memory|ذكريات)/i);
+  assert.doesNotMatch(memory,/dataUrl\.slice\(\s*0\s*,\s*120\s*\)/);
+});
+
+test('golden theme and empty-frame prompt remain legible in both preview and exported canvas',async()=>{
+  const memory=await read('www/memory-studio.js');
+  assert.match(memory,/\{name:'ذهبي ملكي',\s*base:'#(?:[0-9a-f]{6})',\s*mid:'#(?:[0-9a-f]{6})'/i);
+  assert.match(memory,/hubaish-memory-empty-prompt/);
+  assert.match(memory,/themeName/);
+  assert.match(memory,/HubaishMemoryStudio/);
+});
+
+test('Himyar seasonal calendar is a single twelve-month source mounted below weather and cached offline',async()=>{
+  const data=JSON.parse(await read('www/data/himyar-calendar.json'));
+  const script=await read('www/weather-himyar.js');
+  const html=await read('www/index.html');
+  const sw=await read('www/sw.js');
+  const css=await read('www/weather-himyar.css');
+  assert.equal(data.months.length,12);
+  assert.equal(data.months[11].name,'ذو الن / الآل');
+  assert.ok(data.months.every(month => month.agriculture && month.climate && month.gregorianMonthNo === month.month));
+  assert.equal(data.months[11].month,12);
+  assert.match(script,/timeZone: 'Asia\/Aden'/);
+  assert.match(script,/new Date\(date\.getTime\(\) \+ 3 \* 60 \* 60 \* 1000\)/);
+  assert.match(script,/weather-himyar-widget/);
+  assert.match(script,/عرض 12 شهراً/);
+  assert.match(script,/إخفاء الأشهر/);
+  assert.match(data.note,/إرشاد مساند للطقس وليس تطابقاً نقشياً قطعياً/);
+  assert.match(html,/id="weather-himyar-widget"/);
+  assert.match(html,/weather-himyar\.js/);
+  assert.match(html,/weather-himyar\.css/);
+  assert.match(sw,/weather-himyar\.js/);
+  assert.match(sw,/himyar-calendar\.json/);
+  assert.match(sw,/weather-himyar\.css/);
+  assert.match(css,/\.weather-himyar-widget/);
+});
+
+test('memory photo picker rejects unsupported formats and files above the shared 10 MiB upload limit',async()=>{
+  const memory=await read('www/memory-studio.js');
+  assert.match(memory,/MAX_MEMORY_PHOTO_BYTES\s*=\s*10\s*\*\s*1024\s*\*\s*1024/);
+  assert.match(memory,/image\/jpeg/);
+  assert.match(memory,/image\/png/);
+  assert.match(memory,/image\/webp/);
+  assert.match(memory,/selected\.size\s*>\s*MAX_MEMORY_PHOTO_BYTES/);
+  assert.match(memory,/accept\s*=\s*['"]image\/jpeg,image\/png,image\/webp['"]/);
+});
+
+
+test('heritage frame falls back to an object-URL Image when createImageBitmap cannot decode the selected Android file', async () => {
+  const frame = await read('www/heritage-frame.js');
+  const start = frame.indexOf('async function loadImage(file){');
+  const end = frame.indexOf('\n  function drawFrame', start);
+  assert.ok(start >= 0 && end > start, 'loadImage must remain a bounded helper');
+  const loader = frame.slice(start, end);
+  assert.match(loader, /try\s*\{\s*return await createImageBitmap\(file(?:,\s*\{imageOrientation:'from-image'\})?\)/);
+  assert.match(loader, /catch\s*\{[\s\S]*?const url=URL\.createObjectURL\(file\)/);
+  assert.match(loader, /const image=new Image\(\)/);
+  assert.match(loader, /image\.onload=resolve/);
+  assert.match(loader, /finally\{URL\.revokeObjectURL\(url\)\}/);
+});
+
+
+test('Android heritage frame export saves a PNG through the native Downloads bridge before opening the share chooser', async () => {
+  const frame = await read('www/heritage-frame.js');
+  const bridge = await read('android/app/src/main/java/com/hubaish/guide/HubaishDownloadBridge.java');
+  const start = frame.indexOf("share.addEventListener('click'");
+  const end = frame.indexOf("form.addEventListener('hubaish:upload-progress'", start);
+  assert.ok(start >= 0 && end > start);
+  const handler = frame.slice(start, end);
+  assert.match(handler, /window\.HubaishNativeFiles/);
+  assert.match(handler, /canvas\.toDataURL\('image\/png'\)/);
+  assert.match(handler, /nativeFiles\.savePoster\(nativeName,pngDataUrl\)/);
+  assert.match(handler, /nativeFiles\.sharePoster\(nativeName,pngDataUrl/);
+  assert.match(handler, /Downloads\/Hubaish Guide/);
+  assert.ok(handler.indexOf('nativeFiles.savePoster') < handler.indexOf('navigator.share'));
+  assert.match(bridge, /MediaStore\.Downloads\.EXTERNAL_CONTENT_URI/);
+  assert.match(bridge, /Environment\.DIRECTORY_DOWNLOADS\s*\+\s*"\/Hubaish Guide"/);
+  assert.match(bridge, /public synchronized String savePoster\(/);
+  assert.match(bridge, /public synchronized String sharePoster\(/);
 });

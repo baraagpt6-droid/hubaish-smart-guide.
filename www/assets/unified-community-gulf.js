@@ -183,7 +183,7 @@
     const shell=make('div','ug-shell');
     const hero=make('header','ug-hero');
     const english = /^en(?:-|$)/i.test(document.documentElement.lang || '');
-    hero.append(make('span','ug-eyebrow','HUBAISH COMMUNITY • GULF PATH'),make('h2','',english?'Unified Community — Gulf Career Path':'المنظومة الموحّدة — المجتمع ومسار الخليج'),
+    hero.append(make('span','ug-eyebrow','HUBAISH COMMUNITY • GULF PATH'),make('h2','',english?'Gulf Community & Career Hub':'منظومة الخليج — مجتمع حبيش والمسار المهني'),
       make('p','',english?'A space for community notices, Hubaish products, career training, traders, sponsors and creator recognition.':'مساحة للبلاغات، منتجات حبيش، التأهيل المهني، التجار، والرعاة، وحفظ حقوق المبدعين.'));
     const tabs=make('nav','ug-tabs');tabs.setAttribute('role','tablist');tabs.setAttribute('aria-label','أقسام المنظومة الموحدة');
     const specs=[
@@ -488,7 +488,7 @@
   async function refreshRecords(){
     const hosts=['ug-fazaa-list','ug-harvest-list','ug-trader-list','ug-creator-list'].map($).filter(Boolean);
     if(!hosts.length)return;
-    hosts.forEach(host=>{if(!host.childElementCount)host.append(make('p','ug-empty','يجري تحميل السجلات المعتمدة...'))});
+    hosts.forEach(host=>{if(!host.childElementCount)host.append(make('p','ug-loading','يجري تحميل السجلات المعتمدة...'))});
     try{
       const result=await api('/api/gulf-community?kind=all');records=Array.isArray(result.items)?result.items:[];
       const fazaaHost=$('ug-fazaa-list'),fazaaPanel=fazaaHost?.parentElement;
@@ -503,7 +503,7 @@
         renderRecords(traderHost,records.filter(x=>x.type==='trader'&&(!country||x.country===country)&&(!kind||x.category===kind)));
       }
       renderRecords($('ug-creator-list'),records.filter(x=>x.type==='creator'));
-    }catch(error){hosts.forEach(host=>{host.replaceChildren(make('p','ug-empty','تعذر تحميل القائمة. تحقق من الاتصال ثم حاول التحديث.'))})}
+    }catch(error){hosts.forEach(host=>{const state=make('div','ug-load-error');state.append(make('p','ug-error','تعذر تحميل القائمة. تحقق من الاتصال ثم حاول التحديث.'),button('إعادة المحاولة','ug-secondary',()=>void refreshRecords()));host.replaceChildren(state)})}
   }
   function renderRecords(host,items){
     if(!host)return;host.replaceChildren();
@@ -524,7 +524,7 @@
       }else if(!enabled&&section){section.remove();section=null}
     };
     async function loadAdminReview(){
-      if(!section)return;const list=section.querySelector('.ug-admin-list');list.replaceChildren(make('p','ug-empty','يجري تحميل طلبات المراجعة...'));
+      if(!section)return;const list=section.querySelector('.ug-admin-list');list.replaceChildren(make('p','ug-loading','يجري تحميل طلبات المراجعة...'));
       try{
         const data=await api('/admin/gulf-community');list.replaceChildren();
         for(const item of data.items||[]){
@@ -534,7 +534,7 @@
           card.append(actions);list.append(card);
         }
         if(!data.items?.length)list.append(make('p','ug-empty','لا توجد طلبات معلقة.'));
-      }catch(error){list.replaceChildren(make('p','ug-empty','تعذر تحميل المراجعات: '+error.message))}
+      }catch(error){const state=make('div','ug-load-error');state.append(make('p','ug-error','تعذر تحميل المراجعات: '+error.message),button('إعادة المحاولة','ug-secondary',loadAdminReview));list.replaceChildren(state)}
     }
     async function review(item,verified){
       try{await api('/admin/gulf-community',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:item.id,status:'approved',isVerified:verified})});toast('تم اعتماد السجل.');await loadAdminReview();await refreshRecords()}

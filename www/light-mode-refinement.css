@@ -973,15 +973,13 @@ html[data-theme="light"] #view-home .home-quick-card:nth-child(even) .home-icon-
 html[data-theme="light"] {--hb-ui-toast-bg:#063B2C}
 html[data-theme="dark"] {--hb-ui-toast-bg:#0E5A43}
 
-/* The logical end keeps both fixed controls away from the leading edge in LTR. */
-html[dir="rtl"] :is(#aiFabWrap.ai-fab-wrap,.hubaish-quick-fab-wrap) {
+/* Keep the assistant and Speed Dial in the reserved physical-left gutter in RTL and LTR. */
+html[dir="rtl"] :is(#aiFabWrap.ai-fab-wrap,.hubaish-quick-fab-wrap),
+html[dir="ltr"] :is(#aiFabWrap.ai-fab-wrap,.hubaish-quick-fab-wrap) {
   left:max(12px,env(safe-area-inset-left,0px))!important;right:auto!important;
 }
-html[dir="ltr"] :is(#aiFabWrap.ai-fab-wrap,.hubaish-quick-fab-wrap) {
-  left:auto!important;right:max(12px,env(safe-area-inset-right,0px))!important;
-}
 html[dir="rtl"] .hubaish-quick-fab-menu {left:0!important;right:auto!important;width:min(248px,calc(100vw - 72px))!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;transform-origin:bottom left!important}
-html[dir="ltr"] .hubaish-quick-fab-menu {left:auto!important;right:0!important;width:min(248px,calc(100vw - 72px))!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;transform-origin:bottom right!important}
+html[dir="ltr"] .hubaish-quick-fab-menu {left:0!important;right:auto!important;width:min(248px,calc(100vw - 72px))!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;transform-origin:bottom left!important}
 .hubaish-speed-dial-item{min-height:60px;padding:8px 10px;text-align:start}
 .hubaish-speed-dial-item:active{transform:scale(.985)}
 .hubaish-speed-dial-tools-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:7px!important}
@@ -1027,14 +1025,14 @@ body:has(#view-heritage.active #heritageRouteScreens [data-heritage-screen]:not(
 
 /* Success feedback draws a quiet check; the optional action supports safe local undo. */
 #toast {
-  display:flex;align-items:center;justify-content:center;gap:8px;
-  top:calc(68px + env(safe-area-inset-top,0px));
-  width:max-content;max-width:min(92vw,520px);min-height:42px;padding:9px 14px;
+  display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;
+  top:calc(env(safe-area-inset-top,0px) + var(--app-header-height,60px) + 10px);
+  width:max-content;max-width:min(calc(100vw - 24px),520px);min-height:42px;padding:9px 14px;
   border-color:var(--hb-ui-gold);border-radius:14px;background:var(--hb-ui-toast-bg);color:var(--hb-ui-toast-text);
   font-family:inherit;line-height:1.45;text-align:center;
   transition:opacity 200ms var(--hb-ui-motion),transform 200ms var(--hb-ui-motion);
 }
-#toast .toast-message {min-width:0;overflow-wrap:anywhere}
+#toast .toast-message {flex:1 1 180px;min-width:0;max-width:100%;overflow-wrap:anywhere;word-break:normal;text-align:start}
 #toast .toast-check-icon {flex:none;width:18px;height:18px;overflow:visible;color:var(--hb-ui-gold-champagne)}
 #toast .toast-check-icon path {
   fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;
@@ -1262,3 +1260,51 @@ html[data-theme="dark"] .exchange-input-row select{background:#13261d!important;
 html[data-theme="dark"] .ux-daily-tools:not(.smart-hero):not(.market-local-directory-intro){background:#13261d!important;border:1px solid rgba(184,146,58,.32)!important;color:#f4f1ea!important;box-shadow:none!important}
 html[data-theme="dark"] .ux-tab-button:not(.is-active){background:#183024!important;border:1px solid rgba(184,146,58,.34)!important;color:#f4f1ea!important}
 html[data-theme="dark"] .ux-daily-tools .life-tool-card{background:#183024!important;border-color:rgba(184,146,58,.3)!important;color:#f4f1ea!important}
+
+/* Final header emblem refinement: retain the source logo, remove the hard white tile. */
+#appHeader .app-header-brand .app-header-logo-button{
+  flex:0 0 44px!important;
+  width:44px!important;
+  height:44px!important;
+  min-width:44px!important;
+  padding:2px!important;
+  overflow:hidden!important;
+  border:1px solid rgba(226,195,109,.82)!important;
+  border-radius:50%!important;
+  background:linear-gradient(145deg,#0E3B2E 0%,#08241C 100%)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 3px 10px rgba(0,0,0,.18)!important;
+}
+#appHeader .app-header-brand .app-header-logo{
+  display:block!important;
+  width:100%!important;
+  height:100%!important;
+  padding:0!important;
+  border:0!important;
+  border-radius:50%!important;
+  background:transparent!important;
+  object-fit:cover!important;
+  object-position:center!important;
+}
+#appHeader .app-header-copy{min-width:0;text-align:start;direction:inherit}
+#appHeader .app-header-title{
+  color:#FFFFFF!important;
+  font-family:'Reem Kufi','IBM Plex Sans Arabic',Tahoma,sans-serif!important;
+  font-weight:900!important;
+  line-height:1.35!important;
+  letter-spacing:0!important;
+  text-shadow:none!important;
+  -webkit-text-stroke:0!important;
+}
+#appHeader .app-header-subtitle{
+  color:#E8D9AB!important;
+  font-weight:650!important;
+  line-height:1.4!important;
+  text-shadow:none!important;
+}
+html[dir="ltr"] #appHeader .app-header-brand{direction:ltr!important}
+html[dir="rtl"] #appHeader .app-header-brand{direction:rtl!important}
+@media(max-width:370px){
+  #appHeader .app-header-brand .app-header-logo-button{
+    flex-basis:42px!important;width:42px!important;height:42px!important;min-width:42px!important;
+  }
+}

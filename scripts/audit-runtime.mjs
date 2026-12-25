@@ -1137,6 +1137,29 @@ try {
       body:JSON.stringify({user:{id:'runtime-test-seller',email:'seller@playwright.invalid',displayName:'Playwright Seller',role:'seller'}})
     });
   });
+  // Public contributions require a separately persisted community-terms acceptance.
+  // Keep the GET/POST lifecycle fully local so no live account consent is written.
+  let mockCommunityTermsAccepted=false;
+  await page.route(workerUrl + '/identity/ugc-consent', async route => {
+    const method=route.request().method();
+    if(method==='OPTIONS')return route.fulfill({status:204,headers:workerFixtureHeaders});
+    if(method==='GET')return route.fulfill({
+      status:200,headers:workerFixtureHeaders,
+      body:JSON.stringify({accepted:mockCommunityTermsAccepted,termsVersion:'2026-12-09'})
+    });
+    if(method==='POST'){
+      let payload={};try{payload=route.request().postDataJSON()}catch{}
+      if(payload.accept!==true||payload.termsVersion!=='2026-12-09')return route.fulfill({
+        status:400,headers:workerFixtureHeaders,body:JSON.stringify({error:'Invalid QA consent payload.'})
+      });
+      mockCommunityTermsAccepted=true;
+      return route.fulfill({
+        status:200,headers:workerFixtureHeaders,
+        body:JSON.stringify({accepted:true,termsVersion:'2026-12-09',acceptedAt:new Date().toISOString()})
+      });
+    }
+    return route.fulfill({status:405,headers:workerFixtureHeaders,body:JSON.stringify({error:'Method not allowed'})});
+  });
   await page.evaluate(() => {
     localStorage.setItem('hubaish_identity_session_v1','runtime-test-session');
     localStorage.setItem('hubaish_identity_user_v1',JSON.stringify({
@@ -1446,6 +1469,11 @@ try {
   });
   await jobSubmitButton.focus();
   await page.keyboard.press('Enter');
+  const communityTermsDialog=page.locator('#hubaishUgcConsentDialog');
+  await communityTermsDialog.waitFor({state:'visible',timeout:5000});
+  await communityTermsDialog.locator('input[type="checkbox"]').check();
+  await communityTermsDialog.locator('button[type="submit"]').click();
+  await communityTermsDialog.waitFor({state:'hidden',timeout:5000});
   await expect.poll(() => mockedJobSubmissions.length).toBe(1).catch(async error => {
     const diagnostic = await page.evaluate(() => {
       const form = document.getElementById('jobListingForm');

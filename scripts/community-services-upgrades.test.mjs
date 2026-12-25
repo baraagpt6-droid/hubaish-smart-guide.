@@ -11,26 +11,26 @@ const read = path => readFile(resolve(root, path), 'utf8');
 const expectedVillages = {
   'الناحية': ['الحمراء','الشريف','المحدادة','الحيفان','عسوف','الظاهر','سوادة','بني مر','شعب عربي','السنايا','نعت','الجيوب','العقندعة','الكداف','الأزخان','المقراني','الجربة','النقطة','الحجفة','الكربة'],
   'بني شبيب': ['المعشار','النظاري','العارضة','المائمة','الصائغ','الربع','حبران','زاجر','السحلة','نجد السريع','العدن العالي','مؤتان','مخيرعان'],
-  'قحزة': ['قحزة'],
+  'قحزة': ['قحزة','بين الدور'],
   'العارضة': ['العارضة العليا','العارضة السفلى','ذي وسطى','الميدان','نجد بعست','المنزل','عوض الروسة','ذي راشد','الحلة','معاده'],
-  'المشيرق': ['الميتاء','الشرف','الخرفة','النجر','الخمس','الزبيدي','الفاقلة'],
+  'المشيرق': ['الميتاء','الشرف','الخرفة','النجر','الخمس','الزبيدي','الفاقلة','ألخ / جامع ألخ','صمع','صمع بالمشيرق'],
   'الصدر': ['جياء','كرش','نوعان','الصدر','محضار','جرايش','الفرأوى','حسام الدين'],
   'ربع ظلمة': ['ظلمة (مركز المديرية)','ظلمة العليا','القشاني','الصوفي','المدورة'],
   'كومان': ['الزواحي','نجمان','حماحم'],
-  'شباع': ['العلاية','شعب النجار','النسائي','قضاء','مفارق','مروحة','المحلة','المحجر'],
+  'شباع': ['العلاية','شعب النجار','النسائي','فضاي','مقارض','مروحة','المحلة','المحجر'],
   'الوطئة': ['العامر','الحقامي','المحجر'],
   'الدارحي': ['الدارحي'],
   'جبل عميقة': ['معدن','حضار','راجح','المقداحة السفلى','غلادس السفلى','العريفة','منزل عشي','الحاج','ذي ظاور','العضادي'],
-  'الجعافرة': ['المثاني','العيدان','الشاقة','العلوة','العظيم'],
+  'الجعافرة': ['العيدان','الحنائي','الشاحة','الصلوة','الحطيم','الجيرة','القزعة','المحرق','المقصوص','وحفان'],
   'التفادي': ['ذي شوح','الجنات','التفادي','الجيرة'],
-  'بني معين': ['السلف','ذي دومان','المنزل','الجيرة','المعاجمة','بركة','الريسة','بيت البتول','الحصات','الصفاء'],
+  'بني معين': ['السلف','ذي دومان','المنزل','الجيرة','المهاجمة','بركة','الريسة','بيت البتول','الحصات','الصفاء'],
   'صائر': ['مكر','المحضوبة','السحولة','القيولين','ساقين','العريض','الزبدي'],
   'بني الضاحتين': ['السحلة','علاي','تلبة','المكافسة','عائص','الجمل','المشراح','الجلادس','الصافية','هجار','بيت النمنم','الحقيق','الضبر','عكب','الشتورة','الفرانع'],
   'جبل خضراء': ['النسر','المحرمه','رأس حبيش','وشير','بين الأكاء','الشعب','ذي جبره','الضباري','الشوافي','الثوماني','المملحة','المشرافة','هجامه'],
   'السلق': ['ماين','عاش','الجباة','جبل الودنين','المصينعة','السحلة','خير موقع','عزان','عميقة'],
-  'الفراعى': ['المحاق','الصفاء','السعنة','ذي عقيل'],
+  'الفراعى': ['المحاق','الصفاء','السعنة','ذي عقيل','الفراعي ومدرجاتها'],
   'وادي المعقاب': ['الحجفة','رأس العزلة','الأطراف','العدن','عكثب','العنيقي','المرباخة','المعقاب','ذي عرام','الجحار','الرونه'],
-  'تقيل العقاب': ['مروة','الجراجر','عدن','مسلّل','الشعب','وثبة','الحوفة','الأعساب']
+  'تقيل العقاب': ['مروة','الجراجر','عدن','مسلّل','الشعب','وثبة','الحوفة','الأعساب','مروحة','الجراجز']
 };
 
 async function loadCommunity() {
@@ -55,9 +55,16 @@ async function loadCommunity() {
       };
     }
   };
+  const [profileText, heritageText, liveText, districtSource] = await Promise.all([
+    read('www/data/district-profile.json'),
+    read('www/data/heritage-knowledge.json'),
+    read('www/data/live-content.json'),
+    read('www/district-villages.js')
+  ]);
+  const profile = JSON.parse(profileText);
+  const live = JSON.parse(liveText);
   const window = {
-    HubaishKnowledge: { getData: () => ({ subDistricts: [] }), getLiveData: () => ({}) },
-    HubaishDistrictVillages: { buildIndex: () => ({}) },
+    HubaishKnowledge: { getData: () => profile, getLiveData: () => live },
     dispatchEvent() {},
     setTimeout,
     clearTimeout,
@@ -73,6 +80,7 @@ async function loadCommunity() {
     Event: class { constructor(type) { this.type=type; } },
     URL, console, setTimeout, clearTimeout
   });
+  vm.runInContext(districtSource, context, { filename: 'district-villages.js' });
   const source = await read('www/assets/community-services.js');
   vm.runInContext(source, context, { filename: 'community-services.js' });
   return { window, document, listeners, storage, context };
@@ -351,13 +359,13 @@ test('pages-only commits skip Cloudflare Worker production deployment while manu
   assert.match(workflow, /workflow_dispatch:/);
 });
 
-test('service worker cache revision and Android web asset mirrors match the 1.0.426 release', async () => {
+test('service worker cache revision and Android web asset mirrors match the 1.0.427 release', async () => {
   const sw = await read('www/sw.js');
   const verifier = await read('scripts/verify-build.mjs');
   const app = await read('www/app.js');
   const appAssets = await read('www/assets/app.js');
-  assert.match(sw, /self-healing-v101/);
-  assert.match(verifier, /self-healing-v101/);
+  assert.match(sw, /self-healing-v138/);
+  assert.match(verifier, /self-healing-v138/);
   assert.equal(appAssets, app);
-  assert.match(await read('release-version.txt'), /1\.0\.426/);
+  assert.match(await read('release-version.txt'), /1\.0\.427/);
 });

@@ -1,6 +1,6 @@
 'use strict';
 (() => {
-  const APP_VERSION = '1.0.426';
+  const APP_VERSION = '1.0.427';
   const CONFIG_URL = '/public/app-config';
   const CONTENT_URL = '/public/app-content';
   const CONFIG_KEY = 'hubaish.live-app-config.v1';
@@ -14,7 +14,7 @@
   const FALLBACK_CONFIG = {
     schema_version: 1,
     min_app_version: '1.0.420',
-    latest_version: '1.0.424',
+    latest_version: '1.0.426',
     min_supported_version: '1.0.420',
     store_url: 'https://play.google.com/store/apps/details?id=com.hubaish.guide',
     ambassador: {
@@ -424,8 +424,9 @@
     const panel = make('section','live-app-details-panel');
     const header = make('header','live-app-details-header');
     const heading = make('h2','', 'الملف الكامل · ' + title);
-    const close = make('button','live-app-detail-button','إغلاق');
+    const close = make('button','live-app-details-close','×');
     close.type = 'button';
+    close.setAttribute('aria-label','إغلاق الملف الكامل');
     close.addEventListener('click',()=>dialog.close());
     header.append(heading,close);
     const body = make('div','live-app-details-list');

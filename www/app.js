@@ -329,8 +329,7 @@ function applyLang(lang) {
 
 function normalizeArabic(value) {
   return String(value ?? '').toLocaleLowerCase()
-    .replace(/[إأآٱا]/g, 'ا').replace(/ى/g, 'ي').replace(/[ضظ]/g, 'ظ').replace(/ة/g, 'ه')
-    .replace(/ؤ/g, 'و').replace(/ئ/g, 'ي')
+    .replace(/[إأآٱا]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/[ضظ]/g, 'ظ')
     .replace(/[\u064B-\u065F\u0670\u06D6-\u06EDـ]/g, '')
     .replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim();
 }
@@ -484,10 +483,14 @@ function createContentCard(item, options = {}) {
   const actions = element('div', 'card-actions');
   const favButton = createAction(isSaved(item.id) ? 'محفوظ' : 'حفظ', 'favId', item.id);
   if (isSaved(item.id)) favButton.classList.add('saved');
+  const askButton=createAction('اسأل المساعد','ask',view.title);
+  askButton.dataset.askEntityType=String(item.category||item.type||item.cat||'record');
+  askButton.dataset.askEntityId=String(item.id||'');
+  askButton.dataset.askEntityLabel=String(view.title||item.title||'');
   actions.append(
     favButton,
     createAction('مشاركة', 'share', item.id),
-    createAction('اسأل المساعد', 'ask', view.title),
+    askButton,
     createAction('التفاصيل', 'detail', item.id)
   );
   card.append(actions);
@@ -798,10 +801,10 @@ let heritageGalleryRestorePoint = null;
 let sharedGalleryEntrySource = null;
 
 const HERITAGE_NAV_COPY = {
-  AR: { stories:'حكايات وصور من حُبيش', history:'التاريخ والأعلام والأسر', places:'المعالم والطبيعة', districts:'العزل والقرى (22)', library:'المكتبة الرقمية', gallery:'معرض الصور', atlas:'أطلس مديرية حبيش', catalog:'فهرس الكتب', reader:'القارئ التفاعلي', libraryDistricts:'فهرس العزل (22)', back:'← رجوع', atlasAction:'فتح أطلس مديرية حبيش' },
-  EN: { stories:'Hubaish stories and photos', history:'History, people and families', places:'Landmarks and nature', districts:'Sub-districts and villages (22)', library:'Digital library', gallery:'Photo gallery', atlas:'Hubaish District atlas', catalog:'Book catalogue', reader:'Interactive reader', libraryDistricts:'Sub-district index (22)', back:'← Back', atlasAction:'Open Hubaish District atlas' },
-  TR: { stories:'Hubaish hikâyeleri ve fotoğrafları', history:'Tarih, kişiler ve aileler', places:'Yerler ve doğa', districts:'Bucaklar ve köyler (22)', library:'Dijital kütüphane', gallery:'Fotoğraf galerisi', atlas:'Hubaish İlçe atlası', catalog:'Kitap kataloğu', reader:'Etkileşimli okuyucu', libraryDistricts:'Bucak dizini (22)', back:'← Geri', atlasAction:'Hubaish atlasını aç' },
-  FR: { stories:'Récits et photos de Hubaish', history:'Histoire, personnalités et familles', places:'Monuments et nature', districts:'Sous-districts et villages (22)', library:'Bibliothèque numérique', gallery:'Galerie photo', atlas:'Atlas du district de Hubaish', catalog:'Catalogue des livres', reader:'Lecteur interactif', libraryDistricts:'Index des sous-districts (22)', back:'← Retour', atlasAction:'Ouvrir l’atlas de Hubaish' }
+  AR: { stories:'حكايات وصور من حُبيش', history:'التاريخ والأعلام والأسر', places:'المعالم والطبيعة', districts:'العزل والقرى (22)', library:'المكتبة الرقمية', gallery:'معرض الصور والفيديوهات', atlas:'أطلس مديرية حبيش', catalog:'فهرس الكتب', reader:'القارئ التفاعلي', libraryDistricts:'فهرس العزل (22)', back:'← رجوع', atlasAction:'فتح أطلس مديرية حبيش' },
+  EN: { stories:'Hubaish stories and photos', history:'History, people and families', places:'Landmarks and nature', districts:'Sub-districts and villages (22)', library:'Digital library', gallery:'Photo and video gallery', atlas:'Hubaish District atlas', catalog:'Book catalogue', reader:'Interactive reader', libraryDistricts:'Sub-district index (22)', back:'← Back', atlasAction:'Open Hubaish District atlas' },
+  TR: { stories:'Hubaish hikâyeleri ve fotoğrafları', history:'Tarih, kişiler ve aileler', places:'Yerler ve doğa', districts:'Bucaklar ve köyler (22)', library:'Dijital kütüphane', gallery:'Fotoğraf ve video galerisi', atlas:'Hubaish İlçe atlası', catalog:'Kitap kataloğu', reader:'Etkileşimli okuyucu', libraryDistricts:'Bucak dizini (22)', back:'← Geri', atlasAction:'Hubaish atlasını aç' },
+  FR: { stories:'Récits et photos de Hubaish', history:'Histoire, personnalités et familles', places:'Monuments et nature', districts:'Sous-districts et villages (22)', library:'Bibliothèque numérique', gallery:'Galerie photo et vidéo', atlas:'Atlas du district de Hubaish', catalog:'Catalogue des livres', reader:'Lecteur interactif', libraryDistricts:'Index des sous-districts (22)', back:'← Retour', atlasAction:'Ouvrir l’atlas de Hubaish' }
 };
 
 function heritageNavCopy() {
@@ -1147,6 +1150,23 @@ function switchTab(tab) {
   }
   saveState();
   window.dispatchEvent(new CustomEvent('hubaish:tab-change', { detail: { tab: nextTab, heritagePane: state.heritagePane } }));
+  const resetActiveTabScroll = () => {
+    const scrollingElement = document.scrollingElement || document.documentElement;
+    if (scrollingElement) scrollingElement.scrollTop = 0;
+    document.documentElement.scrollTop = 0;
+    document.body.scrollTop = 0;
+    window.scrollTo?.({ top: 0, left: 0, behavior: 'auto' });
+    const activeView = document.getElementById('view-' + nextTab);
+    if (activeView) {
+      activeView.scrollTop = 0;
+      activeView.querySelectorAll('[data-scroll-container],.district-view-scroll,.heritage-scroll-panel,.services-scroll-panel').forEach(node => {
+        node.scrollTop = 0;
+        node.scrollLeft = 0;
+      });
+    }
+  };
+  resetActiveTabScroll();
+  window.requestAnimationFrame(resetActiveTabScroll);
 }
 
 function openModal(id) {
@@ -1241,7 +1261,13 @@ function bindVoiceMic(buttonId, inputId) {
             'busy': 'الميكروفون قيد الاستخدام. أغلق التطبيق الذي يستخدمه ثم حاول.',
             'cancelled': 'تم إيقاف الاستماع.'
           };
-          showToast(messages[result.error] || 'تعذر التقاط الصوت. يمكنك كتابة النص بدلاً من ذلك.');
+          const denied = result.error === 'permission-denied';
+          showToast(messages[result.error] || 'تعذر التقاط الصوت. يمكنك كتابة النص بدلاً من ذلك.', denied ? {
+            actionLabel: 'فتح الإعدادات',
+            onAction: () => {
+              try { nativeSpeech.openAppSettings?.(); } catch {}
+            }
+          } : {});
           return;
         }
         const transcript = cleanText(result.transcript || '', 500);
@@ -1290,7 +1316,13 @@ function bindVoiceMic(buttonId, inputId) {
         'network': 'تعذر الوصول إلى خدمة الإملاء. تحقق من الإنترنت أو اكتب البحث.',
         'aborted': 'تم إيقاف الإملاء الصوتي.'
       };
-      showToast(messages[event?.error] || 'تعذر التقاط الصوت. تحقق من إذن الميكروفون وحاول مرة أخرى.');
+      const denied = event?.error === 'not-allowed' || event?.error === 'service-not-allowed';
+      showToast(messages[event?.error] || 'تعذر التقاط الصوت. تحقق من إذن الميكروفون وحاول مرة أخرى.', denied && window.Capacitor?.getPlatform?.() === 'android' ? {
+        actionLabel: 'فتح الإعدادات',
+        onAction: () => {
+          try { window.HubaishNativeSpeech?.openAppSettings?.(); } catch {}
+        }
+      } : {});
     };
     recognition.onend = () => { button.classList.remove('listening'); button.disabled = false; };
     try { recognition.start(); }
@@ -1596,7 +1628,11 @@ function renderGlobalSearch(query) {
     card.append(makeTag(item.searchLabel,true),title,body);
     if(item.meta){const meta=element('p','small muted',item.meta);meta.dir='auto';card.append(meta);}
     const actions=element('div','search-result-actions');
-    actions.append(createAction(english?'Ask the assistant':'اسأل المساعد','ask',item.title,'btn-sm'));
+    const askButton=createAction(english?'Ask the assistant':'اسأل المساعد','ask',item.title,'btn-sm');
+    askButton.dataset.askEntityType=String(item.searchKind||'record');
+    askButton.dataset.askEntityId=String(item.id||'');
+    askButton.dataset.askEntityLabel=String(item.title||'');
+    actions.append(askButton);
     if (item.id && (['knowledge','schools','school','people','landmarkRecords','historyEvents','history','district','landmark'].includes(item.searchKind) || findDirectoryItem(item.id))) {
       const open = element('button','btn-sm',item.searchKind === 'district' ? (english?'View sub-district':'عرض العزلة') : (english?'Open record':'فتح البطاقة'));
       open.type='button';
@@ -1609,18 +1645,305 @@ function renderGlobalSearch(query) {
   });
 }
 
-function resolveSmartIntent(question){
+function resolveSmartIntent(question, entityIdentity = null){
   const q=normalizeArabic(question);
   const knowledge=window.HubaishKnowledge;
-  const getRecord=id=>knowledge?.getRecord?.(id)||(knowledge?.allRecords?.()||[]).find(item=>item.id===id)||null;
+  const getRecord=id=>knowledge?.getRecord?.(id)||(knowledge?.allRecords?.()||[]).find(item=>item.id===id)||(
+    typeof state!=='undefined'
+      ? [...(Array.isArray(state?.places)?state.places:[]),...(Array.isArray(state?.history)?state.history:[])].find(item=>String(item?.id||'')===String(id))
+        ? (()=>{const item=[...(Array.isArray(state?.places)?state.places:[]),...(Array.isArray(state?.history)?state.history:[])].find(row=>String(row?.id||'')===String(id));return {...item,category:item.category||item.cat||item.type||(state.history?.some?.(row=>row.id===id)?'history':'landmark'),title_ar:item.title_ar||item.title||'',body_ar:item.body_ar||item.body||'',meta_ar:item.meta_ar||item.location||item.loc||'',source:item.source||item.source_text||'',source_url:item.source_url||item.sourceUrl||''};})()
+        : null
+      : null
+  )||null;
   const actions=[];
   const districtNames=UZAL_22.slice();
+  const identityType=String(entityIdentity?.entityType||'').trim().toLowerCase();
+  const identityId=String(entityIdentity?.entityId||'').trim();
+  const identityFromKnowledge=!!(identityId&&knowledge?.getRecord?.(identityId));
+  const identityRecord=identityId?getRecord(identityId):null;
+  let identityDistrictName='';
+  const noMatch=(kind='entity-not-found')=>({
+    kind,
+    answer:'لا يوجد سجل مطابق لهذا الاسم في بيانات دليل حبيش حالياً. لم أستخدم سجلاً قريباً أو معلماً من قسم آخر. يمكنك مراجعة كتابة الاسم أو إرسال ملاحظة للإدارة.',
+    actions:[{type:'contribution',label:'إرسال ملاحظة للإدارة'}]
+  });
+  if(entityIdentity&&identityType==='district'){
+    if(!identityRecord||identityRecord.category!=='district')return noMatch('district-not-found');
+    const identityTitle=String(identityRecord.title_ar||identityRecord.title||entityIdentity.label||'')
+      .replace(/^(?:عزلة|ناحية|sub-district)\s*/i,'').trim();
+    identityDistrictName=districtNames.find(name=>normalizeArabic(name)===normalizeArabic(identityTitle))||'';
+    if(!identityDistrictName)return noMatch('district-not-found');
+  }else if(entityIdentity&&identityType){
+    if(!identityRecord)return noMatch();
+    const category=String(identityRecord.category||identityType).toLowerCase();
+    const labels={
+      fort:'حصن',castle:'قلعة',landmark:'معلم',landmarkrecords:'معلم تراثي',
+      additionalmosques:'مسجد',mosque:'مسجد',schools:'مدرسة',school:'مدرسة',
+      people:'شخصية',person:'شخصية',historyevents:'حدث تاريخي',history:'حدث تاريخي',
+      works:'محتوى منشور',marketplace:'إعلان سوق',service:'خدمة',services:'خدمة',
+      jobs:'وظيفة',job:'وظيفة',lostfound:'مفقودات',calendar:'تقويم',districtupdates:'تحديث عزلة'
+    };
+    const title=String(identityRecord.title_ar||identityRecord.title||entityIdentity.label||'السجل المحدد');
+    const body=String(identityRecord.body_ar||identityRecord.body||'').trim();
+    const meta=String(identityRecord.meta_ar||identityRecord.meta||'').trim();
+    const source=String(identityRecord.source||identityRecord.source_text||'').trim();
+    const lines=[title+' — '+(labels[identityType]||labels[category]||'سجل دليل حبيش')];
+    if(body)lines.push(body);
+    if(meta)lines.push('الموقع أو التصنيف: '+meta);
+    if(source)lines.push('المصدر: '+source);
+    return {
+      kind:'entity-record',
+      answer:lines.join('\n\n'),
+      actions:[{type:identityFromKnowledge?'knowledge':'record',id:identityId,category:identityRecord.category,label:'فتح بطاقة '+title}]
+    };
+  }
+  const explicitDistrictName=identityDistrictName||window.HubaishDistrictVillages?.resolveDistrictName?.(question,districtNames)||'';
+  const explicitDistrictPhrase=!!identityDistrictName||q.includes('عزله ')||q.includes('ناحيه ');
+  if(explicitDistrictPhrase){
+    if(!explicitDistrictName){
+      return {
+        kind:'district-not-found',
+        answer:'لا يوجد سجل مطابق لهذا الاسم في بيانات دليل حبيش حالياً. لم أستخدم سجلاً قريباً أو معلماً من عزلة أخرى. يمكنك مراجعة كتابة الاسم أو إرسال ملاحظة للإدارة.',
+        actions:[{type:'contribution',label:'إرسال ملاحظة للإدارة'}]
+      };
+    }
+    const districtRecord=getRecord('district:'+explicitDistrictName)||
+      (knowledge?.allRecords?.()||[]).find(item=>{
+        if(item.category!=='district')return false;
+        const title=normalizeArabic(item.title_ar||item.title||'');
+        const cleanTitle=title.startsWith('عزله ')?title.slice(5):title;
+        return cleanTitle===normalizeArabic(explicitDistrictName);
+      })||null;
+    const districtDetails=window.HubaishDistrictVillages?.getDistrictDetails?.(explicitDistrictName)||null;
+    const knownVillages=window.HubaishDistrictVillages?.knownVillages?.(explicitDistrictName)||[];
+    if(!districtRecord&&!districtDetails&&!knownVillages.length){
+      return {
+        kind:'district-not-found',
+        answer:'لا يوجد سجل مطابق لهذا الاسم في بيانات دليل حبيش حالياً. لم أستبدله بعزلة أو معلم آخر. يمكنك إرسال ملاحظة للإدارة لمراجعة الاسم.',
+        actions:[{type:'contribution',label:'إرسال ملاحظة للإدارة'}]
+      };
+    }
+    const rawBody=String(districtRecord?.body_ar||districtRecord?.body||'').trim();
+    const allRecords=knowledge?.allRecords?.()||[];
+    const relatedAliases=explicitDistrictName==='الناحية'
+      ? ['حصن شافة']
+      : ['صائر','العارضة'].includes(explicitDistrictName)
+        ? ['قلعة خدد','حصن خدد']
+        : [];
+    const relatedRecords=allRecords.filter(item=>{
+      if(!item||item.id===districtRecord?.id)return false;
+      if(!['landmarkRecords','additionalMosques','landmark','fort','castle','mosque'].includes(String(item.category||'')))return false;
+      const titleTokens=normalizeArabic(item.title_ar||item.title||'').split(' ').filter(Boolean);
+      const sourceText=normalizeArabic(rawBody);
+      return relatedAliases.some(alias=>{
+        const terms=normalizeArabic(alias).split(' ').filter(Boolean);
+        return sourceText.includes(normalizeArabic(alias))&&terms.every(term=>titleTokens.includes(term));
+      });
+    });
+    let body=rawBody;
+    if(explicitDistrictName==='الناحية'){
+      body=body
+        .replace(/،\s*وأن الحملة وصلت إلى حصن شافة\./u,'.')
+        .replace(/لم يرد في المصادر المفتوحة[^.]*مسح يثبت حدود الناحية أو موضع الحصن بإحداثيات\./u,'لم يرد مسح ميداني يثبت حدود العزلة أو إحداثيات المواقع التاريخية فيها.')
+        .replace(/(?:،\s*)?وصول الحملة(?: الإمامية)? إلى حصن شافة/gu,'')
+        .trim();
+    }else if(explicitDistrictName==='صائر'){
+      body=body.replace(/تذكر مادة محلية قلعة خدد[^.]*\./u,'تختلف الإحالات المنشورة في تحديد موضع أحد المعالم التاريخية بين العزل.')
+        .replace(/ولا ننسب القلعة إلى عزلة واحدة/u,'ولا نحسم تعيين الموقع بين العزل')
+        .trim();
+    }else if(explicitDistrictName==='العارضة'){
+      body=body.replace(/تسجل دراسة محلية قلعة خدد[^.]*\./u,'تورد البيانات المحلية وصفاً أثرياً لمنشآت تاريخية في نطاق العارضة.')
+        .trim();
+    }
+    const lines=['عزلة '+explicitDistrictName+' — سجل العزلة المحدد في بيانات الدليل.'];
+    if(body)lines.push(body);
+    if(districtDetails?.population){
+      lines.push('السكان: '+Number(districtDetails.population).toLocaleString('en-US')+
+        ' نسمة وفق تعداد '+String(districtDetails.censusYear||'غير محدد')+'.');
+    }
+    if(districtDetails?.elevation){
+      lines.push('الارتفاع المسجل: '+Number(districtDetails.elevation).toLocaleString('en-US')+' م.');
+    }
+    const mainVillages=Array.isArray(districtDetails?.mainVillages)?districtDetails.mainVillages:[];
+    if(mainVillages.length){
+      lines.push('القرى الرئيسية المدرجة: '+mainVillages.map(village=>
+        village.name+(village.population?' ('+Number(village.population).toLocaleString('en-US')+')':'')
+      ).join('، ')+'.');
+    }else if(knownVillages.length){
+      lines.push('القرى والمواضع المدرجة في فهرس الدليل: '+knownVillages.join('، ')+
+        '. هذه قائمة محتوى مرجعية وليست اعتماداً إدارياً نهائياً.');
+    }
+    const localities=Array.isArray(districtDetails?.localities)?districtDetails.localities:[];
+    if(localities.length){
+      lines.push('المحلات التابعة المدرجة: '+localities.map(item=>
+        item.name+(item.parent?' — '+item.parent:'')
+      ).join('، ')+'.');
+    }
+    const localNotes=Array.isArray(districtDetails?.localNotes)?districtDetails.localNotes:[];
+    localNotes.forEach(note=>{if(note?.description)lines.push(note.name+': '+note.description);});
+    if(districtRecord?.source)lines.push('المصدر: '+districtRecord.source+'.');
+    if(relatedRecords.length){
+      lines.push('معالم أو إشارات مرتبطة — لا تحل محل سجل العزلة:');
+      relatedRecords.forEach(item=>{
+        const relatedTitle=String(item.title_ar||item.title||'معلم مرتبط');
+        const relatedBody=String(item.body_ar||item.body||'').trim();
+        const relatedMeta=String(item.meta_ar||item.meta||item.location||'').trim();
+        lines.push(relatedTitle+(relatedBody?' — '+relatedBody:''));
+        if(relatedMeta)lines.push('الموقع كما ورد في الإحالات: '+relatedMeta);
+        if(item.source||item.source_text)lines.push('مصدر المعلم: '+String(item.source||item.source_text));
+        actions.push({type:'knowledge',id:item.id,label:'فتح بطاقة '+relatedTitle});
+        if(item.source_url&&/^https?:\/\//i.test(String(item.source_url))){
+          actions.push({type:'external',url:String(item.source_url),label:'مصدر '+relatedTitle});
+        }
+      });
+    }
+    lines.push('ملاحظة توثيقية: قائمة العزل في هذه النسخة مرجعية بانتظار الاعتماد الإداري؛ لا أخلط هذه البطاقة بحصون أو قرى من عزلات أخرى.');
+    actions.push({type:'district',name:explicitDistrictName,label:'فتح سجل عزلة '+explicitDistrictName});
+    return {kind:'district-record',answer:lines.join('\n\n'),actions};
+  }
   const districtIntent=/(كم عدد.*عزل|عدد العزل|عزل حبيش|عزل مديريه حبيش|عرفني على عزل|عرفني بعزل)/.test(q);
-  const specificDistrictQuestion=districtNames.some(name=>q.endsWith('عزله '+normalizeArabic(name)));
-  if(districtIntent&&!specificDistrictQuestion){
+  if(districtIntent){
     const answer='مديرية حبيش في محافظة إب تتكون من 22 عزلة وفق القائمة المرجعية الحالية. هذه القائمة بانتظار اعتماد مديرية حبيش وتصويبها.\n\n'+districtNames.map((name,index)=>(index+1)+'. '+name).join('\n');
     districtNames.forEach(name=>actions.push({type:'district',name,label:'فتح عزلة '+name}));
     return {kind:'district-list',answer,actions};
+  }
+  const supportedEntityTypes=['حصن','قلعه','مسجد','جامع','مدرسه','شخصيه','خدمه','وظيفه','سوق','قريه'];
+  const typedEntityType=supportedEntityTypes.find(type=>q.includes(type+' '));
+  if(typedEntityType){
+    const type=typedEntityType;
+    const marker=type+' ';
+    const typedValue=q.slice(q.lastIndexOf(marker)+marker.length).trim();
+    const requestedTokens=typedValue.split(' ').filter(Boolean).map(token=>token.replace(/^ال/u,''));
+    const typedCategories={
+      حصن:['landmarkRecords','landmark','fort','castle'],
+      قلعه:['landmarkRecords','landmark','fort','castle'],
+      مسجد:['additionalMosques','landmarkRecords','mosque'],
+      جامع:['additionalMosques','landmarkRecords','mosque'],
+      مدرسه:['schools','school'],
+      شخصيه:['people','person'],
+      خدمه:['services','service','serviceRecords'],
+      وظيفه:['jobs','job','employment'],
+      سوق:['marketplace','market'],
+      قريه:['village','villages']
+    }[type]||[];
+    const allRecords=knowledge?.allRecords?.()||[];
+    if(type==='قريه'){
+      const villageName=requestedTokens.join(' ');
+      if(villageName==='صائر'||villageName==='صاير'){
+        const historicalReference=allRecords.find(item=>{
+          if(item.category!=='people')return false;
+          const title=normalizeArabic(item.title_ar||item.title||'');
+          const body=normalizeArabic(item.body_ar||item.body||'');
+          return title.includes(normalizeArabic('الشيخ محمد عايض العقاب'))&&
+            body.includes(normalizeArabic('قرية صائر'))&&body.includes(normalizeArabic('بني معين'));
+        });
+        if(!historicalReference)return noMatch('village-not-found');
+        const source=String(historicalReference.source||'').trim();
+        const answer=[
+          'قرية صائر — إشارة تاريخية ضمن بني معين، وليست بطاقة إدارية مستقلة.',
+          'يرد ذكر القرية في السيرة التاريخية للشيخ محمد عايض العقاب عند الحديث عن نجدة أهالي القرية سنة 1914م. هذه إحالة تاريخية منقولة وليست سجلاً إدارياً يثبت حدود القرية أو يغيّر تصنيف عزلة صائر.',
+          source?'المصدر: '+source:''
+        ].filter(Boolean).join('\n\n');
+        const actions=[{type:'knowledge',id:historicalReference.id,label:'فتح السجل التاريخي للشخصية'}];
+        if(String(historicalReference.source_url||'').startsWith('https://')||String(historicalReference.source_url||'').startsWith('http://')){
+          actions.push({type:'external',url:String(historicalReference.source_url),label:'فتح المصدر التاريخي'});
+        }
+        return {kind:'village-historical-reference',answer,actions};
+      }
+      const matches=districtNames.filter(name=>
+        (window.HubaishDistrictVillages?.knownVillages?.(name)||[]).some(village=>{
+          const tokens=normalizeArabic(village).split(' ').filter(Boolean).map(token=>token.replace(/^ال/u,''));
+          return tokens.join(' ')===villageName;
+        })
+      );
+      if(matches.length===1){
+        const district=matches[0];
+        return {
+          kind:'village-record',
+          answer:'قرية '+typedValue+' مدرجة في فهرس قرى عزلة '+district+' ضمن بيانات دليل حبيش. هذا فهرس محتوى محلي، وليس كشفاً إدارياً كاملاً أو اعتماداً رسمياً.',
+          actions:[{type:'district',name:district,label:'فتح سجل عزلة '+district}]
+        };
+      }
+      if(matches.length>1){
+        return {
+          kind:'village-ambiguous',
+          answer:'يوجد الاسم في فهارس أكثر من عزلة. لم أختر عزلة بالنيابة عنك.',
+          actions:matches.map(name=>({type:'district',name,label:'فتح فهرس عزلة '+name}))
+        };
+      }
+      return noMatch('village-not-found');
+    }
+    const matches=allRecords.filter(item=>{
+      if(!typedCategories.includes(String(item.category||'')))return false;
+      const titleTokens=normalizeArabic(item.title_ar||item.title||'')
+        .split(' ').filter(Boolean).map(token=>token.replace(/^ال/u,''));
+      return requestedTokens.length>0&&requestedTokens.every(token=>titleTokens.includes(token));
+    });
+    if(matches.length===1){
+      const record=matches[0];
+      const title=String(record.title_ar||record.title||'');
+      const typeLabels={حصن:'حصن',قلعه:'قلعة',مسجد:'مسجد',جامع:'جامع',مدرسه:'مدرسة',شخصيه:'شخصية',خدمه:'خدمة',وظيفه:'وظيفة',سوق:'سوق'};
+      const body=String(record.body_ar||record.body||'').trim();
+      const source=String(record.source||record.source_text||'').trim();
+      const answer=[title+' — '+(typeLabels[type]||'سجل دليل حبيش'),body,source?'المصدر: '+source:''].filter(Boolean).join('\n\n');
+      const actions=[{type:'knowledge',id:record.id,label:'فتح بطاقة '+title}];
+      if(String(record.source_url||'').startsWith('https://')||String(record.source_url||'').startsWith('http://')){
+        actions.push({type:'external',url:String(record.source_url),label:'فتح المصدر'});
+      }
+      return {kind:'entity-record',answer,actions};
+    }
+    if(!matches.length)return noMatch('entity-not-found');
+    return {
+      kind:'entity-ambiguous',
+      answer:'وجدت أكثر من سجل يطابق هذا النوع والاسم. لم أختر سجلاً بالنيابة عنك.',
+      actions:matches.slice(0,5).map(record=>({type:'knowledge',id:record.id,label:'فتح '+String(record.title_ar||record.title||'السجل')}))
+    };
+  }
+  const standaloneTokens=q.split(' ').filter(token=>
+    !['عرفني','اخبرني','علمني','اعرض','افتح','ما','ماذا','هي','هو','علي','عن','لي','من','في','هل','الاسم'].includes(token)
+  );
+  const standaloneName=standaloneTokens.join(' ').replace(/^ال/u,'');
+  if(standaloneName===normalizeArabic('صائر')||standaloneName==='صاير'){
+    const historicalReference=(knowledge?.allRecords?.()||[]).find(item=>{
+      if(item.category!=='people')return false;
+      const title=normalizeArabic(item.title_ar||item.title||'');
+      const body=normalizeArabic(item.body_ar||item.body||'');
+      return title.includes(normalizeArabic('الشيخ محمد عايض العقاب'))&&
+        body.includes(normalizeArabic('قرية صائر'))&&body.includes(normalizeArabic('بني معين'));
+    });
+    const actions=[{type:'district',name:'صائر',label:'فتح سجل العزلة المرجعي'}];
+    if(historicalReference)actions.push({type:'knowledge',id:historicalReference.id,label:'فتح الإشارة التاريخية لقرية صائر في بني معين'});
+    return {
+      kind:'entity-ambiguous',
+      answer:'يرد اسم «صائر» في البيانات المحلية بسياقين مختلفين: سجل عزلة صائر ضمن قائمة العزل المرجعية غير المعتمدة إدارياً، وإشارة تاريخية إلى قرية صائر بعزلة بني معين في سيرة الشيخ محمد عايض العقاب. لا أدمج السجلين ولا أنسب قلعة خدد إلى العزلة؛ فموقع القلعة نفسه مختلف عليه في المصادر. استخدم «عزلة صائر» أو «قرية صائر» لتحديد المقصود.',
+      actions
+    };
+  }
+  const calendarData=knowledge?.getCalendarData?.();
+  const calendarMonths=Array.isArray(calendarData?.months)?calendarData.months:[];
+  const requestedCalendarMonth=calendarMonths.find(month=>
+    month?.name&&q.includes(normalizeArabic(month.name))
+  );
+  const calendarQuery=q.includes('التقويم الحميري')||q.includes('الشهر الحميري')||
+    q.includes('الشهر الحالي حميري')||!!requestedCalendarMonth;
+  if(calendarQuery){
+    let currentMonth=0;
+    try{
+      currentMonth=window.HubaishHimyarCalendar?.getCurrentGregorianMonth?.()||0;
+      if(!currentMonth){
+        const part=new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Aden',month:'2-digit'}).formatToParts(new Date())
+          .find(value=>value.type==='month');
+        currentMonth=Number(part?.value||0);
+      }
+    }catch{currentMonth=new Date(Date.now()+3*60*60*1000).getUTCMonth()+1;}
+    const selectedMonth=requestedCalendarMonth||calendarMonths.find(month=>Number(month.month)===currentMonth);
+    const answer=selectedMonth
+      ? (requestedCalendarMonth?'الشهر المطلوب في التقويم الحميري: ':'الشهر الحميري الحالي وفق توقيت اليمن: ')+
+        selectedMonth.name+' — '+selectedMonth.gregorianMonth+'\n'+
+        selectedMonth.season+'؛ '+selectedMonth.climate+'\nتوصية الموسم: '+selectedMonth.agriculture+
+        '\n'+String(calendarData?.note||'')
+      : 'بيانات التقويم الحميري قيد التحميل أو غير متاحة دون اتصال. افتح أداة الطقس لعرض التقويم عند توفر البيانات.';
+    return {kind:'himyar-calendar',answer,actions:[{type:'tool',tool:'weather',label:'فتح الطقس والتقويم الحميري'}]};
   }
   if(/اقترح.*جوله.*معالم|جوله.*معالم.*منشوره|جوله من المعالم/.test(q)){
     const stops=[
@@ -1680,6 +2003,32 @@ function appendAssistantActionRow(actions){
     button.type='button';
     if(action.type==='district')button.addEventListener('click',()=>openDistrictProfile(action.name));
     else if(action.type==='knowledge')button.addEventListener('click',()=>openKnowledgeRecord(action.id));
+    else if(action.type==='record')button.addEventListener('click',()=>navigateToRecord(action.id,action.category,action.label));
+    else if(action.type==='external'&&/^https?:\/\//i.test(String(action.url||''))){
+      button.addEventListener('click',()=>window.open(action.url,'_blank','noopener,noreferrer'));
+    }
+    else if(action.type==='tool'&&action.tool){
+      button.addEventListener('click',()=>{
+        if(typeof window.HubaishOpenDailyTool==='function')window.HubaishOpenDailyTool(action.tool);
+        else {
+          const dialog=document.getElementById('hubaishDailyToolsDialog');
+          if(dialog&&!dialog.open)dialog.showModal?.();
+          const tab=dialog?.querySelector('[data-daily-tool-tab="'+action.tool+'"]');
+          tab?.click();
+        }
+      });
+    } else if(action.type==='contribution'){
+      button.addEventListener('click',()=>{
+        if(typeof window.HubaishNavigateToTab==='function')window.HubaishNavigateToTab('more');
+        else switchTab('more');
+        switchMoreTab('explore');
+        window.requestAnimationFrame(()=>window.requestAnimationFrame(()=>{
+          const target=document.getElementById('communityContributePanel');
+          target?.scrollIntoView({behavior:'smooth',block:'center'});
+          target?.querySelector('[data-contribution-open]')?.focus({preventScroll:true});
+        }));
+      });
+    }
     row.append(button);
   });
   document.getElementById('aiChatLog')?.append(row);
@@ -1738,13 +2087,13 @@ function appendChatMessage(type, text) {
   log.scrollTop = log.scrollHeight;
 }
 
-function sendAiMessage() {
+function sendAiMessage(options = {}) {
   const input = document.getElementById('aiInput');
   const question = cleanText(input.value, 500);
   if (!question) return;
   input.value = '';
   appendChatMessage('user', question);
-  const smartIntent=resolveSmartIntent(question);
+  const smartIntent=resolveSmartIntent(question, options?.entity || null);
   const answer = smartIntent?.answer || window.HubaishFeatures?.assistantAnswer?.(question) || localAssistantAnswer(question);
   appendChatMessage('assistant', answer);
   if(smartIntent?.actions?.length){appendAssistantActionRow(smartIntent.actions);return;}
@@ -2125,7 +2474,12 @@ function bindEvents() {
     if (ask) {
       openModal('aiModal');
       document.getElementById('aiInput').value = ask.dataset.ask || '';
-      sendAiMessage();
+      const entity=ask.dataset.askEntityType&&ask.dataset.askEntityId?{
+        entityType:ask.dataset.askEntityType,
+        entityId:ask.dataset.askEntityId,
+        label:ask.dataset.askEntityLabel||ask.dataset.ask||''
+      }:null;
+      sendAiMessage(entity?{entity}:undefined);
     }
     const close = event.target.closest('[data-close]');
     if (close) closeModal(close.dataset.close);
@@ -2638,7 +2992,7 @@ function initMoreSmartTabs() {
   const favButton=document.createElement('button');favButton.type='button';favButton.className='btn-primary';favButton.dataset.openFavorites='true';
   favButton.addEventListener('click',()=>document.getElementById('favOpenBtn')?.click());
   favorites.append(favTitle,favButton);pane('contribute').append(favorites);
-  move('.hudhud-welcome-audio-card',pane('settings'));move('.reading-settings',pane('settings'));move('.privacy-policy',pane('settings'));
+  move('.hudhud-welcome-audio-card',pane('settings'));move('.hudhud-guide-controls',pane('settings'));move('.reading-settings',pane('settings'));move('.privacy-policy',pane('settings'));
   const contactCards=[...view.querySelectorAll('.hubaish-contact-card')];
   contactCards.slice(1).forEach(card=>card.remove());
   if(contactCards[0])pane('settings').append(contactCards[0]);
@@ -2748,19 +3102,19 @@ window.HubaishGalleryEntrySource=()=>sharedGalleryEntrySource;
 function refreshMoreTabLabels() {
   const t=I18N[state.lang]||I18N.AR;
   const labels={
-    AR:{moreGallery:'المعرض والإعلام',moreAssistant:'مساعد حبيش الذكي',moreExplore:'الاختبار والاستكشاف',moreContribute:'شارك بمعرفتك',moreAdmin:'بوابة المشرفين',moreSettings:'الإعدادات',moreOffline:'حالة البيانات المحلية'},
-    EN:{moreGallery:'Gallery & Media',moreAssistant:'Hubaish Assistant',moreExplore:'Explore & Quiz',moreContribute:'Share your knowledge',moreAdmin:'Admin Portal',moreSettings:'Settings',moreOffline:'Local data status'},
-    TR:{moreGallery:'Galeri ve Medya',moreAssistant:'Hubaish Asistanı',moreExplore:'Keşif ve Test',moreContribute:'Bilginizi paylaşın',moreAdmin:'Yönetici Portalı',moreSettings:'Ayarlar',moreOffline:'Yerel veri durumu'},
-    FR:{moreGallery:'Galerie et médias',moreAssistant:'Assistant Hubaish',moreExplore:'Explorer et tester',moreContribute:'Partager votre savoir',moreAdmin:'Portail admin',moreSettings:'Paramètres',moreOffline:'État des données locales'}
+    AR:{moreGallery:'المعرض والإعلام والفيديوهات',moreAssistant:'مساعد حبيش الذكي',moreExplore:'الاختبار والاستكشاف',moreContribute:'شارك بمعرفتك',moreAdmin:'بوابة المشرفين',moreSettings:'الإعدادات',moreOffline:'حالة البيانات المحلية'},
+    EN:{moreGallery:'Gallery, Media & Videos',moreAssistant:'Hubaish Assistant',moreExplore:'Explore & Quiz',moreContribute:'Share your knowledge',moreAdmin:'Admin Portal',moreSettings:'Settings',moreOffline:'Local data status'},
+    TR:{moreGallery:'Galeri, Medya ve Videolar',moreAssistant:'Hubaish Asistanı',moreExplore:'Keşif ve Test',moreContribute:'Bilginizi paylaşın',moreAdmin:'Yönetici Portalı',moreSettings:'Ayarlar',moreOffline:'Yerel veri durumu'},
+    FR:{moreGallery:'Galerie, médias et vidéos',moreAssistant:'Assistant Hubaish',moreExplore:'Explorer et tester',moreContribute:'Partager votre savoir',moreAdmin:'Portail admin',moreSettings:'Paramètres',moreOffline:'État des données locales'}
   };
   const descriptions={
-    AR:{gallery:'أرشيف الصور والمرئيات والروابط الإعلامية',assistant:'اسأل عن حبيش ومرجعها المحلي',explore:'المعالم والاختبارات الجغرافية',contribute:'مساهمات الدليل وروابط المجتمع',admin:'أدوات المراجعة والإدارة',settings:'الحساب واللغة والمظهر والسياسات',offline:'حالة الاتصال والبيانات المحفوظة على الجهاز'},
-    EN:{gallery:'Photo archive, media and community links',assistant:'Ask about Hubaish and local references',explore:'Landmarks and geography quizzes',contribute:'Guide contributions and community links',admin:'Review and administration tools',settings:'Account, language, theme and policies',offline:'Connection and data saved on this device'},
-    TR:{gallery:'Fotoğraf arşivi, medya ve topluluk bağlantıları',assistant:'Hubaish ve yerel kaynaklar hakkında sorun',explore:'Yerler ve coğrafya testleri',contribute:'Rehber katkıları ve topluluk bağlantıları',admin:'İnceleme ve yönetim araçları',settings:'Hesap, dil, tema ve politikalar',offline:'Bağlantı ve cihazda saklanan veriler'},
-    FR:{gallery:'Archives photo, médias et liens communautaires',assistant:'Questions sur Hubaish et ses références',explore:'Sites et quiz géographiques',contribute:'Contributions au guide et liens communautaires',admin:'Outils de modération et de gestion',settings:'Compte, langue, thème et politiques',offline:'Connexion et données enregistrées sur cet appareil'}
+    AR:{gallery:'أرشيف الصور والفيديوهات والروابط الإعلامية',assistant:'اسأل عن حبيش ومرجعها المحلي',explore:'المعالم والاختبارات الجغرافية',contribute:'مساهمات الدليل وروابط المجتمع',admin:'أدوات المراجعة والإدارة',settings:'الحساب واللغة والمظهر والسياسات',offline:'حالة الاتصال والبيانات المحفوظة على الجهاز'},
+    EN:{gallery:'Photo and video archive, media and community links',assistant:'Ask about Hubaish and local references',explore:'Landmarks and geography quizzes',contribute:'Guide contributions and community links',admin:'Review and administration tools',settings:'Account, language, theme and policies',offline:'Connection and data saved on this device'},
+    TR:{gallery:'Fotoğraf ve video arşivi, medya ve topluluk bağlantıları',assistant:'Hubaish ve yerel kaynaklar hakkında sorun',explore:'Yerler ve coğrafya testleri',contribute:'Rehber katkıları ve topluluk bağlantıları',admin:'İnceleme ve yönetim araçları',settings:'Hesap, dil, tema ve politikalar',offline:'Bağlantı ve cihazda saklanan veriler'},
+    FR:{gallery:'Archives photo et vidéo, médias et liens communautaires',assistant:'Questions sur Hubaish et ses références',explore:'Sites et quiz géographiques',contribute:'Contributions au guide et liens communautaires',admin:'Outils de modération et de gestion',settings:'Compte, langue, thème et politiques',offline:'Connexion et données enregistrées sur cet appareil'}
   };
   const groups={
-    AR:{guide:['الدليل والاستكشاف','المساعد، الاختبار، ومعرض الصور والإعلام.'],community:['المجتمع والمشاركة','المعرفة والمساهمات والروابط المجتمعية.'],app:['التطبيق والإدارة','الإعدادات والبيانات المحلية وبوابة المشرفين.']},
+    AR:{guide:['الدليل والاستكشاف','المساعد، الاختبار، ومعرض الصور والإعلام والفيديوهات.'],community:['المجتمع والمشاركة','المعرفة والمساهمات والروابط المجتمعية.'],app:['التطبيق والإدارة','الإعدادات والبيانات المحلية وبوابة المشرفين.']},
     EN:{guide:['Guide & exploration','Assistant, quiz, and gallery and media.'],community:['Community & participation','Knowledge, contributions, and community links.'],app:['App & administration','Settings, local data, and administrator portal.']},
     TR:{guide:['Rehber ve keşif','Asistan, test ve medya galerisi.'],community:['Topluluk ve katılım','Bilgi, katkılar ve topluluk bağlantıları.'],app:['Uygulama ve yönetim','Ayarlar, yerel veriler ve yönetici portalı.']},
     FR:{guide:['Guide et exploration','Assistant, quiz, galerie et médias.'],community:['Communauté et participation','Savoirs, contributions et liens communautaires.'],app:['Application et administration','Paramètres, données locales et portail admin.']}

@@ -198,5 +198,53 @@ test('the UI exposes district highlights, matched chips, combined filters and of
   assert.doesNotMatch(serviceCss, /#serviceCategoryFilters\s*\{[^}]*overflow-x: auto/s);
   assert.match(sw, /smart-favorites\.js/);
   assert.match(sw, /district-villages\.js/);
-  assert.match(sw, /hubaish-guide-v1\.0\.426-444-self-healing-v101/);
+  assert.match(sw, /hubaish-guide-v1\.0\.427-445-self-healing-v138/);
+});
+
+
+test('Jaafara has the eight approved village entries plus five retained 2004 population records', async () => {
+  const [source, profileText, heritageText, liveText, services, catalog] = await Promise.all([
+    read('www/district-villages.js'),
+    read('www/data/district-profile.json'),
+    read('www/data/heritage-knowledge.json'),
+    read('www/data/live-content.json'),
+    read('www/assets/community-services.js'),
+    read('www/catalog.js')
+  ]);
+  const profile = JSON.parse(profileText);
+  const context = vm.createContext({ window: {} });
+  vm.runInContext(source, context, { filename: 'district-villages.js' });
+  const tools = context.window.HubaishDistrictVillages;
+  const index = tools.buildIndex(profile.subDistricts, JSON.parse(heritageText), JSON.parse(liveText));
+  const row = index['الجعافرة'];
+
+  assert.deepEqual(Array.from(row.villages), ['العيدان','الحنائي','الشاحة','الصلوة','الحطيم','الجيرة','القزعة','المحرق','المقصوص','وحفان']);
+  assert.deepEqual(
+    Array.from(tools.getDistrictDetails('الجعافرة').mainVillages.map(item => [item.name, item.population])),
+    [['العيدان',131],['الحنائي',341],['الشاحة',196],['الصلوة',96],['الحطيم',41]]
+  );
+  assert.equal(row.villages.filter(name => ['الجيرة','القزعة','الحنائي','الشاحة','الصلوة','المحرق','المقصوص','وحفان'].includes(name)).length, 8);
+  for (const term of ['الجيرة','القزعة','الحنائي','الشاحة','الصلوة','المحرق','المقصوص','وحفان','جبل المشعب']) {
+    const matches = tools.filterDistricts([{name:'الجعافرة',villages:row.villages,searchTerms:row.searchTerms}], {query:term});
+    assert.equal(matches.length, 1, term);
+  }
+  for (const term of ['الشاقة','العلوة','العظيم','المثاني']) {
+    const matches = tools.filterDistricts([{name:'الجعافرة',villages:row.villages,searchTerms:row.searchTerms}], {query:term});
+    assert.equal(matches.length, 0, term);
+  }
+  assert.doesNotMatch(services, /const KNOWN_VILLAGES\s*=\s*Object\.freeze/);
+  assert.match(services, /window\.HubaishDistrictVillages\?\.knownVillages/);
+  assert.match(catalog, /getDistrictDetails\?\.\(name\)/);
+  assert.match(catalog, /createJaafaraDetailSections/);
+  assert.match(catalog, /searchTerms:record\.searchTerms/);
+  assert.match(source, /item\.searchTerms/);
+});
+
+test('Jaafara profile replaces the old unsupported-list statement with the approved editorial text', async () => {
+  const live = JSON.parse(await read('www/data/live-content.json'));
+  const row = live.subDistricts.find(item => item.district_name_ar === 'الجعافرة');
+  assert.ok(row);
+  assert.equal(row.body_ar,
+    'عزلة الجعافرة إحدى عزل مديرية حبيش بمحافظة إب، ويبلغ عدد سكانها نحو 3,003 نسمة (بحسب بيانات التعداد السكاني لعام 2004)، وتضم 5 قرى رئيسية وعدداً من المحلات والتجمعات التابعة. وبحسب إفادة محلية، توجد قرب قرية الجيرة قمة جبلية تُعرف بـ "جبل المشعب"، يُذكر أن الأتراك سكنوها قديماً وتوجد فيها آثار لبيوتهم.');
+  assert.doesNotMatch(row.body_ar, /لم أجد مصدراً مفتوحاً/);
 });

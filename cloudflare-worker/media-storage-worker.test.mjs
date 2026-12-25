@@ -1,0 +1,202 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import worker from "./worker.js";
+
+const SECRET = "imagekit-test-session-secret-with-over-32-bytes";
+const encode = value => new TextEncoder().encode(value);
+
+class KV {
+  constructor(seed={}) { this.map=new Map(Object.entries(seed).map(([key,value])=>[key,JSON.stringify(value)])); }
+  async get(key,type) { const value=this.map.get(key); if(value===undefined)return null; return type==="json"?JSON.parse(value):value; }
+  async put(key,value) { this.map.set(key,String(value)); }
+  async delete(key) { this.map.delete(key); }
+  async list({prefix="",limit=1000,cursor}={}) {
+    const keys=[...this.map.keys()].filter(key=>key.startsWith(prefix)).sort();
+    const offset=Number(cursor||0),page=keys.slice(offset,offset+limit),next=offset+page.length;
+    return {keys:page.map(name=>({name})),list_complete:next>=keys.length,...(next<keys.length?{cursor:String(next)}:{})};
+  }
+}
+class MediaDB {
+  constructor(){this.rows=new Map();}
+  prepare(sql){
+    const db=this;
+    return {bind(...values){return {
+      async run(){
+        if(sql.startsWith("INSERT INTO visitor_media_submissions")){
+          const [id,mediaType,status,provider,fileId,path,mime,size,metadata,submittedAt]=values;
+          db.rows.set(id,{id,media_type:mediaType,status,storage_provider:provider,storage_file_id:fileId,storage_path:path,mime_type:mime,byte_size:size,metadata_json:metadata,submitted_at:submittedAt});
+          return {meta:{changes:1}};
+        }
+        if(sql.startsWith("DELETE FROM visitor_media_submissions"))return {meta:{changes:db.rows.delete(values[0])?1:0}};
+        if(sql.startsWith("UPDATE visitor_media_submissions")){const row=db.rows.get(values[3]);if(row){row.status="approved";row.reviewed_at=values[0];row.reviewed_by=values[1];row.metadata_json=values[2];}return {meta:{changes:row?1:0}};}
+        return {meta:{changes:0}};
+      },
+      async all(){return {results:[...db.rows.values()]}},
+      async first(){return null;}
+    }}};
+  }
+}
+const admin={username:"root",displayName:"Root",role:"super_admin",sessionVersion:"root-v1"};
+async function token(){
+  const payload={sub:"root",role:"super_admin",ver:"root-v1",exp:Date.now()+3600000};
+  const body=Buffer.from(JSON.stringify(payload)).toString("base64url");
+  const key=await crypto.subtle.importKey("raw",encode(SECRET),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
+  const signature=await crypto.subtle.sign("HMAC",key,encode(body));
+  return body+"."+Buffer.from(signature).toString("base64url");
+}
+function request(path,method="GET",body,authToken){
+  const headers={};
+  if(body!==undefined)headers["Content-Type"]="application/json";
+  if(authToken)headers.Authorization="Bearer "+authToken;
+  return new Request("https://worker.test"+path,{method,headers,...(body!==undefined?{body:JSON.stringify(body)}:{})});
+}
+const imagekitConfig=JSON.stringify({publicKey:"public_testkey123456",privateKey:"private_testkey123456",urlEndpoint:"https://ik.imagekit.io/hubaish"});
+
+test("ImageKit upload auth is private and refuses to run until the Worker has its secret",async()=>{
+  const noKey=await worker.fetch(request("/public/photo-submissions/upload-auth","POST",{mediaType:"video",fileName:"a.mp4",mimeType:"video/mp4",size:10}),{ADMINS:new KV(),SESSION_SECRET:SECRET});
+  assert.equal(noKey.status,503);
+  assert.equal((await noKey.json()).code,"IMAGEKIT_SETUP_REQUIRED");
+  const response=await worker.fetch(request("/public/photo-submissions/upload-auth","POST",{mediaType:"video",fileName:"a.mp4",mimeType:"video/mp4",size:10}),{ADMINS:new KV(),DB:new MediaDB(),IMAGEKIT_CONFIG:imagekitConfig,SESSION_SECRET:SECRET});
+  const auth=await response.json();
+  assert.equal(response.status,200);
+  assert.equal(auth.isPrivateFile,true);
+  assert.equal(auth.provider,"imagekit");
+  assert.equal("privateKey" in auth,false);
+  assert.match(auth.folder,/^\/hubaish\/review\/pending\//);
+});
+
+test("ImageKit video stays private, is indexed in D1 as metadata only, streams only through the moderator endpoint, then deletes on rejection",async()=>{
+  const admins=new KV({"user:root":admin});
+  const db=new MediaDB();
+  const env={ADMINS:admins,DB:db,IMAGEKIT_CONFIG:imagekitConfig,SESSION_SECRET:SECRET,GITHUB_TOKEN:"test-token",REQUIRE_UGC_CONSENT:"0"};
+  const authToken=await token();
+  const originalFetch=globalThis.fetch;
+  let removedFile=false;
+  let fileDetails=null;
+  try{
+    globalThis.fetch=async(input,init={})=>{
+      const url=String(input);
+      if(url.includes("/v1/files/")&&init.method==="DELETE"){removedFile=true;return new Response(null,{status:204});}
+      if(url.includes("/v1/files/")&&(!init.method||init.method==="GET"))return new Response(JSON.stringify(fileDetails),{status:200,headers:{"Content-Type":"application/json"}});
+      if(url.startsWith("https://ik.imagekit.io/")){
+        const body=new Uint8Array([0,1,2,3,4,5]);
+        const range=init.headers?.Range||init.headers?.range;
+        return new Response(body,{status:range?206:200,headers:{"Content-Type":"video/mp4","Content-Length":String(body.length),"Accept-Ranges":"bytes",...(range?{"Content-Range":"bytes 0-5/6"}:{})}});
+      }
+      throw new Error("Unexpected test fetch: "+url);
+    };
+    const authResponse=await worker.fetch(request("/public/photo-submissions/upload-auth","POST",{
+      mediaType:"video",fileName:"hubaish-test.mp4",mimeType:"video/mp4",size:6
+    }),env);
+    assert.equal(authResponse.status,200);
+    const auth=await authResponse.json();
+    fileDetails={fileId:"fileid-test-123",filePath:auth.folder+"/hubaish-test.mp4",url:"https://ik.imagekit.io/hubaish"+auth.folder+"/hubaish-test.mp4",mimeType:"video/mp4",size:6,isPrivateFile:true};
+    const submitted=await worker.fetch(request("/public/photo-submissions","POST",{
+      mediaType:"video",name:"اختبار",title:"فيديو اختبار",landmarkName:"وادي الاختبار",location:"عزلة بني شبيب",
+      body:"اختبار رفع فيديو خاص قبل النشر.",source:"",photographer:"مصوّر الاختبار",license:"CC BY 4.0",
+      publishConsent:true,submissionId:auth.submissionId,uploadToken:auth.token,imageKitAttachment:{fileId:fileDetails.fileId}
+    }),env);
+    const payload=await submitted.json();
+    assert.equal(submitted.status,201);
+    assert.equal(payload.storage,"imagekit");
+    const stored=await admins.get("photo-submission:"+payload.id,"json");
+    assert.equal(stored.attachment.storage,"imagekit");
+    assert.equal("dataUrl" in stored.attachment,false);
+    assert.equal(JSON.stringify(stored).includes("AAAA"),false);
+    assert.equal(db.rows.has(payload.id),true);
+    assert.equal(db.rows.get(payload.id).storage_file_id,fileDetails.fileId);
+    assert.equal(JSON.stringify(db.rows.get(payload.id)).includes("dataUrl"),false);
+
+    const preview=await worker.fetch(request("/review/photo-submissions/media?id="+payload.id,"GET",undefined,authToken),env);
+    assert.equal(preview.status,200);
+    assert.equal(preview.headers.get("content-type"),"video/mp4");
+    assert.equal((await preview.arrayBuffer()).byteLength,6);
+
+    const publicPending=await worker.fetch(request("/public/photo-submissions/media?id="+payload.id),env);
+    assert.equal(publicPending.status,404);
+
+    const rejected=await worker.fetch(request("/review/photo-submissions","PATCH",{id:payload.id,action:"reject"},authToken),env);
+    assert.equal(rejected.status,200);
+    assert.equal(removedFile,true);
+    assert.equal(await admins.get("photo-submission:"+payload.id,"json"),null);
+    assert.equal(db.rows.has(payload.id),false);
+  }finally{globalThis.fetch=originalFetch;}
+});
+
+
+test("1.0.426 keeps photo uploads in KV but refuses inline or multipart video without private storage",async()=>{
+  const admins=new KV({"user:root":admin});
+  const env={ADMINS:admins,SESSION_SECRET:SECRET,GITHUB_TOKEN:"legacy-test-token",REQUIRE_UGC_CONSENT:"0"};
+  const photo=await worker.fetch(request("/public/photo-submissions","POST",{
+    mediaType:"photo",name:"مساهم",title:"صورة حبيش",landmarkName:"معلم حبيش",location:"قرية حضار",
+    body:"صورة للاختبار مع حق نشر واضح.",source:"",photographer:"مصور الاختبار",license:"CC BY 4.0",
+    publishConsent:true,attachment:{name:"photo.webp",mimeType:"image/webp",dataUrl:"data:image/webp;base64,AAAA"}
+  }),env);
+  assert.equal(photo.status,201);
+  const photoResult=await photo.json();
+  assert.equal(photoResult.status,"pending");
+  assert.equal((await admins.get("photo-submission:"+photoResult.id,"json")).mediaType,"photo");
+
+  const video=await worker.fetch(request("/public/photo-submissions","POST",{
+    mediaType:"video",name:"مساهم",title:"فيديو حبيش",landmarkName:"وادي حبيش",location:"قرية حضار",
+    body:"فيديو للاختبار مع حق نشر واضح.",source:"",photographer:"مصور الاختبار",license:"CC BY 4.0",
+    publishConsent:true,attachment:{name:"video.mp4",mimeType:"video/mp4",dataUrl:"data:video/mp4;base64,AAAA"}
+  }),env);
+  assert.equal(video.status,503);
+  assert.equal((await video.json()).code,"PRIVATE_MEDIA_STORAGE_REQUIRED");
+
+  const form=new FormData();
+  form.append("attachment",new Blob([new Uint8Array([0,1,2])],{type:"video/mp4"}),"video.mp4");
+  form.append("mediaType","video");
+  form.append("name","مساهم");
+  form.append("title","فيديو multipart");
+  form.append("landmarkName","وادي حبيش");
+  form.append("location","قرية حضار");
+  form.append("body","فيديو multipart لاختبار التوافق.");
+  form.append("source","");
+  form.append("photographer","مصور الاختبار");
+  form.append("publishConsent","true");
+  const multipart=await worker.fetch(new Request("https://worker.test/public/photo-submissions",{
+    method:"POST",body:form
+  }),env);
+  assert.equal(multipart.status,503);
+  assert.equal((await multipart.json()).code,"PRIVATE_MEDIA_STORAGE_REQUIRED");
+
+  const pendingKeys=[...admins.map.keys()].filter(key=>key.startsWith("photo-submission:"));
+  assert.deepEqual(pendingKeys,["photo-submission:"+photoResult.id]);
+});
+
+
+test("legacy R2 multipart upload enforces the 20 MiB server ceiling while the visitor form keeps its 10 MiB client limit",async()=>{
+  const admins=new KV();
+  const stored=[];
+  const bucket={
+    async put(key,body,options){stored.push({key,body,options});},
+    async delete(key){stored.splice(0,stored.length,...stored.filter(item=>item.key!==key));},
+    async head(){return null;},
+    async get(){return null;}
+  };
+  async function upload(size){
+    const form=new FormData();
+    form.append("attachment",new Blob([new Uint8Array(size)],{type:"video/mp4"}),"clip.mp4");
+    form.append("mediaType","video");
+    form.append("name","مساهم");
+    form.append("title","فيديو حبيش");
+    form.append("landmarkName","وادي حبيش");
+    form.append("location","عزلة بني شبيب");
+    form.append("body","مادة اختبار بحد حجم واضح.");
+    form.append("source","اختبار محلي");
+    form.append("photographer","مصور الاختبار");
+    form.append("publishConsent","true");
+    return worker.fetch(new Request("https://worker.test/public/photo-submissions",{method:"POST",body:form}),{
+      ADMINS:admins,MEDIA_BUCKET:bucket,SESSION_SECRET:SECRET,REQUIRE_UGC_CONSENT:"0"
+    });
+  }
+  const accepted=await upload(20*1024*1024);
+  assert.equal(accepted.status,201);
+  assert.equal(stored.length,1);
+  const tooLarge=await upload(20*1024*1024+1);
+  assert.equal(tooLarge.status,413);
+  assert.match((await tooLarge.json()).error,/20/);
+  assert.equal(stored.length,1);
+});

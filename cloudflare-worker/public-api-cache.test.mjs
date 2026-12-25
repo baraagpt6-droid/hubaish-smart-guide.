@@ -192,3 +192,24 @@ test("public media requests carrying Cookie or Authorization are forced to no-st
     assert.equal(response.headers.get("Cloudflare-CDN-Cache-Control"), null);
   }
 });
+
+
+test("consent preflight permits the app-version headers required by authenticated submissions", async () => {
+  const origin = "https://baraagpt6-droid.github.io";
+  const response = await worker.fetch(new Request("https://worker.test/identity/ugc-consent", {
+    method: "OPTIONS",
+    headers: {
+      Origin: origin,
+      "Access-Control-Request-Method": "POST",
+      "Access-Control-Request-Headers": "authorization,content-type,x-hubaish-app-version,x-hubaish-app-code"
+    }
+  }), { ADMINS: { async get() { return null; } } });
+
+  assert.equal(response.status, 204);
+  assert.equal(response.headers.get("Access-Control-Allow-Origin"), origin);
+  const allowed = new Set((response.headers.get("Access-Control-Allow-Headers") || "")
+    .split(",").map(value => value.trim().toLowerCase()));
+  for (const header of ["authorization", "content-type", "x-hubaish-app-version", "x-hubaish-app-code"]) {
+    assert.ok(allowed.has(header), "CORS must allow " + header);
+  }
+});

@@ -3,6 +3,22 @@ main = "worker.js"
 workers_dev = true
 compatibility_date = "2024-11-01"
 
+# Low-volume production diagnostics; query strings are redacted by default.
+# The account's Free Observability plan caps ingestion at 500 MB/day.
+[observability]
+redact_query_string = true
+
+[observability.logs]
+enabled = true
+head_sampling_rate = 0.05
+invocation_logs = true
+persist = true
+
+[observability.traces]
+enabled = true
+head_sampling_rate = 0.01
+persist = true
+
 [cache]
 enabled = true
 

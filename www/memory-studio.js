@@ -8,15 +8,19 @@
     return n;
   };
   const themes = [
-    {name:'ذهبي ملكي', base:'#09291e', mid:'#11583b', accent:'#e3bd62', light:'#fff1b9', ink:'#10291e'},
+    {name:'ذهبي ملكي', base:'#4a3214', mid:'#a8792d', accent:'#f0c96b', light:'#fff3c8', ink:'#39220b'},
     {name:'زمردي تراثي', base:'#063b30', mid:'#16866b', accent:'#c3a45d', light:'#e9dba2', ink:'#073226'},
     {name:'ليلي فاخر', base:'#101327', mid:'#34345e', accent:'#d2a85e', light:'#f7dfad', ink:'#16172c'},
     {name:'أبيض كلاسيكي', base:'#e9e3d3', mid:'#fffdf4', accent:'#90651e', light:'#263a2c', ink:'#263a2c', pale:true}
   ];
   const quotes = ['حُبيش.. ذاكرة الغيم وحكاية المكان','من جبال حُبيش تبدأ الحكاية','تراث حُبيش في القلب','ذكرى من قرى حُبيش'];
+  const MAX_MEMORY_PHOTO_BYTES = 10 * 1024 * 1024;
+  const ALLOWED_MEMORY_PHOTO_TYPES = new Set(['image/jpeg','image/png','image/webp']);
   let dialog, canvas, image = null, file = null, objectUrl = '', theme = 0, zoom = 1, pan = {x:0,y:0};
   const pointers = new Map();
-  let gesture = null;
+  let gesture = null, memoryShelf = null, memoryButton = null, saving = false;
+  let memoryDbPromise = null;
+  const memoryObjectUrls = new Set();
   const button = (text, fn, cls = 'hubaish-gold-action') => {
     const b = el('button',cls,text); b.type = 'button'; b.onclick = fn; return b;
   };
@@ -61,6 +65,7 @@
   }
   function draw() {
     if (!canvas) return;
+    canvas.classList.toggle('hubaish-memory-empty-prompt', !image);
     const ctx = canvas.getContext('2d'), t = themes[theme], w=1440,h=1800;
     ctx.clearRect(0,0,w,h);
     const bg = ctx.createLinearGradient(0,0,w,h); bg.addColorStop(0,t.base); bg.addColorStop(.55,t.mid); bg.addColorStop(1,t.base);
@@ -89,7 +94,11 @@
         ctx.lineTo(930,y-10); ctx.lineTo(1080,y-85); ctx.lineTo(1350,y+95); ctx.stroke();
       }
       ctx.globalAlpha=1;
-      text(ctx,'اختر صورة من الاستوديو لتزيين ذكراك',720,1080,42,t.light,700);
+      ctx.save();
+      ctx.fillStyle='rgba(5,20,15,.84)'; round(ctx,285,1006,870,148,28); ctx.fill();
+      ctx.strokeStyle=t.accent; ctx.lineWidth=3; round(ctx,285,1006,870,148,28); ctx.stroke();
+      text(ctx,'اختر صورة من الاستوديو لتزيين ذكراك',720,1095,42,t.light,800,800);
+      ctx.restore();
     }
     ctx.restore(); ctx.strokeStyle=t.accent;ctx.lineWidth=9;round(ctx,frame.x,frame.y,frame.w,frame.h,36);ctx.stroke();
     const banner=ctx.createLinearGradient(130,0,1310,0);
@@ -104,7 +113,14 @@
   }
   function resetView() { zoom=1;pan={x:0,y:0};const range=$('[data-memory-zoom]',dialog);if(range)range.value='1';draw(); }
   function selectFile(selected) {
-    if (!selected || !selected.type.startsWith('image/')) { status('اختر ملف صورة صالحاً.'); return; }
+    if (!selected || !ALLOWED_MEMORY_PHOTO_TYPES.has(selected.type)) {
+      status('اختر صورة بصيغة JPG أو PNG أو WebP.');
+      return;
+    }
+    if (selected.size <= 0 || selected.size > MAX_MEMORY_PHOTO_BYTES) {
+      status('حجم الصورة يجب أن يكون أكبر من صفر ولا يتجاوز 10 ميغابايت.');
+      return;
+    }
     if (objectUrl) URL.revokeObjectURL(objectUrl);
     objectUrl=URL.createObjectURL(selected);
     const next=new Image(), url=objectUrl;
@@ -143,20 +159,173 @@
   function dataUrl(b) {
     return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result));r.onerror=reject;r.readAsDataURL(b);});
   }
+  function openMemoryDatabase() {
+    if (!window.indexedDB?.open) return Promise.reject(new Error('التخزين المحلي الدائم غير متاح على هذا الجهاز.'));
+    if (memoryDbPromise) return memoryDbPromise;
+    memoryDbPromise = new Promise((resolve,reject) => {
+      const request = window.indexedDB.open('hubaish-memory-studio',1);
+      request.onupgradeneeded = () => {
+        const database = request.result;
+        if (!database.objectStoreNames.contains('cards')) database.createObjectStore('cards',{keyPath:'id'});
+      };
+      request.onsuccess = () => {
+        const database = request.result;
+        database.onversionchange = () => database.close();
+        resolve(database);
+      };
+      request.onerror = () => { memoryDbPromise = null; reject(request.error || new Error('تعذر فتح سجل الذكريات.')); };
+      request.onblocked = () => { memoryDbPromise = null; reject(new Error('أغلق نسخة أخرى من الدليل ثم أعد فتح الذكريات.')); };
+    });
+    return memoryDbPromise;
+  }
+  async function saveMemoryRecord(record) {
+    const database = await openMemoryDatabase();
+    return new Promise((resolve,reject) => {
+      const transaction = database.transaction('cards','readwrite');
+      transaction.objectStore('cards').put(record);
+      transaction.oncomplete = () => resolve(record);
+      transaction.onerror = () => reject(transaction.error || new Error('تعذر حفظ البطاقة في سجل الذكريات.'));
+      transaction.onabort = () => reject(transaction.error || new Error('أُلغي حفظ البطاقة.'));
+    });
+  }
+  async function listMemoryRecords() {
+    const database = await openMemoryDatabase();
+    return new Promise((resolve,reject) => {
+      const transaction = database.transaction('cards','readonly');
+      const request = transaction.objectStore('cards').getAll();
+      request.onsuccess = () => resolve((request.result || []).sort((a,b) => String(b.createdAt||'').localeCompare(String(a.createdAt||''))));
+      request.onerror = () => reject(request.error || new Error('تعذر قراءة الذكريات المحفوظة.'));
+      transaction.onabort = () => reject(transaction.error || new Error('تعذر قراءة سجل الذكريات.'));
+    });
+  }
+  async function deleteMemoryRecord(id) {
+    const database = await openMemoryDatabase();
+    return new Promise((resolve,reject) => {
+      const transaction = database.transaction('cards','readwrite');
+      transaction.objectStore('cards').delete(id);
+      transaction.oncomplete = resolve;
+      transaction.onerror = () => reject(transaction.error || new Error('تعذر حذف البطاقة.'));
+      transaction.onabort = () => reject(transaction.error || new Error('أُلغي حذف البطاقة.'));
+    });
+  }
+  function downloadBlob(value, filename) {
+    const url = URL.createObjectURL(value);
+    const anchor = el('a');
+    anchor.href = url;
+    anchor.download = filename || 'hubaish-memory-card.png';
+    document.body.append(anchor);
+    anchor.click();
+    anchor.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url),30000);
+  }
+  function clearMemoryObjectUrls() {
+    for (const url of memoryObjectUrls) URL.revokeObjectURL(url);
+    memoryObjectUrls.clear();
+  }
+  async function renderMemoryShelf() {
+    if (!memoryShelf) return;
+    clearMemoryObjectUrls();
+    memoryShelf.replaceChildren();
+    const records = await listMemoryRecords();
+    if (!records.length) {
+      memoryShelf.append(el('p','hubaish-studio-empty','لا توجد ذكريات محفوظة. احفظ أول بطاقة لتظهر هنا.'));
+      return;
+    }
+    const heading = el('h3','hubaish-memory-shelf-title','بطاقاتك المحفوظة');
+    const grid = el('div','hubaish-memory-shelf-grid');
+    for (const record of records) {
+      const card = el('article','hubaish-memory-card');
+      const preview = el('img','hubaish-memory-card-preview');
+      preview.alt = record.title || 'بطاقة ذكرى من حُبيش';
+      preview.loading = 'lazy';
+      const previewUrl = URL.createObjectURL(record.blob);
+      memoryObjectUrls.add(previewUrl);
+      preview.src = previewUrl;
+      const copy = el('div','hubaish-memory-card-copy');
+      const title = el('strong','',record.title || 'ذكرى من حُبيش');
+      const details = el('small','',[
+        record.themeName || '',
+        [record.village,record.district].filter(Boolean).join(' · '),
+        record.createdAt ? new Intl.DateTimeFormat('ar',{dateStyle:'medium'}).format(new Date(record.createdAt)) : ''
+      ].filter(Boolean).join(' • '));
+      copy.append(title,details);
+      const actionsRow = el('div','hubaish-memory-card-actions');
+      const download = button('تنزيل PNG',() => downloadBlob(record.blob,record.fileName),'hubaish-outline-action');
+      const remove = button('حذف',async() => {
+        remove.disabled = true;
+        try {
+          await deleteMemoryRecord(record.id);
+          status('حُذفت البطاقة من ذكرياتي.');
+          await renderMemoryShelf();
+        } catch(error) {
+          remove.disabled = false;
+          status(error.message || 'تعذر حذف البطاقة.');
+        }
+      },'hubaish-outline-action');
+      actionsRow.append(download,remove);
+      card.append(preview,copy,actionsRow);
+      grid.append(card);
+    }
+    memoryShelf.append(heading,grid);
+  }
+  async function toggleMemoryShelf() {
+    if (!memoryShelf) return;
+    const open = memoryShelf.hidden;
+    memoryShelf.hidden = !open;
+    memoryButton?.setAttribute('aria-expanded',String(open));
+    if (!open) { clearMemoryObjectUrls(); return; }
+    try {
+      memoryShelf.replaceChildren(el('p','hubaish-studio-empty','جارٍ تحميل ذكرياتك...'));
+      await renderMemoryShelf();
+    } catch(error) {
+      memoryShelf.replaceChildren(el('p','hubaish-studio-empty',error.message || 'تعذر تحميل الذكريات.'));
+    }
+  }
   async function save() {
-    if(!ready())return;
+    if(!ready() || saving)return;
+    saving=true;
+    const saveButton=document.getElementById('hubaishMemorySave');
+    if(saveButton){saveButton.disabled=true;saveButton.textContent='جارٍ الحفظ...';}
     try {
       await document.fonts?.ready;draw();
-      const b=await blob();if(!b)throw Error('export');
-      if(window.HubaishNativeFiles?.savePoster) {
-        const result=JSON.parse(window.HubaishNativeFiles.savePoster('hubaish-memory-card.png',await dataUrl(b)));
-        if(!result.ok)throw Error('save');
-      } else {
-        const url=URL.createObjectURL(b),a=el('a');a.href=url;a.download='hubaish-memory-card.png';
-        document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
-      }
-      status('تم حفظ بطاقة الذكرى بصيغة PNG.');
-    } catch { status('تعذر حفظ البطاقة. حاول مجدداً.'); }
+      const cardBlob=await blob();if(!cardBlob)throw Error('تعذر تجهيز صورة البطاقة.');
+      const id=window.crypto?.randomUUID?.()||('memory-'+Date.now()+'-'+Math.random().toString(36).slice(2));
+      const name=field('name')?.value.trim()||'';
+      const district=field('district')?.value||'';
+      const village=field('village')?.value.trim()||'';
+      const quote=field('quote')?.value||quotes[0];
+      const createdAt=new Date().toISOString();
+      const record={
+        id,
+        title:village ? 'ذكرى من '+village : 'ذكرى من حُبيش',
+        fileName:'hubaish-memory-card-'+id+'.png',
+        blob:cardBlob,
+        name,district,village,quote,
+        themeName:themes[theme].name,
+        createdAt
+      };
+      await saveMemoryRecord(record);
+      let phoneCopy=false;
+      try {
+        if(window.HubaishNativeFiles?.savePoster) {
+          const nativeResult=window.HubaishNativeFiles.savePoster(record.fileName,await dataUrl(cardBlob));
+          const parsed=typeof nativeResult==='string'?JSON.parse(nativeResult):nativeResult;
+          phoneCopy=parsed?.ok===true;
+        } else {
+          downloadBlob(cardBlob,record.fileName);
+          phoneCopy=true;
+        }
+      } catch { phoneCopy=false; }
+      if(memoryShelf && !memoryShelf.hidden) await renderMemoryShelf();
+      status(phoneCopy
+        ? 'تم حفظ البطاقة داخل ذكرياتي وتنزيل نسخة PNG.'
+        : 'تم حفظ البطاقة داخل ذكرياتي. تعذر تصدير نسخة للهاتف، ويمكن تنزيلها من ذكرياتي.');
+    } catch(error) {
+      status(error?.message || 'تعذر حفظ البطاقة داخل ذكرياتي. تحقق من مساحة التخزين ثم أعد المحاولة.');
+    } finally {
+      saving=false;
+      if(saveButton){saveButton.disabled=false;saveButton.textContent='حفظ البطاقة';}
+    }
   }
   async function share() {
     if(!ready())return;
@@ -168,8 +337,13 @@
         if(!result.ok)throw Error('share');
       } else {
         const f=new File([b],'hubaish-memory-card.png',{type:'image/png'});
-        if(!navigator.canShare?.({files:[f]})) {status('المشاركة غير متاحة هنا. يمكنك حفظ البطاقة.');return;}
-        await navigator.share({files:[f],title:'إطار الذكرى من حُبيش'});
+        if(typeof navigator.share==='function' && navigator.canShare?.({files:[f]})) {
+          await navigator.share({files:[f],title:'إطار الذكرى من حُبيش'});
+        } else {
+          downloadBlob(b,'hubaish-memory-card.png');
+          status('المشاركة المباشرة غير متاحة. تم تنزيل البطاقة لإرفاقها يدوياً.');
+          return;
+        }
       }
       status('فُتحت خيارات المشاركة.');
     } catch(error) { if(error?.name!=='AbortError')status('تعذرت المشاركة. يمكنك حفظ البطاقة.'); }
@@ -184,8 +358,16 @@
     put('mediaType','photo');put('name',name);put('title','صورة من حُبيش — '+village);
     put('landmarkName','قرية '+village);put('location','عزلة '+district+' - قرية '+village+'، حُبيش');
     put('body','صورة من '+village+'، '+quotes[0]);put('source','أُرسلت عبر استوديو إطار الذكرى.');
-    try {const transfer=new DataTransfer();transfer.items.add(file);const attachment=form.elements.namedItem('attachment');
-      attachment.files=transfer.files;attachment.dispatchEvent(new Event('change',{bubbles:true}));} catch {}
+    try {
+      const transfer=new DataTransfer();transfer.items.add(file);
+      const attachment=form.elements.namedItem('attachment');
+      if(!attachment)throw new Error('حقل إرفاق الصورة غير موجود.');
+      attachment.files=transfer.files;
+      attachment.dispatchEvent(new Event('change',{bubbles:true}));
+    } catch(error) {
+      status('تعذر نقل الصورة إلى نموذج المعرض. أعد اختيار الصورة من نموذج المعرض.');
+      return;
+    }
     const consent=form.elements.namedItem('publishConsent');if(consent)consent.checked=false;
     dialog.close();setTimeout(()=>form.scrollIntoView({behavior:'smooth',block:'center'}),220);
   }
@@ -197,7 +379,7 @@
     const close=button('×',()=>dialog.close(),'experience-dialog-close');close.setAttribute('aria-label','إغلاق');
     const title=el('h2','','إطار الذكرى من حُبيش');title.id='hubaishMemoryTitle';
     const intro=el('p','hubaish-directory-intro','صمّم بطاقة لذكراك من قرى حُبيش.');
-    const fileInput=el('input');fileInput.type='file';fileInput.accept='image/*';fileInput.hidden=true;fileInput.dataset.memoryField='photo';fileInput.dataset.skipImageCompression='true';
+    const fileInput=el('input');fileInput.type='file';fileInput.accept='image/jpeg,image/png,image/webp';fileInput.hidden=true;fileInput.dataset.memoryField='photo';fileInput.dataset.skipImageCompression='true';
     const pick=icon(button('اختر صورة من الاستوديو',()=>fileInput.click()),'camera');
     pick.classList.add('hubaish-studio-action');
     fileInput.onchange=()=>selectFile(fileInput.files?.[0]);
@@ -235,18 +417,28 @@
     });
     canvas=el('canvas','hubaish-studio-canvas');canvas.width=1440;canvas.height=1800;canvas.setAttribute('aria-label','معاينة بطاقة الذكرى');
     const zoomLabel=icon(el('label','hubaish-zoom-label','تكبير الصورة وتحريكها داخل الإطار'),'search');
-    const range=el('input');range.type='range';range.min='1';range.max='4';range.step='.05';range.value='1';range.dataset.memoryZoom='true';
+    const range=el('input');range.type='range';range.min='1';range.max='4';range.step='.05';range.value='1';range.dir='rtl';range.dataset.memoryZoom='true';
     range.oninput=()=>updateZoom(range.value);zoomLabel.append(range);
     const actions=el('div','hubaish-studio-actions');
     const saveButton=icon(button('حفظ البطاقة',save),'save');saveButton.id='hubaishMemorySave';
     const shareButton=icon(button('مشاركة البطاقة',share,'hubaish-outline-action'),'share');shareButton.id='hubaishMemoryShare';
     const reviewButton=button('إرسال الصورة لمراجعة المعرض',review,'hubaish-outline-action');reviewButton.id='hubaishMemoryReview';
-    actions.append(saveButton,shareButton,reviewButton);
+    memoryButton=button('ذكرياتي',toggleMemoryShelf,'hubaish-outline-action');
+    memoryButton.id='hubaishMemoryShelfToggle';memoryButton.setAttribute('aria-expanded','false');
+    memoryShelf=el('section','hubaish-memory-shelf');memoryShelf.id='hubaishMemoryShelf';
+    memoryShelf.hidden=true;memoryShelf.setAttribute('aria-label','بطاقات الذكريات المحفوظة');
+    actions.append(saveButton,shareButton,reviewButton,memoryButton);
     const message=el('p','hubaish-directory-status');message.id='hubaishMemoryStatus';message.setAttribute('role','status');
-    panel.append(close,title,intro,pick,fileInput,themesRow,canvas,zoomLabel,fields,actions,message);
+    panel.append(close,title,intro,pick,fileInput,themesRow,canvas,zoomLabel,fields,actions,memoryShelf,message);
     dialog.append(panel);document.body.append(dialog);bindPan();draw();
+    dialog.addEventListener('close',clearMemoryObjectUrls);
     document.fonts?.ready.then(draw);
   }
   async function open() {create();if(!dialog.open)dialog.showModal();await document.fonts?.ready;draw();}
-  window.HubaishMemoryStudio={open};
+  async function openMemories() {
+    create();
+    if(!dialog.open)dialog.showModal();
+    if(memoryShelf?.hidden)await toggleMemoryShelf();
+  }
+  window.HubaishMemoryStudio={open,openMemories};
 })();

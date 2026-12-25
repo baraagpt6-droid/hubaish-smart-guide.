@@ -564,7 +564,73 @@ async function getUnifiedModerationRecords(env,status="pending"){
   }
   try{for(const item of await kvList(env,"gulf-record:",700))if(item?.id&&matches(item)&&!gulfRecords.has(String(item.id)))gulfRecords.set(String(item.id),item)}catch{}
   for(const item of gulfRecords.values())rows.push({...item,section:"gulf",entityType:"gulf_"+String(item.type||"fazaa"),recordKind:"gulf"});
-  return rows.sort((a,b)=>String(b.createdAt||b.submittedAt||"").localeCompare(String(a.createdAt||a.submittedAt||""))).slice(0,700);
+  const itemStatus=status==="verified"?"approved":status;
+  const matchesMedia=item=>status==="all"?["pending","approved","rejected"].includes(item.status):status==="verified"?item.status==="approved"&&(item.isVerified===true||item.is_verified===true):item.status===itemStatus;
+  if(hasD1(env)){
+    try{
+      const where=status==="all"?"status IN ('pending','approved','rejected')":status==="verified"?"status='approved'":"status=?";
+      const values=status==="all"||status==="verified"?[]:[status];
+      const mediaRows=await d1All(env,"SELECT id,media_type AS type,mime_type,byte_size,status,kv_key,metadata_json,created_at FROM account_media WHERE "+where+" ORDER BY created_at DESC LIMIT 180",values);
+      for(const row of mediaRows){
+        const metadata=(()=>{try{return JSON.parse(row.metadata_json||"{}")}catch{return {}}})();
+        rows.push({
+          id:row.id,section:"media",entityType:row.type==="tourism"?"media_tourism":"media_account",
+          recordKind:"account_media",type:"media",status:row.status,
+          title:metadata.title||"صورة لمعلم سياحي",placeName:metadata.title||"",
+          uzlahName:metadata.uzlahName||"",location:metadata.uzlahName||"",
+          source:metadata.sourceUrl||metadata.attribution||"",
+          mediaType:row.type||"contribution",mimeType:row.mime_type,byteSize:Number(row.byte_size||0),
+          createdAt:row.created_at,metadata
+        });
+      }
+    }catch{}
+  }
+  const visitorMedia=new Map(),visitorPrefixes=status==="pending"?["photo-submission:"]:status==="approved"?["photo-published:"]:status==="all"?["photo-submission:","photo-published:"]:[];
+  if(hasD1(env)&&status!=="verified"){
+    try{
+      const where=status==="all"?"status IN ('pending','approved')":"status=?";
+      const values=status==="all"?[]:[status];
+      const mediaRows=await d1All(env,"SELECT id,media_type,status,storage_provider,storage_file_id,storage_path,mime_type,byte_size,metadata_json,submitted_at,reviewed_at,reviewed_by FROM visitor_media_submissions WHERE "+where+" ORDER BY submitted_at DESC LIMIT 500",values);
+      for(const row of mediaRows){
+        let metadata={};try{metadata=JSON.parse(row.metadata_json||"{}")}catch{}
+        visitorMedia.set(String(row.id),{
+          ...metadata,id:String(row.id),mediaType:row.media_type,status:row.status,
+          submittedAt:row.submitted_at||"",reviewedAt:row.reviewed_at||"",reviewedBy:row.reviewed_by||"",
+          attachment:{storage:row.storage_provider,fileId:row.storage_file_id,filePath:row.storage_path,name:metadata.name||"",mimeType:row.mime_type,size:Number(row.byte_size||0)}
+        });
+      }
+    }catch{}
+  }
+  for(const prefix of visitorPrefixes){
+    try{
+      for(const item of await kvList(env,prefix,500)){
+        if(!item?.id)continue;
+        const itemStatus=item.status==="approved"?"approved":"pending";
+        if(status!=="all"&&itemStatus!==status)continue;
+        const previous=visitorMedia.get(String(item.id));
+        if(!previous||itemStatus==="approved")visitorMedia.set(String(item.id),item);
+      }
+    }catch{}
+  }
+  for(const item of visitorMedia.values()){
+    const attachment=item.attachment&&typeof item.attachment==="object"?{
+      name:String(item.attachment.name||"").slice(0,120),
+      mimeType:String(item.attachment.mimeType||"").slice(0,80)
+    }:null;
+    rows.push({
+      id:String(item.id),section:"media",entityType:item.mediaType==="video"?"media_video":"media_photo",
+      recordKind:"visitor_media",type:"media",status:item.status==="approved"?"approved":"pending",
+      title:String(item.title||item.landmarkName||"مساهمة وسائط").slice(0,180),
+      placeName:String(item.landmarkName||"").slice(0,160),
+      uzlahName:String(item.location||"").slice(0,120),location:String(item.location||"").slice(0,120),
+      body:String(item.body||"").slice(0,3000),source:String(item.source||"").slice(0,1000),
+      mediaType:item.mediaType==="video"?"video":"photo",
+      mimeType:attachment?.mimeType||"",byteSize:Number(item.attachment?.size||item.attachment?.byteSize||0),
+      attachment,previewPath:attachment?"/review/photo-submissions/media?id="+encodeURIComponent(item.id):"",
+      mediaUrl:typeof item.mediaUrl==="string"?item.mediaUrl:"",createdAt:item.submittedAt||item.reviewedAt||""
+    });
+  }
+  return rows.sort((a,b)=>String(b.createdAt||b.submittedAt||"").localeCompare(String(a.createdAt||a.submittedAt||""))).slice(0,900);
 }
 async function deleteSmartSubmission(env,id,type){
   const table=type==="job"?"jobs":"listings";
@@ -633,17 +699,19 @@ async function reviewSmartSubmission(env,id,type,status,actor,edit={}){
   }
   if(request.method==="GET"&&path==="/admin/queue-summary"){
     const actor=await actorFor(resolveActor);requireAdmin(actor,true);
-    const count=async sql=>{try{const row=await env.DB.prepare(sql).bind().first();return Number(row?.total||0)}catch{return null}};
-    const [contributions,fazaa,harvest,trader,creator,listings,jobs]=await Promise.all([
-      count("SELECT COUNT(*) AS total FROM contributions WHERE status='pending'"),
-      count("SELECT COUNT(*) AS total FROM gulf_records WHERE status='pending' AND record_type='fazaa'"),
-      count("SELECT COUNT(*) AS total FROM gulf_records WHERE status='pending' AND record_type='harvest'"),
-      count("SELECT COUNT(*) AS total FROM gulf_records WHERE status='pending' AND record_type='trader'"),
-      count("SELECT COUNT(*) AS total FROM gulf_records WHERE status='pending' AND record_type='creator'"),
-      count("SELECT COUNT(*) AS total FROM listings WHERE status='pending'"),
-      count("SELECT COUNT(*) AS total FROM jobs WHERE status='pending'")
-    ]);
-    return json({counts:{contributions,fazaa,harvest,trader,creator,listingsAndJobs:listings===null||jobs===null?null:listings+jobs},updatedAt:nowIso(),source:"d1"});
+    const pending=await getUnifiedModerationRecords(env,"pending");
+    const count=predicate=>pending.reduce((total,item)=>total+(predicate(item)?1:0),0);
+    const counts={
+      contributions:count(item=>item.section==="contributions"),
+      fazaa:count(item=>item.section==="gulf"&&item.entityType==="gulf_fazaa"),
+      harvest:count(item=>item.section==="gulf"&&item.entityType==="gulf_harvest"),
+      trader:count(item=>item.section==="gulf"&&item.entityType==="gulf_trader"),
+      creator:count(item=>item.section==="gulf"&&item.entityType==="gulf_creator"),
+      listingsAndJobs:count(item=>item.section==="listings"),
+      schoolsAndServices:count(item=>["school","service","facility"].includes(String(item.type||item.entityType||"").toLowerCase())),
+      photosAndVideos:count(item=>item.section==="media")
+    };
+    return json({counts,total:pending.length,updatedAt:nowIso(),source:"unified-kv-d1"});
   }
   if(request.method==="GET"&&path==="/admin/market-rates/status"){
     const actor=await actorFor(resolveActor);requireAdmin(actor,true);

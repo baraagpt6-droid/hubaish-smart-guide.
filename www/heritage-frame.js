@@ -75,14 +75,19 @@
     ctx.restore();
   }
   async function loadImage(file){
-    if('createImageBitmap'in window)return createImageBitmap(file,{imageOrientation:'from-image'});
+    if(typeof window.createImageBitmap==='function'){
+      try{return await createImageBitmap(file,{imageOrientation:'from-image'})}
+      catch{
+        try{return await createImageBitmap(file)}
+        catch{}
+      }
+    }
     const url=URL.createObjectURL(file);
     try{
       const image=new Image();
       await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=()=>reject(new Error('تعذر فتح الصورة.'));image.src=url});
       return image;
-    }catch(error){throw error}
-    finally{URL.revokeObjectURL(url)}
+    }finally{URL.revokeObjectURL(url)}
   }
   function drawFrame(canvas,image,metadata){
     const ctx=canvas.getContext('2d',{alpha:false});
@@ -180,15 +185,15 @@
     const clearVideo=()=>{video.pause();video.removeAttribute('src');video.load();video.hidden=true;if(videoUrl)URL.revokeObjectURL(videoUrl);videoUrl='';};
     const draw=async()=>{
       const ticket=++generation;const selected=input.files?.[0];
-      if(!selected){currentBlob=null;currentFile=null;share.disabled=true;share.hidden=true;heading.textContent='معاينة الصورة أو الفيديو';copyNode.hidden=false;copyNode.textContent=copy.choose;panel.setAttribute('aria-label','معاينة الصورة أو الفيديو');clearVideo();canvas.hidden=true;panel.classList.remove('is-video');setStatus(form,copy.reset);return}
+      if(!selected){currentBlob=null;currentFile=null;share.disabled=true;share.hidden=true;const videoMode=field(form,'mediaType')?.value==='video';heading.textContent=videoMode?'معاينة الفيديو قبل الإرسال':'معاينة الصورة داخل البرواز التراثي';copyNode.hidden=true;panel.setAttribute('aria-label',videoMode?'معاينة الفيديو':'معاينة البرواز التراثي');clearVideo();canvas.hidden=true;panel.classList.remove('is-video');panel.classList.add('is-empty');setStatus(form,videoMode?'اختر فيديو لعرض معاينته.':'اختر صورة لعرض البرواز التراثي.');return}
       if(selected.type.startsWith('video/')){
-        currentBlob=null;currentFile=null;share.disabled=true;share.hidden=true;heading.textContent='معاينة الفيديو قبل الإرسال';copyNode.hidden=false;copyNode.textContent='يمكنك تشغيل الفيديو والتحقق منه هنا. سيظهر للزوار بعد اعتماد الإدارة.';panel.setAttribute('aria-label','معاينة الفيديو');panel.classList.add('is-video');canvas.hidden=true;clearVideo();
+        currentBlob=null;currentFile=null;share.disabled=true;share.hidden=true;heading.textContent='معاينة الفيديو قبل الإرسال';copyNode.hidden=false;copyNode.textContent='يمكنك تشغيل الفيديو والتحقق منه هنا. سيظهر للزوار بعد اعتماد الإدارة.';panel.setAttribute('aria-label','معاينة الفيديو');panel.classList.remove('is-empty');panel.classList.add('is-video');canvas.hidden=true;clearVideo();
         if(!['video/mp4','video/webm'].includes(selected.type)){setStatus(form,'اختر فيديو MP4 أو WebM.',true);return}
         videoUrl=URL.createObjectURL(selected);video.src=videoUrl;video.hidden=false;video.load();
         setStatus(form,copy.video);return;
       }
       if(!selected.type.startsWith('image/')){setStatus(form,'اختر صورة JPEG أو PNG أو WebP.',true);share.disabled=true;return}
-      clearVideo();canvas.hidden=false;panel.classList.remove('is-video');heading.textContent='معاينة الصورة داخل البرواز التراثي';copyNode.hidden=true;panel.setAttribute('aria-label','معاينة البرواز التراثي');share.hidden=false;share.disabled=true;setStatus(form,copy.preparing);
+      clearVideo();canvas.hidden=false;panel.classList.remove('is-video','is-empty');heading.textContent='معاينة الصورة داخل البرواز التراثي';copyNode.hidden=true;panel.setAttribute('aria-label','معاينة البرواز التراثي');share.hidden=false;share.disabled=true;setStatus(form,copy.preparing);
       rendering=(async()=>{
         await ensureFont();
         const image=await loadImage(selected);
@@ -205,19 +210,38 @@
     };
     const scheduleDraw=()=>((window.requestAnimationFrame||((callback)=>window.setTimeout(callback,0)))(()=>{void draw()}));
     input.addEventListener('change',scheduleDraw);
+    field(form,'mediaType')?.addEventListener('change',scheduleDraw);
     input.addEventListener('hubaish:image-compressed',scheduleDraw);
     ['title','location','photographer'].forEach(name=>field(form,name)?.addEventListener('input',()=>{
       if(!input.files?.[0]||input.files[0].type.startsWith('video/'))return;
       scheduleDraw();
     }));
     form.addEventListener('reset',()=>{
-      generation++;currentBlob=null;currentFile=null;share.disabled=true;share.hidden=true;clearVideo();canvas.hidden=true;panel.classList.remove('is-video');panel.hidden=false;heading.textContent='معاينة الصورة أو الفيديو';copyNode.hidden=false;copyNode.textContent=copy.choose;panel.setAttribute('aria-label','معاينة الصورة أو الفيديو');
+      generation++;currentBlob=null;currentFile=null;share.disabled=true;share.hidden=true;clearVideo();canvas.hidden=true;panel.classList.remove('is-video');panel.classList.add('is-empty');panel.hidden=false;heading.textContent=field(form,'mediaType')?.value==='video'?'معاينة الفيديو قبل الإرسال':'معاينة الصورة داخل البرواز التراثي';copyNode.hidden=true;panel.setAttribute('aria-label','معاينة الصورة أو الفيديو');
       setStatus(form,copy.reset);progress.hidden=true;fill.style.width='0%';
       const ctx=canvas.getContext('2d');ctx.clearRect(0,0,WIDTH,HEIGHT);
     });
     share.addEventListener('click',async()=>{
       if(!currentFile)return;
       try{
+        const nativeFiles=window.HubaishNativeFiles;
+        if(typeof nativeFiles?.savePoster==='function'){
+          const pngDataUrl=canvas.toDataURL('image/png');
+          const nativeName='hubaish-heritage-frame.png';
+          let saved;
+          try{saved=JSON.parse(nativeFiles.savePoster(nativeName,pngDataUrl)||'{}')}
+          catch{throw new Error('تعذر حفظ البطاقة في مجلد التنزيلات.')}
+          if(!saved?.ok)throw new Error('تعذر حفظ البطاقة في مجلد التنزيلات.');
+          setStatus(form,'تم حفظ البطاقة في Downloads/Hubaish Guide.');
+          if(typeof nativeFiles.sharePoster==='function'){
+            let shared;
+            try{shared=JSON.parse(nativeFiles.sharePoster(nativeName,pngDataUrl,copy.title+' — '+copy.invitation)||'{}')}
+            catch{setStatus(form,'تم حفظ البطاقة. تعذر فتح نافذة المشاركة.',true);return}
+            if(!shared?.ok)setStatus(form,'تم حفظ البطاقة. تعذر فتح نافذة المشاركة.',true);
+            else setStatus(form,'تم حفظ البطاقة وفتح خيارات المشاركة. لن تُرسل حتى تختار تطبيقاً.');
+          }
+          return;
+        }
         if(navigator.share&&navigator.canShare?.({files:[currentFile]})){
           await navigator.share({files:[currentFile],title:copy.title,text:copy.invitation});
         }else{
@@ -226,7 +250,7 @@
           window.open('https://wa.me/?text='+encodeURIComponent(copy.title+' — '+copy.invitation),'_blank','noopener,noreferrer');
           setStatus(form,copy.shareFallback);
         }
-      }catch(error){if(error?.name!=='AbortError')setStatus(form,'تعذرت المشاركة. استخدم زر التحميل في المتصفح.',true)}
+      }catch(error){if(error?.name!=='AbortError')setStatus(form,error.message||'تعذرت المشاركة. استخدم زر التحميل في المتصفح.',true)}
     });
     form.addEventListener('hubaish:upload-progress',event=>{
       const detail=event.detail||{},percent=Math.max(0,Math.min(100,Number(detail.percent)||0));

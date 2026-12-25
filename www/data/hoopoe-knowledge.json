@@ -1,0 +1,599 @@
+{
+  "schemaVersion": 1,
+  "graphVersion": "1.0.427-hoopoe-v2",
+  "language": "ar-YE",
+  "offlineFirst": true,
+  "description": "Local, selector-grounded knowledge graph for the Hubaish Smart Guide Hoopoe Copilot. Content excludes settings, profile, weather/calendar facts and gallery records.",
+  "sections": [
+    {
+      "id": "home",
+      "title": "الرئيسية والبحث",
+      "summary": "ابدأ بالبحث عن اسم أو افتح بوابة الدليل التي توصلك مباشرةً إلى القسم المطلوب.",
+      "destination": "home",
+      "selector": "#globalSearchInput",
+      "aliases": [
+        "الرئيسية",
+        "بحث",
+        "ابحث",
+        "دليل",
+        "مكان",
+        "حصن",
+        "اسم",
+        "search"
+      ],
+      "guide": [
+        {
+          "selector": "#globalSearchInput",
+          "copy": "اكتب اسم العزلة أو القرية أو المعلم، وستظهر لك النتائج المطابقة."
+        },
+        {
+          "selector": "#homeDashboard .home-dashboard-heading",
+          "copy": "هذه اختصارات الأقسام؛ افتح البطاقة المناسبة للوصول مباشرةً."
+        }
+      ]
+    },
+    {
+      "id": "heritage",
+      "title": "التراث والعزل",
+      "summary": "استكشف صفحات التاريخ والمعالم والعزل والمكتبة من مساحة التراث.",
+      "destination": "heritage",
+      "selector": "#view-heritage [data-heritage-pane=\"districts\"]",
+      "aliases": [
+        "التراث",
+        "تاريخ",
+        "معالم",
+        "حصون",
+        "الجعافرة",
+        "شباع",
+        "بني معين"
+      ],
+      "guide": [
+        {
+          "selector": "#view-heritage [data-heritage-pane=\"districts\"]",
+          "copy": "افتح تبويب العزل لعرض القائمة المرجعية وأسماء العزل."
+        },
+        {
+          "selector": "#view-heritage [data-heritage-pane=\"places\"]",
+          "copy": "انتقل إلى المعالم لمراجعة الحصون والمواقع المسجلة."
+        },
+        {
+          "selector": "#view-heritage [data-heritage-pane=\"library\"]",
+          "copy": "افتح المكتبة للوصول إلى الكتب والأبواب المعرفية."
+        }
+      ]
+    },
+    {
+      "id": "districts",
+      "title": "العزل والقرى",
+      "summary": "اعرض قائمة العزل المرجعية ذات الأسماء الـ22، ثم ابحث عن العزلة أو القرية.",
+      "destination": "districts",
+      "selector": "#view-uzal .section-header",
+      "aliases": [
+        "عزلة",
+        "العزل",
+        "العزلات",
+        "القرى",
+        "قرية",
+        "شباع",
+        "الجعافرة",
+        "بني شبيب",
+        "قحزة",
+        "ناحية",
+        "شباغ",
+        "مصنعة",
+        "أطلس",
+        "خريطة"
+      ],
+      "items": [
+        "الناحية",
+        "بني شبيب",
+        "قحزة",
+        "العارضة",
+        "المشيرق",
+        "الصدر",
+        "ربع ظلمة",
+        "كومان",
+        "شباع",
+        "الوطئة",
+        "الدارحي",
+        "جبل عميقة",
+        "الجعافرة",
+        "التفادي",
+        "بني معين",
+        "صائر",
+        "بني الضاحتين",
+        "جبل خضراء",
+        "السلق",
+        "الفراعى",
+        "وادي المعقاب",
+        "تقيل العقاب"
+      ],
+      "guide": [
+        {
+          "selector": "#view-uzal .section-header",
+          "copy": "هذه واجهة العزل والقرى. ابحث عن اسم العزلة أو تصفح البطاقات الظاهرة."
+        },
+        {
+          "selector": "#uzalSearchInput",
+          "copy": "استخدم بحث العزل لتصفية القائمة بالاسم أو القرية."
+        }
+      ]
+    },
+    {
+      "id": "market",
+      "title": "سوق حبيش",
+      "summary": "ابحث عن المتاجر والمنتجات والأسر المنتجة والحرف، ثم افتح بطاقة النشاط.",
+      "destination": "market",
+      "selector": "#marketSearchInput",
+      "aliases": [
+        "سوق",
+        "محل",
+        "متجر",
+        "متاجر",
+        "منتج",
+        "منتجات",
+        "عسل",
+        "بن",
+        "قهوة",
+        "شراء",
+        "بيع",
+        "أسرة منتجة",
+        "محلات",
+        "حرفة",
+        "نجار",
+        "كهربائي",
+        "market"
+      ],
+      "guide": [
+        {
+          "selector": "#marketSearchInput",
+          "copy": "اكتب اسم محل أو منتج أو قرية لتصفية نتائج السوق."
+        },
+        {
+          "selector": ".market-card-grid .market-card",
+          "copy": "هذه بطاقة مكان من الدليل المحلي. افتحها لمراجعة الموقع والمعلومات المتاحة."
+        }
+      ]
+    },
+    {
+      "id": "services",
+      "title": "الخدمات والوظائف",
+      "summary": "ابحث عن خدمة أو مهنة أو فرصة عمل ضمن الدليل المحلي.",
+      "destination": "services",
+      "selector": "#servicesPageHeading .section-title",
+      "aliases": [
+        "خدمات",
+        "خدمة",
+        "وظيفة",
+        "وظائف",
+        "عمل",
+        "مهنة",
+        "مهن",
+        "عامل",
+        "كهربائي",
+        "سائق",
+        "فرصة",
+        "طلبات",
+        "وظايف",
+        "شغل",
+        "مرافق",
+        "طوارئ",
+        "191",
+        "199",
+        "مفقودات",
+        "موجودات",
+        "مبادرات",
+        "أخبار",
+        "إعلانات",
+        "منظومة"
+      ],
+      "guide": [
+        {
+          "selector": "#servicesPageHeading",
+          "copy": "هذه صفحة الخدمات والوظائف. اختر المرافق أو الوظائف أو الحرف أو المبادرات من البطاقات الظاهرة."
+        },
+        {
+          "selector": ".ux-services-entry-grid .ux-services-entry-card",
+          "copy": "افتح بطاقة القسم المناسبة للوصول إلى المرافق أو الوظائف أو الحرف والمبادرات."
+        }
+      ]
+    },
+    {
+      "id": "gallery",
+      "title": "معرض الصور والفيديوهات",
+      "summary": "تصفّح المواد المنشورة أو أرسل صورة أو فيديو تملك حق مشاركته للمراجعة.",
+      "destination": "gallery",
+      "selector": "#hubaishGallery",
+      "aliases": [
+        "معرض",
+        "صور",
+        "صورة",
+        "فيديو",
+        "فيديوهات",
+        "رفع",
+        "ارفع",
+        "ضغط",
+        "وسائط",
+        "تصوير",
+        "gallery",
+        "video"
+      ],
+      "guide": [
+        {
+          "selector": "#hubaishGallery .heritage-gallery-filters",
+          "copy": "استخدم فلاتر المعرض للانتقال بين أنواع الصور والمواد."
+        },
+        {
+          "selector": "#hubaishGallery [data-gallery-add-media]",
+          "copy": "أرسل مادة تملك حق نشرها؛ تُراجع قبل ظهورها للزوار."
+        }
+      ]
+    },
+    {
+      "id": "memory",
+      "title": "إطار الذكرى واستوديو الذكريات",
+      "summary": "صمّم بطاقة ذكرى من حبيش واحفظها أو شاركها أو أرسلها لمراجعة المعرض.",
+      "destination": "memory",
+      "selector": ".home-quick-card[data-home-destination=\"memory\"]",
+      "aliases": [
+        "إطار",
+        "ذكرى",
+        "ذكريات",
+        "استوديو",
+        "نقاط",
+        "بطاقة",
+        "تصميم",
+        "memory",
+        "frame"
+      ],
+      "guide": [
+        {
+          "selector": "#hubaishMemorySave",
+          "copy": "احفظ البطاقة على جهازك بعد اكتمال التصميم."
+        },
+        {
+          "selector": "#hubaishMemoryShare",
+          "copy": "شارك البطاقة بعد معاينة الاسم والصورة."
+        },
+        {
+          "selector": "#hubaishMemoryReview",
+          "copy": "أرسل نسخة للمراجعة قبل إضافتها إلى المعرض."
+        }
+      ]
+    },
+    {
+      "id": "schools",
+      "title": "مدارس حبيش الذكية",
+      "summary": "استعرض دليل المدارس وابحث باسم المدرسة أو الموقع أو المدير.",
+      "destination": "schools-hub",
+      "selector": "#shSchoolSearch",
+      "aliases": [
+        "مدرسة",
+        "مدارس",
+        "تعليم",
+        "طالب",
+        "طلاب",
+        "مدير",
+        "مدرسي",
+        "مدارس حبيش",
+        "schools"
+      ],
+      "guide": [
+        {
+          "selector": "#shSchoolSearch",
+          "copy": "اكتب اسم المدرسة أو موقعها أو اسم المدير للبحث."
+        },
+        {
+          "selector": "#shSchoolsGrid",
+          "copy": "افتح بطاقة المدرسة لمراجعة المعلومات والأنشطة المنشورة."
+        }
+      ]
+    },
+    {
+      "id": "weather",
+      "title": "الطقس",
+      "summary": "افتح حالة الطقس المحلية ومؤشرات الحرارة والمطر من أدوات حبيش اليومية.",
+      "destination": "weather",
+      "tool": "weather",
+      "selector": "#hubaishDailyToolsDialog [data-daily-tool-tab=\"weather\"]",
+      "aliases": [
+        "طقس",
+        "الجو",
+        "مطر",
+        "أمطار",
+        "حرارة",
+        "درجة الحرارة",
+        "الحر",
+        "برد",
+        "weather",
+        "تقص"
+      ],
+      "guide": [
+        {
+          "selector": "#hubaishDailyToolsDialog [data-daily-tool-tab=\"weather\"]",
+          "copy": "هذا تبويب الطقس؛ افتحه لعرض الحالة والمؤشرات المتاحة."
+        },
+        {
+          "selector": "#weatherTemperature",
+          "copy": "تابع درجة الحرارة واحتمال المطر وتاريخ تحديث البيانات."
+        }
+      ]
+    },
+    {
+      "id": "calendar",
+      "title": "التقويم الحميري التراثي",
+      "summary": "راجع التاريخ الحميري ومحتوى التقويم الزراعي المحلي.",
+      "destination": "calendar",
+      "selector": "#hubaishDailyToolsDialog [data-daily-tool-tab=\"weather\"]",
+      "tool": "weather",
+      "aliases": [
+        "تقويم",
+        "حميري",
+        "التقويم الحميري",
+        "تاريخ حميري",
+        "شهور",
+        "مواسم",
+        "زراعة",
+        "تقويم زراعي",
+        "himyar"
+      ],
+      "guide": [
+        {
+          "selector": "#hubaishDailyToolsDialog [data-daily-tool-tab=\"weather\"]",
+          "copy": "افتح أدوات الطقس أولاً، ثم راجع مساحة التقويم في الصفحة الرئيسية."
+        },
+        {
+          "selector": "#weather-himyar-widget",
+          "copy": "هذه بطاقة التقويم الحميري؛ راجع اليوم والموسم والمعلومة الزراعية المعروضة."
+        }
+      ]
+    },
+    {
+      "id": "prayer",
+      "title": "مواقيت الصلاة",
+      "summary": "اعرض بطاقة مواقيت الصلاة والعدّ التنازلي داخل الأدوات اليومية.",
+      "destination": "prayer",
+      "tool": "prayer",
+      "selector": "#hubaishDailyToolsDialog [data-daily-tool-tab=\"prayer\"]",
+      "aliases": [
+        "صلاة",
+        "الصلاة",
+        "مواقيت",
+        "مواقيت الصلاة",
+        "أذان",
+        "الفجر",
+        "الظهر",
+        "العصر",
+        "المغرب",
+        "العشاء",
+        "prayer",
+        "صلاه"
+      ],
+      "guide": [
+        {
+          "selector": "#hubaishDailyToolsDialog [data-daily-tool-tab=\"prayer\"]",
+          "copy": "اختر تبويب مواقيت الصلاة لعرض الأوقات المسجلة."
+        },
+        {
+          "selector": "#prayerGrid",
+          "copy": "راجع مواقيت اليوم والعدّ التنازلي الظاهر في البطاقة."
+        }
+      ]
+    },
+    {
+      "id": "qibla",
+      "title": "بوصلة القبلة",
+      "summary": "افتح بوصلة القبلة واختر المستشعر أو الوضع اليدوي لاتجاه الهاتف.",
+      "destination": "qibla",
+      "tool": "qibla",
+      "selector": "#hubaishDailyToolsDialog [data-daily-tool-tab=\"qibla\"]",
+      "aliases": [
+        "قبلة",
+        "القبلة",
+        "بوصلة",
+        "اتجاه القبلة",
+        "الكعبة",
+        "qibla"
+      ],
+      "guide": [
+        {
+          "selector": "#hubaishDailyToolsDialog [data-daily-tool-tab=\"qibla\"]",
+          "copy": "اختر تبويب القبلة لإظهار البوصلة."
+        },
+        {
+          "selector": "#qiblaStartButton",
+          "copy": "شغّل مستشعر الاتجاه، أو اختر الوضع اليدوي عند الحاجة."
+        }
+      ]
+    },
+    {
+      "id": "exchange",
+      "title": "أسعار الصرف والعملات",
+      "summary": "افتح حاسبة الصرف وراجع العملة والمبلغ والسوق المرجعي قبل اعتماد الناتج.",
+      "destination": "exchange",
+      "tool": "exchange",
+      "selector": "#hubaishDailyToolsDialog [data-daily-tool-tab=\"exchange\"]",
+      "aliases": [
+        "صرف",
+        "الصرافة",
+        "صراف",
+        "صرف عملات",
+        "عملات",
+        "دولار",
+        "ريال",
+        "سعر الدولار",
+        "تحويل",
+        "أسعار الصرف",
+        "exchange",
+        "سرف",
+        "سعودي",
+        "ذهب",
+        "دهب",
+        "gold",
+        "حاسبة"
+      ],
+      "guide": [
+        {
+          "selector": "#hubaishDailyToolsDialog [data-daily-tool-tab=\"exchange\"]",
+          "copy": "اختر تبويب الصرف لعرض الحاسبة والمراجع المتاحة."
+        },
+        {
+          "selector": "#currencyFrom",
+          "copy": "اختر عملة المصدر والوجهة، ثم أدخل المبلغ."
+        },
+        {
+          "selector": "#currencySwapButton",
+          "copy": "اعكس العملتين من هذا الزر عند الحاجة."
+        }
+      ]
+    },
+    {
+      "id": "library",
+      "title": "المكتبة الرقمية",
+      "summary": "ابحث في أبواب المكتبة وسجلاتها ومراجعها، واستكشف فهرس العزل.",
+      "destination": "library",
+      "selector": "#hubaishDigitalLibrary",
+      "aliases": [
+        "مكتبة",
+        "المكتبة",
+        "كتاب",
+        "كتب",
+        "قراءة",
+        "مراجع",
+        "مصادر",
+        "فهرس",
+        "library"
+      ],
+      "guide": [
+        {
+          "selector": "#librarySearchInput",
+          "copy": "ابحث بكلمة من عنوان المادة أو موضوعها."
+        },
+        {
+          "selector": "#librarySectionTabs",
+          "copy": "انتقل بين أبواب القارئ لمراجعة المواد."
+        },
+        {
+          "selector": "#libraryRecords",
+          "copy": "افتح السجل لقراءة التفاصيل والمراجع المتاحة."
+        }
+      ]
+    },
+    {
+      "id": "creators",
+      "title": "الإعلاميون والمبدعون",
+      "summary": "تعرّف على صفحات أبناء حبيش وروابط الإعلاميين والمبدعين.",
+      "destination": "media",
+      "selector": ".home-quick-card[data-home-destination=\"media\"]",
+      "aliases": [
+        "إعلامي",
+        "إعلاميون",
+        "مبدع",
+        "مبدعين",
+        "صفحات",
+        "فيسبوك",
+        "يوتيوب",
+        "شخصيات",
+        "كاتب",
+        "شاعر",
+        "creator",
+        "media"
+      ],
+      "guide": [
+        {
+          "selector": "#hubaishMediaDirectory",
+          "copy": "تصفح قائمة الصفحات والإعلاميين المتاحة."
+        },
+        {
+          "selector": ".hubaish-directory-dialog .hubaish-styled-input",
+          "copy": "ابحث بالاسم أو افتح الملف لرؤية الروابط المعتمدة."
+        }
+      ]
+    },
+    {
+      "id": "initiatives",
+      "title": "المبادرات",
+      "summary": "تابع المبادرات والأنشطة المحلية من بوابة المجتمع.",
+      "destination": "initiatives",
+      "selector": ".community-initiatives",
+      "aliases": [
+        "مبادرة",
+        "مبادرات",
+        "مجتمع",
+        "نشاط",
+        "أنشطة",
+        "مشاركة مجتمعية",
+        "initiatives"
+      ],
+      "guide": [
+        {
+          "selector": ".community-initiatives",
+          "copy": "افتح مساحة المبادرات لمراجعة المشاركات المنشورة."
+        },
+        {
+          "selector": "#view-services",
+          "copy": "استخدم تبويب المجتمع للوصول إلى المبادرات والمستجدات."
+        }
+      ]
+    },
+    {
+      "id": "nabd",
+      "title": "نبض حبيش",
+      "summary": "افتح بوابة نبض حبيش للوصول إلى قناة المجتمع الخارجية.",
+      "destination": "nabd",
+      "selector": ".home-quick-card[data-home-destination=\"nabd\"]",
+      "aliases": [
+        "نبض",
+        "نبض حبيش",
+        "قناة",
+        "قناة حبيش",
+        "واتساب",
+        "أخبار حبيش",
+        "nabd"
+      ],
+      "guide": [
+        {
+          "selector": ".home-quick-card[data-home-destination=\"nabd\"]",
+          "copy": "هذه البطاقة تفتح قناة نبض حبيش الخارجية عند الضغط عليها."
+        },
+        {
+          "selector": "#homeDashboard .home-dashboard-heading",
+          "copy": "ارجع إلى اختصارات الرئيسية للوصول إلى بقية البوابات."
+        }
+      ]
+    },
+    {
+      "id": "more",
+      "title": "المزيد",
+      "summary": "تجد هنا المجتمع والمراجع والاستكشاف والمساهمات والأقسام الإضافية.",
+      "destination": "more",
+      "selector": "#view-more > .section-header",
+      "aliases": [
+        "المزيد",
+        "إعدادات",
+        "الإعدادات",
+        "مراجع",
+        "مساهمة",
+        "مجتمع",
+        "اختبار",
+        "more",
+        "settings",
+        "اعدادات",
+        "اللغة",
+        "المظهر الليلي",
+        "حجم النص",
+        "إعادة الجولة"
+      ],
+      "guide": [
+        {
+          "selector": "#view-more > .section-header",
+          "copy": "ابدأ من عنوان القسم ثم اختر إحدى بطاقات المزيد."
+        },
+        {
+          "selector": ".sources-more-shortcut",
+          "copy": "افتح بطاقات المعرفة والمراجع لعرض تفاصيلها."
+        }
+      ]
+    }
+  ]
+}

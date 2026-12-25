@@ -214,3 +214,70 @@ html[data-theme="dark"] .account-tool-form select.account-input{
 }
 html[data-theme="dark"] .account-tool-form select.account-input option{background:#0A241A;color:#F7F5EE}
 .account-tool-form{padding-bottom:16px}
+
+/* Keep floating controls in the reserved physical-left gutter in both directions. */
+html[dir="ltr"] .hubaish-quick-fab-wrap{
+  left:14px!important;
+  right:auto!important;
+  justify-items:start!important;
+}
+html[dir="ltr"] .hubaish-quick-fab-menu{
+  left:0!important;
+  right:auto!important;
+  transform-origin:bottom left;
+}
+html[dir="ltr"] .hubaish-quick-fab-toggle{justify-self:start}
+.hubaish-speed-dial-assistant .hubaish-speed-dial-title{
+  font-size:13px;
+  font-weight:900;
+  line-height:1.55;
+  letter-spacing:normal;
+  white-space:nowrap;
+  word-break:keep-all;
+  overflow-wrap:normal;
+}
+@media(max-width:370px){
+  html[dir="ltr"] .hubaish-quick-fab-wrap{left:12px!important;right:auto!important}
+}
+
+/* Speed Dial layout: four tools in a 2×2 grid, assistant as a full-width row. */
+.hubaish-quick-fab-menu{
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  grid-auto-rows:auto;
+  align-items:stretch;
+}
+.hubaish-quick-fab-menu>.hubaish-speed-dial-tools-grid{
+  grid-column:1 / -1!important;
+  grid-row:1;
+  width:100%;
+  min-width:0;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+}
+.hubaish-quick-fab-menu>.hubaish-speed-dial-assistant{
+  grid-column:1 / -1!important;
+  grid-row:2;
+  display:grid;
+  grid-template-columns:30px minmax(0,1fr);
+  grid-template-rows:minmax(0,auto);
+  align-items:center;
+  justify-items:start;
+  width:100%;
+  min-width:0;
+  min-height:54px;
+  margin-top:1px;
+  padding:8px 10px;
+  gap:9px;
+  text-align:start;
+}
+.hubaish-quick-fab-menu>.hubaish-speed-dial-assistant .hubaish-speed-dial-title{
+  display:block;
+  width:100%;
+  max-width:100%;
+  font-size:13px;
+  font-weight:900;
+  line-height:1.55;
+  white-space:nowrap;
+  word-break:keep-all;
+  overflow-wrap:normal;
+  text-align:start;
+}

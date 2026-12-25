@@ -9,7 +9,7 @@ const SECURITY_HEADERS = {
 export const LIVE_APP_DEFAULT_CONFIG = Object.freeze({
   schema_version:1,
   min_app_version:"1.0.420",
-  latest_version:"1.0.421",
+  latest_version:"1.0.426",
   min_supported_version:"1.0.420",
   store_url:"https://play.google.com/store/apps/details?id=com.hubaish.guide",
   ambassador:{

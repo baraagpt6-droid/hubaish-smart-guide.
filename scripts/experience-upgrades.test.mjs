@@ -233,8 +233,8 @@ test('new components use RTL-safe, responsive emerald and gold styling', () => {
 });
 
 
-test('QR and A4/A5 posters use the official full light logo inside a white gold-edged seal', () => {
-  assert.match(js, /logo\.src='\.\/assets\/images\/hudhud-v15-logo-header\.png'/);
+test('QR and A4/A5 posters use the official navy-background logo inside a gold-edged seal', () => {
+  assert.match(js, /logo\.src='\.\/assets\/images\/ali-ahmad-qasim\/hubaish-new-logo\.webp'/);
   assert.doesNotMatch(js, /logo\.src='\.\/icons\/icon-(?:192|512)\.png'/);
   assert.match(js, /function drawLogoSeal\(/);
   assert.match(js, /drawLogoSeal\(ctx,logo/);

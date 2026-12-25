@@ -73,8 +73,8 @@ test('integration keeps the approved splash template and places the daily story 
   assert.match(html, /href="\.\/hudhud-integration\.css"/);
 });
 
-test('v67 service worker caches the added offline integration and advances the cache generation', () => {
-  assert.match(worker, /self-healing-v101/);
+test('v106 service worker caches the added offline integration and advances the cache generation', () => {
+  assert.match(worker, /self-healing-v138/);
   assert.match(worker, /'hudhud-integration\.js'/);
   assert.match(worker, /'hudhud-integration\.css'/);
 });
@@ -120,7 +120,8 @@ test('the original v15 logo and moving hoopoe scene are mounted in the splash wi
   assert.match(splash, /requestAnimationFrame/);
   assert.match(splash, /Keep the original logo hidden under the hoopoe scene/);
   assert.doesNotMatch(splash, /logo\.classList\.add\('is-visible'\);\s*function paint/);
-  assert.match(splash, /elapsed >= 13\.63[\s\S]*?revealLogo\(\)/);
+  assert.match(splash, /sceneDuration\s*=\s*6\.0/);
+  assert.match(splash, /elapsed >= sceneDuration[\s\S]*?revealLogo\(\)/);
   assert.match(splashStyles, /hudhud-v15-stage/);
   assert.doesNotMatch(splashStyles, /@font-face|fonts\.googleapis|fonts\.gstatic/i);
   for (const asset of ['www/assets/images/hudhud-v15-logo.png', 'www/assets/images/hudhud-v15-logo-transparent.png', 'www/assets/images/hudhud-v15-logo-header.png', 'www/assets/images/hudhud-v15-atlas.png']) {
@@ -142,15 +143,23 @@ test('the welcome screen waits for the atlas scene, crossfade and logo hold befo
   const splash = read('www/splash.js');
   const splashUi = read('www/hudhud-v15-splash.js');
   const shell = read('www/hudhud-v15-splash.css');
-  assert.match(splash, /progressDuration\s*=\s*14350/);
-  assert.match(splash, /welcomeHoldDuration\s*=\s*3500/);
+  assert.match(splash, /progressDuration\s*=\s*6000/);
+  assert.match(splash, /welcomeHoldDuration\s*=\s*420/);
+  assert.match(splash, /splashWatchdogDuration\s*=\s*12000/);
   assert.match(splash, /hubaish:hudhud-finalized/);
+  assert.match(splash, /Welcome sequence exceeded its 12-second startup budget/);
   assert.doesNotMatch(splash, /17900|18000|صباح الخير من مرتفعات حبيش/);
   assert.match(splashUi, /playWelcomeAudio/);
   assert.match(splashUi, /getOccasion/);
-  assert.match(splashUi, /elapsed >= 13\.63[\s\S]*?revealLogo\(\)/);
+  assert.match(splashUi, /sceneDuration\s*=\s*6\.0/);
+  assert.match(splashUi, /sceneTimeScale\s*=\s*13\.63\s*\/\s*sceneDuration/);
+  assert.match(splashUi, /frameInterval\s*=\s*1000\s*\/\s*30/);
+  assert.match(splashUi, /canvas\.width\s*=\s*800/);
+  assert.match(splashUi, /elapsed >= sceneDuration[\s\S]*?revealLogo\(\)/);
+  assert.match(splashUi, /Hoopoe animation exceeded its 9\.5-second render budget/);
+  assert.match(splashUi, /Hoopoe scene rendering failed; showing the original static logo/);
   assert.match(splashUi, /setTimeout\(\(\) => publishFinalized\(imageFailed\), reducedMotion \? 0 : 720\)/);
-  assert.match(splashUi, /setTimeout\(\(\) => revealLogo\(true\), 30000\)/);
+  assert.match(splashUi, /Hoopoe atlas did not load within 7 seconds/);
   assert.match(shell, /transition:opacity \.72s/);
   assert.match(shell, /background:#FBF8EE/);
   assert.match(shell, /border:1px solid #D9B45A/);
@@ -201,8 +210,8 @@ test('the splash greeting prefers remote audio and falls back to local TTS', () 
   assert.ok(player.includes('return fallback()'));
 });
 
-test('the v67 app shell keeps the original splash assets and new scene script cached', () => {
-  assert.match(worker, /self-healing-v101/);
+test('the v105 app shell keeps the original splash assets and new scene script cached', () => {
+  assert.match(worker, /self-healing-v138/);
   for (const entry of ['hudhud-v15-splash.js', 'hudhud-v15-splash.css', 'hudhud-v15-logo.png', 'hudhud-v15-logo-transparent.png', 'hudhud-v15-logo-header.png', 'hudhud-v15-atlas.png']) {
     assert.ok(worker.includes(entry), entry + ' must remain available after an offline launch');
   }
@@ -218,7 +227,7 @@ test('the global header uses a compact dark emerald glass badge with a thin gold
   const badgeEnd = css.indexOf('\n}', badgeStart);
   const badge = css.slice(badgeStart, badgeEnd);
   assert.ok(start >= 0 && end > start);
-  assert.match(header, /class="app-header-logo"[^>]+src="\.\/assets\/images\/hudhud-v15-logo-header\.png"/);
+  assert.match(header, /class="app-header-logo"[^>]+src="\.\/assets\/images\/ali-ahmad-qasim\/hubaish-new-logo\.webp"/);
   assert.doesNotMatch(header, /icons\/icon-512\.png/);
   assert.ok(badgeStart >= 0 && badgeEnd > badgeStart);
   assert.match(badge, /width:\s*42px/);
@@ -325,4 +334,115 @@ test('the welcome utterance may finish after the splash exits and still stops wh
   assert.doesNotMatch(stopPlayback, /stopSpeech/);
   assert.match(visibilityHandler, /document\.hidden/);
   assert.match(visibilityHandler, /HubaishHudHud\?\.stopSpeech/);
+});
+
+
+test('HoopoeGuide exposes six navigable onboarding steps and the first-run storage contract', async () => {
+  const integration = await read('www/hudhud-integration.js');
+  await import(pathToFileURL(resolve(process.cwd(), 'www/hudhud-integration.js')).href);
+  const guide = globalThis.HoopoeGuide;
+  assert.ok(guide, 'HoopoeGuide must be exposed for future tuning');
+  assert.equal(guide.steps.length, 6);
+  assert.deepEqual(guide.steps.map(step => step.id), ['home','heritage','market','services','access','more']);
+  assert.equal(guide.steps[1].selector, '[data-heritage-screen="districts"] .heritage-internal-header');
+  assert.match(integration, /root\.HubaishOpenHeritagePane\('districts'\)/);
+  assert.equal(guide.steps[4].selector, '.home-quick-grid .home-quick-card[data-home-destination="districts"]');
+  assert.equal(guide.storage.tour, 'hubaish_hoopoe_tour_v1');
+  assert.ok(guide.selectors.gallery);
+  assert.ok(guide.selectors.schools);
+  assert.ok(guide.copy.AR.home);
+  assert.equal(guide.timings.flight > 0, true);
+  assert.equal(typeof guide.easing, 'string');
+  assert.match(integration, /function bindHoopoeGuide\(/);
+  assert.match(integration, /function guideAvoidQuickFab\(/);
+  assert.match(integration, /guideAvoidQuickFab\(x, y, size\)/);
+  assert.match(integration, /guideVisibilityObserver/);
+  assert.match(integration, /hubaish:splashhidden/);
+});
+
+test('HoopoeGuide UI controls, reduced motion, keyboard dismissal and pointer pass-through are present', async () => {
+  const markup = await read('www/index.html');
+  const integration = await read('www/hudhud-integration.js');
+  const consent = await read('www/ugc-consent.js');
+  const css = await read('www/hudhud-integration.css');
+  assert.match(markup, /id="hubaishHoopoeEnabled"/);
+  assert.match(markup, /id="hubaishHoopoeReplay"/);
+  assert.match(integration, /hubaish_hoopoe_seen_sections_v1/);
+  assert.match(integration, /Escape/);
+  assert.match(integration, /activeElement/);
+  assert.match(consent, /aria-busy/);
+  assert.match(css, /\.hoopoe-guide-layer\s*\{[^}]*pointer-events:\s*none/s);
+  assert.match(css, /\.hoopoe-guide-mascot\.is-visible\s*\{[^}]*pointer-events:\s*auto/s);
+  assert.match(css, /\.hoopoe-guide-bubble\s*\{[\s\S]*?pointer-events:\s*auto/s);
+  assert.match(css, /\.hoopoe-guide-actions\s*\{[^}]*pointer-events:\s*auto/s);
+  assert.match(css, /prefers-reduced-motion:\s*reduce/);
+  assert.match(css, /\.hoopoe-guide-bird/);
+  assert.doesNotMatch(css, /hoopoe-guide-wing|hoopoe-wing-flutter/);
+});
+
+test('the single approved hoopoe image opens its existing advisor without background roaming', async () => {
+  const integration = await read('www/hudhud-integration.js');
+  const css = await read('www/hudhud-integration.css');
+  assert.equal((integration.match(/root\.addEventListener\(['"]hoopoe:open-advisor['"]/g) || []).length,1);
+  assert.match(integration,/guideMascot\.addEventListener\('click',[\s\S]*?hoopoe:open-advisor/);
+  assert.match(integration,/function guideClearRoam\(/);
+  assert.doesNotMatch(integration,/guideRoamOnce|guideScheduleRoam|Math\.random\(/);
+  assert.match(integration,/guideAvoidQuickFab\(x, y, size\)/);
+  const flyTo=integration.match(/function guideFlyTo\(target, stay = true(?:, mini = false)?\) \{([\s\S]*?)\n  \}\n\n  function guidePositionBubble/)?.[1] || '';
+  assert.match(flyTo,/if \(!reducedMotion\(\) && guideBubble\.animate\)/);
+  assert.match(flyTo,/guideMascot\.animate\(/);
+  assert.match(flyTo,/guideUpdateSpotlight\(target\)/);
+  assert.match(integration,/يا مرحبا بك، فوق عيني وراسي!/);
+  assert.match(integration,/function guideBlocked\(/);
+  assert.match(integration,/function guideStartTour[\s\S]*?if \(guideTourActive\)[\s\S]*?if \(!replay\) return false/);
+  assert.match(integration,/is-splash-active/);
+  assert.match(integration,/active\?\.matches\?\.\('input,textarea,select/);
+  assert.match(css,/\.hoopoe-guide-mascot\s*\{[\s\S]*?width:46px!important;[^}]*height:46px!important/s);
+  assert.match(css,/\.hoopoe-guide-mascot\s*\{[^}]*background:transparent/s);
+  assert.match(css,/\.hoopoe-guide-welcome-phrase/);
+  assert.doesNotMatch(integration,/hoopoe-free-bird/);
+});
+
+test('Hoopoe visibility observer is idempotent and does not observe its own layer mutations', async () => {
+  const integration = await read('www/hudhud-integration.js');
+  const update = integration.match(/function guideUpdateVisibility\(\) \{([\s\S]*?)\n  \}\n\n  function guideBindSectionVisits/)?.[1] || '';
+  const observer = integration.match(/guideVisibilityObserver = new root\.MutationObserver\(([\s\S]*?)\);\s*console\.info|guideVisibilityObserver = new root\.MutationObserver\(([\s\S]*?)\);\s*guideVisibilityObserver\.observe/) || [];
+  assert.ok(update, 'guideUpdateVisibility must remain present');
+  assert.match(update, /if\s*\(!guideLayer\.hidden\)\s*guideLayer\.hidden\s*=\s*true/);
+  assert.match(update, /if\s*\(guideLayer\.hidden\)\s*guideLayer\.hidden\s*=\s*false/);
+  assert.match(integration, /guideLayer\?\.contains\(record\.target\)/);
+  assert.ok(observer.length > 0, 'visibility observer must continue to exist');
+});
+
+
+test('the first-run guide has six stable steps and combines home content shortcuts into one step', async()=>{
+  await import(pathToFileURL(resolve(process.cwd(),'www/hudhud-integration.js')).href);
+  const guide=globalThis.HoopoeGuide;
+  assert.ok(guide);
+  assert.deepEqual(guide.steps.map(step=>step.id),['home','heritage','market','services','access','more']);
+  assert.equal(guide.steps[4].tab,'home');
+  assert.equal(guide.steps[1].selector,'[data-heritage-screen="districts"] .heritage-internal-header');
+  assert.equal(guide.steps[3].selector,'#view-services .section-title');
+  assert.equal(guide.steps[4].selector,'.home-quick-grid .home-quick-card[data-home-destination="districts"]');
+  assert.match(guide.copy.AR.access,/المعرض|المدارس|المبدعون|إطار الذكرى|الطقس|التقويم/);
+  const source=read('www/hudhud-integration.js');
+  assert.match(source,/guideTourTransition/);
+  assert.ok(!source.includes("guideShowGreeting('يا مرحبا بك، فوق عيني وراسي!"));
+  assert.ok(source.includes('hoopoe-guide-welcome-phrase'));
+});
+
+test('the interactive guide uses the approved transparent reference hoopoe asset without a badge circle',()=>{
+  const source=read('www/hudhud-integration.js');
+  const styles=read('www/hudhud-integration.css');
+  const serviceWorker=read('www/sw.js');
+  const asset=readFileSync(resolve(process.cwd(),'www/assets/images/hudhud-mascot.webp'));
+  assert.ok(asset.length>1000);
+  assert.match(serviceWorker,/hubaish-guide-v1\.0\.427-445-self-healing-v138/);
+  assert.match(serviceWorker,/'assets\/images\/hudhud-mascot\.webp'/);
+  assert.ok(source.includes('assets/images/hudhud-mascot.webp'));
+  assert.ok(source.includes('hoopoe:open-advisor'));
+  assert.match(styles,/\.hoopoe-guide-mascot\{[\s\S]*?width:46px!important/);
+  assert.match(styles,/html\[data-theme=light\] \.hoopoe-guide-welcome-phrase\{color:#795B1E\}/);
+  assert.match(styles,/\.hoopoe-guide-mascot\{[\s\S]*?border-radius:0!important/);
+  assert.doesNotMatch(styles,/\.hoopoe-guide-mascot\{[^}]*background:linear-gradient/);
 });

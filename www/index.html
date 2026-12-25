@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#063B2C">
-  <meta name="application-release" content="1.0.426">
-  <meta name="application-version-code" content="444">
-  <meta name="description" content="دليل مديرية حبيش، موسوعة جغرافية وتاريخية للعزل والمعالم والتاريخ والمجتمع ومواقيت الصلاة ومعرض الصور الموثقة والأرشيف الوثائقي.">
+  <meta name="application-release" content="1.0.427">
+  <meta name="application-version-code" content="445">
+  <meta name="description" content="دليل مديرية حبيش، موسوعة جغرافية وتاريخية للعزل والمعالم والتاريخ والمجتمع ومواقيت الصلاة ومعرض الصور والفيديوهات الموثقة والأرشيف الوثائقي.">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src 'self' https://cdn.jsdelivr.net https://accounts.google.com; style-src 'self' https://cdn.jsdelivr.net; font-src 'self' https://cdn.jsdelivr.net data:; img-src 'self' data: blob: https://upload.wikimedia.org https://al-jandprovince.com https://hekmahyemanya.com; connect-src 'self' https://api.mymemory.translated.net https://api.github.com https://raw.githubusercontent.com https://*.workers.dev https://cdn.jsdelivr.net https://oauth2.googleapis.com; media-src 'self' blob: https:; worker-src 'self'; manifest-src 'self'; upgrade-insecure-requests">
   <title>دليل حبيش | Hubaish Guide</title>
@@ -37,6 +37,7 @@
   <link rel="stylesheet" href="./library.css">
   <link rel="stylesheet" href="./heritage-navigation.css">
   <link rel="stylesheet" href="./life-tools.css">
+  <link rel="stylesheet" href="./weather-himyar.css">
   <link rel="stylesheet" href="./assets/community-services.css">
   <link rel="stylesheet" href="./assets/smart-systems.css">
   <link rel="stylesheet" href="./assets/unified-community-gulf.css">
@@ -85,6 +86,7 @@
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/glightbox@3.3.1/dist/js/glightbox.min.js" defer></script>
   <script src="./life-tools.js" defer></script>
+  <script src="./weather-himyar.js" defer></script>
   <script src="./reliefweb.js" defer></script>
   <script src="./smart-win-win-hub.js" defer></script>
   <script src="./assets/community-services.js" defer></script>
@@ -124,9 +126,9 @@
     </div>
   </div>
   <header id="appHeader" class="app-header" aria-label="رأس تطبيق دليل حبيش الذكي">
-    <div class="app-header-brand" dir="rtl">
+    <div class="app-header-brand">
       <button id="homeLogoBtn" class="app-header-logo-button" type="button" aria-label="العودة إلى الرئيسية">
-        <img class="app-header-logo" src="./assets/images/hudhud-v15-logo-header.png" alt="شعار حبيش والهدهد" width="1126" height="939" decoding="async">
+        <img class="app-header-logo" src="./assets/images/ali-ahmad-qasim/hubaish-new-logo.webp" alt="شعار حبيش" width="420" height="420" decoding="async">
       </button>
       <div class="app-header-copy">
         <h1 class="app-header-title" data-i18n="appName">دليل حبيش الذكي</h1>
@@ -168,17 +170,23 @@
   <div id="offlineIndicator" class="offline-indicator" role="status" hidden>أنت دون اتصال. المحتوى المحفوظ متاح.</div>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <button id="navigationReturn" class="navigation-return" type="button" hidden>العودة لمكانك</button>
+  <div id="homeHoopoeDock" class="home-hoopoe-dock" aria-label="مرشد الهدهد" dir="auto">
+    <img id="homeHoopoeImage" src="./assets/images/hudhud-mascot.webp" alt="" width="88" height="88" decoding="async" fetchpriority="high">
+    <button id="homeHoopoeAsk" class="home-hoopoe-ask" type="button">اسألني</button>
+  </div>
   <div id="swUpdateBanner" class="sw-update-banner hidden" role="status" aria-live="polite"><span>يتوفر تحديث جديد</span><button id="swUpdateBtn" type="button" class="btn-secondary">اضغط للتحديث الفوري</button></div>
   <main class="container">
     <section id="view-home" class="view-section active">
       <div class="hero-card smart-hero">
         <svg class="topographic" viewBox="0 0 900 520" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.2"><path d="M-40 440Q130 210 270 320T570 270 950 70"/><path d="M-40 470Q130 240 270 350T570 300 950 100"/><path d="M-40 500Q130 270 270 380T570 330 950 130"/><path d="M-40 410Q130 180 270 290T570 240 950 40"/><path d="M-40 380Q130 150 270 260T570 210 950 10"/><path d="M-40 350Q130 120 270 230T570 180 950 -20"/><path d="M-40 320Q130 90 270 200T570 150 950 -50"/></g></svg>
         <div class="mist mist-one"></div><div class="mist mist-two"></div>
-        <div class="home-welcome">
-          <h1 id="homeGreeting">صباح الخير</h1>
-          <div class="home-welcome-meta">
-            <p id="homeWelcomeSubtitle">مديرية حُبيش • محافظة إب</p>
-            <span id="homeOfflineStatus" class="home-offline-status" role="status" aria-live="polite" hidden>دون اتصال</span>
+        <div class="home-welcome-layout">
+          <div class="home-welcome">
+            <h1 id="homeGreeting">صباح الخير</h1>
+            <div class="home-welcome-meta">
+              <p id="homeWelcomeSubtitle">مديرية حُبيش • محافظة إب</p>
+              <span id="homeOfflineStatus" class="home-offline-status" role="status" aria-live="polite" hidden>دون اتصال</span>
+            </div>
           </div>
         </div>
         <label class="search-box"><svg class="ui-icon search-glyph" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.7"/><path d="m16 16 4.1 4.1"/></svg><input id="globalSearchInput" class="search-input" type="search" placeholder="ابحث عن عزلة أو قرية أو حصن أو حدث..." data-i18n-placeholder="searchPlaceholder"><button class="mic-btn" id="globalMicBtn" type="button" aria-label="بحث صوتي"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3m-4 0h8"/></svg></button></label>
@@ -205,7 +213,7 @@
         <div class="home-dashboard-heading-row">
           <h2 class="home-dashboard-heading" data-home-label="quick">وصول سريع</h2>
           <button class="home-share-action" type="button" aria-label="مشاركة التطبيق">
-            <span class="home-lucide-icon home-share-icon" data-lucide="share-2" aria-hidden="true"></span>
+            <svg class="ui-icon home-share-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8.8 12.2 15.3 8.5M8.8 11.8l6.5 3.7"/><circle cx="6.2" cy="12" r="2.6"/><circle cx="17.7" cy="6.9" r="2.6"/><circle cx="17.7" cy="17.1" r="2.6"/></svg>
             <span data-home-label="share">مشاركة التطبيق</span>
           </button>
         </div>
@@ -215,7 +223,7 @@
           <button class="home-quick-card" type="button" data-home-destination="library"><span class="home-icon-disc"><span class="home-lucide-icon" data-lucide="book-open" aria-hidden="true"></span></span><span class="home-quick-label" data-home-label="library">المكتبة</span></button>
           <button class="home-quick-card" type="button" data-home-destination="market"><span class="home-icon-disc"><span class="home-lucide-icon" data-lucide="store" aria-hidden="true"></span></span><span class="home-quick-label" data-home-label="market">سوق حبيش</span></button>
           <button class="home-quick-card" type="button" data-home-destination="services"><span class="home-icon-disc"><span class="home-lucide-icon" data-lucide="briefcase" aria-hidden="true"></span></span><span class="home-quick-label" data-home-label="services">الخدمات والوظائف</span></button>
-          <button class="home-quick-card" type="button" data-home-destination="gallery"><span class="home-icon-disc"><span class="home-lucide-icon" data-lucide="images" aria-hidden="true"></span></span><span class="home-quick-label" data-home-label="gallery">معرض الصور</span></button>
+          <button class="home-quick-card" type="button" data-home-destination="gallery"><span class="home-icon-disc"><span class="home-lucide-icon" data-lucide="images" aria-hidden="true"></span></span><span class="home-quick-label" data-home-label="gallery">معرض الصور والفيديوهات</span></button>
           <button class="home-quick-card" type="button" data-home-destination="media"><span class="home-icon-disc"><span class="home-lucide-icon" data-lucide="megaphone" aria-hidden="true"></span></span><span class="home-quick-label" data-home-label="media">صفحات وإعلاميو حبيش</span></button>
           <button class="home-quick-card" type="button" data-home-destination="initiatives"><span class="home-icon-disc"><span class="home-lucide-icon" data-lucide="sprout" aria-hidden="true"></span></span><span class="home-quick-label" data-home-label="initiatives">المبادرات</span></button>
           <button class="home-quick-card" type="button" data-home-destination="nabd"><span class="home-icon-disc"><span class="home-lucide-icon" data-lucide="radio" aria-hidden="true"></span></span><span class="home-quick-label" data-home-label="nabd">نبض حبيش</span></button>
@@ -271,7 +279,8 @@
           <button type="button" class="life-tool-secondary" id="exchangeRefreshButton">تحديث الأسعار المرجعية</button>
         </article>
       </section>
-      <article class="life-tool-card weather-card" aria-labelledby="hubaishWeatherTitle"><div class="life-tool-heading"><div><span class="life-tool-eyebrow">الطقس في حبيش</span><h2 id="hubaishWeatherTitle">حالة الطقس</h2></div><span id="weatherUpdatedAt" class="life-tool-live">بيانات Open-Meteo</span></div><div class="weather-summary"><strong id="weatherTemperature">—</strong><div><span id="weatherDescription">يجري تحميل الطقس المحفوظ</span><small id="weatherLocation">مديرية حبيش، محافظة إب • ارتفاع تقريبي 2,200 م</small></div></div><div class="weather-metrics"><span id="weatherHigh">العظمى —</span><span id="weatherLow">الصغرى —</span><span id="weatherRainChance">احتمال المطر —</span><span id="weatherHumidity">الرطوبة —</span><span id="weatherSunrise">الشروق —</span><span id="weatherSunset">الغروب —</span></div><p class="life-tool-footnote">المصدر Open-Meteo · طقس استرشادي لوسط مديرية حبيش · الارتفاع تقريبي</p></article>
+      <article class="life-tool-card weather-card" aria-labelledby="hubaishWeatherTitle"><div class="life-tool-heading"><div><span class="life-tool-eyebrow">الطقس في حبيش</span><h2 id="hubaishWeatherTitle">حالة الطقس</h2></div><span id="weatherUpdatedAt" class="life-tool-live">بيانات Open-Meteo</span></div><div class="weather-summary"><strong id="weatherTemperature">—</strong><div><span id="weatherDescription">يجري تحميل الطقس المحفوظ</span><small id="weatherLocation"><span class="weather-location-region">مديرية حبيش، محافظة إب</span><span class="weather-location-separator"> • </span><span class="weather-altitude">ارتفاع تقريبي <span dir="ltr">2,200 م</span></span></small></div></div><div class="weather-metrics"><span id="weatherHigh">العظمى —</span><span id="weatherLow">الصغرى —</span><span id="weatherRainChance">احتمال المطر —</span><span id="weatherHumidity">الرطوبة —</span><span id="weatherSunrise">الشروق —</span><span id="weatherSunset">الغروب —</span></div><p class="life-tool-footnote">المصدر Open-Meteo · طقس استرشادي لوسط مديرية حبيش · الارتفاع تقريبي</p></article>
+      <section class="weather-himyar-widget" id="weather-himyar-widget" aria-label="التقويم الحميري الزراعي"></section>
       <section class="unified-search-help" id="unifiedSearchHelp" hidden>
         <span>بحث الدليل الشامل</span><small>ابحث في التاريخ والمعالم والعزل والمدارس والخدمات والسوق والوظائف والمفقودات.</small>
       </section>
@@ -413,7 +422,7 @@
       <section class="stories-section" aria-label="قصص استكشافية"><div class="section-heading-inline"><h2 class="section-title" data-i18n="storiesTitle">استكشف حبيش في لحظات</h2><span class="tag tag-gold" data-i18n="storiesTag">قصص بصرية</span></div><div class="stories-rail" id="visualStories"></div></section>
       <section class="pulse-bar"><div><span class="pulse-live-dot"></span><strong data-i18n="pulseTitle">نبض حبيش الاستكشافي</strong><small data-i18n="pulseSubtitle">اختر وجهتك التالية</small></div><button class="btn-secondary" id="randomTourBtn" data-random-tour>جولة عشوائية</button></section>
       <section class="fact-card home-did-you-know"><span class="tag tag-gold" id="heritageWisdomLabel">اكتشاف اليوم من حبيش</span><p id="didYouKnow" class="fact-copy">تضم مديرية حبيش 22 عزلة وفق قائمة الدليل.</p><button class="text-action" id="nextFactBtn">معلومة أخرى</button></section>
-      <article class="item-card home-gallery-link"><span class="tag tag-gold">معرض التراث</span><h2 class="item-title" data-i18n="galleryExploreCta">معرض صور حبيش التراثي</h2><p class="item-body" data-i18n="galleryHomeDescription">شاهد صوراً موثقة من حصون حبيش وقراها ووديانها.</p><button class="btn-secondary" type="button" id="galleryHomeOpen" data-i18n="galleryOpenLabel">افتح المعرض</button></article>
+      <article class="item-card home-gallery-link"><span class="tag tag-gold">معرض التراث</span><h2 class="item-title" data-i18n="galleryExploreCta">معرض صور وفيديوهات حبيش التراثي</h2><p class="item-body" data-i18n="galleryHomeDescription">شاهد صوراً وفيديوهات موثقة من حصون حبيش وقراها ووديانها.</p><button class="btn-secondary" type="button" id="galleryHomeOpen" data-i18n="galleryOpenLabel">افتح المعرض</button></article>
       <article class="season-card" aria-labelledby="seasonTitle">
         <div class="season-head"><span class="tag tag-gold" id="seasonLabel">دليل المواسم الزراعية والمناخ الجبلي</span><svg class="season-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4m0-14.2-1.4 1.4M6.3 17.7l-1.4 1.4"/></svg></div>
         <h3 id="seasonTitle">مواسم البن والأمطار في المرتفعات</h3>
@@ -435,7 +444,7 @@
           <button type="button" class="heritage-shortcut" data-heritage-route="places"><span class="heritage-shortcut-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m3 20 6-15 4 9 3-6 5 12H3Z"/><path d="M9 5 7.5 9M16 8l-1 2"/></svg></span><span data-heritage-label="places">المعالم والطبيعة</span></button>
           <button type="button" class="heritage-shortcut" data-heritage-route="districts"><span class="heritage-shortcut-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 4h18v16H3zM8 4v16m8-16v16M3 12h18"/></svg></span><span data-heritage-label="districts">العزل والقرى (22)</span></button>
           <button type="button" class="heritage-shortcut" data-heritage-route="library"><span class="heritage-shortcut-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 3h14v18H5zM8 7h8M8 11h8M8 15h5"/></svg></span><span data-heritage-label="library">المكتبة الرقمية</span><span class="heritage-new-badge">جديد</span></button>
-          <button type="button" class="heritage-shortcut" data-heritage-route="gallery"><span class="heritage-shortcut-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9" r="1.5"/><path d="m21 15-5-5L5 20"/></svg></span><span data-heritage-label="gallery">معرض الصور</span></button>
+          <button type="button" class="heritage-shortcut" data-heritage-route="gallery"><span class="heritage-shortcut-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9" r="1.5"/><path d="m21 15-5-5L5 20"/></svg></span><span data-heritage-label="gallery">معرض الصور والفيديوهات</span></button>
         </div>
       </section>
       <nav class="heritage-subnav" aria-label="أقسام التراث والعزل" hidden aria-hidden="true">
@@ -971,9 +980,26 @@
           <span class="hudhud-welcome-audio-switch" aria-hidden="true"><i></i></span>
         </label>
       </section>
+      <section class="item-card hudhud-guide-controls" aria-labelledby="hudhudGuideControlsTitle">
+        <div class="hudhud-guide-controls-head">
+          <strong id="hudhudGuideControlsTitle">مرشد الهدهد التفاعلي</strong>
+          <small>يرشدك إلى أقسام الدليل ويعرض فائدة كل قسم عند زيارته لأول مرة.</small>
+        </div>
+        <label class="hudhud-guide-toggle" for="hubaishHoopoeEnabled">
+          <span>إظهار مرشد الهدهد</span>
+          <input id="hubaishHoopoeEnabled" type="checkbox" role="switch" checked aria-label="إظهار مرشد الهدهد">
+        </label>
+        <button id="hubaishHoopoeReplay" class="btn-secondary" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20 7v5h-5M4 17v-5h5"/>
+            <path d="M5.7 9a7 7 0 0 1 11.6-2L20 12M4 12l2.7 4.7A7 7 0 0 0 18.3 15"/>
+          </svg>
+          <span>إعادة جولة الهدهد التعريفية</span>
+        </button>
+      </section>
       <section class="item-card sources-more-shortcut" aria-label="المصادر والمراجع">
         <div><span class="tag tag-gold">VERIFIED SOURCES</span><h3>المصادر والمراجع ومنهج التوثيق</h3><p class="small muted">الكتب والدراسات والإحالات المسجلة وقواعد توثيق الرواية الشفوية.</p></div>
-        <a class="btn-primary" href="./references.html">فتح المصادر والمراجع</a>
+        <a class="btn-primary sources-more-shortcut-link" href="./references.html">فتح المصادر والمراجع</a>
       </section>
       <section id="hubaishJobsPanel" class="item-card hubaish-jobs-panel" aria-labelledby="hubaishJobsTitle">
         <header class="job-section-heading">
@@ -1234,7 +1260,7 @@
       <article class="item-card hub-panel"><h3 class="item-title" id="assistantMoreTitle">المساعد الذكي</h3><p class="item-body" id="assistantMoreDesc">اسأل عن المعالم والعزل والتاريخ والمصادر.</p>  <button class="btn-primary" id="openAiBtn" aria-label="فتح مساعد دليل حبيش"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4L12 2Z"/></svg></button></article>
 
       <section class="community-links-note" aria-label="روابط مجتمع حبيش">
-        <p id="communityDesc">مساحة لأبناء حبيش لمشاركة الأخبار والصور والذاكرة المحلية.</p>
+        <p id="communityDesc">مساحة لأبناء حبيش لمشاركة الأخبار والصور والفيديوهات والذاكرة المحلية.</p>
         <a class="btn-primary community-join" id="communityJoinLink" href="https://www.facebook.com/share/g/1JMCzDUsdZ/" target="_blank" rel="noopener noreferrer">انضم إلى مجموعة حبيش على فيسبوك</a>
       </section>
 
@@ -1288,7 +1314,7 @@
         </div>
         <div id="cloudAdminPanel" class="hidden">
           <p id="workerBootstrapCleanupNotice" class="small cloud-setup-warning hidden">تم إنشاء المشرف الأول. احذف BOOTSTRAP_KEY من Cloudflare Workers Secrets الآن، ثم أعد فحص سلامة الخادم.</p>
-          <div class="cloud-admin-top"><strong id="cloudAdminIdentity"></strong><div class="card-actions"><button class="btn-sm" id="cloudRefreshBtn" type="button">قراءة آخر نسخة</button><button class="btn-sm" id="cloudAdminLogoutBtn" type="button">تسجيل الخروج</button></div></div>
+          <div class="cloud-admin-top"><strong id="cloudAdminIdentity"></strong><div class="card-actions"><button class="btn-sm" id="cloudRefreshBtn" type="button">تحديث البيانات</button><button class="btn-sm" id="cloudAdminLogoutBtn" type="button">تسجيل الخروج</button></div></div>
           <section class="cloud-dashboard-overview">
             <h4 class="item-title">ملخص محتوى الموسوعة</h4>
             <div id="cloudAdminStats" class="cloud-stat-grid"></div>
@@ -1491,7 +1517,7 @@
           <section id="smartAdminSystems" class="smart-admin-systems hidden" aria-label="إدارة التنبيهات والتوثيق">
             <h4 class="item-title">مركز الإدارة والتشخيص الذكي</h4>
             <section class="smart-admin-command-center" aria-label="مركز المراجعة الموحد">
-              <div class="smart-admin-review-title"><div><strong>قوائم المراجعة الموحدة</strong><p class="small muted">مساهمات التراث وطلبات منظومة الخليج والإعلانات والوظائف.</p></div><button class="btn-sm" id="smartAdminQueueRefresh" type="button">تحديث القائمة</button></div>
+              <div class="smart-admin-review-title"><div><strong>قوائم المراجعة الموحدة</strong><p class="small muted">مساهمات التراث والفزعة وخيرات حبيش والتجار والمبدعين والإعلانات والوظائف.</p></div><div class="smart-admin-review-actions"><button class="btn-sm" id="smartAdminReviewerMode" type="button" aria-pressed="false">مراجع محتوى مبسّط</button><button class="btn-sm" id="smartAdminQueueExport" type="button">تصدير CSV</button><button class="btn-sm" id="smartAdminQueueRefresh" type="button">تحديث القائمة</button></div></div>
               <div id="smartAdminQueueSummary" class="smart-admin-queue-summary" aria-live="polite"></div>
               <label class="smart-admin-push-toggle"><input id="smartAdminSendPush" type="checkbox"> إرسال إشعار فوري للمشتركين عند الاعتماد</label>
               <div class="smart-admin-queue-tools">
@@ -1543,7 +1569,7 @@
             <section class="cloud-manager-section"><h4 class="item-title">إدارة المحتوى المنشور</h4><div id="cloudContentList" class="cloud-list"><p class="empty-state">يجري تحميل القائمة...</p></div></section>
         </div>
         <p class="cloud-security-note">جلسات المشرفين تمر عبر Cloudflare Worker. لا يُحفظ GitHub Token في التطبيق ولا تظهر أدوات الإدارة للزوار.</p>
-        <p class="build-version-label" data-build="444" data-version-name="1.0.426" aria-label="إصدار التطبيق">v1.0.426 • Build 444</p>
+        <p class="build-version-label" data-build="445" data-version-name="1.0.427" aria-label="إصدار التطبيق">v1.0.427 • Build 445</p>
       </article>
     </section>
   </main>
@@ -1580,7 +1606,7 @@
   </section></div>
   <div class="modal-backdrop" id="favModal" aria-hidden="true"><section class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="favTitle"><div class="modal-head"><strong id="favTitle">المحفوظات والمفضلة</strong><button class="btn-sm" data-close="favModal" aria-label="إغلاق"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div class="search-box"><input id="favSearch" class="search-input" placeholder="تصفية المحفوظات"><select id="favTypeFilter" class="fav-select" aria-label="Favorite type"><option value="all">الكل</option><option value="place">المعالم</option><option value="history">التاريخ</option><option value="district">العزل</option><option value="service">الخدمات</option><option value="heritage">مواد التراث</option><option value="library">المكتبة</option></select><button class="btn-sm" id="favExportBtn">تصدير</button></div><nav id="favFilterTabs" class="fav-filter-tabs" role="tablist" aria-label="تصنيف المحفوظات"><button type="button" class="fav-filter-tab active" role="tab" aria-selected="true" data-fav-filter="all">الكل</button><button type="button" class="fav-filter-tab" role="tab" aria-selected="false" data-fav-filter="place">المعالم</button><button type="button" class="fav-filter-tab" role="tab" aria-selected="false" data-fav-filter="history">التاريخ</button><button type="button" class="fav-filter-tab" role="tab" aria-selected="false" data-fav-filter="district">العزل</button><button type="button" class="fav-filter-tab" role="tab" aria-selected="false" data-fav-filter="service">الخدمات</button><button type="button" class="fav-filter-tab" role="tab" aria-selected="false" data-fav-filter="heritage">مواد التراث</button><button type="button" class="fav-filter-tab" role="tab" aria-selected="false" data-fav-filter="library">المكتبة</button></nav><div id="favListContainer"></div></section></div>
   <div class="modal-backdrop" id="detailModal" aria-hidden="true"><section class="modal-sheet detail-sheet" role="dialog" aria-modal="true" aria-labelledby="detailTitle"><div class="modal-head"><strong id="detailTitle">تفاصيل العنصر</strong><button class="btn-sm" data-close="detailModal" aria-label="إغلاق"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div id="detailContent"></div></section></div>
-  <footer class="site-footer"><span>دليل مديرية حبيش</span><span id="appVersion" data-build="444" data-version-name="1.0.426">v1.0.426 • Build 444</span></footer>
+  <footer class="site-footer"><span>دليل مديرية حبيش</span><span id="appVersion" data-build="445" data-version-name="1.0.427">v1.0.427 • Build 445</span></footer>
 <div class="modal-backdrop" id="contributionModal" aria-hidden="true">
   <section class="modal-sheet community-contribution-modal" role="dialog" aria-modal="true" aria-labelledby="contributionModalTitle">
     <header class="modal-head"><div><strong id="contributionModalTitle">شارك بمعرفتك</strong><p class="small muted">يراجع المشرف المساهمة قبل نشرها.</p></div><button class="community-contribution-close" id="contributionModalClose" type="button" aria-label="إغلاق نافذة المساهمة">×</button></header>
@@ -1591,20 +1617,22 @@
       <label>اسم مقدم السيرة<input class="input-field" name="name" maxlength="120" required></label><label>اسم الشخصية<input class="input-field" name="title" maxlength="180" required></label><label>الموضع أو الصلة بحبيش<input class="input-field" name="location" maxlength="120"></label><label>السيرة أو المعلومات<textarea class="input-field" name="body" rows="4" maxlength="5000" required></textarea></label><label>المصدر أو رابط مرجعي<input class="input-field" name="source" maxlength="1000"></label><label class="knowledge-consent"><input type="checkbox" name="publishConsent" required> أؤكد صحة ما أرسله وامتلاكي حق نشره وأوافق على مراجعته.</label><p class="small muted" aria-live="polite"></p><button class="btn-primary" type="submit">إرسال الشخصية للمراجعة</button>
     </form>
     <form id="photoContributionForm" class="knowledge-form contribution-entry-form hidden" data-community-form="photo">
-      <h4 class="item-title">أضف صورتك أو فيديوك من حبيش</h4><p class="small muted">ارفع صورة أو فيديو صوّرته بنفسك أو عندك إذن بنشره. الحقول المعلَّمة بـ <span class="req-star">*</span> مطلوبة.</p>
+      <h4 class="item-title">أضف صورتك أو فيديوك من حبيش</h4><p class="small muted">ارفع صورة أو فيديو صوّرته بنفسك أو عندك إذن بنشره لإضافته إلى أرشيف المعرض بعد مراجعة الإدارة. هذا المسار مخصص للمحتوى العام للمعرض؛ أما «رفع صورة لمعلم سياحي» في صفحة المعلم فيربط الصورة بمعلم محدد. الحقول المعلَّمة بـ <span class="req-star">*</span> مطلوبة.</p>
       <label><span class="field-label">نوع المساهمة <span class="req-star">*</span></span><select class="input-field" name="mediaType" required><option value="photo">صورة</option><option value="video">فيديو</option></select></label>
       <label><span class="field-label">اسم مقدم المساهمة <span class="req-star">*</span></span><input class="input-field" name="name" maxlength="120" required placeholder="مثال: محمد أحمد"></label>
       <label><span class="field-label">عنوان الصورة أو الفيديو <span class="req-star">*</span></span><input class="input-field" name="title" maxlength="180" required placeholder="مثال: غروب الشمس فوق جبل عميقة"></label>
       <label><span class="field-label">اسم المَعْلَم أو المكان <span class="req-star">*</span></span><input class="input-field" name="landmarkName" maxlength="160" required placeholder="مثال: سد عميقة، حصن، وادٍ، سوق…"></label>
       <label><span class="field-label">العزلة أو القرية <span class="req-star">*</span></span><input class="input-field" name="location" maxlength="120" required placeholder="مثال: عزلة جبل عميقة – قرية حضار"></label>
-      <label><span class="field-label">وصف الصورة ومتى التُقطت <span class="req-star">*</span></span><textarea class="input-field" name="body" rows="3" maxlength="3000" required placeholder="ماذا تُظهر الصورة؟ ومتى صُوّرت تقريباً؟ مثال: موسم الأمطار، صيف 2025"></textarea></label>
+      <label><span class="field-label">وصف الصورة ووقت التقاطها <span class="req-star">*</span></span><textarea class="input-field" name="body" rows="3" maxlength="3000" required placeholder="ماذا تُظهر الصورة؟ ومتى التقطتها تقريباً؟ مثال: موسم الأمطار، ديسمبر 2026"></textarea></label>
       <label><span class="field-label">من صوّرها؟ <span class="req-star">*</span></span><input class="input-field" name="photographer" maxlength="120" required placeholder="مثال: صالح بن أحمد الحبيشي"><small class="field-hint">اكتب الاسم الذي سيظهر أسفل الصورة والفيديو في المعرض.</small></label>
       <label><span class="field-label">مصدر الصورة أو توضيح الإذن (اختياري)</span><input class="input-field" name="source" maxlength="1000" placeholder="مثال: صورة شخصية / إذن مباشر من صاحبها"></label>
       <label class="file-pick-label"><span class="field-label">الصورة أو الفيديو <span class="req-star">*</span></span><span class="file-pick"><input class="file-pick-input" type="file" name="attachment" accept="image/*,video/mp4,video/webm" aria-label="اختيار صورة أو فيديو من الجهاز"><span class="file-pick-btn" aria-hidden="true">اختر صورة أو فيديو من جهازك</span><span class="file-pick-name" aria-live="polite">لم يتم اختيار ملف بعد</span></span></label>
       <label class="video-url-field"><span class="field-label">أو الصق رابط فيديو (اختياري)</span><input class="input-field" type="url" dir="ltr" name="videoUrl" maxlength="1200" placeholder="https://…/video.mp4"><small class="field-hint">رابط مباشر لملف ينتهي بـ ‎.mp4 أو ‎.webm (روابط يوتيوب وفيسبوك لا تعمل هنا).</small></label>
-      <p class="small muted">تظهر الصورة داخل البرواز التراثي قبل الإرسال. الفيديو يقبل MP4 أو WebM حتى 20 ميغابايت عند تفعيل مخزن الوسائط.</p>
-      <label class="knowledge-consent"><input type="checkbox" name="publishConsent" required> أملك الصورة أو الفيديو أو عندي إذن بنشره، وأوافق على نشره مع ذكر اسمي (رخصة CC BY 4.0).</label>
-      <p class="small muted" aria-live="polite"></p><button class="btn-primary" type="submit">إرسال للمراجعة</button>
+      <p class="small muted" data-video-size-note hidden>الحد الحالي للفيديو 10 ميغابايت بصيغة MP4 أو WebM. عند عدم توفر الرفع الخاص، أرسل الملف يدوياً عبر واتساب الإدارة وأرفقه بنفسك. لا يدخل الملف المرسل عبر واتساب تلقائياً إلى طابور المراجعة.
+        <a class="btn-sm" data-admin-whatsapp-fallback hidden target="_blank" rel="noopener noreferrer">إرسال الملف يدوياً عبر واتساب الإدارة</a>
+      </p>
+      <label class="knowledge-consent"><input type="checkbox" name="publishConsent" required><span>أملك الملف أو إذن نشره. أوافق على مراجعته ونشره مع ذكر المصوّر وفق رخصة CC BY 4.0.</span></label>
+      <p class="small muted" data-draft-status role="status" aria-live="polite"></p><p class="small muted" data-submit-status aria-live="polite"></p><button class="btn-primary" type="submit">إرسال للمراجعة</button>
     </form>
     <form id="initiativeContributionForm" class="knowledge-form contribution-entry-form hidden" data-community-form="initiative">
       <label>اسم مقدم المبادرة<input class="input-field" name="name" maxlength="120" required></label><label>اسم المبادرة<input class="input-field" name="title" maxlength="180" required></label><label>الموقع أو نطاق المبادرة<input class="input-field" name="location" maxlength="120" required></label><label>فكرة المبادرة وأهدافها<textarea class="input-field" name="body" rows="4" maxlength="5000" required></textarea></label><label>جهة أو مصدر أو رابط مرجعي<input class="input-field" name="source" maxlength="1000"></label><label class="knowledge-consent"><input type="checkbox" name="publishConsent" required> أؤكد صحة المعلومات وامتلاكي حق إرسالها وأوافق على مراجعتها قبل النشر.</label><p class="small muted" aria-live="polite"></p><button class="btn-primary" type="submit">إرسال المبادرة للمراجعة</button>

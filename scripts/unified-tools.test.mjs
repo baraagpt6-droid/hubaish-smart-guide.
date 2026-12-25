@@ -70,7 +70,9 @@ test("Hubaish weather card exposes a complete cached daily snapshot", () => {
   for (const id of ["weatherTemperature", "weatherDescription", "weatherLocation", "weatherHigh", "weatherLow", "weatherRainChance", "weatherHumidity", "weatherSunrise", "weatherSunset", "weatherUpdatedAt"]) {
     assert.match(html, new RegExp('id="' + id + '"'));
   }
-  assert.match(html, /ارتفاع تقريبي 2,200\s*م/);
+  assert.match(html, /class="weather-location-region"[^>]*>مديرية حبيش، محافظة إب/);
+  assert.match(html, /class="weather-location-separator"[^>]*>\s*•\s*</);
+  assert.match(html, /class="weather-altitude"[^>]*>ارتفاع تقريبي\s*<span dir="ltr">2,200 م<\/span>/);
   assert.match(worker, /latitude:"14\.1167",longitude:"44\.1333"/);
   assert.match(worker, /sunrise,sunset/);
   assert.match(worker, /path==="\/api\/weather"/);
@@ -124,9 +126,9 @@ test("pages-only PRs skip only the Android build job and retain independent UI/P
   assert.match(uiWorkflow, /node scripts\/audit-runtime\.mjs/);
 });
 
-test("release guard keeps 1.0.424 and Build 442 without publish markers", () => {
-  assert.equal(release, "1.0.424");
-  assert.match(html, /application-release" content="1\.0\.425"/);
-  assert.match(html, /application-version-code" content="442"/);
-  assert.match(html, /data-build="443" data-version-name="1\.0\.425"/);
+test("release guard keeps 1.0.427 and Build 445 without publish markers", () => {
+  assert.equal(release, "1.0.427");
+  assert.match(html, /application-release" content="1\.0\.427"/);
+  assert.match(html, /application-version-code" content="445"/);
+  assert.match(html, /data-build="445" data-version-name="1\.0\.427"/);
 });

@@ -1,0 +1,99 @@
+:root{
+  --weather-calendar-bg:#F7F3E9;
+  --weather-calendar-surface:#FFFCF4;
+  --weather-calendar-text:#173D30;
+  --weather-calendar-muted:#536A5E;
+  --weather-calendar-emerald:#064B3B;
+  --weather-calendar-gold:#C7A86A;
+  --weather-calendar-border:rgba(6,75,59,.16);
+  --weather-calendar-soft:rgba(199,168,106,.14);
+}
+html[data-theme="dark"]{
+  --weather-calendar-bg:#102D24;
+  --weather-calendar-surface:#15392D;
+  --weather-calendar-text:#F7F3E9;
+  --weather-calendar-muted:#C3D4C9;
+  --weather-calendar-emerald:#8AD8B1;
+  --weather-calendar-gold:#D8BB7A;
+  --weather-calendar-border:rgba(216,187,122,.28);
+  --weather-calendar-soft:rgba(199,168,106,.12);
+}
+.weather-himyar-widget{
+  display:grid;
+  gap:10px;
+  min-width:0;
+  margin:12px 0 16px;
+  padding:14px;
+  border:1px solid var(--weather-calendar-border);
+  border-radius:18px;
+  background:var(--weather-calendar-bg);
+  color:var(--weather-calendar-text);
+  box-shadow:0 8px 20px rgba(10,35,25,.07);
+  direction:inherit;
+}
+.weather-himyar-heading,.weather-himyar-title-group,.weather-himyar-current-header,
+.weather-himyar-month-top{display:flex;align-items:center;justify-content:space-between;gap:9px;min-width:0}
+.weather-himyar-title-group{display:grid;justify-content:start;gap:4px}
+.weather-himyar-eyebrow{color:var(--weather-calendar-emerald);font-size:10px;font-weight:850;line-height:1.55}
+.weather-himyar-title-group h2{margin:0;color:var(--weather-calendar-text);font-size:17px;font-weight:900;line-height:1.4}
+.weather-himyar-status{flex:0 1 auto;max-width:44%;color:var(--weather-calendar-muted);font-size:10px;line-height:1.5;text-align:end}
+.weather-himyar-current{
+  display:grid;gap:6px;min-width:0;padding:12px;
+  border:1px solid var(--weather-calendar-border);border-radius:14px;
+  background:var(--weather-calendar-surface);
+}
+.weather-himyar-current-month{min-width:0;color:var(--weather-calendar-emerald);font-size:23px;font-weight:900;line-height:1.4;overflow-wrap:anywhere}
+.weather-himyar-current-badge,.weather-himyar-month-badge{
+  flex:0 0 auto;padding:3px 8px;border:1px solid var(--weather-calendar-gold);
+  border-radius:999px;background:var(--weather-calendar-soft);color:var(--weather-calendar-text);
+  font-size:10px;font-weight:850;line-height:1.4;
+}
+.weather-himyar-current-meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:0;color:var(--weather-calendar-muted);font-size:11px;line-height:1.65;overflow-wrap:anywhere}
+.weather-himyar-bidi{direction:ltr;unicode-bidi:isolate;display:inline-block;font-variant-numeric:tabular-nums}
+.weather-himyar-meta-separator{opacity:.7}
+.weather-himyar-season{margin:0;color:var(--weather-calendar-text);font-size:11px;font-weight:800;line-height:1.7}
+.weather-himyar-recommendation{
+  display:grid;gap:5px;min-width:0;padding:10px 12px;
+  border-inline-start:3px solid var(--weather-calendar-emerald);
+  border-radius:10px;background:var(--weather-calendar-soft);
+}
+.weather-himyar-recommendation-title{color:var(--weather-calendar-emerald);font-size:11px;font-weight:900}
+.weather-himyar-activity{margin:0;color:var(--weather-calendar-text);font-size:11px;line-height:1.8;overflow-wrap:anywhere}
+.weather-himyar-note{margin:0;color:var(--weather-calendar-muted);font-size:10px;line-height:1.8;overflow-wrap:anywhere}
+.weather-himyar-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.weather-himyar-toggle{
+  min-height:37px;max-width:100%;padding:7px 12px;
+  border:1px solid var(--weather-calendar-gold);border-radius:11px;
+  background:var(--weather-calendar-emerald);color:#fff;
+  font:inherit;font-size:11px;font-weight:900;line-height:1.4;
+  white-space:normal;touch-action:manipulation;
+}
+html[data-theme="dark"] .weather-himyar-toggle{color:#102D24}
+.weather-himyar-month-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;min-width:0;margin:0;padding:0;list-style:none}
+.weather-himyar-month-list[hidden]{display:none}
+.weather-himyar-month{
+  display:grid;gap:5px;min-width:0;padding:10px;
+  border:1px solid var(--weather-calendar-border);border-radius:12px;
+  background:var(--weather-calendar-surface);
+}
+.weather-himyar-month.is-current{
+  border-color:var(--weather-calendar-gold);
+  box-shadow:inset 0 0 0 1px var(--weather-calendar-gold);
+  background:var(--weather-calendar-soft);
+}
+.weather-himyar-month-name{min-width:0;color:var(--weather-calendar-emerald);font-size:12px;font-weight:900;line-height:1.5;overflow-wrap:anywhere}
+.weather-himyar-month-meta{display:flex;flex-wrap:wrap;align-items:center;gap:3px;color:var(--weather-calendar-muted);font-size:10px;line-height:1.6}
+.weather-himyar-month-season{margin:0;color:var(--weather-calendar-text);font-size:10px;font-weight:800;line-height:1.65;overflow-wrap:anywhere}
+.weather-himyar-widget[dir="ltr"] .weather-himyar-status{text-align:end}
+.weather-himyar-widget[dir="rtl"] .weather-himyar-status{text-align:start}
+@media(max-width:520px){
+  .weather-himyar-month-list{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:380px){
+  .weather-himyar-widget{padding:11px}
+  .weather-himyar-current-month{font-size:21px}
+  .weather-himyar-eyebrow,.weather-himyar-status{font-size:9px}
+}
+@media(prefers-reduced-motion:reduce){
+  .weather-himyar-widget,.weather-himyar-toggle{scroll-behavior:auto;transition:none!important}
+}

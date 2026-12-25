@@ -1008,6 +1008,11 @@ html body main.container>.view-section.active{padding-bottom:12px!important}
   background: var(--surface, rgba(13, 38, 27, .82));
 }
 
+:root {
+  --hudhud-switch-on:#0B6C4C;
+  --hudhud-switch-off:#87918A;
+}
+
 .hudhud-welcome-audio-control {
   display: flex;
   align-items: center;
@@ -1057,9 +1062,9 @@ html body main.container>.view-section.active{padding-bottom:12px!important}
   width: 52px;
   height: 30px;
   padding: 3px;
-  border: 1px solid rgba(212, 175, 55, .42);
+  border: 1px solid var(--hudhud-switch-off);
   border-radius: 999px;
-  background: rgba(120, 130, 121, .25);
+  background: var(--hudhud-switch-off);
   transition: background .2s ease, border-color .2s ease;
 }
 
@@ -1074,8 +1079,8 @@ html body main.container>.view-section.active{padding-bottom:12px!important}
 }
 
 .hudhud-welcome-audio-control input[role="switch"]:checked + .hudhud-welcome-audio-switch {
-  border-color: #d9b84f;
-  background: linear-gradient(110deg, #8d6b20, #cda73f);
+  border-color: var(--hudhud-switch-on);
+  background: var(--hudhud-switch-on);
 }
 
 .hudhud-welcome-audio-control input[role="switch"]:checked + .hudhud-welcome-audio-switch i {
@@ -1084,7 +1089,7 @@ html body main.container>.view-section.active{padding-bottom:12px!important}
 }
 
 .hudhud-welcome-audio-control input[role="switch"]:focus-visible + .hudhud-welcome-audio-switch {
-  outline: 2px solid #e8c65d;
+  outline: 2px solid var(--gold,#C7A86A);
   outline-offset: 3px;
 }
 

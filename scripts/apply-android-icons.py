@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Apply the current Hudhud v15 layers to every Android launcher density and adaptive resource."""
+"""Apply the new Hubaish navy-and-gold seal to every Android launcher density and adaptive resource."""
 from __future__ import annotations
 
 import math
@@ -133,7 +133,7 @@ def main() -> None:
     write_text(adaptive / "ic_launcher.xml", adaptive_xml)
     write_text(adaptive / "ic_launcher_round.xml", adaptive_xml)
 
-    # Keep the historical drawable fallback and the generated color resource on-brand too.
+    # Keep the legacy drawable fallback and adaptive background on the navy brand color.
     write_text(
         drawable_fallback / "ic_launcher_background.xml",
         '''<?xml version="1.0" encoding="utf-8"?>
@@ -141,9 +141,9 @@ def main() -> None:
     <gradient
         android:type="linear"
         android:angle="315"
-        android:startColor="#0D573B"
-        android:centerColor="#062C1E"
-        android:endColor="#041B14" />
+        android:startColor="#102746"
+        android:centerColor="#0A192F"
+        android:endColor="#081426" />
 </shape>
 ''',
     )
@@ -159,7 +159,7 @@ def main() -> None:
         RES / "values" / "ic_launcher_background.xml",
         '''<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ic_launcher_background">#062C1E</color>
+    <color name="ic_launcher_background">#0A192F</color>
 </resources>
 ''',
     )
@@ -167,7 +167,7 @@ def main() -> None:
         RES / "values" / "hubaish_icon_colors.xml",
         '''<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="hubaish_launcher_bg">#062C1E</color>
+    <color name="hubaish_launcher_bg">#0A192F</color>
     <color name="hubaish_launcher_gold">#D4AF37</color>
 </resources>
 ''',
@@ -188,9 +188,9 @@ def main() -> None:
                 raise SystemExit(f"Incorrect {density}/{name} adaptive dimensions: {image.size}")
     actual_ratio = source_radius * 2 / 1024
     print(
-        "PASS: Hudhud v15 Android icon layers generated for ldpi–xxxhdpi; "
+        "PASS: Hubaish navy Android icon layers generated for ldpi–xxxhdpi; "
         f"adaptiveSafeRatio={SAFE_RATIO:.2f}; adaptiveCanvas=108dp; foregroundArtworkDiameter={actual_ratio:.3f}; "
-        "background=#062C1E; gold=#D4AF37."
+        "background=#0A192F; gold=#D4AF37."
     )
 
 

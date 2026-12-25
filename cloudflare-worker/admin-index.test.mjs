@@ -622,7 +622,7 @@ test("submission index tracks community submit, approval, publication and reject
   assert.equal(index.ids.includes(second.id), false);
 });
 
-test("visitor image and video submissions are indexed, approved, streamed and rejected", async () => {
+test("visitor photos and direct-link videos are moderated while inline video payloads are rejected without private storage", async () => {
   const kv = new MemoryKV({ "user:root": rootUser() });
   const env = makeEnv(kv);
   const token = await makeToken("root", "super_admin", "root-v1");
@@ -652,14 +652,21 @@ test("visitor image and video submissions are indexed, approved, streamed and re
   assert.equal(photoResponse.status, 201);
   assert.equal(photo.mediaType, "photo");
 
-  const videoResponse = await createVisitorMedia("video", "Synthetic visitor video", {
+  const inlineVideoResponse = await createVisitorMedia("video", "Inline video must not persist", {
     name: "qa.mp4",
     mimeType: "video/mp4",
     dataUrl: "data:video/mp4;base64,AAAA"
   });
+  const inlineVideo = await inlineVideoResponse.json();
+  assert.equal(inlineVideoResponse.status, 503);
+  assert.equal(inlineVideo.code, "PRIVATE_MEDIA_STORAGE_REQUIRED");
+
+  const videoUrl = "https://cdn.example.com/qa.mp4";
+  const videoResponse = await createVisitorMedia("video", "Synthetic visitor video", null, videoUrl);
   const video = await videoResponse.json();
   assert.equal(videoResponse.status, 201);
   assert.equal(video.mediaType, "video");
+  assert.equal(video.storage, "link");
 
   const index = await kv.get("visitor_photos:index", "json");
   assert.equal(index.complete, true);
@@ -672,7 +679,7 @@ test("visitor image and video submissions are indexed, approved, streamed and re
   assert.equal(review.listDegraded, false);
   assert.equal(review.submissions.length, 2);
   assert.ok(review.submissions.some(item => item.mediaType === "photo" && item.id === photo.id && item.license === "CC BY 4.0"));
-  assert.ok(review.submissions.some(item => item.mediaType === "video" && item.id === video.id && item.license === "CC BY 4.0" && item.previewUrl.includes("/review/photo-submissions/media?id=")));
+  assert.ok(review.submissions.some(item => item.mediaType === "video" && item.id === video.id && item.license === "CC BY 4.0" && item.previewUrl === videoUrl && !item.attachment));
 
   const pendingPublic = await worker.fetch(new Request(
     "https://worker.test/public/photo-submissions/media?id=" + encodeURIComponent(video.id),
@@ -683,9 +690,8 @@ test("visitor image and video submissions are indexed, approved, streamed and re
     "https://worker.test/review/photo-submissions/media?id=" + encodeURIComponent(video.id),
     { headers: { Authorization: "Bearer " + token, Range: "bytes=0-1" } }
   ), env);
-  assert.equal(pendingPreview.status, 206);
-  assert.equal(pendingPreview.headers.get("content-type"), "video/mp4");
-  assert.equal((await pendingPreview.arrayBuffer()).byteLength, 2);
+  assert.equal(pendingPreview.status, 404);
+  assert.ok(review.submissions.some(item => item.id === video.id && item.previewUrl === videoUrl && !item.attachment));
 
   const originalFetch = globalThis.fetch;
   let liveContent = {
@@ -736,7 +742,7 @@ test("visitor image and video submissions are indexed, approved, streamed and re
   assert.equal(videoRow?.media_type, "video");
   assert.equal(videoRow?.gallery_only, true);
   assert.equal(videoRow?.category, "gallery_media");
-  assert.ok(videoRow?.video_url?.startsWith("https://worker.test/"));
+  assert.equal(videoRow?.video_url, videoUrl);
   assert.equal(videoRow?.image_photographer, "QA video");
   assert.equal(videoRow?.image_credit, "Video: QA video");
   assert.equal(videoRow?.image_license, "CC BY 4.0");
@@ -751,9 +757,7 @@ test("visitor image and video submissions are indexed, approved, streamed and re
     "https://worker.test/public/photo-submissions/media?id=" + encodeURIComponent(video.id),
     { headers: { Range: "bytes=0-1" } }
   ), env);
-  assert.equal(mediaResponse.status, 206);
-  assert.equal(mediaResponse.headers.get("content-type"), "video/mp4");
-  assert.equal((await mediaResponse.arrayBuffer()).byteLength, 2);
+  assert.equal(mediaResponse.status, 404, "direct-link videos must not be proxied as uploaded private files");
 
   const updated = await kv.get("visitor_photos:index", "json");
   assert.equal(updated.ids.includes(photo.id), false);

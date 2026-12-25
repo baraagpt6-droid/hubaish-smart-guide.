@@ -2,6 +2,8 @@
 
 (() => {
   const TERMS_VERSION = '2026-12-09';
+  const APP_VERSION = document.querySelector('meta[name="application-release"]')?.content || '1.0.427';
+  const APP_BUILD = document.querySelector('meta[name="application-version-code"]')?.content || '445';
   let pendingConsent = null;
 
   function message(key) {
@@ -20,7 +22,12 @@
       later: english ? 'Not now' : 'ليس الآن',
       login: english ? 'Sign in to your account before contributing.' : 'سجّل الدخول إلى حسابك قبل المساهمة.',
       required: english ? 'You must accept the community terms before sending a contribution.' : 'يجب قبول شروط المجتمع قبل إرسال المساهمة.',
-      saved: english ? 'Community terms accepted.' : 'تم حفظ موافقتك على شروط المجتمع.'
+      saved: english ? 'Community terms accepted.' : 'تم حفظ موافقتك على شروط المجتمع.',
+      saving: english ? 'Saving…' : 'جارٍ حفظ الموافقة…',
+      retry: english ? 'Retry acceptance' : 'إعادة المحاولة',
+      serverUnavailable: english
+        ? 'Unable to connect to the server. Check your connection, then retry acceptance.'
+        : 'تعذر الاتصال بالخادم. تحقق من اتصال الإنترنت ثم أعد المحاولة.'
     };
     return copy[key];
   }
@@ -91,8 +98,14 @@
     }
     const base = account.getWorkerBase?.();
     if (!base || !account.fetchWithSession) throw new Error(message('login'));
-    const state = await account.fetchWithSession(base + '/identity/ugc-consent', { method: 'GET' });
-    if (state?.accepted === true && state.termsVersion === TERMS_VERSION) return state;
+    let state = null;
+    let stateError = null;
+    try {
+      state = await account.fetchWithSession(base + '/identity/ugc-consent', { method: 'GET' });
+    } catch (error) {
+      stateError = error;
+    }
+    if (!stateError && state?.accepted === true && state.termsVersion === TERMS_VERSION) return state;
 
     const dialog = createDialog();
     return new Promise((resolve, reject) => {
@@ -101,11 +114,20 @@
       const accept = panel.querySelector('button[type="submit"]');
       const cancel = panel.querySelector('button[type="button"]');
       const status = panel.querySelector('.hubaish-ugc-consent-status');
+      if (stateError) status.textContent = message('serverUnavailable');
+      let submitting = false;
       const cleanup = () => {
         panel.removeEventListener('submit', submit);
         dialog.removeEventListener('close', closed);
         checkbox.checked = false;
+        checkbox.disabled = false;
+        accept.classList.remove('is-loading');
+        accept.removeAttribute('aria-busy');
+        accept.textContent = message('accept');
         accept.disabled = true;
+        cancel.disabled = false;
+        status.textContent = '';
+        submitting = false;
       };
       const closed = () => {
         const result = dialog.returnValue;
@@ -114,16 +136,22 @@
       };
       const submit = async event => {
         event.preventDefault();
-        if (!checkbox.checked || accept.disabled) return;
+        if (submitting || !checkbox.checked || accept.disabled) return;
+        submitting = true;
         accept.disabled = true;
+        accept.classList.add('is-loading');
+        accept.setAttribute('aria-busy', 'true');
+        accept.textContent = message('saving');
+        status.textContent = message('saving');
+        checkbox.disabled = true;
         cancel.disabled = true;
         try {
           const result = await account.fetchWithSession(base + '/identity/ugc-consent', {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
-              'X-Hubaish-App-Version': '1.0.420',
-              'X-Hubaish-App-Code': '438'
+              'X-Hubaish-App-Version': APP_VERSION,
+              'X-Hubaish-App-Code': APP_BUILD
             },
             body: JSON.stringify({ accept: true, termsVersion: TERMS_VERSION })
           });
@@ -133,9 +161,15 @@
           dialog.close('accepted');
           resolve(result);
         } catch (error) {
-          status.textContent = error.message || message('required');
+          submitting = false;
+          checkbox.disabled = false;
+          accept.classList.remove('is-loading');
+          accept.removeAttribute('aria-busy');
+          accept.textContent = message('retry');
           accept.disabled = !checkbox.checked;
           cancel.disabled = false;
+          const networkFailure = error instanceof TypeError || error?.name === 'AbortError' || /network|fetch|timeout|تعذر الاتصال/i.test(String(error?.message || ''));
+          status.textContent = networkFailure ? message('serverUnavailable') : (error.message || message('required'));
         }
       };
       panel.addEventListener('submit', submit);
@@ -172,8 +206,8 @@
       await ensureAccepted();
       const headers = new Headers(input?.headers || {});
       new Headers(init.headers || {}).forEach((value, key) => headers.set(key, value));
-      headers.set('X-Hubaish-App-Version', '1.0.420');
-      headers.set('X-Hubaish-App-Code', '438');
+      headers.set('X-Hubaish-App-Version', APP_VERSION);
+      headers.set('X-Hubaish-App-Code', APP_BUILD);
       init = { ...init, headers };
     }
     return nativeFetch(input, init);
