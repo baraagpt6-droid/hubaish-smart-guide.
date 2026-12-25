@@ -20,7 +20,9 @@ class MediaDB {
   constructor(){this.rows=new Map();}
   prepare(sql){
     const db=this;
-    return {bind(...values){return {
+    return {
+      async all(){return {results:[...db.rows.values()]}},
+      bind(...values){return {
       async run(){
         if(sql.startsWith("INSERT INTO visitor_media_submissions")){
           const [id,mediaType,status,provider,fileId,path,mime,size,metadata,submittedAt]=values;
@@ -263,4 +265,111 @@ test("R2 visitor photo upload records pending moderation in D1 and KV, previews 
   assert.equal(objects.has(row.storage_path),false);
   assert.equal(await admins.get("photo-submission:"+payload.id,"json"),null);
   assert.equal(db.rows.get(payload.id).status,"rejected");
+});
+
+
+test("direct MP4/WebM video links are stored in D1 as pending review records and stay private",async()=>{
+  const admins=new KV();
+  const db=new MediaDB();
+  const env={ADMINS:admins,DB:db,SESSION_SECRET:SECRET,GITHUB_TOKEN:"direct-link-test-token",REQUIRE_UGC_CONSENT:"0"};
+  const mediaUrl="https://media.example.org/hubaish/heritage-video.mp4";
+  const response=await worker.fetch(request("/public/photo-submissions","POST",{
+    mediaType:"video",name:"مساهم اختبار",title:"فيديو من رابط مباشر",
+    landmarkName:"وادي حبيش",location:"عزلة بني شبيب",
+    body:"فيديو اختبار مسجل كرابط مباشر للمراجعة قبل النشر.",
+    source:"",photographer:"مصور الاختبار",license:"CC BY 4.0",
+    publishConsent:true,videoUrl:mediaUrl
+  }),env);
+  const result=await response.json();
+  assert.equal(response.status,201,JSON.stringify(result));
+  assert.equal(result.status,"pending");
+  assert.equal(result.storage,"link");
+  const row=db.rows.get(result.id);
+  assert.ok(row,"direct-link submissions must be written to visitor_media_submissions");
+  assert.equal(row.status,"pending");
+  assert.equal(row.storage_provider,"link");
+  assert.equal(row.storage_file_id,"");
+  assert.equal(row.storage_path,"");
+  assert.equal(row.mime_type,"video/mp4");
+  assert.equal(row.byte_size,0);
+  const metadata=JSON.parse(row.metadata_json);
+  assert.equal(metadata.mediaUrl,mediaUrl);
+  assert.equal(metadata.photographer,"مصور الاختبار");
+  assert.equal(metadata.license,"CC BY 4.0");
+  const pending=await admins.get("photo-submission:"+result.id,"json");
+  assert.equal(pending.status,"pending");
+  assert.equal(pending.mediaUrl,mediaUrl);
+  const publicPending=await worker.fetch(request("/public/photo-submissions/media?id="+result.id),env);
+  assert.equal(publicPending.status,404);
+  admins.map.set("user:root",JSON.stringify(admin));
+  const authToken=await token();
+  const reviewQueue=await worker.fetch(request("/review/photo-submissions","GET",undefined,authToken),env);
+  const reviewBody=await reviewQueue.json();
+  const reviewItem=reviewBody.submissions.find(item=>item.id===result.id);
+  assert.equal(reviewQueue.status,200);
+  assert.equal(reviewItem.mediaType,"video");
+  assert.equal(reviewItem.mediaUrl,mediaUrl);
+  assert.equal(reviewItem.previewUrl,mediaUrl);
+  assert.equal(reviewItem.attachment,null);
+  assert.equal(reviewItem.photographer,"مصور الاختبار");
+  assert.equal(reviewItem.license,"CC BY 4.0");
+  const rejected=await worker.fetch(request("/review/photo-submissions","PATCH",{id:result.id,action:"reject"},authToken),env);
+  assert.equal(rejected.status,200,await rejected.clone().text());
+  assert.equal(db.rows.get(result.id).status,"rejected");
+  assert.equal(await admins.get("photo-submission:"+result.id,"json"),null);
+});
+
+
+test("D1 direct-link video becomes public gallery content only after moderator approval",async()=>{
+  const admins=new KV({"user:root":admin});
+  const db=new MediaDB();
+  const env={ADMINS:admins,DB:db,SESSION_SECRET:SECRET,GITHUB_TOKEN:"direct-link-approval-token",REQUIRE_UGC_CONSENT:"0"};
+  const mediaUrl="https://media.example.org/hubaish/approved-heritage-video.webm";
+  const submitted=await worker.fetch(request("/public/photo-submissions","POST",{
+    mediaType:"video",name:"مساهم موافق عليه",title:"فيديو تراثي معتمد",
+    landmarkName:"وادي حبيش",location:"عزلة بني شبيب",
+    body:"فيديو معتمد للاختبار المحلي فقط.",source:"رابط مباشر",
+    photographer:"مصور حبيش",license:"CC BY 4.0",publishConsent:true,videoUrl:mediaUrl
+  }),env);
+  const payload=await submitted.json();
+  assert.equal(submitted.status,201);
+  const authToken=await token();
+  const originalFetch=globalThis.fetch;
+  let liveContent={schemaVersion:1,updatedAt:"2026-12-25T00:00:00.000Z",landmarks:[],historyEvents:[],subDistrictUpdates:[],subDistricts:[],historicalFigures:[],communityLinks:[]};
+  try{
+    globalThis.fetch=async(input,init={})=>{
+      if(String(input).startsWith("https://api.github.com/")&&init.method==="PUT"){
+        const requestBody=JSON.parse(init.body);
+        liveContent=JSON.parse(Buffer.from(requestBody.content,"base64").toString("utf8"));
+        return new Response(JSON.stringify({commit:{sha:"direct-link-approval-commit"}}),{
+          status:200,headers:{"Content-Type":"application/json"}
+        });
+      }
+      if(String(input).startsWith("https://api.github.com/")){
+        return new Response(JSON.stringify({sha:"direct-link-test-sha",content:Buffer.from(JSON.stringify(liveContent)).toString("base64")}),{
+          status:200,headers:{"Content-Type":"application/json"}
+        });
+      }
+      throw new Error("Unexpected test fetch: "+String(input));
+    };
+    const approved=await worker.fetch(request("/review/photo-submissions","PATCH",{id:payload.id,action:"approve"},authToken),env);
+    assert.equal(approved.status,200,await approved.clone().text());
+  }finally{globalThis.fetch=originalFetch}
+  const row=db.rows.get(payload.id);
+  assert.equal(row.status,"approved");
+  const metadata=JSON.parse(row.metadata_json);
+  assert.equal(metadata.mediaUrl,mediaUrl);
+  assert.equal(metadata.photographer,"مصور حبيش");
+  assert.equal(metadata.license,"CC BY 4.0");
+  const galleryItem=liveContent.landmarks.find(item=>item.id==="visitor-video-"+payload.id.replace(/-/g,"").slice(0,18));
+  assert.ok(galleryItem);
+  assert.equal(galleryItem.media_type,"video");
+  assert.equal(galleryItem.gallery_only,true);
+  assert.equal(galleryItem.video_url,mediaUrl);
+  assert.equal(galleryItem.image_photographer,"مصور حبيش");
+  assert.equal(galleryItem.image_license,"CC BY 4.0");
+  const published=await admins.get("photo-published:"+payload.id,"json");
+  assert.equal(published.status,"approved");
+  assert.equal(published.mediaUrl,mediaUrl);
+  assert.equal(await admins.get("photo-submission:"+payload.id,"json"),null);
 });

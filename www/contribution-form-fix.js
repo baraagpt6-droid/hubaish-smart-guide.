@@ -111,7 +111,7 @@
 
     if (heading) heading.textContent = isVideo ? 'أضف فيديو من حبيش' : 'أضف صورتك من حبيش';
     if (intro) intro.textContent = isVideo
-      ? 'ارفع فيديو MP4 أو WebM تملك حق نشره. يظل الملف مخفياً عن الزوار حتى تعتمده الإدارة. الحد الحالي 10 ميغابايت.'
+      ? 'ارفع فيديو MP4 أو WebM تملك حق نشره. يظل الملف مخفياً عن الزوار حتى تعتمده الإدارة. الحد الحالي 20 ميغابايت.'
       : 'ارفع صورة تملك حق نشرها. يجهز التطبيق نسخة مضغوطة داخل البرواز التراثي قبل إرسالها للمراجعة.';
     setFieldLabel(form, '[name="title"]', isVideo ? 'عنوان الفيديو' : 'عنوان الصورة');
     setFieldLabel(form, '[name="body"]', isVideo ? 'وصف الفيديو ووقت تصويره' : 'وصف الصورة ووقت التقاطها');
@@ -250,6 +250,7 @@
         fileLabel?.classList.remove('has-file');
         if (fileHint) fileHint.textContent = mediaType.value === 'video' ? 'لم يتم اختيار فيديو بعد' : 'لم يتم اختيار صورة بعد';
       }
+      fileInput?.parentElement?.querySelector(':scope > .image-compression-preview')?.remove();
       updateMode(form);
       queueDraftSave(form);
     });
