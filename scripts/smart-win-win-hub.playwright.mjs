@@ -288,9 +288,11 @@ async function openServices(page) {
   assert.match(await page.locator('#globalSearchResults .wwh-search-results').innerText(), /فني صيانة/);
   const searchRow = page.locator('#globalSearchResults .wwh-search-results .wwh-search-row').first();
   await searchRow.waitFor({ state: 'visible', timeout: 5000 });
-  await searchRow.evaluate(button => button.click());
-  const openedRequestsPortal = page.locator('#view-services.active [data-service-screen="requests"]:not([hidden]) #smartWinWinHub');
-  await openedRequestsPortal.waitFor({ state: 'visible', timeout: 10000 });
+  await searchRow.click({ timeout: 10000 });
+  const activeRequestsScreen = page.locator('#view-services.active [data-service-screen="requests"]:not([hidden])');
+  await activeRequestsScreen.waitFor({ state: 'visible', timeout: 10000 });
+  const openedRequestsPortal = activeRequestsScreen.locator('#smartWinWinHub');
+  await openedRequestsPortal.waitFor({ state: 'visible', timeout: 15000 });
   await openedRequestsPortal.locator('#wwhRequestList .wwh-request-card').first().waitFor({ state: 'visible', timeout: 15000 });
   await page.locator('.nav-btn[data-tab="home"]').click();
   await page.locator('#homeDashboard [data-home-destination="services"]').click();
@@ -406,12 +408,14 @@ async function runTheme(browser, theme) {
 
   await page.locator('.nav-btn[data-tab="home"]').click();
   await page.locator('#globalSearchInput').waitFor({ state: 'visible' });
-  await page.locator('#globalSearchInput').fill('فني');
-  const themedHomeResults = page.locator('#globalSearchResults .wwh-search-results');
-  await themedHomeResults.waitFor({ state: 'visible', timeout: 5000 });
+  const globalSearch = page.locator('#globalSearchInput');
+  await globalSearch.fill('فني');
+  const themedHomeResults = page.locator('#globalSearchResults .wwh-search-results[data-wwh-search="global"][data-query="فني"]');
+  await themedHomeResults.waitFor({ state: 'visible', timeout: 10000 });
   assert.match(await themedHomeResults.innerText(), /فني صيانة/);
-  assert.equal(await themedHomeResults.getAttribute('data-query'), 'فني');
-  await page.locator('#globalSearchResults .wwh-search-row').first().click();
+  const themedHomeResultRow = themedHomeResults.locator('.wwh-search-row').first();
+  await themedHomeResultRow.waitFor({ state: 'visible', timeout: 10000 });
+  await themedHomeResultRow.click({ timeout: 10000 });
   await activePortal.waitFor({ state: 'visible', timeout: 10000 });
   await activePortal.locator('#wwhRequestList .wwh-request-card').first().waitFor({ state: 'visible', timeout: 15000 });
 
