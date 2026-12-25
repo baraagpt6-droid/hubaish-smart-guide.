@@ -296,6 +296,23 @@ async function openServices(page) {
   await page.locator('#view-services.active #smartWinWinHub').waitFor({ state: 'visible', timeout: 10000 });
 }
 
+async function clickStablePortalFilter(page, selector) {
+  const button = page.locator(selector);
+  await button.waitFor({ state: 'visible', timeout: 10000 });
+  await button.scrollIntoViewIfNeeded();
+  await button.evaluate(element => {
+    if (!element.isConnected || element.getClientRects().length === 0) {
+      throw new Error('The portal filter is no longer attached to a visible page.');
+    }
+    element.click();
+  });
+  await page.waitForFunction(
+    target => document.querySelector(target)?.getAttribute('aria-pressed') === 'true',
+    selector,
+    { timeout: 5000 }
+  );
+}
+
 async function runTheme(browser, theme) {
   const state = seedState();
   const context = await browser.newContext({
@@ -339,14 +356,14 @@ async function runTheme(browser, theme) {
   assert.ok(layout.width > 300 && layout.scrollWidth <= layout.clientWidth + 1,
     'The mobile portal must not create horizontal overflow in ' + theme + ' theme: ' + JSON.stringify(layout));
 
-  await page.locator('[data-wwh-category="craft"]').click();
+  await clickStablePortalFilter(page, '[data-wwh-category="craft"]');
   assert.equal(await page.locator('#wwhRequestList .wwh-request-card').count(), 1);
   assert.match(await page.locator('#wwhRequestList').innerText(), /فني صيانة/);
-  await page.locator('[data-wwh-category="all"]').click();
+  await clickStablePortalFilter(page, '[data-wwh-category="all"]');
   await page.locator('#wwhDistrictFilter').selectOption('ربع ظلمة');
   assert.equal(await page.locator('#wwhRequestList .wwh-request-card').count(), 1);
   await page.locator('#wwhDistrictFilter').selectOption('');
-  await page.locator('[data-wwh-category="book"]').click();
+  await clickStablePortalFilter(page, '[data-wwh-category="book"]');
   assert.equal(await page.locator('#wwhRequestList .wwh-request-card').count(), 1);
   assert.match(await page.locator('#wwhRequestList').innerText(), /كتاب/);
 
@@ -407,7 +424,7 @@ async function runTheme(browser, theme) {
   assert.equal(state.receivedRequests[0].pinWithPoints, true);
   assert.equal(state.wallet.points, 0);
   assert.equal(state.requests[0].pinned, true);
-  await page.locator('[data-wwh-category="all"]').click();
+  await clickStablePortalFilter(page, '[data-wwh-category="all"]');
   await page.locator('#wwhRequestList .wwh-pinned-tag').waitFor({ state: 'visible', timeout: 5000 });
 
   const whatsapp = page.locator('#wwhRequestList .wwh-whatsapp-link').first();
