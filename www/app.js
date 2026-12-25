@@ -2494,7 +2494,9 @@ function initMoreSmartTabs() {
   collapseKnowledgeSection('#knowledgeFamiliesList','دليل الأسر');
   collapseKnowledgeSection('#knowledgeHonorRoll','لوحة الشرف');
   collapseKnowledgeSection('#knowledgeArchiveList','الأرشيف الوثائقي');
-  move('#referenceList',pane('gallery'),'article');
+  move('.sources-more-shortcut',pane('explore'));
+  move('#referenceList',pane('explore'),'article');
+  move('.community-links-note',pane('contribute'));
   move('#socialLinksList',pane('contribute'),'article');
   const contributeCard=move('#contributionSectionTitle',pane('contribute'),'article');
   if(contributeCard)contributeCard.classList.add('community-contribute-panel');

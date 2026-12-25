@@ -57,7 +57,7 @@ test('official font subsets are local, licensed and included in offline precache
   for (const file of fontFiles) assert.ok(sw.includes(`'fonts/${file}'`), `font not precached: ${file}`);
   assert.ok(existsSync(resolve('www/fonts/OFL-IBM-Plex-Sans-Arabic.txt')));
   assert.ok(existsSync(resolve('www/fonts/OFL-Reem-Kufi.txt')));
-  assert.match(sw, /self-healing-v100/);
+  assert.match(sw, /self-healing-v101/);
   assert.match(index, /application-release" content="1\.0\.426"/);
   assert.match(index, /application-version-code" content="444"/);
 });
