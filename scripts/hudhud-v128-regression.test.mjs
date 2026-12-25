@@ -105,11 +105,11 @@ test('the last tour step targets a meaningful element in More and Settings canno
   assert.match(transition, /guideClearSpotlight\(\)/);
 });
 
-test('Service Worker and verifier both advance to self-healing-v138', () => {
+test('Service Worker and verifier both advance to self-healing-v139', () => {
   const sw = read('www/sw.js');
   const verifier = read('scripts/verify-build.mjs');
-  assert.match(sw, /self-healing-v138/);
-  assert.match(verifier, /self-healing-v138/);
+  assert.match(sw, /self-healing-v139/);
+  assert.match(verifier, /self-healing-v139/);
   assert.doesNotMatch(sw, /self-healing-v127/);
   assert.doesNotMatch(verifier, /self-healing-v127/);
 });

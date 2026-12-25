@@ -5,7 +5,7 @@
   const DRAFT_STORE = 'drafts';
   const DRAFT_KEY = 'photo-contribution';
   const TEXT_FIELDS = ['name', 'mediaType', 'title', 'landmarkName', 'location', 'body', 'photographer', 'source', 'videoUrl'];
-  const MAX_VIDEO_BYTES = 10 * 1024 * 1024;
+  const MAX_VIDEO_BYTES = 20 * 1024 * 1024;
   const MAX_IMAGE_SOURCE_BYTES = 16 * 1024 * 1024;
   let databasePromise = null;
   let saveTimer = 0;
@@ -276,7 +276,7 @@
         }
         if (selected.size > maximum) {
           fileInput.value = '';
-          showDraftStatus(form, isVideo ? 'يتجاوز الفيديو 10 ميغابايت. يلزم تفعيل مخزن الوسائط لرفع ملفات أكبر.' : 'حجم الصورة الأصلية أكبر من 16 ميغابايت. اختر صورة أصغر.');
+          showDraftStatus(form, isVideo ? 'يتجاوز الفيديو 20 ميغابايت.' : 'حجم الصورة الأصلية أكبر من 16 ميغابايت. اختر صورة أصغر.');
           return;
         }
         pendingFile = selected;

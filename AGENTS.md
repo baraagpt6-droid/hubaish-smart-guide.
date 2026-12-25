@@ -700,3 +700,32 @@ This checkpoint supersedes earlier Production-freeze and Closed-Test-only instru
 
 - After restoring the protected local cloudflare-worker files, the final `npm run build` passed 445/445 tests with zero failures. The focused content/sanitizer/phone/source regression set passed 32/32. Python release scripts compile; `git diff --check` passes; no protected path appears in the final diff.
 - The Android Debug APK remains package com.hubaish.guide, versionName 1.0.425, versionCode 443, targetSdk 36, and is installed on Pixel_7. Its SHA-256 remains 056146E7E3303A1D3615330141083ADF1FEAB819C88668B2860EDDB5BC076131.
+
+## Owner instructions — Read-only diagnostic phase and change-control rules (2026-12-25)
+
+This section is the latest owner instruction for future work on this repository. It takes precedence over any older instruction that conflicts with it. It does not authorize changes to application/server code, commits, pushes, deployments, uploads, migrations, releases, or public rollout.
+
+### Scope and change control
+- Perform only the task explicitly requested. Do not fix unrelated issues, refactor, or change application behavior without the owner's approval.
+- Before any material code/configuration change, commit, push, deploy, or upload, present a short exact plan and wait for the owner's approval.
+- The only modification permitted during the initial diagnostic phase is to this project instruction file to preserve these rules. All application, server, database, CI, and store checks must remain read-only.
+- Do not run Playwright or long-running E2E tests. Do not automatically wait for, poll, or monitor GitHub Actions CI unless the owner explicitly requests it.
+- After an owner-requested upload, perform only the upload and report that checks are running in the background; do not wait for them to finish.
+- When asked "وش حالة آخر تحديث؟" or "نجح ولا فشل؟", inspect the latest uploaded PR and answer with exactly one status word (نجح or فشل). If it failed, add one short line with the evidenced reason. Do not run new tests for this status question.
+- Base every diagnosis on direct evidence. Include the exact path, line, function/binding/field, and observed values where available. Clearly separate source-confirmed facts from findings requiring live logs, Cloudflare dashboard, or Google Play confirmation.
+- Explain results in concise, simple Arabic.
+
+### Permanent safety boundaries
+- Never start a public Production rollout, submit a public review with Managed publishing off, run a Production publishing workflow, publish public GitHub Pages/releases, or change live D1 `latest_version`, `min_app_version`, or `force_update` unless the owner explicitly says: "انشر".
+- Never run DROP or TRUNCATE, delete real user data, use `git push --force`, or use `git reset --hard`.
+- Never print, commit, or upload secret values, including values from .env, keystores, `IMAGEKIT_CONFIG`, API keys, tokens, passwords, or OTPs. Secret names may be reported; secret values must not.
+- Never enter payment-card details or activate a paid subscription automatically.
+- Never automatically merge an old or conflicting PR. Inspect it and present the evidence to the owner first.
+- Stop and notify the owner if any Cloudflare or Google Play UI presents a sign-in, re-authentication, or 2FA challenge.
+
+### Project and environment isolation
+- Work only in `C:\Projects\hubaish-smart-guide`, package `com.hubaish.guide`, and the explicitly named Hubaish Cloudflare resources.
+- Never inspect or modify the separate Dalilna app or its Play listing, the Cloudflare Worker `basma-store`, the Cloudflare Pages project `dalilna-v32-preview`, or personal Google Account security settings.
+- Use the owner's existing open, signed-in Google Chrome window for Google Play Console. Do not open an isolated browser or profile.
+- Keep existing development sessions and processes running. Do not stop VS Code, Java, ADB, emulator, servers, or build processes as part of diagnostics.
+- Do not assume version numbers, versionCodes, cache generations, commit IDs, PR states, or release state from older notes. Read current Git, source/configuration, Cloudflare, and Play state before reporting.

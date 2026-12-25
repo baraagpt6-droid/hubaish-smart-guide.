@@ -260,8 +260,8 @@ test('v132 cache precaches the existing Himyarite widget, calendar data and Weat
   for (const file of ['weather-himyar.js','weather-himyar.css','data/himyar-calendar.json']) {
     assert.ok(sw.includes("'" + file + "'"), file);
   }
-  assert.match(sw, /self-healing-v138/);
-  assert.match(verifier, /self-healing-v138/);
+  assert.match(sw, /self-healing-v139/);
+  assert.match(verifier, /self-healing-v139/);
 });
 
 test('the single Himyar calendar widget follows the weather card into the real daily-tools dialog', () => {

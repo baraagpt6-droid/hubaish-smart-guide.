@@ -162,3 +162,20 @@ test("D1 read failure blocks Gulf record deletion and preserves the KV mirror",a
   assert.equal(response.status,503);
   assert.ok(await bindings.ADMINS.get("gulf-record:"+record.id));
 });
+
+test("public Gulf records stay HTTP 200 and expose a diagnostic when legacy KV listing fails", async () => {
+  const bindings=env();
+  let listCalls=0;
+  bindings.ADMINS.list=async()=>{listCalls++;throw new Error("KV list quota unavailable")};
+  bindings.DB={prepare(sql){return {bind(){return {
+    async all(){return {results:[]}},
+    async run(){return {meta:{changes:1}}}
+  }}}}};
+  const response=await route(makeRequest("/api/gulf-community"),bindings);
+  const body=await response.json();
+  assert.equal(response.status,200);
+  assert.deepEqual(body.items,[]);
+  assert.equal(body.listDegraded,true);
+  assert.equal(body.listIssue,"KV_LIST_FAILED");
+  assert.equal(listCalls,1);
+});

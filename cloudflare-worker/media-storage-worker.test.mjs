@@ -28,7 +28,7 @@ class MediaDB {
           return {meta:{changes:1}};
         }
         if(sql.startsWith("DELETE FROM visitor_media_submissions"))return {meta:{changes:db.rows.delete(values[0])?1:0}};
-        if(sql.startsWith("UPDATE visitor_media_submissions")){const row=db.rows.get(values[3]);if(row){row.status="approved";row.reviewed_at=values[0];row.reviewed_by=values[1];row.metadata_json=values[2];}return {meta:{changes:row?1:0}};}
+        if(sql.startsWith("UPDATE visitor_media_submissions")){const row=db.rows.get(values[3]);if(row){row.status=sql.includes("status='rejected'")?"rejected":"approved";row.reviewed_at=values[0];row.reviewed_by=values[1];row.metadata_json=values[2];}return {meta:{changes:row?1:0}};}
         return {meta:{changes:0}};
       },
       async all(){return {results:[...db.rows.values()]}},
@@ -119,7 +119,8 @@ test("ImageKit video stays private, is indexed in D1 as metadata only, streams o
     assert.equal(rejected.status,200);
     assert.equal(removedFile,true);
     assert.equal(await admins.get("photo-submission:"+payload.id,"json"),null);
-    assert.equal(db.rows.has(payload.id),false);
+    assert.equal(db.rows.has(payload.id),true);
+    assert.equal(db.rows.get(payload.id).status,"rejected");
   }finally{globalThis.fetch=originalFetch;}
 });
 
@@ -189,7 +190,7 @@ test("legacy R2 multipart upload enforces the 20 MiB server ceiling while the vi
     form.append("photographer","مصور الاختبار");
     form.append("publishConsent","true");
     return worker.fetch(new Request("https://worker.test/public/photo-submissions",{method:"POST",body:form}),{
-      ADMINS:admins,MEDIA_BUCKET:bucket,SESSION_SECRET:SECRET,REQUIRE_UGC_CONSENT:"0"
+      ADMINS:admins,DB:new MediaDB(),MEDIA_BUCKET:bucket,SESSION_SECRET:SECRET,REQUIRE_UGC_CONSENT:"0"
     });
   }
   const accepted=await upload(20*1024*1024);
@@ -199,4 +200,67 @@ test("legacy R2 multipart upload enforces the 20 MiB server ceiling while the vi
   assert.equal(tooLarge.status,413);
   assert.match((await tooLarge.json()).error,/20/);
   assert.equal(stored.length,1);
+});
+
+
+test("R2 visitor photo upload records pending moderation in D1 and KV, previews privately, and rejects without deleting the audit row", async () => {
+  const admins=new KV({"user:root":admin});
+  const db=new MediaDB();
+  const objects=new Map();
+  const bucket={
+    async put(key,body,options){
+      const bytes=new Uint8Array(await new Response(body).arrayBuffer());
+      objects.set(key,{bytes,contentType:options?.httpMetadata?.contentType||"application/octet-stream"});
+    },
+    async head(key){const item=objects.get(key);return item?{size:item.bytes.length,httpMetadata:{contentType:item.contentType}}:null;},
+    async get(key,options){
+      const item=objects.get(key);if(!item)return null;
+      const offset=Number(options?.range?.offset||0),length=Number(options?.range?.length??item.bytes.length);
+      const bytes=item.bytes.slice(offset,offset+length);
+      return {body:new Blob([bytes]).stream(),size:bytes.length,writeHttpMetadata(headers){headers["Content-Type"]=item.contentType;}};
+    },
+    async delete(key){objects.delete(key);}
+  };
+  const env={ADMINS:admins,DB:db,MEDIA_BUCKET:bucket,SESSION_SECRET:SECRET,GITHUB_TOKEN:"r2-test-token",REQUIRE_UGC_CONSENT:"0"};
+  const authToken=await token();
+  const form=new FormData();
+  form.append("attachment",new Blob([new Uint8Array([1,2,3,4,5,6])],{type:"image/webp"}),"hubaish-photo.webp");
+  form.append("mediaType","photo");
+  form.append("name","مساهم اختبار");
+  form.append("title","صورة اختبار R2");
+  form.append("landmarkName","معلم الاختبار");
+  form.append("location","عزلة الاختبار");
+  form.append("body","صورة تجريبية للتحقق من مسار R2 والمراجعة.");
+  form.append("source","اختبار محلي");
+  form.append("photographer","مصور الاختبار");
+  form.append("publishConsent","true");
+  const response=await worker.fetch(new Request("https://worker.test/public/photo-submissions",{method:"POST",body:form}),env);
+  const payload=await response.json();
+  assert.equal(response.status,201);
+  assert.equal(payload.storage,"r2");
+  assert.equal(payload.status,"pending");
+  const row=db.rows.get(payload.id);
+  assert.equal(row.status,"pending");
+  assert.equal(row.storage_provider,"r2");
+  assert.equal(row.storage_path,"visitor-media/"+payload.id);
+  assert.equal(objects.has(row.storage_path),true);
+  const pending=await admins.get("photo-submission:"+payload.id,"json");
+  assert.equal(pending.status,"pending");
+  assert.equal(pending.attachment.storage,"r2");
+  const publicPending=await worker.fetch(request("/public/photo-submissions/media?id="+payload.id),env);
+  assert.equal(publicPending.status,404);
+  const preview=await worker.fetch(request("/review/photo-submissions/media?id="+payload.id,"GET",undefined,authToken),env);
+  assert.equal(preview.status,200);
+  assert.equal(preview.headers.get("content-type"),"image/webp");
+  assert.equal((await preview.arrayBuffer()).byteLength,6);
+  const rangeRequest=new Request("https://worker.test/review/photo-submissions/media?id="+payload.id,{headers:{Authorization:"Bearer "+authToken,Range:"bytes=1-3"}});
+  const partial=await worker.fetch(rangeRequest,env);
+  assert.equal(partial.status,206);
+  assert.equal(partial.headers.get("content-range"),"bytes 1-3/6");
+  assert.equal((await partial.arrayBuffer()).byteLength,3);
+  const rejected=await worker.fetch(request("/review/photo-submissions","PATCH",{id:payload.id,action:"reject"},authToken),env);
+  assert.equal(rejected.status,200);
+  assert.equal(objects.has(row.storage_path),false);
+  assert.equal(await admins.get("photo-submission:"+payload.id,"json"),null);
+  assert.equal(db.rows.get(payload.id).status,"rejected");
 });

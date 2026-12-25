@@ -414,7 +414,8 @@ test("health exposes safe index and list diagnostics without performing a KV lis
     assert.equal(body.kvGetOk, true);
     assert.equal(body.kvIndexReadOk, true);
     assert.equal(body.adminIndexStateReadOk, true);
-    assert.equal(body.kvListOk, false);
+    assert.equal(body.kvListOk, null);
+    assert.equal(body.kvListStale, true);
     assert.equal(body.adminIndexReady, false);
     assert.equal(body.adminIndexIssue, "KV_LIST_FAILED");
     assert.equal(JSON.stringify(body).includes("root"), false);
@@ -779,7 +780,7 @@ test("visitor photos and direct-link videos are moderated while inline video pay
 test("20 MiB R2 visitor video stays pending, streams by byte range, then publishes with photographer credit", async () => {
   const kv = new MemoryKV({ "user:root": rootUser() });
   const bucket = new MemoryR2();
-  const env = makeEnv(kv,{MEDIA_BUCKET:bucket});
+  const env = makeEnv(kv,{MEDIA_BUCKET:bucket,DB:{prepare(sql){return {bind(){return {async run(){return {meta:{changes:1}}},async all(){return {results:[]}}}}}}}});
   const token = await makeToken("root","super_admin","root-v1");
   const form = new FormData();
   form.append("name","صالح بن أحمد");
@@ -2091,4 +2092,19 @@ test("service faults stay pending until review and retain their category and dat
   assert.equal(publicFaults.submissions[0].occurredAt, "2026-12-21");
   const publicLostFound = await worker.fetch(makeRequest("/api/lost-found"), env);
   assert.deepEqual((await publicLostFound.json()).submissions, []);
+});
+
+test("direct request public feed stays HTTP 200 when KV.list is over quota and returns a degradation signal", async () => {
+  const kv=new MemoryKV({},true);
+  const env=makeEnv(kv,{DB:{prepare(){return {bind(){return {
+    async all(){return {results:[]}},
+    async run(){return {success:true,meta:{changes:1}}}
+  }}}}}});
+  const response=await worker.fetch(makeRequest("/api/direct-requests"),env);
+  const body=await response.json();
+  assert.equal(response.status,200);
+  assert.deepEqual(body.requests,[]);
+  assert.equal(body.listDegraded,true);
+  assert.equal(body.listIssue,"KV_LIST_FAILED");
+  assert.equal(kv.listCalls,1);
 });

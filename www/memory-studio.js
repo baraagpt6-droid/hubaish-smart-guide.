@@ -358,6 +358,7 @@
     put('mediaType','photo');put('name',name);put('title','صورة من حُبيش — '+village);
     put('landmarkName','قرية '+village);put('location','عزلة '+district+' - قرية '+village+'، حُبيش');
     put('body','صورة من '+village+'، '+quotes[0]);put('source','أُرسلت عبر استوديو إطار الذكرى.');
+    const photographer=form.elements.namedItem('photographer');if(photographer&&!String(photographer.value||'').trim())photographer.value=name;
     try {
       const transfer=new DataTransfer();transfer.items.add(file);
       const attachment=form.elements.namedItem('attachment');

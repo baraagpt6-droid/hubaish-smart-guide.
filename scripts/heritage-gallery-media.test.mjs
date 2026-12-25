@@ -83,26 +83,27 @@ test('visitor media dialog has an accessible close control and a live branded-fr
   assert.match(upgradeCss, /#aiFabWrap/);
 });
 
-test('visitor media uses signed private ImageKit uploads with progress; optional R2 is not active by default', async () => {
+test('visitor photos and videos use the private R2 bucket and enter D1 moderation with explicit consent', async () => {
   const cms = await read('www/github-cms.js');
   const knowledge = await read('www/knowledge.js');
   const worker = await read('cloudflare-worker/worker.js');
   const wrangler = await read('cloudflare-worker/wrangler.toml');
-  assert.match(cms, /uploadVisitorFileToImageKit/);
-  assert.match(cms, /photo-submissions\/upload-auth/);
+  assert.match(cms, /uploadVisitorMediaToR2/);
+  assert.match(cms, /new FormData\(\)/);
   assert.match(cms, /XMLHttpRequest/);
   assert.match(cms, /xhr\.upload/);
   assert.match(cms, /onProgress/);
-  assert.match(cms, /file\.size>10\*1024\*1024/);
+  assert.match(cms, /publishConsent/);
   assert.match(knowledge, /submitVisitorVideo/);
-  assert.match(knowledge, /mediaFile\.size>10\*1024\*1024/);
-  assert.match(worker, /\/public\/photo-submissions\/upload-auth/);
-  assert.match(worker, /visitorVideoMultipart/);
-  assert.match(worker, /if\(!env\.MEDIA_BUCKET\)return json/);
+  assert.match(knowledge, /mediaFile\.size>20\*1024\*1024/);
+  assert.match(worker, /visitorMediaMultipart/);
+  assert.match(worker, /const maxBytes=mediaType==="video"\?20\*1024\*1024:10\*1024\*1024/);
+  assert.match(worker, /INSERT INTO visitor_media_submissions/);
+  assert.match(worker, /storage_provider/);
   assert.match(worker, /visitor-media\//);
   assert.match(worker, /attachment\.storage\s*===?\s*["']r2["']/);
-  assert.match(wrangler, /# \[\[r2_buckets\]\]/);
-  assert.doesNotMatch(wrangler, /^\s*\[\[r2_buckets\]\]/m);
+  assert.match(wrangler, /^\s*\[\[r2_buckets\]\]/m);
+  assert.match(wrangler, /bucket_name\s*=\s*["']hubaish-images["']/);
 });
 
 test('approved gallery cards and admin review show photographer and village credit for images and videos', async () => {

@@ -149,6 +149,10 @@
     try{
       const [response]=await Promise.all([api('/admin/moderation?status='+encodeURIComponent(filter)),loadSummary()]);
       records=Array.isArray(response.items)?response.items:[];renderQueue();
+      if(response.listDegraded===true){
+        const root=$('smartAdminUnifiedQueue');
+        if(root)root.prepend(node('p','small smart-admin-queue-error','بعض السجلات القديمة لم تُحمّل بالكامل. سبب القراءة: '+String(response.listIssue||'مصدر التخزين غير متاح')+'. ستظل سجلات D1 المعروضة متاحة.'));
+      }
     }catch(error){if(root){const message=node('p','small smart-admin-queue-error','تعذر جلب القائمة — أعد المحاولة. '+error.message);root.replaceChildren(message,makeButton('إعادة المحاولة','btn-sm',()=>void reload()))}}
     finally{loading=false}
   }

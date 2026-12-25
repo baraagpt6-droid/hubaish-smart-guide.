@@ -569,8 +569,8 @@
       const dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||''));reader.onerror=()=>reject(new Error('تعذرت قراءة الفيديو.'));reader.readAsDataURL(file)});
       return {name,mimeType,dataUrl};
     }
-    const maxPhotoBytes=type==='photo'?380*1024:300*1024;
-    if(file.size>maxPhotoBytes)throw new Error('الملف بعد التجهيز يجب ألا يتجاوز '+Math.round(maxPhotoBytes/1024)+' كيلوبايت.');
+    const maxPhotoBytes=type==='photo'?10*1024*1024:300*1024;
+    if(file.size>maxPhotoBytes)throw new Error(type==='photo'?'الصورة يجب ألا تتجاوز 10 ميغابايت.':'الملف بعد التجهيز يجب ألا يتجاوز 300 كيلوبايت.');
     const allowed=['application/pdf','text/plain','image/jpeg','image/png','image/webp','application/vnd.openxmlformats-officedocument.wordprocessingml.document'];
     if(!allowed.includes(file.type))throw new Error('نوع الملف غير مدعوم. استخدم PDF أو DOCX أو TXT أو صورة.');
     if(type==='archive'&&file.type.startsWith('image/')){
@@ -623,7 +623,7 @@
         if(!mediaFile&&!videoUrl)throw new Error('ارفع فيديو أو أدخل رابط MP4 / WebM مباشر.');
         if(mediaFile){
           if(!['video/mp4','video/webm'].includes(mediaFile.type))throw new Error('اختر ملف فيديو MP4 أو WebM.');
-          if(mediaFile.size>10*1024*1024)throw new Error('الفيديو يتجاوز الحد الحالي البالغ 10 ميغابايت. استخدم رابط فيديو مباشر أو أرسل الملف يدوياً عبر واتساب الإدارة.');
+          if(mediaFile.size>20*1024*1024)throw new Error('الفيديو يجب ألا يتجاوز 20 ميغابايت.');
           const progress=event=>form.dispatchEvent(new CustomEvent('hubaish:upload-progress',{detail:event.detail||event}));
           if(!window.HubaishCloud?.submitVisitorVideo)throw new Error('خدمة رفع الفيديو غير مهيأة على هذا الجهاز. أرسل الملف يدوياً عبر واتساب الإدارة وأرفقه بنفسك.');
           const result=await window.HubaishCloud.submitVisitorVideo(mediaFile,payload,progress);

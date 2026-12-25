@@ -529,3 +529,28 @@ test("verified account media uses only columns present in the live account_media
   assert.ok(mediaQuery);
   assert.doesNotMatch(mediaQuery.sql,/is_verified/i);
 });
+
+
+test("admin moderation and queue counts stay available when legacy KV list is over quota, with cached diagnostics",async()=>{
+  const DB=makeD1();
+  const base=makeKV();
+  let listCalls=0;
+  const ADMINS={...base,async list(){listCalls++;throw new Error("KV list quota exceeded")}};
+  const env={DB,ADMINS};
+  const actor=async()=>({username:"root",role:"super_admin"});
+  const moderation=await callRoute(request("/admin/moderation"),env,new URL("https://worker.test/admin/moderation"),actor);
+  const moderationBody=await moderation.json();
+  assert.equal(moderation.status,200);
+  assert.deepEqual(moderationBody.items,[]);
+  assert.equal(moderationBody.listDegraded,true);
+  assert.equal(moderationBody.listIssue,"KV_LIST_FAILED");
+  const callsAfterModeration=listCalls;
+  assert.ok(callsAfterModeration>0);
+  const summary=await callRoute(request("/admin/queue-summary"),env,new URL("https://worker.test/admin/queue-summary"),actor);
+  const summaryBody=await summary.json();
+  assert.equal(summary.status,200);
+  assert.equal(summaryBody.total,0);
+  assert.equal(summaryBody.listDegraded,true);
+  assert.equal(summaryBody.listIssue,"KV_LIST_FAILED");
+  assert.equal(listCalls,callsAfterModeration,"the 15-minute compatibility cache prevents repeated KV.list calls");
+});

@@ -438,6 +438,38 @@
     const response=await fetchWithTimeout(url,request,20000);
     return readWorkerJson(response,'تعذر إرسال الطلب إلى قائمة المراجعة.');
   }
+  async function uploadVisitorMediaToR2(file,payload,mediaType,onProgress=()=>{}){
+    if(!(file instanceof Blob)||!['image/jpeg','image/png','image/webp','video/mp4','video/webm'].includes(String(file.type||'')))throw new Error('نوع ملف الوسائط غير مدعوم.');
+    const maximum=mediaType==='video'?20*1024*1024:10*1024*1024;
+    if(file.size<=0||file.size>maximum)throw new Error(mediaType==='video'?'الفيديو يجب ألا يتجاوز 20 ميغابايت.':'الصورة يجب ألا تتجاوز 10 ميغابايت.');
+    if(payload?.publishConsent!==true)throw new Error('يجب تأكيد موافقة النشر قبل إرسال الملف.');
+    const form=new FormData();
+    for(const key of ['name','title','landmarkName','location','body','source','photographer','license','website']){
+      form.append(key,String(payload?.[key]??''));
+    }
+    form.append('mediaType',mediaType);
+    form.append('publishConsent','true');
+    form.append('attachment',file,file.name||('hubaish-'+mediaType));
+    const result=await new Promise((resolve,reject)=>{
+      const xhr=new XMLHttpRequest();xhr.open('POST',DEFAULT_WORKER_URL+'/public/photo-submissions',true);xhr.timeout=120000;
+      xhr.setRequestHeader('Accept','application/json');
+      if(workerToken)xhr.setRequestHeader('Authorization','Bearer '+workerToken);
+      xhr.upload.addEventListener('progress',event=>{
+        const percent=event.lengthComputable?Math.min(100,Math.round(event.loaded/event.total*100)):0;
+        onProgress({percent,message:event.lengthComputable?'رفع الملف إلى مخزن الوسائط '+percent+'%':'جارٍ رفع الملف إلى مخزن الوسائط…'});
+      });
+      xhr.addEventListener('load',()=>{
+        let body={};try{body=JSON.parse(xhr.responseText||'{}')}catch{}
+        if(xhr.status>=200&&xhr.status<300&&body.ok===true)resolve(body);
+        else reject(new Error(body.error||('تعذر حفظ الوسائط (HTTP '+xhr.status+').')));
+      });
+      xhr.addEventListener('error',()=>reject(new Error('انقطع الاتصال أثناء رفع الوسائط.')));
+      xhr.addEventListener('timeout',()=>reject(new Error('انتهت مهلة رفع الوسائط.')));
+      xhr.addEventListener('abort',()=>reject(new Error('أُوقف رفع الوسائط.')));
+      xhr.send(form);
+    });
+    return result;
+  }
   async function uploadVisitorFileToImageKit(file,payload,mediaType,onProgress=()=>{}){
     const authResponse=await workerRequest('/public/photo-submissions/upload-auth',{
       method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},
@@ -490,8 +522,7 @@
     if(payload?.attachment?.dataUrl&&['image/jpeg','image/png','image/webp'].includes(String(payload.attachment.mimeType||''))){
       const blob=dataUrlToBlob(payload.attachment.dataUrl);
       const file=new File([blob],payload.attachment.name||'hubaish-photo.webp',{type:payload.attachment.mimeType});
-      const uploaded=await uploadVisitorFileToImageKit(file,payload,'photo');
-      if(uploaded)return uploaded;
+      return uploadVisitorMediaToR2(file,payload,'photo');
     }
     const url=DEFAULT_WORKER_URL+'/public/photo-submissions';
     const request={method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify(payload),cache:'no-store'};
@@ -501,10 +532,7 @@
   }
   async function submitVisitorVideo(file,payload,onProgress=()=>{}){
     if(!(file instanceof Blob)||!['video/mp4','video/webm'].includes(file.type))throw new Error('اختر فيديو MP4 أو WebM.');
-    if(file.size>10*1024*1024)throw new Error('الفيديو يجب ألا يتجاوز 10 ميغابايت حتى يثبت اختبار سعة أكبر.');
-    const imageKitResult=await uploadVisitorFileToImageKit(file,payload,'video',onProgress);
-    if(imageKitResult)return imageKitResult;
-    throw new Error('رفع الفيديو غير مفعّل حالياً. أرسل الملف يدوياً عبر واتساب الإدارة وأرفقه بنفسك. لن يدخل الملف المرسل عبر واتساب تلقائياً إلى طابور المراجعة.');
+    return uploadVisitorMediaToR2(file,payload,'video',onProgress);
   }
   async function getPublishedCommunitySubmissions(){
     const url=DEFAULT_WORKER_URL+'/public/community-submissions';

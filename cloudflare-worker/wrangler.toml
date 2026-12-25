@@ -56,8 +56,7 @@ binding = "DB"
 database_name = "hubaish-smart-guide"
 database_id = "137b141b-3a49-4dd3-b455-1e41523a07c3"
 
-# Optional: create the R2 bucket before enabling direct video uploads above 10 MiB.
-# No production binding is active until the bucket is created and separately approved.
-# [[r2_buckets]]
-# binding = "MEDIA_BUCKET"
-# bucket_name = "hubaish-public-media"
+# Production visitor media: images and videos are private until moderator approval.
+[[r2_buckets]]
+binding = "MEDIA_BUCKET"
+bucket_name = "hubaish-images"
