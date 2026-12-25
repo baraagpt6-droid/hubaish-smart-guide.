@@ -289,8 +289,9 @@ async function openServices(page) {
   const searchRow = page.locator('#globalSearchResults .wwh-search-results .wwh-search-row').first();
   await searchRow.waitFor({ state: 'visible', timeout: 5000 });
   await searchRow.evaluate(button => button.click());
-  await page.locator('#smartWinWinHub').waitFor({ state: 'visible', timeout: 10000 });
-  await page.locator('#wwhRequestList .wwh-request-card').first().waitFor({ state: 'visible', timeout: 15000 });
+  const openedRequestsPortal = page.locator('#view-services.active [data-service-screen="requests"]:not([hidden]) #smartWinWinHub');
+  await openedRequestsPortal.waitFor({ state: 'visible', timeout: 10000 });
+  await openedRequestsPortal.locator('#wwhRequestList .wwh-request-card').first().waitFor({ state: 'visible', timeout: 15000 });
   await page.locator('.nav-btn[data-tab="home"]').click();
   await page.locator('#homeDashboard [data-home-destination="services"]').click();
   // The prior public-search route left the nested Requests screen active.
