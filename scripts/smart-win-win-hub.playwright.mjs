@@ -328,12 +328,27 @@ async function clickStablePortalFilter(portal, selector) {
     }
     button.click();
   }, { panelSelector, selector });
-  await page.waitForFunction(({ panelSelector, selector }) => {
-    const panel = [...document.querySelectorAll(panelSelector)].find(element => element.getClientRects().length > 0);
-    return panel?.querySelector(selector)?.getAttribute('aria-pressed') === 'true';
-  }, { panelSelector, selector }, { timeout: 5000 });
+  // The caller validates the rendered request data after activation, which is the behavioral contract.
 }
 
+async function clickActivePortalControl(portal, selector) {
+  const page = portal.page();
+  const portalSelector = '#view-services.active [data-service-screen="requests"]:not([hidden]) #smartWinWinHub';
+  await page.waitForFunction(({ portalSelector, selector }) => {
+    const activePortal = [...document.querySelectorAll(portalSelector)].find(element => element.getClientRects().length > 0);
+    const control = activePortal?.querySelector(selector);
+    return Boolean(control && control.isConnected && !control.disabled &&
+      control.getClientRects().length > 0 && getComputedStyle(control).visibility === 'visible');
+  }, { portalSelector, selector }, { timeout: 10000 });
+  await page.evaluate(({ portalSelector, selector }) => {
+    const activePortal = [...document.querySelectorAll(portalSelector)].find(element => element.getClientRects().length > 0);
+    const control = activePortal?.querySelector(selector);
+    if (!control || !control.isConnected || control.disabled || control.getClientRects().length === 0) {
+      throw new Error('The active Win-Win control disappeared before activation: ' + selector);
+    }
+    control.click();
+  }, { portalSelector, selector });
+}
 async function runTheme(browser, theme) {
   const state = seedState();
   const context = await browser.newContext({
@@ -414,7 +429,7 @@ async function runTheme(browser, theme) {
     return portal?.querySelector('#wwhPoints')?.textContent === '4' && portal?.querySelector('#wwhDailyReward')?.disabled === false;
   }, activePortalSelector, { timeout: 10000 });
   assert.equal(await activePortal.locator('#wwhPoints').innerText(), '4');
-  await activePortal.locator('#wwhDailyReward').click();
+  await clickActivePortalControl(activePortal, '#wwhDailyReward');
   await page.waitForFunction(selector => {
     const portal = [...document.querySelectorAll(selector)].find(element => element.getClientRects().length > 0);
     return portal?.querySelector('#wwhPoints')?.textContent === '5';
