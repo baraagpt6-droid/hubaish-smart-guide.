@@ -307,6 +307,7 @@ async function openServices(page) {
 }
 
 async function clickStablePortalFilter(portal, selector) {
+  const page = portal.page();
   const panelSelector = '#view-services.active [data-service-screen="requests"]:not([hidden]) #smartWinWinHub #wwhPanelRequests:not([hidden])';
   const requestsPanel = portal.locator('#wwhPanelRequests:not([hidden])');
   await requestsPanel.waitFor({ state: 'visible', timeout: 10000 });
