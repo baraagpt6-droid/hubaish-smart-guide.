@@ -2999,7 +2999,7 @@ try {
   await visitorVideoForm.locator('[data-heritage-frame-status]').evaluate(node => { node.textContent = ''; });
   await visitorVideoForm.locator('[name="publishConsent"]').check();
   await visitorVideoForm.locator('button[type="submit"]').click();
-  await expect(visitorVideoForm.locator('[data-heritage-frame-status]')).toContainText('رفع الفيديو غير مفعّل حالياً', {timeout:10000});
+  await expect(visitorVideoForm.locator('[data-heritage-frame-status]')).toContainText('وصل طلبك إلى قائمة مراجعة الإدارة', {timeout:10000});
   await page.locator('#contributionModalClose').click();
   await page.locator('#contributionModal').waitFor({ state: 'hidden', timeout: 5000 });
   await page.locator('.nav-btn[data-tab="more"]').click();
@@ -3063,8 +3063,10 @@ try {
     throw new Error('Visitor photo intake must send a watermarked WebP, source, location and explicit rights consent.');
   }
   const videoPayload=mockedVisitorMedia.find(item=>item.mediaType==='video');
-  if(videoPayload){
-    throw new Error('Visitor video must not enter the moderation queue until the private ImageKit upload store is configured.');
+  if(!videoPayload?.attachment?.dataUrl?.startsWith('data:video/')||
+     !videoPayload.title||!videoPayload.landmarkName||!videoPayload.location||
+     videoPayload.license!=='CC BY 4.0'||videoPayload.publishConsent!==true){
+    throw new Error('Visitor video must be submitted as an attributed, rights-cleared item for moderator review.');
   }
 
   // The gallery CTA must open the single moderated photo/video contribution form.

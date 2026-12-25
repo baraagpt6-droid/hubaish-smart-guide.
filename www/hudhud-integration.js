@@ -2989,8 +2989,34 @@
   function guideRenderBubble(target, key, tour = false) {
     if (!guideBubble) return;
     guideMode = tour ? 'tour' : 'hint';
-    guideBubble.setAttribute('aria-label', tour ? 'جولة الهدهد' : 'الهدهد يشرح لك');
     const lang = currentLanguage();
+    const labels = lang === 'EN' ? {
+      tour: 'Hoopoe tour',
+      hint: 'Hoopoe explains this screen',
+      welcome: "Welcome! Explore Hubaish with Hoopoe.",
+      previous: 'Previous',
+      start: 'Start now',
+      next: 'Next',
+      skip: 'Skip',
+      explain: 'Explain this screen',
+      close: 'Close',
+      mascot: 'Ask Hoopoe about this section'
+    } : {
+      tour: 'جولة الهدهد',
+      hint: 'الهدهد يشرح لك',
+      welcome: 'يا مرحبا بك، فوق عيني وراسي!',
+      previous: 'السابق',
+      start: 'ابدأ الآن',
+      next: 'التالي',
+      skip: 'تخطي',
+      explain: 'اشرح لي هذه الشاشة',
+      close: 'إغلاق',
+      mascot: 'اسأل الهدهد عن هذا القسم'
+    };
+    guideLayer?.setAttribute('aria-label', lang === 'EN' ? 'Interactive Hoopoe guide' : 'مرشد الهدهد التفاعلي');
+    guideMascot?.setAttribute('aria-label', labels.mascot);
+    if (guideMascot) guideMascot.title = lang === 'EN' ? 'Ask Hoopoe' : 'اسأل الهدهد';
+    guideBubble.setAttribute('aria-label', tour ? labels.tour : labels.hint);
     const title = SECTION_LABELS[key]?.[lang] || SECTION_LABELS[key]?.AR || key;
     const compactHomeTour = tour && key === 'home';
     const compactDialogHint = !tour && guideLayer?.parentElement?.matches?.('dialog[open]');
@@ -2999,7 +3025,7 @@
     guideBubble.classList.remove('is-docked', 'is-context-hint', 'is-advisor', 'is-gallery-mini');
     guideBubble.replaceChildren();
     const header = textNode('div', 'hoopoe-guide-bubble-head');
-    header.append(guideMascot, textNode('strong', 'hoopoe-guide-bubble-title', tour ? 'جولة الهدهد' : 'الهدهد يشرح لك'));
+    header.append(guideMascot, textNode('strong', 'hoopoe-guide-bubble-title', tour ? labels.tour : labels.hint));
     if (tour) {
       const progress = textNode('span', 'hoopoe-guide-progress', (guideTourIndex + 1) + '/' + HoopoeGuide.steps.length);
       header.append(progress);
@@ -3008,7 +3034,7 @@
     guideBubble.append(header);
     if (!compactHomeTour) guideBubble.append(textNode('h3', 'hoopoe-guide-section-title', title));
     if (tour && key === 'home') {
-      guideBubble.append(textNode('p', 'hoopoe-guide-welcome-phrase', 'يا مرحبا بك، فوق عيني وراسي!'));
+      guideBubble.append(textNode('p', 'hoopoe-guide-welcome-phrase', labels.welcome));
     }
     const copy = textNode('p', 'hoopoe-guide-bubble-copy', guideLanguageCopy(key));
     copy.setAttribute('aria-live', 'polite');
@@ -3022,14 +3048,14 @@
     }
     const actions = textNode('div', 'hoopoe-guide-actions');
     if (tour) {
-      const previous = guideMakeButton('السابق', 'hoopoe-guide-action hoopoe-guide-previous', () => guideMoveTour(-1));
+      const previous = guideMakeButton(labels.previous, 'hoopoe-guide-action hoopoe-guide-previous', () => guideMoveTour(-1));
       previous.disabled = guideTourIndex <= 0;
       const isLastStep = guideTourIndex >= HoopoeGuide.steps.length - 1;
-      actions.append(previous, guideMakeButton(isLastStep ? 'ابدأ الآن' : 'التالي', 'hoopoe-guide-action hoopoe-guide-next', () => guideMoveTour(1)));
-      if (!isLastStep) actions.append(guideMakeButton('تخطي', 'hoopoe-guide-skip', () => guideFinishTour(true)));
+      actions.append(previous, guideMakeButton(isLastStep ? labels.start : labels.next, 'hoopoe-guide-action hoopoe-guide-next', () => guideMoveTour(1)));
+      if (!isLastStep) actions.append(guideMakeButton(labels.skip, 'hoopoe-guide-skip', () => guideFinishTour(true)));
     } else {
-      actions.append(guideMakeButton('اشرح لي هذه الشاشة', 'hoopoe-guide-action hoopoe-guide-next', () => guideStartMiniGuide(key)));
-      actions.append(guideMakeButton('إغلاق', 'hoopoe-guide-action hoopoe-guide-dismiss', guideHideBubble));
+      actions.append(guideMakeButton(labels.explain, 'hoopoe-guide-action hoopoe-guide-next', () => guideStartMiniGuide(key)));
+      actions.append(guideMakeButton(labels.close, 'hoopoe-guide-action hoopoe-guide-dismiss', guideHideBubble));
     }
     guideBubble.append(actions);
     guideBubble.hidden = false;

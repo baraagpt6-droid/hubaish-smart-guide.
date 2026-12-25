@@ -20,7 +20,7 @@ test('Ask Me hints stay open until an explicit user action and never move the pa
   assert.equal(hint.includes('guideHintTimer = root.setTimeout'), false);
   assert.equal(hint.includes('scrollIntoView'), false);
   assert.ok(hint.includes('requestAnimationFrame'));
-  assert.ok(guide.includes("guideBubble.setAttribute('aria-label', tour ? 'جولة الهدهد' : 'الهدهد يشرح لك')"));
+  assert.ok(guide.includes("guideBubble.setAttribute('aria-label', tour ? labels.tour : labels.hint)"));
   assert.ok(guide.includes("guideBubble.setAttribute('aria-label','شرح سريع')"));
 });
 
@@ -105,11 +105,11 @@ test('Market, districts and Home quick tours retain two explicit steps with sele
   }
 });
 
-test('Ask Me Service Worker and Build Validator advance together to cache generation v135', () => {
+test('Ask Me Service Worker and Build Validator advance together to cache generation v140', () => {
   const sw = read('www/sw.js');
   const verifier = read('scripts/verify-build.mjs');
-  assert.ok(sw.includes('self-healing-v139'));
-  assert.ok(verifier.includes('self-healing-v139'));
+  assert.ok(sw.includes('self-healing-v140'));
+  assert.ok(verifier.includes('self-healing-v140'));
   assert.equal(sw.includes('self-healing-v131'), false);
 });
 

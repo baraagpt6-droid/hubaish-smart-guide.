@@ -97,7 +97,7 @@ test("queued contributions reuse the client ID so retries are idempotent", async
 test("web cache advances to v128 for the 1.0.427 / 445 reference hoopoe asset", async () => {
   const sw=await read("www/sw.js"),html=await read("www/index.html");
   const workflow=await read(".github/workflows/build-and-deploy.yml");
-  assert.match(sw,/hubaish-guide-v1\.0\.427-445-self-healing-v139/);
+  assert.match(sw,/hubaish-guide-v1\.0\.427-445-self-healing-v140/);
   assert.match(sw,/assets\/images\/hudhud-mascot\.webp/);
   assert.match(sw,/assets\/unified-community-gulf\.js/);
   assert.match(html,/data-build="445"/);assert.match(html,/data-version-name="1\.0\.427"/);
