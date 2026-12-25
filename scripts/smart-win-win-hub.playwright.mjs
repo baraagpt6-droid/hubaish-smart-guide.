@@ -128,9 +128,19 @@ function jsonResponse(route, body, status = 200) {
 }
 
 async function installMocks(page, state) {
-  await page.route('https://cdn.jsdelivr.net/npm/fuse.js@7.1.0/dist/fuse.min.js', route =>
-    route.fulfill({ status: 200, contentType: 'text/javascript; charset=utf-8', body: createFuseStub() })
-  );
+  await page.route('https://cdn.jsdelivr.net/**', async route => {
+    const url = new URL(route.request().url());
+    if (url.pathname === '/npm/fuse.js@7.1.0/dist/fuse.min.js') {
+      await route.fulfill({ status: 200, contentType: 'text/javascript; charset=utf-8', body: createFuseStub() });
+      return;
+    }
+    const isStylesheet = url.pathname.endsWith('.css');
+    await route.fulfill({
+      status: 200,
+      contentType: isStylesheet ? 'text/css; charset=utf-8' : 'text/javascript; charset=utf-8',
+      body: ''
+    });
+  });
   await page.route(workerOrigin + '/**', async route => {
     const request = route.request();
     const url = new URL(request.url());
@@ -278,9 +288,14 @@ async function installMocks(page, state) {
 }
 
 async function openServices(page) {
-  await page.goto(baseUrl + '/?e2e=1', { waitUntil: 'domcontentloaded', timeout: 30000 });
+  await page.goto(baseUrl + '/?e2e=1', { waitUntil: 'commit', timeout: 30000 });
   await page.locator('#view-home.active').waitFor({ state: 'visible', timeout: 15000 });
-  await page.waitForFunction(() => window.HubaishWinWinHub?.search('فني').length >= 1, null, { timeout: 15000 });
+  await page.waitForFunction(() =>
+    typeof window.HubaishNavigateToTab === 'function' &&
+    typeof window.HubaishUXOpenServices === 'function' &&
+    window.HubaishWinWinHub?.search('فني').length >= 1,
+    null, { timeout: 20000 }
+  );
 
   const homeServicesShortcut = page.locator('#homeDashboard [data-home-destination="services"]');
   await homeServicesShortcut.waitFor({ state: 'visible', timeout: 10000 });
@@ -289,8 +304,19 @@ async function openServices(page) {
 
   const servicesEntry = page.locator('#view-services.active .ux-services-entry:not([hidden])');
   await servicesEntry.waitFor({ state: 'visible', timeout: 10000 });
-  const requestsEntry = servicesEntry.locator('[data-services-open="requests"]');
-  await requestsEntry.waitFor({ state: 'visible', timeout: 10000 });
+  const requestsEntry = page.locator('#view-services.active .ux-services-entry-card[data-services-open="requests"]:visible').last();
+  try {
+    await requestsEntry.waitFor({ state: 'visible', timeout: 15000 });
+  } catch (error) {
+    const serviceDom = await page.evaluate(() => [...document.querySelectorAll('#view-services .ux-services-entry')].map((entry, index) => ({
+      index, hidden: entry.hidden, display: getComputedStyle(entry).display,
+      cards: [...entry.querySelectorAll('[data-services-open]')].map(button => ({
+        id: button.dataset.servicesOpen, hidden: button.hidden, display: getComputedStyle(button).display,
+        visibility: getComputedStyle(button).visibility, rect: (() => { const r = button.getBoundingClientRect(); return [r.width, r.height]; })()
+      }))
+    })));
+    throw new Error('No visible Requests entry card in the active Services view. DOM=' + JSON.stringify(serviceDom) + '; ' + error.message);
+  }
   await requestsEntry.click({ timeout: 10000 });
 
   const activeRequestsScreen = page.locator('#view-services.active [data-service-screen="requests"]:not([hidden])');
