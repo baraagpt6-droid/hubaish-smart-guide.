@@ -288,7 +288,7 @@ async function installMocks(page, state) {
 }
 
 async function openServices(page) {
-  await page.goto(baseUrl + '/?e2e=1', { waitUntil: 'commit', timeout: 30000 });
+  await page.goto(baseUrl + '/?e2e=1', { waitUntil: 'domcontentloaded', timeout: 30000 });
   await page.locator('#view-home.active').waitFor({ state: 'visible', timeout: 15000 });
   await page.waitForFunction(() =>
     typeof window.HubaishNavigateToTab === 'function' &&
@@ -300,7 +300,18 @@ async function openServices(page) {
   const homeServicesShortcut = page.locator('#homeDashboard [data-home-destination="services"]');
   await homeServicesShortcut.waitFor({ state: 'visible', timeout: 10000 });
   await homeServicesShortcut.click({ timeout: 10000 });
-  await page.locator('#view-services.active').waitFor({ state: 'visible', timeout: 10000 });
+  try {
+    await page.locator('#view-services.active').waitFor({ state: 'visible', timeout: 10000 });
+  } catch (error) {
+    const navigationState = await page.evaluate(() => ({
+      readyState: document.readyState,
+      activeTabs: [...document.querySelectorAll('.nav-btn.active')].map(button => button.dataset.tab),
+      activeViews: [...document.querySelectorAll('.view-section.active')].map(view => view.id),
+      homeReady: Boolean(document.querySelector('#homeDashboard')),
+      servicesView: document.querySelector('#view-services')?.className || null
+    }));
+    throw new Error('Home Services shortcut did not activate the Services tab. State=' + JSON.stringify(navigationState) + '; ' + error.message);
+  }
 
   const servicesEntry = page.locator('#view-services.active .ux-services-entry:not([hidden])');
   await servicesEntry.waitFor({ state: 'visible', timeout: 10000 });
