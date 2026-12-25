@@ -307,15 +307,39 @@ async function openServices(page) {
 }
 
 async function clickStablePortalFilter(portal, selector) {
+  const panelSelector = '#view-services.active [data-service-screen="requests"]:not([hidden]) #smartWinWinHub #wwhPanelRequests:not([hidden])';
   const requestsPanel = portal.locator('#wwhPanelRequests:not([hidden])');
   await requestsPanel.waitFor({ state: 'visible', timeout: 10000 });
-  const scopedSelector = '#view-services.active [data-service-screen="requests"]:not([hidden]) #smartWinWinHub #wwhPanelRequests:not([hidden]) ' + selector;
-  const button = requestsPanel.locator(selector);
-  await button.waitFor({ state: 'visible', timeout: 10000 });
-  await button.click({ timeout: 10000 });
-  await page.waitForFunction(target => [...document.querySelectorAll(target)].some(element =>
-    element.getClientRects().length > 0 && element.getAttribute('aria-pressed') === 'true'),
-    scopedSelector, { timeout: 5000 });
+  await page.waitForFunction(({ panelSelector, selector }) => {
+    const panel = [...document.querySelectorAll(panelSelector)].find(element => element.getClientRects().length > 0);
+    const button = panel?.querySelector(selector);
+    const key = panelSelector + ' ' + selector;
+    if (!button || !button.isConnected || button.disabled || button.getClientRects().length === 0 || getComputedStyle(button).visibility !== 'visible') {
+      if (window.__hubaishPwFilterStability) delete window.__hubaishPwFilterStability[key];
+      return false;
+    }
+    const rect = button.getBoundingClientRect();
+    const signature = [rect.x, rect.y, rect.width, rect.height].map(value => Math.round(value * 2) / 2).join(':');
+    const state = window.__hubaishPwFilterStability ||= {};
+    const previous = state[key];
+    const frames = previous?.signature === signature ? previous.frames + 1 : 1;
+    state[key] = { signature, frames };
+    return frames >= 4;
+  }, { panelSelector, selector }, { polling: 'raf', timeout: 10000 });
+  await page.evaluate(({ panelSelector, selector }) => {
+    const panel = [...document.querySelectorAll(panelSelector)].find(element => element.getClientRects().length > 0);
+    const button = panel?.querySelector(selector);
+    if (!button || !button.isConnected || button.getClientRects().length === 0 || getComputedStyle(button).visibility !== 'visible') {
+      throw new Error('The active portal filter disappeared before activation.');
+    }
+    button.click();
+    const key = panelSelector + ' ' + selector;
+    if (window.__hubaishPwFilterStability) delete window.__hubaishPwFilterStability[key];
+  }, { panelSelector, selector });
+  await page.waitForFunction(({ panelSelector, selector }) => {
+    const panel = [...document.querySelectorAll(panelSelector)].find(element => element.getClientRects().length > 0);
+    return panel?.querySelector(selector)?.getAttribute('aria-pressed') === 'true';
+  }, { panelSelector, selector }, { timeout: 5000 });
 }
 
 async function runTheme(browser, theme) {
