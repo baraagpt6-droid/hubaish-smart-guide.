@@ -119,6 +119,16 @@ test('approved gallery cards and admin review show photographer and village cred
   assert.match(worker, /submission\.photographer/);
 });
 
+test('unified moderation queue labels gallery photos, videos and memory frames', async () => {
+  const html = await read('www/index.html');
+  const admin = await read('www/assets/admin-command-center.js');
+  const cms = await read('www/github-cms.js');
+  assert.ok(html.includes('قوائم المراجعة الموحدة') && html.includes('وسائط معرض الصور والفيديوهات، بما فيها إطارات الذكرى'));
+  assert.match(admin, /photosAndVideos:'الصور والفيديوهات'/);
+  assert.ok(admin.includes("if(category==='photosAndVideos')return item.section==='media'"));
+  assert.match(cms, /loadVisitorMedia/);
+});
+
 test('more settings contain account profile, policies and footer, with focused quick navigation', async () => {
   const app = await read('www/app.js');
   const account = await read('www/account.js');
