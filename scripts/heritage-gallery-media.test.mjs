@@ -234,7 +234,7 @@ test('heritage frame falls back to an object-URL Image when createImageBitmap ca
 
 test('Android heritage frame export saves a PNG through the native Downloads bridge before opening the share chooser', async () => {
   const frame = await read('www/heritage-frame.js');
-  const bridge = await read('android/app/src/main/java/com/hubaish/guide/HubaishDownloadBridge.java');
+  const bridge = await read('scripts/patch-android-config.py');
   const start = frame.indexOf("share.addEventListener('click'");
   const end = frame.indexOf("form.addEventListener('hubaish:upload-progress'", start);
   assert.ok(start >= 0 && end > start);
@@ -245,6 +245,7 @@ test('Android heritage frame export saves a PNG through the native Downloads bri
   assert.match(handler, /nativeFiles\.sharePoster\(nativeName,pngDataUrl/);
   assert.match(handler, /Downloads\/Hubaish Guide/);
   assert.ok(handler.indexOf('nativeFiles.savePoster') < handler.indexOf('navigator.share'));
+  assert.match(bridge, /download_bridge_source = r\"\"\"__PACKAGE__/);
   assert.match(bridge, /MediaStore\.Downloads\.EXTERNAL_CONTENT_URI/);
   assert.match(bridge, /Environment\.DIRECTORY_DOWNLOADS\s*\+\s*"\/Hubaish Guide"/);
   assert.match(bridge, /public synchronized String savePoster\(/);
