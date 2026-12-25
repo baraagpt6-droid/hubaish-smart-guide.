@@ -761,6 +761,25 @@ try {
     throw new Error('The cinematic intro is missing its approved Hubaish title or subtitle: ' +
       JSON.stringify({ title: await page.locator('#welcomeTitle').textContent(), copy: introCopy }));
   }
+  const splashReadyDiagnostics = await page.evaluate(() => {
+    const splash=document.querySelector('#appSplash');
+    const rect=splash?.getBoundingClientRect();
+    const visibilityDescriptor=Object.getOwnPropertyDescriptor(document,'visibilityState');
+    return {
+      visibilityState:document.visibilityState,
+      hidden:document.hidden,
+      readyState:document.readyState,
+      webdriver:navigator.webdriver,
+      ownVisibilityValue:visibilityDescriptor?.value,
+      ownVisibilityGetter:Boolean(visibilityDescriptor?.get),
+      bodyClasses:document.body.className,
+      splashConnected:Boolean(splash?.isConnected),
+      splashClasses:splash?.className||'missing',
+      splashRect:rect?{width:Math.round(rect.width),height:Math.round(rect.height)}:null,
+      hudhudFinalized:document.querySelector('.hudhud-v15-stage')?.dataset.hudhudFinalized||'missing'
+    };
+  });
+  console.log('Splash readiness diagnostics:',JSON.stringify(splashReadyDiagnostics));
   await page.waitForFunction(() => {
     const splash = document.querySelector('#appSplash');
     return !!splash && splash.isConnected && splash.classList.contains('is-ready') &&
