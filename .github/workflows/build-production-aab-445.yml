@@ -2,6 +2,16 @@ name: Build signed Production AAB (artifact only)
 
 on:
   workflow_dispatch:
+  workflow_call:
+    secrets:
+      KEYSTORE_BASE64:
+        required: true
+      KEYSTORE_PASSWORD:
+        required: true
+      KEY_ALIAS:
+        required: true
+      KEY_PASSWORD:
+        required: true
 
 permissions:
   contents: read
@@ -13,7 +23,7 @@ concurrency:
 
 jobs:
   build-production-aab:
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/release/1.0.427-build445'
     runs-on: ubuntu-24.04
     timeout-minutes: 75
     env:
@@ -31,7 +41,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          [[ "$GITHUB_REF" == "refs/heads/main" ]]
+          [[ "$GITHUB_REF" == "refs/heads/release/1.0.427-build445" ]]
           [[ "$GITHUB_REPOSITORY" == "baraagpt6-droid/hubaish-smart-guide." ]]
           [[ "$(tr -d '[:space:]' < release-version.txt)" == "1.0.427" ]]
           if [[ -f android/app/build.gradle ]]; then
@@ -282,6 +292,10 @@ jobs:
               raise SystemExit("APK signer does not match the existing Play upload keystore certificate.")
           print("PASS: AAB SHA-1 matches the existing Play upload key; AAB and APK SHA-256 match its exported certificate.")
           PY
+          ZIPALIGN="$(find "$SDK_ROOT/build-tools" -type f -name zipalign -print | sort -V | tail -n 1)"
+          [[ -n "$ZIPALIGN" && -x "$ZIPALIGN" ]] || { echo "::error::Android zipalign is unavailable."; exit 1; }
+          "$ZIPALIGN" -c -P 16 -v 4 "$APK_SOURCE"
+          echo "PASS: release APK generated from the AAB build passes 16 KB page-size ZIP alignment."
           mkdir -p release-out
           cp "$AAB_SOURCE" release-out/hubaish-smart-guide-1.0.427-445.aab
           cp "$APK_SOURCE" release-out/hubaish-smart-guide-1.0.427-445.apk
@@ -322,7 +336,7 @@ jobs:
               "commit": os.environ["GITHUB_SHA"],
               "run_id": os.environ["GITHUB_RUN_ID"],
           }
-          if source["repository"] != "baraagpt6-droid/hubaish-smart-guide." or source["branch"] != "main" or source["event"] != "workflow_dispatch":
+          if source["repository"] != "baraagpt6-droid/hubaish-smart-guide." or source["branch"] != "release/1.0.427-build445" or source["event"] != "workflow_dispatch":
               raise SystemExit("Build provenance does not match the authorized repository/branch/trigger.")
           Path("release-out/build-source.json").write_text(json.dumps(source, indent=2) + "\n", encoding="utf-8")
           PY
