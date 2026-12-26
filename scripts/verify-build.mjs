@@ -1408,9 +1408,7 @@ if (!html.includes('<link rel="stylesheet" href="./mobile-shell.css">') ||
     !accountCss.includes('body.is-splash-active .hubaish-quick-fab-wrap')) {
   throw new Error('The responsive mobile shell, safe-area spacing, splash-only assistant gate or visitor access rule is incomplete.');
 }
-const regressionSuite = spawnSync(process.execPath, [
-  '--test',
-  '--test-concurrency=1',
+const regressionFiles = [
   'scripts/mobile-shell.test.mjs',
   'scripts/media-directory-links.test.mjs',
   'scripts/home-dashboard.test.mjs',
@@ -1442,20 +1440,31 @@ const regressionSuite = spawnSync(process.execPath, [
   'cloudflare-worker/live-app-config.test.mjs',
   'cloudflare-worker/account-identity.test.mjs',
   'cloudflare-worker/client-error.test.mjs'
-], { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
-if (regressionSuite.status !== 0) {
-  const processFailure = JSON.stringify({
-    status: regressionSuite.status,
-    signal: regressionSuite.signal,
-    error: regressionSuite.error ? {
-      code: regressionSuite.error.code,
-      message: regressionSuite.error.message
-    } : null
-  });
-  throw new Error('UI, Android 15 and favorites regression tests failed (' + processFailure + '):\\n' +
-    String(regressionSuite.stdout || '') + '\\n' + String(regressionSuite.stderr || ''));
+];
+const regressionOutput = [];
+for (const regressionFile of regressionFiles) {
+  const regressionSuite = spawnSync(process.execPath, [
+    '--test',
+    '--test-concurrency=1',
+    regressionFile
+  ], { cwd: root, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
+  if (regressionSuite.status !== 0) {
+    const processFailure = JSON.stringify({
+      file: regressionFile,
+      status: regressionSuite.status,
+      signal: regressionSuite.signal,
+      error: regressionSuite.error ? {
+        code: regressionSuite.error.code,
+        message: regressionSuite.error.message
+      } : null
+    });
+    throw new Error('Regression tests failed: ' + processFailure + '\\n' +
+      String(regressionSuite.stdout || '') + '\\n' + String(regressionSuite.stderr || ''));
+  }
+  regressionOutput.push(String(regressionSuite.stdout || '').trim());
 }
-console.log(regressionSuite.stdout.trim());
+console.log(regressionOutput.join('\\n'));
+
 const googleSignInPython = process.platform === 'win32' ? 'python' : 'python3';
 const googleSignInSuite = spawnSync(googleSignInPython, ['scripts/test-android-google-sign-in.py'], { cwd: root, encoding: 'utf8' });
 if (googleSignInSuite.status !== 0) {
