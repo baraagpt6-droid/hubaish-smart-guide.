@@ -57,21 +57,7 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Install Google Play read-only preflight dependencies
-        run: python -m pip install --disable-pip-version-check "google-auth>=2.40,<3" "requests>=2.32,<3"
-
-      - name: Authenticate to Google Cloud using GitHub OIDC for read-only Play preflight
-        uses: google-github-actions/auth@v3
-        with:
-          project_id: dalilna-play-automation-516000
-          workload_identity_provider: projects/28058491662/locations/global/workloadIdentityPools/github-pool/providers/github-provider
-          service_account: dalilna-play-automation@dalilna-play-automation-516000.iam.gserviceaccount.com
-          create_credentials_file: true
-          export_environment_variables: true
-          access_token_scopes: https://www.googleapis.com/auth/androidpublisher
-
-      - name: Confirm Production 444 and protected Closed Test 430 before building
-        run: python3 scripts/preflight-production-445.py
+      # Google Play preflight is executed separately through the main-branch read-only status monitor.
 
       - name: Set up Node.js 22
         uses: actions/setup-node@v7
