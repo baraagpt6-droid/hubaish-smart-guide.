@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { access, readFile } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -9,13 +9,16 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 test('runtime audit uses reproducible tracked fixtures instead of ignored qa-output files', async () => {
   const packageJson = JSON.parse(await readFile(resolve(root, 'package.json'), 'utf8'));
   const auditSource = await readFile(resolve(root, 'scripts/audit-runtime.mjs'), 'utf8');
+  const html = await readFile(resolve(root, 'www/index.html'), 'utf8');
+  const gallery = await readFile(resolve(root, 'www/gallery.js'), 'utf8');
   const imagePath = resolve(root, 'scripts/fixtures/gallery-runtime-photo.png');
   const image = await readFile(imagePath);
 
-  assert.equal(packageJson.devDependencies?.glightbox, '3.3.1');
+  assert.equal(packageJson.devDependencies?.glightbox, undefined);
+  assert.doesNotMatch(html, /glightbox/i, 'the app shell must not load the retired external viewer');
+  assert.doesNotMatch(gallery, /window\.GLightbox/);
+  assert.doesNotMatch(auditSource, /node_modules\/glightbox|GLightbox/);
   assert.match(auditSource, /scripts\/fixtures\/gallery-runtime-photo\.png/);
-  assert.match(auditSource, /node_modules\/glightbox\/dist\/js\/glightbox\.min\.js/);
-  assert.match(auditSource, /node_modules\/glightbox\/dist\/css\/glightbox\.min\.css/);
   assert.doesNotMatch(auditSource, /qa-output\/(?:gallery-runtime-photo|glightbox-3\.3\.1)/);
   const introNavigation = auditSource.indexOf("await page.goto(baseUrl + '/?intro-test=1'");
   const foregroundPage = auditSource.lastIndexOf('await page.bringToFront()', introNavigation);
@@ -31,10 +34,6 @@ test('runtime audit uses reproducible tracked fixtures instead of ignored qa-out
   assert.ok(introWorkerStub >= 0 && introWorkerStub < introNavigation && registrationStub > introWorkerStub && registrationStub < introNavigation, 'the intro-only audit route must avoid first-install Service Worker reloads');
   assert.deepEqual(image.subarray(0, 8), Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
 
-  await Promise.all([
-    access(resolve(root, 'node_modules/glightbox/dist/js/glightbox.min.js')),
-    access(resolve(root, 'node_modules/glightbox/dist/css/glightbox.min.css'))
-  ]);
 });
 
 test('floating Speed Dial observes the current Services entry instead of the removed tab bar', async () => {
@@ -496,8 +495,8 @@ test('final Speed Dial runtime audit measures the active page, the real toggle a
   assert.match(block, /getElementById\('hubaishQuickFabToggle'\)/);
   assert.match(block, /data-runtime-scroll-spacer/);
   assert.match(block, /await expect\.poll\(\(\) => page\.evaluate\(\(\) => window\.scrollY > 0\)\)\.toBe\(true\)/);
-  assert.match(block, /await expect\.poll\(\(\) => page\.locator\('#hubaishQuickFabWrap'\)\.evaluate\(node => node\.classList\.contains\('is-scroll-hidden'\)\)\)\.toBe\(true\)/);
-  assert.match(block, /getComputedStyle\(toggle\)\.pointerEvents==='none'/);
+  assert.match(block, /await expect\.poll\(\(\) => page\.locator\('#hubaishQuickFabWrap'\)\.evaluate\(node => \{[\s\S]*?node\.classList\.contains\('is-scroll-hidden'\)[\s\S]*?wrapStyle\.visibility==='hidden'[\s\S]*?wrapStyle\.pointerEvents==='none'[\s\S]*?toggleStyle\?\.pointerEvents==='none'[\s\S]*?\}\)\)\.toBe\(true\)/);
+  assert.match(block, /toggleStyle\?\.pointerEvents==='none'/);
   assert.match(block, /data-runtime-scroll-spacer/);
   assert.match(block, /getComputedStyle\(toggle\)\.pointerEvents==='auto'/);
   assert.doesNotMatch(block, /fab\?\.querySelector\('button'\)/);
@@ -581,7 +580,7 @@ test('runtime audit selects video mode and expects a safe rejection when ImageKi
   const videoBlock = source.slice(videoStart, videoEnd);
   assert.ok(videoBlock.includes(".selectOption('video')"));
   assert.match(videoBlock, /toContainText\('[^']+',\s*\{timeout:10000\}\)/);
-  assert.match(source, /const videoPayload=mockedVisitorMedia\.find\(item=>item\.mediaType==='video'\);[\s\S]*?if\(videoPayload\)\{[\s\S]*?Visitor video must not enter the moderation queue/);
+  assert.match(source, /const videoPayload=mockedVisitorMedia\.find\(item=>item\.mediaType==='video'\);[\s\S]*?if\(!videoPayload\?\.attachment\?\.dataUrl\?\.startsWith\('data:video\/'\)[\s\S]*?Visitor video must be submitted as an attributed, rights-cleared item for moderator review/);
   assert.doesNotMatch(source, /expectedVisitorVideo/);
 });
 

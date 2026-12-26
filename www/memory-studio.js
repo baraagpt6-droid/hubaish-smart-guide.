@@ -31,6 +31,12 @@
   }
   const field = name => $('[data-memory-field="'+name+'"]', dialog);
   const status = text => { const n = $('#hubaishMemoryStatus'); if (n) n.textContent = text; };
+  function isMeaningfulPersonName(value){
+    const text=String(value||'').trim();
+    if(Array.from(text.matchAll(/\p{L}/gu)).length<2)return false;
+    const normalized=text.toLocaleLowerCase('ar').replace(/[\s._…\-\/\\]+/gu,'');
+    return !new Set(['na','n/a','none','null','unknown','undefined','غيرمحدد','غيرمعروف','مجهول','بدوناسم','لااعرف']).has(normalized);
+  }
   function round(ctx,x,y,w,h,r) {
     ctx.beginPath(); ctx.roundRect(x,y,w,h,r);
   }
@@ -375,7 +381,10 @@
     if(!ready())return;
     const owner=field('name').value.trim(),photographer=field('photographer').value.trim();
     const district=field('district').value,village=field('village').value.trim(),quote=field('quote').value||quotes[0];
-    if(!photographer||!district||!village){status('أكمل اسم المصوّر والعزلة والقرية أولاً.');return;}
+    if(!isMeaningfulPersonName(owner)||!isMeaningfulPersonName(photographer)){
+      status('أدخل اسماً حقيقياً لصاحب الصورة واسم المصوّر. لا تُقبل النقاط أو المسافات أو الأسماء الوهمية.');return;
+    }
+    if(!district||!village){status('أكمل العزلة والقرية أولاً.');return;}
     const form=document.getElementById('photoContributionForm');if(!form)return;
     const attachment=form.elements.namedItem('attachment');
     if(!attachment){status('حقل إرفاق الصورة غير موجود.');return;}
@@ -391,10 +400,10 @@
         control.value=value;
         control.dispatchEvent(new Event('input',{bubbles:true}));
       };
-      put('mediaType','photo');put('name',owner||photographer);put('title','إطار الذكرى من حُبيش — '+village);
+      put('mediaType','photo');put('name',owner);put('title','إطار الذكرى من حُبيش — '+village);
       put('landmarkName','قرية '+village);put('location','عزلة '+district+' — قرية '+village+'، مديرية حبيش');
       put('body','إطار الذكرى من حُبيش. العبارة التراثية: '+quote);
-      put('source','أُرسلت عبر استوديو إطار الذكرى. صاحب الصورة: '+(owner||'غير محدد')+'.');
+      put('source','أُرسلت عبر استوديو إطار الذكرى. صاحب الصورة: '+owner+'.');
       put('photographer',photographer);put('videoUrl','');
       const transfer=new DataTransfer();transfer.items.add(framedFile);
       attachment.dataset.skipImageCompression='true';

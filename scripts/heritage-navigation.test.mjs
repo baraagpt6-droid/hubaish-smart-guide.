@@ -57,9 +57,9 @@ test('official font subsets are local, licensed and included in offline precache
   for (const file of fontFiles) assert.ok(sw.includes(`'fonts/${file}'`), `font not precached: ${file}`);
   assert.ok(existsSync(resolve('www/fonts/OFL-IBM-Plex-Sans-Arabic.txt')));
   assert.ok(existsSync(resolve('www/fonts/OFL-Reem-Kufi.txt')));
-  assert.match(sw, /self-healing-v144/);
-  assert.match(index, /application-release" content="1\.0\.427"/);
-  assert.match(index, /application-version-code" content="445"/);
+  assert.match(sw, /self-healing-v145/);
+  assert.match(index, /application-release" content="1\.0\.428"/);
+  assert.match(index, /application-version-code" content="446"/);
 });
 
 test('heritage bottom clearance and night active navigation respect reduced motion', () => {

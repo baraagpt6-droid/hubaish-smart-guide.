@@ -19,7 +19,6 @@
   let searchIndex = null;
   let searchRecords = [];
   let searchTimer = 0;
-  let glightboxInstance = null;
 
   function bearing(lat1, lon1, lat2, lon2) {
     const rad = Math.PI / 180;
@@ -1123,11 +1122,6 @@
     });
     handleDeepLink();
     window.addEventListener('hashchange', handleDeepLink);
-    if (typeof window.GLightbox === 'function') {
-      window.addEventListener('hubaish:galleryready', () => {
-        try { glightboxInstance?.destroy(); glightboxInstance = window.GLightbox({ selector: '#heritageGalleryGrid a[data-glightbox]', touchNavigation: true, loop: true }); } catch {}
-      });
-    }
   }
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', init, { once: true });

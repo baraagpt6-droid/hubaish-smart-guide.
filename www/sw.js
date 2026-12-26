@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'hubaish-guide-v1.0.427-445-self-healing-v144';
+const CACHE_NAME = 'hubaish-guide-v1.0.428-446-self-healing-v145';
 // Keep the last active cache intact until every required shell asset is cached.
 const BASE_URL = new URL('./', self.registration.scope);
 const INDEX_URL = new URL('index.html', BASE_URL).href;

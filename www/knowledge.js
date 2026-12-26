@@ -18,6 +18,12 @@
   }
   const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined){n.textContent=String(text);n.dir='auto'}return n};
   const safe=value=>String(value??'').trim();
+  const isMeaningfulPersonName=value=>{
+    const text=safe(value);
+    if(Array.from(text.matchAll(/\p{L}/gu)).length<2)return false;
+    const normalized=text.toLocaleLowerCase('ar').replace(/[\s._…\-\/\\]+/gu,'');
+    return !new Set(['na','n/a','none','null','unknown','undefined','غيرمحدد','غيرمعروف','مجهول','بدوناسم','لااعرف']).has(normalized);
+  };
   const STATUS_LABELS=Object.freeze({school_record:'مدرسة تاريخية',community_reference_needs_verification:'سجل مجتمعي بحاجة إلى توثيق',documented_reference:'مرجع تاريخي',location_needs_field_check:'الموقع بحاجة إلى تحقق ميداني',book_description_needs_field_check:'بانتظار التحقق الميداني',listed_needs_field_check:'اسم مدرج بانتظار المسح الميداني',field_survey_required:'بحاجة إلى مسح ميداني',secondary_source:'إحالة إلى مصدر ثانوي',date_not_established:'تاريخ التأسيس غير مثبت',documented_school_founder_conflict_curriculum_pending:'المؤسس محل اختلاف في النقل؛ المقررات المحلية تحتاج مقابلة نصية'});
   const isEnglish=()=>/^en(?:-|$)/i.test(document.documentElement.lang||'');
   const STATUS_LABELS_EN=Object.freeze({school_record:'Historic school',community_reference_needs_verification:'Community record awaiting documentation',documented_reference:'Historical reference',location_needs_field_check:'Location requires field verification',book_description_needs_field_check:'Pending field verification',listed_needs_field_check:'Listed name awaiting field survey',field_survey_required:'Field survey required',secondary_source:'Secondary-source reference',date_not_established:'Founding date not established',documented_school_founder_conflict_curriculum_pending:'Sources differ on the founder; curriculum requires verification'});
@@ -612,6 +618,9 @@
       const selectedType=value('mediaType')||'photo';
       const mediaType=mediaFile?.type?.startsWith('video/')?'video':mediaFile?.type?.startsWith('image/')?'photo':selectedType;
       payload.mediaType=mediaType;payload.license='CC BY 4.0';payload.videoUrl=videoUrl;payload.photographer=value('photographer');payload.type=undefined;
+      if(!isMeaningfulPersonName(payload.name)||!isMeaningfulPersonName(payload.photographer)){
+        throw new Error('أدخل اسماً حقيقياً لصاحب الصورة واسم المصوّر. لا تُقبل النقاط أو المسافات أو الأسماء الوهمية.');
+      }
       if(mediaType==='photo'){
         if(!mediaFile)throw new Error('اختر صورة قبل الإرسال.');
         if(!mediaFile.type.startsWith('image/'))throw new Error('اختر ملف صورة عند تحديد نوع المساهمة صورة.');
@@ -652,8 +661,13 @@
       try {
         const result=await submit(form,type);
         const published=result?.autoPublished===true;
+        const english=/^en(?:-|$)/i.test(document.documentElement.lang||'');
+        const message=english?(result?.message_en||result?.message):(result?.message||'تم إرسال طرحك للمراجعة');
+        const description=english?(result?.description_en||''):(result?.description||'');
+        const confirmation=[message,description].filter(Boolean).join(' ');
         const note=form.querySelector('[data-heritage-frame-status]')||form.querySelector('p[aria-live]');
-        if(note)note.textContent=published?'تم نشر الإعلان بعد فحص الحماية. لا تظهر وسيلة التواصل إلا بموافقتك.':'وصل طلبك إلى قائمة مراجعة الإدارة. لن يظهر للزوار قبل الاعتماد.';
+        if(note)note.textContent=confirmation||(published?'تم نشر الإعلان بعد فحص الحماية. لا تظهر وسيلة التواصل إلا بموافقتك.':'وصل طلبك إلى قائمة مراجعة الإدارة. لن يظهر للزوار قبل الاعتماد.');
+        if(confirmation)window.showToast?.(confirmation);
         else window.showToast?.(published?'تم نشر الإعلان بعد فحص الحماية.':'وصل الطلب إلى قائمة المراجعة.');
       } catch(error){
         const note=form.querySelector('[data-heritage-frame-status]')||form.querySelector('p[aria-live]');

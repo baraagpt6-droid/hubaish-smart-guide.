@@ -184,7 +184,9 @@ test("quick image upload supports bitmap, FileReader/Image fallback and small or
   assert.match(cms, /new Image\(\)/);
   assert.match(cms, /originalUpload:true/);
   assert.match(cms, /380\*1024/);
-  assert.match(worker, /match\[2\]\.length>520000/);
+  assert.match(worker, /encodedLength>maxEncoded/);
+  assert.match(worker, /mediaBytes=Uint8Array\.from\(atob\(match\[2\]\)/);
+  assert.match(worker, /env\.MEDIA_BUCKET\.put\(storagePath,mediaBytes/);
   assert.match(cms, /تم تجاوز المعالجة المحلية للصورة الصغيرة/);
 });
 
@@ -268,11 +270,11 @@ test("seeded health facilities have source URLs, coordinates and a verified Huba
   assert.match(read("www/services.js"), /service-map-facility-point/);
 });
 
-test("the public app release identity is 1.0.427 / versionCode 445", () => {
-  assert.equal(release, "1.0.427");
-  assert.match(html, /application-release" content="1\.0\.427"/);
-  assert.match(html, /application-version-code" content="445"/);
-  assert.match(html, /data-build="445" data-version-name="1[.]0[.]427"/);
+test("the public app release identity is 1.0.428 / versionCode 446", () => {
+  assert.equal(release, "1.0.428");
+  assert.match(html, /application-release" content="1\.0\.428"/);
+  assert.match(html, /application-version-code" content="446"/);
+  assert.match(html, /data-build="446" data-version-name="1[.]0[.]428"/);
 });
 
 
@@ -635,23 +637,28 @@ test("runtime audit fixtures cover the open jobs and exchange rates reads", () =
     "Playwright must intercept local exchange rates before Service Worker fetch handling");
 });
 
-test("gallery video cards bypass GLightbox and use the in-app video player", () => {
-  assert.ok(gallery.includes("if(video){openAt(i);return}"),
-    "video cards must open the native-controls in-app lightbox instead of the external photo viewer");
-  assert.ok(gallery.includes("const photoItems=items.filter(entry=>!isVideo(entry))"),
-    "GLightbox must be limited to photo records");
+test("gallery photos and videos use one branded in-app Lightbox with native media controls", () => {
+  assert.ok(gallery.includes("button.addEventListener('click',()=>openAt(i))"),
+    "all gallery cards must open the same in-app Lightbox");
+  assert.doesNotMatch(gallery, /window\.GLightbox/);
   assert.ok(gallery.includes("video.controls=true;video.playsInline=true;video.preload='metadata'"),
     "the internal video player must expose native controls and inline playback");
+  assert.ok(gallery.includes("history.pushState") && gallery.includes("popstate") && gallery.includes("history.back()"),
+    "the viewer must close through Android/browser back navigation");
+  assert.ok(gallery.includes("heritage-lightbox-info") && gallery.includes("heritage-lightbox-close"),
+    "the viewer must include the metadata card and accessible close target");
 });
 
-test("gallery photos are tested through GLightbox and the branded internal fallback", () => {
+test("gallery photo runtime audit checks the branded Lightbox, safe-area close and both themes", () => {
   const audit = read("scripts/audit-runtime.mjs");
-  assert.ok(audit.includes("window.__hubaishGLightboxCalls"), "Playwright must inspect GLightbox photo options");
-  assert.ok(audit.includes("GLightbox must receive only the isolated QA photo with mobile navigation and zoom enabled"), "GLightbox must receive the isolated photo fixture and never the video fixture");
-  assert.ok(audit.includes("window.GLightbox = undefined"), "Playwright must exercise the in-app photo fallback");
-  assert.ok(audit.includes(".heritage-lightbox-watermark"), "the internal photo fallback must retain the archive watermark");
+  assert.ok(audit.includes(".heritage-lightbox:not([hidden])"), "Playwright must open the internal viewer for the verified QA photo");
+  assert.ok(audit.includes(".heritage-lightbox-info"), "Playwright must inspect the explanatory metadata card");
+  assert.ok(audit.includes(".heritage-lightbox-close"), "Playwright must exercise the visible close button");
+  assert.ok(audit.includes("history.back()"), "Playwright must exercise Android/browser back navigation");
+  assert.ok(audit.includes("Escape closes the in-app viewer"), "Playwright must exercise Escape");
+  assert.ok(audit.includes(".heritage-lightbox-watermark"), "the in-app viewer must retain the archive watermark");
   assert.ok(audit.includes("lightPageBackground") && audit.includes("darkPageBackground"),
-    "the runtime test must verify actual app theme tokens without requiring the fixed dark viewer surface to recolor");
+    "the runtime test must verify both app themes");
 });
 
 test("More preserves complete gallery, assistant, admin and settings page content", () => {
@@ -676,7 +683,7 @@ test("life tools expose compass, cached currency, commodity history, weather and
   for (const id of ["qiblaDial","qiblaStartButton","qiblaManualHeading","currencyAmount","currencyHistoryChart","commodityHistoryChart","weatherTemperature","prayerReferenceList"]) {
     assert.ok(html.includes('id="' + id + '"'), "missing UI element " + id);
   }
-  for (const token of ["DeviceOrientationEvent","CACHE_RATES","Chart","Fuse","normalizeArabic","reportRecord","GLightbox"]) assert.ok(tools.includes(token), "missing behavior " + token);
+  for (const token of ["DeviceOrientationEvent","CACHE_RATES","Chart","Fuse","normalizeArabic","reportRecord"]) assert.ok(tools.includes(token), "missing behavior " + token);
   assert.match(html,/class="life-tool-card weather-card"/);
   assert.match(styles,/\.life-tool-card/);
   assert.match(tools,/HubaishKnowledge\?\.allRecords\?\.\(\)/);
@@ -791,7 +798,7 @@ test("digital library is a first-class heritage pane with seven reader sections 
   assert.ok(!libraryCss.includes(".library-author-card-official"));
   assert.ok(!library.includes("innerHTML"), "reader must render source text with safe DOM nodes");
   assert.ok(sw.includes("'library.js'") && sw.includes("'library.css'") && sw.includes("'reliefweb.js'"));
-  assert.ok(sw.includes("hubaish-guide-v1.0.427-445-self-healing-v144"));
+  assert.ok(sw.includes("hubaish-guide-v1.0.428-446-self-healing-v145"));
 });
 
 test("home shortcut opens the fourth library sub-tab and daily spotlight prefers verified imagery with a sourced fallback", () => {
@@ -843,14 +850,14 @@ test("market shows official covers, one-touch sale and exchange filters, and wor
   assert.ok(library.includes("addBook({"));
 });
 
-test("splash screen appears at every app entry and the current 1.0.427 / 445 identity is exposed", () => {
+test("splash screen appears at every app entry and the current 1.0.428 / 446 identity is exposed", () => {
   const splash = read("www/splash.js");
   assert.ok(!splash.includes("hubaishIntroSeenSessionV3"));
   assert.match(splash, /welcomeHoldDuration\s*=\s*420/);
   assert.match(splash, /hubaish:hudhud-finalized/);
   assert.ok(splash.includes("params.has('intro-test')"));
-  assert.equal(release, "1.0.427");
-  assert.match(html, /application-version-code" content="445"/);
+  assert.equal(release, "1.0.428");
+  assert.match(html, /application-version-code" content="446"/);
   assert.ok(!html.includes('versionCode="435"'));
   for (const path of [".publish-418", ".publish-420"]) {
     const marker = read(path);
@@ -1078,7 +1085,7 @@ test("services page uses seven shortcuts including Lost & Found and an isolated 
   assert.match(communityCss, /\.hubaish-expat-category\.is-active/);
   assert.match(communityCss, /\.hubaish-expat-category:focus-visible/);
 
-  assert.ok(serviceWorker.includes("hubaish-guide-v1.0.427-445-self-healing-v144"));
+  assert.ok(serviceWorker.includes("hubaish-guide-v1.0.428-446-self-healing-v145"));
   assert.equal(read("www/ux-polish.js"), read("www/assets/ux-polish.js"));
   assert.equal(read("www/ux-polish.css"), read("www/assets/ux-polish.css"));
 });
@@ -1255,7 +1262,7 @@ test("unified Hubaish community and Gulf portal stays inside the five-tab servic
   assert.match(portalCss, /@media print/);
   assert.deepEqual([...html.matchAll(/<button class="nav-btn(?: active)?" data-tab="([^"]+)"/g)].map(item=>item[1]),
     ["home","heritage","market","services","more"]);
-  assert.ok(sw.includes("hubaish-guide-v1.0.427-445-self-healing-v144"));
+  assert.ok(sw.includes("hubaish-guide-v1.0.428-446-self-healing-v145"));
 });
 
 test("community support motion respects reduced-motion, 35ms stagger and safe areas", () => {
@@ -1279,7 +1286,7 @@ test("community support motion respects reduced-motion, 35ms stagger and safe ar
   assert.ok(communityServices.includes("#districtAtlasPanel .ha-record-card[data-record-id]"));
   assert.ok(communityServices.includes("Math.min(index,9)*35+'ms'"));
 
-  assert.ok(sw.includes("hubaish-guide-v1.0.427-445-self-healing-v144"));
+  assert.ok(sw.includes("hubaish-guide-v1.0.428-446-self-healing-v145"));
   assert.ok(sw.includes("'assets/community-services.js'"));
   assert.ok(sw.includes("'assets/community-services.css'"));
   assert.ok(html.includes('./assets/community-services.js'));
@@ -1365,13 +1372,13 @@ test("admin, services, gallery, More and market-rate updates are wired to live c
   assert.ok(worker.includes("manualUpdatedAt"));
   assert.ok(life.includes("hubaish:daily-rates-updated"));
   assert.ok(life.includes("refreshLocalMarketRates(refreshKey"));
-  assert.ok(read("www/sw.js").includes("self-healing-v144"));
+  assert.ok(read("www/sw.js").includes("self-healing-v145"));
 });
 
-test("privacy policy matches 1.0.427 and describes optional local-only location use", () => {
+test("privacy policy matches 1.0.428 and describes optional local-only location use", () => {
   const policy = read("www/privacy-policy.html");
   const community = read("www/community.js");
-  assert.ok(policy.includes("v1.0.427 (Build 445)"));
+  assert.ok(policy.includes("v1.0.428 (Build 446)"));
   assert.ok(policy.includes("20 December 2026"));
   assert.ok(policy.includes("الموقع التقريبي"));
   assert.ok(policy.includes("رتّب حسب موقعي"));
@@ -1422,13 +1429,13 @@ test("Open-Meteo uses source observation time, separate metric badges and a sing
   assert.match(community,/document\.querySelectorAll\('\.community-weather'\)/);
 });
 
-test("release 1.0.427 / 445 is the only current public build identity", () => {
+test("release 1.0.428 / 446 is the only current public build identity", () => {
   const html = read("www/index.html");
   const version = read("release-version.txt").trim();
-  assert.equal(version, "1.0.427");
-  assert.match(html, /application-release" content="1\.0\.427"/);
-  assert.match(html, /application-version-code" content="445"/);
-  assert.match(html, /data-build="445" data-version-name="1[.]0[.]427"/);
+  assert.equal(version, "1.0.428");
+  assert.match(html, /application-release" content="1\.0\.428"/);
+  assert.match(html, /application-version-code" content="446"/);
+  assert.match(html, /data-build="446" data-version-name="1[.]0[.]428"/);
 });
 
 test("Lost & Found has a dedicated Services tab, dated reports and status filters", () => {
@@ -1985,7 +1992,7 @@ test("polished interactions use local palette tokens and respect direction and r
   assert.doesNotMatch(interactionStyles, /\.hubaish-quick-fab-toggle::after\{\s*content:"×"/);
   assert.match(interactionStyles, /body:has\(#view-heritage\.active #heritageRouteScreens \[data-heritage-screen\]:not\(\[hidden\]\)\)[\s\S]*?visibility:hidden!important/);
   assert.match(interactionStyles, /prefers-reduced-motion:reduce/);
-  assert.match(read("www/sw.js"), /self-healing-v144/);
+  assert.match(read("www/sw.js"), /self-healing-v145/);
 });
 
 test("services landing keeps six balanced cards and prevents Arabic word breaking", () => {

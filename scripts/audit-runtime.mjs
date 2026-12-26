@@ -885,24 +885,12 @@ try {
     status: 200, contentType: 'font/woff2', body: Buffer.alloc(0)
   }));
   // Optional jsDelivr helpers are replaced with deterministic local empty assets.
-  // The exact pinned GLightbox routes below override this generic test fixture.
   await page.route('https://cdn.jsdelivr.net/**', async route => {
     const pathname = new URL(route.request().url()).pathname;
     if (pathname.endsWith('.css')) {
       return route.fulfill({ status: 200, contentType: 'text/css; charset=utf-8', body: '/* optional CDN styles omitted in QA */' });
     }
     return route.fulfill({ status: 200, contentType: 'text/javascript; charset=utf-8', body: '/* optional CDN helper omitted in QA */' });
-  });
-  // GLightbox is required by the photo-viewer runtime tests. Serve the exact
-  // pinned 3.3.1 assets from the installed dev dependency, while all other CDN requests
-  // remain offline and deterministic.
-  await page.route('https://cdn.jsdelivr.net/npm/glightbox@3.3.1/dist/js/glightbox.min.js', async route => {
-    const body = await readFile(resolve(root, 'node_modules/glightbox/dist/js/glightbox.min.js'));
-    return route.fulfill({ status: 200, contentType: 'text/javascript; charset=utf-8', body });
-  });
-  await page.route('https://cdn.jsdelivr.net/npm/glightbox@3.3.1/dist/css/glightbox.min.css', async route => {
-    const body = await readFile(resolve(root, 'node_modules/glightbox/dist/css/glightbox.min.css'));
-    return route.fulfill({ status: 200, contentType: 'text/css; charset=utf-8', body });
   });
 
   // Exercise the first-run cinematic intro explicitly; normal automated runs skip it.
@@ -2585,52 +2573,22 @@ try {
   await page.locator('#hubaishGallery [data-gallery-filter="photos"]').click();
   if (await galleryCards.count() !== 1) throw new Error('The Photos filter must show the single isolated QA photo fixture.');
 
-  // Exercise the actual GLightbox photo path and prove video entries are excluded.
+  // All gallery media uses the same accessible, branded in-app Lightbox.
   const photoCard = page.locator('#heritageGalleryGrid .heritage-gallery-card:not(.is-video-card)').first();
-  const glightboxReady = await page.evaluate(() => typeof window.GLightbox === 'function');
-  if (!glightboxReady) throw new Error('GLightbox did not load for the verified-photo viewer test.');
-  await page.evaluate(() => {
-    const original = window.GLightbox;
-    window.__hubaishOriginalGLightbox = original;
-    window.__hubaishGLightboxCalls = [];
-    window.GLightbox = options => {
-      window.__hubaishGLightboxCalls.push({
-        elements: (options.elements || []).map(item => ({
-          href: String(item.href || ''),
-          type: String(item.type || ''),
-          title: String(item.title || '')
-        })),
-        touchNavigation: options.touchNavigation === true,
-        loop: options.loop === true,
-        zoomable: options.zoomable === true,
-        keyboardNavigation: options.keyboardNavigation === true
-      });
-      return original(options);
-    };
-  });
-  await photoCard.click();
-  await page.locator('.glightbox-container').waitFor({ state: 'visible', timeout: 10000 });
-  const glightboxAudit = await page.evaluate(() => window.__hubaishGLightboxCalls?.[0] || null);
-  if (!glightboxAudit || glightboxAudit.elements.length !== 1 ||
-      glightboxAudit.elements.some(item => item.type !== 'image' || /\.(?:mp4|webm)(?:$|\?)/i.test(item.href)) ||
-      !glightboxAudit.touchNavigation || !glightboxAudit.loop ||
-      !glightboxAudit.zoomable || !glightboxAudit.keyboardNavigation) {
-    throw new Error('GLightbox must receive only the isolated QA photo with mobile navigation and zoom enabled: ' + JSON.stringify(glightboxAudit));
-  }
-  await page.keyboard.press('Escape');
-  await page.locator('.glightbox-container').waitFor({ state: 'hidden', timeout: 10000 });
-
-  // When the external viewer is unavailable, photos must open in the branded in-app lightbox.
-  await page.evaluate(() => { window.GLightbox = undefined; });
   await photoCard.click();
   await page.locator('.heritage-lightbox:not([hidden])').waitFor({ state: 'visible', timeout: 10000 });
   const internalImage = page.locator('.heritage-lightbox-image');
   await expect(internalImage).toBeVisible();
   await expect(page.locator('.heritage-lightbox-watermark')).toBeVisible();
+  await expect(page.locator('.heritage-lightbox-info')).toBeVisible();
+  await expect(page.locator('.heritage-lightbox-close')).toBeVisible();
   const internalViewerAudit = await page.evaluate(() => {
     const root = document.documentElement;
+    const overlay = document.querySelector('.heritage-lightbox');
     const sheet = document.querySelector('.heritage-lightbox-sheet');
     const image = document.querySelector('.heritage-lightbox-image');
+    const close = document.querySelector('.heritage-lightbox-close');
+    const info = document.querySelector('.heritage-lightbox-info');
     const previousTheme = root.dataset.theme;
     root.dataset.theme = 'light';
     const lightPageBackground = getComputedStyle(root).getPropertyValue('--bg').trim();
@@ -2639,11 +2597,16 @@ try {
     const darkPageBackground = getComputedStyle(root).getPropertyValue('--bg').trim();
     const darkViewerBackground = getComputedStyle(sheet).backgroundColor;
     root.dataset.theme = previousTheme;
+    const closeRect = close?.getBoundingClientRect();
     return {
       imageVisible: !!image && !image.hidden,
       imageLoaded: !!image && image.complete && image.naturalWidth > 0,
       title: document.getElementById('heritageLightboxTitle')?.textContent || '',
+      infoVisible: !!info && info.scrollHeight > 0,
       source: document.getElementById('heritageLightboxSource')?.href || '',
+      closeTarget: !!closeRect && closeRect.width >= 44 && closeRect.height >= 44 && closeRect.top > 0,
+      safeAreaPadding: getComputedStyle(overlay).paddingTop,
+      facts: info?.querySelectorAll('.heritage-lightbox-fact').length || 0,
       lightPageBackground,
       darkPageBackground,
       lightViewerBackground,
@@ -2651,20 +2614,31 @@ try {
     };
   });
   if (!internalViewerAudit.imageVisible || !internalViewerAudit.imageLoaded ||
-      !internalViewerAudit.title || !internalViewerAudit.source.startsWith('https://') ||
+      !internalViewerAudit.title || !internalViewerAudit.infoVisible ||
+      !internalViewerAudit.source.startsWith('https://') || !internalViewerAudit.closeTarget ||
+      !internalViewerAudit.safeAreaPadding.includes('px') || internalViewerAudit.facts < 4 ||
       !internalViewerAudit.lightPageBackground || !internalViewerAudit.darkPageBackground ||
       internalViewerAudit.lightPageBackground === internalViewerAudit.darkPageBackground ||
       internalViewerAudit.lightViewerBackground === 'rgba(0, 0, 0, 0)' ||
       internalViewerAudit.darkViewerBackground === 'rgba(0, 0, 0, 0)') {
-    throw new Error('The in-app photo fallback must render a sourced, watermarked image while the app light/dark theme tokens switch correctly: ' + JSON.stringify(internalViewerAudit));
+    throw new Error('The branded in-app Lightbox must render a sourced image, metadata card, safe-area close target and both theme surfaces: ' + JSON.stringify(internalViewerAudit));
   }
+
+  // Escape closes the in-app viewer.
+  await page.keyboard.press('Escape');
+  await page.locator('.heritage-lightbox').waitFor({ state: 'hidden', timeout: 5000 });
+
+  // Android/browser back pops the transient Lightbox history entry and closes it.
+  await photoCard.click();
+  await page.locator('.heritage-lightbox:not([hidden])').waitFor({ state: 'visible', timeout: 10000 });
+  await page.evaluate(() => history.back());
+  await page.locator('.heritage-lightbox').waitFor({ state: 'hidden', timeout: 5000 });
+
+  // The visible × control closes the viewer without navigating away.
+  await photoCard.click();
+  await page.locator('.heritage-lightbox:not([hidden])').waitFor({ state: 'visible', timeout: 10000 });
   await page.locator('.heritage-lightbox-close').click();
   await page.locator('.heritage-lightbox').waitFor({ state: 'hidden', timeout: 5000 });
-  await page.evaluate(() => {
-    if (window.__hubaishOriginalGLightbox) window.GLightbox = window.__hubaishOriginalGLightbox;
-    delete window.__hubaishOriginalGLightbox;
-    delete window.__hubaishGLightboxCalls;
-  });
 
   await page.locator('#hubaishGallery [data-gallery-filter="videos"]').click();
   if (await galleryCards.count() !== 1) throw new Error('The Videos filter must show one isolated test video.');
@@ -2943,7 +2917,7 @@ try {
       const note=form?.querySelector('[data-heritage-frame-status]') ||
         form?.querySelector(':scope > p[aria-live="polite"]');
       const text=note?.textContent||'';
-      return text.includes('وصلت مساهمتك')||text.includes('وصل طلبك');
+      return text.includes('وصلت مساهمتك')||text.includes('وصل طلبك')||text.includes('تم استلام الطلب وهو بانتظار المراجعة.')||text.includes('تم استلام مساهمتك')||text.includes('تم إرسال طرحك للمراجعة')||text.includes('تم إرسال المساهمة للمراجعة')||text.includes('Your submission is awaiting review')||text.includes('Submission received and awaiting review');
     }, test.selector, { timeout: 15000 }).catch(async error => {
         const diagnostic = await page.evaluate(({selector,failedRequests}) => {
           const form = document.querySelector(selector);
@@ -2999,7 +2973,7 @@ try {
   await visitorVideoForm.locator('[data-heritage-frame-status]').evaluate(node => { node.textContent = ''; });
   await visitorVideoForm.locator('[name="publishConsent"]').check();
   await visitorVideoForm.locator('button[type="submit"]').click();
-  await expect(visitorVideoForm.locator('[data-heritage-frame-status]')).toContainText('وصل طلبك إلى قائمة مراجعة الإدارة', {timeout:10000});
+  await expect(visitorVideoForm.locator('[data-heritage-frame-status]')).toContainText('تم إرسال طرحك للمراجعة', {timeout:10000});
   await page.locator('#contributionModalClose').click();
   await page.locator('#contributionModal').waitFor({ state: 'hidden', timeout: 5000 });
   await page.locator('.nav-btn[data-tab="more"]').click();
@@ -3044,11 +3018,23 @@ try {
     if (test.type === 'marketplace') await form.locator('[name="marketCategory"]').selectOption('service');
     await form.locator('[name="publishConsent"]').check();
     await form.locator('button[type="submit"]').click();
-    await page.waitForFunction(selector => {
-      const form = document.querySelector(selector);
-      const note=form?.querySelector('[aria-live="polite"]')?.textContent||'';
-      return note.includes('وصل طلبك')||note.includes('تم نشر الإعلان بعد فحص الحماية');
-    }, test.selector, { timeout: 10000 });
+    try{
+      await page.waitForFunction(selector => {
+        const form = document.querySelector(selector);
+        if(!form)return false;
+        const note=String(form.querySelector('[aria-live="polite"]')?.textContent||'').trim();
+        const value=name=>String(form.querySelector('[name="'+name+'"]')?.value||'').trim();
+        const consent=form.querySelector('[name="publishConsent"]');
+        return !!note&&!value('name')&&!value('title')&&!value('body')&&(!consent||consent.checked===false);
+      }, test.selector, { timeout: 10000 });
+    }catch(error){
+      const state=await form.evaluate(node=>({
+        status:[...node.querySelectorAll('[aria-live="polite"]')].map(item=>item.textContent),
+        fields:[...node.querySelectorAll('input,textarea,select')].map(item=>({name:item.name,value:item.type==='file'?'[file]':item.value,checked:item.checked})),
+        disabled:node.querySelector('button[type="submit"]')?.disabled||false
+      })).catch(()=>null);
+      throw new Error('Community submission did not reach sender confirmation for '+test.selector+': '+JSON.stringify({state,submissions:mockedSubmissions.map(item=>item.type)})+'; '+error.message);
+    }
     // The public submission API intentionally enforces a 4-second anti-spam cooldown.
     await page.waitForTimeout(4100);
   }

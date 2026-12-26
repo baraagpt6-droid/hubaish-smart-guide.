@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#063B2C">
-  <meta name="application-release" content="1.0.427">
-  <meta name="application-version-code" content="445">
+  <meta name="application-release" content="1.0.428">
+  <meta name="application-version-code" content="446">
   <meta name="description" content="دليل مديرية حبيش، موسوعة جغرافية وتاريخية للعزل والمعالم والتاريخ والمجتمع ومواقيت الصلاة ومعرض الصور والفيديوهات الموثقة والأرشيف الوثائقي.">
   <meta name="referrer" content="strict-origin-when-cross-origin">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src 'self' https://cdn.jsdelivr.net https://accounts.google.com; style-src 'self' https://cdn.jsdelivr.net; font-src 'self' https://cdn.jsdelivr.net data:; img-src 'self' data: blob: https://upload.wikimedia.org https://al-jandprovince.com https://hekmahyemanya.com; connect-src 'self' https://api.mymemory.translated.net https://api.github.com https://raw.githubusercontent.com https://*.workers.dev https://cdn.jsdelivr.net https://oauth2.googleapis.com; media-src 'self' blob: https:; worker-src 'self'; manifest-src 'self'; upgrade-insecure-requests">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src 'self' https://cdn.jsdelivr.net https://accounts.google.com; style-src 'self' https://cdn.jsdelivr.net; font-src 'self' https://cdn.jsdelivr.net data:; img-src 'self' data: blob: https://*.workers.dev https://upload.wikimedia.org https://al-jandprovince.com https://hekmahyemanya.com; connect-src 'self' https://api.mymemory.translated.net https://api.github.com https://raw.githubusercontent.com https://*.workers.dev https://cdn.jsdelivr.net https://oauth2.googleapis.com; media-src 'self' blob: https:; worker-src 'self'; manifest-src 'self'; upgrade-insecure-requests">
   <title>دليل حبيش | Hubaish Guide</title>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icons/favicon-32.png" sizes="32x32" type="image/png">
@@ -58,7 +58,6 @@
   <link rel="stylesheet" href="./hudhud-v15-splash.css">
   <link rel="stylesheet" href="./light-mode-refinement.css">
   <link rel="stylesheet" href="./schools-hub.css">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/glightbox@3.3.1/dist/css/glightbox.min.css">
   <script src="./runtime-guard.js" defer></script>
   <script src="./api-client.js" defer></script>
   <script src="./assets/image-compressor.js" defer></script>
@@ -84,7 +83,6 @@
   <script src="https://cdn.jsdelivr.net/npm/fuse.js@7.1.0/dist/fuse.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js" defer></script>
-  <script src="https://cdn.jsdelivr.net/npm/glightbox@3.3.1/dist/js/glightbox.min.js" defer></script>
   <script src="./life-tools.js" defer></script>
   <script src="./weather-himyar.js" defer></script>
   <script src="./reliefweb.js" defer></script>
@@ -1349,6 +1347,12 @@
             <div class="card-actions"><button class="btn-secondary" id="cloudPhotoReviewRefresh" type="button" data-i18n="photoReviewRefresh">تحديث قائمة المراجعة</button><span class="small muted" id="cloudPhotoReviewStatus" aria-live="polite"></span></div>
             <div id="cloudPhotoReviewList" class="cloud-list" aria-live="polite"></div>
           </section>
+          <section id="cloudPublishedMediaPanel" class="cloud-editor hidden" aria-labelledby="cloudPublishedMediaTitle">
+            <h4 class="item-title" id="cloudPublishedMediaTitle">الصور والفيديوهات المنشورة</h4>
+            <p class="small muted">اعرض الوسائط المنشورة من طلبات الزوار. الحذف هنا يزيل الملف من R2 والسجل المعتمد من D1 ويمنع رجوعه من النسخ القديمة.</p>
+            <div class="card-actions"><button class="btn-secondary" id="cloudPublishedMediaRefresh" type="button">تحديث الصور والفيديوهات المنشورة</button><span class="small muted" id="cloudPublishedMediaStatus" role="status" aria-live="polite"></span></div>
+            <div id="cloudPublishedMediaList" class="cloud-list" aria-live="polite"></div>
+          </section>
           <section id="cloudSuperAdminPanel" class="cloud-editor hidden"><h4 class="item-title">إدارة حسابات المشرفين</h4>
             <section id="officialAdminWhatsappSettings" class="cloud-editor" aria-labelledby="officialAdminWhatsappTitle">
               <h4 class="item-title" id="officialAdminWhatsappTitle">رقم واتساب الإدارة الرسمي</h4>
@@ -1569,7 +1573,7 @@
             <section class="cloud-manager-section"><h4 class="item-title">إدارة المحتوى المنشور</h4><div id="cloudContentList" class="cloud-list"><p class="empty-state">يجري تحميل القائمة...</p></div></section>
         </div>
         <p class="cloud-security-note">جلسات المشرفين تمر عبر Cloudflare Worker. لا يُحفظ GitHub Token في التطبيق ولا تظهر أدوات الإدارة للزوار.</p>
-        <p class="build-version-label" data-build="445" data-version-name="1.0.427" aria-label="إصدار التطبيق">v1.0.427 • Build 445</p>
+        <p class="build-version-label" data-build="446" data-version-name="1.0.428" aria-label="إصدار التطبيق">v1.0.428 • Build 446</p>
       </article>
     </section>
   </main>
@@ -1606,7 +1610,7 @@
   </section></div>
   <div class="modal-backdrop" id="favModal" aria-hidden="true"><section class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="favTitle"><div class="modal-head"><strong id="favTitle">المحفوظات والمفضلة</strong><button class="btn-sm" data-close="favModal" aria-label="إغلاق"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div class="search-box"><input id="favSearch" class="search-input" placeholder="تصفية المحفوظات"><select id="favTypeFilter" class="fav-select" aria-label="Favorite type"><option value="all">الكل</option><option value="place">المعالم</option><option value="history">التاريخ</option><option value="district">العزل</option><option value="service">الخدمات</option><option value="heritage">مواد التراث</option><option value="library">المكتبة</option></select><button class="btn-sm" id="favExportBtn">تصدير</button></div><nav id="favFilterTabs" class="fav-filter-tabs" role="tablist" aria-label="تصنيف المحفوظات"><button type="button" class="fav-filter-tab active" role="tab" aria-selected="true" data-fav-filter="all">الكل</button><button type="button" class="fav-filter-tab" role="tab" aria-selected="false" data-fav-filter="place">المعالم</button><button type="button" class="fav-filter-tab" role="tab" aria-selected="false" data-fav-filter="history">التاريخ</button><button type="button" class="fav-filter-tab" role="tab" aria-selected="false" data-fav-filter="district">العزل</button><button type="button" class="fav-filter-tab" role="tab" aria-selected="false" data-fav-filter="service">الخدمات</button><button type="button" class="fav-filter-tab" role="tab" aria-selected="false" data-fav-filter="heritage">مواد التراث</button><button type="button" class="fav-filter-tab" role="tab" aria-selected="false" data-fav-filter="library">المكتبة</button></nav><div id="favListContainer"></div></section></div>
   <div class="modal-backdrop" id="detailModal" aria-hidden="true"><section class="modal-sheet detail-sheet" role="dialog" aria-modal="true" aria-labelledby="detailTitle"><div class="modal-head"><strong id="detailTitle">تفاصيل العنصر</strong><button class="btn-sm" data-close="detailModal" aria-label="إغلاق"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div id="detailContent"></div></section></div>
-  <footer class="site-footer"><span>دليل مديرية حبيش</span><span id="appVersion" data-build="445" data-version-name="1.0.427">v1.0.427 • Build 445</span></footer>
+  <footer class="site-footer"><span>دليل مديرية حبيش</span><span id="appVersion" data-build="446" data-version-name="1.0.428">v1.0.428 • Build 446</span></footer>
 <div class="modal-backdrop" id="contributionModal" aria-hidden="true">
   <section class="modal-sheet community-contribution-modal" role="dialog" aria-modal="true" aria-labelledby="contributionModalTitle">
     <header class="modal-head"><div><strong id="contributionModalTitle">شارك بمعرفتك</strong><p class="small muted">يراجع المشرف المساهمة قبل نشرها.</p></div><button class="community-contribution-close" id="contributionModalClose" type="button" aria-label="إغلاق نافذة المساهمة">×</button></header>

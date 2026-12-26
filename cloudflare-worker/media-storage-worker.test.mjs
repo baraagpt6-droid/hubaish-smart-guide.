@@ -17,11 +17,17 @@ class KV {
   }
 }
 class MediaDB {
-  constructor(){this.rows=new Map();}
+  constructor(){this.rows=new Map();this.tombstones=new Map();}
   prepare(sql){
     const db=this;
     return {
-      async all(){return {results:[...db.rows.values()]}},
+      async all(){
+        if(sql.includes("visitor_media_tombstones"))return {results:[...db.tombstones.values()]};
+        const rows=[...db.rows.values()];
+        if(sql.includes("status='pending'"))return {results:rows.filter(row=>row.status==="pending")};
+        if(sql.includes("status='approved'"))return {results:rows.filter(row=>row.status==="approved")};
+        return {results:rows};
+      },
       bind(...values){return {
       async run(){
         if(sql.startsWith("INSERT INTO visitor_media_submissions")){
@@ -29,18 +35,44 @@ class MediaDB {
           db.rows.set(id,{id,media_type:mediaType,status,storage_provider:provider,storage_file_id:fileId,storage_path:path,mime_type:mime,byte_size:size,metadata_json:metadata,submitted_at:submittedAt});
           return {meta:{changes:1}};
         }
+        if(sql.startsWith("INSERT INTO visitor_media_tombstones")){
+          const [galleryItemId,mediaId,mediaUrl,deletedAt,deletedBy,metadataJson]=values;
+          db.tombstones.set(mediaId,{gallery_item_id:galleryItemId,media_id:mediaId,media_url:mediaUrl,deleted_at:deletedAt,deleted_by:deletedBy,metadata_json:metadataJson});
+          return {meta:{changes:1}};
+        }
         if(sql.startsWith("DELETE FROM visitor_media_submissions"))return {meta:{changes:db.rows.delete(values[0])?1:0}};
-        if(sql.startsWith("UPDATE visitor_media_submissions")){const row=db.rows.get(values[3]);if(row){row.status=sql.includes("status='rejected'")?"rejected":"approved";row.reviewed_at=values[0];row.reviewed_by=values[1];row.metadata_json=values[2];}return {meta:{changes:row?1:0}};}
+        if(sql.startsWith("UPDATE visitor_media_submissions")){
+          const row=db.rows.get(values[values.length-1]);
+          if(row){
+            const status=sql.match(/SET status='([^']+)'/);if(status)row.status=status[1];
+            if(sql.includes("storage_path=?")){
+              row.storage_path=values[0];row.reviewed_at=values[1]||null;row.reviewed_by=values[2]||null;row.metadata_json=values[3];
+            }else{row.reviewed_at=values[0];row.reviewed_by=values[1];row.metadata_json=values[2]}
+          }
+          return {meta:{changes:row?1:0}};
+        }
         return {meta:{changes:0}};
       },
-      async all(){return {results:[...db.rows.values()]}},
-      async first(){return null;}
+      async all(){
+        if(sql.includes("visitor_media_tombstones"))return {results:[...db.tombstones.values()]};
+        if(sql.includes("WHERE id=?"))return {results:db.rows.has(values[0])?[db.rows.get(values[0])]:[]};
+        const rows=[...db.rows.values()];
+        if(sql.includes("status='pending'"))return {results:rows.filter(row=>row.status==="pending")};
+        if(sql.includes("status='approved'"))return {results:rows.filter(row=>row.status==="approved")};
+        return {results:rows};
+      },
+      async first(){
+        if(sql==="SELECT 1 AS ok")return {ok:1};
+        if(sql.includes("visitor_media_tombstones"))return db.tombstones.get(values[0])||null;
+        if(sql.includes("FROM visitor_media_submissions"))return db.rows.get(values[0])||null;
+        return null;
+      }
     }}};
   }
 }
 const admin={username:"root",displayName:"Root",role:"super_admin",sessionVersion:"root-v1"};
-async function token(){
-  const payload={sub:"root",role:"super_admin",ver:"root-v1",exp:Date.now()+3600000};
+async function token(username="root",role="super_admin",version="root-v1"){
+  const payload={sub:username,role,ver:version,exp:Date.now()+3600000};
   const body=Buffer.from(JSON.stringify(payload)).toString("base64url");
   const key=await crypto.subtle.importKey("raw",encode(SECRET),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
   const signature=await crypto.subtle.sign("HMAC",key,encode(body));
@@ -69,8 +101,14 @@ test("ImageKit upload auth is private and refuses to run until the Worker has it
 
 test("ImageKit video stays private, is indexed in D1 as metadata only, streams only through the moderator endpoint, then deletes on rejection",async()=>{
   const admins=new KV({"user:root":admin});
-  const db=new MediaDB();
-  const env={ADMINS:admins,DB:db,IMAGEKIT_CONFIG:imagekitConfig,SESSION_SECRET:SECRET,GITHUB_TOKEN:"test-token",REQUIRE_UGC_CONSENT:"0"};
+  const db=new MediaDB(),objects=new Map();
+  const bucket={
+    async put(key,body,options={}){const bytes=body instanceof Uint8Array?body:new Uint8Array(await new Response(body).arrayBuffer());objects.set(key,{bytes,contentType:options.httpMetadata?.contentType||"application/octet-stream"});},
+    async delete(key){objects.delete(key);},
+    async head(key){const item=objects.get(key);return item?{size:item.bytes.byteLength,httpMetadata:{contentType:item.contentType}}:null;},
+    async get(key){const item=objects.get(key);return item?{body:new Response(item.bytes).body,writeHttpMetadata(headers){headers["Content-Type"]=item.contentType;}}:null;}
+  };
+  const env={ADMINS:admins,DB:db,MEDIA_BUCKET:bucket,IMAGEKIT_CONFIG:imagekitConfig,SESSION_SECRET:SECRET,GITHUB_TOKEN:"test-token",REQUIRE_UGC_CONSENT:"0"};
   const authToken=await token();
   const originalFetch=globalThis.fetch;
   let removedFile=false;
@@ -100,14 +138,16 @@ test("ImageKit video stays private, is indexed in D1 as metadata only, streams o
     }),env);
     const payload=await submitted.json();
     assert.equal(submitted.status,201);
-    assert.equal(payload.storage,"imagekit");
+    assert.equal(payload.storage,"r2");
     const stored=await admins.get("photo-submission:"+payload.id,"json");
-    assert.equal(stored.attachment.storage,"imagekit");
-    assert.equal("dataUrl" in stored.attachment,false);
-    assert.equal(JSON.stringify(stored).includes("AAAA"),false);
+    assert.equal(stored,null,"legacy ImageKit upload adapters must not leave metadata or media in KV");
     assert.equal(db.rows.has(payload.id),true);
-    assert.equal(db.rows.get(payload.id).storage_file_id,fileDetails.fileId);
-    assert.equal(JSON.stringify(db.rows.get(payload.id)).includes("dataUrl"),false);
+    const row=db.rows.get(payload.id);
+    assert.equal(row.storage_provider,"r2");
+    assert.equal(row.storage_path,"visitor-media/pending/"+payload.id);
+    assert.equal(row.byte_size,6);
+    assert.equal(objects.get(row.storage_path).bytes.byteLength,6);
+    assert.equal(JSON.stringify(row).includes("dataUrl"),false);
 
     const preview=await worker.fetch(request("/review/photo-submissions/media?id="+payload.id,"GET",undefined,authToken),env);
     assert.equal(preview.status,200);
@@ -123,50 +163,49 @@ test("ImageKit video stays private, is indexed in D1 as metadata only, streams o
     assert.equal(await admins.get("photo-submission:"+payload.id,"json"),null);
     assert.equal(db.rows.has(payload.id),true);
     assert.equal(db.rows.get(payload.id).status,"rejected");
+    assert.equal(objects.has("visitor-media/pending/"+payload.id),false,"rejected R2 objects must be deleted after status is persisted");
   }finally{globalThis.fetch=originalFetch;}
 });
 
 
-test("1.0.426 keeps photo uploads in KV but refuses inline or multipart video without private storage",async()=>{
+test("legacy JSON photo submissions are migrated into R2 and D1; inline and multipart video never fall back to KV",async()=>{
   const admins=new KV({"user:root":admin});
-  const env={ADMINS:admins,SESSION_SECRET:SECRET,GITHUB_TOKEN:"legacy-test-token",REQUIRE_UGC_CONSENT:"0"};
+  const db=new MediaDB(),objects=new Map();
+  const bucket={
+    async put(key,body,options={}){const bytes=body instanceof Uint8Array?body:new Uint8Array(await new Response(body).arrayBuffer());objects.set(key,{bytes,contentType:options.httpMetadata?.contentType||"application/octet-stream"});},
+    async delete(key){objects.delete(key);},
+    async head(key){const item=objects.get(key);return item?{size:item.bytes.byteLength,httpMetadata:{contentType:item.contentType}}:null;},
+    async get(key){const item=objects.get(key);return item?{body:new Response(item.bytes).body,writeHttpMetadata(headers){headers["Content-Type"]=item.contentType;}}:null;},
+    async list(){return {objects:[...objects.keys()].slice(0,1).map(key=>({key}))};}
+  };
+  const env={ADMINS:admins,DB:db,MEDIA_BUCKET:bucket,SESSION_SECRET:SECRET,GITHUB_TOKEN:"legacy-test-token",REQUIRE_UGC_CONSENT:"0"};
   const photo=await worker.fetch(request("/public/photo-submissions","POST",{
     mediaType:"photo",name:"مساهم",title:"صورة حبيش",landmarkName:"معلم حبيش",location:"قرية حضار",
     body:"صورة للاختبار مع حق نشر واضح.",source:"",photographer:"مصور الاختبار",license:"CC BY 4.0",
     publishConsent:true,attachment:{name:"photo.webp",mimeType:"image/webp",dataUrl:"data:image/webp;base64,AAAA"}
   }),env);
-  assert.equal(photo.status,201);
+  assert.equal(photo.status,201,await photo.clone().text());
   const photoResult=await photo.json();
   assert.equal(photoResult.status,"pending");
-  assert.equal((await admins.get("photo-submission:"+photoResult.id,"json")).mediaType,"photo");
+  assert.equal(photoResult.storage,"r2");
+  assert.equal(db.rows.get(photoResult.id).storage_provider,"r2");
+  assert.equal(db.rows.get(photoResult.id).byte_size,3);
+  assert.ok(objects.has("visitor-media:"+photoResult.id)===false);
+  assert.ok(objects.has("visitor-media/pending/"+photoResult.id));
+  assert.equal(await admins.get("photo-submission:"+photoResult.id,"json"),null,"legacy JSON clients must no longer persist Data URL records in KV");
 
   const video=await worker.fetch(request("/public/photo-submissions","POST",{
     mediaType:"video",name:"مساهم",title:"فيديو حبيش",landmarkName:"وادي حبيش",location:"قرية حضار",
     body:"فيديو للاختبار مع حق نشر واضح.",source:"",photographer:"مصور الاختبار",license:"CC BY 4.0",
     publishConsent:true,attachment:{name:"video.mp4",mimeType:"video/mp4",dataUrl:"data:video/mp4;base64,AAAA"}
   }),env);
-  assert.equal(video.status,503);
-  assert.equal((await video.json()).code,"PRIVATE_MEDIA_STORAGE_REQUIRED");
-
-  const form=new FormData();
-  form.append("attachment",new Blob([new Uint8Array([0,1,2])],{type:"video/mp4"}),"video.mp4");
-  form.append("mediaType","video");
-  form.append("name","مساهم");
-  form.append("title","فيديو multipart");
-  form.append("landmarkName","وادي حبيش");
-  form.append("location","قرية حضار");
-  form.append("body","فيديو multipart لاختبار التوافق.");
-  form.append("source","");
-  form.append("photographer","مصور الاختبار");
-  form.append("publishConsent","true");
-  const multipart=await worker.fetch(new Request("https://worker.test/public/photo-submissions",{
-    method:"POST",body:form
-  }),env);
-  assert.equal(multipart.status,503);
-  assert.equal((await multipart.json()).code,"PRIVATE_MEDIA_STORAGE_REQUIRED");
-
-  const pendingKeys=[...admins.map.keys()].filter(key=>key.startsWith("photo-submission:"));
-  assert.deepEqual(pendingKeys,["photo-submission:"+photoResult.id]);
+  assert.equal(video.status,201);
+  const videoResult=await video.json();
+  assert.equal(videoResult.storage,"r2");
+  assert.equal(db.rows.get(videoResult.id).storage_provider,"r2");
+  assert.equal(db.rows.get(videoResult.id).media_type,"video");
+  assert.ok(objects.has("visitor-media/pending/"+videoResult.id));
+  assert.equal(await admins.get("photo-submission:"+videoResult.id,"json"),null);
 });
 
 
@@ -205,7 +244,7 @@ test("legacy R2 multipart upload enforces the 20 MiB server ceiling while the vi
 });
 
 
-test("R2 visitor photo upload records pending moderation in D1 and KV, previews privately, and rejects without deleting the audit row", async () => {
+test("R2 visitor photo upload stores pending metadata in D1 only, previews privately, publishes through D1, and rejects without deleting the audit row", async () => {
   const admins=new KV({"user:root":admin});
   const db=new MediaDB();
   const objects=new Map();
@@ -219,7 +258,7 @@ test("R2 visitor photo upload records pending moderation in D1 and KV, previews 
       const item=objects.get(key);if(!item)return null;
       const offset=Number(options?.range?.offset||0),length=Number(options?.range?.length??item.bytes.length);
       const bytes=item.bytes.slice(offset,offset+length);
-      return {body:new Blob([bytes]).stream(),size:bytes.length,writeHttpMetadata(headers){headers["Content-Type"]=item.contentType;}};
+      return {body:new Blob([bytes]).stream(),size:bytes.length,writeHttpMetadata(){throw new TypeError("writeHttpMetadata requires a Headers object");}};
     },
     async delete(key){objects.delete(key);}
   };
@@ -241,25 +280,47 @@ test("R2 visitor photo upload records pending moderation in D1 and KV, previews 
   assert.equal(response.status,201);
   assert.equal(payload.storage,"r2");
   assert.equal(payload.status,"pending");
+  assert.equal(payload.message,"تم إرسال صورتك للمراجعة");
+  assert.equal(payload.description,"وصلت بنجاح وستظهر في المعرض بعد اعتمادها من فريق الإشراف.");
+  assert.equal(payload.message_en,"Your photo was submitted for review");
+  assert.equal(payload.description_en,"Your photo was received successfully and will appear in the gallery after the moderation team approves it.");
   const row=db.rows.get(payload.id);
   assert.equal(row.status,"pending");
   assert.equal(row.storage_provider,"r2");
-  assert.equal(row.storage_path,"visitor-media/"+payload.id);
+  assert.equal(row.storage_path,"visitor-media/pending/"+payload.id);
   assert.equal(objects.has(row.storage_path),true);
   const pending=await admins.get("photo-submission:"+payload.id,"json");
-  assert.equal(pending.status,"pending");
-  assert.equal(pending.attachment.storage,"r2");
+  assert.equal(pending,null,"new R2 submissions keep metadata in D1 instead of duplicating it in KV");
   const publicPending=await worker.fetch(request("/public/photo-submissions/media?id="+payload.id),env);
   assert.equal(publicPending.status,404);
   const preview=await worker.fetch(request("/review/photo-submissions/media?id="+payload.id,"GET",undefined,authToken),env);
   assert.equal(preview.status,200);
   assert.equal(preview.headers.get("content-type"),"image/webp");
   assert.equal((await preview.arrayBuffer()).byteLength,6);
-  const rangeRequest=new Request("https://worker.test/review/photo-submissions/media?id="+payload.id,{headers:{Authorization:"Bearer "+authToken,Range:"bytes=1-3"}});
+  await admins.delete("photo-submission:"+payload.id);
+  const d1OnlyPreview=await worker.fetch(request("/review/photo-submissions/media?id="+payload.id,"GET",undefined,authToken),env);
+  assert.equal(d1OnlyPreview.status,200,"moderator preview must recover the attachment from D1 when the KV record is missing");
+  assert.equal(d1OnlyPreview.headers.get("content-type"),"image/webp");
+  assert.equal((await d1OnlyPreview.arrayBuffer()).byteLength,6);
+  objects.set("visitor-media/published/"+payload.id,objects.get("visitor-media/pending/"+payload.id));
+  objects.delete("visitor-media/pending/"+payload.id);
+  db.rows.set(payload.id,{...row,status:"approved",storage_path:"visitor-media/published/"+payload.id});
+  const publicPublished=await worker.fetch(request("/public/photo-submissions/media?id="+payload.id),env);
+  assert.equal(publicPublished.status,200,"public media must be served from an approved D1 row and R2 object");
+  assert.equal(publicPublished.headers.get("content-type"),"image/webp");
+  assert.equal(publicPublished.headers.get("content-length"),"6");
+  assert.equal((await publicPublished.arrayBuffer()).byteLength,6);
+  const publicHead=await worker.fetch(request("/public/photo-submissions/media?id="+payload.id,"HEAD"),env);
+  assert.equal(publicHead.status,200);
+  assert.equal(publicHead.headers.get("content-length"),"6");
+  assert.equal((await publicHead.arrayBuffer()).byteLength,0);
+  const rangeRequest=new Request("https://worker.test/public/photo-submissions/media?id="+payload.id,{headers:{Range:"bytes=1-3"}});
   const partial=await worker.fetch(rangeRequest,env);
   assert.equal(partial.status,206);
   assert.equal(partial.headers.get("content-range"),"bytes 1-3/6");
   assert.equal((await partial.arrayBuffer()).byteLength,3);
+  objects.set("visitor-media/pending/"+payload.id,objects.get("visitor-media/published/"+payload.id));
+  db.rows.set(payload.id,{...row,status:"pending",storage_path:"visitor-media/pending/"+payload.id});
   const rejected=await worker.fetch(request("/review/photo-submissions","PATCH",{id:payload.id,action:"reject"},authToken),env);
   assert.equal(rejected.status,200);
   assert.equal(objects.has(row.storage_path),false);
@@ -297,8 +358,8 @@ test("direct MP4/WebM video links are stored in D1 as pending review records and
   assert.equal(metadata.photographer,"مصور الاختبار");
   assert.equal(metadata.license,"CC BY 4.0");
   const pending=await admins.get("photo-submission:"+result.id,"json");
-  assert.equal(pending.status,"pending");
-  assert.equal(pending.mediaUrl,mediaUrl);
+  assert.equal(pending,null,"direct video metadata must live in D1, not KV");
+  assert.equal(JSON.parse(row.metadata_json).mediaUrl,mediaUrl);
   const publicPending=await worker.fetch(request("/public/photo-submissions/media?id="+result.id),env);
   assert.equal(publicPending.status,404);
   admins.map.set("user:root",JSON.stringify(admin));
@@ -369,7 +430,268 @@ test("D1 direct-link video becomes public gallery content only after moderator a
   assert.equal(galleryItem.image_photographer,"مصور حبيش");
   assert.equal(galleryItem.image_license,"CC BY 4.0");
   const published=await admins.get("photo-published:"+payload.id,"json");
-  assert.equal(published.status,"approved");
-  assert.equal(published.mediaUrl,mediaUrl);
+  assert.equal(published,null,"approved D1 direct-link videos must not create duplicate KV media records");
+  assert.equal(row.storage_provider,"link");
   assert.equal(await admins.get("photo-submission:"+payload.id,"json"),null);
+});
+
+
+test("R2 visitor media rejects placeholder photographer names before writing to R2, KV, or D1", async () => {
+  const admins=new KV();
+  const db=new MediaDB();
+  const objects=new Map();
+  const bucket={
+    async put(key,body){objects.set(key,body);},
+    async delete(key){objects.delete(key);}
+  };
+  const env={ADMINS:admins,DB:db,MEDIA_BUCKET:bucket,SESSION_SECRET:SECRET,GITHUB_TOKEN:"placeholder-test-token",REQUIRE_UGC_CONSENT:"0"};
+  const form=new FormData();
+  form.append("attachment",new Blob([new Uint8Array([1,2,3])],{type:"image/webp"}),"memory-frame.webp");
+  form.append("mediaType","photo");
+  form.append("name","..");
+  form.append("title","إطار الذكرى من حبيش");
+  form.append("landmarkName","قرية الاختبار");
+  form.append("location","عزلة الاختبار");
+  form.append("body","بطاقة اختبار لا ينبغي قبولها باسم مصور وهمي.");
+  form.append("source","أُرسلت عبر استوديو إطار الذكرى. صاحب الصورة: ...");
+  form.append("photographer","مصوّر حقيقي");
+  form.append("publishConsent","true");
+  const response=await worker.fetch(new Request("https://worker.test/public/photo-submissions",{method:"POST",body:form}),env);
+  assert.equal(response.status,400);
+  assert.equal(db.rows.size,0);
+  assert.equal(objects.size,0);
+  assert.equal([...admins.map.keys()].some(key=>key.startsWith("photo-submission:")),false);
+});
+
+test("R2 multipart write failure rolls back the pending D1 row, KV index, and object and never returns a confirmation", async () => {
+  class FailingRateKV extends KV {
+    async put(key,value,options){
+      if(String(key).startsWith("visitor-media-rate:"))throw new Error("simulated KV write failure");
+      return super.put(key,value,options);
+    }
+  }
+  const admins=new FailingRateKV();
+  const db=new MediaDB();
+  const objects=new Map();
+  const bucket={
+    async put(key,body,options){
+      const bytes=new Uint8Array(await new Response(body).arrayBuffer());
+      objects.set(key,{bytes,contentType:options?.httpMetadata?.contentType||"application/octet-stream"});
+    },
+    async delete(key){objects.delete(key);}
+  };
+  const env={ADMINS:admins,DB:db,MEDIA_BUCKET:bucket,SESSION_SECRET:SECRET,GITHUB_TOKEN:"rollback-test-token",REQUIRE_UGC_CONSENT:"0"};
+  const form=new FormData();
+  form.append("attachment",new Blob([new Uint8Array([1,2,3])],{type:"image/webp"}),"photo.webp");
+  form.append("mediaType","photo");
+  form.append("name","مساهم اختبار");
+  form.append("title","صورة اختبار فشل الحفظ");
+  form.append("landmarkName","معلم الاختبار");
+  form.append("location","عزلة الاختبار");
+  form.append("body","اختبار فشل حفظ المعدل بعد التخزين.");
+  form.append("source","اختبار");
+  form.append("photographer","مصوّر الاختبار");
+  form.append("publishConsent","true");
+  const response=await worker.fetch(new Request("https://worker.test/public/photo-submissions",{method:"POST",body:form}),env);
+  assert.equal(response.status,503);
+  const result=await response.json();
+  assert.equal(result.ok,undefined);
+  assert.equal(result.message,undefined);
+  assert.equal(result.description,undefined);
+  assert.equal(db.rows.size,0);
+  assert.equal(objects.size,0);
+  assert.equal([...admins.map.keys()].some(key=>key.startsWith("photo-submission:")),false);
+});
+
+
+test("R2 video and memory-frame submissions return their confirmation only after D1 and R2 succeed",async()=>{
+  const admins=new KV();
+  const db=new MediaDB();
+  const objects=new Map();
+  const bucket={
+    async put(key,body,options){
+      const bytes=new Uint8Array(await new Response(body).arrayBuffer());
+      objects.set(key,{bytes,contentType:options?.httpMetadata?.contentType||"application/octet-stream"});
+    },
+    async delete(key){objects.delete(key);}
+  };
+  const env={ADMINS:admins,DB:db,MEDIA_BUCKET:bucket,SESSION_SECRET:SECRET,GITHUB_TOKEN:"type-confirmation-test-token",REQUIRE_UGC_CONSENT:"0"};
+  const cases=[
+    {
+      mediaType:"video",mimeType:"video/mp4",fileName:"hubaish-video.mp4",title:"فيديو من حبيش",
+      message:"تم إرسال فيديوك للمراجعة",
+      description:"وصل بنجاح وسيظهر في المعرض بعد اعتماده من فريق الإشراف.",
+      message_en:"Your video was submitted for review"
+    },
+    {
+      mediaType:"photo",mimeType:"image/webp",fileName:"hubaish-memory-frame.webp",title:"إطار الذكرى من حبيش",
+      message:"تم إرسال إطارك للمراجعة",
+      description:"وصل إطارك بنجاح وسيظهر في المعرض بعد اعتماده من فريق الإشراف.",
+      message_en:"Your memory frame was submitted for review"
+    }
+  ];
+  for(const item of cases){
+    const form=new FormData();
+    form.append("attachment",new Blob([new Uint8Array([1,2,3,4])],{type:item.mimeType}),item.fileName);
+    form.append("mediaType",item.mediaType);
+    form.append("name","صاحب الصورة الاختباري");
+    form.append("title",item.title);
+    form.append("landmarkName","قرية الاختبار");
+    form.append("location","عزلة الاختبار");
+    form.append("body","مساهمة اختبار لمسارات التأكيد.");
+    form.append("source","اختبار محلي");
+    form.append("photographer","المصوّر الاختباري");
+    form.append("publishConsent","true");
+    const response=await worker.fetch(new Request("https://worker.test/public/photo-submissions",{method:"POST",body:form}),env);
+    const result=await response.json();
+    assert.equal(response.status,201,JSON.stringify(result));
+    assert.equal(result.message,item.message);
+    assert.equal(result.description,item.description);
+    assert.equal(result.message_en,item.message_en);
+    assert.equal(db.rows.get(result.id)?.status,"pending");
+    assert.equal(objects.has("visitor-media/pending/"+result.id),true);
+    assert.equal(await admins.get("photo-submission:"+result.id,"json"),null,"new R2 photo and memory-frame metadata must stay in D1, not KV");
+  }
+});
+
+
+test("a real photographer cannot replace a placeholder image owner on the multipart endpoint",async()=>{
+ const admins=new KV(),db=new MediaDB(),objects=new Map();
+ const bucket={async put(key,body){objects.set(key,new Uint8Array(await new Response(body).arrayBuffer()))},async delete(key){objects.delete(key)}};
+ const env={ADMINS:admins,DB:db,MEDIA_BUCKET:bucket,SESSION_SECRET:SECRET,GITHUB_TOKEN:"owner-name-test-token",REQUIRE_UGC_CONSENT:"0"};
+ const form=new FormData();
+ form.append("attachment",new Blob([new Uint8Array([1,2,3])],{type:"image/webp"}),"test.webp");
+ form.append("mediaType","photo");form.append("name","..");form.append("title","عنوان الاختبار");
+ form.append("landmarkName","قرية الاختبار");form.append("location","عزلة الاختبار");form.append("body","تفاصيل اختبار التحقق من اسم صاحب الصورة.");
+ form.append("source","اختبار");form.append("photographer","مصوّر حقيقي");form.append("publishConsent","true");
+ const response=await worker.fetch(new Request("https://worker.test/public/photo-submissions",{method:"POST",body:form}),env);
+ assert.equal(response.status,400);
+ assert.equal(db.rows.size,0);
+ assert.equal(objects.size,0);
+});
+
+test("super admin can list, privately preview and permanently delete published gallery media with a D1 tombstone",async()=>{
+ const editorUser={username:"editor",displayName:"Editor",role:"editor",disabled:false,sessionVersion:"editor-v1"};
+ const admins=new KV({"user:root":admin,"user:editor":editorUser}),db=new MediaDB(),objects=new Map();
+ const bucket={
+  async put(key,body,options={}){const bytes=new Uint8Array(await new Response(body).arrayBuffer());objects.set(key,{bytes,contentType:options.httpMetadata?.contentType||"application/octet-stream"})},
+  async delete(key){objects.delete(key)},
+  async head(key){const item=objects.get(key);return item?{size:item.bytes.byteLength,httpMetadata:{contentType:item.contentType}}:null},
+  async get(key){const item=objects.get(key);return item?{body:new Response(item.bytes).body,writeHttpMetadata(headers){headers["Content-Type"]=item.contentType}}:null}
+ };
+ const live={schemaVersion:1,updatedAt:"2026-12-26T00:00:00.000Z",landmarks:[],historyEvents:[],subDistrictUpdates:[],subDistricts:[],historicalFigures:[],communityLinks:[]};
+ const env={ADMINS:admins,DB:db,MEDIA_BUCKET:bucket,SESSION_SECRET:SECRET,GITHUB_TOKEN:"gallery-delete-test-token",REQUIRE_UGC_CONSENT:"0"};
+ const rootToken=await token(),editorToken=await token("editor","editor","editor-v1"),originalFetch=globalThis.fetch;
+ const mediaIdRef={value:""};
+ try{
+  globalThis.fetch=async(input,init={})=>{
+   const url=String(input);
+   if(url.includes("/contents/")){
+    if(init.method==="PUT"){
+     const payload=JSON.parse(init.body);
+     live.landmarks=JSON.parse(Buffer.from(payload.content,"base64").toString("utf8")).landmarks;
+     live.updatedAt= new Date().toISOString();
+     return new Response(JSON.stringify({commit:{sha:"qa-gallery-delete-commit"}}),{status:200,headers:{"Content-Type":"application/json"}});
+    }
+    return new Response(JSON.stringify({sha:"qa-gallery-delete-sha",content:Buffer.from(JSON.stringify(live)).toString("base64")}),{status:200,headers:{"Content-Type":"application/json"}});
+   }
+   throw new Error("Unexpected fetch in gallery deletion test: "+url);
+  };
+  const unauthenticated=await worker.fetch(request("/admin/gallery-media"),env);
+  assert.equal(unauthenticated.status,401);
+  const editorDenied=await worker.fetch(request("/admin/gallery-media","GET",undefined,editorToken),env);
+  assert.equal(editorDenied.status,403);
+  const noPreviewSession=await worker.fetch(request("/review/photo-submissions/media?id=00000000-0000-4000-8000-000000000000"),env);
+  assert.equal(noPreviewSession.status,401);
+
+  const form=new FormData();
+  form.append("attachment",new Blob([new Uint8Array([7,8,9,10])],{type:"image/webp"}),"qa-gallery-temp.webp");
+  form.append("mediaType","photo");form.append("name","QA TEMP TEST");form.append("title","[QA-TEMP-TEST]");
+  form.append("landmarkName","[QA-TEMP-TEST]");form.append("location","عزلة الاختبار");
+  form.append("body","عنصر مؤقت لاختبار مسار نشر وحذف الوسائط.");form.append("source","اختبار آلي محلي");
+  form.append("photographer","مصور اختبار حقيقي");form.append("publishConsent","true");
+  const upload=await worker.fetch(new Request("https://worker.test/public/photo-submissions",{method:"POST",body:form}),env);
+  const pending=await upload.json();
+  assert.equal(upload.status,201,JSON.stringify(pending));
+  assert.equal(db.rows.get(pending.id)?.status,"pending");
+  assert.equal(objects.has("visitor-media/pending/"+pending.id),true);
+  mediaIdRef.value=pending.id;
+
+  const editorPreview=await worker.fetch(request("/review/photo-submissions/media?id="+pending.id,"GET",undefined,editorToken),env);
+  assert.equal(editorPreview.status,403);
+  const rootPreview=await worker.fetch(request("/review/photo-submissions/media?id="+pending.id,"GET",undefined,rootToken),env);
+  assert.equal(rootPreview.status,200);
+  assert.equal((await rootPreview.arrayBuffer()).byteLength,4);
+
+  const approved=await worker.fetch(request("/review/photo-submissions","PATCH",{id:pending.id,action:"approve"},rootToken),env);
+  assert.equal(approved.status,200);
+  const galleryItemId="visitor-photo-"+pending.id.replace(/-/g,"").slice(0,18);
+  assert.equal(live.landmarks.some(item=>item.id===galleryItemId),true);
+  assert.equal(db.rows.get(pending.id).status,"approved");
+
+  const list=await worker.fetch(request("/admin/gallery-media","GET",undefined,rootToken),env);
+  const listing=await list.json();
+  assert.equal(list.status,200);
+  assert.equal(listing.source,"D1");
+  assert.equal(listing.items.length,1);
+  assert.equal(listing.items[0].id,pending.id);
+  assert.equal(listing.items[0].galleryItemId,galleryItemId);
+
+  const adminPreviewUnauth=await worker.fetch(request("/admin/gallery-media/media?id="+pending.id),env);
+  assert.equal(adminPreviewUnauth.status,401);
+  const adminPreviewEditor=await worker.fetch(request("/admin/gallery-media/media?id="+pending.id,"GET",undefined,editorToken),env);
+  assert.equal(adminPreviewEditor.status,403);
+  const adminPreview=await worker.fetch(request("/admin/gallery-media/media?id="+pending.id,"GET",undefined,rootToken),env);
+  assert.equal(adminPreview.status,200);
+  assert.equal(adminPreview.headers.get("content-type"),"image/webp");
+  assert.equal((await adminPreview.arrayBuffer()).byteLength,4);
+
+  const deleteUnauth=await worker.fetch(request("/admin/gallery-media","DELETE",{id:pending.id,galleryItemId}),env);
+  assert.equal(deleteUnauth.status,401);
+  const deleteEditor=await worker.fetch(request("/admin/gallery-media","DELETE",{id:pending.id,galleryItemId},editorToken),env);
+  assert.equal(deleteEditor.status,403);
+  const deleted=await worker.fetch(request("/admin/gallery-media","DELETE",{id:pending.id,galleryItemId},rootToken),env);
+  const deletedBody=await deleted.json();
+  assert.equal(deleted.status,200,JSON.stringify(deletedBody));
+  assert.equal(deletedBody.r2Deleted,true);
+  assert.equal(deletedBody.tombstone,true);
+  assert.equal(db.rows.get(pending.id).status,"rejected");
+  assert.equal(db.tombstones.has(pending.id),true);
+  assert.equal(objects.has("visitor-media/published/"+pending.id),false);
+  assert.equal(objects.has("visitor-media/pending/"+pending.id),false);
+  assert.equal(await bucket.head("visitor-media/published/"+pending.id),null);
+
+  const publicMedia=await worker.fetch(request("/public/photo-submissions/media?id="+pending.id),env);
+  assert.equal(publicMedia.status,404);
+  const previewAfterDelete=await worker.fetch(request("/admin/gallery-media/media?id="+pending.id,"GET",undefined,rootToken),env);
+  assert.equal(previewAfterDelete.status,404);
+  const listAfterDelete=await worker.fetch(request("/admin/gallery-media","GET",undefined,rootToken),env);
+  assert.deepEqual((await listAfterDelete.json()).items,[]);
+
+  const staleSnapshot={...live,landmarks:[...live.landmarks,{...live.landmarks[0],id:galleryItemId,image_url:"https://hubaish-cms.baraagpt6.workers.dev/public/photo-submissions/media?id="+pending.id}]};
+  await admins.put("live-content:published",JSON.stringify(staleSnapshot));
+  const publicFeed=await worker.fetch(request("/api/live-content"),env);
+  const publicBody=await publicFeed.json();
+  assert.equal(publicFeed.status,200);
+  assert.equal(publicBody.content.landmarks.some(item=>item.id===galleryItemId),false,"D1 tombstones must suppress stale KV media snapshots");
+  const audit=await admins.get("audit:latest","json");
+  assert.ok(audit.some(event=>event.action==="delete_published_gallery_media"&&event.target===pending.id));
+  const updates=await admins.get("updates:latest","json");
+  assert.ok(!updates.items.some(item=>item.targetId===galleryItemId));
+ }finally{globalThis.fetch=originalFetch;}
+});
+
+test("moderator queue refresh reads successful D1 results without calling KV.list",async()=>{
+ const admins=new KV({"user:root":admin});
+ admins.list=async()=>{throw new Error("KV.list must not be called for the D1 review queue")};
+ const db=new MediaDB(),id="77777777-7777-4777-8777-777777777777";
+ db.rows.set(id,{id,media_type:"photo",status:"pending",storage_provider:"r2",storage_path:"visitor-media/pending/"+id,mime_type:"image/webp",byte_size:128,metadata_json:JSON.stringify({name:"مالك حقيقي",photographer:"مصوّر حقيقي",title:"طلب D1",landmarkName:"قرية الاختبار",location:"عزلة الاختبار",body:"عنصر للمراجعة"}),submitted_at:"2026-12-26T09:00:00.000Z"});
+ const env={ADMINS:admins,DB:db,SESSION_SECRET:SECRET,GITHUB_TOKEN:"d1-queue-test-token"};
+ const response=await worker.fetch(request("/review/photo-submissions","GET",undefined,await token()),env);
+ const body=await response.json();
+ assert.equal(response.status,200,JSON.stringify(body));
+ assert.equal(body.source,"D1");
+ assert.equal(body.listDegraded,false);
+ assert.equal(body.submissions.length,1);
+ assert.equal(body.submissions[0].id,id);
 });

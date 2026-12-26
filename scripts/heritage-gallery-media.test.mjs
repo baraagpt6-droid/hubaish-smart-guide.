@@ -110,8 +110,17 @@ test('approved gallery cards and admin review show photographer and village cred
   const gallery = await read('www/gallery.js');
   const cms = await read('www/github-cms.js');
   const worker = await read('cloudflare-worker/worker.js');
+  const html = await read('www/index.html');
+  assert.match(html, /img-src[^\"]+https:\/\/\*\.workers\.dev/);
   assert.match(gallery, /photographer/);
   assert.match(gallery, /image_photographer/);
+  assert.match(gallery, /letterCount<2/);
+  assert.match(gallery, /localized\(row,'title'\)\|\|row\?\.\['image_title_'/);
+  assert.match(gallery, /data-gallery-refresh/);
+  assert.match(gallery, /cache\s*:\s*['"]no-store['"]|sync\(true,true\)/);
+  assert.match(gallery, /refreshCooldownUntil/);
+  assert.match(gallery, /heritage-gallery-image-fallback/);
+  assert.doesNotMatch(gallery, /button\.remove\(\);\s*items=items\.filter/);
   assert.doesNotMatch(gallery, /📍/);
   assert.match(gallery, /العزلة:/);
   assert.match(cms, /item\.photographer/);
@@ -322,5 +331,88 @@ test("direct HTTPS video previews remain permitted by the page media-src policy"
   assert.ok(match,"Content Security Policy meta tag is present");
   assert.match(match[1],/media-src 'self' blob: https:/);
   assert.match(match[1],/script-src 'self' https:\/\/cdn\.jsdelivr\.net https:\/\/accounts\.google\.com/);
-  assert.match(match[1],/img-src 'self' data: blob:/);
+  assert.match(match[1],/img-src 'self' data: blob: https:\/\/\*\.workers\.dev/);
+});
+
+
+test("the gallery requests a fresh live snapshot when opened instead of trusting the 15-minute local cache",async()=>{
+  const cms=await read('www/github-cms.js');
+  const gallery=await read('www/gallery.js');
+  const knowledge=await read('www/knowledge.js');
+  assert.match(cms,/const LIVE_FEED_TTL=30000/);
+  assert.match(cms,/async function publicFetch\(forceFresh=false\)/);
+  assert.match(cms,/async function sync\(silent,forceFresh=false\)/);
+  assert.match(cms,/publicFetch\(forceFresh\)/);
+  assert.match(gallery,/function open\(\)\{[\s\S]*?refreshGallery\(\{automatic:true\}\)/);
+  assert.match(gallery,/const ok=await sync\(true,true\)/);
+  assert.match(knowledge,/result\?\.message_en/);
+  assert.match(knowledge,/result\?\.description_en/);
+  assert.match(knowledge,/window\.showToast\?\.\(confirmation\)/);
+});
+
+
+test('gallery refresh avoids the non-allowed Cache-Control request header and remains no-store', async () => {
+  const cms = await read('www/github-cms.js');
+  const fetchFresh = cms.slice(cms.indexOf('async function fetchPublicFresh'), cms.indexOf('async function publicFetch'));
+  assert.match(fetchFresh, /cache:\s*'no-store'/);
+  assert.doesNotMatch(fetchFresh, /['"]Cache-Control['"]\s*:/);
+});
+
+test('all gallery photos and videos use the branded lightbox with safe-area close and Android back', async () => {
+  const gallery = await read('www/gallery.js');
+  const styles = await read('www/styles.css');
+  const cardClick = gallery.slice(gallery.indexOf('button.addEventListener'), gallery.indexOf('});grid.append(button)'));
+  assert.doesNotMatch(cardClick, /GLightbox/);
+  assert.match(cardClick, /openAt\(i\)/);
+  assert.match(gallery, /history\.pushState/);
+  assert.match(gallery, /popstate/);
+  assert.match(gallery, /history\.back\(\)/);
+  assert.match(gallery, /image_date|created_at|submitted_at/);
+  assert.match(styles, /safe-area-inset-top/);
+  assert.match(styles, /\.heritage-lightbox-close\{position:relative;z-index:10010/);
+  assert.match(styles, /min-width:48px/);
+  assert.match(styles, /gallery-lightbox-open[^}]*overflow:\s*hidden/s);
+  assert.match(styles, /\.heritage-lightbox-info\{min-height:0;max-height:[^}]*overflow-y:auto/s);
+});
+
+test('moderator photo review and published media use branded confirmations and D1-backed delete controls', async () => {
+  const cms = await read('www/github-cms.js');
+  const html = await read('www/index.html');
+  const worker = await read('cloudflare-worker/worker.js');
+  assert.match(cms, /HubaishConfirmAction/);
+  const mediaReview=cms.slice(cms.indexOf('async function loadVisitorMedia'),cms.indexOf('async function loadPublishedVisitorMedia'));
+  assert.doesNotMatch(mediaReview, /window\.confirm\(/);
+  assert.match(html, /id="cloudPublishedMediaPanel"/);
+  assert.match(html, /id="cloudPublishedMediaRefresh"/);
+  assert.match(html, /id="cloudPublishedMediaList"/);
+  assert.match(cms, /\/admin\/gallery-media/);
+  assert.match(worker, /visitor_media_tombstones/);
+  assert.match(worker, /DELETE\s+FROM\s+visitor_media_submissions|UPDATE\s+visitor_media_submissions/);
+  assert.match(worker, /visitorMediaTombstone|gallery_item_id/);
+});
+
+test('memory frame requires a real owner and photographer before moving the framed image to review', async () => {
+  const memory = await read('www/memory-studio.js');
+  const knowledge = await read('www/knowledge.js');
+  const review = memory.slice(memory.indexOf('async function review()'), memory.indexOf('\n  function create()', memory.indexOf('async function review()')));
+  assert.match(review, /isMeaningfulPersonName\(owner\)/);
+  assert.match(review, /isMeaningfulPersonName\(photographer\)/);
+  assert.doesNotMatch(review, /owner\s*\|\|\s*photographer/);
+  assert.match(knowledge, /isMeaningfulPersonName/);
+});
+
+test('legacy gallery uploader separates owner and photographer and shows server confirmation only in the sender form', async () => {
+  const legacy = await read('www/upgrade-400.js');
+  assert.match(legacy, /galleryPhotoOwner/);
+  assert.match(legacy, /galleryPhotoPhotographer/);
+  assert.match(legacy, /name:ownerName/);
+  assert.match(legacy, /photographer:photographerName/);
+  assert.match(legacy, /isMeaningfulPersonName\(ownerName\)/);
+  assert.match(legacy, /isMeaningfulPersonName\(photographerName\)/);
+  assert.match(legacy, /window\.HubaishCloud\?\.submitVisitorMedia/);
+  assert.match(legacy, /window\.HubaishCloud\?\.submitVisitorVideo/);
+  assert.match(legacy, /result\.message_en/);
+  assert.match(legacy, /result\.description_en/);
+  assert.match(legacy, /status\.textContent=\[message,description\]/);
+  assert.doesNotMatch(legacy, /window\.HubaishCloud\?\.recordPublishedUpdate|broadcastConfirmation/);
 });

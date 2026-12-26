@@ -41,8 +41,8 @@ test('public OAuth privacy policy serves the current app release without KV or D
   assert.equal(response.status, 200);
   assert.match(response.headers.get('content-type') || '', /text\/html/i);
   assert.match(html, /سياسة الخصوصية/);
-  assert.match(html, /application-release" content="1\.0\.427"/);
-  assert.match(html, /application-version-code" content="445"/);
+  assert.match(html, /application-release" content="1\.0\.428"/);
+  assert.match(html, /application-version-code" content="446"/);
   assert.match(html, /Last updated: 20 December 2026/);
   assert.match(html, /mailto:baraagpt6@gmail\.com/);
   assert.doesNotMatch(html, /The current v1\.0\.417 release/);

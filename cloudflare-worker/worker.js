@@ -235,7 +235,88 @@ async function indexedRecords(env,indexKey,prefixes,recordPrefixes,predicate){
 }
 const submissionPrefixes=["community-submission:","community-published:"],visitorPhotoPrefixes=["photo-submission:"];
 function visitorMediaUrl(id){return "/public/photo-submissions/media?id="+encodeURIComponent(id)}
-function visitorMediaKey(id){return "visitor-media/"+String(id||"")}
+function visitorMediaLegacyKey(id){return "visitor-media/"+String(id||"")}
+function visitorMediaKey(id){return "visitor-media/pending/"+String(id||"")}
+function visitorMediaPublishedKey(id){return "visitor-media/published/"+String(id||"")}
+function isVisitorMediaStorageKey(id,key){
+ const value=String(key||"");
+ return value===visitorMediaKey(id)||value===visitorMediaPublishedKey(id)||value===visitorMediaLegacyKey(id);
+}
+async function promoteVisitorMediaR2(env,id,attachment){
+ if(!attachment||attachment.storage!=="r2")return {attachment,sourceKey:"",targetKey:""};
+ if(!env.MEDIA_BUCKET)throw requestError(503,"مخزن R2 غير متاح لنشر الوسائط.");
+ const sourceKey=String(attachment.key||"");
+ if(!isVisitorMediaStorageKey(id,sourceKey))throw requestError(404,"مسار ملف المراجعة غير صالح.");
+ const targetKey=visitorMediaPublishedKey(id);
+ if(sourceKey===targetKey)return {attachment,sourceKey,targetKey};
+ if(sourceKey===visitorMediaLegacyKey(id))return {attachment,sourceKey,targetKey:sourceKey};
+ const head=await env.MEDIA_BUCKET.head(sourceKey);
+ if(!head||Number(head.size)!==Number(attachment.size))throw requestError(503,"ملف المراجعة غير موجود أو لا يطابق حجمه المسجل.");
+ const object=await env.MEDIA_BUCKET.get(sourceKey);
+ if(!object)throw requestError(503,"تعذر قراءة ملف المراجعة من R2.");
+ const options={};
+ if(object.httpMetadata)options.httpMetadata=object.httpMetadata;
+ if(object.customMetadata)options.customMetadata={...object.customMetadata,status:"approved"};
+ await env.MEDIA_BUCKET.put(targetKey,object.body,options);
+ const publishedHead=await env.MEDIA_BUCKET.head(targetKey);
+ if(!publishedHead||Number(publishedHead.size)!==Number(attachment.size)){
+  await env.MEDIA_BUCKET.delete(targetKey).catch(()=>{});
+  throw requestError(503,"تعذر التحقق من نسخة الوسيط المنشورة في R2.");
+ }
+ return {attachment:{...attachment,key:targetKey},sourceKey,targetKey};
+}
+function isMeaningfulPersonName(value){
+ const text=String(value||"").trim();
+ if(Array.from(text.matchAll(/\p{L}/gu)).length<2)return false;
+ const normalized=text.toLocaleLowerCase("ar").replace(/[\s._…\-/\\]+/gu,"");
+ return !new Set(["na","n/a","none","null","unknown","undefined","غيرمحدد","غيرمعروف","مجهول","بدوناسم","لااعرف"]).has(normalized);
+}
+function visitorMediaConfirmation(mediaType,title){
+ const memoryFrame=/إطار\s*الذكرى|memory\s*frame/i.test(String(title||""));
+ if(memoryFrame)return {
+  message:"تم إرسال إطارك للمراجعة",
+  description:"وصل إطارك بنجاح وسيظهر في المعرض بعد اعتماده من فريق الإشراف.",
+  message_en:"Your memory frame was submitted for review",
+  description_en:"Your memory frame was received successfully and will appear in the gallery after the moderation team approves it."
+ };
+ if(mediaType==="video")return {
+  message:"تم إرسال فيديوك للمراجعة",
+  description:"وصل بنجاح وسيظهر في المعرض بعد اعتماده من فريق الإشراف.",
+  message_en:"Your video was submitted for review",
+  description_en:"Your video was received successfully and will appear in the gallery after the moderation team approves it."
+ };
+ return {
+  message:"تم إرسال صورتك للمراجعة",
+  description:"وصلت بنجاح وستظهر في المعرض بعد اعتمادها من فريق الإشراف.",
+  message_en:"Your photo was submitted for review",
+  description_en:"Your photo was received successfully and will appear in the gallery after the moderation team approves it."
+ };
+}
+function communitySubmissionConfirmation(type,autoPublished){
+ if(autoPublished)return {
+  message:"تم نشر المساهمة بعد فحص الحماية الآلي.",
+  description:"تم نشر البلاغ بعد اجتياز فحوصات الحماية، ويمكن الاطلاع عليه في قسم المجتمع.",
+  message_en:"Your submission was published after automated safety checks.",
+  description_en:"Your report passed the safety checks and is now available in the community section."
+ };
+ const descriptions={
+  author:["وصل اقتراحك بنجاح. سيُراجع قبل إضافته إلى محتوى الدليل.","Your author or research proposal was received and will be reviewed before it is added to the guide."],
+  family:["وصل ملف الأسرة بنجاح. سيُراجع قبل نشره في الدليل.","Your family record was received and will be reviewed before publication."],
+  archive:["وصلت الوثيقة بنجاح. ستُراجع قبل إضافتها إلى الأرشيف.","Your archive document was received and will be reviewed before publication."],
+  marketplace:["وصل إعلانك بنجاح. سيُراجع قبل عرضه في السوق.","Your marketplace listing was received and will be reviewed before display."],
+  landmark:["وصل اقتراح المعلم بنجاح. سيُراجع قبل إضافته إلى الدليل.","Your landmark proposal was received and will be reviewed before publication."],
+  figure:["وصل اقتراح الشخصية بنجاح. سيُراجع قبل إضافته إلى الدليل.","Your biography proposal was received and will be reviewed before publication."],
+  photo:["وصلت الصورة بنجاح. ستُراجع قبل نشرها في الأرشيف.","Your photo was received and will be reviewed before publication in the archive."],
+  initiative:["وصلت المبادرة بنجاح. ستُراجع قبل نشرها في الدليل.","Your initiative was received and will be reviewed before publication."],
+  service:["وصل اقتراح الخدمة بنجاح. سيُراجع قبل عرضه للزوار.","Your service proposal was received and will be reviewed before it is shown to visitors."],
+  lost_found:["وصل البلاغ بنجاح. سيُراجع وفق فحوصات الحماية قبل عرضه.","Your lost-and-found report was received and will be reviewed through safety checks before display."],
+  service_fault:["وصل بلاغ العطل بنجاح. سيُراجع قبل عرضه للزوار.","Your service fault report was received and will be reviewed before display."],
+  job:["وصل إعلان الوظيفة بنجاح. سيُراجع قبل نشره.","Your job posting was received and will be reviewed before publication."],
+  candidate:["وصل ملف الباحث عن عمل بنجاح. سيُراجع قبل نشره.","Your job-seeker profile was received and will be reviewed before publication."]
+ };
+ const copy=descriptions[type]||["وصلت مساهمتك بنجاح. ستُراجع قبل نشرها في دليل حبيش.","Your contribution was received and will be reviewed before publication in Hubaish Guide."];
+ return {message:"تم إرسال طرحك للمراجعة",description:copy[0],message_en:"Your submission was sent for review",description_en:copy[1]};
+}
 async function visitorMediaMultipart(req,env){
  if(!env.ADMINS)return json({error:"Visitor media store unavailable."},503);
  if(!env.MEDIA_BUCKET)return json({error:"مخزن الوسائط غير مفعّل حالياً.",code:"PRIVATE_MEDIA_STORAGE_REQUIRED"},503);
@@ -244,35 +325,33 @@ async function visitorMediaMultipart(req,env){
  if(declared>22*1024*1024)return json({error:"حجم الملف يتجاوز الحد المسموح.",code:"MEDIA_TOO_LARGE"},413);
  let form;try{form=await req.formData()}catch{return json({error:"صيغة رفع الوسائط غير صالحة."},400)}
  const clean=(value,max)=>(typeof value==="string"?value:"").replace(/[\u0000-\u001F\u007F]/g," ").trim().slice(0,max);
- const file=form.get("attachment"),mediaType=clean(form.get("mediaType"),12),name=clean(form.get("name"),120),title=clean(form.get("title"),180),landmarkName=clean(form.get("landmarkName"),160),location=clean(form.get("location"),120),description=clean(form.get("body"),3000),source=clean(form.get("source"),1000),photographer=clean(form.get("photographer"),120),license=clean(form.get("license"),40)||"CC BY 4.0";
+ const file=form.get("attachment"),mediaType=clean(form.get("mediaType"),12),rawName=clean(form.get("name"),120),title=clean(form.get("title"),180),landmarkName=clean(form.get("landmarkName"),160),location=clean(form.get("location"),120),description=clean(form.get("body"),3000),rawSource=clean(form.get("source"),1000),photographer=clean(form.get("photographer"),120),license=clean(form.get("license"),40)||"CC BY 4.0";
+ const name=rawName;
+ const source=rawSource.replace(/(صاحب\s*الصورة\s*:\s*)(?:\.{2,}|…+|undefined|null)/gi,"$1غير محدد");
  if(clean(form.get("website"),100))return json({error:"تعذر التحقق من الطلب."},400);
  const allowed=mediaType==="video"?["video/mp4","video/webm"]:mediaType==="photo"?["image/jpeg","image/png","image/webp"]:[];
  const maxBytes=mediaType==="video"?20*1024*1024:10*1024*1024;
  if(!file||typeof file.arrayBuffer!=="function"||!allowed.includes(String(file.type||""))||!Number.isFinite(file.size)||file.size<=0)return json({error:"اختر صورة JPEG أو PNG أو WebP أو فيديو MP4 أو WebM صالحاً."},415);
  if(file.size>maxBytes)return json({error:mediaType==="video"?"الفيديو يجب ألا يتجاوز 20 ميغابايت.":"الصورة يجب ألا تتجاوز 10 ميغابايت.",code:"MEDIA_TOO_LARGE"},413);
- if(!name||!title||!landmarkName||!location||!description||!photographer||String(form.get("publishConsent")||"")!=="true")return json({error:"الاسم والعنوان والعزلة والوصف واسم المصوّر وموافقة النشر مطلوبة."},400);
+ if(!isMeaningfulPersonName(name)||!title||!landmarkName||!location||!description||!isMeaningfulPersonName(photographer)||String(form.get("publishConsent")||"")!=="true")return json({error:"أدخل اسماً حقيقياً لصاحب الصورة والمصوّر، وأكمل العنوان والموقع والوصف وموافقة النشر."},400);
  const ip=String(req.headers.get("CF-Connecting-IP")||"unknown"),ipHash=b64u(await crypto.subtle.digest("SHA-256",enc(ip))),rateKey="visitor-media-rate:"+ipHash,rate=await env.ADMINS.get(rateKey,"json")||{count:0};
  if(Number(rate.count||0)>=6)return json({error:"تم بلوغ حد الإرسال اليومي. حاول غداً."},429);
  const id=crypto.randomUUID(),submittedAt=new Date().toISOString(),mimeType=String(file.type),extension=mimeType.split("/")[1].replace("jpeg","jpg"),fileName=clean(file.name,120)||("visitor-"+mediaType+"."+extension),key=visitorMediaKey(id);
- const attachment={storage:"r2",key,name:fileName,mimeType,size:file.size};
- const record={id,name,title,landmarkName,location,body:description,source,photographer,license,mediaType,mediaUrl:"",attachment,publishConsent:true,submittedAt,status:"pending"};
- let objectStored=false,kvStored=false;
+ let objectStored=false,d1Stored=false;
  try{
   await env.MEDIA_BUCKET.put(key,file.stream(),{httpMetadata:{contentType:mimeType,contentDisposition:'inline; filename="'+fileName.replace(/["\\r\n]/g,"_")+'"'},customMetadata:{submissionId:id,photographer,location,mediaType,status:"pending"}});
   objectStored=true;
-  await env.ADMINS.put("photo-submission:"+id,JSON.stringify(record),{expirationTtl:60*60*24*90});
-  kvStored=true;
-  await mutateRecordIndex(env,VISITOR_PHOTOS_INDEX_KEY,visitorPhotoPrefixes,id,"add");
-  const metadata={name,title,landmarkName,location,body:description,source,photographer,license,mediaType};
+  const metadata={name,title,landmarkName,location,body:description,source,photographer,license,mediaType,fileName};
   await env.DB.prepare("INSERT INTO visitor_media_submissions (id,media_type,status,storage_provider,storage_file_id,storage_path,mime_type,byte_size,metadata_json,submitted_at) VALUES (?,?,?,?,?,?,?,?,?,?)")
    .bind(id,mediaType,"pending","r2","",key,mimeType,file.size,JSON.stringify(metadata),submittedAt).run();
+  d1Stored=true;
   await env.ADMINS.put(rateKey,JSON.stringify({count:Number(rate.count||0)+1}),{expirationTtl:86400});
  }catch(error){
-  if(kvStored){await env.ADMINS.delete("photo-submission:"+id).catch(()=>{});await mutateRecordIndex(env,VISITOR_PHOTOS_INDEX_KEY,visitorPhotoPrefixes,id,"remove").catch(()=>{});}
+  if(d1Stored)await env.DB.prepare("DELETE FROM visitor_media_submissions WHERE id=?").bind(id).run().catch(()=>{});
   if(objectStored)await env.MEDIA_BUCKET.delete(key).catch(()=>{});
   return json({error:"تعذر حفظ الوسائط في R2 وقائمة مراجعة D1. لم يتم قبول الإرسال."},503);
  }
- return json({ok:true,id,status:"pending",mediaType,storage:"r2",message:"تم رفع الملف إلى R2 وتسجيله في قائمة المراجعة."},201);
+ return json({ok:true,id,status:"pending",mediaType,storage:"r2",...visitorMediaConfirmation(mediaType,title)},201);
 }
 async function visitorMediaResponse(req,env,attachment,isPublic=false){
  if(!attachment)return json({error:"Published media not found."},404);
@@ -288,10 +367,12 @@ async function visitorMediaResponse(req,env,attachment,isPublic=false){
   return new Response(proxied.body,{status:proxied.status,headers:mediaHeaders});
  }
  if(attachment.storage==="r2"){
-  if(!env.MEDIA_BUCKET||!/^visitor-media\/[0-9a-f-]{36}$/i.test(String(attachment.key||"")))return json({error:"Media bucket is not configured."},503);
+  if(!env.MEDIA_BUCKET||!isVisitorMediaStorageKey(String(attachment.key||"").split("/").pop(),attachment.key))return json({error:"Media bucket path is not configured."},503);
   const head=await env.MEDIA_BUCKET.head(attachment.key);
   if(!head)return json({error:"Published media not found."},404);
-  const total=Number(head.size)||0,range=req.headers.get("Range")||"";
+  const total=Number(head.size)||0,range=req.method==="HEAD"?"":req.headers.get("Range")||"";
+  if(head.httpEtag||head.etag)headers["ETag"]='"'+String(head.httpEtag||head.etag).replace(/^"|"$/g,"")+'"';
+  headers["X-Content-Type-Options"]="nosniff";
   let offset=0,length=total,status=200;
   if(range){
    const match=range.match(/^bytes=(\d*)-(\d*)$/);
@@ -301,11 +382,11 @@ async function visitorMediaResponse(req,env,attachment,isPublic=false){
    if(!Number.isSafeInteger(offset)||!Number.isSafeInteger(length)||offset<0||length<=0||offset>=total||offset+length>total)return new Response(null,{status:416,headers:{"Content-Range":"bytes */"+total,...headers}});
    status=206;headers["Content-Range"]="bytes "+offset+"-"+(offset+length-1)+"/"+total;
   }
-  const object=await env.MEDIA_BUCKET.get(attachment.key,status===206?{range:{offset,length}}:undefined);
-  if(!object)return json({error:"Published media not found."},404);
-  object.writeHttpMetadata?.(headers);
   headers["Content-Type"]=String(attachment.mimeType||headers["Content-Type"]);
   headers["Content-Length"]=String(status===206?length:total);
+  if(req.method==="HEAD")return new Response(null,{status,headers});
+  const object=await env.MEDIA_BUCKET.get(attachment.key,status===206?{range:{offset,length}}:undefined);
+  if(!object)return json({error:"Published media not found."},404);
   return new Response(object.body,{status,headers});
  }
  const match=String(attachment.dataUrl||"").match(/^data:((?:image\/(?:jpeg|png|webp))|(?:video\/(?:mp4|webm)));base64,([A-Za-z0-9+/]+={0,2})$/);
@@ -402,6 +483,22 @@ async function publishLiveContent(env,data,previousOverride=null){
  }
  return true;
 }
+function visitorGalleryItemId(id,mediaType){
+ return "visitor-"+(String(mediaType||"")==="video"?"video-":"photo-")+String(id||"").replace(/-/g,"").slice(0,18);
+}
+function visitorMediaIdFromUrl(value){
+ try{
+  const url=new URL(String(value||""),"https://hubaish.invalid");
+  return url.searchParams.get("id")||"";
+ }catch{return ""}
+}
+async function readVisitorMediaTombstones(env){
+ if(!env.DB?.prepare)return [];
+ const statement=env.DB.prepare("SELECT gallery_item_id,media_id,media_url FROM visitor_media_tombstones");
+ if(typeof statement?.all!=="function")return [];
+ const result=await statement.all();
+ return Array.isArray(result?.results)?result.results:[];
+}
 async function readLiveContent(env){
  let snapshot=env.ADMINS?await env.ADMINS.get(LIVE_KEY,"json"):null;
  if(!snapshot||snapshot.schemaVersion!==1){
@@ -409,6 +506,16 @@ async function readLiveContent(env){
   const keys=["landmarks","historyEvents","subDistrictUpdates","subDistricts","historicalFigures","communityLinks"];
   if(!snapshot||snapshot.schemaVersion!==1||!keys.every(key=>Array.isArray(snapshot[key])))throw Error("Live content schema is invalid.");
   if(env.ADMINS)await env.ADMINS.put(LIVE_KEY,JSON.stringify(snapshot));
+ }
+ const tombstones=await readVisitorMediaTombstones(env);
+ if(tombstones.length){
+  const galleryIds=new Set(tombstones.map(row=>String(row.gallery_item_id||"")).filter(Boolean));
+  const mediaIds=new Set(tombstones.map(row=>String(row.media_id||"")).filter(Boolean));
+  snapshot={...snapshot,landmarks:snapshot.landmarks.filter(item=>{
+   if(galleryIds.has(String(item.id||"")))return false;
+   const mediaIdsInRecord=[item.image_url,item.video_url,item.image_source_url,item.source_url].map(visitorMediaIdFromUrl).filter(Boolean);
+   return !mediaIdsInRecord.some(id=>mediaIds.has(id));
+  })};
  }
  return snapshot;
 }
@@ -430,6 +537,16 @@ async function healthGitHub(env){
 async function healthSession(env){
  if(typeof env.SESSION_SECRET!=="string"||new TextEncoder().encode(env.SESSION_SECRET).length<32)throw Error("SESSION_SECRET must contain at least 32 bytes.");
  await hkey(env.SESSION_SECRET);
+}
+async function healthD1(env){
+ if(!env.DB?.prepare)throw Error("D1 binding missing.");
+ const result=await env.DB.prepare("SELECT 1 AS ok").first();
+ if(Number(result?.ok)!==1)throw Error("D1 query health check failed.");
+}
+async function healthR2(env){
+ if(!env.MEDIA_BUCKET?.list)throw Error("R2 bucket binding missing.");
+ const result=await env.MEDIA_BUCKET.list({limit:1});
+ if(!result||!Array.isArray(result.objects))throw Error("R2 list health check failed.");
 }
 async function healthAdminIndicators(env){
  if(!env.ADMINS)return {kvIndexReadOk:false,adminIndexStateReadOk:false,kvListOk:null,adminIndexReady:false,adminIndexIssue:"ADMINS_BINDING_MISSING"};
@@ -454,10 +571,10 @@ async function healthAdminIndicators(env){
 }
 async function healthStatus(env){
  const run=async fn=>{try{await fn();return {ok:true}}catch(error){return {ok:false,error:String(error?.message||"check failed").slice(0,180)}}};
- const checks={kv:await run(()=>healthKV(env)),githubContentsRead:await run(()=>healthGitHub(env)),sessionSecret:await run(()=>healthSession(env))};
+ const checks={kv:await run(()=>healthKV(env)),d1:await run(()=>healthD1(env)),r2:await run(()=>healthR2(env)),githubContentsRead:await run(()=>healthGitHub(env)),sessionSecret:await run(()=>healthSession(env))};
  const indicators=await healthAdminIndicators(env),ok=Object.values(checks).every(check=>check.ok);
  const status=ok&&indicators.adminIndexReady&&indicators.adminIndexStateReadOk?"healthy":"degraded";
- return json({ok,status,checks,kvGetOk:checks.kv.ok,kvIndexReadOk:indicators.kvIndexReadOk,adminIndexStateReadOk:indicators.adminIndexStateReadOk,kvListOk:indicators.kvListOk,kvListStale:indicators.kvListStale===true,kvListCheckedAt:indicators.kvListCheckedAt||null,adminIndexReady:indicators.adminIndexReady,adminIndexIssue:indicators.adminIndexIssue||null,bootstrapKeyConfigured:!!env.BOOTSTRAP_KEY,checkedAt:new Date().toISOString()},ok?200:503);
+ return json({ok,status,checks,kvGetOk:checks.kv.ok,d1Configured:!!env.DB?.prepare,r2Configured:!!env.MEDIA_BUCKET?.list,d1Ok:checks.d1.ok,r2Ok:checks.r2.ok,kvIndexReadOk:indicators.kvIndexReadOk,adminIndexStateReadOk:indicators.adminIndexStateReadOk,kvListOk:indicators.kvListOk,kvListStale:indicators.kvListStale===true,kvListCheckedAt:indicators.kvListCheckedAt||null,adminIndexReady:indicators.adminIndexReady,adminIndexIssue:indicators.adminIndexIssue||null,bootstrapKeyConfigured:!!env.BOOTSTRAP_KEY,checkedAt:new Date().toISOString()},ok?200:503);
 }
 
 function yemenDate(now=new Date()){return new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Aden",year:"numeric",month:"2-digit",day:"2-digit"}).format(now)}
@@ -1524,27 +1641,50 @@ if(req.method==="GET"&&(path==="/api/daily-rates"||path==="/api/prices")){
   return json({counts:{helpful:Number(helpful?.count||0),confirm:Number(confirm?.count||0)}},200,{"Cache-Control":"no-store"});
  }
  if(req.method==="GET"&&(path==="/health"||path==="/api/health"))return healthStatus(env);
- if(req.method==="GET"&&path==="/public/quick-add-image"){
-  if(!env.ADMINS)return json({error:"Image store unavailable."},503);
+ if((req.method==="GET"||req.method==="HEAD")&&path==="/public/quick-add-image"){
+  if(!env.ADMINS&&!env.DB?.prepare)return json({error:"Image store unavailable."},503);
   const id=String(u.searchParams.get("id")||"");
   if(!/^quick-[0-9a-f-]{36}$/i.test(id))return json({error:"Invalid image id."},400);
-  const stored=await env.ADMINS.get("quick-image:"+id,"json");
+  if(env.DB?.prepare){
+   try{
+    const result=await env.DB.prepare("SELECT id,status,storage_provider,storage_path,mime_type,byte_size,metadata_json FROM visitor_media_submissions WHERE id=? LIMIT 1").bind(id).all();
+    const row=result?.results?.[0];
+    if(row){
+     if(row.status!=="approved"||row.storage_provider!=="r2"||!String(row.mime_type||"").startsWith("image/"))return json({error:"Published image not found."},404);
+     let metadata={};try{metadata=JSON.parse(row.metadata_json||"{}")}catch{}
+     return visitorMediaResponse(req,env,{storage:"r2",key:String(row.storage_path||""),name:String(metadata.fileName||metadata.name||"gallery-image"),mimeType:String(row.mime_type||""),size:Number(row.byte_size||0)},true);
+    }
+   }catch{return json({error:"Published image index is temporarily unavailable."},503,{ "Cache-Control":"no-store" })}
+  }
+  const stored=await env.ADMINS?.get?.("quick-image:"+id,"json");
   if(!stored||!/^image\/(?:jpeg|png|webp)$/.test(String(stored.mimeType||""))||typeof stored.dataUrl!=="string")return json({error:"Published image not found."},404);
   const match=stored.dataUrl.match(/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/]+={0,2})$/);
   if(!match||match[1]!==stored.mimeType)return json({error:"Stored image is invalid."},415);
   const bytes=Uint8Array.from(atob(match[2]),ch=>ch.charCodeAt(0));
   const headers={...cors(req,env),...SECURITY_HEADERS,"Content-Type":match[1],"Content-Length":String(bytes.length),"Cache-Control":"public, max-age=86400, immutable","Cross-Origin-Resource-Policy":"cross-origin","X-Content-Type-Options":"nosniff"};
-  return new Response(bytes,{status:200,headers});
+  return new Response(req.method==="HEAD"?null:bytes,{status:200,headers});
  }
- if(req.method==="GET"&&path==="/public/quick-add-video"){
-  if(!env.ADMINS)return json({error:"Video store unavailable."},503);
+ if((req.method==="GET"||req.method==="HEAD")&&path==="/public/quick-add-video"){
+  if(!env.ADMINS&&!env.DB?.prepare)return json({error:"Video store unavailable."},503);
   const id=String(u.searchParams.get("id")||"");
   if(!/^quick-[0-9a-f-]{36}$/i.test(id))return json({error:"Invalid video id."},400);
-  const stored=await env.ADMINS.get("quick-video:"+id,"json");
+  if(env.DB?.prepare){
+   try{
+    const result=await env.DB.prepare("SELECT id,status,storage_provider,storage_path,mime_type,byte_size,metadata_json FROM visitor_media_submissions WHERE id=? LIMIT 1").bind(id).all();
+    const row=result?.results?.[0];
+    if(row){
+     if(row.status!=="approved"||row.storage_provider!=="r2"||!String(row.mime_type||"").startsWith("video/"))return json({error:"Published video not found."},404);
+     let metadata={};try{metadata=JSON.parse(row.metadata_json||"{}")}catch{}
+     return visitorMediaResponse(req,env,{storage:"r2",key:String(row.storage_path||""),name:String(metadata.fileName||metadata.name||"gallery-video"),mimeType:String(row.mime_type||""),size:Number(row.byte_size||0)},true);
+    }
+   }catch{return json({error:"Published video index is temporarily unavailable."},503,{ "Cache-Control":"no-store" })}
+  }
+  const stored=await env.ADMINS?.get?.("quick-video:"+id,"json");
   const match=String(stored?.dataUrl||"").match(/^data:(video\/(?:mp4|webm));base64,([A-Za-z0-9+/]+={0,2})$/);
   if(!stored||!match||match[1]!==stored.mimeType)return json({error:"Published video not found."},404);
   const bytes=Uint8Array.from(atob(match[2]),ch=>ch.charCodeAt(0)),range=req.headers.get("Range")||"";
   const headers={...cors(req,env),...SECURITY_HEADERS,"Content-Type":match[1],"Accept-Ranges":"bytes","Cache-Control":"public, max-age=86400, immutable","Cross-Origin-Resource-Policy":"cross-origin"};
+  if(req.method==="HEAD"){headers["Content-Length"]=String(bytes.length);return new Response(null,{status:200,headers})}
   if(range){
    const parsed=range.match(/^bytes=(\d*)-(\d*)$/);
    if(parsed){
@@ -1561,7 +1701,7 @@ if(req.method==="GET"&&(path==="/api/daily-rates"||path==="/api/prices")){
   try{
    const content=await readLiveContent(env);
    const updatedAt=String(content.updatedAt||"");
-   return json({content,updatedAt,revision:updatedAt||"initial",source:"cloudflare-kv"},200,{"Cache-Control":"public, max-age=0, s-maxage=900, stale-while-revalidate=300","Cloudflare-CDN-Cache-Control":"public, max-age=900, stale-while-revalidate=300","X-Hubaish-Live-Feed":"1"});
+   return json({content,updatedAt,revision:updatedAt||"initial",source:"cloudflare-kv"},200,{"Cache-Control":"public, max-age=0, s-maxage=10, stale-while-revalidate=5","Cloudflare-CDN-Cache-Control":"public, max-age=10, stale-while-revalidate=5","X-Hubaish-Live-Feed":"1"});
   }catch{
    return json({error:"Live content is temporarily unavailable."},503,{"Cache-Control":"no-store"});
   }
@@ -1591,9 +1731,11 @@ if(req.method==="GET"&&(path==="/api/daily-rates"||path==="/api/prices")){
   if(!env.ADMINS)return json({error:"Visitor media store unavailable."},503);
   const b=await readJson(req,18*1024*1024),clean=(v,max)=>(typeof v==="string"?v:"").replace(/[\u0000-\u001F\u007F]/g," ").trim().slice(0,max);
   if(String(b.website||"").trim())return json({error:"تعذر التحقق من الطلب."},400);
-  const mediaType=String(b.mediaType||"photo"),name=clean(b.name,120),title=clean(b.title,180),landmarkName=clean(b.landmarkName,160),location=clean(b.location,120),description=clean(b.body,3000),source=clean(b.source,1000),photographer=clean(b.photographer,120),license=clean(b.license,40)||"CC BY 4.0",directVideoUrl=clean(b.videoUrl,1200);
-  if(!["photo","video"].includes(mediaType)||!name||!title||!landmarkName||!location||!description||b.publishConsent!==true)return json({error:"الاسم والعنوان والعزلة والوصف وتأكيد حق النشر مطلوبة."},400);
-  let attachment=null,imageKitUpload=null;
+  const mediaType=String(b.mediaType||"photo"),rawName=clean(b.name,120),title=clean(b.title,180),landmarkName=clean(b.landmarkName,160),location=clean(b.location,120),description=clean(b.body,3000),rawSource=clean(b.source,1000),photographer=clean(b.photographer,120),license=clean(b.license,40)||"CC BY 4.0",directVideoUrl=clean(b.videoUrl,1200);
+  const name=rawName;
+  const source=rawSource.replace(/(صاحب\s*الصورة\s*:\s*)(?:\.{2,}|…+|undefined|null)/gi,"$1غير محدد");
+  if(!["photo","video"].includes(mediaType)||!isMeaningfulPersonName(name)||!title||!landmarkName||!location||!description||!isMeaningfulPersonName(photographer)||b.publishConsent!==true)return json({error:"أدخل اسماً حقيقياً لصاحب الصورة أو المساهم واسم المصوّر، وأكمل العنوان والموقع والوصف وموافقة النشر."},400);
+  let attachment=null,imageKitUpload=null,mediaBytes=null;
   if(b.imageKitAttachment&&typeof b.imageKitAttachment==="object"){
    const upload=b.imageKitAttachment,submissionId=String(b.submissionId||""),uploadToken=String(b.uploadToken||"");
    if(!/^[0-9a-f-]{36}$/i.test(submissionId)||!uploadToken)return json({error:"جلسة رفع الوسائط غير صالحة أو انتهت."},403);
@@ -1610,77 +1752,116 @@ if(req.method==="GET"&&(path==="/api/daily-rates"||path==="/api/prices")){
    const allowed=mediaType==="video"?["video/mp4","video/webm"]:["image/jpeg","image/png","image/webp"];
    const mime=String(authRecord.mimeType||"");
    if(!allowed.includes(mime)||(details.mimeType&&details.mimeType!==mime))return json({error:"نوع الملف المرفوع لا يطابق النوع المصرح به."},415);
-   imageKitUpload=authRecord;
-   attachment={storage:"imagekit",fileId:details.fileId,filePath:details.filePath,name:clean(authRecord.fileName,120),mimeType:mime,size:details.size};
+   imageKitUpload={...authRecord,fileId:details.fileId};
+   const privateResponse=await mediaStorage.fetchPrivateMedia(env,{filePath:details.filePath},new Request("https://hubaish-internal.invalid/media"));
+   if(!privateResponse.ok)return json({error:"تعذر نقل الملف الخاص إلى مخزن الوسائط."},503);
+   mediaBytes=new Uint8Array(await privateResponse.arrayBuffer());
+   if(mediaBytes.byteLength!==details.size)return json({error:"حجم الملف بعد النقل لا يطابق الملف المرفوع."},415);
+   attachment={name:clean(authRecord.fileName,120),mimeType:mime,size:mediaBytes.byteLength};
   }else if(b.attachment!=null){
    const file=b.attachment,mime=String(file.mimeType||"");
-   if(mediaType==="video")return json({error:"رفع ملفات الفيديو إلى التخزين المؤقت غير مفعّل. ارفع إلى المخزن الخاص أو أرسل الملف يدوياً عبر واتساب الإدارة.",code:"PRIVATE_MEDIA_STORAGE_REQUIRED"},503);
-   const match=String(file.dataUrl||"").match(/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/]+={0,2})$/);
+   const match=String(file.dataUrl||"").match(/^data:((?:image\/(?:jpeg|png|webp))|(?:video\/(?:mp4|webm)));base64,([A-Za-z0-9+/]+={0,2})$/);
    if(!match||match[1]!==mime)return json({error:"صيغة الملف لا تطابق نوع الوسائط."},400);
    const encodedLength=match[2].length;
-   if(mediaType==="photo"&&(!mime.startsWith("image/")||encodedLength>520000))return json({error:"ارفع صورة JPEG أو PNG أو WebP لا يتجاوز حجمها 380 كيلوبايت."},413);
-   attachment={name:clean(file.name,120)||("visitor-"+mediaType),mimeType:mime,dataUrl:file.dataUrl};
+   const expectedType=mediaType==="video"?"video/":"image/";
+   const maxEncoded=mediaType==="video"?14*1024*1024:14*1024*1024;
+   if(!mime.startsWith(expectedType)||encodedLength>maxEncoded)return json({error:mediaType==="video"?"حجم الفيديو المرفق يتجاوز 10 ميغابايت أو نوعه غير مدعوم.":"ارفع صورة JPEG أو PNG أو WebP بحجم لا يتجاوز 10 ميغابايت."},413);
+   mediaBytes=Uint8Array.from(atob(match[2]),character=>character.charCodeAt(0));
+   if(mediaBytes.byteLength>(mediaType==="video"?10*1024*1024:10*1024*1024))return json({error:"حجم الملف يتجاوز الحد المسموح."},413);
+   attachment={name:clean(file.name,120)||("visitor-"+mediaType),mimeType:mime,size:mediaBytes.byteLength};
   }
-  if(mediaType==="photo"&&(!attachment||!photographer))return json({error:"الصورة تحتاج إلى ملف واسم المصوّر."},400);
+  if(mediaType==="photo"&&(!attachment||!isMeaningfulPersonName(photographer)))return json({error:"الصورة تحتاج إلى ملف واسم مصوّر حقيقي."},400);
+  if(mediaBytes&&(!env.MEDIA_BUCKET||!env.DB?.prepare))return json({error:"تخزين الوسائط الثنائي وقاعدة البيانات غير متاحين. لم يتم قبول الملف.",code:"PRIVATE_MEDIA_STORAGE_REQUIRED"},503);
+  if(mediaType==="video"&&!mediaBytes&&!env.DB?.prepare)return json({error:"قاعدة بيانات الوسائط غير متاحة. لم يتم قبول الفيديو.",code:"PRIVATE_MEDIA_STORAGE_REQUIRED"},503);
+  if(!isMeaningfulPersonName(name))return json({error:"أدخل اسماً حقيقياً لصاحب الصورة أو المساهم."},400);
   if(mediaType==="video"&&imageKitUpload&&!photographer)return json({error:"أدخل اسم المصوّر قبل إرسال الفيديو."},400);
   if(mediaType==="video"&&!attachment){
    let parsed;try{parsed=new URL(directVideoUrl)}catch{return json({error:"ارفع فيديو أو أدخل رابط فيديو مباشر صالحاً."},400)}
    if(parsed.protocol!=="https:"||parsed.username||parsed.password||!/\.(?:mp4|webm)$/i.test(parsed.pathname))return json({error:"يجب أن يكون الرابط HTTPS مباشراً لملف MP4 أو WebM."},400);
   }
-  const useD1MediaIndex=Boolean(env.DB?.prepare)&&(Boolean(imageKitUpload)||(mediaType==="video"&&!attachment));
+  const useD1MediaIndex=Boolean(env.DB?.prepare)&&(Boolean(mediaBytes)||(mediaType==="video"&&!attachment));
   const ip=String(req.headers.get("CF-Connecting-IP")||"unknown"),ipHash=b64u(await crypto.subtle.digest("SHA-256",enc(ip))),rateKey="visitor-media-rate:"+ipHash,rate=await env.ADMINS.get(rateKey,"json")||{count:0};
   if(Number(rate.count||0)>=6)return json({error:"تم بلوغ حد الإرسال اليومي. حاول غداً."},429);
   const id=imageKitUpload?.submissionId||crypto.randomUUID(),submittedAt=new Date().toISOString();
+  const storagePath=mediaBytes?visitorMediaKey(id):"";
+  if(mediaBytes)attachment={storage:"r2",key:storagePath,name:attachment.name,mimeType:attachment.mimeType,size:mediaBytes.byteLength};
   const record={id,name,title,landmarkName,location,body:description,source,photographer,license,mediaType,mediaUrl:mediaType==="video"?directVideoUrl:"",attachment,publishConsent:true,submittedAt,status:"pending"};
+  let objectStored=false,d1Stored=false;
   try{
+   if(mediaBytes){
+    await env.MEDIA_BUCKET.put(storagePath,mediaBytes,{httpMetadata:{contentType:attachment.mimeType,contentDisposition:"inline"},customMetadata:{submissionId:id,photographer,location,mediaType,status:"pending"}});
+    objectStored=true;
+   }
    if(useD1MediaIndex){
     const directVideoPath=directVideoUrl?new URL(directVideoUrl).pathname:"";
-    const mimeType=imageKitUpload?attachment.mimeType:(/\.webm$/i.test(directVideoPath)?"video/webm":"video/mp4");
-    const storageProvider=imageKitUpload?"imagekit":"link";
-    const fileId=imageKitUpload?attachment.fileId:"";
-    const filePath=imageKitUpload?attachment.filePath:"";
-    const byteSize=imageKitUpload?attachment.size:0;
-    const metadata={name,title,landmarkName,location,body:description,source,photographer,license,mediaType,mediaUrl:mediaType==="video"?(directVideoUrl||""):""};
+    const mimeType=mediaBytes?attachment.mimeType:(/\.webm$/i.test(directVideoPath)?"video/webm":"video/mp4");
+    const storageProvider=mediaBytes?"r2":"link";
+    const byteSize=mediaBytes?mediaBytes.byteLength:0;
+    const metadata={name,title,landmarkName,location,body:description,source,photographer,license,mediaType,mediaUrl:mediaType==="video"?(directVideoUrl||""):"",fileName:mediaBytes?attachment.name:""};
     await env.DB.prepare("INSERT INTO visitor_media_submissions (id,media_type,status,storage_provider,storage_file_id,storage_path,mime_type,byte_size,metadata_json,submitted_at) VALUES (?,?,?,?,?,?,?,?,?,?)")
-     .bind(id,mediaType,"pending",storageProvider,fileId,filePath,mimeType,byteSize,JSON.stringify(metadata),submittedAt).run();
+     .bind(id,mediaType,"pending",storageProvider,"",storagePath,mimeType,byteSize,JSON.stringify(metadata),submittedAt).run();
+    d1Stored=true;
    }
-   await env.ADMINS.put("photo-submission:"+id,JSON.stringify(record),{expirationTtl:60*60*24*90});
-   await mutateRecordIndex(env,VISITOR_PHOTOS_INDEX_KEY,visitorPhotoPrefixes,id,"add");
-   if(imageKitUpload)await env.ADMINS.delete("visitor-media-upload:"+id);
+   if(imageKitUpload){
+    await mediaStorage.deleteFile(env,imageKitUpload.fileId).catch(()=>false);
+    await env.ADMINS.delete("visitor-media-upload:"+id);
+   }
    await env.ADMINS.put(rateKey,JSON.stringify({count:Number(rate.count||0)+1}),{expirationTtl:86400});
   }catch(error){
-   if(imageKitUpload){
-    await mediaStorage.deleteFile(env,attachment.fileId).catch(()=>false);
-    await env.ADMINS.delete("visitor-media-upload:"+id).catch(()=>{});
-   }
-   if(useD1MediaIndex)await env.DB.prepare("DELETE FROM visitor_media_submissions WHERE id=?").bind(id).run().catch(()=>{});
-   await env.ADMINS.delete("photo-submission:"+id).catch(()=>{});
-   await mutateRecordIndex(env,VISITOR_PHOTOS_INDEX_KEY,visitorPhotoPrefixes,id,"remove").catch(()=>{});
-   return json({error:"تعذر حفظ بيانات الوسائط في قائمة المراجعة. أُوقف النشر."},503);
+   if(d1Stored)await env.DB.prepare("DELETE FROM visitor_media_submissions WHERE id=?").bind(id).run().catch(()=>{});
+   if(objectStored)await env.MEDIA_BUCKET.delete(storagePath).catch(()=>{});
+   if(imageKitUpload)await env.ADMINS.delete("visitor-media-upload:"+id).catch(()=>{});
+   return json({error:"تعذر حفظ الوسائط في R2 وD1. أُوقف الإرسال ولم يُقبل الملف."},503);
   }
-  return json({ok:true,id,status:"pending",mediaType,storage:imageKitUpload?"imagekit":attachment?.storage||"link",message:"تم استلام الوسائط وإرسالها إلى قائمة المراجعة."},201);
+  return json({ok:true,id,status:"pending",mediaType,storage:mediaBytes?"r2":"link",...visitorMediaConfirmation(mediaType,title)},201);
  }
- if(req.method==="GET"&&path==="/public/photo-submissions/media"){
-  if(!env.ADMINS)return json({error:"Visitor media store unavailable."},503);
+ if((req.method==="GET"||req.method==="HEAD")&&path==="/public/photo-submissions/media"){
+  if(!env.ADMINS&&!env.DB?.prepare)return json({error:"Visitor media store unavailable."},503);
   const id=String(u.searchParams.get("id")||"");
   if(!/^[0-9a-f-]{20,40}$/i.test(id))return json({error:"Invalid media id."},400);
-  const record=await env.ADMINS.get("photo-published:"+id,"json");
+  if(env.DB?.prepare){
+   try{
+    const result=await env.DB.prepare("SELECT id,media_type,status,storage_provider,storage_path,mime_type,byte_size,metadata_json FROM visitor_media_submissions WHERE id=? LIMIT 1").bind(id).all();
+    const row=result?.results?.[0];
+    if(row){
+     const tombstone=await env.DB.prepare("SELECT gallery_item_id FROM visitor_media_tombstones WHERE media_id=? LIMIT 1").bind(id).first();
+     if(row.status!=="approved"||row.storage_provider!=="r2"||tombstone||
+        ![visitorMediaPublishedKey(id),visitorMediaLegacyKey(id)].includes(String(row.storage_path||"")))return json({error:"Published media not found."},404);
+     let metadata={};try{metadata=JSON.parse(row.metadata_json||"{}")}catch{}
+     return visitorMediaResponse(req,env,{storage:"r2",key:String(row.storage_path||""),name:String(metadata.fileName||metadata.name||"visitor-media"),mimeType:String(row.mime_type||""),size:Number(row.byte_size||0)},true);
+    }
+   }catch{return json({error:"Published media index is temporarily unavailable."},503,{"Cache-Control":"no-store"})}
+  }
+  const record=await env.ADMINS?.get?.("photo-published:"+id,"json");
   if(!record||record.status!=="approved"||!record.attachment)return json({error:"Published media not found."},404);
   return visitorMediaResponse(req,env,record.attachment,true);
  }
  if(req.method==="GET"&&path==="/public/community-submissions/attachment"){
   if(!env.ADMINS)return json({error:"Public archive unavailable."},503);
   const id=String(u.searchParams.get("id")||"");
-  if(!/^[0-9a-f-]{20,40}$/i.test(id))return json({error:"Invalid attachment id."},400);
+  if(!/^(?:[0-9a-f-]{20,40}|quick-[0-9a-f-]{36})$/i.test(id))return json({error:"Invalid attachment id."},400);
   const value=await env.ADMINS.get("community-published:"+id,"json");
-  if(!value||value.status!=="approved"||(value.type!=="archive"&&value.type!=="photo")||!value.attachment?.dataUrl)return json({error:"Published image not found."},404);
-  const match=String(value.attachment.dataUrl).match(/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/]+={0,2})$/);
+  if(!value||value.status!=="approved"||(value.type!=="archive"&&value.type!=="photo")||!value.attachment)return json({error:"Published image not found."},404);
+  let dataUrl=String(value.attachment.dataUrl||"");
+  if(value.attachment.storage==="r2"){
+   if(!env.DB?.prepare||!env.MEDIA_BUCKET)return json({error:"Published archive storage unavailable."},503);
+   const result=await env.DB.prepare("SELECT status,storage_provider,storage_path,mime_type,byte_size FROM visitor_media_submissions WHERE id=? LIMIT 1").bind(id).all();
+   const row=result?.results?.[0];
+   if(!row||row.status!=="approved"||row.storage_provider!=="r2"||row.storage_path!==value.attachment.key||!/^image\/(?:jpeg|png|webp)$/.test(String(row.mime_type||"")))return json({error:"Published image not found."},404);
+   const object=await env.MEDIA_BUCKET.get(row.storage_path);
+   if(!object)return json({error:"Published image bytes not found."},404);
+   const bytes=new Uint8Array(await new Response(object.body).arrayBuffer());
+   if(bytes.byteLength!==Number(row.byte_size))return json({error:"Published image size mismatch."},502);
+   let binary="";for(let offset=0;offset<bytes.length;offset+=32768)binary+=String.fromCharCode(...bytes.subarray(offset,offset+32768));
+   dataUrl="data:"+row.mime_type+";base64,"+btoa(binary);
+  }
+  const match=String(dataUrl).match(/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/]+={0,2})$/);
   if(!match)return json({error:"Only approved archive images may be displayed."},415);
   const esc=s=>String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&apos;");
   const owner=esc(value.ownerName||"صاحب الوثيقة غير محدد"),brand="أرشيف دليل حبيش الذكي";
   const watermark=Array.from({length:18},(_,i)=>{const x=(i%3)*360+180,y=Math.floor(i/3)*230+120;return '<text x="'+x+'" y="'+y+'" fill="#ffe291" fill-opacity=".24" font-family="sans-serif" font-size="30" font-weight="700" text-anchor="middle">'+brand+'</text><text x="'+x+'" y="'+(y+34)+'" fill="#ffffff" fill-opacity=".22" font-family="sans-serif" font-size="24" text-anchor="middle">'+owner+'</text>'}).join("");
-  const svg='<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="900" height="1800" viewBox="0 0 900 1800"><image x="0" y="0" width="900" height="1800" preserveAspectRatio="xMidYMid meet" href="'+value.attachment.dataUrl+'" xlink:href="'+value.attachment.dataUrl+'"/><g transform="rotate(-24 450 900)">'+watermark+'</g></svg>';
-  const headers={...cors(req,env),...SECURITY_HEADERS,"Content-Type":"image/svg+xml; charset=utf-8","Content-Length":String(new TextEncoder().encode(svg).length),"Content-Disposition":"inline; filename=watermarked-archive.svg","Cache-Control":"private, max-age=300","Cross-Origin-Resource-Policy":"cross-origin","X-Content-Type-Options":"nosniff","Content-Security-Policy":"default-src 'none'; img-src data:; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'"};
+  const svg='<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="900" height="1800" viewBox="0 0 900 1800"><image x="0" y="0" width="900" height="1800" preserveAspectRatio="xMidYMid meet" href="'+dataUrl+'" xlink:href="'+dataUrl+'"/><g transform="rotate(-24 450 900)">'+watermark+'</g></svg>';
+  const headers={...cors(req,env),...SECURITY_HEADERS,"Content-Type":"image/svg+xml; charset=utf-8","Content-Length":String(new TextEncoder().encode(svg).length),"Content-Disposition":"inline; filename=watermarked-archive.svg","Cache-Control":"public, max-age=300","Cross-Origin-Resource-Policy":"cross-origin","X-Content-Type-Options":"nosniff","Content-Security-Policy":"default-src 'none'; img-src data:; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'"};
   return new Response(svg,{status:200,headers});
  }
  if(req.method==="GET"&&path==="/public/community-submissions"){
@@ -1736,12 +1917,15 @@ if(req.method==="GET"&&(path==="/api/daily-rates"||path==="/api/prices")){
   if(type==="service"&&evidenceTier!=="unverified"&&!source&&!serviceUrl)return json({error:"A documented evidence tier requires a source reference or HTTPS service URL."},400);
   if(type==="service"&&serviceUrl){let parsed;try{parsed=new URL(serviceUrl)}catch{return json({error:"Invalid service URL."},400)}if(parsed.protocol!=="https:"||parsed.username||parsed.password)return json({error:"Service URLs must use HTTPS and contain no embedded credentials."},400)}
   if(b.publicContact===true&&(!contact||!["marketplace","service","job","candidate"].includes(type)))return json({error:"Public contact requires explicit consent and an eligible contact method."},400);
-  let attachment=null;
+  let attachment=null,attachmentBytes=null;
   if(b.attachment!=null){
    const file=b.attachment,mime=String(file.mimeType||""),allowed=new Set(["application/pdf","text/plain","image/jpeg","image/png","image/webp","application/vnd.openxmlformats-officedocument.wordprocessingml.document"]);
    const match=String(file.dataUrl||"").match(/^data:([\w.+-]+\/[\w.+-]+);base64,([A-Za-z0-9+/]+={0,2})$/);
-   if(!allowed.has(mime)||!match||match[1]!==mime||match[2].length>420000)return json({error:"Unsupported or oversized attachment."},400);
-   attachment={name:clean(file.name,120)||"attachment",mimeType:mime,dataUrl:file.dataUrl};
+   if(!allowed.has(mime)||!match||match[1]!==mime||match[2].length>14*1024*1024)return json({error:"Unsupported or oversized attachment."},400);
+   attachmentBytes=Uint8Array.from(atob(match[2]),character=>character.charCodeAt(0));
+   if(attachmentBytes.byteLength>10*1024*1024)return json({error:"Attachment exceeds the 10 MiB limit."},413);
+   if(type!=="lost_found"&&type!=="service_fault"&&(!env.MEDIA_BUCKET||!env.DB?.prepare))return json({error:"Private media storage in R2 and D1 is not ready. The submission was not accepted."},503);
+   attachment={name:clean(file.name,120)||"attachment",mimeType:mime,size:attachmentBytes.byteLength};
   }
   if(type==="photo"&&(!attachment||!/^image\/(?:jpeg|png|webp)$/.test(attachment.mimeType)||!source))return json({error:"A photo needs an image file and source details."},400);
   const ip=String(req.headers.get("CF-Connecting-IP")||"unknown"),ipHash=b64u(await crypto.subtle.digest("SHA-256",enc(ip)));
@@ -1761,21 +1945,42 @@ if(req.method==="GET"&&(path==="/api/daily-rates"||path==="/api/prices")){
    attachment:attachment?{
     name:attachment.name,
     mimeType:attachment.mimeType,
-    digest:b64u(await crypto.subtle.digest("SHA-256",enc(attachment.dataUrl)))
+    digest:b64u(await crypto.subtle.digest("SHA-256",attachmentBytes))
    }:null
   };
   const fingerprint=b64u(await crypto.subtle.digest("SHA-256",enc(JSON.stringify(dedupePayload)))),duplicateKey="community-submit-dedupe:"+fingerprint;
   if(await env.ADMINS.get(duplicateKey))return json({error:"وصلتنا مساهمة مشابهة مؤخراً. راجع إعلانك السابق قبل التكرار."},409);
   const contributorActor=await resolveIdentityAccount(req,env);
   const id=crypto.randomUUID(),submittedAt=new Date().toISOString(),autoPublished=type==="lost_found";
+  const storagePath=attachmentBytes&&type!=="lost_found"&&type!=="service_fault"?"visitor-media/"+id:"";
+  if(storagePath)attachment={storage:"r2",key:storagePath,name:attachment.name,mimeType:attachment.mimeType,size:attachmentBytes.byteLength};
   const record={id,type,ownerId:marketplaceActor?.id||contributorActor?.id||"",name,title,body,source,location,contact,occurredAt:type==="lost_found"||type==="service_fault"?occurredAt:"",serialNumber:type==="lost_found"?serialNumber:"",faultCategory:type==="service_fault"?faultCategory:"",ownerName:type==="archive"?ownerName:type==="photo"?(ownerName||name):"",marketCategory:type==="marketplace"?marketCategory:"",bookMode:type==="marketplace"&&marketCategory==="book"?bookMode:"",bookPrice:type==="marketplace"&&marketCategory==="book"?bookPrice:0,bookCurrency:type==="marketplace"&&marketCategory==="book"?bookCurrency:"",serviceCategory:type==="service"?serviceCategory:"",jobRegion:type==="job"||type==="candidate"?jobRegion:"",jobCategory:type==="job"||type==="candidate"?jobCategory:"",evidenceTier:type==="service"?evidenceTier:"",serviceUrl:type==="service"?serviceUrl:"",lostFoundKind:type==="lost_found"?lostFoundKind:"",lostFoundStatus:type==="lost_found"?lostFoundStatus:"",publicContact:type!=="lost_found"&&type!=="service_fault"&&b.publicContact===true&&["marketplace","service","job","candidate"].includes(type),publishConsent:true,attachment:type==="lost_found"||type==="service_fault"?null:attachment,submittedAt,reviewedAt:autoPublished?submittedAt:"",reviewedBy:autoPublished?"system:safe-auto-publish":"",status:autoPublished?"approved":"pending",autoPublished,verified:false};
   const storageKey=autoPublished?"community-published:"+id:"community-submission:"+id;
-  await env.ADMINS.put(storageKey,JSON.stringify(record),{expirationTtl:autoPublished?60*60*24*365:60*60*24*90});
-  await mutateRecordIndex(env,SUBMISSIONS_INDEX_KEY,submissionPrefixes,id,"add");
-  await env.ADMINS.put(duplicateKey,id,{expirationTtl:60*60*24*3});
-  await env.ADMINS.put(rateKey,JSON.stringify({count:Number(rate.count||0)+1}),{expirationTtl:86400});
-  if(autoPublished)await recordPublishedUpdate(env,{kind:type,label:type==="marketplace"?"إعلان سوق جديد":"بلاغ مفقودات",title,targetId:id,targetKind:"community",updateKey:type+":"+id}).catch(()=>false);
-  return json({ok:true,id,status:record.status,autoPublished,verified:false,message:autoPublished?"تم نشر المساهمة بعد فحص الحماية الآلي.":"تم استلام المساهمة وهي بانتظار المراجعة."},201);
+  const metadata={name,title,landmarkName:title,location,body,source,photographer:name,license:"",mediaType:type==="photo"?"photo":"attachment",fileName:attachment?.name||"",ownerName};
+  let objectStored=false,d1Stored=false,kvStored=false;
+  try{
+   if(storagePath){
+    await env.MEDIA_BUCKET.put(storagePath,attachmentBytes,{httpMetadata:{contentType:attachment.mimeType,contentDisposition:"inline"},customMetadata:{submissionId:id,photographer:name,location,mediaType:type,status:record.status}});
+    objectStored=true;
+    await env.DB.prepare("INSERT INTO visitor_media_submissions (id,media_type,status,storage_provider,storage_file_id,storage_path,mime_type,byte_size,metadata_json,submitted_at,reviewed_at,reviewed_by) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)")
+     .bind(id,type==="photo"?"photo":"attachment",record.status,"r2","",storagePath,attachment.mimeType,attachmentBytes.byteLength,JSON.stringify(metadata),submittedAt,record.reviewedAt||null,record.reviewedBy||null).run();
+    d1Stored=true;
+   }
+   await env.ADMINS.put(storageKey,JSON.stringify(record),{expirationTtl:autoPublished?60*60*24*365:60*60*24*90});
+   kvStored=true;
+   await mutateRecordIndex(env,SUBMISSIONS_INDEX_KEY,submissionPrefixes,id,"add");
+   await env.ADMINS.put(duplicateKey,id,{expirationTtl:60*60*24*3});
+   await env.ADMINS.put(rateKey,JSON.stringify({count:Number(rate.count||0)+1}),{expirationTtl:86400});
+   if(autoPublished)await recordPublishedUpdate(env,{kind:type,label:type==="marketplace"?"إعلان سوق جديد":"بلاغ مفقودات",title,targetId:id,targetKind:"community",updateKey:type+":"+id}).catch(()=>false);
+  }catch(error){
+   if(kvStored)await env.ADMINS.delete(storageKey).catch(()=>{});
+   if(d1Stored)await env.DB.prepare("DELETE FROM visitor_media_submissions WHERE id=?").bind(id).run().catch(()=>{});
+   if(objectStored)await env.MEDIA_BUCKET.delete(storagePath).catch(()=>{});
+   await mutateRecordIndex(env,SUBMISSIONS_INDEX_KEY,submissionPrefixes,id,"remove").catch(()=>{});
+   await env.ADMINS.delete(duplicateKey).catch(()=>{});
+   return json({error:"تعذر حفظ المساهمة في التخزين وقاعدة البيانات. لم يتم قبول الإرسال."},503);
+  }
+  return json({ok:true,id,status:record.status,autoPublished,verified:false,storage:storagePath?"r2":"metadata",...communitySubmissionConfirmation(type,autoPublished)},201);
  }
  if(req.method==="GET"&&path==="/setup/status"){
   if(!env.ADMINS)return json({error:"ADMINS KV binding is missing."},503);
@@ -1945,8 +2150,15 @@ if(req.method==="GET"&&(path==="/api/daily-rates"||path==="/api/prices")){
   const id=String(u.searchParams.get("id")||"");
   if(!/^[0-9a-f-]{20,40}$/i.test(id))return json({error:"Invalid submission id."},400);
   const value=await env.ADMINS.get("community-submission:"+id,"json");
-  if(!value||value.status!=="pending"||!value.attachment?.dataUrl)return json({error:"Pending attachment not found."},404);
-  const match=String(value.attachment.dataUrl).match(/^data:([\w.+-]+\/[\w.+-]+);base64,([A-Za-z0-9+/]+={0,2})$/);
+  if(!value||value.status!=="pending"||!value.attachment)return json({error:"Pending attachment not found."},404);
+  if(value.attachment.storage==="r2"){
+   if(!env.DB?.prepare||!env.MEDIA_BUCKET)return json({error:"Private attachment storage unavailable."},503);
+   const result=await env.DB.prepare("SELECT status,storage_provider,storage_path,mime_type,byte_size FROM visitor_media_submissions WHERE id=? LIMIT 1").bind(id).all();
+   const row=result?.results?.[0];
+   if(!row||row.status!=="pending"||row.storage_provider!=="r2"||row.storage_path!==value.attachment.key||row.mime_type!==value.attachment.mimeType)return json({error:"Pending attachment not found."},404);
+   return visitorMediaResponse(req,env,{storage:"r2",key:row.storage_path,name:value.attachment.name,mimeType:row.mime_type,size:Number(row.byte_size||0)},false);
+  }
+  const match=String(value.attachment.dataUrl||"").match(/^data:([\w.+-]+\/[\w.+-]+);base64,([A-Za-z0-9+/]+={0,2})$/);
   if(!match)return json({error:"Stored attachment is invalid."},500);
   const bytes=Uint8Array.from(atob(match[2]),c=>c.charCodeAt(0));
   const filename=String(value.attachment.name||"attachment").replace(/[^\p{L}\p{N}._-]/gu,"_").slice(0,100)||"attachment";
@@ -1958,15 +2170,25 @@ if(req.method==="GET"&&(path==="/api/daily-rates"||path==="/api/prices")){
   const record=await env.ADMINS.get(key,"json");
   if(!record||record.status!=="pending")return json({error:"Pending submission not found."},404);
   if(b.action==="reject"){
+   if(record.attachment?.storage==="r2"){
+    const rejectedAt=new Date().toISOString();
+    await env.DB.prepare("UPDATE visitor_media_submissions SET status=?,reviewed_at=?,reviewed_by=? WHERE id=? AND status='pending'").bind("rejected",rejectedAt,actor.username,id).run();
+    await env.MEDIA_BUCKET.delete(record.attachment.key).catch(()=>{});
+   }
    await env.ADMINS.delete(key);await mutateRecordIndex(env,SUBMISSIONS_INDEX_KEY,submissionPrefixes,id,"remove");await log(env,{actor:actor.username,action:"reject_community_submission",target:id,type:record.type});
    return json({ok:true,status:"rejected"});
   }
   if(b.action!=="approve"||record.publishConsent!==true)return json({error:"Explicit rights approval is required."},400);
+  const reviewedAt=new Date().toISOString();
+  if(record.attachment?.storage==="r2"){
+   const result=await env.DB.prepare("UPDATE visitor_media_submissions SET status=?,reviewed_at=?,reviewed_by=? WHERE id=? AND status='pending'").bind("approved",reviewedAt,actor.username,id).run();
+   if(Number(result?.meta?.changes||0)!==1)return json({error:"تعذر تحديث حالة مرفق المساهمة في D1. لم يتم النشر."},503);
+  }
   const approved={id,type:record.type,name:record.name,title:record.title,body:record.body,source:record.source,ownerName:record.ownerName||"",marketCategory:record.marketCategory||"",serviceCategory:record.serviceCategory||"",jobRegion:record.jobRegion||"",jobCategory:record.jobCategory||"",evidenceTier:record.evidenceTier||"",serviceUrl:record.type==="service"?record.serviceUrl||"":"",
    lostFoundKind:record.type==="lost_found"?record.lostFoundKind||"":"",lostFoundStatus:record.type==="lost_found"?record.lostFoundStatus||"":"",faultCategory:record.type==="service_fault"?record.faultCategory||"":"",occurredAt:record.type==="lost_found"||record.type==="service_fault"?record.occurredAt||"":"",
    contactPublic:["marketplace","service","job","candidate"].includes(record.type)&&record.publicContact===true,
    contactPublicValue:["marketplace","service","job","candidate"].includes(record.type)&&record.publicContact===true?record.contact:"",
-   attachment:record.attachment||null,location:record.location||"",submittedAt:record.submittedAt,reviewedAt:new Date().toISOString(),reviewedBy:actor.username,status:"approved"};
+   attachment:record.attachment||null,location:record.location||"",submittedAt:record.submittedAt,reviewedAt,reviewedBy:actor.username,status:"approved"};
   await env.ADMINS.put("community-published:"+id,JSON.stringify(approved),{expirationTtl:60*60*24*365});
   await env.ADMINS.delete(key);await mutateRecordIndex(env,SUBMISSIONS_INDEX_KEY,submissionPrefixes,id,"add");
   const communityMeta={archive:{kind:"archive",label:"وثيقة جديدة"},photo:{kind:"photo",label:"صورة جديدة"},marketplace:{kind:"marketplace",label:"إعلان سوق جديد"},service:{kind:"service",label:"خدمة محلية جديدة"},lost_found:{kind:"lost_found",label:"بلاغ مفقودات جديد"},service_fault:{kind:"service_fault",label:"عطل خدمة جديد"},figure:{kind:"figure",label:"شخصية جديدة"},author:{kind:"author",label:"مؤلف جديد"},family:{kind:"family",label:"ملف أسرة جديد"},initiative:{kind:"initiative",label:"مبادرة جديدة"},landmark:{kind:"landmark",label:"معلم جديد"},job:{kind:"job",label:"وظيفة شاغرة جديدة"},candidate:{kind:"candidate",label:"باحث عن عمل جديد"}}[record.type]||{kind:"community",label:"إضافة مجتمعية جديدة"};
@@ -1979,39 +2201,55 @@ if(req.method==="GET"&&(path==="/api/daily-rates"||path==="/api/prices")){
   const b=await readJson(req,18*1024*1024);
   const type=String(b.type||"").trim(),title=String(b.title||"").trim().slice(0,180),name=String(b.name||"").trim().slice(0,120),body=String(b.body||"").trim().slice(0,5000),location=String(b.location||"").trim().slice(0,120),source=String(b.source||"").trim().slice(0,1000);
   if(!["photo","video","archive","author","figure","work","family","marketplace"].includes(type)||!title||!body||!location||b.rightsConsent!==true)return json({error:"أكمل النوع والعنوان والوصف والعزلة وتأكيد حق النشر."},400);
-  let attachment=null;
+  let attachment=null,attachmentBytes=null;
   if(type==="photo"||type==="archive"){
    const file=b.attachment||{},mime=String(file.mimeType||"");
    const match=String(file.dataUrl||"").match(/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/]+={0,2})$/);
-   if(!match||match[1]!==mime||match[2].length>520000)return json({error:"ارفع صورة JPEG أو PNG أو WebP بحجم لا يتجاوز 380 كيلوبايت قبل الترميز."},400);
-   attachment={name:String(file.name||"image.webp").slice(0,120),mimeType:mime,dataUrl:file.dataUrl};
+   if(!match||match[1]!==mime||match[2].length>14*1024*1024)return json({error:"ارفع صورة JPEG أو PNG أو WebP بحجم لا يتجاوز 10 ميغابايت."},400);
+   attachmentBytes=Uint8Array.from(atob(match[2]),character=>character.charCodeAt(0));
+   if(!env.MEDIA_BUCKET||!env.DB?.prepare)return json({error:"تخزين الوسائط في R2 وD1 غير متاح. لم تتم إضافة الصورة."},503);
+   attachment={name:String(file.name||"image.webp").slice(0,120),mimeType:mime,size:attachmentBytes.byteLength};
   }
   const live=(await ghRead(env)).data;
   const knownDistricts=(live.subDistricts||[]).map(x=>String(x.district_name_ar||"").trim()).filter(Boolean);
   if(!knownDistricts.includes(location))return json({error:"اختر عزلة من قائمة مديرية حبيش المعتمدة داخل التطبيق."},400);
   const id="quick-"+crypto.randomUUID(),now=new Date().toISOString();
   if(type==="video"){
-   let videoAttachment=null,videoUrl=String(b.videoUrl||"").trim();
+   let videoAttachment=null,videoBytes=null,videoUrl=String(b.videoUrl||"").trim();
    if(b.videoAttachment){
     const file=b.videoAttachment,mime=String(file.mimeType||""),match=String(file.dataUrl||"").match(/^data:(video\/(?:mp4|webm));base64,([A-Za-z0-9+/]+={0,2})$/);
     if(!match||match[1]!==mime||match[2].length>14*1024*1024)return json({error:"ارفع فيديو MP4 أو WebM لا يتجاوز 10 ميغابايت."},413);
-    videoAttachment={name:String(file.name||"video").slice(0,120),mimeType:mime,dataUrl:file.dataUrl};
+    videoBytes=Uint8Array.from(atob(match[2]),character=>character.charCodeAt(0));
+    if(videoBytes.byteLength>10*1024*1024)return json({error:"الفيديو يتجاوز 10 ميغابايت."},413);
+    videoAttachment={name:String(file.name||"video").slice(0,120),mimeType:mime,size:videoBytes.byteLength};
+    if(!env.MEDIA_BUCKET||!env.DB?.prepare)return json({error:"تخزين الفيديو في R2 وD1 غير متاح. لم تتم الإضافة."},503);
    }else{
     let parsed;try{parsed=new URL(videoUrl)}catch{return json({error:"ارفع فيديو أو أدخل رابط MP4/WebM مباشر."},400)}
     if(parsed.protocol!=="https:"||parsed.username||parsed.password||!/\.(?:mp4|webm)$/i.test(parsed.pathname))return json({error:"رابط الفيديو يجب أن يكون HTTPS مباشراً بصيغة MP4 أو WebM."},400);
+    if(!env.DB?.prepare)return json({error:"قاعدة بيانات الوسائط غير متاحة. لم تتم الإضافة."},503);
    }
-   const live=(await ghRead(env)).data,known=(live.subDistricts||[]).map(x=>String(x.district_name_ar||"").trim()).filter(Boolean);
-   if(!known.includes(location))return json({error:"اختر عزلة من قائمة مديرية حبيش المعتمدة داخل التطبيق."},400);
-   const id="quick-"+crypto.randomUUID(),now=new Date().toISOString(),storedVideoUrl=videoAttachment?new URL("/public/quick-add-video?id="+encodeURIComponent(id),u.origin).href:videoUrl;
-   live.landmarks.push({id,category:"gallery_media",gallery_only:true,scope:"hubaish_district",media_type:"video",video_url:storedVideoUrl,video_mime_type:videoAttachment?.mimeType||"",title_ar:title,title_en:title,title_tr:title,title_fr:title,location_ar:location+"، مديرية حبيش",location_en:location+", Hubaish District",location_tr:location+", Hubaish",location_fr:location+", Hubaish",description_ar:body,description_en:body,description_tr:body,description_fr:body,source_text:source||"فيديو أضيف من استوديو المشرفين.",source_url:/^https:\/\//i.test(source)?source:"",image_caption_ar:body,image_alt_ar:title,image_district_ar:location});
+   const storedVideoUrl=videoBytes?new URL("/public/quick-add-video?id="+encodeURIComponent(id),u.origin).href:videoUrl;
+   live.landmarks.push({id,category:"gallery_media",gallery_only:true,scope:"hubaish_district",media_type:"video",video_url:storedVideoUrl,video_mime_type:videoAttachment?.mimeType||(/\.webm$/i.test(videoUrl)?"video/webm":"video/mp4"),title_ar:title,title_en:title,title_tr:title,title_fr:title,location_ar:location+"، مديرية حبيش",location_en:location+", Hubaish District",location_tr:location+", Hubaish",location_fr:location+", Hubaish",description_ar:body,description_en:body,description_tr:body,description_fr:body,source_text:source||"فيديو أضيف من استوديو المشرفين.",source_url:/^https:\/\//i.test(source)?source:"",image_caption_ar:body,image_alt_ar:title,image_district_ar:location});
    if(JSON.stringify(live).length>700000)return json({error:"ملف المحتوى تجاوز الحد المسموح."},413);
    live.updatedAt=now;live.updatedBy={username:actor.username,displayName:actor.displayName,role:actor.role};
-   if(videoAttachment)await env.ADMINS.put("quick-video:"+id,JSON.stringify(videoAttachment),{expirationTtl:60*60*24*365});
-   let result;try{result=await ghWrite(env,live,actor)}catch(error){if(videoAttachment)await env.ADMINS.delete("quick-video:"+id);throw error}
-   const liveFeedUpdated=await publishLiveContent(env,live).catch(()=>false);
-   await recordPublishedUpdate(env,{kind:"video",label:"فيديو جديد",title,targetId:id,targetKind:"gallery",updateKey:"video:"+id}).catch(()=>false);
-   await log(env,{actor:actor.username,action:"quick_add_video",target:id,location,commit:result.commit?.sha||null,liveFeedUpdated});
-   return json({ok:true,id,type,updatedAt:live.updatedAt,liveFeedUpdated},201);
+   const storagePath=videoBytes?"visitor-media/"+id.slice(6):"";
+   let r2Stored=false,d1Stored=false;
+   try{
+    if(videoBytes){await env.MEDIA_BUCKET.put(storagePath,videoBytes,{httpMetadata:{contentType:videoAttachment.mimeType,contentDisposition:"inline"},customMetadata:{submissionId:id,photographer:String(b.photographer||actor.displayName||actor.username),location,mediaType:"video",status:"approved"}});r2Stored=true;}
+    const metadata={name:name||String(actor.displayName||actor.username),title,landmarkName:title,location,body,source,photographer:String(b.photographer||actor.displayName||actor.username),license:String(b.license||"").trim(),mediaType:"video",mediaUrl:videoBytes?"":videoUrl,fileName:videoAttachment?.name||""};
+    await env.DB.prepare("INSERT INTO visitor_media_submissions (id,media_type,status,storage_provider,storage_file_id,storage_path,mime_type,byte_size,metadata_json,submitted_at,reviewed_at,reviewed_by) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)")
+     .bind(id,"video","approved",videoBytes?"r2":"link","",storagePath,videoAttachment?.mimeType||(/\.webm$/i.test(videoUrl)?"video/webm":"video/mp4"),videoBytes?.byteLength||0,JSON.stringify(metadata),now,now,actor.username).run();
+    d1Stored=true;
+    const result=await ghWrite(env,live,actor);
+    const liveFeedUpdated=await publishLiveContent(env,live).catch(()=>false);
+    await recordPublishedUpdate(env,{kind:"video",label:"فيديو جديد",title,targetId:id,targetKind:"gallery",updateKey:"video:"+id}).catch(()=>false);
+    await log(env,{actor:actor.username,action:"quick_add_video",target:id,location,commit:result.commit?.sha||null,liveFeedUpdated});
+    return json({ok:true,id,type,storage:videoBytes?"r2":"link",updatedAt:live.updatedAt,liveFeedUpdated},201);
+   }catch(error){
+    if(d1Stored)await env.DB.prepare("DELETE FROM visitor_media_submissions WHERE id=?").bind(id).run().catch(()=>{});
+    if(r2Stored)await env.MEDIA_BUCKET.delete(storagePath).catch(()=>{});
+    throw error;
+   }
   }
   if(type==="photo"){
    if(!attachment||!source||!/^https?:\/\//i.test(source)||!String(b.photographer||"").trim()||!String(b.license||"").trim())return json({error:"الصورة تحتاج مصدراً ومصوراً ورخصة موثقة."},400);
@@ -2033,13 +2271,25 @@ if(req.method==="GET"&&(path==="/api/daily-rates"||path==="/api/prices")){
    });
    if(JSON.stringify(live).length>700000)return json({error:"ملف المحتوى تجاوز الحد المسموح."},413);
    live.updatedAt=now;live.updatedBy={username:actor.username,displayName:actor.displayName,role:actor.role};
-   await env.ADMINS.put("quick-image:"+id,JSON.stringify(attachment),{expirationTtl:60*60*24*365});
-   let result;
-   try{result=await ghWrite(env,live,actor)}catch(error){await env.ADMINS.delete("quick-image:"+id);throw error}
-   const liveFeedUpdated=await publishLiveContent(env,live).catch(()=>false);
-   await recordPublishedUpdate(env,{kind:"photo",label:"صورة جديدة",title,targetId:id,targetKind:"gallery",updateKey:"photo:"+id}).catch(()=>false);
-   await log(env,{actor:actor.username,action:"quick_add_photo",target:id,location,commit:result.commit?.sha||null,liveFeedUpdated});
-   return json({ok:true,id,type,updatedAt:live.updatedAt,liveFeedUpdated},201);
+   const storagePath="visitor-media/"+id.slice(6);
+   let objectStored=false,d1Stored=false;
+   try{
+    await env.MEDIA_BUCKET.put(storagePath,attachmentBytes,{httpMetadata:{contentType:attachment.mimeType,contentDisposition:"inline"},customMetadata:{submissionId:id,photographer:String(b.photographer).trim(),location,mediaType:"photo",status:"approved"}});
+    objectStored=true;
+    const metadata={name:name||String(actor.displayName||actor.username),title,landmarkName:title,location,body,source,photographer:String(b.photographer).trim(),license:String(b.license).trim(),mediaType:"photo",fileName:attachment.name};
+    await env.DB.prepare("INSERT INTO visitor_media_submissions (id,media_type,status,storage_provider,storage_file_id,storage_path,mime_type,byte_size,metadata_json,submitted_at,reviewed_at,reviewed_by) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)")
+     .bind(id,"photo","approved","r2","",storagePath,attachment.mimeType,attachmentBytes.byteLength,JSON.stringify(metadata),now,now,actor.username).run();
+    d1Stored=true;
+    const result=await ghWrite(env,live,actor);
+    const liveFeedUpdated=await publishLiveContent(env,live).catch(()=>false);
+    await recordPublishedUpdate(env,{kind:"photo",label:"صورة جديدة",title,targetId:id,targetKind:"gallery",updateKey:"photo:"+id}).catch(()=>false);
+    await log(env,{actor:actor.username,action:"quick_add_photo",target:id,location,commit:result.commit?.sha||null,liveFeedUpdated});
+    return json({ok:true,id,type,storage:"r2",updatedAt:live.updatedAt,liveFeedUpdated},201);
+   }catch(error){
+    if(d1Stored)await env.DB.prepare("DELETE FROM visitor_media_submissions WHERE id=?").bind(id).run().catch(()=>{});
+    if(objectStored)await env.MEDIA_BUCKET.delete(storagePath).catch(()=>{});
+    throw error;
+   }
   }
   if(type==="archive"&&!attachment)return json({error:"اختر صورة الوثيقة حتى تُحفظ بعلامتها المائية."},400);
   if(type==="archive"&&!String(b.ownerName||"").trim())return json({error:"أدخل اسم صاحب الوثيقة أو الجهة المالكة."},400);
@@ -2049,16 +2299,145 @@ if(req.method==="GET"&&(path==="/api/daily-rates"||path==="/api/prices")){
   if(type==="marketplace"&&!["shop","artisan","family","driver","service","weekly_market","sale","wanted"].includes(marketCategory))return json({error:"اختر تصنيف إعلان السوق."},400);
   const contact=String(b.contact||"").trim().slice(0,160);
   const publicContact=b.publicContact===true&&type==="marketplace"&&!!contact;
+  const storagePath=type==="archive"&&attachmentBytes?"visitor-media/"+id.slice(6):"";
+  if(storagePath)attachment={storage:"r2",key:storagePath,name:attachment.name,mimeType:attachment.mimeType,size:attachmentBytes.byteLength};
   const record={id,type,name:name||String(b.ownerName||actor.displayName||actor.username).slice(0,120),title,body,source,location,ownerName:type==="archive"?String(b.ownerName).trim().slice(0,160):"",marketCategory:type==="marketplace"?marketCategory:"",publicContact,contact,contactPublic:publicContact,contactPublicValue:publicContact?contact:"",attachment,submittedAt:now,reviewedAt:now,reviewedBy:actor.username,status:"approved",publishConsent:true};
-  await env.ADMINS.put("community-published:"+id,JSON.stringify(record),{expirationTtl:60*60*24*365});
-  await mutateRecordIndex(env,SUBMISSIONS_INDEX_KEY,submissionPrefixes,id,"add");
-  const quickMeta={archive:{kind:"archive",label:"وثيقة جديدة"},author:{kind:"author",label:"مؤلف جديد"},figure:{kind:"figure",label:"شخصية جديدة"},work:{kind:"work",label:"مادة مكتبية جديدة"},family:{kind:"family",label:"ملف أسرة جديد"},marketplace:{kind:"marketplace",label:"إعلان سوق جديد"}}[type]||{kind:"community",label:"إضافة جديدة"};
-  await recordPublishedUpdate(env,{...quickMeta,title,targetId:id,targetKind:"community",updateKey:quickMeta.kind+":"+id}).catch(()=>false);
-  await log(env,{actor:actor.username,action:"quick_add_"+type,target:id,location});
-  return json({ok:true,id,type,updatedAt:now},201);
+  let objectStored=false,d1Stored=false,kvStored=false;
+  try{
+   if(storagePath){
+    await env.MEDIA_BUCKET.put(storagePath,attachmentBytes,{httpMetadata:{contentType:attachment.mimeType,contentDisposition:"inline"},customMetadata:{submissionId:id,photographer:record.ownerName,location,mediaType:"archive",status:"approved"}});
+    objectStored=true;
+    const metadata={name:record.name,title,landmarkName:title,location,body,source,photographer:record.ownerName,license:String(b.license||""),mediaType:"archive",fileName:attachment.name,ownerName:record.ownerName};
+    await env.DB.prepare("INSERT INTO visitor_media_submissions (id,media_type,status,storage_provider,storage_file_id,storage_path,mime_type,byte_size,metadata_json,submitted_at,reviewed_at,reviewed_by) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)")
+     .bind(id,"attachment","approved","r2","",storagePath,attachment.mimeType,attachmentBytes.byteLength,JSON.stringify(metadata),now,now,actor.username).run();
+    d1Stored=true;
+   }
+   await env.ADMINS.put("community-published:"+id,JSON.stringify(record),{expirationTtl:60*60*24*365});kvStored=true;
+   await mutateRecordIndex(env,SUBMISSIONS_INDEX_KEY,submissionPrefixes,id,"add");
+   const quickMeta={archive:{kind:"archive",label:"وثيقة جديدة"},author:{kind:"author",label:"مؤلف جديد"},figure:{kind:"figure",label:"شخصية جديدة"},work:{kind:"work",label:"مادة مكتبية جديدة"},family:{kind:"family",label:"ملف أسرة جديد"},marketplace:{kind:"marketplace",label:"إعلان سوق جديد"}}[type]||{kind:"community",label:"إضافة جديدة"};
+   await recordPublishedUpdate(env,{...quickMeta,title,targetId:id,targetKind:"community",updateKey:quickMeta.kind+":"+id}).catch(()=>false);
+   await log(env,{actor:actor.username,action:"quick_add_"+type,target:id,location});
+   return json({ok:true,id,type,storage:storagePath?"r2":"metadata",updatedAt:now},201);
+  }catch(error){
+   if(kvStored)await env.ADMINS.delete("community-published:"+id).catch(()=>{});
+   if(d1Stored)await env.DB.prepare("DELETE FROM visitor_media_submissions WHERE id=?").bind(id).run().catch(()=>{});
+   if(objectStored)await env.MEDIA_BUCKET.delete(storagePath).catch(()=>{});
+   throw error;
+  }
  }
  if(path.startsWith("/admin/")&&actor.role!=="super_admin")return json({error:"يتطلب هذا الإجراء صلاحية المشرف العام."},403);
 
+ if(req.method==="GET"&&path==="/admin/gallery-media"){
+  if(!env.DB?.prepare)return json({error:"قاعدة بيانات المعرض غير متاحة."},503);
+  let rows,doc,tombstones;
+  try{
+   rows=await env.DB.prepare("SELECT id,media_type,status,storage_provider,storage_path,mime_type,byte_size,metadata_json,submitted_at,reviewed_at FROM visitor_media_submissions WHERE status='approved' ORDER BY reviewed_at DESC,submitted_at DESC LIMIT 500").all();
+   doc=(await ghRead(env)).data;
+   tombstones=await readVisitorMediaTombstones(env);
+  }catch{return json({error:"تعذر قراءة عناصر المعرض المعتمدة من D1."},503)}
+  if(!doc||!Array.isArray(doc.landmarks))return json({error:"فهرس المعرض المنشور غير متاح."},503);
+  const deletedIds=new Set(tombstones.map(row=>String(row.media_id||"")));
+  const items=[];
+  for(const row of rows.results||[]){
+   const id=String(row.id||"");
+   if(!id||deletedIds.has(id))continue;
+   if(row.storage_provider!=="r2"&&!(row.storage_provider==="link"&&row.media_type==="video"))continue;
+   let metadata={};try{metadata=JSON.parse(row.metadata_json||"{}")}catch{}
+   const galleryItemId=visitorGalleryItemId(id,row.media_type);
+   const entry=doc.landmarks.find(item=>String(item.id||"")===galleryItemId);
+   if(!entry)continue;
+   const mediaUrl=String(entry.image_url||entry.video_url||metadata.mediaUrl||"");
+   const previewUrl=row.storage_provider==="r2"
+    ?"/admin/gallery-media/media?id="+encodeURIComponent(id)
+    :mediaUrl;
+   items.push({
+    id,galleryItemId,mediaType:row.media_type==="video"?"video":"photo",
+    title:String(metadata.title||entry.image_title_ar||entry.title_ar||""),
+    landmarkName:String(metadata.landmarkName||entry.title_ar||""),
+    location:String(metadata.location||entry.location_ar||""),
+    photographer:String(metadata.photographer||entry.image_photographer||""),
+    submittedAt:String(row.submitted_at||""),reviewedAt:String(row.reviewed_at||""),
+    mimeType:String(row.mime_type||""),previewUrl,storageProvider:String(row.storage_provider||"")
+   });
+  }
+  return json({items,updatedAt:new Date().toISOString(),source:"D1"});
+ }
+ if(req.method==="GET"&&path==="/admin/gallery-media/media"){
+  const id=String(u.searchParams.get("id")||"").trim();
+  if(!/^[0-9a-f-]{36}$/i.test(id))return json({error:"معرّف الوسيط غير صالح."},400);
+  if(!env.DB?.prepare||!env.MEDIA_BUCKET)return json({error:"تخزين المعرض غير متاح."},503);
+  let row,tombstone;
+  try{
+   row=await env.DB.prepare("SELECT id,media_type,status,storage_provider,storage_path,mime_type,byte_size,metadata_json FROM visitor_media_submissions WHERE id=? LIMIT 1").bind(id).first();
+   tombstone=await env.DB.prepare("SELECT gallery_item_id FROM visitor_media_tombstones WHERE media_id=? LIMIT 1").bind(id).first();
+  }catch{return json({error:"تعذر قراءة صلاحية معاينة الوسيط."},503)}
+  if(!row||row.status!=="approved"||row.storage_provider!=="r2"||tombstone)return json({error:"الوسيط المنشور غير موجود."},404);
+  if(![visitorMediaPublishedKey(id),visitorMediaLegacyKey(id)].includes(String(row.storage_path||"")))return json({error:"مسار الوسيط المنشور غير صالح."},404);
+  let metadata={};try{metadata=JSON.parse(row.metadata_json||"{}")}catch{}
+  return visitorMediaResponse(req,env,{storage:"r2",key:row.storage_path,name:String(metadata.fileName||metadata.name||"visitor-media"),mimeType:row.mime_type,size:Number(row.byte_size||0)},false);
+ }
+ if(req.method==="DELETE"&&path==="/admin/gallery-media"){
+  if(!env.DB?.prepare||!env.MEDIA_BUCKET)return json({error:"خدمات قاعدة البيانات والتخزين مطلوبة للحذف الآمن."},503);
+  const body=await readJson(req,8192),id=String(body.id||"").trim();
+  if(!/^[0-9a-f-]{36}$/i.test(id))return json({error:"معرّف الوسيط غير صالح."},400);
+  let row,tombstone;
+  try{
+   row=await env.DB.prepare("SELECT id,media_type,status,storage_provider,storage_path,mime_type,byte_size,metadata_json FROM visitor_media_submissions WHERE id=? LIMIT 1").bind(id).first();
+   tombstone=await env.DB.prepare("SELECT gallery_item_id FROM visitor_media_tombstones WHERE media_id=? LIMIT 1").bind(id).first();
+  }catch{return json({error:"تعذر التحقق من سجل الوسيط في D1."},503)}
+  if(!row||!["approved","rejected"].includes(String(row.status||""))||
+     (row.storage_provider!=="r2"&&!(row.storage_provider==="link"&&row.media_type==="video")))
+   return json({error:"الوسيط المنشور غير موجود أو لا يدعم الحذف من هذا المسار."},404);
+  if(row.storage_provider==="r2"&&
+     ![visitorMediaPublishedKey(id),visitorMediaLegacyKey(id)].includes(String(row.storage_path||"")))
+   return json({error:"مسار ملف R2 المنشور غير صالح."},404);
+  const galleryItemId=visitorGalleryItemId(id,row.media_type);
+  if(body.galleryItemId&&String(body.galleryItemId)!==galleryItemId)return json({error:"معرّف عنصر المعرض لا يطابق سجل الوسيط."},400);
+  let metadata={};try{metadata=JSON.parse(row.metadata_json||"{}")}catch{}
+  const deletedAt=new Date().toISOString();
+  try{
+   if(!tombstone){
+    await env.DB.prepare("INSERT INTO visitor_media_tombstones (gallery_item_id,media_id,media_url,deleted_at,deleted_by,metadata_json) VALUES (?,?,?,?,?,?)")
+     .bind(galleryItemId,id,visitorMediaUrl(id),deletedAt,actor.username,JSON.stringify({title:metadata.title||"",mediaType:row.media_type})).run();
+   }
+   if(row.status!=="rejected"){
+    await env.DB.prepare("UPDATE visitor_media_submissions SET status='rejected',reviewed_at=?,reviewed_by=?,metadata_json=? WHERE id=?")
+     .bind(deletedAt,actor.username,JSON.stringify({...metadata,status:"deleted",deletedAt,deletedBy:actor.username}),id).run();
+   }
+   if(row.storage_provider==="r2"){
+    if(!env.MEDIA_BUCKET)return json({error:"مخزن R2 غير متاح."},503);
+    await env.MEDIA_BUCKET.delete(row.storage_path);
+    if(await env.MEDIA_BUCKET.head(row.storage_path))return json({error:"تعذر التحقق من حذف الملف الفعلي من R2. بقي الوسيط مخفياً عن الجمهور."},503);
+   }
+  }catch(error){
+   await log(env,{actor:actor.username,action:"delete_gallery_media_incomplete",target:id,galleryItemId,code:"MEDIA_DELETE_INCOMPLETE"}).catch(()=>{});
+   return json({error:"فشل حذف الملف من R2 أو تحديث سجل D1. بقي الوسيط محجوباً عن المعرض."},503);
+  }
+  let contentResult;
+  try{
+   const previous=(await ghRead(env)).data;
+   if(!previous||!Array.isArray(previous.landmarks))throw new Error("Live content unavailable.");
+   previous.landmarks=previous.landmarks.filter(item=>String(item.id||"")!==galleryItemId);
+   previous.updatedAt=deletedAt;
+   previous.updatedBy={username:actor.username,displayName:actor.displayName,role:actor.role};
+   contentResult=await ghWrite(env,previous,actor);
+   await publishLiveContent(env,previous).catch(()=>false);
+   await env.ADMINS.delete(LIVE_KEY).catch(()=>{});
+  }catch(error){
+   await log(env,{actor:actor.username,action:"delete_gallery_media_content_sync_incomplete",target:id,galleryItemId,code:"GALLERY_SYNC_FAILED"}).catch(()=>{});
+   return json({error:"حُذف ملف R2 وسُجل tombstone في D1، لكن تعذرت مزامنة نسخة المحتوى. سيبقى العنصر محجوباً عن العامة."},503);
+  }
+  try{
+   const feed=await env.ADMINS.get(UPDATES_KEY,"json");
+   if(feed&&Array.isArray(feed.items)){
+    const next={...feed,items:feed.items.filter(item=>String(item.targetId||"")!==galleryItemId&&String(item.updateKey||"")!=="photo:"+galleryItemId&&String(item.updateKey||"")!=="video:"+galleryItemId)};
+    await env.ADMINS.put(UPDATES_KEY,JSON.stringify(next));
+   }
+  }catch{}
+  const r2Deleted=row.storage_provider==="r2";
+  await log(env,{actor:actor.username,action:"delete_published_gallery_media",target:id,galleryItemId,mediaType:row.media_type,storageProvider:row.storage_provider,commit:contentResult?.commit?.sha||null,r2Deleted,tombstone:true});
+  return json({ok:true,id,galleryItemId,status:"deleted",storage:r2Deleted?"d1+r2":"d1+link",r2Deleted,tombstone:true,commit:contentResult?.commit?.sha||null});
+ }
  if(req.method==="GET"&&path==="/admin/direct-requests"){
   const listed=await winWinListRequests(env);
   return json({requests:listed.requests,updatedAt:new Date().toISOString(),listDegraded:listed.listDegraded,listIssue:listed.listIssue});
@@ -2147,13 +2526,15 @@ if(req.method==="GET"&&(path==="/api/daily-rates"||path==="/api/prices")){
     }
    }catch(error){d1ReadDegraded=true;console.error("visitor media D1 review read failed",{code:"D1_READ_FAILED"});}
   }
-  const result=await indexedRecords(env,VISITOR_PHOTOS_INDEX_KEY,visitorPhotoPrefixes,["photo-submission:"],value=>value.status==="pending");
-  for(const value of result.records)if(value?.id&&!merged.has(String(value.id)))merged.set(String(value.id),value);
+  const legacyResult=(!env.DB?.prepare||d1ReadDegraded)
+   ?await indexedRecords(env,VISITOR_PHOTOS_INDEX_KEY,visitorPhotoPrefixes,["photo-submission:"],value=>value.status==="pending")
+   :{records:[],listDegraded:false};
+  for(const value of legacyResult.records)if(value?.id&&!merged.has(String(value.id)))merged.set(String(value.id),value);
   const submissions=[...merged.values()].sort((a,b)=>String(b.submittedAt||"").localeCompare(String(a.submittedAt||""))).map(value=>({
    id:value.id,name:value.name,photographer:value.photographer||value.name||"",title:value.title,landmarkName:value.landmarkName,location:value.location,body:value.body,source:value.source,license:value.license||"CC BY 4.0",mediaType:value.mediaType||"photo",mediaUrl:value.mediaUrl||"",
    previewUrl:value.attachment?"/review/photo-submissions/media?id="+encodeURIComponent(value.id):value.mediaUrl||"",attachment:value.attachment?{name:value.attachment.name,mimeType:value.attachment.mimeType}:null,submittedAt:value.submittedAt
   }));
-  return json({submissions,listDegraded:result.listDegraded||d1ReadDegraded,listIssue:d1ReadDegraded?"D1_READ_FAILED":result.listDegraded?"KV_INDEX_READ_FAILED":null});
+  return json({submissions,listDegraded:legacyResult.listDegraded||d1ReadDegraded,listIssue:d1ReadDegraded?"D1_READ_FAILED":legacyResult.listDegraded?"KV_INDEX_READ_FAILED":null,source:env.DB?.prepare&&!d1ReadDegraded?"D1":"D1+legacy"});
  }
  if((req.method==="PATCH"||req.method==="DELETE")&&path==="/review/photo-submissions"){
   const b=await readJson(req,path==="/public/community-submissions"?480000:path==="/content"?700000:16384),id=String(b.id||"").trim(),key="photo-submission:"+id;
@@ -2174,6 +2555,8 @@ if(req.method==="GET"&&(path==="/api/daily-rates"||path==="/api/prices")){
   }
   if(b.action!=="approve")return json({error:"Unsupported review action."},400);
   const doc=(await ghRead(env)).data;if(!doc||!Array.isArray(doc.landmarks))return json({error:"Live content unavailable."},503);
+  if(!env.DB?.prepare)return json({error:"قاعدة بيانات الوسائط غير متاحة. لا يمكن اعتماد الملف دون D1."},503);
+  const rollbackDoc=JSON.parse(JSON.stringify(doc));
   const rowId="visitor-"+(submission.mediaType==="video"?"video-":"photo-")+id.replace(/-/g,"").slice(0,18);
   if(doc.landmarks.some(item=>item.id===rowId))return json({error:"Media already published."},409);
   const category="heritage",mediaUrl=submission.attachment?new URL(visitorMediaUrl(id),u.origin).href:submission.mediaUrl;
@@ -2198,22 +2581,64 @@ if(req.method==="GET"&&(path==="/api/daily-rates"||path==="/api/prices")){
   if(JSON.stringify(doc).length>680000)return json({error:"Media exceeds live content storage limit."},413);
   doc.updatedAt=new Date().toISOString();doc.updatedBy={username:actor.username,displayName:actor.displayName,role:actor.role};
   const published={...submission,status:"approved",reviewedAt:doc.updatedAt,reviewedBy:actor.username};
-  await env.ADMINS.put("photo-published:"+id,JSON.stringify(published),{expirationTtl:60*60*24*365});
+  let promotion;
+  try{promotion=await promoteVisitorMediaR2(env,id,submission.attachment)}
+  catch(error){return json({error:error.message||"تعذر نقل الملف إلى مسار النشر في R2."},Number(error.status)||503)}
+  const originalStoragePath=String(submission.attachment?.key||"");
+  const publishedAttachment=promotion?.attachment||submission.attachment;
+  let contentWritten=false,result,liveFeedUpdated=false;
   try{
-   const result=await ghWrite(env,doc,actor),liveFeedUpdated=await publishLiveContent(env,doc).catch(()=>false);
-   const mediaKind=submission.mediaType==="video"?"video":"photo";
-   await recordPublishedUpdate(env,{kind:mediaKind,label:mediaKind==="video"?"فيديو جديد":"صورة جديدة",title:submission.title,targetId:rowId,targetKind:"gallery",updateKey:mediaKind+":"+rowId}).catch(()=>false);
-   let mediaMetadataSynced=true;
-   if(env.DB?.prepare){
-    try{
-     await env.DB.prepare("UPDATE visitor_media_submissions SET status='approved',reviewed_at=?,reviewed_by=?,metadata_json=? WHERE id=?")
-      .bind(doc.updatedAt,actor.username,JSON.stringify({name:submission.name,title:submission.title,landmarkName:submission.landmarkName,location:submission.location,body:submission.body,source:submission.source,photographer:submission.photographer,license:submission.license,mediaType:submission.mediaType,mediaUrl:submission.mediaUrl||""}),id).run();
-    }catch{mediaMetadataSynced=false}
+   result=await ghWrite(env,doc,actor);contentWritten=true;
+   liveFeedUpdated=await publishLiveContent(env,doc).catch(()=>false);
+  }catch(error){
+   if(promotion?.targetKey&&promotion.targetKey!==promotion.sourceKey)await env.MEDIA_BUCKET.delete(promotion.targetKey).catch(()=>{});
+   throw error;
+  }
+  const metadata={
+   name:submission.name,title:submission.title,landmarkName:submission.landmarkName,location:submission.location,
+   body:submission.body,source:submission.source,photographer:submission.photographer,license:submission.license,
+   mediaType:submission.mediaType,mediaUrl:submission.mediaUrl||"",fileName:publishedAttachment?.name||submission.attachment?.name||""
+  };
+  let d1Updated=false;
+  try{
+   const updated=await env.DB.prepare("UPDATE visitor_media_submissions SET status='approved',storage_path=?,reviewed_at=?,reviewed_by=?,metadata_json=? WHERE id=?")
+    .bind(publishedAttachment?.key||"",doc.updatedAt,actor.username,JSON.stringify(metadata),id).run();
+   if(Number(updated?.meta?.changes||0)<1)throw new Error("D1_APPROVAL_NOT_PERSISTED");
+   d1Updated=true;
+  }catch(error){
+   try{
+    await ghWrite(env,rollbackDoc,actor);
+    await publishLiveContent(env,rollbackDoc).catch(()=>false);
+    await env.ADMINS.delete(LIVE_KEY).catch(()=>{});
+   }catch(rollbackError){
+    await log(env,{actor:actor.username,action:"approve_visitor_media_rollback_failed",target:id,code:"GALLERY_ROLLBACK_FAILED"}).catch(()=>{});
    }
-   await env.ADMINS.delete(key);await mutateRecordIndex(env,VISITOR_PHOTOS_INDEX_KEY,visitorPhotoPrefixes,id,"remove");
-   await log(env,{actor:actor.username,action:"approve_visitor_media",target:id,mediaType:submission.mediaType,commit:result.commit?.sha||null,liveFeedUpdated,mediaMetadataSynced});
-   return json({ok:true,commit:result.commit?.sha||null,liveFeedUpdated,mediaType:submission.mediaType});
-  }catch(error){await env.ADMINS.delete("photo-published:"+id);throw error}
+   if(promotion?.targetKey&&promotion.targetKey!==promotion.sourceKey)await env.MEDIA_BUCKET.delete(promotion.targetKey).catch(()=>{});
+   return json({error:"تعذر تثبيت حالة الاعتماد في D1؛ أُوقف النشر وأُعيدت حالة المعرض للمراجعة."},503);
+  }
+  if(promotion?.sourceKey&&promotion.sourceKey!==promotion.targetKey){
+   try{
+    await env.MEDIA_BUCKET.delete(promotion.sourceKey);
+    if(await env.MEDIA_BUCKET.head(promotion.sourceKey))throw new Error("PENDING_OBJECT_NOT_REMOVED");
+   }catch(error){
+    await env.DB.prepare("UPDATE visitor_media_submissions SET status='pending',storage_path=?,reviewed_at=NULL,reviewed_by=NULL,metadata_json=? WHERE id=?")
+     .bind(originalStoragePath,JSON.stringify({...metadata,status:"pending"}),id).run().catch(()=>{});
+    if(contentWritten){
+     try{
+      await ghWrite(env,rollbackDoc,actor);
+      await publishLiveContent(env,rollbackDoc).catch(()=>false);
+      await env.ADMINS.delete(LIVE_KEY).catch(()=>{});
+     }catch{}
+    }
+    await env.MEDIA_BUCKET.delete(promotion.targetKey).catch(()=>{});
+    return json({error:"تعذر حذف الملف المؤقت من R2 بعد التحقق؛ أُعيد الطلب إلى المراجعة ولم يصدر إشعار اعتماد."},503);
+   }
+  }
+  const mediaKind=submission.mediaType==="video"?"video":"photo";
+  await recordPublishedUpdate(env,{kind:mediaKind,label:mediaKind==="video"?"فيديو جديد":"صورة جديدة",title:submission.title,targetId:rowId,targetKind:"gallery",updateKey:mediaKind+":"+rowId}).catch(()=>false);
+  await env.ADMINS.delete(key);await mutateRecordIndex(env,VISITOR_PHOTOS_INDEX_KEY,visitorPhotoPrefixes,id,"remove");
+  await log(env,{actor:actor.username,action:"approve_visitor_media",target:id,mediaType:submission.mediaType,commit:result?.commit?.sha||null,liveFeedUpdated,d1Updated:true,r2Promoted:!!promotion?.targetKey&&promotion.targetKey!==promotion.sourceKey});
+  return json({ok:true,commit:result?.commit?.sha||null,liveFeedUpdated,mediaType:submission.mediaType,storage:"d1+r2",r2Promoted:!!promotion?.targetKey&&promotion.targetKey!==promotion.sourceKey});
  }
  if(req.method==="GET"&&path==="/auth/me")return json({user:actor});
  if(req.method==="PUT"&&path==="/content"){
@@ -2299,7 +2724,7 @@ const PUBLIC_EDGE_CACHE_TTL = new Map([
  ["/api/gulf-community",90],
  ["/api/alerts",20],
  ["/api/verified",30],
- ["/api/live-content",900],
+ ["/api/live-content",10],
  ["/api/direct-requests",30],
 ]);
 
@@ -2362,18 +2787,21 @@ export default {
   else await work;
  }
 };async function loadVisitorMediaSubmission(env,id,status="pending"){
- let record=null;
- try{record=await env.ADMINS?.get?.("photo-submission:"+id,"json")||null}catch{}
- if(record&&record.status===status)return record;
- if(!env.DB?.prepare)return null;
- try{
-  const result=await env.DB.prepare("SELECT id,media_type,status,storage_provider,storage_file_id,storage_path,mime_type,byte_size,metadata_json,submitted_at FROM visitor_media_submissions WHERE id=? AND status=? LIMIT 1").bind(id,status).all();
-  const row=result?.results?.[0];if(!row)return null;
-  let metadata={};try{metadata=JSON.parse(row.metadata_json||"{}")}catch{}
-  const attachment=row.storage_provider==="link"?null:{storage:row.storage_provider,fileId:row.storage_file_id||"",filePath:row.storage_path||"",key:row.storage_path||"",name:metadata.name||"visitor-media",mimeType:row.mime_type||"",size:Number(row.byte_size||0)};
-  return {...metadata,id:String(row.id),mediaType:row.media_type,status:row.status,submittedAt:row.submitted_at||"",publishConsent:true,mediaUrl:metadata.mediaUrl||"",attachment};
- }catch(error){
-  console.error("visitor media D1 lookup failed",{code:"D1_READ_FAILED"});
-  return null;
+ if(env.DB?.prepare){
+  try{
+   const result=await env.DB.prepare("SELECT id,media_type,status,storage_provider,storage_file_id,storage_path,mime_type,byte_size,metadata_json,submitted_at FROM visitor_media_submissions WHERE id=? LIMIT 1").bind(id).all();
+   const row=result?.results?.[0];
+   if(row){
+    if(row.status!==status)return null;
+    let metadata={};try{metadata=JSON.parse(row.metadata_json||"{}")}catch{}
+    const attachment=row.storage_provider==="link"?null:{storage:row.storage_provider,fileId:row.storage_file_id||"",filePath:row.storage_path||"",key:row.storage_path||"",name:metadata.fileName||metadata.name||"visitor-media",mimeType:row.mime_type||"",size:Number(row.byte_size||0)};
+    return {...metadata,id:String(row.id),mediaType:row.media_type,status:row.status,submittedAt:row.submitted_at||"",publishConsent:true,mediaUrl:metadata.mediaUrl||"",attachment};
+   }
+  }catch(error){
+   console.error("visitor media D1 lookup failed",{code:"D1_READ_FAILED"});
+   return null;
+  }
  }
+ let record=null;try{record=await env.ADMINS?.get?.("photo-submission:"+id,"json")||null}catch{}
+ return record&&record.status===status?record:null;
 }

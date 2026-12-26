@@ -1,14 +1,14 @@
 'use strict';
 (() => {
   const T={
-    AR:{kicker:'أرشيف تراث حبيش',title:'أرشيف صور وفيديوهات حبيش التراثي',sub:'صور وفيديوهات موثقة من حصون حبيش وقراها ووديانها',all:'الكل',forts:'الحصون والقلاع',valleys:'الوديان والمدرجات',villages:'القرى والعزل',heritage:'الآثار والمساجد',count:'وسيط موثق',photos:'الصور',videos:'الفيديوهات',empty:'يجري توثيق وإضافة الصور والفيديوهات الحصرية لمديرية حبيش عبر فريق الإشراف.',emptyFilter:'لا توجد صور أو فيديوهات في هذا التصنيف حتى الآن.',add:'إضافة أول صورة أو فيديو',place:'المعلم',district:'العزلة / الموقع',height:'الارتفاع',photographer:'المصور',creditPrefix:'تصوير: ',source:'المصدر والرخصة',license:'الرخصة',share:'مشاركة الصورة',close:'إغلاق',prev:'السابق',next:'التالي',zoom:'تكبير',reset:'إعادة الحجم',copied:'تم نسخ رابط المصدر',unknown:'غير موثق في المصدر',sourceLabel:'فتح صفحة الصورة والرخصة',invitation:'شاركنا صورك وفيديوهاتك الخاصة من معالم وقرى مديرية حبيش؛ تُنشر بعد مراجعتها واعتمادها من الإدارة.',addMedia:'أضف صورتك أو فيديوك من حبيش'},
-    EN:{kicker:'HUBAISH HERITAGE ARCHIVE',title:'Hubaish Heritage Photo & Video Archive',sub:'Attributed photos and videos of Hubaish forts, villages and wadis',all:'All',forts:'Forts and castles',valleys:'Wadis and terraces',villages:'Villages and sub-districts',heritage:'Heritage and mosques',count:'verified media items',photos:'Photos',videos:'Videos',empty:'Exclusive photos and videos of Hubaish District are being documented and added by the editorial team.',emptyFilter:'There are no photos or videos in this category yet.',add:'Add the first photo or video',place:'Landmark',district:'Sub-district / location',height:'Elevation',photographer:'Photographer',creditPrefix:'Photo by: ',source:'Source and licence',license:'Licence',share:'Share photo',close:'Close',prev:'Previous',next:'Next',zoom:'Zoom in',reset:'Reset zoom',copied:'Source link copied',unknown:'Not documented by the source',sourceLabel:'Open image source and licence',invitation:'Share your own photos of Hubaish District’s landmarks and villages. Photos are published after administrative review and approval.',addMedia:'Add your photo or video from Hubaish'},
-    TR:{kicker:'HUBAISH MİRAS ARŞİVİ',title:'Hubaish Fotoğraf ve Video Miras Arşivi',sub:'Hubaish kaleleri, köyleri ve vadilerinden kaynaklı fotoğraflar',all:'Tümü',forts:'Kaleler',valleys:'Vadiler ve teraslar',villages:'Köyler ve bucaklar',heritage:'Miras ve camiler',count:'doğrulanmış medya',photos:'Fotoğraflar',videos:'Videolar',empty:'Hubaish ilçesine ait fotoğraf ve videolar editör ekibi tarafından belgelenip ekleniyor.',emptyFilter:'Bu kategoride henüz fotoğraf veya video yok.',add:'İlk fotoğrafı ekle',place:'Yer',district:'Bucak / konum',height:'Yükseklik',photographer:'Fotoğrafçı',creditPrefix:'Fotoğrafçı: ',source:'Kaynak ve lisans',license:'Lisans',share:'Fotoğrafı paylaş',close:'Kapat',prev:'Önceki',next:'Sonraki',zoom:'Yakınlaştır',reset:'Boyutu sıfırla',copied:'Kaynak bağlantısı kopyalandı',unknown:'Kaynakta belirtilmemiş',sourceLabel:'Fotoğraf kaynağını ve lisansını aç'},
-    FR:{kicker:'ARCHIVES DU PATRIMOINE DE HUBAISH',title:'Archives photo et vidéo patrimoniales de Hubaish',sub:'Photos attribuées des forts, villages et vallées de Hubaish',all:'Tout',forts:'Forts et châteaux',valleys:'Vallées et terrasses',villages:'Villages et sous-districts',heritage:'Patrimoine et mosquées',count:'médias vérifiés',photos:'Photos',videos:'Vidéos',empty:'Les photos et vidéos du district de Hubaish sont documentées par l’équipe éditoriale.',emptyFilter:'Aucune photo ni vidéo dans cette catégorie pour le moment.',add:'Ajouter la première photo',place:'Monument',district:'Sous-district / lieu',height:'Altitude',photographer:'Photographe',creditPrefix:'Photo de : ',source:'Source et licence',license:'Licence',share:'Partager la photo',close:'Fermer',prev:'Précédent',next:'Suivant',zoom:'Agrandir',reset:'Réinitialiser',copied:'Lien source copié',unknown:'Non indiqué par la source',sourceLabel:'Ouvrir la source et la licence'}
+    AR:{kicker:'أرشيف تراث حبيش',title:'أرشيف صور وفيديوهات حبيش التراثي',sub:'صور وفيديوهات موثقة من حصون حبيش وقراها ووديانها',all:'الكل',refresh:'تحديث',refreshing:'جارٍ التحديث...',refreshError:'تعذر تحديث المعرض. تحقق من الاتصال ثم أعد المحاولة.',upToDate:'المعرض محدّث بالفعل',updated:'تم تحديث المعرض — تمت إضافة {count} عنصر جديد',retry:'إعادة المحاولة',imageUnavailable:'تعذّر تحميل الصورة',forts:'الحصون والقلاع',valleys:'الوديان والمدرجات',villages:'القرى والعزل',heritage:'الآثار والمساجد',count:'وسيط موثق',photos:'الصور',videos:'الفيديوهات',empty:'يجري توثيق وإضافة الصور والفيديوهات الحصرية لمديرية حبيش عبر فريق الإشراف.',emptyFilter:'لا توجد صور أو فيديوهات في هذا التصنيف حتى الآن.',add:'إضافة أول صورة أو فيديو',place:'المعلم',district:'العزلة / الموقع',height:'الارتفاع',photographer:'المصور',creditPrefix:'تصوير: ',source:'المصدر والرخصة',license:'الرخصة',share:'مشاركة الصورة',close:'إغلاق',prev:'السابق',next:'التالي',zoom:'تكبير',reset:'إعادة الحجم',copied:'تم نسخ رابط المصدر',unknown:'غير موثق في المصدر',sourceLabel:'فتح صفحة الصورة والرخصة',invitation:'شاركنا صورك وفيديوهاتك الخاصة من معالم وقرى مديرية حبيش؛ تُنشر بعد مراجعتها واعتمادها من الإدارة.',addMedia:'أضف صورتك أو فيديوك من حبيش'},
+    EN:{kicker:'HUBAISH HERITAGE ARCHIVE',title:'Hubaish Heritage Photo & Video Archive',sub:'Attributed photos and videos of Hubaish forts, villages and wadis',all:'All',refresh:'Refresh',refreshing:'Refreshing...',refreshError:'Gallery update failed. Check your connection and try again.',upToDate:'Gallery is up to date',updated:'Gallery updated — {count} new items added',retry:'Retry',imageUnavailable:'Image unavailable',forts:'Forts and castles',valleys:'Wadis and terraces',villages:'Villages and sub-districts',heritage:'Heritage and mosques',count:'verified media items',photos:'Photos',videos:'Videos',empty:'Exclusive photos and videos of Hubaish District are being documented and added by the editorial team.',emptyFilter:'There are no photos or videos in this category yet.',add:'Add the first photo or video',place:'Landmark',district:'Sub-district / location',height:'Elevation',photographer:'Photographer',creditPrefix:'Photo by: ',source:'Source and licence',license:'Licence',share:'Share photo',close:'Close',prev:'Previous',next:'Next',zoom:'Zoom in',reset:'Reset zoom',copied:'Source link copied',unknown:'Not documented by the source',sourceLabel:'Open image source and licence',invitation:'Share your own photos of Hubaish District’s landmarks and villages. Photos are published after administrative review and approval.',addMedia:'Add your photo or video from Hubaish'},
+    TR:{kicker:'HUBAISH MİRAS ARŞİVİ',title:'Hubaish Fotoğraf ve Video Miras Arşivi',sub:'Hubaish kaleleri, köyleri ve vadilerinden kaynaklı fotoğraflar',all:'Tümü',refresh:'Yenile',refreshing:'Yenileniyor...',refreshError:'Galeri yenilenemedi. Bağlantınızı kontrol edip tekrar deneyin.',upToDate:'Galeri güncel',updated:'Galeri güncellendi — {count} yeni öğe eklendi',retry:'Tekrar dene',imageUnavailable:'Görsel yüklenemedi',forts:'Kaleler',valleys:'Vadiler ve teraslar',villages:'Köyler ve bucaklar',heritage:'Miras ve camiler',count:'doğrulanmış medya',photos:'Fotoğraflar',videos:'Videolar',empty:'Hubaish ilçesine ait fotoğraf ve videolar editör ekibi tarafından belgelenip ekleniyor.',emptyFilter:'Bu kategoride henüz fotoğraf veya video yok.',add:'İlk fotoğrafı ekle',place:'Yer',district:'Bucak / konum',height:'Yükseklik',photographer:'Fotoğrafçı',creditPrefix:'Fotoğrafçı: ',source:'Kaynak ve lisans',license:'Lisans',share:'Fotoğrafı paylaş',close:'Kapat',prev:'Önceki',next:'Sonraki',zoom:'Yakınlaştır',reset:'Boyutu sıfırla',copied:'Kaynak bağlantısı kopyalandı',unknown:'Kaynakta belirtilmemiş',sourceLabel:'Fotoğraf kaynağını ve lisansını aç'},
+    FR:{kicker:'ARCHIVES DU PATRIMOINE DE HUBAISH',title:'Archives photo et vidéo patrimoniales de Hubaish',sub:'Photos attribuées des forts, villages et vallées de Hubaish',all:'Tout',refresh:'Actualiser',refreshing:'Actualisation...',refreshError:'Échec de la mise à jour. Vérifiez la connexion et réessayez.',upToDate:'La galerie est à jour',updated:'Galerie actualisée — {count} nouveaux éléments',retry:'Réessayer',imageUnavailable:'Image indisponible',forts:'Forts et châteaux',valleys:'Vallées et terrasses',villages:'Villages et sous-districts',heritage:'Patrimoine et mosquées',count:'médias vérifiés',photos:'Photos',videos:'Vidéos',empty:'Les photos et vidéos du district de Hubaish sont documentées par l’équipe éditoriale.',emptyFilter:'Aucune photo ni vidéo dans cette catégorie pour le moment.',add:'Ajouter la première photo',place:'Monument',district:'Sous-district / lieu',height:'Altitude',photographer:'Photographe',creditPrefix:'Photo de : ',source:'Source et licence',license:'Licence',share:'Partager la photo',close:'Fermer',prev:'Précédent',next:'Suivant',zoom:'Agrandir',reset:'Réinitialiser',copied:'Lien source copié',unknown:'Non indiqué par la source',sourceLabel:'Ouvrir la source et la licence'}
   };
   const REMOVED_GALLERY_IMAGE_IDS=new Set(['akthab-wadi-muqabab','hisn-azan-salq','jabal-dihran','wadi-al-maqab']);
   const categories=['all','photos','videos'];
-  let active='all',items=[],index=0,overlay=null,overlayCloseTimer=null,zoom=1,x=0,y=0,pointers=new Map(),gesture=null,pinch=null,clickSuppressed=false;
+  let active='all',items=[],index=0,overlay=null,overlayCloseTimer=null,zoom=1,x=0,y=0,pointers=new Map(),gesture=null,pinch=null,clickSuppressed=false,refreshing=false,refreshCooldownUntil=0,lastGalleryAutoRefreshAt=0,lightboxHistoryOpen=false;
   const lang=()=>String(document.documentElement.lang||'ar').toUpperCase();
   const t=()=>T[lang()]||T.AR;
   const el=(tag,cls,value)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(value!==undefined)n.textContent=String(value);return n};
@@ -22,12 +22,15 @@
     return /marwaha-wood-inscription-1183|1183-wood-inscription\.webp|نقش\s*مسجد\s*مروحة\s*الأثري|لوح\s*خشبي\s*يحمل\s*نقشاً?\s*عربياً?\s*في\s*مسجد\s*مروحة/i.test(fields);
   };
   const localized=(row,key)=>String(row?.[key+'_'+lang().toLowerCase()]||row?.[key+'_ar']||row?.[key+'_en']||'');
-  const galleryTitle=row=>String(row?.['image_title_'+lang().toLowerCase()]||row?.image_title_ar||localized(row,'title'));
+  const galleryTitle=row=>String(localized(row,'title')||row?.['image_title_'+lang().toLowerCase()]||row?.image_title_ar||'');
   const district=row=>String(row['image_district_'+lang().toLowerCase()]||row.image_district_ar||localized(row,'location')||'');
   const photographer=row=>{
-    const raw=String(row.image_photographer||row.image_credit||'').trim();
+    const raw=String(row.image_photographer||'').trim();
     const value=raw.replace(/^(?:photo\s*by|photo|video|تصوير|fotoğrafçı|photo\s*de)\s*:\s*/i,'').trim();
-    return (!value||/^(?:photo:\s*undefined|undefined|null|photo:\s*)$/i.test(raw))?t().unknown:value;
+    const letterCount=Array.from(value.matchAll(/\p{L}/gu)).length;
+    const normalized=value.toLocaleLowerCase('ar').replace(/[\s._…\-/\\]+/gu,'');
+    const placeholders=new Set(['na','n/a','none','null','unknown','undefined','غيرمحدد','غيرمعروف','مجهول','بدوناسم','لااعرف']);
+    return (!value||letterCount<2||placeholders.has(normalized)||/اسم المصور غير|اسم المصوّر غير|غير مسجل|not registered/i.test(value)||/^(?:photo:\s*undefined|undefined|null|photo:\s*)$/i.test(raw))?t().unknown:value;
   };
   const elevation=row=>{const v=row.image_elevation??row.elevation;return (typeof v==='number'||String(v||'').trim()&&!/غير موثق|غير مقاس|unknown|not surveyed/i.test(String(v)))?String(v):t().unknown};
   function galleryRows(){
@@ -55,6 +58,8 @@
     const kicker=heading?.querySelector('.heritage-gallery-kicker');if(kicker)kicker.textContent=t().kicker;
     const invitation=root.querySelector('.heritage-gallery-invitation-copy');if(invitation)invitation.textContent=t().invitation;
     const addMedia=root.querySelector('[data-gallery-add-media]');if(addMedia)addMedia.textContent=t().addMedia;
+    const refreshButton=root.querySelector('[data-gallery-refresh]');if(refreshButton){refreshButton.setAttribute('aria-label',t().refresh);if(!refreshing)refreshButton.querySelector('span').textContent=t().refresh;}
+    const refreshStatus=root.querySelector('[data-gallery-refresh-status]');if(refreshStatus&&refreshStatus.textContent===T.AR.refreshing)refreshStatus.textContent=t().refreshing;
     const filters=root.querySelector('.heritage-gallery-filters');
     if(filters){
       filters.setAttribute('aria-label',t().title);
@@ -82,9 +87,10 @@
       markLandscape.setAttribute('d','m5 17 5-4 3 2 3.2-3 3.8 3');
       markSvg.append(markFrame,markLens,markLandscape);mark.append(markSvg);
       empty.append(mark,el('p','item-body',t().empty));
+      const retry=el('button','btn-secondary heritage-gallery-empty-retry',t().retry);retry.type='button';retry.addEventListener('click',()=>refreshGallery());empty.append(retry);
       grid.append(empty);return;
     }
-    if(!visible.length){grid.append(el('p','empty-state heritage-gallery-filter-empty',t().emptyFilter));return}
+    if(!visible.length){const empty=el('section','heritage-gallery-filter-empty');empty.append(el('p','',t().emptyFilter));const retry=el('button','btn-secondary heritage-gallery-empty-retry',t().retry);retry.type='button';retry.addEventListener('click',()=>refreshGallery());empty.append(retry);grid.append(empty);return}
     visible.forEach((row,i)=>{
       const video=isVideo(row),button=el('button','heritage-gallery-card'+(video?' is-video-card':''));button.type='button';button.dataset.index=String(i);
       if(video){
@@ -94,27 +100,15 @@
       }else{
         const img=el('img','heritage-gallery-card-image');img.src=row.image_url;img.alt=String(row['image_alt_'+lang().toLowerCase()]||row.image_alt_ar||galleryTitle(row));img.loading='lazy';img.decoding='async';img.draggable=false;
         img.addEventListener('error',()=>{
-          button.classList.add('image-missing');
-          img.removeAttribute('src');
-          button.remove();
-          items=items.filter(item=>String(item.id)!==String(row.id));
-          const counter=root.querySelector('#heritageGalleryCount');if(counter)counter.textContent=String(items.length);
-          if(!grid.querySelector('.heritage-gallery-card'))grid.append(el('p','empty-state heritage-gallery-filter-empty',t().emptyFilter));
+          if(!img.isConnected)return;
+          const fallback=el('span','heritage-gallery-image-fallback',t().imageUnavailable);
+          fallback.setAttribute('role','img');fallback.setAttribute('aria-label',t().imageUnavailable);
+          img.replaceWith(fallback);button.classList.add('image-missing');
         },{once:true});button.append(img);
       }
       const caption=el('span','heritage-gallery-card-copy');caption.append(el('strong','',galleryTitle(row)),el('small','',district(row)?'العزلة: '+district(row):t().unknown),el('small','heritage-gallery-card-credit',t().creditPrefix+photographer(row)));
       button.dataset.galleryMediaId=String(row.id||'');
-      button.append(caption);button.addEventListener('click',()=>{
-        // Video playback stays in the app's accessible native-controls viewer.
-        if(video){openAt(i);return}
-        if(typeof window.GLightbox==='function'){
-          const photoItems=items.filter(entry=>!isVideo(entry));
-          const photoIndex=photoItems.findIndex(entry=>String(entry.id)===String(row.id));
-          const elements=photoItems.map(entry=>({href:String(entry.image_url||''),type:'image',title:galleryTitle(entry),description:String(entry['image_caption_'+lang().toLowerCase()]||entry.image_caption_ar||localized(entry,'description'))})).filter(entry=>entry.href);
-          if(elements.length){const viewer=window.GLightbox({elements,touchNavigation:true,loop:true,zoomable:true,keyboardNavigation:true,closeOnOutsideClick:true});viewer.openAt(Math.max(0,photoIndex));return;}
-        }
-        openAt(i);
-      });grid.append(button);
+      button.append(caption);button.addEventListener('click',()=>openAt(i));grid.append(button);
     });
   }
   function build(root){
@@ -127,12 +121,17 @@
     const contribute=el('button','btn-primary heritage-gallery-add-media',t().addMedia);contribute.type='button';contribute.dataset.galleryAddMedia='true';
     contribute.addEventListener('click',()=>{if(window.HubaishOpenPhotoContribution){window.HubaishOpenPhotoContribution();return}document.getElementById('photoContributionForm')?.scrollIntoView({behavior:'smooth',block:'center'})});
     invitation.append(contribute);
+    const toolbar=el('div','heritage-gallery-toolbar');
     const filters=el('div','heritage-gallery-filters');filters.setAttribute('role','group');filters.setAttribute('aria-label',t().title);
     const labels={all:t().all,photos:t().photos,videos:t().videos};
     categories.forEach(key=>{const b=el('button','heritage-gallery-filter'+(key===active?' active':''),labels[key]);b.type='button';b.dataset.galleryFilter=key;b.setAttribute('aria-pressed',String(key===active));filters.append(b)});
     filters.addEventListener('click',event=>{const b=event.target.closest('[data-gallery-filter]');if(b){active=b.dataset.galleryFilter;render()}});
+    const refresh=el('button','heritage-gallery-refresh');refresh.type='button';refresh.dataset.galleryRefresh='true';refresh.setAttribute('aria-label',t().refresh);refresh.append(makeRefreshIcon(),el('span','',t().refresh));
+    refresh.addEventListener('click',()=>refreshGallery());
+    toolbar.append(filters,refresh);
+    const refreshStatus=el('p','heritage-gallery-refresh-status');refreshStatus.dataset.galleryRefreshStatus='true';refreshStatus.setAttribute('role','status');refreshStatus.setAttribute('aria-live','polite');
     const grid=el('div','heritage-gallery-grid');grid.id='heritageGalleryGrid';
-    root.replaceChildren(header,invitation,filters,grid);
+    root.replaceChildren(header,invitation,toolbar,refreshStatus,grid);
   }
   function openEditor(){
     if(!window.HubaishCloud?.isAdmin?.())return;
@@ -172,14 +171,36 @@
     overlay.addEventListener('contextmenu',event=>event.preventDefault());img.addEventListener('contextmenu',event=>event.preventDefault());img.addEventListener('dragstart',event=>event.preventDefault());
     document.body.append(overlay);
   }
-  function openAt(i){if(!items.length)return;buildOverlay();if(overlayCloseTimer){window.clearTimeout(overlayCloseTimer);overlayCloseTimer=null}index=(i+items.length)%items.length;overlay.classList.remove('is-closing');overlay.hidden=false;document.body.classList.add('gallery-lightbox-open');renderCurrent();overlay.querySelector('.heritage-lightbox-close')?.focus({preventScroll:true})}
+  function openAt(i){
+    if(!items.length)return;
+    buildOverlay();
+    if(overlayCloseTimer){window.clearTimeout(overlayCloseTimer);overlayCloseTimer=null}
+    if(overlay.hidden&&!lightboxHistoryOpen){
+      history.pushState({...history.state,hubaishGalleryLightbox:true},'',location.href);
+      lightboxHistoryOpen=true;
+    }
+    index=(i+items.length)%items.length;overlay.classList.remove('is-closing');overlay.hidden=false;
+    document.body.classList.add('gallery-lightbox-open');renderCurrent();
+    overlay.querySelector('.heritage-lightbox-close')?.focus({preventScroll:true});
+  }
   function openItem(id){
     active='all';render();
     const target=items.findIndex(row=>String(row.id)===String(id));
     if(target>=0){openAt(target);return true}
     open();return false;
   }
-  function closeOverlay(){if(!overlay||overlay.hidden||overlay.classList.contains('is-closing'))return;overlay.classList.add('is-closing');overlay.querySelector('.heritage-lightbox-video')?.pause();document.body.classList.remove('gallery-lightbox-open');resetZoom();overlayCloseTimer=window.setTimeout(()=>{if(overlay){overlay.hidden=true;overlay.classList.remove('is-closing')}overlayCloseTimer=null},220)}
+  function closeOverlay(fromHistory=false){
+    if(!overlay||overlay.hidden||overlay.classList.contains('is-closing'))return;
+    if(!fromHistory&&lightboxHistoryOpen){
+      history.back();
+      window.setTimeout(()=>{if(overlay&&!overlay.hidden){lightboxHistoryOpen=false;closeOverlay(true)}},260);
+      return;
+    }
+    lightboxHistoryOpen=false;
+    overlay.classList.add('is-closing');overlay.querySelector('.heritage-lightbox-video')?.pause();
+    document.body.classList.remove('gallery-lightbox-open');resetZoom();
+    overlayCloseTimer=window.setTimeout(()=>{if(overlay){overlay.hidden=true;overlay.classList.remove('is-closing')}overlayCloseTimer=null},220);
+  }
   function move(delta){if(!items.length)return;index=(index+delta+items.length)%items.length;renderCurrent()}
   function renderCurrent(){
     const row=items[index];if(!row||!overlay)return;
@@ -190,7 +211,10 @@
     overlay.querySelector('#heritageLightboxTitle').textContent=galleryTitle(row);
     overlay.querySelector('#heritageLightboxCaption').textContent=String(row['image_caption_'+lang().toLowerCase()]||row.image_caption_ar||localized(row,'description'));
     const facts=overlay.querySelector('#heritageLightboxFacts');facts.replaceChildren();
-    [[t().place,galleryTitle(row)],[t().district,district(row)||t().unknown],[t().height,elevation(row)],[t().photographer,photographer(row)],[t().license,row.image_license||t().unknown]].forEach(([label,value])=>{const item=el('div','heritage-lightbox-fact');item.append(el('small','',label),el('strong','',value));facts.append(item)});
+    const dateLabel=lang()==='AR'?'التاريخ':lang()==='TR'?'Tarih':lang()==='FR'?'Date':'Date';
+    const rawDate=row.image_date||row.created_at||row.submitted_at||row.reviewed_at||row.date||'';
+    const dateValue=rawDate?(Number.isFinite(Date.parse(rawDate))?new Intl.DateTimeFormat(lang()==='AR'?'ar-YE':lang()==='TR'?'tr-TR':lang()==='FR'?'fr-FR':'en-GB',{dateStyle:'medium'}).format(new Date(rawDate)):String(rawDate)):t().unknown;
+    [[t().place,galleryTitle(row)],[t().district,district(row)||t().unknown],[t().height,elevation(row)],[t().photographer,photographer(row)],[t().license,row.image_license||t().unknown],[dateLabel,dateValue]].forEach(([label,value])=>{const item=el('div','heritage-lightbox-fact');item.append(el('small','',label),el('strong','',value));facts.append(item)});
     const sourceLink=overlay.querySelector('#heritageLightboxSource');sourceLink.href=row._source;sourceLink.textContent=t().source;
     const thumbs=overlay.querySelector('#heritageLightboxThumbs');thumbs.replaceChildren();
     items.forEach((item,i)=>{const button=el('button','heritage-lightbox-thumb'+(i===index?' active':''));button.type='button';button.setAttribute('aria-label',galleryTitle(item));if(isVideo(item))button.append(el('span','heritage-thumb-video','▶'));else{const thumb=el('img','');thumb.src=item.image_url;thumb.alt='';thumb.loading='lazy';thumb.draggable=false;button.append(thumb)}button.addEventListener('click',()=>{index=i;renderCurrent()});thumbs.append(button)});
@@ -223,8 +247,49 @@
     try{if(navigator.share)await navigator.share(payload);else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(row._source);window.showToast?.(t().copied)}}catch(error){if(error?.name!=='AbortError')window.showToast?.(t().sourceLabel)}
   }
   function openHeritage(){if(typeof window.HubaishOpenHeritageRoute==='function')window.HubaishOpenHeritageRoute('gallery');else open()}
-  function open(){active='all';if(typeof window.switchTab==='function')window.switchTab('more');if(typeof window.switchMoreTab==='function')window.switchMoreTab('gallery');render();document.getElementById('hubaishGallery')?.scrollIntoView({behavior:'smooth',block:'start'})}
-  document.addEventListener('keydown',event=>{if(!overlay||overlay.hidden)return;if(event.key==='Escape')closeOverlay();else if(event.key==='ArrowLeft')move(lang()==='AR'?1:-1);else if(event.key==='ArrowRight')move(lang()==='AR'?-1:1)});
+  function makeRefreshIcon(){const icon=document.createElementNS('http://www.w3.org/2000/svg','svg');icon.setAttribute('viewBox','0 0 24 24');icon.setAttribute('aria-hidden','true');icon.setAttribute('focusable','false');icon.setAttribute('fill','none');icon.setAttribute('stroke','currentColor');icon.setAttribute('stroke-width','1.8');icon.setAttribute('stroke-linecap','round');icon.setAttribute('stroke-linejoin','round');const path=document.createElementNS('http://www.w3.org/2000/svg','path');path.setAttribute('d','M20 7v5h-5M4 17v-5h5M5.6 9a7 7 0 0 1 11.7-2L20 12M4 12l2.7 5a7 7 0 0 0 11.7-2');icon.append(path);return icon;}
+  function setRefreshStatus(message,isError=false){const root=document.getElementById('hubaishGallery');const node=root?.querySelector('[data-gallery-refresh-status]');if(node){node.textContent=message||'';node.classList.toggle('is-error',!!isError);node.hidden=!message;}}
+  function setRefreshBusy(value){const root=document.getElementById('hubaishGallery'),button=root?.querySelector('[data-gallery-refresh]');refreshing=!!value;if(!button)return;button.disabled=refreshing;button.classList.toggle('is-loading',refreshing);button.setAttribute('aria-busy',String(refreshing));button.replaceChildren(makeRefreshIcon(),el('span','',refreshing?t().refreshing:t().refresh));}
+  async function refreshGallery(options={}){
+    const root=document.getElementById('hubaishGallery');if(!root||refreshing)return false;
+    const now=Date.now();if(!options.automatic&&now<refreshCooldownUntil)return false;
+    if(options.automatic&&now-lastGalleryAutoRefreshAt<30000)return false;
+    if(options.automatic)lastGalleryAutoRefreshAt=now;
+    if(!navigator.onLine){setRefreshStatus(t().refreshError,true);return false;}
+    const before=galleryRows().map(row=>String(row.id));
+    setRefreshBusy(true);setRefreshStatus(t().refreshing,false);
+    try{
+      const sync=window.HubaishCloud?.sync;if(typeof sync!=='function')throw new Error('Gallery sync unavailable');
+      const ok=await sync(true,true);if(ok!==true)throw new Error('Gallery refresh failed');
+      render();
+      const after=galleryRows().map(row=>String(row.id));const previous=new Set(before);const added=after.filter(id=>!previous.has(id)).length;
+      setRefreshStatus(added?t().updated.replace('{count}',String(added)):t().upToDate,false);
+      lastGalleryAutoRefreshAt=Date.now();refreshCooldownUntil=Date.now()+2500;
+      return true;
+    }catch(error){
+      setRefreshStatus(t().refreshError,true);
+      const retry=root.querySelector('.heritage-gallery-empty-retry');if(retry)retry.textContent=t().retry;
+      return false;
+    }finally{
+      setRefreshBusy(false);
+      const remaining=Math.max(0,refreshCooldownUntil-Date.now());
+      if(remaining){const button=root.querySelector('[data-gallery-refresh]');if(button){button.disabled=true;window.setTimeout(()=>{if(button.isConnected&&!refreshing)button.disabled=false;},remaining)}}
+    }
+  }
+  function open(){active='all';if(typeof window.switchTab==='function')window.switchTab('more');if(typeof window.switchMoreTab==='function')window.switchMoreTab('gallery');render();const task=refreshGallery({automatic:true});if(task?.catch)task.catch(()=>{});document.getElementById('hubaishGallery')?.scrollIntoView({behavior:'smooth',block:'start'})}
+  function refreshWhenVisible(){const root=document.getElementById('hubaishGallery');if(!root||!root.getClientRects().length)return;if(Date.now()-lastGalleryAutoRefreshAt<30000)return;refreshGallery({automatic:true}).catch(()=>{});}
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refreshWhenVisible()});
+  window.addEventListener('pageshow',refreshWhenVisible);
+  window.addEventListener('popstate',()=>{
+    if(!lightboxHistoryOpen||!overlay||overlay.hidden)return;
+    lightboxHistoryOpen=false;closeOverlay(true);
+  });
+  document.addEventListener('keydown',event=>{
+    if(!overlay||overlay.hidden)return;
+    if(event.key==='Escape'){event.preventDefault();closeOverlay()}
+    else if(event.key==='ArrowLeft')move(lang()==='AR'?1:-1);
+    else if(event.key==='ArrowRight')move(lang()==='AR'?-1:1);
+  });
   window.addEventListener('hubaish:languagechange',()=>{if(document.getElementById('hubaishGallery'))render();if(overlay&&!overlay.hidden)renderCurrent()});
   window.HubaishGallery={render,open,openItem,close:closeOverlay};
 })();

@@ -241,14 +241,14 @@ test('Android launcher, adaptive icons, PWA and native splash use the new Hubais
   assert.match(androidGenerator, /ic_launcher_foreground\.png/);
   assert.match(androidGenerator, /mipmap-anydpi-v26/);
   assert.match(androidGenerator, /SAFE_RATIO\s*=\s*0\.68/);
-  assert.match(sw, /self-healing-v144/);
+  assert.match(sw, /self-healing-v145/);
   assert.match(sw, /'mobile-shell\.css'/);
 });
 
-test('the 1.0.427 release refresh exposes the app identity', async () => {
+test('the 1.0.428 release refresh exposes the app identity', async () => {
   const html = await read('www/index.html');
   const version = (await read('release-version.txt')).trim();
-  assert.equal(version, '1.0.427');
-  assert.match(html, /application-version-code" content="445"/);
-  assert.match(html, /data-build="445" data-version-name="1\.0.427"/);
+  assert.equal(version, '1.0.428');
+  assert.match(html, /application-version-code" content="446"/);
+  assert.match(html, /data-build="446" data-version-name="1\.0.428"/);
 });

@@ -2,8 +2,8 @@
 
 (() => {
   const TERMS_VERSION = '2026-12-09';
-  const APP_VERSION = document.querySelector('meta[name="application-release"]')?.content || '1.0.427';
-  const APP_BUILD = document.querySelector('meta[name="application-version-code"]')?.content || '445';
+  const APP_VERSION = document.querySelector('meta[name="application-release"]')?.content || '1.0.428';
+  const APP_BUILD = document.querySelector('meta[name="application-version-code"]')?.content || '446';
   let pendingConsent = null;
 
   function message(key) {

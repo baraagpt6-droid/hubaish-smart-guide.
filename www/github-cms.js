@@ -7,7 +7,7 @@
   const RAW_URL='https://raw.githubusercontent.com/'+OWNER+'/'+REPO+'/'+BRANCH+'/'+FILE;
   const CACHE_KEY='hubaish_github_live_content_v1';
   const LIVE_FEED_CACHE_KEY='hubaish_live_feed_v1_0_407_425';
-  const LIVE_FEED_TTL=15*60*1000;
+  const LIVE_FEED_TTL=30000;
   const LIVE_FEED_RETRY_DELAY=5*60*1000;
   let liveFeedRefresh=null;
   let liveFeedRetryAfter=0;
@@ -92,6 +92,35 @@
     if(typeof window.showToast==='function')window.showToast(message);
     else if($('toast')){$('toast').textContent=message;$('toast').classList.add('show')}
   }
+  function confirmBranded({title='تأكيد الإجراء',message='',confirmLabel='تأكيد',cancelLabel='إلغاء',danger=true}={}){
+    return new Promise(resolve=>{
+      if(typeof document.createElement('dialog').showModal!=='function'){resolve(false);return}
+      let dialog=$('cloudAdminConfirmDialog');
+      if(!dialog){
+        dialog=document.createElement('dialog');dialog.id='cloudAdminConfirmDialog';dialog.className='cloud-admin-confirm-dialog';
+        const card=document.createElement('section');card.className='cloud-admin-confirm-card';
+        const heading=document.createElement('h3');heading.id='cloudAdminConfirmTitle';
+        const copy=document.createElement('p');copy.id='cloudAdminConfirmMessage';
+        const actions=document.createElement('div');actions.className='cloud-admin-confirm-actions';
+        const cancel=document.createElement('button');cancel.type='button';cancel.className='cloud-admin-confirm-cancel';cancel.id='cloudAdminConfirmCancel';
+        const confirm=document.createElement('button');confirm.type='button';confirm.id='cloudAdminConfirmSubmit';
+        actions.append(cancel,confirm);card.append(heading,copy,actions);dialog.append(card);document.body.append(dialog);
+        dialog.addEventListener('cancel',event=>{event.preventDefault();dialog.close('cancel')});
+        dialog.addEventListener('click',event=>{if(event.target===dialog)dialog.close('cancel')});
+      }
+      if(dialog.open){resolve(false);return}
+      const heading=$('cloudAdminConfirmTitle'),copy=$('cloudAdminConfirmMessage');
+      const cancel=$('cloudAdminConfirmCancel'),confirm=$('cloudAdminConfirmSubmit');
+      heading.textContent=title;copy.textContent=message;
+      cancel.textContent=cancelLabel;confirm.textContent=confirmLabel;
+      confirm.className=danger?'cloud-admin-confirm-danger':'btn-primary';
+      cancel.onclick=()=>dialog.close('cancel');
+      confirm.onclick=()=>dialog.close('confirm');
+      dialog.addEventListener('close',()=>resolve(dialog.returnValue==='confirm'),{once:true});
+      dialog.showModal();cancel.focus({preventScroll:true});
+    });
+  }
+  window.HubaishConfirmAction=confirmBranded;
   function lang(){
     const value=String(document.documentElement.lang||'ar').toUpperCase();
     return ['AR','EN','TR','FR'].includes(value)?value:'AR';
@@ -128,15 +157,15 @@
   function writeLiveFeedCache(content){
     try{localStorage.setItem(LIVE_FEED_CACHE_KEY,JSON.stringify({savedAt:Date.now(),content}))}catch{}
   }
-  async function fetchPublicFresh(){
-    const candidates=[DEFAULT_WORKER_URL+'/api/live-content',RAW_URL+'?v='+Date.now(),new URL('./data/live-content.json',document.baseURI).href];
+  async function fetchPublicFresh(forceFresh=false){
+    const workerFeedUrl=DEFAULT_WORKER_URL+'/api/live-content'+(forceFresh?'?fresh='+Date.now():'');
+    const candidates=[workerFeedUrl,RAW_URL+'?v='+Date.now(),new URL('./data/live-content.json',document.baseURI).href];
     let lastError=null;
     for(const url of candidates){
       try{
-        const isWorker=url.startsWith(DEFAULT_WORKER_URL+'/api/live-content');
         const response=await fetchWithTimeout(url,{
-          cache:isWorker?'default':'no-store',
-          headers:isWorker?{Accept:'application/json'}:{Accept:'application/json','Cache-Control':'no-cache'}
+          cache:'no-store',
+          headers:{Accept:'application/json'}
         },12000);
         if(!response.ok)throw new Error('HTTP '+response.status);
         const incoming=await response.json();const parsed=normalizeDocument(incoming?.content||incoming);
@@ -148,9 +177,16 @@
     }
     throw lastError||new Error('Network unavailable');
   }
-  async function publicFetch(){
+  async function publicFetch(forceFresh=false){
     const cached=readLiveFeedCache();
     const age=cached?Math.max(0,Date.now()-cached.savedAt):Infinity;
+    if(forceFresh){
+      const fresh=await fetchPublicFresh(true);
+      writeLiveFeedCache(fresh);
+      liveFeedStale=false;
+      liveFeedRetryAfter=0;
+      return fresh;
+    }
     if(cached&&age<LIVE_FEED_TTL){liveFeedStale=false;return cached.content;}
     if(cached){
       liveFeedStale=true;
@@ -269,11 +305,11 @@
     if(!row)return null;
     return {name:localized(row,'title',l),description:localized(row,'body',l)};
   }
-  async function sync(silent){
+  async function sync(silent,forceFresh=false){
     if(syncing||!navigator.onLine)return false;
     syncing=true;
     try{
-      const next=await publicFetch();
+      const next=await publicFetch(forceFresh);
       const changed=JSON.stringify(next)!==JSON.stringify(documentData);
       documentData=next;
       saveCache();
@@ -403,6 +439,7 @@
       await loadCommunitySubmissions();
       await loadDirectRequests();
       await loadVisitorMedia();
+      await loadPublishedVisitorMedia();
       await loadCommunityReports();
       await loadAutoPublished();
       await loadGoldPartnerRequests();
@@ -425,7 +462,7 @@
   }
   async function restoreWorkerSession(){
     if(!workerToken){adminStatus();announceAdminSession();return}
-    try{const verified=await readWorkerJson(await workerRequest('/auth/me'),'انتهت صلاحية الجلسة.');workerUser=verified.user;if(workerUser.role==='super_admin'){await loadWorkerAdminData();await loadCommunitySubmissions();await loadDirectRequests();await loadVisitorMedia();await loadCommunityReports();await loadAutoPublished();await loadGoldPartnerRequests()}adminStatus();announceAdminSession()}catch{signOut()}
+    try{const verified=await readWorkerJson(await workerRequest('/auth/me'),'انتهت صلاحية الجلسة.');workerUser=verified.user;if(workerUser.role==='super_admin'){await loadWorkerAdminData();await loadCommunitySubmissions();await loadDirectRequests();await loadVisitorMedia();await loadPublishedVisitorMedia();await loadCommunityReports();await loadAutoPublished();await loadGoldPartnerRequests()}adminStatus();announceAdminSession()}catch{signOut()}
   }
   function signOut(){
     workerToken='';workerUser=null;['hubaish_worker_session','hubaish_worker_user'].forEach(key=>{localStorage.removeItem(key);sessionStorage.removeItem(key)});
@@ -751,12 +788,12 @@
         for(const [action,label] of [['approve','اعتماد ونشر'],['reject','رفض']]){
           const button=document.createElement('button');button.type='button';button.className=action==='approve'?'btn-primary':'btn-sm mini-danger';button.textContent=label;
           button.addEventListener('click',async()=>{
-            if(action==='reject'&&!window.confirm('رفض الوسائط وحذفها من قائمة المراجعة؟'))return;
+            if(action==='reject'&&!await confirmBranded({title:'تأكيد رفض الوسائط',message:'هل تريد رفض هذا الملف وحذفه من قائمة المراجعة؟ لن يظهر للعامة.',confirmLabel:'تأكيد الرفض',cancelLabel:'إلغاء'}))return;
             button.disabled=true;
             try{
               await readWorkerJson(await workerRequest('/review/photo-submissions',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:item.id,action})}),'تعذر تحديث الوسائط.');
               toast(action==='approve'?'تم اعتماد الوسائط ونشرها في المعرض.':'تم رفض الوسائط.');
-              await loadVisitorMedia();window.HubaishRuntime?.renderAll?.();window.HubaishGallery?.render?.();
+              await loadVisitorMedia();await loadPublishedVisitorMedia();window.HubaishRuntime?.renderAll?.();window.HubaishGallery?.render?.();
             }catch(error){button.disabled=false;toast(error.message)}
           });
           actions.append(button);
@@ -766,6 +803,73 @@
       if(!items.length){const empty=document.createElement('p');empty.className='empty-state';empty.textContent=result.listDegraded?'فهرس الوسائط غير جاهز مؤقتاً. لم يتم حذف أي سجل. حاول التحديث لاحقاً.':'لا توجد صور أو فيديوهات معلقة للمراجعة.';root.append(empty)}
       if(statusNode)statusNode.textContent=(result.listDegraded?'القائمة متدهورة مؤقتاً · ':'')+'وسائط معلقة: '+items.length;
     }catch(error){if(statusNode)statusNode.textContent=error.message||'تعذر تحميل قائمة الوسائط.'}
+  }
+  async function loadPublishedVisitorMedia(){
+    const panel=$('cloudPublishedMediaPanel');
+    const allowed=isAdmin()&&workerUser?.role==='super_admin';
+    if(panel)panel.classList.toggle('hidden',!allowed);
+    if(!allowed)return;
+    const root=$('cloudPublishedMediaList');if(!root)return;
+    root.querySelectorAll('[data-preview-blob]').forEach(node=>{node.pause?.();URL.revokeObjectURL(node.dataset.previewBlob)});
+    const statusNode=$('cloudPublishedMediaStatus');
+    if(statusNode)statusNode.textContent='جارٍ تحميل الصور والفيديوهات المنشورة من D1...';
+    root.replaceChildren();
+    try{
+      const result=await readWorkerJson(await workerRequest('/admin/gallery-media'),'تعذر تحميل الوسائط المنشورة.');
+      const items=Array.isArray(result.items)?result.items:[];
+      const previewUrls=await Promise.all(items.map(async item=>{
+        const path=String(item.previewUrl||'');
+        if(!path)return '';
+        if(path.startsWith('/admin/gallery-media/media?')){
+          try{
+            const response=await workerRequest(path);
+            if(!response.ok)return '';
+            return URL.createObjectURL(await response.blob());
+          }catch{return ''}
+        }
+        return /^https:\/\//i.test(path)?path:'';
+      }));
+      for(const [item,index] of items.map((value,index)=>[value,index])){
+        const row=document.createElement('article');row.className='cloud-published-media-row';
+        const previewUrl=previewUrls[index];
+        if(previewUrl){
+          const preview=item.mediaType==='video'?document.createElement('video'):document.createElement('img');
+          preview.className='cloud-published-media-preview';
+          if(item.mediaType==='video'){preview.controls=true;preview.playsInline=true;preview.preload='metadata';preview.setAttribute('playsinline','')}
+          else{preview.alt=item.title||'صورة منشورة';preview.loading='lazy'}
+          if(previewUrl.startsWith('blob:'))preview.dataset.previewBlob=previewUrl;
+          preview.src=previewUrl;row.append(preview);
+        }else{
+          const missing=document.createElement('div');missing.className='cloud-published-media-preview';missing.setAttribute('role','img');missing.setAttribute('aria-label','تعذرت معاينة الملف');row.append(missing);
+        }
+        const copy=document.createElement('div');copy.className='cloud-published-media-copy';
+        const heading=document.createElement('strong');heading.textContent=(item.mediaType==='video'?'فيديو · ':'صورة · ')+(item.title||'وسائط منشورة');
+        const location=document.createElement('small');location.className='small muted';location.textContent='الموقع: '+(item.location||'غير موثق');
+        const credit=document.createElement('small');credit.className='small muted';credit.textContent='المصوّر: '+(item.photographer||'غير موثق في المصدر');
+        const date=document.createElement('small');date.className='small muted';date.textContent='تاريخ النشر: '+(item.reviewedAt||item.submittedAt||'غير مسجل');
+        copy.append(heading,location,credit,date);
+        const actions=document.createElement('div');actions.className='cloud-published-media-actions';
+        const remove=document.createElement('button');remove.type='button';remove.className='btn-sm mini-danger';remove.textContent='حذف من المعرض';remove.setAttribute('aria-label','حذف '+(item.title||'الوسيط')+' من المعرض');
+        remove.addEventListener('click',async()=>{
+          const accepted=await confirmBranded({
+            title:'حذف نهائي من المعرض',
+            message:'هل أنت متأكد من حذف «'+String(item.title||'هذا الوسيط')+'» نهائياً من المعرض؟ سيُحذف ملف R2 عند وجوده، وتُسجّل علامة دائمة تمنع رجوعه من النسخ القديمة.',
+            confirmLabel:'تأكيد الحذف',cancelLabel:'إلغاء'
+          });
+          if(!accepted)return;
+          remove.disabled=true;
+          try{
+            await readWorkerJson(await workerRequest('/admin/gallery-media',{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:item.id,galleryItemId:item.galleryItemId})}),'تعذر حذف الوسيط من المعرض.');
+            if(previewUrl.startsWith('blob:'))URL.revokeObjectURL(previewUrl);
+            toast('تم حذف الوسيط نهائياً من المعرض.');
+            await loadPublishedVisitorMedia();window.HubaishGallery?.render?.();
+          }catch(error){remove.disabled=false;toast(error.message)}
+        });
+        actions.append(remove);row.append(copy,actions);root.append(row);
+      }
+      if(!items.length){const empty=document.createElement('p');empty.className='empty-state';empty.textContent='لا توجد صور أو فيديوهات منشورة من طلبات الزوار.';root.append(empty)}
+      if(statusNode)statusNode.textContent='الوسائط المنشورة: '+items.length+' · المصدر D1';
+    }catch(error){if(statusNode)statusNode.textContent=error.message||'تعذر تحميل الوسائط المنشورة.'}
   }
   async function loadWorkerAdminData(){
     if(workerUser?.role!=='super_admin')return;
@@ -1517,6 +1621,7 @@ async function readQuickImageDataUrl(file){
     $('goldPartnerRequestRefresh')?.addEventListener('click',loadGoldPartnerRequests);
     $('communityAutoPublishedRefresh')?.addEventListener('click',loadAutoPublished);
     $('cloudPhotoReviewRefresh')?.addEventListener('click',loadVisitorMedia);
+    $('cloudPublishedMediaRefresh')?.addEventListener('click',loadPublishedVisitorMedia);
     $('cloudBackToContentList')?.addEventListener('click',()=>{switchAdminTab('content');$('cloudContentList')?.scrollIntoView({behavior:'smooth',block:'start'})});
     $('cloudQuickType')?.addEventListener('change',quickAddTypeChanged);
     $('cloudQuickPreviewBtn')?.addEventListener('click',renderQuickAddPreview);
@@ -1573,7 +1678,7 @@ async function readQuickImageDataUrl(file){
     });
     $('cloudRefreshBtn')?.addEventListener('click',async()=>{
       if(workerToken){
-        try{documentData=await publicFetch();saveCache();applyCached();renderAdminList();if(workerUser?.role==='super_admin'){await loadWorkerAdminData();await loadCommunitySubmissions();await loadDirectRequests();await loadVisitorMedia();await loadCommunityReports();await loadAutoPublished();await loadGoldPartnerRequests()}status('تم تحديث لوحة المشرف.',false)}catch(error){status(error.message,true)}
+        try{documentData=await publicFetch();saveCache();applyCached();renderAdminList();if(workerUser?.role==='super_admin'){await loadWorkerAdminData();await loadCommunitySubmissions();await loadDirectRequests();await loadVisitorMedia();await loadPublishedVisitorMedia();await loadCommunityReports();await loadAutoPublished();await loadGoldPartnerRequests()}status('تم تحديث لوحة المشرف.',false)}catch(error){status(error.message,true)}
       }else await sync(false);
     });
     $('cloudTranslateBtn')?.addEventListener('click',async()=>{

@@ -212,11 +212,11 @@
         ? new Headers(options.headers || {})
         : { ...(options.headers || {}) };
       if (typeof headers.set === 'function') {
-        headers.set('X-Hubaish-App-Version', '1.0.427');
-        headers.set('X-Hubaish-App-Code', '445');
+        headers.set('X-Hubaish-App-Version', '1.0.428');
+        headers.set('X-Hubaish-App-Code', '446');
       } else {
-        headers['X-Hubaish-App-Version'] = '1.0.427';
-        headers['X-Hubaish-App-Code'] = '445';
+        headers['X-Hubaish-App-Version'] = '1.0.428';
+        headers['X-Hubaish-App-Code'] = '446';
       }
       const requestOptions = { ...options, headers };
       const account=window.HubaishAccount;

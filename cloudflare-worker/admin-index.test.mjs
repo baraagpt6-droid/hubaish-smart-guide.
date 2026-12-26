@@ -73,6 +73,71 @@ class MemoryD1 {
    };
   }
 }
+class QuickMediaD1 {
+  constructor(){this.rows=new Map();this.tombstones=new Map()}
+  prepare(sql){
+   const db=this;
+   const all=async values=>{
+    if(sql.includes("visitor_media_tombstones"))return {results:[...db.tombstones.values()]};
+    if(values?.length&&sql.includes("FROM visitor_media_submissions WHERE id=? LIMIT 1")){
+     const row=db.rows.get(values[0]);return {results:row?[row]:[]};
+    }
+    const rows=[...db.rows.values()];
+    if(sql.includes("status='pending'"))return {results:rows.filter(row=>row.status==="pending")};
+    if(sql.includes("status='approved'"))return {results:rows.filter(row=>row.status==="approved")};
+    return {results:rows};
+   };
+   const first=async values=>{
+    if(sql==="SELECT 1 AS ok")return {ok:1};
+    if(sql.includes("visitor_media_tombstones"))return db.tombstones.get(values?.[0])||null;
+    if(sql.includes("FROM visitor_media_submissions"))return db.rows.get(values?.[0])||null;
+    return null;
+   };
+   return {
+    all:()=>all([]),
+    first:()=>first([]),
+    bind(...values){
+     return {
+      async run(){
+       if(sql.startsWith("INSERT INTO visitor_media_submissions")){
+        const [id,media_type,status,storage_provider,storage_file_id,storage_path,mime_type,byte_size,metadata_json,submitted_at,reviewed_at,reviewed_by]=values;
+        db.rows.set(id,{id,media_type,status,storage_provider,storage_file_id,storage_path,mime_type,byte_size,metadata_json,submitted_at,reviewed_at,reviewed_by});
+        return {meta:{changes:1}};
+       }
+       if(sql.startsWith("INSERT INTO visitor_media_tombstones")){
+        const [gallery_item_id,media_id,media_url,deleted_at,deleted_by,metadata_json]=values;
+        db.tombstones.set(media_id,{gallery_item_id,media_id,media_url,deleted_at,deleted_by,metadata_json});
+        return {meta:{changes:1}};
+       }
+       if(sql.startsWith("UPDATE visitor_media_submissions SET status=?")){
+        const [status,reviewed_at,reviewed_by,id]=values,previous=db.rows.get(id);
+        if(previous)db.rows.set(id,{...previous,status,reviewed_at,reviewed_by});
+        return {meta:{changes:previous?1:0}};
+       }
+       if(sql.startsWith("UPDATE visitor_media_submissions SET status=")){
+        const approved=sql.includes("SET status='approved'"),rejected=sql.includes("SET status='rejected'"),status=approved?"approved":rejected?"rejected":(sql.match(/SET status='([^']+)'/)||[])[1]||"pending";
+        const previous=db.rows.get(values[values.length-1]);
+        if(previous){
+         if(sql.includes("storage_path=?")){
+          const [storage_path,reviewed_at,reviewed_by,metadata_json]=values;
+          db.rows.set(previous.id,{...previous,status,storage_path,reviewed_at:reviewed_at||null,reviewed_by:reviewed_by||null,metadata_json});
+         }else{
+          const [reviewed_at,reviewed_by,metadata_json]=values;
+          db.rows.set(previous.id,{...previous,status,reviewed_at,reviewed_by,metadata_json});
+         }
+        }
+        return {meta:{changes:previous?1:0}};
+       }
+       if(sql.startsWith("DELETE FROM visitor_media_submissions"))return {meta:{changes:db.rows.delete(values[0])?1:0}};
+       return {meta:{changes:0}};
+      },
+      all:()=>all(values),
+      first:()=>first(values)
+     };
+    }
+   };
+  }
+}
 class MemoryR2 {
   constructor(){this.objects=new Map()}
   async put(key,value,options={}){
@@ -81,13 +146,13 @@ class MemoryR2 {
   }
   async head(key){
     const item=this.objects.get(key);if(!item)return null;
-    return {size:item.bytes.byteLength,writeHttpMetadata(headers){Object.assign(headers,item.httpMetadata)}};
+    return {size:item.bytes.byteLength,httpMetadata:item.httpMetadata,customMetadata:item.customMetadata,writeHttpMetadata(headers){Object.assign(headers,item.httpMetadata)}};
   }
   async get(key,options){
     const item=this.objects.get(key);if(!item)return null;
     let bytes=item.bytes;
     if(options?.range){const offset=Number(options.range.offset)||0,length=Number(options.range.length)||0;bytes=bytes.slice(offset,offset+length)}
-    return {body:new Response(bytes).body,writeHttpMetadata(headers){Object.assign(headers,item.httpMetadata)}};
+    return {body:new Response(bytes).body,httpMetadata:item.httpMetadata,customMetadata:item.customMetadata,writeHttpMetadata(headers){Object.assign(headers,item.httpMetadata)}};
   }
   async delete(key){this.objects.delete(key)}
 }
@@ -388,7 +453,10 @@ test("health exposes safe index and list diagnostics without performing a KV lis
     "admins:index": { schemaVersion: 1, complete: false, usernames: ["root"] },
     "admins:index:state": { schemaVersion: 1, kvListOk: false, kvListCheckedAt: "2026-11-29T00:00:00.000Z", migrationIssue: "KV_LIST_FAILED" }
   });
-  const env = makeEnv(kv);
+  const env = makeEnv(kv,{
+    DB:{prepare(sql){return {first:async()=>sql==="SELECT 1 AS ok"?{ok:1}:null}}},
+    MEDIA_BUCKET:{list:async()=>({objects:[]})}
+  });
   const originalFetch = globalThis.fetch;
   const liveContent = {
     schemaVersion: 1,
@@ -428,7 +496,10 @@ test("health exposes safe index and list diagnostics without performing a KV lis
 
 test("health distinguishes a missing admin index without attempting KV.list", async () => {
   const kv = new MemoryKV();
-  const env = makeEnv(kv);
+  const env = makeEnv(kv,{
+    DB:{prepare(sql){return {first:async()=>sql==="SELECT 1 AS ok"?{ok:1}:null}}},
+    MEDIA_BUCKET:{list:async()=>({objects:[]})}
+  });
   const originalFetch = globalThis.fetch;
   const liveContent = {
     schemaVersion: 1,
@@ -554,6 +625,10 @@ test("submission index tracks community submit, approval, publication and reject
   const firstResponse = await submit("Approval test");
   const first = await firstResponse.json();
   assert.equal(firstResponse.status, 201);
+  assert.equal(first.message,"تم إرسال طرحك للمراجعة");
+  assert.equal(first.description,"وصل اقتراحك بنجاح. سيُراجع قبل إضافته إلى محتوى الدليل.");
+  assert.equal(first.message_en,"Your submission was sent for review");
+  assert.match(first.description_en,/reviewed before it is added to the guide/);
   let index = await kv.get("submissions:index", "json");
   assert.equal(index.complete, true);
   assert.ok(index.ids.includes(first.id));
@@ -623,9 +698,10 @@ test("submission index tracks community submit, approval, publication and reject
   assert.equal(index.ids.includes(second.id), false);
 });
 
-test("visitor photos and direct-link videos are moderated while inline video payloads are rejected without private storage", async () => {
+test("visitor photos and uploaded or direct-link videos use R2 and D1 moderation", async () => {
   const kv = new MemoryKV({ "user:root": rootUser() });
-  const env = makeEnv(kv);
+  const db=new QuickMediaD1(),bucket=new MemoryR2();
+  const env = makeEnv(kv,{DB:db,MEDIA_BUCKET:bucket});
   const token = await makeToken("root", "super_admin", "root-v1");
   const createVisitorMedia = (mediaType, title, attachment, videoUrl = "") => worker.fetch(
     makeRequest("/public/photo-submissions", "POST", {
@@ -659,8 +735,10 @@ test("visitor photos and direct-link videos are moderated while inline video pay
     dataUrl: "data:video/mp4;base64,AAAA"
   });
   const inlineVideo = await inlineVideoResponse.json();
-  assert.equal(inlineVideoResponse.status, 503);
-  assert.equal(inlineVideo.code, "PRIVATE_MEDIA_STORAGE_REQUIRED");
+  assert.equal(inlineVideoResponse.status, 201);
+  assert.equal(inlineVideo.storage,"r2");
+  assert.equal(db.rows.get(inlineVideo.id).storage_provider,"r2");
+  assert.ok(bucket.objects.has(db.rows.get(inlineVideo.id).storage_path));
 
   const videoUrl = "https://cdn.example.com/qa.mp4";
   const videoResponse = await createVisitorMedia("video", "Synthetic visitor video", null, videoUrl);
@@ -669,17 +747,20 @@ test("visitor photos and direct-link videos are moderated while inline video pay
   assert.equal(video.mediaType, "video");
   assert.equal(video.storage, "link");
 
-  const index = await kv.get("visitor_photos:index", "json");
-  assert.equal(index.complete, true);
-  assert.ok(index.ids.includes(photo.id));
-  assert.ok(index.ids.includes(video.id));
+  assert.equal(await kv.get("photo-submission:"+photo.id,"json"),null);
+  assert.equal(await kv.get("photo-submission:"+inlineVideo.id,"json"),null);
+  assert.equal(await kv.get("photo-submission:"+video.id,"json"),null);
+  assert.equal(db.rows.get(photo.id).storage_provider,"r2");
+  assert.equal(db.rows.get(inlineVideo.id).storage_provider,"r2");
+  assert.equal(db.rows.get(video.id).storage_provider,"link");
 
   const reviewResponse = await worker.fetch(makeRequest("/review/photo-submissions", "GET", undefined, token), env);
   const review = await reviewResponse.json();
   assert.equal(reviewResponse.status, 200);
   assert.equal(review.listDegraded, false);
-  assert.equal(review.submissions.length, 2);
+  assert.equal(review.submissions.length, 3);
   assert.ok(review.submissions.some(item => item.mediaType === "photo" && item.id === photo.id && item.license === "CC BY 4.0"));
+  assert.ok(review.submissions.some(item => item.mediaType === "video" && item.id === inlineVideo.id && item.attachment?.mimeType === "video/mp4"));
   assert.ok(review.submissions.some(item => item.mediaType === "video" && item.id === video.id && item.license === "CC BY 4.0" && item.previewUrl === videoUrl && !item.attachment));
 
   const pendingPublic = await worker.fetch(new Request(
@@ -722,7 +803,7 @@ test("visitor photos and direct-link videos are moderated while inline video pay
   try {
     const pendingFeed = await worker.fetch(makeRequest("/api/updates"), env);
     assert.deepEqual((await pendingFeed.json()).items, [], "pending visitor media must not generate public notifications");
-    for (const item of [photo, video]) {
+    for (const item of [photo, inlineVideo, video]) {
       const response = await worker.fetch(makeRequest("/review/photo-submissions", "PATCH", {
         id: item.id,
         action: "approve"
@@ -750,8 +831,8 @@ test("visitor photos and direct-link videos are moderated while inline video pay
   const approvedFeedResponse = await worker.fetch(makeRequest("/api/updates"), env);
   const approvedFeed = await approvedFeedResponse.json();
   assert.equal(approvedFeedResponse.status, 200);
-  assert.equal(approvedFeed.items.length, 2);
-  assert.deepEqual(approvedFeed.items.map(item => item.kind).sort(), ["photo", "video"]);
+  assert.equal(approvedFeed.items.length, 3);
+  assert.deepEqual(approvedFeed.items.map(item => item.kind).sort(), ["photo", "video", "video"]);
   assert.ok(approvedFeed.items.every(item => item.targetKind === "gallery" && item.targetId.startsWith("visitor-")));
 
   const mediaResponse = await worker.fetch(new Request(
@@ -760,9 +841,9 @@ test("visitor photos and direct-link videos are moderated while inline video pay
   ), env);
   assert.equal(mediaResponse.status, 404, "direct-link videos must not be proxied as uploaded private files");
 
-  const updated = await kv.get("visitor_photos:index", "json");
-  assert.equal(updated.ids.includes(photo.id), false);
-  assert.equal(updated.ids.includes(video.id), false);
+  assert.equal(db.rows.get(photo.id).status,"approved");
+  assert.equal(db.rows.get(inlineVideo.id).status,"approved");
+  assert.equal(db.rows.get(video.id).status,"approved");
 
   const rejectedResponse = await createVisitorMedia("video", "Synthetic rejected video", null, "https://example.com/rejected.mp4");
   const rejected = await rejectedResponse.json();
@@ -780,7 +861,52 @@ test("visitor photos and direct-link videos are moderated while inline video pay
 test("20 MiB R2 visitor video stays pending, streams by byte range, then publishes with photographer credit", async () => {
   const kv = new MemoryKV({ "user:root": rootUser() });
   const bucket = new MemoryR2();
-  const env = makeEnv(kv,{MEDIA_BUCKET:bucket,DB:{prepare(sql){return {bind(){return {async run(){return {meta:{changes:1}}},async all(){return {results:[]}}}}}}}});
+  const rows = new Map();
+  const db = {
+    prepare(sql) {
+      return {
+        bind(...values) {
+          return {
+            async run() {
+              if(sql.startsWith("INSERT INTO visitor_media_submissions")) {
+                const [id,media_type,status,storage_provider,storage_file_id,storage_path,mime_type,byte_size,metadata_json,submitted_at]=values;
+                rows.set(id,{id,media_type,status,storage_provider,storage_file_id,storage_path,mime_type,byte_size,metadata_json,submitted_at});
+              } else if(sql.startsWith("UPDATE visitor_media_submissions")) {
+                const previous=rows.get(values[values.length-1]);
+                if(previous){
+                  if(sql.includes("storage_path=?")){
+                    const [storage_path,reviewed_at,reviewed_by,metadata_json]=values;
+                    rows.set(previous.id,{...previous,status:"approved",storage_path,reviewed_at,reviewed_by,metadata_json});
+                  }else{
+                    const [reviewed_at,reviewed_by,metadata_json]=values;
+                    rows.set(previous.id,{...previous,status:"approved",reviewed_at,reviewed_by,metadata_json});
+                  }
+                }
+              } else if(sql.startsWith("DELETE FROM visitor_media_submissions")) {
+                rows.delete(values[0]);
+              }
+              return {meta:{changes:1}};
+            },
+            async all() {
+              if(sql.includes("FROM visitor_media_submissions WHERE id=? LIMIT 1")) {
+                const row=rows.get(values[0]);
+                return {results:row?[row]:[]};
+              }
+              if(sql.includes("visitor_media_tombstones"))return {results:[]};
+              return {results:[]};
+            },
+            async first() {
+              if(sql==="SELECT 1 AS ok")return {ok:1};
+              if(sql.includes("visitor_media_tombstones"))return null;
+              if(sql.includes("FROM visitor_media_submissions"))return rows.get(values[0])||null;
+              return null;
+            }
+          };
+        }
+      };
+    }
+  };
+  const env = makeEnv(kv,{MEDIA_BUCKET:bucket,DB:db});
   const token = await makeToken("root","super_admin","root-v1");
   const form = new FormData();
   form.append("name","صالح بن أحمد");
@@ -803,12 +929,14 @@ test("20 MiB R2 visitor video stays pending, streams by byte range, then publish
   const uploaded=await uploadResponse.json();
   assert.equal(uploadResponse.status,201);
   assert.equal(uploaded.status,"pending");
-  const pending=await kv.get("photo-submission:"+uploaded.id,"json");
-  assert.equal(pending.photographer,"صالح بن أحمد الحبيشي");
-  assert.equal(pending.attachment.storage,"r2");
-  assert.equal(pending.attachment.size,20*1024*1024);
-  assert.equal(bucket.objects.get(pending.attachment.key).bytes.byteLength,20*1024*1024);
-  assert.ok(bucket.objects.has(pending.attachment.key));
+  const pending=rows.get(uploaded.id);
+  assert.ok(pending,"pending media metadata must be persisted in D1");
+  assert.equal(pending.storage_provider,"r2");
+  assert.equal(pending.byte_size,20*1024*1024);
+  assert.equal(JSON.parse(pending.metadata_json).photographer,"صالح بن أحمد الحبيشي");
+  assert.equal(bucket.objects.get(pending.storage_path).bytes.byteLength,20*1024*1024);
+  assert.ok(bucket.objects.has(pending.storage_path));
+  assert.equal(await kv.get("photo-submission:"+uploaded.id,"json"),null,"new media metadata must not be duplicated in KV");
 
   const oversizedForm=new FormData();
   oversizedForm.append("mediaType","video");
@@ -863,7 +991,8 @@ test("20 MiB R2 visitor video stays pending, streams by byte range, then publish
 
 test("moderator Quick Add publishes uploaded and direct MP4/WebM video media", async () => {
   const kv = new MemoryKV({ "user:root": rootUser() });
-  const env = makeEnv(kv);
+  const db = new QuickMediaD1(), bucket = new MemoryR2();
+  const env = makeEnv(kv,{DB:db,MEDIA_BUCKET:bucket});
   const token = await makeToken("root", "super_admin", "root-v1");
   let liveContent = {
     schemaVersion: 1,
@@ -916,7 +1045,12 @@ test("moderator Quick Add publishes uploaded and direct MP4/WebM video media", a
     assert.equal(uploadedRow.category, "gallery_media");
     assert.equal(uploadedRow.video_mime_type, "video/mp4");
     assert.ok(uploadedRow.video_url.includes("/public/quick-add-video?id="));
-    assert.ok(await kv.get("quick-video:" + uploaded.id, "json"));
+    assert.equal(await kv.get("quick-video:" + uploaded.id, "json"),null,"quick video files must not be stored in KV");
+    const videoRow=db.rows.get(uploaded.id);
+    assert.equal(videoRow.status,"approved");
+    assert.equal(videoRow.storage_provider,"r2");
+    assert.equal(videoRow.storage_path,"visitor-media/"+uploaded.id.slice(6));
+    assert.equal(bucket.objects.get(videoRow.storage_path).bytes.byteLength,3);
     const updateResponse = await worker.fetch(makeRequest("/api/updates"), env);
     const updateFeed = await updateResponse.json();
     assert.equal(updateResponse.status, 200);
@@ -949,11 +1083,97 @@ test("moderator Quick Add publishes uploaded and direct MP4/WebM video media", a
     const directRow = liveContent.landmarks.find(item => item.id === direct.id);
     assert.equal(directRow.media_type, "video");
     assert.equal(directRow.video_url, "https://example.com/hubaish-direct.webm");
+    const directRowD1=db.rows.get(direct.id);
+    assert.equal(directRowD1.status,"approved");
+    assert.equal(directRowD1.storage_provider,"link");
+    assert.equal(JSON.parse(directRowD1.metadata_json).mediaUrl,"https://example.com/hubaish-direct.webm");
+
+    const photoResponse=await worker.fetch(makeRequest("/admin/quick-add","POST",{
+      type:"photo",
+      title:"Synthetic moderator photo upload",
+      body:"Test upload only.",
+      location:"ربع ظلمة",
+      rightsConsent:true,
+      source:"https://example.com/photo-source",
+      photographer:"مصور الاختبار",
+      license:"CC BY 4.0",
+      category:"villages",
+      attachment:{name:"test.webp",mimeType:"image/webp",dataUrl:"data:image/webp;base64,AAAA"}
+    },token),env);
+    const photo=await photoResponse.json();
+    assert.equal(photoResponse.status,201,JSON.stringify(photo));
+    assert.equal(photo.storage,"r2");
+    const photoRow=db.rows.get(photo.id);
+    assert.equal(photoRow.status,"approved");
+    assert.equal(photoRow.storage_provider,"r2");
+    assert.equal(photoRow.mime_type,"image/webp");
+    assert.equal(bucket.objects.get(photoRow.storage_path).bytes.byteLength,3);
+    assert.equal(await kv.get("quick-image:"+photo.id,"json"),null,"quick image bytes must not be stored in KV");
+    const imageResponse=await worker.fetch(makeRequest("/public/quick-add-image?id="+photo.id),env);
+    assert.equal(imageResponse.status,200);
+    assert.equal(imageResponse.headers.get("content-type"),"image/webp");
+    assert.equal((await imageResponse.arrayBuffer()).byteLength,3);
+    const archiveResponse=await worker.fetch(makeRequest("/admin/quick-add","POST",{
+      type:"archive",title:"Synthetic archive photo",name:"صاحب الوثيقة",ownerName:"صاحب الوثيقة",body:"Test archive",location:"ربع ظلمة",rightsConsent:true,
+      attachment:{name:"archive.webp",mimeType:"image/webp",dataUrl:"data:image/webp;base64,AAAA"}
+    },token),env);
+    const archive=await archiveResponse.json();
+    assert.equal(archiveResponse.status,201,JSON.stringify(archive));
+    assert.equal(archive.storage,"r2");
+    assert.equal(await kv.get("community-published:"+archive.id,"json").then(x=>x.attachment.dataUrl),undefined);
+    const archiveRow=db.rows.get(archive.id);
+    assert.equal(archiveRow.status,"approved");
+    assert.equal(archiveRow.storage_provider,"r2");
+    assert.equal(bucket.objects.get(archiveRow.storage_path).bytes.byteLength,3);
+    const archivePreview=await worker.fetch(makeRequest("/public/community-submissions/attachment?id="+archive.id),env);
+    assert.equal(archivePreview.status,200);
+    assert.match(await archivePreview.text(),/<svg/);
   } finally {
     globalThis.fetch = originalFetch;
   }
 });
 
+
+test("community archive attachments use private R2 and D1 through review, approval, public watermark and rejection",async()=>{
+  const kv=new MemoryKV({"user:root":rootUser()}),db=new QuickMediaD1(),bucket=new MemoryR2();
+  const env=makeEnv(kv,{DB:db,MEDIA_BUCKET:bucket});
+  const token=await makeToken("root","super_admin","root-v1");
+  const submit=async title=>worker.fetch(makeRequest("/public/community-submissions","POST",{
+    type:"archive",name:"مساهم اختبار",ownerName:"صاحب الوثيقة",title,body:"وصف أرشيف تجريبي بموافقة نشر.",
+    source:"",location:"ربع ظلمة",publishConsent:true,
+    attachment:{name:"archive.webp",mimeType:"image/webp",dataUrl:"data:image/webp;base64,AAAA"}
+  }),env);
+  const firstResponse=await submit("أرشيف الاختبار الأول");
+  const first=await firstResponse.json();
+  assert.equal(firstResponse.status,201,JSON.stringify(first));
+  assert.equal(first.storage,"r2");
+  const pending=await kv.get("community-submission:"+first.id,"json");
+  assert.equal(pending.attachment.storage,"r2");
+  assert.equal("dataUrl" in pending.attachment,false);
+  assert.equal(db.rows.get(first.id).status,"pending");
+  assert.equal(db.rows.get(first.id).storage_provider,"r2");
+  assert.equal(bucket.objects.get(db.rows.get(first.id).storage_path).bytes.byteLength,3);
+  const preview=await worker.fetch(makeRequest("/review/community-submissions/attachment?id="+first.id,"GET",undefined,token),env);
+  assert.equal(preview.status,200);
+  assert.equal(preview.headers.get("content-type"),"image/webp");
+  assert.equal((await preview.arrayBuffer()).byteLength,3);
+  const approve=await worker.fetch(makeRequest("/review/community-submissions","PATCH",{id:first.id,action:"approve"},token),env);
+  assert.equal(approve.status,200);
+  assert.equal(db.rows.get(first.id).status,"approved");
+  const published=await kv.get("community-published:"+first.id,"json");
+  assert.equal(published.attachment.storage,"r2");
+  const publicAttachment=await worker.fetch(makeRequest("/public/community-submissions/attachment?id="+first.id),env);
+  assert.equal(publicAttachment.status,200);
+  assert.match(await publicAttachment.text(),/<svg/);
+  const secondResponse=await submit("أرشيف الاختبار الثاني");
+  const second=await secondResponse.json();
+  assert.equal(secondResponse.status,201);
+  const reject=await worker.fetch(makeRequest("/review/community-submissions","PATCH",{id:second.id,action:"reject"},token),env);
+  assert.equal(reject.status,200);
+  assert.equal(db.rows.get(second.id).status,"rejected");
+  assert.equal(bucket.objects.has(db.rows.get(second.id).storage_path),false);
+  assert.equal(await kv.get("community-submission:"+second.id,"json"),null);
+});
 
 test("service submissions stay private until super_admin approval and expose evidence only after approval", async () => {
   const kv = new MemoryKV({ "user:root": rootUser() });
