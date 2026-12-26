@@ -134,6 +134,19 @@ try {
   const page = await context.newPage();
   const appScriptResponses = [];
   const appScriptRequestFailures = [];
+  const workerRequestDiagnostics = [];
+  page.on('request', request => {
+    if (request.url().includes('hubaish-cms.baraagpt6.workers.dev')) {
+      workerRequestDiagnostics.push({method:request.method(),url:request.url(),failure:null});
+      if(workerRequestDiagnostics.length>80)workerRequestDiagnostics.shift();
+    }
+  });
+  page.on('requestfailed', request => {
+    if (request.url().includes('hubaish-cms.baraagpt6.workers.dev')) {
+      workerRequestDiagnostics.push({method:request.method(),url:request.url(),failure:request.failure()?.errorText||'unknown'});
+      if(workerRequestDiagnostics.length>80)workerRequestDiagnostics.shift();
+    }
+  });
   page.on('response', response => {
     if (new URL(response.url()).pathname.endsWith('/app.js')) {
       appScriptResponses.push({ url: response.url(), status: response.status(), contentType: response.headers()['content-type'] || '' });
@@ -267,12 +280,16 @@ try {
     });
   });
   let liveContentFixtureRequests = 0;
-  await page.route(workerUrl + '/api/live-content', async route => {
+  await page.route(workerUrl + '/api/live-content**', async route => {
     liveContentFixtureRequests += 1;
     try {
       // Keep gallery browser tests deterministic and isolated from the live KV snapshot.
       const live = JSON.parse(await readFile(resolve(root, 'www/data/live-content.json'), 'utf8'));
-      live.landmarks = Array.isArray(live.landmarks) ? live.landmarks.filter(row => row.id !== 'runtime-gallery-video-test') : [];
+      live.landmarks = Array.isArray(live.landmarks)
+        ? live.landmarks.filter(row =>
+          !/^visitor-(?:photo|video)-/i.test(String(row?.id || '')) &&
+          row.id !== 'runtime-gallery-video-test')
+        : [];
       const galleryTestPhoto = await readFile(resolve(root, 'scripts/fixtures/gallery-runtime-photo.png'));
       const galleryTestPhotoUrl = 'data:image/png;base64,' + galleryTestPhoto.toString('base64');
       live.landmarks.push({
@@ -312,6 +329,32 @@ try {
     'cache-control': 'no-store',
     'content-type': 'application/json'
   };
+  const publicReadFixtureHeaders = { ...workerFixtureHeaders, 'access-control-allow-headers': 'accept,if-none-match' };
+  const versionedApiFixtureHeaders = { ...workerFixtureHeaders, 'access-control-allow-headers': 'accept,authorization,content-type,x-hubaish-app-version,x-hubaish-app-code' };
+  const localAppConfig = JSON.parse(await readFile(resolve(root, 'www/data/app-config.default.json'), 'utf8'));
+  await page.route(workerUrl + '/public/app-config**', async route => {
+    if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers:publicReadFixtureHeaders});
+    return route.fulfill({
+      status:200,headers:publicReadFixtureHeaders,
+      body:JSON.stringify({schema_version:1,config_version:0,updated_at:new Date().toISOString(),source:'bundled',config:localAppConfig})
+    });
+  });
+  await page.route(workerUrl + '/public/app-content**', async route => {
+    if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers:publicReadFixtureHeaders});
+    return route.fulfill({
+      status:200,headers:publicReadFixtureHeaders,
+      body:JSON.stringify({schema_version:1,version:0,config_version:0,updated_at:new Date().toISOString(),feature_flags:{},sections:{},items:[],source:'bundled'})
+    });
+  });
+  await page.route(workerUrl + '/api/service-faults**', async route => {
+    if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers:versionedApiFixtureHeaders});
+    if(route.request().method()==='POST')return route.fulfill({status:201,headers:versionedApiFixtureHeaders,body:JSON.stringify({ok:true,id:'runtime-service-fault'})});
+    return route.fulfill({status:200,headers:versionedApiFixtureHeaders,body:JSON.stringify({submissions:[],items:[],updatedAt:null})});
+  });
+  await page.route(workerUrl + '/api/client-error**', async route => {
+    if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers:versionedApiFixtureHeaders});
+    return route.fulfill({status:202,headers:versionedApiFixtureHeaders,body:JSON.stringify({ok:true,accepted:true})});
+  });
   const workerReadFixtures = {
     '/api/open-jobs': { status: 'ok', items: [], updatedAt: null },
     '/api/weather': { schemaVersion: 1, sourceStatus: 'live_cached', source: 'Open-Meteo', updatedAt: new Date().toISOString(), current: { temperature_2m: 22, relative_humidity_2m: 61, weather_code: 2 }, daily: { time: ['2026-12-07'], temperature_2m_max: [29], temperature_2m_min: [16], precipitation_probability_max: [35], sunrise: ['2026-12-07T06:15'], sunset: ['2026-12-07T17:50'] } },
@@ -417,10 +460,11 @@ try {
     }] }
   };
   for (const [path, payload] of Object.entries(workerReadFixtures)) {
-    await page.route(workerUrl + path, async route => {
+    const fixtureHeaders = path === '/identity/account/blocks' ? workerFixtureHeaders : versionedApiFixtureHeaders;
+    await page.route(workerUrl + path + '**', async route => {
       if (intentionalOffline) return route.abort('internetdisconnected');
       const method = route.request().method();
-      if (method === 'OPTIONS') return route.fulfill({ status: 204, headers: workerFixtureHeaders });
+      if (method === 'OPTIONS') return route.fulfill({ status: 204, headers: fixtureHeaders });
       if (path === '/identity/account/blocks') {
         if (method === 'GET') {
           return route.fulfill({ status: 200, headers: workerFixtureHeaders, body: JSON.stringify(payload) });
@@ -439,7 +483,7 @@ try {
       if (method === 'POST') {
         let submission;
         try { submission = route.request().postDataJSON(); }
-        catch { return route.fulfill({ status: 400, headers: workerFixtureHeaders, body: JSON.stringify({ error: 'Invalid QA submission JSON.' }) }); }
+        catch { return route.fulfill({ status: 400, headers: fixtureHeaders, body: JSON.stringify({ error: 'Invalid QA submission JSON.' }) }); }
         const isMarketplace = path === '/api/marketplace';
         const target = isMarketplace ? mockedMarketplaceSubmissions : mockedJobSubmissions;
         target.push({ path, payload: submission });
@@ -449,11 +493,11 @@ try {
           '/api/job-seekers': 'candidate'
         }[path];
         if (!expectedType || submission?.type !== expectedType || !submission?.title || !submission?.body || submission.publishConsent !== true) {
-          return route.fulfill({ status: 400, headers: workerFixtureHeaders, contentType: 'application/json', body: JSON.stringify({ error: 'Invalid QA community submission.' }) });
+          return route.fulfill({ status: 400, headers: fixtureHeaders, contentType: 'application/json', body: JSON.stringify({ error: 'Invalid QA community submission.' }) });
         }
         return route.fulfill({
           status: 201,
-          headers: workerFixtureHeaders,
+          headers: fixtureHeaders,
           contentType: 'application/json',
           body: JSON.stringify({
             ok: true,
@@ -1137,6 +1181,19 @@ try {
       body:JSON.stringify({user:{id:'runtime-test-seller',email:'seller@playwright.invalid',displayName:'Playwright Seller',role:'seller'}})
     });
   });
+  // Consent belongs to the synthetic seller session used by this browser audit.
+  // Do not weaken account/consent guards or contact the live production identity API.
+  await page.route(workerUrl + '/identity/ugc-consent**', async route => {
+    const method=route.request().method();
+    if(method==='OPTIONS')return route.fulfill({status:204,headers:versionedApiFixtureHeaders});
+    if(method==='GET')return route.fulfill({status:200,headers:versionedApiFixtureHeaders,body:JSON.stringify({accepted:true,termsVersion:'2026-12-09',acceptedAt:'2026-12-26T00:00:00.000Z'})});
+    if(method==='POST'){
+      let payload={};try{payload=route.request().postDataJSON()||{}}catch{}
+      if(payload.accept!==true||payload.termsVersion!=='2026-12-09')return route.fulfill({status:400,headers:versionedApiFixtureHeaders,body:JSON.stringify({error:'Invalid QA consent payload.'})});
+      return route.fulfill({status:200,headers:versionedApiFixtureHeaders,body:JSON.stringify({accepted:true,termsVersion:'2026-12-09',acceptedAt:'2026-12-26T00:00:00.000Z'})});
+    }
+    return route.fulfill({status:405,headers:versionedApiFixtureHeaders,body:JSON.stringify({error:'Method not allowed.'})});
+  });
   await page.evaluate(() => {
     localStorage.setItem('hubaish_identity_session_v1','runtime-test-session');
     localStorage.setItem('hubaish_identity_user_v1',JSON.stringify({
@@ -1447,10 +1504,13 @@ try {
   await jobSubmitButton.focus();
   await page.keyboard.press('Enter');
   await expect.poll(() => mockedJobSubmissions.length).toBe(1).catch(async error => {
-    const diagnostic = await page.evaluate(() => {
+    const diagnostic = await page.evaluate(workerRequests => {
       const form = document.getElementById('jobListingForm');
       return {
         events: window.__jobSubmissionUiEvents || [],
+        workerRequests,
+        account: window.HubaishAccount?.getCurrentUser?.() || null,
+        consent: window.HubaishUgcConsent?.isAccepted?.() ?? null,
         status: form?.querySelector('[data-job-form-status]')?.textContent || '',
         state: form?.querySelector('[data-job-form-status]')?.dataset.state || '',
         values: form ? Array.from(form.elements).filter(item => item.name).map(item => ({
@@ -1462,7 +1522,7 @@ try {
         open: form?.closest('details')?.open,
         activeElement: document.activeElement?.outerHTML?.slice(0, 260) || ''
       };
-    });
+    }, workerRequestDiagnostics);
     throw new Error('The job form was tapped but no Worker POST was recorded. ' + JSON.stringify(diagnostic) + ' | ' + error.message);
   });
   await expect(page.locator('#jobListingForm [data-job-form-status]')).toHaveAttribute('data-state','success');
@@ -2208,7 +2268,25 @@ try {
   // Gallery must hide the withdrawn Marwaha image and support a responsive video lightbox.
   await page.locator('#heritageGalleryCount').waitFor({ state: 'visible', timeout: 10000 });
   const galleryCards = page.locator('#heritageGalleryGrid .heritage-gallery-card');
-  await page.waitForFunction(() => Number(document.querySelector('#heritageGalleryCount')?.textContent) === 2, null, { timeout: 10000 });
+  try {
+    await page.waitForFunction(() => Number(document.querySelector('#heritageGalleryCount')?.textContent) === 2, null, { timeout: 10000 });
+  } catch (error) {
+    const diagnostic = await page.evaluate(() => ({
+      countText: document.querySelector('#heritageGalleryCount')?.textContent || '',
+      cards: [...document.querySelectorAll('#heritageGalleryGrid .heritage-gallery-card')].map(card => ({
+        title: card.textContent?.trim() || '',
+        image: card.querySelector('img')?.getAttribute('src') || '',
+        video: card.classList.contains('is-video-card')
+      })),
+      liveRows: (window.HubaishCloud?.exportData?.()?.landmarks || []).filter(row => row?.image_verified === true || row?.media_type === 'video' || row?.video_url).map(row => ({
+        id: row.id, title: row.title_ar, mediaType: row.media_type, imageVerified: row.image_verified,
+        imageUrl: row.image_url, videoUrl: row.video_url, source: row.image_source_url || row.source_url
+      }))
+    }));
+    throw new Error('Expected exactly the two isolated gallery fixtures. ' + JSON.stringify({
+      requests: liveContentFixtureRequests, diagnostic, cause: error.message
+    }));
+  }
   if (await galleryCards.count() !== 2) throw new Error('The local gallery test fixture must show one QA photo and one test video; no unsupported live photo is seeded.');
   if (await galleryCards.filter({ hasText: 'نقش مسجد مروحة الأثري' }).count()) throw new Error('The withdrawn Marwaha inscription image card is still visible.');
   const galleryImages=page.locator('#heritageGalleryGrid .heritage-gallery-card img');
@@ -2996,13 +3074,18 @@ try {
     ]);
   });
   if (!swReady.supported || swReady.state !== 'activated') {
-    const registrations = await page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).map(registration => ({
-      scope: registration.scope,
-      active: registration.active?.state || null,
-      installing: registration.installing?.state || null,
-      waiting: registration.waiting?.state || null
-    })));
-    throw new Error('Service Worker did not reach activated state within 15 seconds: ' + JSON.stringify({ swReady, registrations }));
+    const serviceWorkerDiagnostics = await page.evaluate(async () => {
+      const url=new URL('./sw.js',document.baseURI).href;
+      let response=null,registerError=null,registrationState=null;
+      try{const fetched=await fetch(url,{cache:'no-store'});response={status:fetched.status,type:fetched.headers.get('content-type'),size:(await fetched.clone().arrayBuffer()).byteLength};}catch(error){response={error:String(error?.message||error)}}
+      try{
+        const registration=await navigator.serviceWorker.register(url);
+        registrationState={scope:registration.scope,active:registration.active?.state||null,installing:registration.installing?.state||null,waiting:registration.waiting?.state||null};
+      }catch(error){registerError=String(error?.stack||error?.message||error)}
+      const registrations=await navigator.serviceWorker.getRegistrations();
+      return {location:location.href,origin:location.origin,secureContext:isSecureContext,documentBase:document.baseURI,url,response,registerError,registrationState,registrations:registrations.map(item=>({scope:item.scope,active:item.active?.state||null,installing:item.installing?.state||null,waiting:item.waiting?.state||null}))};
+    });
+    throw new Error('Service Worker did not reach activated state within 15 seconds: ' + JSON.stringify({ swReady, serviceWorkerDiagnostics }));
   }
   await page.reload({ waitUntil: 'domcontentloaded', timeout: 30000 });
   await page.locator('#view-home.active').waitFor({ state: 'visible', timeout: 10000 });

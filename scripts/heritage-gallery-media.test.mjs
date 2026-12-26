@@ -153,3 +153,10 @@ test('service and heritage shortcuts navigate to their existing destination pane
   assert.match(app, /HubaishOpenHeritagePane/);
   for (const pane of ['library','history','places','districts']) assert.ok(app.includes("'" + pane + "'"));
 });
+
+test('gallery Playwright fixture isolates its QA photo and video from preserved visitor media', async () => {
+  const audit = await read('scripts/audit-runtime.mjs');
+  assert.ok(audit.includes("!/^visitor-(?:photo|video)-/i.test(String(row?.id || ''))"));
+  assert.ok(audit.includes("id: 'runtime-gallery-photo-test'"));
+  assert.ok(audit.includes("id: 'runtime-gallery-video-test'"));
+});
