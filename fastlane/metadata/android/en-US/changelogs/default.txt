@@ -1,1 +1,1 @@
-Unified media profiles, improved full-profile and WhatsApp/Telegram links, hid empty sections, and strengthened public data sanitization.
+Secure media review uploads, private moderator previews, a unified media queue, and improved profile dialogs and contact links.

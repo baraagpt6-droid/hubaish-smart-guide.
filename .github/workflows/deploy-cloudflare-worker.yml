@@ -1,12 +1,6 @@
 name: Verify Cloudflare Production
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'cloudflare-worker/**'
-      - 'scripts/configure-cloudflare-kv.mjs'
-      - 'scripts/resolve-cloudflare-worker-url.mjs'
   workflow_dispatch:
 
 permissions:

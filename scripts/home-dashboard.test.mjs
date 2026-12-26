@@ -45,7 +45,8 @@ test('Home keeps eleven unique shortcut icons with an even four-by-two grid and 
 
 test('Home cards use eleven transparent 160px WebP icons and pre-cache all artwork',()=>{
   assert.equal((dashboard.match(/class="home-lucide-icon"/g)||[]).length,11);
-  for(const name of ['map','landmark','book-open','store','briefcase','images','megaphone','sprout','radio','frame','graduation-cap','share-2'])assert.match(dashboard,new RegExp('data-lucide="'+name+'"'));
+  for(const name of ['map','landmark','book-open','store','briefcase','images','megaphone','sprout','radio','frame','graduation-cap'])assert.match(dashboard,new RegExp('data-lucide="'+name+'"'));
+  assert.match(dashboard, /<svg class="ui-icon home-share-svg" viewBox="0 0 24 24"/);
   assert.equal(icons.length,11);
   for(let i=0;i<icons.length;i++){
     assert.equal(icons[i].subarray(0,4).toString(),'RIFF');
@@ -72,7 +73,9 @@ test('Home cards use eleven transparent 160px WebP icons and pre-cache all artwo
   assert.match(css,/\.home-icon-disc\s*\{[^}]*width:56px;height:56px;border:0;[^}]*background:transparent/);
   assert.match(css,/\.home-lucide-icon\s*\{[^}]*width:56px;height:56px/);
   assert.doesNotMatch(css,/mask-image/);
-  assert.doesNotMatch(dashboard,/<svg|home-utility-links|favorites/);
+  assert.equal((dashboard.match(/<svg/g)||[]).length,1,'only the compact app-share icon uses inline SVG in the home dashboard');
+  assert.match(dashboard, /<svg class="ui-icon home-share-svg"/);
+  assert.doesNotMatch(dashboard,/home-utility-links|favorites/);
   assert.match(html,/class="hero-shortcuts"[^>]*hidden/);
   assert.doesNotMatch(js,/createElementNS|home-utility-links|favOpenBtn/);
   assert.match(js,/guardSpeedDialCardOverlap/);
@@ -133,7 +136,7 @@ test('Bottom content clearance is single-counted for navigation and fixed assist
   assert.match(css,/view-section\.active \{padding-bottom:78px!important\}/);
   assert.match(css,/main\.container>#view-home\.active \{padding-bottom:48px!important\}/);
   assert.doesNotMatch(css,/padding-bottom:100px/);
-  assert.match(sw,/self-healing-v100/);
+  assert.match(sw,/self-healing-v144/);
   assert.match(sw,/'assets\/lucide\/heart-pulse\.svg'/);
   assert.match(sw,/'haptics\.js'/);
 });

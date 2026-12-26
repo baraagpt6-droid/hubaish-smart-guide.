@@ -414,7 +414,8 @@ test("health exposes safe index and list diagnostics without performing a KV lis
     assert.equal(body.kvGetOk, true);
     assert.equal(body.kvIndexReadOk, true);
     assert.equal(body.adminIndexStateReadOk, true);
-    assert.equal(body.kvListOk, false);
+    assert.equal(body.kvListOk, null);
+    assert.equal(body.kvListStale, true);
     assert.equal(body.adminIndexReady, false);
     assert.equal(body.adminIndexIssue, "KV_LIST_FAILED");
     assert.equal(JSON.stringify(body).includes("root"), false);
@@ -622,7 +623,7 @@ test("submission index tracks community submit, approval, publication and reject
   assert.equal(index.ids.includes(second.id), false);
 });
 
-test("visitor image and video submissions are indexed, approved, streamed and rejected", async () => {
+test("visitor photos and direct-link videos are moderated while inline video payloads are rejected without private storage", async () => {
   const kv = new MemoryKV({ "user:root": rootUser() });
   const env = makeEnv(kv);
   const token = await makeToken("root", "super_admin", "root-v1");
@@ -652,14 +653,21 @@ test("visitor image and video submissions are indexed, approved, streamed and re
   assert.equal(photoResponse.status, 201);
   assert.equal(photo.mediaType, "photo");
 
-  const videoResponse = await createVisitorMedia("video", "Synthetic visitor video", {
+  const inlineVideoResponse = await createVisitorMedia("video", "Inline video must not persist", {
     name: "qa.mp4",
     mimeType: "video/mp4",
     dataUrl: "data:video/mp4;base64,AAAA"
   });
+  const inlineVideo = await inlineVideoResponse.json();
+  assert.equal(inlineVideoResponse.status, 503);
+  assert.equal(inlineVideo.code, "PRIVATE_MEDIA_STORAGE_REQUIRED");
+
+  const videoUrl = "https://cdn.example.com/qa.mp4";
+  const videoResponse = await createVisitorMedia("video", "Synthetic visitor video", null, videoUrl);
   const video = await videoResponse.json();
   assert.equal(videoResponse.status, 201);
   assert.equal(video.mediaType, "video");
+  assert.equal(video.storage, "link");
 
   const index = await kv.get("visitor_photos:index", "json");
   assert.equal(index.complete, true);
@@ -672,7 +680,7 @@ test("visitor image and video submissions are indexed, approved, streamed and re
   assert.equal(review.listDegraded, false);
   assert.equal(review.submissions.length, 2);
   assert.ok(review.submissions.some(item => item.mediaType === "photo" && item.id === photo.id && item.license === "CC BY 4.0"));
-  assert.ok(review.submissions.some(item => item.mediaType === "video" && item.id === video.id && item.license === "CC BY 4.0" && item.previewUrl.includes("/review/photo-submissions/media?id=")));
+  assert.ok(review.submissions.some(item => item.mediaType === "video" && item.id === video.id && item.license === "CC BY 4.0" && item.previewUrl === videoUrl && !item.attachment));
 
   const pendingPublic = await worker.fetch(new Request(
     "https://worker.test/public/photo-submissions/media?id=" + encodeURIComponent(video.id),
@@ -683,9 +691,8 @@ test("visitor image and video submissions are indexed, approved, streamed and re
     "https://worker.test/review/photo-submissions/media?id=" + encodeURIComponent(video.id),
     { headers: { Authorization: "Bearer " + token, Range: "bytes=0-1" } }
   ), env);
-  assert.equal(pendingPreview.status, 206);
-  assert.equal(pendingPreview.headers.get("content-type"), "video/mp4");
-  assert.equal((await pendingPreview.arrayBuffer()).byteLength, 2);
+  assert.equal(pendingPreview.status, 404);
+  assert.ok(review.submissions.some(item => item.id === video.id && item.previewUrl === videoUrl && !item.attachment));
 
   const originalFetch = globalThis.fetch;
   let liveContent = {
@@ -736,7 +743,7 @@ test("visitor image and video submissions are indexed, approved, streamed and re
   assert.equal(videoRow?.media_type, "video");
   assert.equal(videoRow?.gallery_only, true);
   assert.equal(videoRow?.category, "gallery_media");
-  assert.ok(videoRow?.video_url?.startsWith("https://worker.test/"));
+  assert.equal(videoRow?.video_url, videoUrl);
   assert.equal(videoRow?.image_photographer, "QA video");
   assert.equal(videoRow?.image_credit, "Video: QA video");
   assert.equal(videoRow?.image_license, "CC BY 4.0");
@@ -751,9 +758,7 @@ test("visitor image and video submissions are indexed, approved, streamed and re
     "https://worker.test/public/photo-submissions/media?id=" + encodeURIComponent(video.id),
     { headers: { Range: "bytes=0-1" } }
   ), env);
-  assert.equal(mediaResponse.status, 206);
-  assert.equal(mediaResponse.headers.get("content-type"), "video/mp4");
-  assert.equal((await mediaResponse.arrayBuffer()).byteLength, 2);
+  assert.equal(mediaResponse.status, 404, "direct-link videos must not be proxied as uploaded private files");
 
   const updated = await kv.get("visitor_photos:index", "json");
   assert.equal(updated.ids.includes(photo.id), false);
@@ -775,7 +780,7 @@ test("visitor image and video submissions are indexed, approved, streamed and re
 test("20 MiB R2 visitor video stays pending, streams by byte range, then publishes with photographer credit", async () => {
   const kv = new MemoryKV({ "user:root": rootUser() });
   const bucket = new MemoryR2();
-  const env = makeEnv(kv,{MEDIA_BUCKET:bucket});
+  const env = makeEnv(kv,{MEDIA_BUCKET:bucket,DB:{prepare(sql){return {bind(){return {async run(){return {meta:{changes:1}}},async all(){return {results:[]}}}}}}}});
   const token = await makeToken("root","super_admin","root-v1");
   const form = new FormData();
   form.append("name","صالح بن أحمد");
@@ -1476,6 +1481,7 @@ test("public source endpoints read cached snapshots and never call upstream APIs
 
 test("six-hour schedule caches validated Open-Meteo, Aladhan, Fawazahmed0 and ReliefWeb snapshots", async () => {
  const kv=new MemoryKV(),env=makeEnv(kv),originalFetch=globalThis.fetch,calls=[];
+ const referenceDate=new Date(Date.now()-24*60*60*1000).toISOString().slice(0,10);
  env.RELIEFWEB_APPNAME="hubaish-test-approved";
  globalThis.fetch=async input=>{
   const url=new URL(typeof input==="string"?input:input.url);
@@ -1493,8 +1499,8 @@ test("six-hour schedule caches validated Open-Meteo, Aladhan, Fawazahmed0 and Re
   });
   if(url.hostname==="tassidicambio.bancaditalia.it")return new Response([
    "Country,Currency,ISO Code,UIC Code,Euro,US dollar,Rate convention against Dollar,Rate convention against Euro,Reference date (CET)",
-   "EUROPEAN MONETARY UNION,Euro,EUR,242,1,0.9342,Foreign currency amount for 1 Dollar.,Foreign currency amount for 1 Euro.,2026-12-18",
-   "TURKEY,Turkey Lira (new),TRY,267,55.0372,51.4174,Foreign currency amount for 1 Dollar.,Foreign currency amount for 1 Euro.,2026-12-18"
+   "EUROPEAN MONETARY UNION,Euro,EUR,242,1,0.9342,Foreign currency amount for 1 Dollar.,Foreign currency amount for 1 Euro.,"+referenceDate,
+   "TURKEY,Turkey Lira (new),TRY,267,55.0372,51.4174,Foreign currency amount for 1 Dollar.,Foreign currency amount for 1 Euro.,"+referenceDate
   ].join("\n"),{status:200,headers:{"content-type":"text/csv"}});
   if(url.hostname==="api.reliefweb.int")return Response.json({
    data:[{id:"rw-1",fields:{title:"Yemen humanitarian update",date:{created:"2026-12-05T10:00:00+00:00"},url:"https://reliefweb.int/report/yemen/example",source:[{name:"OCHA"}]}}]
@@ -1513,7 +1519,7 @@ test("six-hour schedule caches validated Open-Meteo, Aladhan, Fawazahmed0 and Re
   assert.equal((await kv.get("external:exchange-rates:v1","json")).history[0].yerPerSar,250.25/3.75);  const exchangeSnapshot=await kv.get("external:exchange-rates:v1","json");
   assert.equal(exchangeSnapshot.rates.usd.eur,0.9342);
   assert.equal(exchangeSnapshot.rates.usd.try,51.4174);
-  assert.deepEqual(exchangeSnapshot.referenceRates,{base:"USD",rates:{eur:0.9342,try:51.4174},date:"2026-12-18",source:"Banca d’Italia",sourceUrl:"https://tassidicambio.bancaditalia.it/terzevalute-wf-web/rest/v1.0/latestRates?lang=en",referenceConvention:"Foreign currency amount for 1 USD",disclaimer:"Indicative daily reference rates; publication may lag the reference date."});
+  assert.deepEqual(exchangeSnapshot.referenceRates,{base:"USD",rates:{eur:0.9342,try:51.4174},date:referenceDate,source:"Banca d’Italia",sourceUrl:"https://tassidicambio.bancaditalia.it/terzevalute-wf-web/rest/v1.0/latestRates?lang=en",referenceConvention:"Foreign currency amount for 1 USD",disclaimer:"Indicative daily reference rates; publication may lag the reference date."});
   assert.ok(calls.some(url=>url.hostname==="tassidicambio.bancaditalia.it"));
   const relief=await kv.get("external:reliefweb:v1","json");
   assert.equal(relief.items[0].source,"OCHA");
@@ -1527,7 +1533,7 @@ test("six-hour schedule caches validated Open-Meteo, Aladhan, Fawazahmed0 and Re
   assert.equal((await response.json()).items.length,1);  const exchangeApi=await worker.fetch(makeRequest("/api/exchange-rates"),env);
   assert.equal(exchangeApi.status,200);
   const exchangeBody=await exchangeApi.json();
-  assert.equal(exchangeBody.referenceRates.date,"2026-12-18");
+  assert.equal(exchangeBody.referenceRates.date,referenceDate);
   assert.equal(exchangeBody.referenceRates.rates.eur,0.9342);
   assert.equal(exchangeBody.referenceRates.rates.try,51.4174);
  } finally {
@@ -2086,4 +2092,19 @@ test("service faults stay pending until review and retain their category and dat
   assert.equal(publicFaults.submissions[0].occurredAt, "2026-12-21");
   const publicLostFound = await worker.fetch(makeRequest("/api/lost-found"), env);
   assert.deepEqual((await publicLostFound.json()).submissions, []);
+});
+
+test("direct request public feed stays HTTP 200 when KV.list is over quota and returns a degradation signal", async () => {
+  const kv=new MemoryKV({},true);
+  const env=makeEnv(kv,{DB:{prepare(){return {bind(){return {
+    async all(){return {results:[]}},
+    async run(){return {success:true,meta:{changes:1}}}
+  }}}}}});
+  const response=await worker.fetch(makeRequest("/api/direct-requests"),env);
+  const body=await response.json();
+  assert.equal(response.status,200);
+  assert.deepEqual(body.requests,[]);
+  assert.equal(body.listDegraded,true);
+  assert.equal(body.listIssue,"KV_LIST_FAILED");
+  assert.equal(kv.listCalls,1);
 });

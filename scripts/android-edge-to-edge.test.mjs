@@ -33,6 +33,11 @@ test('Android generation uses the current WindowCompat edge-to-edge API', async 
   const systemItems = patch.match(/system_items\s*=\s*\{([\s\S]*?)\n\}/)?.[1] ?? '';
 
   assert.match(method, /WindowCompat\.enableEdgeToEdge\(getWindow\(\)\)/);
+  assert.match(patch, /import android\.os\.Build;/);
+  assert.match(method, /splashScreen\.setKeepOnScreenCondition\(/);
+  const api31ExitGuard = method.indexOf('if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {');
+  const exitAnimationListener = method.indexOf('splashScreen.setOnExitAnimationListener(');
+  assert.ok(api31ExitGuard >= 0 && exitAnimationListener > api31ExitGuard, 'the compatibility exit-animation listener must be restricted to Android 12+');
   assert.match(method, /FLAG_DEBUGGABLE/);
   assert.match(method, /WebView\.setWebContentsDebuggingEnabled\(true\)/);
   assert.match(method, /WindowCompat\.getInsetsController/);

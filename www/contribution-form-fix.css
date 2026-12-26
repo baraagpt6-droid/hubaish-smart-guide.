@@ -48,4 +48,92 @@ body:has(.modal-backdrop.open) .ai-fab-wrap{opacity:0!important;visibility:hidde
   width:100%;font-size:12px;line-height:1.5;overflow-wrap:anywhere;word-break:break-word
 }
 #photoContributionForm .heritage-frame-preview [hidden]{display:none!important}
-#photoContributionForm .field-label{display:block}
+#photoContributionForm .field-label{display:block}/* Compact and accessible image/video contribution states */
+.community-contribution-modal .modal-head{
+  padding-inline:18px!important;
+  gap:12px!important;
+}
+.community-contribution-modal .modal-head>div{
+  min-width:0;
+  padding-inline:2px;
+}
+.community-contribution-modal .modal-head strong{
+  display:block;
+  line-height:1.55;
+  overflow-wrap:anywhere;
+}
+.community-contribution-modal .modal-head .small{
+  margin:3px 0 0;
+  line-height:1.65;
+}
+#photoContributionForm textarea{
+  resize:vertical;
+  min-height:82px;
+  max-height:240px;
+}
+#photoContributionForm .file-pick{
+  gap:8px;
+  padding:10px;
+}
+#photoContributionForm .file-pick .hubaish-file-control{
+  gap:7px;
+}
+#photoContributionForm .file-pick-name{
+  flex:1 1 120px;
+  min-width:0;
+  margin:0;
+}
+#photoContributionForm .heritage-frame-preview.is-empty{
+  display:grid;
+  gap:5px;
+  min-height:58px;
+  margin:7px 0;
+  padding:9px 11px;
+}
+#photoContributionForm .heritage-frame-preview.is-empty>p{
+  display:none!important;
+}
+#photoContributionForm .heritage-frame-preview.is-empty .heritage-frame-status{
+  min-height:0;
+  margin:0;
+  line-height:1.45;
+  font-size:10px;
+}
+#photoContributionForm [data-draft-status]{
+  min-height:1.25em;
+  margin:5px 0 0;
+  color:var(--sub);
+  font-size:10px;
+  line-height:1.6;
+}
+#photoContributionForm [data-video-size-note]{
+  padding:8px 10px;
+  border-inline-start:3px solid #D4AF37;
+  border-radius:8px;
+  background:rgba(212,175,55,.1);
+  color:var(--text);
+  line-height:1.65;
+}
+#photoContributionForm [data-video-size-note][hidden]{
+  display:none!important;
+}
+.hubaish-ugc-consent-check{color:#fff!important;background:rgba(199,168,106,.12);border-color:rgba(227,194,124,.72)}
+.hubaish-ugc-consent-check span{color:#fff!important;font-weight:750}
+.hubaish-ugc-consent-status{min-height:1.5em;color:#f7e4b4!important;font-weight:700}
+.hubaish-ugc-consent-actions button.is-loading{display:inline-flex;align-items:center;gap:9px}
+.hubaish-ugc-consent-actions button.is-loading::before{content:'';width:14px;height:14px;border:2px solid currentColor;border-inline-start-color:transparent;border-radius:50%;animation:hubaish-consent-spin .72s linear infinite}
+@keyframes hubaish-consent-spin{to{transform:rotate(360deg)}}
+@media(max-width:420px){
+  .community-contribution-modal .modal-head{padding-inline:16px!important}
+  #photoContributionForm .file-pick .hubaish-file-button{max-width:100%;white-space:normal}
+  #photoContributionForm .heritage-frame-preview.is-empty{min-height:52px}
+}
+@media(prefers-reduced-motion:reduce){
+  .hubaish-ugc-consent-actions button.is-loading::before{animation:none}
+}
+
+#photoContributionForm [data-video-size-note]{display:block;line-height:1.75}
+#photoContributionForm [data-video-size-note][hidden]{display:none!important}
+#photoContributionForm [data-admin-whatsapp-fallback]{display:inline-flex;align-items:center;justify-content:center;min-height:42px;margin-top:9px;padding:8px 14px;border:1px solid #b9984d;border-radius:999px;background:#0b4b38;color:#fff;text-decoration:none!important;font-weight:800}
+#photoContributionForm [data-admin-whatsapp-fallback]:focus-visible{outline:2px solid #e6c878;outline-offset:3px}
+#photoContributionForm [data-admin-whatsapp-fallback][hidden]{display:none!important}

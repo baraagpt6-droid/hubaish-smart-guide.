@@ -92,7 +92,7 @@
     {n:['عيسى بن إبراهيم الربعي الوحاظي','Isa ibn Ibrahim al-Rubai al-Wuhazi','İsa bin İbrahim er-Rubai el-Vuhazi','Isa ibn Ibrahim al-Rubai al-Wuhazi'],r:['لغوي وأديب منسوب إلى وحاظة','Linguist and writer associated with Wuhaza','Vuhaza ile ilişkilendirilen dil bilgini','Linguiste associé à Wuhaza'],b:['تذكر الحاشية عيسى بن إبراهيم الربعي الوحاظي مؤلفاً لنظام الغريب، وتذكر أن وحاظة شملت جبل حبيش وأغواره.','The commentary names Isa ibn Ibrahim al-Rubai al-Wuhazi as author of Nizam al-Gharib and says Wuhaza included Mount Hubaish and its valleys.','Not, İsa bin İbrahim er-Rubai el-Vuhazi’yi Nizam al-Gharib yazarı olarak anar ve Vuhaza’nın Hubaish Dağı’nı kapsadığını belirtir.','La note cite Isa ibn Ibrahim al-Rubai al-Wuhazi comme auteur de Nizam al-Gharib et indique que Wuhaza englobait le mont Hubaish.'],u:'https://ablibrary.net/book_content/b/9942/156',s:'صفة جزيرة العرب — حاشية التحقيق'},
     {n:['إسماعيل بن إبراهيم الوحاظي','Ismail ibn Ibrahim al-Wuhazi','İsmail bin İbrahim el-Vuhazi','Ismail ibn Ibrahim al-Wuhazi'],r:['عالم لغوي من وحاظة','Language scholar associated with Wuhaza','Vuhaza ile ilişkili dil âlimi','Savant en langue associé à Wuhaza'],b:['تذكر الحاشية إسماعيل بن إبراهيم الوحاظي وتشير إلى قصيدته اللغوية قيد الأوابد ضمن الحركة العلمية في وحاظة وجبل حبيش.','The commentary names Ismail ibn Ibrahim al-Wuhazi and refers to his linguistic poem Qayd al-Awabid in its account of scholarship around Wuhaza and Mount Hubaish.','Not, İsmail bin İbrahim el-Vuhazi’yi anar ve Qayd al-Awabid adlı şiirine değinir.','La note mentionne Ismail ibn Ibrahim al-Wuhazi et son poème Qayd al-Awabid.'],u:'https://ablibrary.net/book_content/b/9942/156',s:'صفة جزيرة العرب — حاشية التحقيق'}
     ,
-    {n:['السلطان أسعد بن وائل الحميري','Sultan As\'ad ibn Wa\'il al-Himyari','Sultan Asad bin Wa\'il el-Himyari','Sultan As\'ad ibn Wa\'il al-Himyari'],r:['زعيم إمارة بني وائل في القرن الخامس الهجري','Leader of the Bani Wa\'il emirate in the fifth Hijri century','Beşinci hicrî yüzyılda Beni Vail emirliğinin lideri','Chef de l’émirat Bani Wa\'il au Ve siècle de l’Hégire'],b:['يرتبط في الروايات التاريخية بحصن يريس وإمارة بني وائل، وتذكر المادة المحلية دفنه في جامع الجعامي. لا يحدد الدليل سنة وفاة دقيقة.','Historical accounts associate him with Yaris Fort and the Bani Wa\'il emirate, and report his burial at Al-Jaami Mosque. No exact death year is established here.','Tarihî anlatılar onu Yaris Kalesi ve Beni Vail emirliğiyle ilişkilendirir; Al-Jaami Camii’ne defnedildiği aktarılır. Kesin ölüm yılı belirlenmemiştir.','Les récits historiques le relient au fort de Yaris et à l’émirat Bani Wa\'il; son inhumation à la mosquée Al-Jaami est rapportée. Aucune année exacte n’est établie.'],u:'https://www.thu-raein.com/index.php/ar/makhaleef-ar/hubaish-district-ar?id=17&view=category',s:'عمارة اليمني والأكوع والجندي — نقل محلي'}, 
+    {n:['السلطان أسعد بن وائل الحميري','Sultan As\'ad ibn Wa\'il al-Himyari','Sultan Asad bin Wa\'il el-Himyari','Sultan As\'ad ibn Wa\'il al-Himyari'],r:['زعيم إمارة بني وائل في القرن الخامس الهجري','Leader of the Bani Wa\'il emirate in the fifth Hijri century','Beşinci hicrî yüzyılda Beni Vail emirliğinin lideri','Chef de l’émirat Bani Wa\'il au Ve siècle de l’Hégire'],b:['يرتبط في الروايات التاريخية بحصن يريس وإمارة بني وائل، وتذكر المادة المحلية دفنه في جامع الجعامي. لا يحدد الدليل سنة وفاة دقيقة.','Historical accounts associate him with Yaris Fort and the Bani Wa\'il emirate, and report his burial at Al-Jaami Mosque. No exact death year is established here.','Tarihî anlatılar onu Yaris Kalesi ve Beni Vail emirliğiyle ilişkilendirir; Al-Jaami Camii’ne defnedildiği aktarılır. Kesin ölüm yılı belirlenmemiştir.','Les récits historiques le relient au fort de Yaris et à l’émirat Bani Wa\'il; son inhumation à la mosquée Al-Jaami est rapportée. Aucune année exacte n’est établie.'],u:'https://www.thu-raein.com/index.php/ar/makhaleef-ar/hubaish-district-ar?id=17&view=category',s:'عمارة اليمني والأكوع والجندي — نقل محلي'},
     {n:['الشيخ قاسم بن حمير الوائلي','Shaykh Qasim ibn Humayr al-Wa\'ili','Şeyh Kasım bin Humeyr el-Vaili','Cheikh Qasim ibn Humayr al-Wa\'ili'],r:['واقف مدرسة الزواحي بحسب الأكوع','Al-Zawahi School patron according to al-Akwa\'i','Al-Akwa\'i’ye göre Al-Zawahi Okulu vakfedicisi','Mécène de l’école d’al-Zawahi selon al-Akwa\'i'],b:['ينسب الأكوع إليه بناء مدرسة الزواحي وأوقافها. ويذكر الجندي أن المدرسة أحدثها بعض مشايخ بني وائل من غير أن يسمي شخصاً بعينه؛ لذلك تحفظ الروايتان منفصلتين.','Al-Akwa\'i attributes Al-Zawahi School and its endowments to him. Al-Jundi says it was established by some Bani Wa\'il shaykhs without naming an individual; the accounts remain separate.','Al-Akwa\'i okulu ve vakıflarını ona atfeder. Al-Jundi ise adı belirtilmeyen bazı Beni Vail şeyhlerinin kurduğunu söyler; iki anlatı ayrı tutulur.','Al-Akwa\'i lui attribue l’école et ses biens de fondation. Al-Jundi parle de certains cheikhs Bani Wa\'il sans nommer une personne; les récits restent distincts.'],u:'https://ablibrary.net/book_content/b/13555/431?lang=ar',s:'الأكوع، المدارس الإسلامية؛ الجندي، السلوك ص 431'},
     {n:['المهندس صادق محمد محمد الناهي','Engineer Sadiq Mohammed Mohammed al-Nahi','Mühendis Sadık Muhammed Muhammed en-Nahi','Ingénieur Sadiq Mohammed Mohammed al-Nahi'],r:['مهندس بترول ومؤسس مبادرة مديرية حبيش الطبيعة والإنسان','Petroleum engineer and founder of Hubaish Nature and People','Petrol mühendisi ve Hubaish Nature and People girişiminin kurucusu','Ingénieur pétrolier et fondateur de l’initiative Hubaish Nature et People'],b:['من أبناء قرية حضار في عزلة جبل عميقة بمديرية حبيش. يعمل في قطاع النفط والغاز منذ عام 2000، وأطلق في أكتوبر 2020 مبادرة «مديرية حبيش الطبيعة والإنسان» لتوثيق التراث وخدمة المجتمع المحلي عبر الحلول الرقمية والمعرفية.','From Hadhar village in Jabal Amiqa sub-district, Hubaish District. He has worked in the oil and gas sector since 2000 and launched the “Hubaish District: Nature and People” initiative in October 2020 to document heritage and serve the local community through digital and knowledge-based solutions.','Hubaish ilçesindeki Jabal Amiqa alt bölgesinde bulunan Hadhar köyündendir. 2000 yılından beri petrol ve gaz sektöründe çalışır; Ekim 2020’de mirası belgelemek ve dijital çözümlerle yerel topluma hizmet etmek için “Hubaish District: Nature and People” girişimini başlatmıştır.','Originaire du village de Hadhar, dans le sous-district de Jabal Amiqa, district de Hubaish. Il travaille dans le secteur pétrolier et gazier depuis 2000 et a lancé en octobre 2020 l’initiative « Hubaish District: Nature and People » pour documenter le patrimoine et servir la communauté locale grâce aux solutions numériques.'],u:'',s:'عدن الغد 2020 — رابط المقال الأصلي مطلوب'},
     {n:['الفقيه زيد بن الحسن الفائشي الحميري','Jurist Zayd ibn al-Hasan al-Fa\'ishi al-Himyari','Fakih Zeyd bin el-Hasan el-Faişi el-Himyari','Le juriste Zayd ibn al-Hasan al-Fa\'ishi al-Himyari'],r:['فقيه من وحاظة ومؤلف «التهذيب»','Jurist of Wuhaza and author of al-Tahdhib','Vuhaza fakihi ve al-Tahdhib yazarı','Juriste de Wuhaza et auteur d’al-Tahdhib'],b:['ينسب إلى وحاظة ويذكر له كتاب «التهذيب» في الفقه. وتروي المصادر أن له خزانة فقهية قيل إنها ضمت نحو 500 كتاب؛ وهي خزانة منسوبة إليه وليست إثباتاً أن جميع الكتب كانت مكتبة عامة للهجرة.','Associated with Wuhaza and credited with al-Tahdhib on jurisprudence. Sources attribute a collection of about 500 legal books to him; this is not presented as a public library belonging to the learning centre.','Vuhaza ile ilişkilendirilir ve fıkıh alanında al-Tahdhib adlı eserle anılır. Yaklaşık 500 hukuk kitabından oluşan bir koleksiyon kendisine atfedilir; bu, merkezin ortak kütüphanesi olarak sunulmaz.','Associé à Wuhaza et crédité d’al-Tahdhib en jurisprudence. Les sources lui attribuent une collection d’environ 500 livres de droit, sans la présenter comme une bibliothèque publique de l’établissement.'],u:'https://www.thu-raein.com/index.php/ar/makhaleef-ar/hubaish-district-ar?id=17&view=category',s:'الأفضل العباس الرسولي، العطايا السنية؛ الأكوع، هجر العلم ومعاقله'}
@@ -147,12 +147,13 @@
       const profile=window.HubaishCloud?.getDistrictProfile?.(name,lang)||null;
       const d=D.find(x=>x[0]===name)||[name,name,name,name,'الريف','Rural landscape','Kırsal görünüm','Paysage rural'];
       const record=villageIndex[name]||{villages:[],references:0};
+      const details=window.HubaishDistrictVillages?.getDistrictDetails?.(name)||null;
       const isFavorite=window.HubaishSmartFavorites?.isSaved?.('district:'+name)||false;
-      return {name,i,d,profile,villages:record.villages||[],references:record.references||0,isFavorite};
+      return {name,i,d,profile,details,searchTerms:record.searchTerms||[],villages:record.villages||[],references:record.references||0,isFavorite};
     });
     const items=window.HubaishDistrictVillages?.filterDistricts
       ?window.HubaishDistrictVillages.filterDistricts(baseItems,{query:q,district:options.district,type:options.type,favoriteOnly:options.favoriteOnly})
-      :baseItems.filter(x=>(!q||norm([x.name,...x.villages].join(' ')).includes(q))&&(!options.district||options.district==='all'||x.name===options.district));
+      :baseItems.filter(x=>(!q||norm([x.name,...x.villages,...(x.searchTerms||[])].join(' ')).includes(q))&&(!options.district||options.district==='all'||x.name===options.district));
     const labels={
       district:lang==='EN'?'Sub-district':lang==='TR'?'Bucak':lang==='FR'?'Sous-district':'عزلة',
       villageCount:lang==='EN'?'villages recorded in this guide':lang==='TR'?'rehberde kayıtlı köy':lang==='FR'?'villages répertoriés dans le guide':'قرى مسجلة في الدليل',
@@ -180,16 +181,60 @@
       });
       if(item.villages.length)host.append(wrap);
     };
+    const createJaafaraDetailSections=(box,details)=>{
+      if(!details)return;
+      const stats=document.createElement('div');stats.className='uzal-jaafara-stats';
+      [
+        ['السكان — تعداد 2004','نحو 3,003 نسمة'],
+        ['الارتفاع التقريبي','نحو 1,517 م']
+      ].forEach(([label,value])=>{
+        const stat=document.createElement('div');stat.className='uzal-jaafara-stat';
+        const caption=document.createElement('small');caption.textContent=label;
+        const amount=document.createElement('strong');amount.textContent=value;
+        stat.append(caption,amount);stats.append(stat);
+      });
+      box.append(stats);
+      const appendSection=(heading,items,kind)=>{
+        const section=document.createElement('section');section.className='uzal-jaafara-section '+kind;
+        const title=document.createElement('h4');title.className='village-chips-title';title.textContent=heading;
+        section.append(title);
+        const list=document.createElement('div');list.className='uzal-jaafara-items';
+        items.forEach(item=>{
+          const pill=document.createElement('div');pill.className='uzal-jaafara-item';
+          const name=document.createElement('strong');name.textContent=item.name;
+          pill.append(name);
+          if(item.population){
+            const population=document.createElement('small');population.textContent=item.population.toLocaleString('en-US')+' نسمة';pill.append(population);
+          }
+          if(item.parent){
+            const parent=document.createElement('small');parent.textContent='تابعة لقرية '+item.parent;pill.append(parent);
+          }
+          if(item.label){
+            const label=document.createElement('small');label.className='uzal-jaafara-note-label';label.textContent=item.label;pill.append(label);
+          }
+          if(item.description){
+            const description=document.createElement('p');description.textContent=item.description;pill.append(description);
+          }
+          list.append(pill);
+        });
+        section.append(list);box.append(section);
+      };
+      appendSection('قرى مرتبطة بالعزلة',details.mainVillages,'main-villages');
+      appendSection('محلات وتجمعات تابعة (تعداد 2004)',details.localities,'localities');
+      appendSection('ملاحظات محلية قيد التحقق',details.localNotes,'local-notes');
+    };
     const createHighlight=item=>{
       const box=document.createElement('section');box.className='uzlah-highlight-card';
       box.setAttribute('aria-label',labels.district+' '+item.name);
       const top=document.createElement('div');top.className='uzlah-highlight-head';
       const title=document.createElement('h3');title.textContent=labels.district+' '+(item.profile?.name||item.name);
-      const count=document.createElement('strong');count.className='uzlah-village-count';count.textContent=item.villages.length+' '+(item.villages.length===1?labels.villageCountOne:labels.villageCount);
+      const count=document.createElement('strong');count.className='uzal-village-count';count.textContent=item.villages.length+' '+(item.villages.length===1?labels.villageCountOne:labels.villageCount);
       top.append(title,count);
       const note=document.createElement('p');note.className='uzlah-note';note.textContent=item.profile?.description||labels.note;
       box.append(top,note);
-      if(item.villages.length){
+      if(item.name==='الجعافرة'&&item.details){
+        createJaafaraDetailSections(box,item.details);
+      }else if(item.villages.length){
         const subheading=document.createElement('strong');subheading.className='village-chips-title';subheading.textContent=labels.villages;
         box.append(subheading);addVillageChips(box,item);
       }else{
@@ -214,8 +259,8 @@
       const h=document.createElement('h3');h.className='item-title';h.textContent=(lang==='AR'?'عزلة ':lang==='EN'?'Sub-district ':lang==='TR'?'Bucak ':'Sous-district ')+visibleName;
       const origin=document.createElement('small');origin.className='uzal-original';origin.textContent=lang==='AR'?'':x.name;origin.hidden=lang==='AR';
       const defaultBody=lang==='AR'?'ملف لاستكشاف المشهد الجبلي والريفي، والمدرجات والحقول ومسارات المياه والمواضع المرتبطة بالعزلة.':lang==='EN'?'Explore this sub-district’s highland and rural setting, terraces, fields, water routes and associated place names.':lang==='TR'?'Bu bucağın dağlık çevresini, teraslarını, tarlalarını, su yollarını ve yer adlarını keşfedin.':'Découvrez les reliefs, terrasses, champs, voies d’eau et noms de lieux de ce sous-district.';
-      const body=document.createElement('p');body.className='item-body uzal-note';body.textContent=x.profile?.description||defaultBody;
-      const btn=document.createElement('button');btn.className='btn-sm';btn.type='button';btn.dataset.ask=(lang==='AR'?'عرفني على عزلة ':lang==='EN'?'Tell me about sub-district ':lang==='TR'?'Bana şu bucağı anlat: ':'Présentez-moi le sous-district ')+visibleName;btn.textContent=txt('ask',lang);
+      const body=document.createElement('p');body.className='item-body uzal-note';body.textContent=(x.name==='الجعافرة'&&lang==='AR'&&x.details?.summary)||x.profile?.description||defaultBody;
+      const btn=document.createElement('button');btn.className='btn-sm';btn.type='button';btn.dataset.ask=(lang==='AR'?'عرفني على عزلة ':lang==='EN'?'Tell me about sub-district ':lang==='TR'?'Bana şu bucağı anlat: ':'Présentez-moi le sous-district ')+visibleName;btn.dataset.askEntityType='district';btn.dataset.askEntityId='district:'+x.name;btn.dataset.askEntityLabel='عزلة '+visibleName;btn.textContent=txt('ask',lang);
       card.append(meta,h,origin,body,btn);
       if(x.villages.length)addVillageChips(card,x);
       if(window.HubaishSmartFavorites?.createButton)card.append(window.HubaishSmartFavorites.createButton('district:'+x.name,labels.district+' '+x.name,'district'));
@@ -299,7 +344,7 @@
     const list=document.createElement('div');list.className='radar-landmark-list';
     const rows=Array.isArray(places)?places:[];
     const createChip=item=>{
-      const button=document.createElement('button');button.type='button';button.className='radar-chip';button.textContent=localize(item,lang).title;button.dataset.ask=button.textContent;return button;
+      const button=document.createElement('button');button.type='button';button.className='radar-chip';button.textContent=localize(item,lang).title;button.dataset.ask=button.textContent;button.dataset.askEntityType=String(item.category||item.type||item.cat||(item.period?'history':'record'));button.dataset.askEntityId=String(item.id||'');button.dataset.askEntityLabel=button.textContent;return button;
     };
     rows.slice(0,8).forEach(item=>list.append(createChip(item)));
     const remaining=document.createElement('div');remaining.className='radar-landmark-rest';remaining.hidden=true;

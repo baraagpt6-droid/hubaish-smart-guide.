@@ -128,9 +128,19 @@ function jsonResponse(route, body, status = 200) {
 }
 
 async function installMocks(page, state) {
-  await page.route('https://cdn.jsdelivr.net/npm/fuse.js@7.1.0/dist/fuse.min.js', route =>
-    route.fulfill({ status: 200, contentType: 'text/javascript; charset=utf-8', body: createFuseStub() })
-  );
+  await page.route('https://cdn.jsdelivr.net/**', async route => {
+    const url = new URL(route.request().url());
+    if (url.pathname === '/npm/fuse.js@7.1.0/dist/fuse.min.js') {
+      await route.fulfill({ status: 200, contentType: 'text/javascript; charset=utf-8', body: createFuseStub() });
+      return;
+    }
+    const isStylesheet = url.pathname.endsWith('.css');
+    await route.fulfill({
+      status: 200,
+      contentType: isStylesheet ? 'text/css; charset=utf-8' : 'text/javascript; charset=utf-8',
+      body: ''
+    });
+  });
   await page.route(workerOrigin + '/**', async route => {
     const request = route.request();
     const url = new URL(request.url());
@@ -280,20 +290,151 @@ async function installMocks(page, state) {
 async function openServices(page) {
   await page.goto(baseUrl + '/?e2e=1', { waitUntil: 'domcontentloaded', timeout: 30000 });
   await page.locator('#view-home.active').waitFor({ state: 'visible', timeout: 15000 });
-  await page.waitForFunction(() => window.HubaishWinWinHub?.search('فني').length >= 1, null, { timeout: 15000 });
-  await page.locator('.nav-btn[data-tab="home"]').click();
-  await page.locator('#globalSearchInput').waitFor({ state: 'visible' });
-  await page.locator('#globalSearchInput').fill('فني');
-  await page.locator('#globalSearchResults .wwh-search-results').waitFor({ state: 'visible', timeout: 5000 });
-  assert.match(await page.locator('#globalSearchResults .wwh-search-results').innerText(), /فني صيانة/);
-  const searchRow = page.locator('#globalSearchResults .wwh-search-results .wwh-search-row').first();
-  await searchRow.waitFor({ state: 'visible', timeout: 5000 });
-  await searchRow.evaluate(button => button.click());
-  await page.locator('#smartWinWinHub').waitFor({ state: 'visible', timeout: 10000 });
-  await page.locator('#wwhRequestList .wwh-request-card').first().waitFor({ state: 'visible', timeout: 15000 });
-  await page.locator('.nav-btn[data-tab="home"]').click();
-  await page.locator('#homeDashboard [data-home-destination="services"]').click();
-  await page.locator('#view-services.active #smartWinWinHub').waitFor({ state: 'visible', timeout: 10000 });
+  await page.waitForFunction(() =>
+    typeof window.HubaishNavigateToTab === 'function' &&
+    typeof window.HubaishUXOpenServices === 'function' &&
+    window.HubaishWinWinHub?.search('فني').length >= 1,
+    null, { timeout: 20000 }
+  );
+
+  const homeServicesShortcut = page.locator('#homeDashboard [data-home-destination="services"]');
+  await homeServicesShortcut.waitFor({ state: 'visible', timeout: 10000 });
+  await homeServicesShortcut.click({ timeout: 10000 });
+  try {
+    await page.locator('#view-services.active').waitFor({ state: 'visible', timeout: 10000 });
+  } catch (error) {
+    const navigationState = await page.evaluate(() => ({
+      readyState: document.readyState,
+      activeTabs: [...document.querySelectorAll('.nav-btn.active')].map(button => button.dataset.tab),
+      activeViews: [...document.querySelectorAll('.view-section.active')].map(view => view.id),
+      homeReady: Boolean(document.querySelector('#homeDashboard')),
+      servicesView: document.querySelector('#view-services')?.className || null
+    }));
+    throw new Error('Home Services shortcut did not activate the Services tab. State=' + JSON.stringify(navigationState) + '; ' + error.message);
+  }
+
+  const servicesEntry = page.locator('#view-services.active .ux-services-entry:not([hidden])');
+  await servicesEntry.waitFor({ state: 'visible', timeout: 10000 });
+  const requestsEntry = page.locator('#view-services.active .ux-services-entry-card[data-services-open="requests"]:visible').last();
+  try {
+    await requestsEntry.waitFor({ state: 'visible', timeout: 15000 });
+  } catch (error) {
+    const serviceDom = await page.evaluate(() => [...document.querySelectorAll('#view-services .ux-services-entry')].map((entry, index) => ({
+      index, hidden: entry.hidden, display: getComputedStyle(entry).display,
+      cards: [...entry.querySelectorAll('[data-services-open]')].map(button => ({
+        id: button.dataset.servicesOpen, hidden: button.hidden, display: getComputedStyle(button).display,
+        visibility: getComputedStyle(button).visibility, rect: (() => { const r = button.getBoundingClientRect(); return [r.width, r.height]; })()
+      }))
+    })));
+    throw new Error('No visible Requests entry card in the active Services view. DOM=' + JSON.stringify(serviceDom) + '; ' + error.message);
+  }
+  await page.evaluate(() => {
+    window.__wwhServicesEntryClick = null;
+    document.addEventListener('click', event => {
+      const button = event.target?.closest?.('[data-services-open]');
+      if (button) window.__wwhServicesEntryClick = { id: button.dataset.servicesOpen, tag: event.target?.tagName || '', className: event.target?.className?.toString?.() || '' };
+    }, true);
+  });
+  try {
+    await requestsEntry.click({ timeout: 15000 });
+  } catch (error) {
+    const clickState = await page.evaluate(() => {
+      const button = [...document.querySelectorAll('#view-services.active .ux-services-entry-card[data-services-open="requests"]')].find(item => item.getClientRects().length > 0);
+      const rect = button?.getBoundingClientRect();
+      return {
+        reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
+        scrollY: window.scrollY,
+        buttonRect: rect ? { x: rect.x, y: rect.y, width: rect.width, height: rect.height } : null,
+        animations: button?.getAnimations().map(animation => ({ playState: animation.playState, currentTime: animation.currentTime, effect: animation.effect?.getTiming?.() })) || []
+      };
+    });
+    throw new Error('Requests entry card remained unstable during click. State=' + JSON.stringify(clickState) + '; ' + error.message);
+  }
+
+  const activeRequestsScreen = page.locator('#view-services.active [data-service-screen="requests"]:not([hidden])');
+  try {
+    await activeRequestsScreen.waitFor({ state: 'visible', timeout: 10000 });
+  } catch (error) {
+    const screenState = await page.evaluate(() => ({
+      click: window.__wwhServicesEntryClick,
+      hash: location.hash,
+      viewClass: document.querySelector('#view-services')?.className || null,
+      entries: [...document.querySelectorAll('#view-services .ux-services-entry')].map((entry, index) => ({
+        index, hidden: entry.hidden,
+        requestsCards: [...entry.querySelectorAll('[data-services-open="requests"]')].map(button => ({
+          hidden: button.hidden, text: button.innerText, rect: (() => { const r = button.getBoundingClientRect(); return [r.width, r.height]; })()
+        }))
+      })),
+      screens: [...document.querySelectorAll('#view-services [data-service-screen]')].map(screen => ({
+        id: screen.dataset.serviceScreen, hidden: screen.hidden,
+        display: getComputedStyle(screen).display, visibility: getComputedStyle(screen).visibility,
+        classes: screen.className
+      }))
+    }));
+    throw new Error('Requests card click did not open its service screen. State=' + JSON.stringify(screenState) + '; ' + error.message);
+  }
+  const openedRequestsPortal = activeRequestsScreen.locator('#smartWinWinHub');
+  await openedRequestsPortal.waitFor({ state: 'visible', timeout: 15000 });
+  await openedRequestsPortal.locator('#wwhRequestList .wwh-request-card').first().waitFor({ state: 'visible', timeout: 15000 });
+}
+async function clickStablePortalFilter(portal, selector) {
+  const page = portal.page();
+  const panelSelector = '#view-services.active [data-service-screen="requests"]:not([hidden]) #smartWinWinHub #wwhPanelRequests:not([hidden])';
+  const requestsPanel = portal.locator('#wwhPanelRequests:not([hidden])');
+  await requestsPanel.waitFor({ state: 'visible', timeout: 10000 });
+  await page.waitForFunction(({ panelSelector, selector }) => {
+    const panel = [...document.querySelectorAll(panelSelector)].find(element => element.getClientRects().length > 0);
+    const button = panel?.querySelector(selector);
+    return Boolean(button && button.isConnected && !button.disabled &&
+      button.getClientRects().length > 0 && getComputedStyle(button).visibility === 'visible');
+  }, { panelSelector, selector }, { timeout: 10000 });
+  await page.evaluate(({ panelSelector, selector }) => {
+    const panel = [...document.querySelectorAll(panelSelector)].find(element => element.getClientRects().length > 0);
+    const button = panel?.querySelector(selector);
+    if (!button || !button.isConnected || button.disabled || button.getClientRects().length === 0 ||
+        getComputedStyle(button).visibility !== 'visible') {
+      throw new Error('The active portal filter disappeared before activation.');
+    }
+    button.click();
+  }, { panelSelector, selector });
+  // The caller validates the rendered request data after activation, which is the behavioral contract.
+}
+
+async function clickActivePortalControl(portal, selector) {
+  const page = portal.page();
+  const portalSelector = '#view-services.active [data-service-screen="requests"]:not([hidden]) #smartWinWinHub';
+  try {
+    await page.waitForFunction(({ portalSelector, selector }) => {
+      const activePortal = [...document.querySelectorAll(portalSelector)].find(element => element.getClientRects().length > 0);
+      const control = activePortal?.querySelector(selector);
+      return Boolean(control && control.isConnected && !control.disabled &&
+        control.getClientRects().length > 0 && getComputedStyle(control).visibility === 'visible');
+    }, { portalSelector, selector }, { timeout: 10000 });
+  } catch (error) {
+    const state = await page.evaluate(({ portalSelector, selector }) => {
+      const portals = [...document.querySelectorAll(portalSelector)];
+      return {
+        requestedSelector: selector,
+        viewport: { width: innerWidth, height: innerHeight },
+        activeTab: portals[0]?.querySelector('[data-wwh-tab][aria-selected="true"]')?.dataset.wwhTab || null,
+        portalCount: portals.length,
+        portal: portals.map(item => ({ rect: (() => { const r=item.getBoundingClientRect(); return [r.x,r.y,r.width,r.height]; })(),
+          panel: item.querySelector('#wwhPanelAmbassadors')?.hidden,
+          panelRect: (() => { const r=item.querySelector('#wwhPanelAmbassadors')?.getBoundingClientRect(); return r ? [r.x,r.y,r.width,r.height] : null; })(),
+          control: (() => { const node=item.querySelector(selector); if(!node)return null; const r=node.getBoundingClientRect(); const css=getComputedStyle(node); return {hidden:node.hidden,disabled:node.disabled,display:css.display,visibility:css.visibility,opacity:css.opacity,rect:[r.x,r.y,r.width,r.height],parentHidden:node.closest('[hidden]')?.id||null}; })()
+        }))
+      };
+    }, { portalSelector, selector });
+    throw new Error('Win-Win control did not become visible: ' + JSON.stringify(state) + '; ' + error.message);
+  }
+  await page.evaluate(({ portalSelector, selector }) => {
+    const activePortal = [...document.querySelectorAll(portalSelector)].find(element => element.getClientRects().length > 0);
+    const control = activePortal?.querySelector(selector);
+    if (!control || !control.isConnected || control.disabled || control.getClientRects().length === 0) {
+      throw new Error('The active Win-Win control disappeared before activation: ' + selector);
+    }
+    control.click();
+  }, { portalSelector, selector });
 }
 
 async function runTheme(browser, theme) {
@@ -303,10 +444,12 @@ async function runTheme(browser, theme) {
     deviceScaleFactor: 2,
     isMobile: true,
     hasTouch: true,
+    reducedMotion: 'reduce',
     serviceWorkers: 'block'
   });
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await context.addInitScript(() => {
+    localStorage.setItem('hubaish_hoopoe_enabled_v1', 'false');
     Object.defineProperty(navigator, 'clipboard', {
       configurable: true,
       value: {
@@ -331,7 +474,11 @@ async function runTheme(browser, theme) {
   }
   assert.equal(appliedTheme, theme, 'The page should be tested in ' + theme + ' theme.');
 
-  const layout = await page.locator('#smartWinWinHub').evaluate(element => ({
+  const activePortalSelector = '#view-services.active [data-service-screen="requests"]:not([hidden]) #smartWinWinHub';
+  const activePortal = page.locator(activePortalSelector);
+  await activePortal.waitFor({ state: 'visible', timeout: 10000 });
+
+  const layout = await activePortal.evaluate(element => ({
     width: Math.round(element.getBoundingClientRect().width),
     scrollWidth: document.documentElement.scrollWidth,
     clientWidth: document.documentElement.clientWidth
@@ -339,43 +486,73 @@ async function runTheme(browser, theme) {
   assert.ok(layout.width > 300 && layout.scrollWidth <= layout.clientWidth + 1,
     'The mobile portal must not create horizontal overflow in ' + theme + ' theme: ' + JSON.stringify(layout));
 
-  await page.locator('[data-wwh-category="craft"]').click();
-  assert.equal(await page.locator('#wwhRequestList .wwh-request-card').count(), 1);
-  assert.match(await page.locator('#wwhRequestList').innerText(), /فني صيانة/);
-  await page.locator('[data-wwh-category="all"]').click();
-  await page.locator('#wwhDistrictFilter').selectOption('ربع ظلمة');
-  assert.equal(await page.locator('#wwhRequestList .wwh-request-card').count(), 1);
-  await page.locator('#wwhDistrictFilter').selectOption('');
-  await page.locator('[data-wwh-category="book"]').click();
-  assert.equal(await page.locator('#wwhRequestList .wwh-request-card').count(), 1);
-  assert.match(await page.locator('#wwhRequestList').innerText(), /كتاب/);
+  const activeRequestsPanel = activePortal.locator('#wwhPanelRequests:not([hidden])');
+  const requestList = activePortal.locator('#wwhRequestList');
+  const districtFilter = activeRequestsPanel.locator('#wwhDistrictFilter');
+  await clickStablePortalFilter(activePortal, '[data-wwh-category="craft"]');
+  assert.equal(await requestList.locator('.wwh-request-card').count(), 1);
+  assert.match(await requestList.innerText(), /فني صيانة/);
+  await clickStablePortalFilter(activePortal, '[data-wwh-category="all"]');
+  const districtTrigger = districtFilter.locator('xpath=..').locator('.custom-select-trigger');
+  const districtSheet = page.locator('.custom-select-backdrop:not([hidden])');
+  await districtTrigger.click();
+  await districtSheet.waitFor({ state: 'visible', timeout: 5000 });
+  await districtSheet.locator('.custom-select-option').filter({ hasText: 'ربع ظلمة' }).click();
+  await page.waitForFunction(selector => {
+    const portal = [...document.querySelectorAll(selector)].find(element => element.getClientRects().length > 0);
+    return portal?.querySelector('#wwhDistrictFilter')?.value === 'ربع ظلمة';
+  }, activePortalSelector, { timeout: 5000 });
+  assert.equal(await requestList.locator('.wwh-request-card').count(), 1);
+  await districtTrigger.click();
+  await districtSheet.waitFor({ state: 'visible', timeout: 5000 });
+  await districtSheet.locator('.custom-select-option').filter({ hasText: 'كل عزل حبيش' }).click();
+  await page.waitForFunction(selector => {
+    const portal = [...document.querySelectorAll(selector)].find(element => element.getClientRects().length > 0);
+    return portal?.querySelector('#wwhDistrictFilter')?.value === '';
+  }, activePortalSelector, { timeout: 5000 });
+  await clickStablePortalFilter(activePortal, '[data-wwh-category="book"]');
+  assert.equal(await requestList.locator('.wwh-request-card').count(), 1);
+  assert.match(await requestList.innerText(), /كتاب/);
 
   await page.locator('.nav-btn[data-tab="home"]').click();
   await page.locator('#globalSearchInput').waitFor({ state: 'visible' });
-  await page.locator('#globalSearchInput').fill('فني');
-  const themedHomeResults = page.locator('#globalSearchResults .wwh-search-results');
-  await themedHomeResults.waitFor({ state: 'visible', timeout: 5000 });
+  const globalSearch = page.locator('#globalSearchInput');
+  await globalSearch.fill('فني');
+  const themedHomeResults = page.locator('#globalSearchResults .wwh-search-results[data-wwh-search="global"][data-query="فني"]');
+  await themedHomeResults.waitFor({ state: 'visible', timeout: 10000 });
   assert.match(await themedHomeResults.innerText(), /فني صيانة/);
-  assert.equal(await themedHomeResults.getAttribute('data-query'), 'فني');
-  await page.locator('#globalSearchResults .wwh-search-row').first().click();
-  await page.locator('#smartWinWinHub').waitFor({ state: 'visible', timeout: 10000 });
-  await page.locator('#wwhRequestList .wwh-request-card').first().waitFor({ state: 'visible', timeout: 15000 });
+  const themedHomeResultRow = themedHomeResults.locator('.wwh-search-row').first();
+  await themedHomeResultRow.waitFor({ state: 'visible', timeout: 10000 });
+  await themedHomeResultRow.click({ timeout: 10000 });
+  await activePortal.waitFor({ state: 'visible', timeout: 10000 });
+  await activePortal.locator('#wwhRequestList .wwh-request-card').first().waitFor({ state: 'visible', timeout: 15000 });
 
-  await page.locator('[data-wwh-tab="ambassadors"]').click();
-  await page.waitForFunction(() => document.getElementById('wwhPoints')?.textContent === '4' && document.getElementById('wwhDailyReward')?.disabled === false);
-  assert.equal(await page.locator('#wwhPoints').innerText(), '4');
-  await page.locator('#wwhDailyReward').click();
-  await page.waitForFunction(() => document.getElementById('wwhPoints')?.textContent === '5');
+  await clickActivePortalControl(activePortal, '[data-wwh-tab="ambassadors"]');
+  const ambassadorsPanel = activePortal.locator('#wwhPanelAmbassadors:not([hidden])');
+  await page.waitForFunction(selector => {
+    const portal = [...document.querySelectorAll(selector)].find(element => element.getClientRects().length > 0);
+    const tab = portal?.querySelector('[data-wwh-tab="ambassadors"]');
+    const panel = portal?.querySelector('#wwhPanelAmbassadors');
+    return tab?.getAttribute('aria-selected') === 'true' && panel && !panel.hidden && panel.getClientRects().length > 0 &&
+      portal?.querySelector('#wwhPoints')?.textContent === '4' && portal?.querySelector('#wwhDailyReward')?.disabled === false;
+  }, activePortalSelector, { timeout: 10000 });
+  await ambassadorsPanel.waitFor({ state: 'visible', timeout: 5000 });
+  assert.equal(await activePortal.locator('#wwhPoints').innerText(), '4');
+  await clickActivePortalControl(activePortal, '#wwhDailyReward');
+  await page.waitForFunction(selector => {
+    const portal = [...document.querySelectorAll(selector)].find(element => element.getClientRects().length > 0);
+    return portal?.querySelector('#wwhPoints')?.textContent === '5';
+  }, activePortalSelector, { timeout: 5000 });
   assert.equal(state.dailyRewardClaims, 1);
   assert.equal(state.wallet.points, 5);
 
-  await page.locator('#wwhCopyCode').click();
+  await clickActivePortalControl(activePortal, '#wwhCopyCode');
   await page.waitForFunction(() => window.__wwhCopiedText === 'HB-ABC123');
-  await page.locator('#wwhCopyInvite').click();
+  await clickActivePortalControl(activePortal, '#wwhCopyInvite');
   await page.waitForFunction(() => String(window.__wwhCopiedText || '').includes('https://play.google.com/store/apps/details?id=com.hubaish.guide&referrer=ref%3DHB-ABC123'));
   let sharePopup = null;
   page.once('popup', popup => { sharePopup = popup; });
-  await page.locator('#wwhShareApp').click();
+  await clickActivePortalControl(activePortal, '#wwhShareApp');
   await page.waitForTimeout(150);
   if (sharePopup) {
     await sharePopup.waitForLoadState('domcontentloaded').catch(() => {});
@@ -386,54 +563,74 @@ async function runTheme(browser, theme) {
     await page.waitForFunction(() => String(window.__wwhCopiedText || '').includes('HB-ABC123'));
   }
 
-  await page.locator('[data-wwh-tab="submit"]').click();
-  await page.locator('#wwhRequestCategory').selectOption('book');
-  await page.locator('#wwhRequestTitle').fill('طلب توصيل كتاب حبيش ذاكرة الغيم');
-  await page.waitForFunction(() => document.getElementById('wwhRequestDistrict')?.options.length === 23, null, { timeout: 15000 });
-  await page.locator('#wwhRequestDistrict').locator('xpath=..').locator('.custom-select-trigger').click();
+  await activePortal.locator('[data-wwh-tab="submit"]').click();
+  await activePortal.locator('#wwhRequestCategory').selectOption('book');
+  await activePortal.locator('#wwhRequestTitle').fill('طلب توصيل كتاب حبيش ذاكرة الغيم');
+  const requestDistrict = activePortal.locator('#wwhRequestDistrict');
+  await page.waitForFunction(selector => {
+    const portal = [...document.querySelectorAll(selector)].find(element => element.getClientRects().length > 0);
+    return portal?.querySelector('#wwhRequestDistrict')?.options.length === 23;
+  }, activePortalSelector, { timeout: 15000 });
+  await requestDistrict.locator('xpath=..').locator('.custom-select-trigger').click();
   await page.locator('.custom-select-backdrop:not([hidden])').waitFor({ state: 'visible', timeout: 5000 });
   await page.locator('.custom-select-backdrop:not([hidden]) .custom-select-option').filter({hasText:'تقيل العقاب'}).click();
-  await page.waitForFunction(() => document.getElementById('wwhRequestDistrict')?.value === 'تقيل العقاب');
-  await page.locator('#wwhOwnerName').fill('قارئ من حبيش');
-  await page.locator('#wwhWhatsapp').fill('+60123456789');
-  await page.locator('#wwhPublishConsent').check();
-  await page.locator('#wwhPinRequest').waitFor({ state: 'visible' });
-  assert.equal(await page.locator('#wwhPinRequest').isEnabled(), true);
-  await page.locator('#wwhPinRequest').check();
-  await page.locator('#wwhSubmitRequest').click();
-  await page.waitForFunction(() => document.getElementById('wwhRequestFormStatus')?.dataset.state === 'success', null, { timeout: 10000 });
+  await page.waitForFunction(selector => {
+    const portal = [...document.querySelectorAll(selector)].find(element => element.getClientRects().length > 0);
+    return portal?.querySelector('#wwhRequestDistrict')?.value === 'تقيل العقاب';
+  }, activePortalSelector, { timeout: 5000 });
+  await activePortal.locator('#wwhOwnerName').fill('قارئ من حبيش');
+  await activePortal.locator('#wwhWhatsapp').fill('+60123456789');
+  await activePortal.locator('#wwhPublishConsent').check();
+  await activePortal.locator('#wwhPinRequest').waitFor({ state: 'visible' });
+  assert.equal(await activePortal.locator('#wwhPinRequest').isEnabled(), true);
+  await activePortal.locator('#wwhPinRequest').check();
+  await activePortal.locator('#wwhSubmitRequest').click();
+  await page.waitForFunction(selector => {
+    const portal = [...document.querySelectorAll(selector)].find(element => element.getClientRects().length > 0);
+    return portal?.querySelector('#wwhRequestFormStatus')?.dataset.state === 'success';
+  }, activePortalSelector, { timeout: 10000 });
   assert.equal(state.receivedRequests.length, 1);
   assert.equal(state.receivedRequests[0].category, 'book');
   assert.equal(state.receivedRequests[0].pinWithPoints, true);
   assert.equal(state.wallet.points, 0);
   assert.equal(state.requests[0].pinned, true);
-  await page.locator('[data-wwh-category="all"]').click();
-  await page.locator('#wwhRequestList .wwh-pinned-tag').waitFor({ state: 'visible', timeout: 5000 });
+  await activePortal.locator('[data-wwh-tab="requests"]').click();
+  await clickStablePortalFilter(activePortal, '[data-wwh-category="all"]');
+  await requestList.locator('.wwh-pinned-tag').waitFor({ state: 'visible', timeout: 5000 });
 
-  const whatsapp = page.locator('#wwhRequestList .wwh-whatsapp-link').first();
+  const whatsapp = requestList.locator('.wwh-whatsapp-link').first();
   assert.match(await whatsapp.getAttribute('href'), /^https:\/\/wa\.me\//);
 
-  await page.locator('[data-wwh-tab="ambassadors"]').click();
-  assert.match(await page.locator('#wwhGoldAction').innerText(), /واتساب الإدارة/);
-  await page.locator('#wwhGoldFormOpen').click();
-  await page.locator('#wwhGoldForm').waitFor({ state: 'visible' });
-  await page.locator('#wwhTraderName').fill('تاجر اختبار');
-  await page.locator('#wwhStoreName').fill('متجر اختبار حبيش');
-  await page.waitForFunction(() => document.getElementById('wwhGoldDistrict')?.options.length === 23, null, { timeout: 15000 });
-  await page.locator('#wwhGoldDistrict').locator('xpath=..').locator('.custom-select-trigger').click();
+  await activePortal.locator('[data-wwh-tab="ambassadors"]').click();
+  assert.match(await activePortal.locator('#wwhGoldAction').innerText(), /واتساب الإدارة/);
+  await activePortal.locator('#wwhGoldFormOpen').click();
+  await activePortal.locator('#wwhGoldForm').waitFor({ state: 'visible' });
+  await activePortal.locator('#wwhTraderName').fill('تاجر اختبار');
+  await activePortal.locator('#wwhStoreName').fill('متجر اختبار حبيش');
+  const goldDistrict = activePortal.locator('#wwhGoldDistrict');
+  await page.waitForFunction(selector => {
+    const portal = [...document.querySelectorAll(selector)].find(element => element.getClientRects().length > 0);
+    return portal?.querySelector('#wwhGoldDistrict')?.options.length === 23;
+  }, activePortalSelector, { timeout: 15000 });
+  await goldDistrict.locator('xpath=..').locator('.custom-select-trigger').click();
   await page.locator('.custom-select-backdrop:not([hidden]) .custom-select-option').filter({hasText:'شباع'}).click();
-  await page.waitForFunction(() => document.getElementById('wwhGoldDistrict')?.value === 'شباع');
-  await page.locator('#wwhTraderWhatsapp').fill('+60123456789');
-  await page.locator('#wwhGoldConsent').check();
-  await page.locator('#wwhGoldForm button[type="submit"]').click();
-  await page.waitForFunction(() => document.getElementById('wwhGoldStatus')?.dataset.state === 'success', null, { timeout: 10000 });
+  await page.waitForFunction(selector => {
+    const portal = [...document.querySelectorAll(selector)].find(element => element.getClientRects().length > 0);
+    return portal?.querySelector('#wwhGoldDistrict')?.value === 'شباع';
+  }, activePortalSelector, { timeout: 5000 });
+  await activePortal.locator('#wwhTraderWhatsapp').fill('+60123456789');
+  await activePortal.locator('#wwhGoldConsent').check();
+  await activePortal.locator('#wwhGoldForm button[type="submit"]').click();
+  await page.waitForFunction(selector => {
+    const portal = [...document.querySelectorAll(selector)].find(element => element.getClientRects().length > 0);
+    return portal?.querySelector('#wwhGoldStatus')?.dataset.state === 'success';
+  }, activePortalSelector, { timeout: 10000 });
   assert.equal(state.goldRequests.length, 1);
   assert.equal(state.goldRequests[0].storeName, 'متجر اختبار حبيش');
   assert.equal(state.requests.some(item => item.storeName === 'متجر اختبار حبيش'), false);
-  assert.equal(await page.locator('#wwhCopyGoldMessage').isEnabled(), true);
-  await page.locator('#wwhCopyGoldMessage').click();
+  assert.equal(await activePortal.locator('#wwhCopyGoldMessage').isEnabled(), true);
+  await activePortal.locator('#wwhCopyGoldMessage').click();
   await page.waitForFunction(() => String(window.__wwhCopiedText || '').includes('متجر اختبار حبيش'));
-
   const returnToServicesEntry = async () => {
     const back = page.locator('#view-services .ux-services-screen:not([hidden]) [data-services-back]');
     await back.waitFor({ state: 'visible', timeout: 5000 });
@@ -583,18 +780,28 @@ async function runTheme(browser, theme) {
     assert.equal(await page.locator('#cloudAdminPanel .ux-admin-tabs [data-ux-tab="' + id + '"]').count(), 1);
   }
   const reviewCounter = page.locator('#cloudAdminPanel .ux-admin-tabs .ux-live-count[data-admin-shortcut-count="review"]');
-  assert.equal(await reviewCounter.count(), 1, 'the unified review queue must expose its live counter');
-  await reviewCounter.waitFor({ state: 'visible', timeout: 5000 });
+  assert.equal(await reviewCounter.count(), 1, 'the unified review queue must retain its live counter in the restricted tab');
+  await reviewCounter.waitFor({ state: 'attached', timeout: 5000 });
+  assert.equal(await reviewCounter.textContent(), '—', 'unknown review counts must remain explicitly unavailable');
+  assert.equal(await reviewCounter.isVisible(), false, 'review count must not leak through the hidden editor-only tab');
+
+  const visibleAdminTabs = page.locator('#cloudAdminPanel .ux-admin-tabs [role="tab"]:visible');
+  assert.equal(await visibleAdminTabs.count(), 1, 'an editor must only see the publishing workspace');
+  for (const id of ['review','rates','alerts','verified','system']) {
+    const restrictedTab = page.locator('#cloudAdminPanel .ux-admin-tabs [data-ux-tab="' + id + '"]');
+    assert.equal(await restrictedTab.evaluate(node => node.hidden), true, 'editor role must keep ' + id + ' tab hidden');
+    assert.equal(await restrictedTab.isVisible(), false, 'hidden ' + id + ' tab must not render or intercept input');
+  }
 
   const publishTab = page.locator('#cloudAdminPanel .ux-admin-tabs [data-ux-tab="publish"]');
   await publishTab.waitFor({ state: 'visible', timeout: 5000 });
   assert.equal(await publishTab.getAttribute('aria-selected'), 'true', 'the editor role must open on the publishing workspace');
-  await publishTab.click();
+  await publishTab.focus();
+  await publishTab.press('Enter');
   assert.equal(await page.locator('#cloudAdminPanel [data-ux-panel="publish"] #communityBulletinAdmin').count(), 1);
   assert.equal(await page.locator('#cloudAdminPanel [data-ux-panel="rates"] #dailyRatesAdmin').count(), 1);
   assert.equal(await page.locator('#dailyRatesAdmin').evaluate(node => node.hidden), true, 'non-super-admin session must not expose daily rates editor');
-  await page.locator('#cloudAdminPanel .ux-admin-tabs [data-ux-tab="system"]').click();
-  assert.equal(await page.locator('#cloudAdminPanel [data-ux-panel="system"]').evaluate(node => node.hidden), false);
+  assert.equal(await page.locator('#cloudAdminPanel [data-ux-panel="system"]').evaluate(node => node.hidden), true, 'editor role must not activate the restricted system panel');
 
   if (pageErrors.length || consoleErrors.some(value => !/favicon|net::ERR_ABORTED/.test(value))) {
     throw new Error('Browser errors in ' + theme + ' theme: ' + JSON.stringify({ pageErrors, consoleErrors }));

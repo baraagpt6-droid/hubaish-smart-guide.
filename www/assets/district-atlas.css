@@ -87,6 +87,7 @@ html[data-theme=light] .ha-tab{background:#fff}
 .ha-spinner{width:24px;height:24px;border:2px solid var(--border);border-top-color:var(--gold);border-radius:50%;animation:haSpin .8s linear infinite}
 @keyframes haSpin{to{transform:rotate(360deg)}}
 .ha-retry{min-height:36px;padding:7px 15px;border:1px solid var(--strong);border-radius:11px;background:var(--gold-soft);color:var(--text);font-size:11px;font-weight:900}
+@media(max-width:479px){.ha-subdistrict-chips{grid-template-columns:minmax(0,1fr)}}
 @media(min-width:560px){.ha-stat-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.ha-record-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ha-source-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ha-subdistrict-chips{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(min-width:760px){.ha-header{padding:22px 22px 14px}.ha-tools{padding-inline:22px}.ha-panel{padding-inline:22px}.ha-stat-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.ha-record-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ha-subdistrict-chips{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(prefers-reduced-motion:reduce){.district-atlas *{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}

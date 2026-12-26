@@ -826,9 +826,13 @@
     refresh: loadRequests,
     open: tab => {
       document.querySelector('.nav-btn[data-tab="services"]')?.click();
-      window.HubaishUXOpenServices?.('requests');
-      setTab(tab || 'requests');
-      root.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      // Let the service tab transition settle before opening its nested screen.
+      // This prevents request cards from remaining inside a hidden parent view.
+      window.setTimeout(() => {
+        window.HubaishUXOpenServices?.('requests');
+        setTab(tab || 'requests');
+        root.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 120);
     },
     search: query => fuseIndex ? fuseIndex.search(query).map(result => result.item) : []
   };

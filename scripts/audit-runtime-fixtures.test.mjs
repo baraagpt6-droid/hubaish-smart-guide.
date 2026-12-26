@@ -17,6 +17,18 @@ test('runtime audit uses reproducible tracked fixtures instead of ignored qa-out
   assert.match(auditSource, /node_modules\/glightbox\/dist\/js\/glightbox\.min\.js/);
   assert.match(auditSource, /node_modules\/glightbox\/dist\/css\/glightbox\.min\.css/);
   assert.doesNotMatch(auditSource, /qa-output\/(?:gallery-runtime-photo|glightbox-3\.3\.1)/);
+  const introNavigation = auditSource.indexOf("await page.goto(baseUrl + '/?intro-test=1'");
+  const foregroundPage = auditSource.lastIndexOf('await page.bringToFront()', introNavigation);
+  assert.ok(introNavigation > 0 && foregroundPage >= 0 && foregroundPage < introNavigation, 'the cinematic intro test must foreground its page before waiting for the splash animation');
+  const introVisibilityShim = auditSource.lastIndexOf('await page.addInitScript(() => {', introNavigation);
+  assert.ok(introVisibilityShim >= 0 && introVisibilityShim < introNavigation, 'the cinematic intro audit must model a visible foreground document in headless Chrome');
+  assert.match(auditSource.slice(introVisibilityShim, introNavigation), /Object\.defineProperty\(document,\s*['"]visibilityState['"],\s*\{\s*configurable:true,\s*value:['"]visible['"]\s*\}\)/);
+  const visibleSignal = auditSource.indexOf("document.dispatchEvent(new Event('visibilitychange'))", introVisibilityShim);
+  const splashReadyWait = auditSource.indexOf("splash.classList.contains('is-ready')", introVisibilityShim);
+  assert.ok(visibleSignal > introVisibilityShim && visibleSignal < splashReadyWait, 'the intro audit must dispatch visibilitychange before waiting for the splash ready state');
+  const introWorkerStub = auditSource.indexOf("new URLSearchParams(location.search).has('intro-test')");
+  const registrationStub = auditSource.indexOf("Object.defineProperty(navigator.serviceWorker,'register'", introWorkerStub);
+  assert.ok(introWorkerStub >= 0 && introWorkerStub < introNavigation && registrationStub > introWorkerStub && registrationStub < introNavigation, 'the intro-only audit route must avoid first-install Service Worker reloads');
   assert.deepEqual(image.subarray(0, 8), Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
 
   await Promise.all([
@@ -76,8 +88,9 @@ test('Home navigation audit uses visible dashboard cards and the current Speed D
   assert.match(auditSource, /#hubaishQuickFabMenu \[data-speed-dial-action="assistant"\]/);
   assert.match(auditSource, /window\.HubaishCloseQuickFab\?\.\(\)/);
   assert.match(auditSource, /expect\(speedDialWrap\)\.not\.toHaveClass\(\/is-open\/\)/);
-  assert.match(auditSource, /expect\(speedDialWrap\)\.toHaveClass\(\/is-open\/\)/);
-  assert.match(auditSource, /expect\(page\.locator\('#hubaishQuickFabMenu'\)\)\.toBeVisible\(\)/);
+  assert.match(auditSource, /speedDialOpenDiagnostics\.wrapClasses\.includes\('is-open'\)/);
+  assert.match(auditSource, /speedDialOpenDiagnostics\.menuVisibility!=='visible'/);
+  assert.match(auditSource, /speedDialOpenDiagnostics\.menuRect\?\.width/);
   assert.match(auditSource, /#view-services \[data-facilities-panel="health"\]/);
   assert.match(auditSource, /compatibilityTrigger\.click\(\)/);
   assert.doesNotMatch(auditSource, /#view-home \[data-hubaish-portal=/);
@@ -116,8 +129,12 @@ test('runtime audit closes the notification overlay before interacting with the 
   assert.ok(hiddenPanel > closePanel);
   assert.ok(returnHome > hiddenPanel);
   assert.ok(openFab > returnHome);
+  const fabGeometry = auditSource.indexOf('const fabBox = initialFabDiagnostics.fabRect', returnHome);
+  const diagnostics = auditSource.indexOf('const initialFabDiagnostics = await page.evaluate', returnHome);
+  const visiblePoll = auditSource.indexOf("await expect(page.locator('#hubaishQuickFabWrap')).toBeVisible", returnHome);
+  assert.ok(diagnostics > returnHome && fabGeometry > diagnostics && openFab > fabGeometry && visiblePoll < 0, 'the runtime audit must sample Speed Dial visibility and bounds synchronously before opening the menu');
   assert.match(auditSource, /page\.evaluate\(\(\) => document\.getElementById\('hubaishQuickFabToggle'\)\?\.click\(\)\)/);
-  assert.match(auditSource, /#hubaishQuickFabToggle'\)\)\.toHaveAttribute\('aria-expanded','true'\)/);
+  assert.match(auditSource, /speedDialOpenDiagnostics\.ariaExpanded!=='true'/);
   assert.match(overlayCss, /body\.hubaish-overlay-open #hubaishQuickFabWrap/);
 });
 
@@ -488,4 +505,170 @@ test('final Speed Dial runtime audit measures the active page, the real toggle a
   assert.match(restoreBlock, /node\.querySelector\('\.hubaish-quick-fab-toggle'\)/);
   assert.match(restoreBlock, /togglePointerEvents/);
   assert.match(restoreBlock, /data-runtime-scroll-spacer/);
+});
+
+test('runtime audit returns to Home before measuring the initial Speed Dial after restored-tab startup', async () => {
+  const source = await readFile(resolve(root, 'scripts/audit-runtime.mjs'), 'utf8');
+  const boot = source.indexOf('const assistantBoot = await page.evaluate(() => ({');
+  const diagnostics = source.indexOf('const initialFabDiagnostics = await page.evaluate', boot);
+  const fabVisible = source.indexOf('fabVisible:Boolean(wrap&&style?.visibility===\'visible\'', diagnostics);
+  const homeNav = source.indexOf("await page.locator('.nav-btn[data-tab=\"home\"]').click();", boot);
+  const homeReady = source.indexOf("await page.locator('#view-home.active').waitFor({state:'visible',timeout:5000});", homeNav);
+  const scrollReset = source.indexOf("window.scrollTo({top:0,behavior:'instant'})", homeReady);
+  const scrollEndSignal = source.indexOf("window.dispatchEvent(new Event('scrollend'))", scrollReset);
+  const fabSettled = source.indexOf("getComputedStyle(wrap).visibility==='visible'", scrollEndSignal);
+  assert.ok(boot >= 0 && homeNav > boot && homeReady > homeNav &&
+    scrollReset > homeReady && scrollEndSignal > scrollReset &&
+    fabSettled > scrollEndSignal && fabVisible > fabSettled,
+    'restored nested-tab state must finish scrollend auto-hide before initial Speed Dial checks');
+});
+
+test('initial Speed Dial geometry is sampled synchronously instead of polling through auto-hide', async () => {
+  const source = await readFile(resolve(root, 'scripts/audit-runtime.mjs'), 'utf8');
+  const diagnostics = source.indexOf("const initialFabDiagnostics = await page.evaluate");
+  const geometry = source.indexOf("const fabBox = initialFabDiagnostics.fabRect", diagnostics);
+  const firstFabPoll = source.indexOf("await expect(page.locator('#hubaishQuickFabWrap')).toBeVisible", diagnostics);
+  assert.ok(diagnostics >= 0 && geometry > diagnostics && firstFabPoll < 0,
+    'initial visibility and bounds must be sampled in one browser frame because the auto-hide timer may hide the FAB during a Playwright visibility poll');
+});
+
+test('runtime audit dismisses the first-run Hoopoe guide before Speed Dial geometry checks', async () => {
+  const source = await readFile(resolve(root, 'scripts/audit-runtime.mjs'), 'utf8');
+  const helperStart = source.indexOf('async function dismissHoopoeGuide(page)');
+  const helperClose = source.indexOf("activeLayer.locator('.hoopoe-guide-bubble:not([hidden]) .hoopoe-guide-close')", helperStart);
+  const helperWait = source.indexOf('await page.waitForFunction(()=>{', helperClose);
+  assert.ok(source.includes("layer.classList.contains('is-interactive')"), 'guide dismissal must track the pointer-intercepting overlay state');
+  assert.ok(source.includes('performance.now()-window.__qaHoopoeInactiveSince>=900'));
+  assert.ok(source.includes('timeout:2500,polling:100'));
+  assert.match(source, /for\(let attempt=0;attempt<4;attempt\+\+\)/);
+  assert.match(source, /await dismissHoopoeGuide\(page\);\s*const size = await page\.evaluate/);
+  assert.match(source, /window\.HubaishHoopoeGuide\?\.back\?\.\(\)/);
+  const homeReady = source.indexOf("await page.locator('#view-home.active').waitFor({state:'visible',timeout:5000});");
+  const firstDismiss = source.indexOf('await dismissHoopoeGuide(page);', homeReady);
+  const fabDiagnostics = source.indexOf('const initialFabDiagnostics = await page.evaluate', firstDismiss);
+  const serviceClose = source.indexOf("await expect(serviceDrawer).toHaveCount(0);");
+  const serviceDismiss = source.indexOf('await dismissHoopoeGuide(page);', serviceClose);
+  const moreNavigation = source.indexOf("await page.locator('.nav-btn[data-tab=\"more\"]').click();", serviceDismiss);
+  assert.ok(helperStart>=0 && helperClose>helperStart && helperWait>helperClose &&
+    homeReady>0 && firstDismiss>homeReady && fabDiagnostics>firstDismiss &&
+    serviceClose>0 && serviceDismiss>serviceClose && moreNavigation>serviceDismiss,
+    'the runtime audit must dismiss first-run and service-context Hoopoe bubbles before FAB and tab-navigation checks');
+});
+
+test('runtime audit explicitly stubs ImageKit upload-auth as not configured so visitor photos use the local Worker fallback', async () => {
+  const audit = await readFile(resolve(root, 'scripts/audit-runtime.mjs'), 'utf8');
+  const cloud = await readFile(resolve(root, 'www/github-cms.js'), 'utf8');
+  assert.ok(audit.includes("page.route(workerUrl + '/public/photo-submissions/upload-auth'"));
+  assert.match(audit, /code:\s*'IMAGEKIT_SETUP_REQUIRED'/);
+  assert.ok(audit.includes("page.route(workerUrl + '/public/photo-submissions'"));
+  assert.match(cloud, /if\(authBody\.code==='IMAGEKIT_SETUP_REQUIRED'\)return null/);
+  assert.match(cloud, /const url=DEFAULT_WORKER_URL\+'\/public\/photo-submissions'/);
+});
+
+test('runtime audit dismisses the gallery-context Hoopoe bubble before changing language', async () => {
+  const source = await readFile(resolve(root, 'scripts/audit-runtime.mjs'), 'utf8');
+  const galleryOpen = source.indexOf("await openMorePage(page, 'gallery');");
+  const guideDismiss = source.indexOf('await dismissHoopoeGuide(page);', galleryOpen);
+  const languagePicker = source.indexOf("await page.locator('#languagePickerButton').click();", guideDismiss);
+  assert.ok(galleryOpen >= 0 && guideDismiss > galleryOpen && languagePicker > guideDismiss,
+    'the gallery-context Hoopoe tutorial must be dismissed before language-picker clicks');
+});
+
+test('runtime audit selects video mode and expects a safe rejection when ImageKit is not configured', async () => {
+  const source = await readFile(resolve(root, 'scripts/audit-runtime.mjs'), 'utf8');
+  const videoStart = source.indexOf("const visitorVideoForm = page.locator('#photoContributionForm')");
+  const videoEnd = source.indexOf("await page.locator('#contributionModalClose').click();", videoStart);
+  const videoBlock = source.slice(videoStart, videoEnd);
+  assert.ok(videoBlock.includes(".selectOption('video')"));
+  assert.match(videoBlock, /toContainText\('[^']+',\s*\{timeout:10000\}\)/);
+  assert.match(source, /const videoPayload=mockedVisitorMedia\.find\(item=>item\.mediaType==='video'\);[\s\S]*?if\(videoPayload\)\{[\s\S]*?Visitor video must not enter the moderation queue/);
+  assert.doesNotMatch(source, /expectedVisitorVideo/);
+});
+
+test('runtime audit dismisses the English-context Hoopoe bubble before switching the gallery back to Arabic', async () => {
+  const source = await readFile(resolve(root, 'scripts/audit-runtime.mjs'), 'utf8');
+  const englishReady = source.indexOf("await page.waitForFunction(()=>document.documentElement.lang.toLowerCase()==='en'");
+  const guideDismiss = source.indexOf('await dismissHoopoeGuide(page);', englishReady);
+  const arabicPicker = source.indexOf("await page.locator('#languagePickerButton').click();", guideDismiss);
+  assert.ok(englishReady >= 0 && guideDismiss > englishReady && arabicPicker > guideDismiss,
+    'the localized Hoopoe tour must be dismissed before the second language-picker interaction');
+});
+
+test('gallery visitor media audit resets the shared form to photo before checking its accepted file type', async () => {
+  const source = await readFile(resolve(root, 'scripts/audit-runtime.mjs'), 'utf8');
+  const start = source.indexOf('const galleryVisitorForm = page.locator');
+  const photoSelection = source.indexOf(`await galleryVisitorForm.locator('[name="mediaType"]').selectOption('photo')`, start);
+  const photoAccept = source.indexOf("toHaveAttribute('accept', 'image/jpeg,image/png,image/webp')", start);
+  assert.ok(start >= 0 && photoSelection > start && photoAccept > photoSelection,
+    'a shared visitor form must select photo mode before asserting the photo file filter after a prior video-mode test');
+});
+
+test('runtime UI audit seeds the documented completed Hoopoe tour state so layout checks are not blocked by first-run onboarding', async () => {
+  const source = await readFile(resolve(root, 'scripts/audit-runtime.mjs'), 'utf8');
+  assert.ok(source.includes("localStorage.setItem('hubaish_hoopoe_tour_v1','completed')"));
+  assert.ok(source.includes('behavior is covered separately by the dedicated Hoopoe tests.'));
+});
+
+test('runtime audit drains offline request events after reconnect and ignores the expected missing ImageKit setup response', async () => {
+  const source = await readFile(resolve(root, 'scripts/audit-runtime.mjs'), 'utf8');
+  const reconnect = source.indexOf('await context.setOffline(false);');
+  const grace = source.indexOf('await page.waitForTimeout(1500);', reconnect);
+  const errors = source.indexOf('const unexpectedRequestFailures', grace);
+  assert.ok(reconnect >= 0 && grace > reconnect && errors > grace,
+    'offline request listeners must remain in intentionalOffline mode until delayed Chromium events drain');
+  assert.match(source, /endsWith\('\/public\/photo-submissions\/upload-auth'\)&&response\.status\(\)===503/);
+});
+
+test('runtime UI audit stubs ancillary CMS reads and client-error telemetry while preserving direct live Worker checks', async () => {
+  const source = await readFile(resolve(root, 'scripts/audit-runtime.mjs'), 'utf8');
+  for (const route of [
+    '/public/app-config',
+    '/public/app-content**',
+    '/api/service-faults',
+    '/api/client-error'
+  ]) assert.ok(source.includes("page.route(workerUrl + '" + route + "'"));
+  assert.match(source, /direct Worker health checks[\s\S]*?official origin/);
+});
+
+test('runtime audit serves the tracked live-content snapshot and clears stale knowledge caches only in the browser fixture', async () => {
+  const source = await readFile(resolve(root, 'scripts/audit-runtime.mjs'), 'utf8');
+  assert.ok(source.includes("workerAuditFixture: {"));
+  assert.ok(source.includes("knowledgeLive: JSON.parse(await readFile(resolve(root,'www/data/live-content.json'),'utf8'))"));
+  assert.ok(source.includes("await page.addInitScript((fixtureBundle) =>"));
+  assert.ok(source.includes("const {exchangeRateFixture,workerAuditFixture}=fixtureBundle"));
+  assert.ok(source.includes("requestUrl.pathname === '/data/live-content.json'"));
+  assert.ok(source.includes("key.startsWith('hubaish_knowledge_v1')"));
+  assert.ok(source.includes("key.startsWith('hubaish.api-cache.v1:')"));
+});
+
+test('gallery browser fixture serves the synthetic photo over local HTTP instead of a data URL', async () => {
+  const source = await readFile(resolve(root, 'scripts/audit-runtime.mjs'), 'utf8');
+  assert.ok(source.includes("baseUrl+'/assets/images/hudhud-mascot.webp'"));
+  assert.ok(source.includes("baseUrl + '/assets/images/hudhud-mascot.webp'"));
+  assert.doesNotMatch(source, /data:image\/png;base64,' \+ galleryTestPhoto/);
+});
+
+test('runtime audit ignores only the browser console 503 caused by the expected unconfigured ImageKit auth fixture', async () => {
+  const source = await readFile(resolve(root, 'scripts/audit-runtime.mjs'), 'utf8');
+  assert.ok(source.includes("let expectedImageKitSetupResponses = 0;"));
+  assert.ok(source.includes("message.text().includes('status of 503')"));
+  assert.ok(source.includes("expectedImageKitSetupResponses-=1;"));
+  assert.ok(source.includes("expectedImageKitSetupResponses+=1;"));
+});
+
+test('runtime audit returns gallery photo/video records from its Worker fetch fixture', async () => {
+  const source = await readFile(resolve(root, 'scripts/audit-runtime.mjs'), 'utf8');
+  assert.ok(source.includes("const liveContentAuditFixture=JSON.parse(await readFile(resolve(root,'www/data/live-content.json'),'utf8'))"));
+  assert.ok(source.includes("'/api/live-content': {status:200,body:{content:liveContentAuditFixture,updatedAt:liveContentAuditFixture.updatedAt}}"));
+  assert.ok(source.includes("id:'runtime-gallery-photo-test'"));
+  assert.ok(source.includes("id:'runtime-gallery-video-test'"));
+});
+
+test('gallery audit resets the active media filter to All before checking the photo and video fixtures', async () => {
+  const source = await readFile(resolve(root, 'scripts/audit-runtime.mjs'), 'utf8');
+  const galleryBlock = source.indexOf('// Gallery must hide the withdrawn Marwaha image');
+  const allFilter = source.indexOf('data-gallery-filter', galleryBlock);
+  const totalCount = source.indexOf("const galleryCards = page.locator('#heritageGalleryGrid .heritage-gallery-card')", allFilter);
+  assert.ok(galleryBlock >= 0 && allFilter > galleryBlock && totalCount > allFilter,
+    'the gallery must be reset to All after previous video/photo tests before asserting both fixture cards');
 });

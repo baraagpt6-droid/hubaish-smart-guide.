@@ -26,6 +26,14 @@
     const timeout=window.setTimeout(()=>controller.abort(),timeoutMs);
     return fetch(url,{...options,signal:controller.signal}).finally(()=>window.clearTimeout(timeout));
   }
+  function dataUrlToBlob(value){
+    const match=/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/]*={0,2})$/.exec(String(value||''));
+    if(!match)throw new Error('تعذر قراءة ملف الصورة المجهز.');
+    const binary=atob(match[2]);
+    const bytes=new Uint8Array(binary.length);
+    for(let index=0;index<binary.length;index++)bytes[index]=binary.charCodeAt(index);
+    return new Blob([bytes],{type:match[1]});
+  }
   let documentData=readCache();
   const LEGACY_EXCLUDED_IDS=new Set(['p1','p12','p15','h3','al-dhuhrah-historic-settlement','\u006a\u0061\u0062\u0061\u006c-\u0064\u0068\u0069-\u0068\u0061\u0072\u0072\u0061\u006e']);
   const LEGACY_EXCLUDED_TEXT=/\u0645\u062f\u064a\u0646\u0629\s*\u0627\u0644\u0638\u0627\u0647\u0631\u0629|\u0635\u0647\u0628\u0627\u0646|\u0073\u0061\u0068\u0062\u0061\u006e|\u0648\u0627\u062f\u064a\s*\u0628\u0646\u0627\u0621|\u0077\u0061\u0064\u0069\s*\u0062\u0069\u006e\u0061|\u062c\u0628\u0644(?:\s*\u0630\u064a)?\s*\u0647\u0631\u0651?\u0627\u0646|\u006a\u0061\u0062\u0061\u006c\s*(?:\u0064\u0068\u0069\s*)?\u0068\u0061\u0072\u0072\u0061\u006e/i;
@@ -430,42 +438,101 @@
     const response=await fetchWithTimeout(url,request,20000);
     return readWorkerJson(response,'تعذر إرسال الطلب إلى قائمة المراجعة.');
   }
+  async function uploadVisitorMediaToR2(file,payload,mediaType,onProgress=()=>{}){
+    if(!(file instanceof Blob)||!['image/jpeg','image/png','image/webp','video/mp4','video/webm'].includes(String(file.type||'')))throw new Error('نوع ملف الوسائط غير مدعوم.');
+    const maximum=mediaType==='video'?20*1024*1024:10*1024*1024;
+    if(file.size<=0||file.size>maximum)throw new Error(mediaType==='video'?'الفيديو يجب ألا يتجاوز 20 ميغابايت.':'الصورة يجب ألا تتجاوز 10 ميغابايت.');
+    if(payload?.publishConsent!==true)throw new Error('يجب تأكيد موافقة النشر قبل إرسال الملف.');
+    const form=new FormData();
+    for(const key of ['name','title','landmarkName','location','body','source','photographer','license','website']){
+      form.append(key,String(payload?.[key]??''));
+    }
+    form.append('mediaType',mediaType);
+    form.append('publishConsent','true');
+    form.append('attachment',file,file.name||('hubaish-'+mediaType));
+    const result=await new Promise((resolve,reject)=>{
+      const xhr=new XMLHttpRequest();xhr.open('POST',DEFAULT_WORKER_URL+'/public/photo-submissions',true);xhr.timeout=120000;
+      xhr.setRequestHeader('Accept','application/json');
+      if(workerToken)xhr.setRequestHeader('Authorization','Bearer '+workerToken);
+      xhr.upload.addEventListener('progress',event=>{
+        const percent=event.lengthComputable?Math.min(100,Math.round(event.loaded/event.total*100)):0;
+        onProgress({percent,message:event.lengthComputable?'رفع الملف إلى مخزن الوسائط '+percent+'%':'جارٍ رفع الملف إلى مخزن الوسائط…'});
+      });
+      xhr.addEventListener('load',()=>{
+        let body={};try{body=JSON.parse(xhr.responseText||'{}')}catch{}
+        if(xhr.status>=200&&xhr.status<300&&body.ok===true)resolve(body);
+        else reject(new Error(body.error||('تعذر حفظ الوسائط (HTTP '+xhr.status+').')));
+      });
+      xhr.addEventListener('error',()=>reject(new Error('انقطع الاتصال أثناء رفع الوسائط.')));
+      xhr.addEventListener('timeout',()=>reject(new Error('انتهت مهلة رفع الوسائط.')));
+      xhr.addEventListener('abort',()=>reject(new Error('أُوقف رفع الوسائط.')));
+      xhr.send(form);
+    });
+    return result;
+  }
+  async function uploadVisitorFileToImageKit(file,payload,mediaType,onProgress=()=>{}){
+    const authResponse=await workerRequest('/public/photo-submissions/upload-auth',{
+      method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},
+      body:JSON.stringify({mediaType,fileName:file.name||'hubaish-'+mediaType,mimeType:file.type,size:file.size})
+    });
+    let authBody={};try{authBody=await authResponse.json()}catch{}
+    if(!authResponse.ok){
+      if(authBody.code==='IMAGEKIT_SETUP_REQUIRED')return null;
+      throw new Error(authBody.error||'تعذر تجهيز الرفع الآمن.');
+    }
+    const upload=await new Promise((resolve,reject)=>{
+      const form=new FormData();
+      form.append('file',file,file.name||authBody.fileName||'hubaish-media');
+      form.append('fileName',authBody.fileName||file.name||'hubaish-media');
+      form.append('publicKey',authBody.publicKey);
+      form.append('token',authBody.token);
+      form.append('expire',String(authBody.expire));
+      form.append('signature',authBody.signature);
+      form.append('folder',authBody.folder);
+      form.append('isPrivateFile','true');
+      form.append('useUniqueFileName','true');
+      form.append('tags','hubaish,pending-review');
+      const xhr=new XMLHttpRequest();xhr.open('POST',authBody.uploadUrl,true);xhr.timeout=120000;
+      xhr.setRequestHeader('Accept','application/json');
+      xhr.upload.addEventListener('progress',event=>{
+        const percent=event.lengthComputable?Math.min(100,Math.round(event.loaded/event.total*100)):0;
+        onProgress({percent,message:event.lengthComputable?'رفع الملف إلى المخزن الخاص '+percent+'%':'جارٍ رفع الملف إلى المخزن الخاص…'});
+      });
+      xhr.addEventListener('load',()=>{
+        let result={};try{result=JSON.parse(xhr.responseText||'{}')}catch{}
+        if(xhr.status>=200&&xhr.status<300&&result.fileId&&result.filePath)resolve(result);
+        else reject(new Error(result.message||result.help||('تعذر رفع الملف إلى ImageKit (HTTP '+xhr.status+').')));
+      });
+      xhr.addEventListener('error',()=>reject(new Error('انقطع الاتصال أثناء رفع الملف إلى المخزن الخاص.')));
+      xhr.addEventListener('timeout',()=>reject(new Error('انتهت مهلة رفع الملف إلى المخزن الخاص.')));
+      xhr.addEventListener('abort',()=>reject(new Error('أُوقف رفع الملف.')));
+      xhr.send(form);
+    });
+    const submission={
+      ...payload,mediaType,submissionId:authBody.submissionId,uploadToken:authBody.token,
+      imageKitAttachment:{fileId:upload.fileId},publishConsent:true
+    };
+    const response=await workerRequest('/public/photo-submissions',{
+      method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},
+      body:JSON.stringify(submission)
+    });
+    return readWorkerJson(response,'تعذر ربط الملف بطابور المراجعة.');
+  }
   async function submitVisitorMedia(payload){
+    if(payload?.attachment?.dataUrl&&['image/jpeg','image/png','image/webp'].includes(String(payload.attachment.mimeType||''))){
+      const blob=dataUrlToBlob(payload.attachment.dataUrl);
+      const file=new File([blob],payload.attachment.name||'hubaish-photo.webp',{type:payload.attachment.mimeType});
+      return uploadVisitorMediaToR2(file,payload,'photo');
+    }
     const url=DEFAULT_WORKER_URL+'/public/photo-submissions';
     const request={method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify(payload),cache:'no-store'};
     if(window.HubaishApi?.fetchJSON)return window.HubaishApi.fetchJSON(url,request,45000);
     const response=await fetchWithTimeout(url,request,45000);
     return readWorkerJson(response,'تعذر إرسال الوسائط إلى قائمة مراجعة المشرفين.');
   }
-  function submitVisitorVideo(file,payload,onProgress=()=>{}){
-    if(!(file instanceof Blob)||!['video/mp4','video/webm'].includes(file.type))return Promise.reject(new Error('اختر فيديو MP4 أو WebM.'));
-    if(file.size>20*1024*1024)return Promise.reject(new Error('الفيديو يجب ألا يتجاوز 20 ميغابايت.'));
-    const url=DEFAULT_WORKER_URL+'/public/photo-submissions';
-    const form=new FormData();
-    for(const key of ['name','title','landmarkName','location','body','source','photographer','license','videoUrl']){
-      const value=payload?.[key];if(value!==undefined&&value!==null)form.append(key,String(value));
-    }
-    form.append('mediaType','video');
-    form.append('publishConsent',payload?.publishConsent===true?'true':'false');
-    form.append('website',String(payload?.website||''));
-    form.append('attachment',file,file.name||'hubaish-video.'+(file.type==='video/webm'?'webm':'mp4'));
-    return new Promise((resolve,reject)=>{
-      const xhr=new XMLHttpRequest();xhr.open('POST',url,true);xhr.timeout=120000;
-      xhr.setRequestHeader('Accept','application/json');
-      xhr.upload.addEventListener('progress',event=>{
-        const percent=event.lengthComputable?Math.min(100,Math.round(event.loaded/event.total*100)):0;
-        onProgress({percent,message:event.lengthComputable?'رفع الفيديو '+percent+'%':'جارٍ رفع الفيديو…'});
-      });
-      xhr.addEventListener('load',()=>{
-        let result={};try{result=JSON.parse(xhr.responseText||'{}')}catch{}
-        if(xhr.status>=200&&xhr.status<300)resolve(result);
-        else reject(new Error(result.error||('تعذر رفع الفيديو (HTTP '+xhr.status+').')));
-      });
-      xhr.addEventListener('error',()=>reject(new Error('انقطع الاتصال أثناء رفع الفيديو. حاول مرة أخرى.')));
-      xhr.addEventListener('timeout',()=>reject(new Error('انتهت مهلة رفع الفيديو. افحص الاتصال ثم أعد المحاولة.')));
-      xhr.addEventListener('abort',()=>reject(new Error('أُوقف رفع الفيديو.')));
-      xhr.send(form);
-    });
+  async function submitVisitorVideo(file,payload,onProgress=()=>{}){
+    if(!(file instanceof Blob)||!['video/mp4','video/webm'].includes(file.type))throw new Error('اختر فيديو MP4 أو WebM.');
+    return uploadVisitorMediaToR2(file,payload,'video',onProgress);
   }
   async function getPublishedCommunitySubmissions(){
     const url=DEFAULT_WORKER_URL+'/public/community-submissions';

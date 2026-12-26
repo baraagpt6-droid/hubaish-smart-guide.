@@ -44,11 +44,34 @@ async function kvList(env,prefix,limit=200){
   const output=[];let cursor;
   for(let page=0;page<4&&output.length<limit;page++){
     const result=await env.ADMINS.list({prefix,limit:Math.min(500,limit-output.length),...(cursor?{cursor}:{})});
-    if(!Array.isArray(result?.keys))break;
+    if(!Array.isArray(result?.keys))throw new Error("KV_LIST_RESPONSE_INVALID");
     const rows=await Promise.all(result.keys.map(item=>kvGet(env,item.name)));output.push(...rows.filter(Boolean));
     if(result.list_complete===true||!result.cursor)break;cursor=result.cursor;
   }
   return output.slice(0,limit);
+}
+const GULF_LEGACY_LIST_STATE="gulf-record:legacy-list-state:v1";
+async function legacyGulfRecords(env,limit=250){
+  if(!hasD1(env))return {items:await kvList(env,PREFIX,limit),listDegraded:false,listIssue:null};
+  const state=await kvGet(env,GULF_LEGACY_LIST_STATE),now=Date.now();
+  if(state&&Number(state.retryAt||0)>now){
+    return {items:[],listDegraded:state.ok!==true,listIssue:state.ok===true?null:"KV_LIST_FAILED"};
+  }
+  try{
+    const items=await kvList(env,PREFIX,limit);
+    for(const item of items){
+      if(!item?.id||!RECORD_TYPES.has(String(item.type||"")))continue;
+      const createdAt=String(item.createdAt||isoNow());
+      await d1Run(env,"INSERT INTO gulf_records(id,record_type,category,title,uzlah_name,country,status,is_verified,created_at,updated_at,data_json) VALUES(?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO NOTHING",
+        [String(item.id),String(item.type),String(item.category||""),String(item.title||""),String(item.uzlahName||""),String(item.country||""),String(item.status||"pending"),item.isVerified===true?1:0,createdAt,String(item.updatedAt||createdAt),JSON.stringify(item)]);
+    }
+    await kvPut(env,GULF_LEGACY_LIST_STATE,{ok:true,checkedAt:isoNow(),retryAt:now+900000},900);
+    return {items,listDegraded:false,listIssue:null};
+  }catch(error){
+    console.error("gulf community legacy KV list failed",{code:"KV_LIST_FAILED"});
+    await kvPut(env,GULF_LEGACY_LIST_STATE,{ok:false,checkedAt:isoNow(),retryAt:now+900000},900);
+    return {items:[],listDegraded:true,listIssue:"KV_LIST_FAILED"};
+  }
 }
 async function submissionGate(env,request,scope="gulf-community"){
   const ip=String(request.headers.get("CF-Connecting-IP")||"unknown").slice(0,80);
@@ -136,25 +159,31 @@ async function publicRecords(env,url){
   if(kind!=="all"&&!RECORD_TYPES.has(kind))throw requestError("التصفية غير مدعومة.");
   const country=validCountry(url.searchParams.get("country"));
   const uzlah=sanitizeText(url.searchParams.get("uzlah"),80),category=sanitizeText(url.searchParams.get("category"),60);
-  const merged=new Map();
+  const merged=new Map();let d1ReadIssue=null;
   if(hasD1(env)){
     try{
       const rows=await d1All(env,"SELECT data_json FROM gulf_records WHERE status='approved' ORDER BY uzlah_name COLLATE NOCASE ASC,record_type ASC,category ASC,created_at DESC LIMIT 250");
       for(const item of rows.map(decode).filter(Boolean))merged.set(String(item.id),item);
-    }catch{}
+    }catch(error){d1ReadIssue="D1_READ_FAILED";console.error("gulf community D1 read failed",{code:d1ReadIssue});}
   }
-  for(const item of await kvList(env,PREFIX,250))if(item.status==="approved"&&!merged.has(String(item.id)))merged.set(String(item.id),item);
+  let legacy={items:[],listDegraded:false,listIssue:null};
+  try{legacy=await legacyGulfRecords(env,250)}catch(error){legacy={items:[],listDegraded:true,listIssue:"KV_LIST_FAILED"};console.error("gulf community legacy read failed",{code:"KV_LIST_FAILED"});}
+  for(const item of legacy.items)if(item?.status==="approved"&&!merged.has(String(item.id)))merged.set(String(item.id),item);
   const items=[...merged.values()]
     .filter(item=>(kind==="all"||item.type===kind)&&(!country||item.country===country)&&(!uzlah||item.uzlahName===uzlah)&&(!category||item.category===category))
     .sort((a,b)=>String(a.uzlahName||"").localeCompare(String(b.uzlahName||""),"ar")||String(a.type||"").localeCompare(String(b.type||""))||String(a.category||"").localeCompare(String(b.category||""))||String(b.createdAt||"").localeCompare(String(a.createdAt||"")))
     .slice(0,200).map(publicProjection);
-  return json({schemaVersion:1,items,updatedAt:isoNow(),source:hasD1(env)?"d1-kv":"kv"});
+  return json({schemaVersion:1,items,updatedAt:isoNow(),source:hasD1(env)?"d1-kv":"kv",listDegraded:legacy.listDegraded||!!d1ReadIssue,listIssue:legacy.listIssue||d1ReadIssue});
 }
 async function adminRecords(env){
-  const merged=new Map();
-  if(hasD1(env)){try{const rows=await d1All(env,"SELECT data_json FROM gulf_records WHERE status='pending' ORDER BY created_at DESC LIMIT 250");for(const item of rows.map(decode).filter(Boolean))merged.set(String(item.id),item)}catch{}}
-  for(const item of await kvList(env,PREFIX,250))if(item.status==="pending"&&!merged.has(String(item.id)))merged.set(String(item.id),item);
-  return [...merged.values()].sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt))).slice(0,250);
+  const merged=new Map();let d1ReadIssue=null;
+  if(hasD1(env)){
+    try{const rows=await d1All(env,"SELECT data_json FROM gulf_records WHERE status='pending' ORDER BY created_at DESC LIMIT 250");for(const item of rows.map(decode).filter(Boolean))merged.set(String(item.id),item)}
+    catch(error){d1ReadIssue="D1_READ_FAILED";console.error("gulf admin D1 read failed",{code:d1ReadIssue});}
+  }
+  const legacy=await legacyGulfRecords(env,250);
+  for(const item of legacy.items)if(item?.status==="pending"&&!merged.has(String(item.id)))merged.set(String(item.id),item);
+  return {items:[...merged.values()].sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt))).slice(0,250),listDegraded:legacy.listDegraded||!!d1ReadIssue,listIssue:legacy.listIssue||d1ReadIssue};
 }
 async function updateRecord(env,id,status,isVerified,actor,edit={},sendPush=false){
   if(!/^[0-9a-f-]{20,40}$/i.test(id)||!["approved","rejected"].includes(status))throw requestError("بيانات المراجعة غير صالحة.");
@@ -212,7 +241,7 @@ export async function handleGulfCommunityRoute(request,env,url,resolveActor=asyn
   if(request.method==="POST"&&(path==="/public/gulf-certificates"||path==="/api/gulf/certificates"))return issueCertificate(env,request);
   if(path==="/admin/gulf-community"&&(request.method==="GET"||request.method==="PATCH"||request.method==="DELETE")){
     const actor=await actorFor(resolveActor);requireSuper(actor);
-    if(request.method==="GET")return json({items:await adminRecords(env)});
+    if(request.method==="GET")return json(await adminRecords(env));
     const body=await readJson(request,8192),id=String(body.id||"");
     if(request.method==="PATCH")return updateRecord(env,id,String(body.status||""),body.isVerified===true,actor,body.edit||{},body.sendPush===true);
     if(!/^[0-9a-f-]{20,40}$/i.test(id))throw requestError("حدد سجلاً مجتمعياً صالحاً للحذف.");

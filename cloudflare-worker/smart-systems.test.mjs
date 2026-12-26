@@ -328,6 +328,13 @@ test("unified moderation queue merges contributions, listings and Gulf records a
   ADMINS.values.set("gulf-record:"+ids.gulf, JSON.stringify({
     id:ids.gulf,type:"fazaa",title:"طلب فزعة",description:"طلب مجتمعي للمراجعة.",status:"pending",createdAt:"2026-12-10T12:00:00Z"
   }));
+  const visitorMediaId="66666666-6666-4666-8666-666666666666";
+  ADMINS.values.set("photo-submission:"+visitorMediaId,JSON.stringify({
+    id:visitorMediaId,type:"photo",mediaType:"video",title:"فيديو تجريبي",landmarkName:"وادي حبيش",
+    location:"عزلة بني شبيب",body:"فيديو قصير للاختبار داخل طابور المراجعة الموحد.",
+    attachment:{storage:"imagekit",fileId:"ik-file-1",filePath:"/hubaish/review/pending/ik-file-1.mp4",mimeType:"video/mp4",size:1024},
+    status:"pending",submittedAt:"2026-12-10T13:00:00Z"
+  }));
   const route = new URL("https://worker.test/admin/moderation?status=pending");
   const denied = await callRoute(request("/admin/moderation?status=pending"),{ADMINS},route);
   assert.equal(denied.status,401);
@@ -336,8 +343,12 @@ test("unified moderation queue merges contributions, listings and Gulf records a
   const allowed = await callRoute(request("/admin/moderation?status=pending"),{ADMINS},route,async()=>({username:"root",role:"super_admin"}));
   assert.equal(allowed.status,200);
   const rows=(await allowed.json()).items;
-  assert.equal(rows.length,3);
-  assert.deepEqual(new Set(rows.map(row=>row.section)),new Set(["contributions","listings","gulf"]));
+  assert.equal(rows.length,4);
+  assert.deepEqual(new Set(rows.map(row=>row.section)),new Set(["contributions","listings","gulf","media"]));
+  const video=rows.find(row=>row.recordKind==="visitor_media");
+  assert.equal(video?.mediaType,"video");
+  assert.equal(video?.previewPath,"/review/photo-submissions/media?id="+visitorMediaId);
+  assert.equal("dataUrl" in (video?.attachment||{}),false);
 });
 
 test("super admin can permanently delete a KV-only smart listing and its mirror keys", async () => {
@@ -367,11 +378,17 @@ test("unified moderation filters retain only the requested status", async () => 
   for(const [id,status] of [["88888888-8888-4888-8888-888888888888","pending"],["99999999-9999-4999-8999-999999999999","approved"]]){
     ADMINS.values.set("community-submission:"+id,JSON.stringify({id,type:"service",title:"سجل",body:"تفاصيل صالحة لاختبار الفلترة.",status}));
   }
+  const publishedId="aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+  ADMINS.values.set("photo-published:"+publishedId,JSON.stringify({
+    id:publishedId,title:"فيديو منشور",mediaType:"video",status:"approved",reviewedAt:"2026-12-10T12:00:00Z",
+    attachment:{storage:"imagekit",fileId:"published-file",filePath:"/hubaish/review/pending/published-file.mp4",mimeType:"video/mp4",size:2048}
+  }));
   const response=await callRoute(request("/admin/moderation?status=approved"),{ADMINS},new URL("https://worker.test/admin/moderation?status=approved"),async()=>({username:"root",role:"super_admin"}));
   assert.equal(response.status,200);
   const items=(await response.json()).items;
-  assert.equal(items.length,1);
-  assert.equal(items[0].status,"approved");
+  assert.equal(items.length,2);
+  assert.equal(items.every(item=>item.status==="approved"),true);
+  assert.equal(items.some(item=>item.recordKind==="visitor_media"&&item.mediaType==="video"),true);
 });
 
 
@@ -450,4 +467,140 @@ test("legacy public community-submissions marketplace route requires seller iden
  const record=JSON.parse(ADMINS.values.get("smart-listing:marketplace:"+(await seller.json()).id));
  assert.equal(record.ownerId,sellerId);
  assert.equal(record.status,"pending");
+});
+
+
+test("unified moderation card counts reflect the same KV and D1 records shown in the queue", async () => {
+  const ADMINS = makeKV();
+  const records = [
+    ["smart-contribution:one", { id:"one", type:"history", title:"مساهمة", status:"pending" }],
+    ["gulf-record:fazaa", { id:"fazaa", type:"fazaa", title:"فزعة", status:"pending" }],
+    ["gulf-record:harvest", { id:"harvest", type:"harvest", title:"خيرات", status:"pending" }],
+    ["gulf-record:trader", { id:"trader", type:"trader", title:"تاجر", status:"pending" }],
+    ["gulf-record:creator", { id:"creator", type:"creator", title:"مبدع", status:"pending" }],
+    ["community-submission:job", { id:"job", type:"job", title:"وظيفة", status:"pending" }],
+    ["community-submission:service", { id:"service", type:"service", title:"خدمة مدرسية", status:"pending" }],
+    ["photo-submission:video", { id:"video", mediaType:"video", title:"فيديو", status:"pending", submittedAt:"2026-12-10T10:00:00Z", attachment:{name:"video.mp4",mimeType:"video/mp4",size:1024} }]
+  ];
+  for (const [key, value] of records) ADMINS.values.set(key, JSON.stringify(value));
+
+  const response = await callRoute(request("/admin/queue-summary"), { ADMINS },
+    new URL("https://worker.test/admin/queue-summary"),
+    async () => ({ username:"root", role:"super_admin" }));
+  assert.equal(response.status, 200);
+  const { counts } = await response.json();
+  assert.deepEqual(counts, {
+    contributions:1, fazaa:1, harvest:1, trader:1, creator:1, listingsAndJobs:2,
+    schoolsAndServices:1, photosAndVideos:1
+  });
+});
+
+
+test("verified account media uses only columns present in the live account_media schema",async()=>{
+  const calls=[];
+  const DB={
+    prepare(sql){return {bind(...values){return {
+      async all(){
+        calls.push({sql,values});
+        if(sql.includes("FROM account_media")){
+          if(sql.includes("is_verified"))throw new Error("no such column: is_verified");
+          return {results:[{
+            id:"account-media-verified-1",type:"tourism",mime_type:"image/webp",byte_size:12000,
+            status:"approved",kv_key:"account-media:verified-1",
+            metadata_json:JSON.stringify({title:"صورة معلم معتمدة",uzlahName:"شباع"}),
+            created_at:"2026-12-20T10:00:00.000Z"
+          }]};
+        }
+        return {results:[]};
+      },
+      async run(){return {success:true,meta:{changes:0}}}
+    }}}}
+  };
+  const response=await callRoute(
+    request("/admin/moderation?status=verified"),
+    {DB,ADMINS:makeKV()},
+    new URL("https://worker.test/admin/moderation?status=verified"),
+    async()=>({username:"root",role:"super_admin"})
+  );
+  assert.equal(response.status,200,await response.clone().text());
+  const rows=(await response.json()).items;
+  assert.equal(rows.some(row=>row.recordKind==="account_media"&&row.id==="account-media-verified-1"),true);
+  const mediaQuery=calls.find(call=>call.sql.includes("FROM account_media"));
+  assert.ok(mediaQuery);
+  assert.doesNotMatch(mediaQuery.sql,/is_verified/i);
+});
+
+
+test("admin moderation and queue counts stay available when legacy KV list is over quota, with cached diagnostics",async()=>{
+  const DB=makeD1();
+  const base=makeKV();
+  let listCalls=0;
+  const ADMINS={...base,async list(){listCalls++;throw new Error("KV list quota exceeded")}};
+  const env={DB,ADMINS};
+  const actor=async()=>({username:"root",role:"super_admin"});
+  const moderation=await callRoute(request("/admin/moderation"),env,new URL("https://worker.test/admin/moderation"),actor);
+  const moderationBody=await moderation.json();
+  assert.equal(moderation.status,200);
+  assert.deepEqual(moderationBody.items,[]);
+  assert.equal(moderationBody.listDegraded,true);
+  assert.equal(moderationBody.listIssue,"KV_LIST_FAILED");
+  const callsAfterModeration=listCalls;
+  assert.ok(callsAfterModeration>0);
+  const summary=await callRoute(request("/admin/queue-summary"),env,new URL("https://worker.test/admin/queue-summary"),actor);
+  const summaryBody=await summary.json();
+  assert.equal(summary.status,200);
+  assert.equal(summaryBody.total,0);
+  assert.equal(summaryBody.listDegraded,true);
+  assert.equal(summaryBody.listIssue,"KV_LIST_FAILED");
+  assert.equal(listCalls,callsAfterModeration,"the 15-minute compatibility cache prevents repeated KV.list calls");
+});
+
+
+test("D1 direct-link videos remain in the unified moderation queue during KV list failures and expose review metadata", async () => {
+  const id="eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee";
+  const mediaUrl="https://media.example.org/hubaish/video-review.mp4";
+  const metadata={
+    name:"مساهم الاختبار",
+    title:"فيديو اختبار الرابط المباشر",
+    landmarkName:"وادي حبيش",
+    location:"عزلة بني شبيب",
+    body:"مساهمة فيديو محفوظة كرابط مباشر للمراجعة.",
+    source:"",
+    photographer:"مصور الاختبار",
+    license:"CC BY 4.0",
+    mediaType:"video",
+    mediaUrl
+  };
+  const DB={
+    prepare(sql){return {bind(){return {
+      async all(){
+        if(sql.includes("FROM visitor_media_submissions"))return {results:[{
+          id,media_type:"video",status:"pending",storage_provider:"link",storage_file_id:"",storage_path:"",
+          mime_type:"video/mp4",byte_size:0,metadata_json:JSON.stringify(metadata),submitted_at:"2026-12-25T10:00:00.000Z"
+        }]};
+        return {results:[]};
+      },
+      async run(){return {success:true,meta:{changes:1}};}
+    }}}}
+  };
+  const base=makeKV();
+  const ADMINS={...base,async list(){throw new Error("KV list quota exceeded");}};
+  const response=await callRoute(
+    request("/admin/moderation?status=pending"),
+    {DB,ADMINS},
+    new URL("https://worker.test/admin/moderation?status=pending"),
+    async()=>({username:"root",role:"super_admin"})
+  );
+  assert.equal(response.status,200,await response.clone().text());
+  const body=await response.json();
+  const item=body.items.find(row=>row.id===id);
+  assert.ok(item,"D1 link-media rows remain available even when KV.list is unavailable");
+  assert.equal(body.listDegraded,true);
+  assert.equal(body.listIssue,"KV_LIST_FAILED");
+  assert.equal(item.mediaType,"video");
+  assert.equal(item.mediaUrl,mediaUrl);
+  assert.equal(item.attachment,null,"direct URLs must not be treated as private R2/ImageKit attachments");
+  assert.equal(item.previewPath,"","direct URLs use their validated source URL for preview");
+  assert.equal(item.photographer,metadata.photographer);
+  assert.equal(item.license,"CC BY 4.0");
 });

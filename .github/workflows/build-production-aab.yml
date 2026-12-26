@@ -342,3 +342,12 @@ jobs:
             release-out/build-source.json
           if-no-files-found: error
           retention-days: 30
+
+  build-production-aab-445:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/release/1.0.427-build445'
+    uses: ./.github/workflows/build-production-aab-445.yml
+    secrets:
+      KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+      KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+      KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+      KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}

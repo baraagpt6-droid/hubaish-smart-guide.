@@ -326,6 +326,7 @@
     const rates = $('.community-rates');
     const exchange = $('.exchange-card',home);
     const weather = $('.weather-card',home);
+    const himyarCalendar = $('#weather-himyar-widget',home);
     const prayer = $('.prayer-card',home);
     const qibla = $('.qibla-card',home);
     const dailyDialog = make('dialog','experience-dialog hubaish-daily-tools-dialog');
@@ -373,6 +374,7 @@
     if(rates){rates.hidden=false;dailyPanels.exchange.append(rates);}
     if(exchange)dailyPanels.exchange.append(exchange);
     if(weather)dailyPanels.weather.append(weather);
+    if(himyarCalendar)dailyPanels.weather.append(himyarCalendar);
     if(prayer)dailyPanels.prayer.append(prayer);
     if(qibla)dailyPanels.qibla.append(qibla);
     dailyPanel.append(dailyHeading,dailyIntro,dailyTabs,dailyContent);
@@ -382,6 +384,12 @@
     window.HubaishOpenDailyTool = key=>{
       const selected=['exchange','weather','prayer','qibla'].includes(key)?key:'exchange';
       activateDailyTool(selected);
+      if(selected==='weather'){
+        const calendarHost=document.getElementById('weather-himyar-widget');
+        if(calendarHost&&calendarHost.parentElement!==dailyPanels.weather){
+          dailyPanels.weather.append(calendarHost);
+        }
+      }
       openDialog(dailyDialog);
       return true;
     };
@@ -549,7 +557,7 @@
     }
     new window.QRCode(qrHost,{text:PLAY_URL,width:512,height:512,colorDark:'#062C1E',colorLight:'#FFFFFF',correctLevel:window.QRCode.CorrectLevel.H});
     const logo=make('img','quick-qr-center-logo');
-    logo.src='./assets/images/hudhud-v15-logo-header.png';logo.alt=t('appName');logo.draggable=false;
+    logo.src='./assets/images/ali-ahmad-qasim/hubaish-new-logo.webp';logo.alt=t('appName');logo.draggable=false;
     qrHost.append(logo);
     window.setTimeout(renderPoster,100);
     return true;
@@ -685,7 +693,7 @@
       void updatePrintImage(renderGeneration);
     };
     logo.onerror=()=>{if(renderGeneration!==posterRenderGeneration)return;const status=$('#hubaishQrStatus');if(status)status.textContent=t('qrLogoMissing');};
-    logo.src='./assets/images/hudhud-v15-logo-header.png';
+    logo.src='./assets/images/ali-ahmad-qasim/hubaish-new-logo.webp';
   }
   function nextPaintFrame() {
     return new Promise(resolve=>window.requestAnimationFrame(()=>window.requestAnimationFrame(resolve)));

@@ -40,5 +40,11 @@ cloudflare-worker/.dev.vars.*
 .wrangler/
 cloudflare-worker/.wrangler/
 
+# Local database backups (never commit D1 SQL exports or snapshots)
+/backups/
+
 # Temporary Social v1 installer backups must never be committed
 .hubaish-social-backup/
+
+# Historical Play listing backups are retained locally and must never be published.
+/play-store/assets/original-backup-*/

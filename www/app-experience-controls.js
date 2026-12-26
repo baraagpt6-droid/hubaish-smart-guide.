@@ -169,6 +169,7 @@
   function back(native = false) {
     if (window.HubaishCloseQuickFab?.()) { lastExit=0; return; }
     if (dismissTop()) { lastExit = 0; return; }
+    if (window.HubaishHoopoeGuide?.back?.()) { lastExit = 0; return; }
     if (window.HubaishUXMoreBack?.()) { lastExit = 0; return; }
     if (window.HubaishUXServicesBack?.()) { lastExit = 0; return; }
     if (window.HubaishHeritageNavigation?.back?.()) { lastExit = 0; return; }

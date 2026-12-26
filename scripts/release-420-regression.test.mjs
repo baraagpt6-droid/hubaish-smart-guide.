@@ -23,9 +23,9 @@ test('privacy and data deletion pages publish canonical URLs and release identit
   const deletion = read('www/data-deletion.html');
   assert.match(privacy, /rel=["']canonical["'][^>]+privacy-policy\.html/);
   assert.match(privacy, /property=["']og:url["'][^>]+privacy-policy\.html/);
-  assert.match(deletion, /application-release["']?\s+content=["']1\.0\.420/);
-  assert.match(deletion, /application-version-code["']?\s+content=["']438/);
-  assert.match(deletion, /application-release-label["']?\s+content=["']v1\.0\.420 \(Build 438\)/);
+  assert.match(deletion, /application-release["']?\s+content=["']1\.0\.427/);
+  assert.match(deletion, /application-version-code["']?\s+content=["']445/);
+  assert.match(deletion, /application-release-label["']?\s+content=["']v1\.0\.427 \(Build 445\)/);
   assert.match(deletion, /name=["']description["']/);
   assert.match(deletion, /rel=["']canonical["'][^>]+data-deletion\.html/);
   assert.match(deletion, /property=["']og:url["'][^>]+data-deletion\.html/);

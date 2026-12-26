@@ -13,40 +13,117 @@
       ]},
     {id:'judge-ezzadin-amin-marai-alomawi',name:'القاضي الدكتور/ عزالدين أمين مرعي الأموي',
       topic:'قاضٍ وخبير قانوني. روابط التواصل المعتمدة في صفحة واحدة.',
-      kind:'page',platform:'facebook',category:'قاضٍ وخبير قانوني',badge:'قاضٍ وخبير قانوني',links:[
+      kind:'page',platform:'facebook',category:'إعلامي',badge:'إعلامي',links:[
         {platform:'facebook',url:'https://www.facebook.com/JudgeEzzadinAlOmawi'},
         {platform:'x',url:'https://x.com/Judge_ALomawi'},
         {platform:'email',url:'mailto:judgealomawi@gmail.com'}
       ]},
-    {name:'دليل حبيش الذكي | نبض حبيش',url:'https://whatsapp.com/channel/0029VbEEnV9DuMRfM2Mn1H1n',
-      topic:'قناة واتساب الرسمية للدليل لمتابعة أخبار حبيش ومحتوى نبض حبيش.',kind:'page',platform:'whatsapp',badge:'حساب رسمي للدليل'},
-    {name:'دليل حبيش الذكي على يوتيوب',url:'https://youtube.com/@hubaish_district',
-      topic:'قناة الفيديو الرسمية لدليل حبيش الذكي.',kind:'page',platform:'youtube',badge:'حساب رسمي للدليل'},
-    {name:'دليل حبيش الذكي على إنستغرام',url:'https://www.instagram.com/hubaishguide',
-      topic:'الحساب الرسمي للدليل على إنستغرام.',kind:'page',platform:'instagram',badge:'حساب رسمي للدليل'},
-    {name:'دليل حبيش على فيسبوك',url:'https://www.facebook.com/share/154riUJN65N/',
-      topic:'الصفحة الرسمية لدليل حبيش الذكي على فيسبوك.',kind:'page',platform:'facebook',badge:'حساب رسمي للدليل'},
-    {name:'صادق الناهي على فيسبوك',url:'https://www.facebook.com/share/1ZoAGWTdq2/',
-      topic:'حساب المؤسس الشخصي، مستقل عن صفحات الدليل الرسمية.',kind:'page',platform:'facebook',badge:'حساب المؤسس'},
-    {name:'صادق الناهي على إنستغرام',url:'https://www.instagram.com/sadeq_alnahi',
-      topic:'حساب المؤسس على إنستغرام، مستقل عن صفحات الدليل الرسمية.',kind:'page',platform:'instagram',badge:'حساب المؤسس'},
-    {name:'SN Technologies على فيسبوك',url:'https://www.facebook.com/share/1Cmq2koW29/',
-      topic:'صفحة الشريك التقني، منفصلة عن الحسابات الرسمية للدليل.',kind:'page',platform:'facebook',badge:'الشريك التقني'},
-    {name:'SN Technologies AI على يوتيوب',url:'https://youtube.com/@sntechnologiesai',
-      topic:'قناة الشريك التقني للمحتوى التقني والذكاء الاصطناعي.',kind:'page',platform:'youtube',badge:'الشريك التقني'},
+    {id:'author-ali-ahmad-qasim',name:'علي أحمد قاسم',aliases:['علي أحمد عبده قاسم','علي احمد عبد قاسم'],
+      topic:'أديب وقاص وشاعر وناقد أدبي • 6 كتب منفردة • 5 كتب مشتركة • 4 مشاركات تحكيم',
+      kind:'page',platform:'facebook',category:'أديب وناقد',badge:'أديب وناقد',
+      photo:'./assets/images/ali-ahmad-qasim/ali-ahmad-qasim-main.webp',
+      url:'https://wa.me/967770265454',
+      links:[
+        {platform:'facebook',label:'فتح فيسبوك',url:'https://www.facebook.com/share/1DW8ZTmvbF/'},
+        {platform:'whatsapp',label:'واتساب',url:'https://wa.me/967770265454'}
+      ],
+      gallery:[
+        {src:'./assets/images/ali-ahmad-qasim/ali-ahmad-qasim-side.webp',alt:'صورة جانبية للأديب علي أحمد قاسم',caption:'لقطة جانبية'},
+        {src:'./assets/images/ali-ahmad-qasim/ali-ahmad-qasim-alternate.webp',alt:'صورة رسمية للأديب علي أحمد قاسم',caption:'صورة رسمية بديلة'},
+        {src:'./assets/images/ali-ahmad-qasim/ali-ahmad-qasim-platform-event.webp',alt:'علي أحمد قاسم على منصة فعالية ثقافية',caption:'مشاركة على المنصة'},
+        {src:'./assets/images/ali-ahmad-qasim/ali-ahmad-qasim-group-event.webp',alt:'صورة جماعية من ملتقى النص والنقد',caption:'فعالية ملتقى النص والنقد'}
+      ],
+      profile:{full_name:'علي أحمد عبده قاسم',
+        role:'أديب وقاص وشاعر وناقد أدبي',
+        birth_place:'1970 • محافظة إب، اليمن',
+        education:'بكالوريوس لغة عربية، جامعة إب 1995',
+        journalism:'يكتب في الصحف والمجلات والدوريات اليمنية والعربية',
+        memberships:[
+          'اتحاد الأدباء والكتاب اليمنيين',
+          'نادي القصة اليمني إلمقه',
+          'نادي ذمار الأدبي',
+          'عضو مؤسس لرابطة إب الأدبية'
+        ],
+        whatsapp_phone:'+967 770 265 454',
+        books_solo:[
+          'محاورة النص الأدبي — دار النابغة، مصر (2016).',
+          'برق الأماني (مجموعة قصصية في فن الومضة) — دار ديوان العرب، مصر (2018).',
+          'تناهيد الغيوم (شعر هايكو) — مكتبة عزيز، صنعاء (2019).',
+          'القصة القصيرة جداً في اليمن: ارتباك البدايات ومرحلة النضج (2020).',
+          'حداثة النص الأدبي: قراءات في النص القصير جداً — دار ديوان العرب (2022).',
+          'فضاءات النص الأدبي — دار العرب للنشر والتوزيع (2024).'
+        ],
+        books_shared:[
+          'دراسات في الأعمال الشعرية الكاملة للدكتور المقالح — اتحاد الأدباء والكتاب اليمنيين (2014).',
+          'كنوز الوضمة — مصر (أكثر من 165 قاصاً عربياً).',
+          'عالم الهايكو — مجموعة شعرية مشتركة.',
+          'سنابل من حبر — الجزائر (أكثر من 145 قاصاً عربياً).',
+          'الرواية اليمنية ما بين التحديث والتجريب — نادي القصة، مصر.'
+        ],
+        judging:[
+          'تحكيم القصة القصيرة — مسابقة واحة الكويت.',
+          'تحكيم المسابقة العربية — نادي ذمار.',
+          'تحكيم القصة القصيرة جداً — رابطة العراق للقصة.',
+          'تحكيم القصة القصيرة — رابطة اليمن للقصة.'
+        ]
+      }},
+    {id:'official-hubaish-guide',name:'دليل حبيش الذكي',url:'https://www.facebook.com/share/154riUJN65N/',
+      topic:'الحساب الرسمي للدليل. قنواته مجمعة في بطاقة واحدة.',
+      kind:'page',platform:'facebook',category:'حساب رسمي',badge:'حساب رسمي للدليل',links:[
+        {platform:'whatsapp',label:'قناة واتساب',url:'https://whatsapp.com/channel/0029VbEEnV9DuMRfM2Mn1H1n'},
+        {platform:'youtube',label:'يوتيوب',url:'https://youtube.com/@hubaish_district'},
+        {platform:'instagram',label:'إنستغرام',url:'https://www.instagram.com/hubaishguide'},
+        {platform:'facebook',label:'فيسبوك',url:'https://www.facebook.com/share/154riUJN65N/'}
+      ]},
+    {id:'founder-sadeq-alnahi',name:'صادق الناهي',url:'https://www.facebook.com/share/1ZoAGWTdq2/',
+      topic:'حساب المؤسس الشخصي، مستقل عن الصفحات والقنوات الرسمية لدليل حبيش.',
+      kind:'page',platform:'facebook',category:'حساب المؤسس',badge:'حساب المؤسس',links:[
+        {platform:'facebook',label:'فيسبوك',url:'https://www.facebook.com/share/1ZoAGWTdq2/'},
+        {platform:'instagram',label:'إنستغرام',url:'https://www.instagram.com/sadeq_alnahi'}
+      ]},
+    {id:'partner-sn-technologies',name:'SN Technologies',url:'https://www.facebook.com/share/1Cmq2koW29/',
+      topic:'الشريك التقني للدليل. هذه حسابات SN Technologies وليست حسابات الدليل الرسمية.',
+      kind:'page',platform:'facebook',category:'الشريك التقني',badge:'الشريك التقني',links:[
+        {platform:'facebook',label:'فيسبوك',url:'https://www.facebook.com/share/1Cmq2koW29/'},
+        {platform:'youtube',label:'يوتيوب',url:'https://youtube.com/@sntechnologiesai'}
+      ]},
     {id:'page-suwar-min-biladi',name:'صور من بلادي من كل جبل وتل ووادي',
       topic:'الشاعر عبدالعزيز عبدالغني القرشي — صفحة وتوثيق محلي (86,383 متابعاً)',
       kind:'page',platform:'facebook',category:'صفحة مجتمعية',badge:'صفحة مجتمعية',
       url:'https://www.facebook.com/share/1Fc992pD98/',phone:'+967 711 149 888'},
-    {id:'creator-dhu-alkalaa-alshahab',name:'ذو الكلل الشهاب',aliases:['ذو الكلاع الشهاب','ذؤ الكلاع الشهاب'],
-      topic:'بسام — منشئ محتوى رقمي (6.2K متابعاً)',
-      kind:'page',category:'صانع محتوى رقمي',badge:'صانع محتوى رقمي',
-      statusText:'رابط الصفحة قيد الإضافة'},
-    {id:'craft-soliman-alhaimdi',name:'سليمان هاشم رواش المليحي',aliases:['سليمان راوش'],
-      topic:'دهانات وديكورات حديثة',location:'قرية مروحة، عزلة شباع، مديرية حبيش',
+    {id:'media-mohammed-amin-alhumairi',name:'محمد أمين الحميري',
+      topic:'بطاقة إعلامية ضمن دليل الشخصيات المحلية.',
+      kind:'page',category:'إعلامي',badge:'إعلامي',
+      platform:'facebook',url:'https://www.facebook.com/share/14ynrPkW8Wn/',
+      links:[{platform:'facebook',label:'فتح فيسبوك',url:'https://www.facebook.com/share/14ynrPkW8Wn/'}]
+    },
+    {id:'media-mohammed-abdu-qasim-alhaj',name:'محمد عبده قاسم الحاج',aliases:['محمد عبدة قاسم الحاج'],
+      topic:'خريج كلية التربية (دبلوم متوسط). عمل في التدريس لمدة 4 سنوات (سنة في مدرسة خالد بن الوليد بحزم العدين، ثم 3 سنوات في مدرسة خالد بن الوليد بذي دومان)، وهو حالياً مغترب في المملكة العربية السعودية.',
+      kind:'page',platform:'facebook',category:'إعلامي',badge:'إعلامي',
+      url:'https://www.facebook.com/share/1D22i3i3B1/',
+      links:[{platform:'facebook',label:'فتح فيسبوك',url:'https://www.facebook.com/share/1D22i3i3B1/'}],
+      profile:{
+        education:'خريج كلية التربية (دبلوم متوسط)',
+        experience:'عمل في التدريس لمدة 4 سنوات (سنة في مدرسة خالد بن الوليد بحزم العدين، ثم 3 سنوات في مدرسة خالد بن الوليد بذي دومان)',
+        residence:'مغترب حالياً في المملكة العربية السعودية'
+      }
+    },
+    {id:'media-tariq-ziad-alnamnam',name:'طارق زياد النمنم',
+      topic:'إعلامي من حبيش.',
+      kind:'page',category:'إعلامي',badge:'إعلامي',phone:'+967 711 308 578',
+      links:[{platform:'whatsapp',url:'https://wa.me/967711308578'}]},
+    {id:'creator-dhu-alkalaa-alshahab',name:'ذو الكلاع الشهاب',aliases:['ذؤ الكلاع الشهاب'],
+      topic:'منشئ محتوى رقمي (6.2K متابعاً)',
+      kind:'page',platform:'facebook',category:'صانع محتوى رقمي',badge:'صانع محتوى رقمي',
+      links:[
+        {platform:'facebook',label:'فيسبوك',url:'https://www.facebook.com/profile.php?id=100008630493905'},
+        {platform:'youtube',label:'يوتيوب',url:'https://youtube.com/@-zulkala'}
+      ]},
+    {id:'craft-soliman-alhaimdi',name:'سليمان هاشم راوش المليحي',aliases:['سليمان هاشم رواش المليحي','سليمان راوش','رواش'],
+      topic:'فني دهانات وديكورات حديثة — تشطيبات راقية، ألوان عصرية، وشغل نظيف بإتقان.',location:'قرية مروحة، عزلة شباع، مديرية حبيش',
       serviceArea:'كل محافظة إب — مديرية حبيش وبقية المديريات. يمتد إلى إب، ذمار، صنعاء، عمران',
       kind:'page',platform:'facebook',category:'فني / حرفي',badge:'فني / حرفي',
-      phone:'+967 714 526 883',links:[
+      phone:'+967 714526883',links:[
         {platform:'tiktok',url:'https://www.tiktok.com/@.soliman75?_r=1&_t=ZS-9CMRZ6iWf92'},
         {platform:'instagram',url:'https://www.instagram.com/slymnrwsh?dmpr=MWpyN3p4dGh5cnRwZw=='},
         {platform:'facebook',url:'https://www.facebook.com/share/1T22KoQ7cy/'}
@@ -149,6 +226,10 @@
         path('M24 10 35 14v10c0 7-5 12-11 15-6-3-11-8-11-15V14Z', emerald, {stroke:'#f7d779','stroke-width':'1.3'});
         path('m18 23 4 4 8-9', 'none', {stroke:gold,'stroke-width':'3.3','stroke-linecap':'round','stroke-linejoin':'round'});
         break;
+      case 'user':
+        circle(24,16,7,'none',{stroke:gold,'stroke-width':'2.4'});
+        path('M10 41c1-8 6-12 14-12s13 4 14 12','none',{stroke:gold,'stroke-width':'2.4','stroke-linecap':'round'});
+        break;
       case 'add':
         circle(24,24,17,emerald,rim);
         path('M24 15v18M15 24h18', 'none', {stroke:gold,'stroke-width':'3.4','stroke-linecap':'round'});
@@ -185,6 +266,18 @@
     return svg;
   }
   const icon = (node, name) => { node.prepend(mediaIcon(name)); return node; };
+  function bindExternalDestination(anchor, url) {
+    anchor.href = url;
+    anchor.rel = 'noopener noreferrer';
+    anchor.target = '_blank';
+    anchor.addEventListener('click', event => {
+      const bridge = window.HubaishExternalLinks;
+      if (!window.Capacitor?.isNativePlatform?.() || typeof bridge?.open !== 'function') return;
+      event.preventDefault();
+      bridge.open(url);
+    });
+    return anchor;
+  }
   const socialPlatform = value => {
     try {
       const url = new URL(value);
@@ -228,8 +321,10 @@
   }
   const normalize = text => String(text || '').toLocaleLowerCase('ar')
     .replace(/[\u064B-\u065F\u0670ـ]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').trim();
-  const photoValid = value => typeof value === 'string' && value.length < 100000 &&
-    /^data:image\/webp;base64,[A-Za-z0-9+/=]+$/.test(value);
+  const photoValid = value => typeof value === 'string' && (
+    (value.length < 100000 && /^data:image\/webp;base64,[A-Za-z0-9+/=]+$/.test(value)) ||
+    /^\.\/assets\/images\/ali-ahmad-qasim\/(?:ali-ahmad-qasim-main|ali-ahmad-qasim-side|ali-ahmad-qasim-alternate|ali-ahmad-qasim-group-event|ali-ahmad-qasim-platform-event)\.webp$/.test(value)
+  );
   const stored = () => {
     const rows = JSON.parse(localStorage.getItem(KEY) || '[]');
     if (!Array.isArray(rows)) throw Error('invalid storage');
@@ -263,15 +358,15 @@
   }
   let dialog, list, search, form, status, add, count, filters, filter = 'all', photo = '', photoVersion = 0;
   const profileLabels = {
-    bio:'النبذة', slogan:'الشعار', category:'التصنيف', contact_page:'صفحة التواصل', instagram_handle:'معرّف إنستغرام',
-    background:'الخلفية', role:'المسمى الوظيفي', title:'الصفة', birth:'الميلاد والمنشأ',
-    birth_place:'الميلاد والمنشأ', residence:'الإقامة', education:'التعليم',
-    experience:'الخبرة', journalism:'النشاط الصحفي', positions:'المناصب والجهات',
-    services:'الخدمات', memberships:'العضويات', books_solo:'الكتب المنفردة',
-    books_shared:'الكتب المشتركة', judging:'التحكيم', specialties:'التخصصات',
-    interests:'الاهتمامات', vision:'الرؤية', contact_page:'صفحة التواصل',
-    profession:'المهنة', hobbies:'الهوايات', phone:'الهاتف', whatsapp_phone:'واتساب',
-    email:'البريد الإلكتروني'
+    full_name:'الاسم الكامل', bio:'النبذة', slogan:'الشعار', category:'التصنيف',
+    contact_page:'صفحة التواصل', instagram_handle:'معرّف إنستغرام',
+    background:'الخلفية', role:'المسمى الوظيفي', birth_place:'الميلاد والمنشأ',
+    birth:'الميلاد والمنشأ', education:'التعليم', journalism:'النشاط الصحفي',
+    memberships:'العضويات', experience:'الخبرة', residence:'الإقامة',
+    whatsapp_phone:'رقم واتساب', positions:'المناصب والجهات', services:'الخدمات',
+    books_solo:'الكتب المنفردة', books_shared:'الكتب المشتركة', judging:'التحكيم',
+    specialties:'التخصصات', interests:'الاهتمامات', vision:'الرؤية',
+    profession:'المهنة', hobbies:'الهوايات', phone:'الهاتف', email:'البريد الإلكتروني'
   };
   function showFullProfile(row) {
     const profile = row?.profile && typeof row.profile === 'object' ? row.profile : {};
@@ -283,8 +378,9 @@
     const head = el('header','hubaish-profile-header');
     const heading = el('h2','','الملف الكامل · ' + row.name);
     heading.id = 'hubaishProfileTitle';
-    const close = el('button','experience-dialog-close','إغلاق');
+    const close = el('button','experience-dialog-close hubaish-profile-close','×');
     close.type = 'button'; close.setAttribute('aria-label','إغلاق الملف الكامل');
+    close.append(el('span','hubaish-profile-close-label','إغلاق'));
     close.addEventListener('click',()=>detail.close());
     head.append(heading,close);
     const intro = el('p','hubaish-profile-intro',row.topic || row.name);
@@ -322,6 +418,22 @@
       if (!appendValue(field,value,key)) return;
       content.append(field);
     });
+    if (Array.isArray(row.gallery) && row.gallery.length) {
+      const galleryRows = row.gallery.filter(item => item && photoValid(item.src));
+      if (galleryRows.length) {
+        const galleryField = el('section','hubaish-profile-field');
+        galleryField.append(el('h3','','معرض الصور والفعاليات'));
+        const gallery = el('div','hubaish-profile-gallery');
+        galleryRows.forEach(item => {
+          const figure = el('figure','');
+          const img = el('img','');
+          img.src = item.src; img.alt = String(item.alt || row.name); img.loading = 'lazy';
+          const caption = el('figcaption','',item.caption || '');
+          figure.append(img,caption); gallery.append(figure);
+        });
+        galleryField.append(gallery); content.append(galleryField);
+      }
+    }
     if (Array.isArray(row.links) && row.links.length) {
       const field = el('section','hubaish-profile-field');
       field.append(el('h3','','روابط التواصل'));
@@ -329,8 +441,7 @@
       row.links.forEach(item => {
         if (!validUrl(item?.url) && !validMailto(item?.url)) return;
         const a = el('a','hubaish-directory-action',item.label || platformNames[item.platform] || 'فتح الرابط');
-        a.href = item.url; a.rel = 'noopener noreferrer';
-        if (!validMailto(item.url)) a.target = '_blank';
+        bindExternalDestination(a,item.url);
         links.append(a);
       });
       if (links.childElementCount) { field.append(links); content.append(field); }
@@ -370,6 +481,7 @@
         links,
         url: data.url || firstLink?.url || '',
         statusText: data.statusText || '',
+        suppressPendingMessage: data.suppressPendingMessage === true,
         profile: data.profile && typeof data.profile === 'object' && !Array.isArray(data.profile) ? data.profile : null
       };
     }).filter(row => row.name && (validUrl(row.url) || row.links.some(link => validUrl(link?.url)) || row.statusText));
@@ -377,7 +489,9 @@
       const liveRow = dynamicMedia.find(row => row.id === baseRow.id);
       return liveRow ? { ...baseRow, ...liveRow, links: liveRow.links.length ? liveRow.links : baseRow.links } : baseRow;
     });
-    const extraMedia = dynamicMedia.filter(row => !reference.some(baseRow => baseRow.id === row.id));
+    const extraMedia = dynamicMedia.filter(row =>
+      row.id !== 'ali-ahmed-abd-qasim-poet' && !reference.some(baseRow => baseRow.id === row.id)
+    );
     const rows = [...mergedReference, ...extraMedia, ...approvedMedia, ...ownRequests, ...read()].filter(r =>
       (filter === 'all' ||
         (filter === 'local' ? r.local === true :
@@ -435,38 +549,39 @@
       }
       const destinations = Array.isArray(row.links) ? row.links :
         (validUrl(row.url) ? [{platform:row.platform || socialPlatform(row.url),url:row.url}] : []);
-      const androidTarget = window.Capacitor?.getPlatform?.() === 'android' ? '_self' : '_blank';
       for (const destination of destinations) {
         const destinationPlatform=destinationPlatformFor(destination);
         const phoneDigits = String(row.phone || '').replace(/[^0-9]/g,'');
         const destinationDigits = destinationPlatform === 'whatsapp' ? String(destination.url || '').replace(/[^0-9]/g,'') : '';
         if (destinationPlatform === 'whatsapp' && phoneDigits && destinationDigits.endsWith(phoneDigits)) continue;
         if (!validUrl(destination.url) || !destinationPlatform) continue;
+        const curatedLabel = String(destination.label || '').trim();
         const label = row.kind === 'group' ? 'الانضمام إلى الجروب' :
-          destinationPlatform === 'whatsapp' ? (isWhatsAppChannel(destination.url) ? 'فتح قناة واتساب' : 'واتساب') :
-          destinationPlatform === 'email' ? 'إرسال بريد إلكتروني' : 'فتح ' + (platformNames[destinationPlatform] || 'الحساب');
+          (curatedLabel && !/^facebook$/i.test(curatedLabel) ? curatedLabel :
+            destinationPlatform === 'whatsapp' ? (isWhatsAppChannel(destination.url) ? 'فتح قناة واتساب' : 'واتساب') :
+            destinationPlatform === 'email' ? 'إرسال بريد إلكتروني' : 'فتح ' + (platformNames[destinationPlatform] || 'الحساب'));
         const action = el('a',destinations.length === 1 && !row.phone ? 'hubaish-gold-action' : 'hubaish-directory-action',label);
         icon(action,destinationPlatform);
-        action.href = destination.url; action.rel = 'noopener noreferrer'; action.target = androidTarget;
+        bindExternalDestination(action,destination.url);
         actions.append(action);
       }
       const phone = String(row.phone || '').replace(/[\s()-]/g,'');
       if (/^\+?[0-9]{7,16}$/.test(phone)) {
         const call = el('a','hubaish-directory-action','اتصال');
-        icon(call,'phone'); call.href = 'tel:' + phone; call.setAttribute('aria-label','اتصال بـ ' + row.name);
+        icon(call,'phone'); bindExternalDestination(call,'tel:' + phone); call.setAttribute('aria-label','اتصال بـ ' + row.name);
         actions.append(call);
         const whatsapp = el('a','hubaish-directory-action','واتساب');
-        icon(whatsapp,'whatsapp'); whatsapp.href = 'https://wa.me/' + phone.replace(/\D/g,'');
-        whatsapp.rel = 'noopener noreferrer'; whatsapp.target = androidTarget;
+        icon(whatsapp,'whatsapp'); bindExternalDestination(whatsapp,'https://wa.me/' + phone.replace(/\D/g,''));
         actions.append(whatsapp);
       }
       if (row.profile && typeof row.profile === 'object' && Object.keys(row.profile).length) {
         const details = el('button','hubaish-directory-action hubaish-profile-open','عرض الملف الكامل');
         details.type = 'button';
+        icon(details,'user');
         details.addEventListener('click',()=>showFullProfile(row));
         actions.append(details);
       }
-      if (!actions.childElementCount) {
+      if (!actions.childElementCount && !row.suppressPendingMessage) {
         actions.append(el('p','hubaish-directory-link-pending',row.statusText || 'رابط الصفحة قيد الإضافة'));
       }
       card.append(head,actions); list.append(card);
@@ -505,7 +620,8 @@
     dialog.id = 'hubaishMediaDirectory'; dialog.dir = 'rtl'; dialog.lang = 'ar';
     dialog.setAttribute('aria-labelledby','hubaishMediaTitle');
     const panel = el('section','hubaish-directory-panel');
-    const close = el('button','experience-dialog-close'); icon(close,'close');
+    const close = el('button','experience-dialog-close hubaish-directory-close'); icon(close,'close');
+    close.append(el('span','hubaish-directory-close-label','إغلاق'));
     close.type = 'button'; close.setAttribute('aria-label','إغلاق'); close.onclick = () => dialog.close();
     const title = el('h2','','صفحات وإعلاميو حُبيش'); title.id = 'hubaishMediaTitle';
     const intro = el('p','hubaish-directory-intro','انضم إلى جروب مديرية حُبيش، أو ابحث عن صفحة إعلامية من حُبيش.');

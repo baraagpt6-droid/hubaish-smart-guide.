@@ -21,7 +21,7 @@ const deletionUrl = 'https://hubaish-cms.baraagpt6.workers.dev/data-deletion.htm
  deletion = deletion.replace(/<meta property="og:url" content="[^"]*">/i, '<meta property="og:url" content="' + deletionUrl + '">');
 if (!deletion.includes('application-release')) {
   deletion = deletion.replace(/(<meta charset="utf-8">\s*)/i,
-    '$1  <meta name="application-release" content="1.0.420">\n  <meta name="application-version-code" content="438">\n  <meta name="application-release-label" content="v1.0.420 (Build 438)">\n');
+    '$1  <meta name="application-release" content="1.0.427">\n  <meta name="application-version-code" content="445">\n  <meta name="application-release-label" content="v1.0.427 (Build 445)">\n');
 }
 if (!deletion.includes('name="description"')) {
   deletion = deletion.replace(/(<meta name="viewport"[^>]*>\s*)/i,

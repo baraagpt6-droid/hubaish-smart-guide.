@@ -242,10 +242,13 @@ html[data-theme="light"] .hubaish-studio .hubaish-outline-action {
 }
 .hubaish-directory-panel {gap:14px}
 .hubaish-directory-panel h2 {
-  color:var(--directory-text); line-height:1.6; margin:0; padding-inline-end:40px;
+  color:var(--directory-text); line-height:1.6; margin:0; padding-inline-end:100px;
   font-family:'Reem Kufi','IBM Plex Sans Arabic',sans-serif;
 }
 .hubaish-directory-panel .experience-dialog-close {top:16px;inset-inline-end:16px}
+.hubaish-directory-panel .hubaish-directory-close{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-width:86px;height:40px;padding:0 10px;white-space:nowrap;box-sizing:border-box}
+.hubaish-directory-close .hb-media-icon{width:20px;height:20px;flex:none}
+.hubaish-directory-close-label{font-size:12px;font-weight:850;line-height:1;white-space:nowrap}
 .hubaish-directory-panel .hubaish-directory-intro,.hubaish-directory-count,
 .hubaish-field-help,.hubaish-directory-card p {color:var(--directory-muted)}
 .hubaish-directory-panel .hubaish-directory-status {color:var(--directory-text)}
@@ -323,17 +326,28 @@ html[data-theme="light"] .hubaish-directory-platform {
 .hubaish-directory-card-actions {
   display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;min-width:0;
 }
-.hubaish-directory-card-actions a {
-  display:flex;align-items:center;justify-content:center;gap:7px;min-width:0;
-  min-height:44px;padding:9px 10px;border:1px solid var(--directory-border);
+.hubaish-directory-card-actions :is(a,button) {
+  display:flex;align-items:center;justify-content:center;gap:7px;min-width:0;width:100%;
+  min-height:46px;padding:9px 10px;border:1px solid var(--directory-border);
   border-radius:13px;background:var(--directory-field);color:var(--directory-text);
-  font-size:12px;font-weight:800;line-height:1.4;text-align:center;text-decoration:none;
-  overflow-wrap:anywhere;
+  font:inherit;font-size:12px;font-weight:800;line-height:1.35;text-align:center;text-decoration:none;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;
+  -webkit-tap-highlight-color:transparent;
 }
-.hubaish-directory-card-actions a .hb-media-icon {width:20px;height:20px;flex:none}
+.hubaish-directory-card-actions a {text-decoration:none}
+.hubaish-directory-card-actions :is(a,button) .hb-media-icon {width:20px;height:20px;flex:none}
 .hubaish-directory-card-actions .hubaish-gold-action {
   background:linear-gradient(135deg,#e9cb7b,#c89e4a);border-color:#c89e4a;color:#163728;
 }
+.hubaish-directory-card-actions .hubaish-profile-open {
+  grid-column:auto;border-color:var(--gold,#C7A86A);
+  background:linear-gradient(135deg,var(--green,#064B3B),var(--green-dark,#04382C));
+  color:#fffdf5;box-shadow:inset 0 0 0 1px rgba(255,255,255,.05);
+}
+.hubaish-directory-card-actions .hubaish-profile-open:focus-visible {
+  outline:3px solid var(--gold,#C7A86A);outline-offset:2px;
+}
+.hubaish-directory-card-actions > :last-child:nth-child(odd) {grid-column:1/-1;}
 .hubaish-directory-link-pending {
   grid-column:1/-1;margin:0;padding:10px 12px;border:1px dashed var(--directory-border);
   border-radius:12px;color:var(--directory-muted);font-size:12px;text-align:center;
@@ -341,9 +355,75 @@ html[data-theme="light"] .hubaish-directory-platform {
 .hubaish-directory-location,.hubaish-directory-service-area {
   margin:0;color:var(--directory-muted);font-size:12px!important;line-height:1.7!important;
 }
-.hubaish-directory-panel button,.hubaish-directory-panel a {transition:transform .18s ease,box-shadow .18s ease}
+.hubaish-directory-panel button,.hubaish-directory-panel a {transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}
 .hubaish-directory-panel button:active,.hubaish-directory-panel a:active {transform:scale(.98)}
 @media(prefers-reduced-motion:reduce) {
   .hubaish-directory-card {animation:none}
   .hubaish-directory-panel button,.hubaish-directory-panel a {transition:none}
+}
+
+/* Persistent memories shelf inside the existing Hubaish memory studio. */
+.hubaish-memory-shelf{
+  grid-column:1/-1;
+  display:grid;
+  gap:12px;
+  width:100%;
+  min-width:0;
+  padding:13px;
+  border:1px solid var(--hb-gold);
+  border-radius:16px;
+  background:rgba(5,32,23,.72);
+}
+.hubaish-memory-shelf[hidden]{display:none!important}
+.hubaish-memory-shelf-title{
+  margin:0;
+  color:var(--studio-text);
+  font-size:15px;
+  font-weight:900;
+}
+.hubaish-memory-shelf-grid{display:grid;grid-template-columns:1fr;gap:10px}
+.hubaish-memory-card{
+  display:grid;
+  grid-template-columns:76px minmax(0,1fr);
+  gap:10px;
+  align-items:center;
+  min-width:0;
+  padding:9px;
+  border:1px solid var(--studio-border);
+  border-radius:13px;
+  background:var(--studio-field);
+}
+.hubaish-memory-card-preview{
+  grid-row:span 2;
+  display:block;
+  width:76px;
+  height:96px;
+  border:1px solid var(--hb-gold);
+  border-radius:8px;
+  object-fit:cover;
+  background:#0A192F;
+}
+.hubaish-memory-card-copy{display:grid;gap:5px;min-width:0;color:var(--studio-text)}
+.hubaish-memory-card-copy strong{font-size:13px;overflow-wrap:anywhere}
+.hubaish-memory-card-copy small{color:var(--studio-muted);font-size:11px;line-height:1.6}
+.hubaish-memory-card-actions{display:flex;gap:7px;flex-wrap:wrap;grid-column:2;align-items:center}
+.hubaish-memory-card-actions button{min-height:34px;padding:6px 11px;font-size:11px}
+.hubaish-studio-empty{
+  margin:0;
+  padding:14px;
+  border:1px dashed var(--studio-border);
+  border-radius:12px;
+  color:var(--studio-muted);
+  font-size:13px;
+  line-height:1.8;
+  text-align:center;
+}
+.hubaish-studio .hubaish-zoom-label input{direction:rtl;accent-color:var(--hb-gold)}
+.hubaish-studio-canvas.hubaish-memory-empty-prompt{outline:1px solid rgba(199,168,106,.35);outline-offset:3px}
+html[data-theme="light"] .hubaish-memory-shelf{background:#f8f5eb}
+html[data-theme="light"] .hubaish-memory-card{background:#fffdf6;border-color:#b69a5b}
+@media(max-width:460px){
+  .hubaish-memory-card{grid-template-columns:64px minmax(0,1fr);gap:8px;padding:8px}
+  .hubaish-memory-card-preview{width:64px;height:84px}
+  .hubaish-memory-card-actions button{min-height:32px;padding:5px 9px}
 }

@@ -117,9 +117,9 @@ test("welcome screen keeps the original parent heritage emblem and the official 
   assert.ok(splashMarkup.includes('id="welcomeAudioToggle"'));
   assert.ok(!splashMarkup.includes("welcome-current-logo"));
   assert.ok(!splashMarkup.includes('<svg viewBox="0 0 320 150"'));
-  assert.ok(html.includes('class="app-header-logo" src="./assets/images/hudhud-v15-logo-header.png"'));
+  assert.ok(html.includes('class="app-header-logo" src="./assets/images/ali-ahmad-qasim/hubaish-new-logo.webp"'));
   const splash = read("www/splash.js");
-  assert.match(splash, /welcomeHoldDuration\s*=\s*3500/);
+  assert.match(splash, /welcomeHoldDuration\s*=\s*420/);
   assert.ok(splash.includes("hubaish:hudhud-finalized"));
 });
 

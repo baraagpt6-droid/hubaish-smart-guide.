@@ -65,6 +65,38 @@ test("official support numbers are not prefixed by personal names and stay separ
   assert.doesNotMatch(client,/Baraa[\s\S]{0,20}905365648731|Alnahi[\s\S]{0,20}60183762776/i);
 });
 
+test("Gulf portal distinguishes loading, empty and failed fetch states and offers retry", async () => {
+  const client = await read("www/assets/unified-community-gulf.js");
+  const css = await read("www/assets/unified-community-gulf.css");
+  const refresh = client.slice(client.indexOf("async function refreshRecords"), client.indexOf("function renderRecords"));
+  const renderEmpty = client.slice(client.indexOf("function renderRecords"), client.indexOf("function bindAdminReview"));
+  assert.match(refresh, /ug-loading/);
+  assert.match(refresh, /ug-error/);
+  assert.match(refresh, /إعادة المحاولة/);
+  assert.match(renderEmpty, /ug-empty/);
+  assert.match(css, /\.ug-loading/);
+  assert.match(css, /\.ug-error/);
+  assert.match(css, /\.ug-load-error/);
+});
+
+test("Gulf portal heading uses the corrected visible Arabic منظومة الخليج label", async () => {
+  const client = await read("www/assets/unified-community-gulf.js");
+  assert.match(client, /منظومة الخليج — مجتمع حبيش والمسار المهني/);
+  assert.doesNotMatch(client, /منظومة الخلج/);
+});
+
+test("admin queue failures use a distinct high-contrast state while empty results remain neutral", async () => {
+  const admin = await read("www/assets/admin-command-center.js");
+  const css = await read("www/assets/smart-systems.css");
+  const styles = await read("www/styles.css");
+  assert.match(admin, /smart-admin-queue-error/);
+  assert.match(admin, /إعادة المحاولة/);
+  assert.match(css, /\.smart-admin-queue-error/);
+  assert.match(styles, /\.smart-admin-stat-card small\{[^}]*color:var\(--sub\)!important/);
+  assert.match(styles, /\.smart-admin-diagnostic-row\{color:var\(--sub\)!important/);
+});
+
+
 test("unified portal uses inline SVG icons and retains country flags", async () => {
   const client = await read("www/assets/unified-community-gulf.js");
   const html = await read("www/index.html");
@@ -121,7 +153,7 @@ test("compact home preserves existing service hooks and provides horizontal cont
   assert.match(compact, /home-discover-rail/);
   assert.match(compact, /home-swipe-rail/);
   assert.match(css, /grid-template-columns:repeat\(2,minmax\(0,1fr\)\)!important/);
-  assert.match(html, /application-version-code" content="444"/);
+  assert.match(html, /application-version-code" content="445"/);
 });
 
 test("all ten existing D1 application tables remain intact", async () => {

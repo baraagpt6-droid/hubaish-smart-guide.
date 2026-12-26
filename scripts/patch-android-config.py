@@ -151,6 +151,7 @@ for import_line in (
     "import android.webkit.RenderProcessGoneDetail;\n",
     "import com.getcapacitor.WebViewListener;\n",
     "import android.os.Bundle;\n",
+    "import android.os.Build;\n",
     "import android.os.SystemClock;\n",
     "import android.webkit.JavascriptInterface;\n",
     "import java.util.concurrent.atomic.AtomicBoolean;\n",
@@ -177,13 +178,18 @@ method = """
             !hubaishStartupReady.get()
                 && SystemClock.elapsedRealtime() < hubaishStartupDeadline
         );
-        splashScreen.setOnExitAnimationListener(splashView -> {
-            splashView.getView().animate()
-                .alpha(0f)
-                .setDuration(220L)
-                .withEndAction(splashView::remove)
-                .start();
-        });
+        // The pre-Android 12 compatibility exit view can fail during layout inflation
+        // on older devices. Keep the readiness gate, but use the platform exit animation
+        // only where Android provides the native SplashScreen implementation.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            splashScreen.setOnExitAnimationListener(splashView -> {
+                splashView.getView().animate()
+                    .alpha(0f)
+                    .setDuration(220L)
+                    .withEndAction(splashView::remove)
+                    .start();
+            });
+        }
         WindowCompat.enableEdgeToEdge(getWindow());
         super.onCreate(savedInstanceState);
         if ((getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0) {

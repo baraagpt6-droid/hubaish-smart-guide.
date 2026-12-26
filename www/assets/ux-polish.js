@@ -254,7 +254,7 @@
       window.history.pushState({hubaishServices:id},'','#services-'+id);
       requestAnimationFrame(()=>window.HubaishScrollServicesTo?.(stage));
     }
-    function showServicesEntry(){
+    function showServicesEntry(options={}){
       if(!activeServiceScreen)return false;
       const details=[...screens.get(activeServiceScreen).screen.querySelectorAll('details[open]')].pop();
       if(details){details.open=false;return true}
@@ -262,7 +262,7 @@
       if(activePanel){activePanel.hidden=true;activePanel.setAttribute('aria-hidden','true')}
       screens.get(activeServiceScreen).screen.hidden=true;activeServiceScreen=null;entry.hidden=false;
       if(location.hash.startsWith('#services-'))history.replaceState({},'',location.pathname+location.search);
-      requestAnimationFrame(()=>window.HubaishScrollServicesTo?.(stage));return true;
+      if(options.scroll!==false)requestAnimationFrame(()=>window.HubaishScrollServicesTo?.(stage));return true;
     }
     stage.addEventListener('click',event=>{if(event.target.closest('[data-services-back]'))showServicesEntry()});
     stage.addEventListener('toggle',event=>{

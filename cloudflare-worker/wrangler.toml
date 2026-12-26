@@ -3,6 +3,22 @@ main = "worker.js"
 workers_dev = true
 compatibility_date = "2024-11-01"
 
+# Low-volume production diagnostics; query strings are redacted by default.
+# The account's Free Observability plan caps ingestion at 500 MB/day.
+[observability]
+redact_query_string = true
+
+[observability.logs]
+enabled = true
+head_sampling_rate = 0.05
+invocation_logs = true
+persist = true
+
+[observability.traces]
+enabled = true
+head_sampling_rate = 0.01
+persist = true
+
 [cache]
 enabled = true
 
@@ -40,8 +56,7 @@ binding = "DB"
 database_name = "hubaish-smart-guide"
 database_id = "137b141b-3a49-4dd3-b455-1e41523a07c3"
 
-# Optional: create the R2 bucket before enabling direct video uploads above 10 MiB.
-# No production binding is active until the bucket is created and separately approved.
-# [[r2_buckets]]
-# binding = "MEDIA_BUCKET"
-# bucket_name = "hubaish-public-media"
+# Production visitor media: images and videos are private until moderator approval.
+[[r2_buckets]]
+binding = "MEDIA_BUCKET"
+bucket_name = "hubaish-images"

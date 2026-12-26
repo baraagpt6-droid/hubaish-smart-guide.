@@ -10,13 +10,14 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFilter
 
 ROOT = Path(__file__).resolve().parents[1]
-LOGO_PATH = ROOT / "www/assets/images/hudhud-v15-logo-transparent.png"
+LOGO_PATH = ROOT / "www/assets/images/ali-ahmad-qasim/hubaish-new-logo.webp"
 OUTPUT = ROOT / "www/icons"
 ASSETS = ROOT / "assets"
 
-BACKGROUND = "#062C1E"
-BACKGROUND_DARK = "#041B14"
-BACKGROUND_GLOW = "#0D573B"
+BACKGROUND = "#0A192F"
+BACKGROUND_DARK = "#0A192F"
+BACKGROUND_GLOW = "#102746"
+SPLASH_BACKGROUND = "#063B2C"
 GOLD = "#D4AF37"
 GOLD_LIGHT = "#F0D98B"
 RESAMPLE = Image.Resampling.LANCZOS
@@ -28,35 +29,55 @@ def hex_rgb(value: str) -> tuple[int, int, int]:
     return tuple(int(value[index:index + 2], 16) for index in (0, 2, 4))
 
 
-def make_gradient(size: int) -> Image.Image:
-    """Create the same deep-emerald radial gradient for all icon backgrounds."""
-    base = hex_rgb(BACKGROUND_DARK)
-    glow = hex_rgb(BACKGROUND_GLOW)
-    pixels = bytearray(size * size * 3)
-    center_x = size * 0.5
-    center_y = size * 0.44
-    radius = size * 0.78
+def make_radial_gradient(size: int, base_color: str, glow_color: str,
+                         center_y_ratio: float = 0.44, radius_ratio: float = 0.78) -> Image.Image:
+    """Build a smooth radial field on a 256px canvas, then upscale with Lanczos."""
+    sample = min(size, 256)
+    base = hex_rgb(base_color)
+    glow = hex_rgb(glow_color)
+    pixels = bytearray(sample * sample * 3)
+    center_x = sample * 0.5
+    center_y = sample * center_y_ratio
+    radius = sample * radius_ratio
     position = 0
-    for y in range(size):
-        for x in range(size):
-            distance = math.sqrt((x - center_x) ** 2 + (y - center_y) ** 2) / radius
-            amount = max(0.0, 1.0 - min(1.0, distance)) ** 1.65
+    for y in range(sample):
+        for x in range(sample):
+            distance = math.sqrt((x-center_x)**2 + (y-center_y)**2) / radius
+            amount = max(0.0, 1.0-min(1.0,distance)) ** 1.65
             amount = 0.12 + amount * 0.88
             for channel in range(3):
-                pixels[position] = round(base[channel] + (glow[channel] - base[channel]) * amount)
+                pixels[position] = round(base[channel] + (glow[channel]-base[channel])*amount)
                 position += 1
-    return Image.frombytes("RGB", (size, size), bytes(pixels))
+    image = Image.frombytes("RGB",(sample,sample),bytes(pixels))
+    return image if sample == size else image.resize((size,size),RESAMPLE)
+
+
+def make_gradient(size: int) -> Image.Image:
+    """Create the branded navy radial background used by launcher and store icons."""
+    return make_radial_gradient(size, BACKGROUND_DARK, BACKGROUND_GLOW)
 
 
 def load_logo() -> Image.Image:
     if not LOGO_PATH.is_file():
-        raise SystemExit(f"Missing current internal brand logo: {LOGO_PATH}")
-    logo = Image.open(LOGO_PATH).convert("RGBA")
-    alpha = logo.getchannel("A")
-    bbox = alpha.point(lambda value: 255 if value > 8 else 0).getbbox()
+        raise SystemExit(f"Missing current Hubaish brand logo: {LOGO_PATH}")
+    source = Image.open(LOGO_PATH).convert("RGB")
+    # The supplied logo is delivered on #0A192F. Key only the navy field so
+    # the white HOBEISH lettering and all original vector artwork stay intact.
+    keyed = Image.new("RGBA", source.size, (0, 0, 0, 0))
+    source_pixels = source.load()
+    target_pixels = keyed.load()
+    key = (10, 25, 47)
+    for y in range(source.height):
+        for x in range(source.width):
+            r, g, b = source_pixels[x, y]
+            distance = math.sqrt((r-key[0])**2 + (g-key[1])**2 + (b-key[2])**2)
+            alpha = max(0, min(255, round((distance - 22) * 255 / 34)))
+            if alpha:
+                target_pixels[x, y] = (r, g, b, alpha)
+    bbox = keyed.getchannel("A").point(lambda value: 255 if value > 8 else 0).getbbox()
     if not bbox:
-        raise SystemExit("Hudhud v15 logo is fully transparent.")
-    return logo.crop(bbox)
+        raise SystemExit("The supplied Hubaish logo has no artwork outside its navy background.")
+    return keyed.crop(bbox)
 
 
 def max_opaque_radius(logo: Image.Image) -> float:
@@ -88,43 +109,39 @@ def create_foreground(size: int = 1024) -> Image.Image:
     logo = logo.resize(target, RESAMPLE)
 
     layer = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    halo = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    halo_draw = ImageDraw.Draw(halo)
     center = size / 2
     outer_radius = size * 0.337
-    halo_draw.ellipse(
-        (center - outer_radius, center - outer_radius, center + outer_radius, center + outer_radius),
-        fill=(212, 175, 55, 9),
-    )
-    layer.alpha_composite(halo.filter(ImageFilter.GaussianBlur(max(2, size // 45))))
-
-    draw = ImageDraw.Draw(layer)
-    outer_box = (
-        round(center - outer_radius),
-        round(center - outer_radius),
-        round(center + outer_radius),
-        round(center + outer_radius),
-    )
-    draw.ellipse(outer_box, outline=(*hex_rgb(GOLD_LIGHT), 205), width=max(2, size // 190))
     inner_radius = size * 0.318
-    inner_box = (
-        round(center - inner_radius),
-        round(center - inner_radius),
-        round(center + inner_radius),
-        round(center + inner_radius),
-    )
-    draw.ellipse(inner_box, outline=(*hex_rgb(GOLD), 78), width=max(1, size // 420))
+    draw = ImageDraw.Draw(layer)
 
-    # Four quiet points give the seal a crafted finish without competing with the mark.
+    # A navy circular seal keeps the white HOBEISH lettering legible on all launchers.
+    draw.ellipse(
+        (round(center-inner_radius), round(center-inner_radius),
+         round(center+inner_radius), round(center+inner_radius)),
+        fill=(*hex_rgb(BACKGROUND), 255),
+    )
+    draw.ellipse(
+        (round(center-outer_radius), round(center-outer_radius),
+         round(center+outer_radius), round(center+outer_radius)),
+        outline=(*hex_rgb(GOLD_LIGHT), 225), width=max(2, size // 190),
+    )
+    inner_line_radius = size * 0.309
+    draw.ellipse(
+        (round(center-inner_line_radius), round(center-inner_line_radius),
+         round(center+inner_line_radius), round(center+inner_line_radius)),
+        outline=(*hex_rgb(GOLD), 88), width=max(1, size // 420),
+    )
+
+    # Four restrained gold points reproduce the original splash seal.
     dot_radius = max(2, size // 170)
     dot_distance = size * 0.327
     for dx, dy in ((0, -1), (1, 0), (0, 1), (-1, 0)):
         x = round(center + dx * dot_distance)
         y = round(center + dy * dot_distance)
-        draw.ellipse((x - dot_radius, y - dot_radius, x + dot_radius, y + dot_radius),
-                     fill=(*hex_rgb(GOLD_LIGHT), 230))
+        draw.ellipse((x-dot_radius, y-dot_radius, x+dot_radius, y+dot_radius),
+                     fill=(*hex_rgb(GOLD_LIGHT), 240))
 
-    position = ((size - logo.width) // 2, (size - logo.height) // 2)
+    position = ((size-logo.width)//2, (size-logo.height)//2)
     layer.alpha_composite(logo, position)
 
     # Ensure the entire mark and seal remain inside the adaptive icon safe zone.
@@ -142,26 +159,30 @@ def compose_icon(size: int, foreground: Image.Image | None = None) -> Image.Imag
     return background.convert("RGB")
 
 
+def compose_store_icon(size: int) -> Image.Image:
+    """Use 10–12% outer margins for the square Play Store/PWA artwork."""
+    background = make_gradient(size).convert("RGBA")
+    mark = create_foreground(size)
+    scale = 1.16
+    expanded = mark.resize((round(size*scale), round(size*scale)), RESAMPLE)
+    left = (expanded.width-size)//2
+    top = (expanded.height-size)//2
+    cropped = expanded.crop((left,top,left+size,top+size))
+    background.alpha_composite(cropped)
+    return background.convert("RGB")
+
+
+def make_splash_gradient(size: int) -> Image.Image:
+    return make_radial_gradient(size, SPLASH_BACKGROUND, "#0D573B",
+                                center_y_ratio=0.46, radius_ratio=0.82)
+
+
 def create_splash(path: Path, logo: Image.Image) -> None:
     size = 2732
-    base = make_gradient(1024).resize((size, size), RESAMPLE).convert("RGBA")
-    decoration = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    draw = ImageDraw.Draw(decoration)
-    center = size / 2
-    for fraction, alpha, width in ((0.37, 44, 7), (0.34, 27, 4), (0.30, 18, 3)):
-        radius = size * fraction
-        draw.ellipse((center - radius, center - radius, center + radius, center + radius),
-                     outline=(*hex_rgb(GOLD), alpha), width=width)
-    base.alpha_composite(decoration)
-
-    # The original Hudhud v15 art is retained; no AI redraw of Arabic lettering is used.
-    source_radius = max_opaque_radius(logo)
-    target_radius = size * 0.285
-    scale = target_radius / source_radius
-    mark_size = (max(1, round(logo.width * scale)), max(1, round(logo.height * scale)))
-    mark = logo.resize(mark_size, RESAMPLE)
-    base.alpha_composite(mark, ((size - mark.width) // 2, (size - mark.height) // 2))
-    base.convert("RGB").save(path, "PNG", optimize=True)
+    base = make_splash_gradient(1024).resize((size, size), RESAMPLE).convert("RGBA")
+    seal = create_foreground(1024).resize((size, size), RESAMPLE)
+    base.alpha_composite(seal)
+    base.convert("RGB").save(path, "PNG", compress_level=6)
 
 
 def main() -> None:
@@ -169,8 +190,10 @@ def main() -> None:
     ASSETS.mkdir(parents=True, exist_ok=True)
     logo = load_logo()
     foreground = create_foreground(1024)
-    icon = compose_icon(1024, foreground)
+    icon = compose_store_icon(1024)
+    maskable_icon = compose_icon(1024, foreground)
     icon512 = icon.resize((512, 512), RESAMPLE)
+    maskable512 = maskable_icon.resize((512, 512), RESAMPLE)
 
     for size, filename in (
         (32, "favicon-32.png"),
@@ -180,8 +203,8 @@ def main() -> None:
     ):
         icon.resize((size, size), RESAMPLE).save(OUTPUT / filename, "PNG", optimize=True)
 
-    # The maskable image uses the identical mark but keeps the full silhouette inside 68%.
-    icon512.save(OUTPUT / "icon-512-maskable.png", "PNG", optimize=True)
+    # The maskable image keeps the adaptive foreground inside its 68% safe circle.
+    maskable512.save(OUTPUT / "icon-512-maskable.png", "PNG", optimize=True)
     icon512.save(ASSETS / "android-launcher-icon-approved.png", "PNG", optimize=True)
 
     # Update the legacy source filename with the current square icon for consumers that cache it.
@@ -201,7 +224,7 @@ def main() -> None:
     create_splash(ASSETS / "splash.png", logo)
     create_splash(ASSETS / "splash-dark.png", logo)
 
-    print("Generated Hudhud v15 favicon, PWA, maskable, Android source layers and native splash assets.")
+    print("Generated Hubaish navy seal favicon, PWA, maskable, Android source layers and emerald native splash assets.")
     print(f"Brand palette: background={BACKGROUND}; gold={GOLD}; adaptiveSafeRatio={SAFE_RATIO:.2f}.")
 
 

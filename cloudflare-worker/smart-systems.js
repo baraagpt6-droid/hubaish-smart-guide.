@@ -36,13 +36,41 @@ async function kvList(env,prefix,limit=200){
   const output=[];let cursor;
   for(let page=0;page<5&&output.length<limit;page++){
     const result=await env.ADMINS.list({prefix,limit:Math.min(1000,limit-output.length),...(cursor?{cursor}:{})});
-    if(!Array.isArray(result?.keys))break;
+    if(!Array.isArray(result?.keys))throw new Error("KV_LIST_RESPONSE_INVALID");
     const rows=await Promise.all(result.keys.map(item=>kvGet(env,item.name)));
     output.push(...rows.filter(Boolean));
     if(result.list_complete===true||!result.cursor)break;
     cursor=result.cursor;
   }
   return output.slice(0,limit);
+}
+const LEGACY_KV_LIST_CACHE=new WeakMap();
+const LEGACY_KV_LIST_TTL=15*60*1000;
+function legacyKvCacheFor(env){
+  const namespace=env.ADMINS;
+  if(!namespace||(typeof namespace!=="object"&&typeof namespace!=="function"))return new Map();
+  let cache=LEGACY_KV_LIST_CACHE.get(namespace);
+  if(!cache){cache=new Map();LEGACY_KV_LIST_CACHE.set(namespace,cache);}
+  return cache;
+}
+async function cachedLegacyKvList(env,prefix,limit=200){
+  const cache=legacyKvCacheFor(env),now=Date.now(),cached=cache.get(prefix);
+  if(cached&&cached.expiresAt>now&&cached.limit>=limit)return {items:cached.items.slice(0,limit),degraded:cached.degraded===true,issue:cached.issue||null};
+  try{
+    const items=await kvList(env,prefix,Math.max(limit,cached?.limit||0));
+    cache.set(prefix,{items,limit:Math.max(limit,cached?.limit||0),expiresAt:now+LEGACY_KV_LIST_TTL,degraded:false,issue:null});
+    return {items:items.slice(0,limit),degraded:false,issue:null};
+  }catch(error){
+    console.error("smart systems legacy KV list failed",{code:"KV_LIST_FAILED",prefix:String(prefix).slice(0,48)});
+    const items=cached?.items||[];
+    cache.set(prefix,{items,limit:Math.max(limit,cached?.limit||0),expiresAt:now+LEGACY_KV_LIST_TTL,degraded:true,issue:"KV_LIST_FAILED"});
+    return {items:items.slice(0,limit),degraded:true,issue:"KV_LIST_FAILED"};
+  }
+}
+function attachListDiagnostics(items,degraded=false,issue=null){
+  items.listDegraded=degraded===true;
+  items.listIssue=issue||null;
+  return items;
 }
 async function recordModerationAudit(env,event){
   try{
@@ -120,16 +148,18 @@ async function storeContribution(env,record){
   return await kvPut(env,KV_PREFIX.contribution+record.id,record)?"kv":null;
 }
 async function getContributions(env,status="pending"){
-  const merged=new Map();
+  const merged=new Map();let degraded=false,issue=null;
   const where=status==="all"?"status IN ('pending','approved','rejected')":status==="verified"?"status='approved' AND is_verified=1":"status=?";
   if(hasD1(env)){
-    try{const rows=await d1All(env,"SELECT data_json FROM contributions WHERE "+where+" ORDER BY created_at DESC LIMIT 250",status==="all"||status==="verified"?[]:[status]);for(const item of rows.map(decodeData).filter(Boolean))merged.set(String(item.id),item)}catch{}
+    try{const rows=await d1All(env,"SELECT data_json FROM contributions WHERE "+where+" ORDER BY created_at DESC LIMIT 250",status==="all"||status==="verified"?[]:[status]);for(const item of rows.map(decodeData).filter(Boolean))merged.set(String(item.id),item)}
+    catch(error){degraded=true;issue="D1_READ_FAILED";console.error("smart contributions D1 read failed",{code:issue});}
   }
-  try{for(const item of await kvList(env,KV_PREFIX.contribution,400)){
+  const legacy=await cachedLegacyKvList(env,KV_PREFIX.contribution,400);degraded=degraded||legacy.degraded;issue=issue||legacy.issue;
+  for(const item of legacy.items){
     const match=status==="all"?["pending","approved","rejected"].includes(item.status):status==="verified"?item.status==="approved"&&(item.isVerified===true||item.is_verified===true):item.status===status;
     if(match&&item.id&&!merged.has(String(item.id)))merged.set(String(item.id),item);
-  }}catch{}
-  return [...merged.values()].sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt))).slice(0,250);
+  }
+  return attachListDiagnostics([...merged.values()].sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt))).slice(0,250),degraded,issue);
 }
 async function updateContribution(env,id,status,actor,note,edit={}){
   const previousFromD1=async()=>{if(!hasD1(env))return null;try{const rows=await d1All(env,"SELECT data_json FROM contributions WHERE id=?",[id]);return decodeData(rows[0])}catch{return null}};
@@ -526,7 +556,7 @@ export async function handleSmartSystemsRoute(request,env,url,resolveActor=async
     return json({ok:true,id:record.id,status:"pending",storage,message:"تم استلام المساهمة وهي بانتظار المراجعة."},201);
   }
 async function getSmartSubmissions(env,status="pending"){
-  const merged=new Map();
+  const merged=new Map();let degraded=false,issue=null;
   const sqlFilter=status==="all"?"status IN ('pending','approved','rejected')":status==="verified"?"status='approved' AND is_verified=1":"status=?";
   const values=status==="all"||status==="verified"?[]:[status];
   if(hasD1(env)){
@@ -536,19 +566,20 @@ async function getSmartSubmissions(env,status="pending"){
         d1All(env,"SELECT data_json FROM jobs WHERE "+sqlFilter+" ORDER BY created_at DESC LIMIT 250",values)
       ]);
       for(const item of [...listingRows,...jobRows].map(decodeData).filter(Boolean))if(item.id)merged.set(String(item.id),item);
-    }catch{ /* D1 is optional; continue from the existing KV review queue. */ }
+    }catch(error){degraded=true;issue="D1_READ_FAILED";console.error("smart listings D1 read failed",{code:issue});}
   }
   const matches=item=>status==="all"?["pending","approved","rejected"].includes(item.status):status==="verified"?item.status==="approved"&&(item.isVerified===true||item.is_verified===true):item.status===status;
-  try{for(const item of await kvList(env,"community-submission:",500)){
-    if(item?.id&&["marketplace","service","job"].includes(item.type)&&matches(item)&&!merged.has(String(item.id)))merged.set(String(item.id),item);
-  }}catch{}
-  try{for(const item of await kvList(env,KV_PREFIX.listing,700)){
-    if(item?.id&&["marketplace","service","job"].includes(item.type)&&matches(item)&&!merged.has(String(item.id)))merged.set(String(item.id),item);
-  }}catch{}
-  return [...merged.values()].sort((a,b)=>String(b.createdAt||b.submittedAt||"").localeCompare(String(a.createdAt||a.submittedAt||"")));
+  for(const prefix of ["community-submission:",KV_PREFIX.listing]){
+    const legacy=await cachedLegacyKvList(env,prefix,prefix==="community-submission:"?500:700);
+    degraded=degraded||legacy.degraded;issue=issue||legacy.issue;
+    for(const item of legacy.items)if(item?.id&&["marketplace","service","job"].includes(item.type)&&matches(item)&&!merged.has(String(item.id)))merged.set(String(item.id),item);
+  }
+  return attachListDiagnostics([...merged.values()].sort((a,b)=>String(b.createdAt||b.submittedAt||"").localeCompare(String(a.createdAt||a.submittedAt||""))),degraded,issue);
 }
 async function getUnifiedModerationRecords(env,status="pending"){
   const [contributions,listings]=await Promise.all([getContributions(env,status),getSmartSubmissions(env,status)]);
+  let listDegraded=contributions.listDegraded===true||listings.listDegraded===true;
+  let listIssue=contributions.listIssue||listings.listIssue||null;
   const rows=[];
   for(const item of contributions)rows.push({...item,section:"contributions",entityType:"heritage",recordKind:"contribution"});
   for(const item of listings)rows.push({...item,section:"listings",entityType:item.type==="job"?"job":item.type,recordKind:"listing"});
@@ -560,11 +591,79 @@ async function getUnifiedModerationRecords(env,status="pending"){
       const values=status==="all"||status==="verified"?[]:[status];
       const records=await d1All(env,"SELECT data_json FROM gulf_records WHERE "+where+" ORDER BY created_at DESC LIMIT 400",values);
       for(const item of records.map(decodeData).filter(Boolean))if(item.id)gulfRecords.set(String(item.id),item);
-    }catch{}
+    }catch(error){listDegraded=true;listIssue=listIssue||"D1_READ_FAILED";console.error("smart Gulf D1 read failed",{code:"D1_READ_FAILED"});}
   }
-  try{for(const item of await kvList(env,"gulf-record:",700))if(item?.id&&matches(item)&&!gulfRecords.has(String(item.id)))gulfRecords.set(String(item.id),item)}catch{}
+  const gulfLegacy=await cachedLegacyKvList(env,"gulf-record:",700);listDegraded=listDegraded||gulfLegacy.degraded;listIssue=listIssue||gulfLegacy.issue;
+  for(const item of gulfLegacy.items)if(item?.id&&matches(item)&&!gulfRecords.has(String(item.id)))gulfRecords.set(String(item.id),item);
   for(const item of gulfRecords.values())rows.push({...item,section:"gulf",entityType:"gulf_"+String(item.type||"fazaa"),recordKind:"gulf"});
-  return rows.sort((a,b)=>String(b.createdAt||b.submittedAt||"").localeCompare(String(a.createdAt||a.submittedAt||""))).slice(0,700);
+  const itemStatus=status==="verified"?"approved":status;
+  const matchesMedia=item=>status==="all"?["pending","approved","rejected"].includes(item.status):status==="verified"?item.status==="approved"&&(item.isVerified===true||item.is_verified===true):item.status===itemStatus;
+  if(hasD1(env)){
+    try{
+      const where=status==="all"?"status IN ('pending','approved','rejected')":status==="verified"?"status='approved'":"status=?";
+      const values=status==="all"||status==="verified"?[]:[status];
+      const mediaRows=await d1All(env,"SELECT id,media_type AS type,mime_type,byte_size,status,kv_key,metadata_json,created_at FROM account_media WHERE "+where+" ORDER BY created_at DESC LIMIT 180",values);
+      for(const row of mediaRows){
+        const metadata=(()=>{try{return JSON.parse(row.metadata_json||"{}")}catch{return {}}})();
+        rows.push({
+          id:row.id,section:"media",entityType:row.type==="tourism"?"media_tourism":"media_account",
+          recordKind:"account_media",type:"media",status:row.status,
+          title:metadata.title||"صورة لمعلم سياحي",placeName:metadata.title||"",
+          uzlahName:metadata.uzlahName||"",location:metadata.uzlahName||"",
+          source:metadata.sourceUrl||metadata.attribution||"",
+          mediaType:row.type||"contribution",mimeType:row.mime_type,byteSize:Number(row.byte_size||0),
+          createdAt:row.created_at,metadata
+        });
+      }
+    }catch(error){listDegraded=true;listIssue=listIssue||"D1_READ_FAILED";console.error("smart account media D1 read failed",{code:"D1_READ_FAILED"});}
+  }
+  const visitorMedia=new Map(),visitorPrefixes=status==="pending"?["photo-submission:"]:status==="approved"?["photo-published:"]:status==="all"?["photo-submission:","photo-published:"]:[];
+  if(hasD1(env)&&status!=="verified"){
+    try{
+      const where=status==="all"?"status IN ('pending','approved')":"status=?";
+      const values=status==="all"?[]:[status];
+      const mediaRows=await d1All(env,"SELECT id,media_type,status,storage_provider,storage_file_id,storage_path,mime_type,byte_size,metadata_json,submitted_at,reviewed_at,reviewed_by FROM visitor_media_submissions WHERE "+where+" ORDER BY submitted_at DESC LIMIT 500",values);
+      for(const row of mediaRows){
+        let metadata={};try{metadata=JSON.parse(row.metadata_json||"{}")}catch{}
+        const attachment=row.storage_provider==="link"?null:{storage:row.storage_provider,fileId:row.storage_file_id||"",filePath:row.storage_path||"",name:metadata.name||"",mimeType:row.mime_type||"",size:Number(row.byte_size||0)};
+        visitorMedia.set(String(row.id),{
+          ...metadata,id:String(row.id),mediaType:row.media_type,status:row.status,
+          submittedAt:row.submitted_at||"",reviewedAt:row.reviewed_at||"",reviewedBy:row.reviewed_by||"",
+          mediaUrl:metadata.mediaUrl||"",attachment
+        });
+      }
+    }catch(error){listDegraded=true;listIssue=listIssue||"D1_READ_FAILED";console.error("smart visitor media D1 read failed",{code:"D1_READ_FAILED"});}
+  }
+  for(const prefix of visitorPrefixes){
+    const legacy=await cachedLegacyKvList(env,prefix,500);listDegraded=listDegraded||legacy.degraded;listIssue=listIssue||legacy.issue;
+    for(const item of legacy.items){
+      if(!item?.id)continue;
+      const itemStatus=item.status==="approved"?"approved":"pending";
+      if(status!=="all"&&itemStatus!==status)continue;
+      const previous=visitorMedia.get(String(item.id));
+      if(!previous||itemStatus==="approved")visitorMedia.set(String(item.id),item);
+    }
+  }
+  for(const item of visitorMedia.values()){
+    const attachment=item.attachment&&typeof item.attachment==="object"?{
+      name:String(item.attachment.name||"").slice(0,120),
+      mimeType:String(item.attachment.mimeType||"").slice(0,80)
+    }:null;
+    rows.push({
+      id:String(item.id),section:"media",entityType:item.mediaType==="video"?"media_video":"media_photo",
+      recordKind:"visitor_media",type:"media",status:item.status==="approved"?"approved":"pending",
+      title:String(item.title||item.landmarkName||"مساهمة وسائط").slice(0,180),
+      placeName:String(item.landmarkName||"").slice(0,160),
+      uzlahName:String(item.location||"").slice(0,120),location:String(item.location||"").slice(0,120),
+      body:String(item.body||"").slice(0,3000),source:String(item.source||"").slice(0,1000),
+      photographer:String(item.photographer||item.name||"").slice(0,120),license:String(item.license||"CC BY 4.0").slice(0,40),
+      mediaType:item.mediaType==="video"?"video":"photo",
+      mimeType:attachment?.mimeType||"",byteSize:Number(item.attachment?.size||item.attachment?.byteSize||0),
+      attachment,previewPath:attachment?"/review/photo-submissions/media?id="+encodeURIComponent(item.id):"",
+      mediaUrl:typeof item.mediaUrl==="string"?item.mediaUrl:"",createdAt:item.submittedAt||item.reviewedAt||""
+    });
+  }
+  return attachListDiagnostics(rows.sort((a,b)=>String(b.createdAt||b.submittedAt||"").localeCompare(String(a.createdAt||a.submittedAt||""))).slice(0,900),listDegraded,listIssue);
 }
 async function deleteSmartSubmission(env,id,type){
   const table=type==="job"?"jobs":"listings";
@@ -629,21 +728,24 @@ async function reviewSmartSubmission(env,id,type,status,actor,edit={}){
     const actor=await actorFor(resolveActor);requireAdmin(actor,true);
     const status=String(url.searchParams.get("status")||"pending");
     if(!["pending","approved","rejected","verified","all"].includes(status))throw requestError("حالة قائمة المراجعة غير صالحة.");
-    return json({items:await getUnifiedModerationRecords(env,status),status,updatedAt:nowIso(),source:hasD1(env)?"d1-kv":"kv"});
+    const items=await getUnifiedModerationRecords(env,status);
+    return json({items,status,updatedAt:nowIso(),source:hasD1(env)?"d1-kv":"kv",listDegraded:items.listDegraded===true,listIssue:items.listIssue||null});
   }
   if(request.method==="GET"&&path==="/admin/queue-summary"){
     const actor=await actorFor(resolveActor);requireAdmin(actor,true);
-    const count=async sql=>{try{const row=await env.DB.prepare(sql).bind().first();return Number(row?.total||0)}catch{return null}};
-    const [contributions,fazaa,harvest,trader,creator,listings,jobs]=await Promise.all([
-      count("SELECT COUNT(*) AS total FROM contributions WHERE status='pending'"),
-      count("SELECT COUNT(*) AS total FROM gulf_records WHERE status='pending' AND record_type='fazaa'"),
-      count("SELECT COUNT(*) AS total FROM gulf_records WHERE status='pending' AND record_type='harvest'"),
-      count("SELECT COUNT(*) AS total FROM gulf_records WHERE status='pending' AND record_type='trader'"),
-      count("SELECT COUNT(*) AS total FROM gulf_records WHERE status='pending' AND record_type='creator'"),
-      count("SELECT COUNT(*) AS total FROM listings WHERE status='pending'"),
-      count("SELECT COUNT(*) AS total FROM jobs WHERE status='pending'")
-    ]);
-    return json({counts:{contributions,fazaa,harvest,trader,creator,listingsAndJobs:listings===null||jobs===null?null:listings+jobs},updatedAt:nowIso(),source:"d1"});
+    const pending=await getUnifiedModerationRecords(env,"pending");
+    const count=predicate=>pending.reduce((total,item)=>total+(predicate(item)?1:0),0);
+    const counts={
+      contributions:count(item=>item.section==="contributions"),
+      fazaa:count(item=>item.section==="gulf"&&item.entityType==="gulf_fazaa"),
+      harvest:count(item=>item.section==="gulf"&&item.entityType==="gulf_harvest"),
+      trader:count(item=>item.section==="gulf"&&item.entityType==="gulf_trader"),
+      creator:count(item=>item.section==="gulf"&&item.entityType==="gulf_creator"),
+      listingsAndJobs:count(item=>item.section==="listings"),
+      schoolsAndServices:count(item=>["school","service","facility"].includes(String(item.type||item.entityType||"").toLowerCase())),
+      photosAndVideos:count(item=>item.section==="media")
+    };
+    return json({counts,total:pending.length,updatedAt:nowIso(),source:"unified-kv-d1",listDegraded:pending.listDegraded===true,listIssue:pending.listIssue||null});
   }
   if(request.method==="GET"&&path==="/admin/market-rates/status"){
     const actor=await actorFor(resolveActor);requireAdmin(actor,true);

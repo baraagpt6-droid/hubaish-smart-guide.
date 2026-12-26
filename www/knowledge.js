@@ -4,7 +4,7 @@
   const CACHE_KEY='hubaish_knowledge_v1';
   const BASE_COLLECTIONS=['landmarkRecords','additionalMosques','schools','works','people','families','honorRoll','archives','researchNotes'];
   const $=id=>document.getElementById(id);
-  let data=null, published=[],liveData=null,reviewData=null;
+  let data=null, published=[],liveData=null,reviewData=null,calendarData=null;
   let activeVillageFilter='';
   function hasCompleteBaseData(value){
     return !!value&&typeof value==='object'&&!Array.isArray(value)&&
@@ -288,7 +288,8 @@
           location:english?(x.location_en||x.location||''):(x.location||''),
           cuzla:english?(x.cuzla_en||x.cuzla||x.subdistrict||''):(x.cuzla||x.subdistrict||''),
           era:english?(x.era_year_en||x.period_en||x.era_year_ar||x.period||''):(x.era_year_ar||x.period||''),
-          title_ar:titleAr,title_en:titleEn,body_ar:bodyAr,body_en:bodyEn,meta_ar:metaAr,meta_en:metaEn
+          title_ar:titleAr,title_en:titleEn,body_ar:bodyAr,body_en:bodyEn,meta_ar:metaAr,meta_en:metaEn,
+          source_url:x.sourceUrl||x.source_url||''
         });
       }
     }
@@ -298,14 +299,40 @@
       add(x.id,english?(titleEn||titleAr):titleAr,english?(bodyEn||bodyAr):bodyAr,'landmarkRecords',english?(metaEn||metaAr):metaAr,english?(x.source_text_en||x.source_text):x.source_text,x.status,{
         location:english?(x.location_en||x.location_ar||''):(x.location_ar||''),cuzla:x.cuzla||x.subdistrict_ar||'',era:x.era_year_en||x.era_year_ar||x.period_ar||'',
         title_ar:titleAr,title_en:titleEn,body_ar:bodyAr,body_en:bodyEn,meta_ar:metaAr,meta_en:metaEn,
-        image_url:window.HubaishIsWithdrawnHeritageImage?.(x)?'':(x.image_url||'')
+        image_url:window.HubaishIsWithdrawnHeritageImage?.(x)?'':(x.image_url||''),
+        source_url:x.source_url||''
       });
     }
     for(const x of liveData?.historicalFigures||[])add(x.id,english?(x.name_en||x.name_ar):x.name_ar,english?(x.biography_en||x.biography_ar):[x.role_ar,x.biography_ar].filter(Boolean).join('؛'),'people',english?(x.location_en||x.location_ar||''):(x.location_ar||''),english?(x.source_text_en||x.source_text):x.source_text,x.status,{location:x.location_ar||'',cuzla:x.cuzla||x.subdistrict_ar||''});
     for(const x of liveData?.historyEvents||[])add(x.id,english?(x.title_en||x.title_ar):x.title_ar,english?(x.body_en||x.body_ar):x.body_ar,'historyEvents',english?(x.period_en||x.location_en||''):[x.period_ar,x.location_ar].filter(Boolean).join(' · '),english?(x.source_text_en||x.source_text):x.source_text,x.status,{location:x.location_ar||''});
     for(const x of liveData?.educationalRecords||[])add(x.id,english?(x.title_en||x.title_ar):x.title_ar,english?(x.summary_en||x.activity_en||x.summary_ar||''):[x.activity_ar,x.summary_ar,(x.subject_claims_pending_verification_ar||[]).join(' ')].filter(Boolean).join('؛'),'schools',english?(x.location_en||''):[x.location_ar,x.era_year_ar||x.period_ar,x.cuzla].filter(Boolean).join(' · '),english?(x.source_text_en||x.source_text):x.source_text,x.status);
     for(const x of liveData?.subDistrictUpdates||[])add(x.id,english?(x.title_en||x.name_en||x.title_ar||x.name_ar):(x.title_ar||x.name_ar),english?(x.description_en||x.body_en||x.description_ar||x.body_ar):(x.description_ar||x.body_ar),'districtUpdates',english?(x.subdistrict_en||x.location_en||''):[x.subdistrict_ar,x.location_ar].filter(Boolean).join(' · '),english?(x.source_text_en||x.source_text):x.source_text,x.status);
-    for(const x of liveData?.subDistricts||[])add('district:'+x.district_name_ar,english?('Sub-district '+(x.district_name_en||x.district_name_ar)):'عزلة '+x.district_name_ar,english?(x.profile_en||x.summary_en||''):[x.profile_ar,x.summary_ar].filter(Boolean).join(' '),'district',english?'Hubaish District':'مديرية حبيش','Reference sub-district register, 2026','reference_list_pending_district_approval');
+    for(const x of liveData?.subDistricts||[]){
+      const titleAr='عزلة '+String(x.district_name_ar||'');
+      const titleEn='Sub-district '+String(x.district_name_en||x.district_name_ar||'');
+      const bodyAr=[x.profile_ar,x.summary_ar,x.body_ar].filter(Boolean).join(' ');
+      const bodyEn=[x.profile_en,x.summary_en,x.body_en].filter(Boolean).join(' ');
+      add('district:'+x.district_name_ar,english?titleEn:titleAr,english?bodyEn:bodyAr,'district',
+        english?'Hubaish District':'مديرية حبيش',
+        english?(x.source_text_en||'Reference sub-district register, 2026'):(x.source_text||'سجل العزل المرجعي للمشروع'),
+        x.status||'reference_list_pending_district_approval',
+        {title_ar:titleAr,title_en:titleEn,body_ar:bodyAr,body_en:bodyEn,
+          location_ar:x.location_ar||'',location_en:x.location_en||''});
+    }
+    for(const month of calendarData?.months||[]){
+      const monthNumber=Number(month.month);
+      if(monthNumber<1||monthNumber>12)continue;
+      const title=english?(month.name_en||month.name):month.name;
+      const body=english
+        ? [month.season_en,month.climate_en,month.agriculture_en].filter(Boolean).join('. ')
+        : [month.season,month.climate,month.agriculture].filter(Boolean).join('؛ ');
+      add('himyar-month-'+monthNumber,title,body,'calendar',
+        english?(month.gregorianMonthEn||month.gregorianMonth):month.gregorianMonth,
+        'التقويم الحميري التراثي — إطار موسمي تراثي مساند للطقس',
+        'heritage_calendar_reference',
+        {month:monthNumber,season:month.season,climate:month.climate,agriculture:month.agriculture,
+          gregorianMonth:month.gregorianMonth,calendarNote:calendarData.note});
+    }
     for(const x of published||[]){const body=[x.title,x.body,x.name,x.location,x.marketCategory].filter(Boolean).join(' ');add(x.id,x.title||x.name,body,x.type,[x.location,x.createdAt].filter(Boolean).join(' · '),x.source,x.status||'approved');}
     const byId=new Map();
     for(const row of rows){
@@ -334,6 +361,17 @@
   function search(query){
     if(!data)return[];
     const raw=norm(query);if(!raw)return[];
+    const districtName=window.HubaishDistrictVillages?.resolveDistrictName?.(query);
+    if(districtName){
+      const exact=allRecords().find(row=>{
+        if(row.category!=='district')return false;
+        const title=norm(row.title_ar||row.title);
+        const cleanTitle=title.startsWith('عزله ')?title.slice(5):title;
+        return cleanTitle===norm(districtName);
+      });
+      return exact?[exact]:[];
+    }
+    if(raw.includes('عزله ')||raw.includes('ناحيه '))return[];
     const q=queryForSearch(query);
     if(!q){
       const prefixWords=new Set(['ابحث','اعرض','اعطني','اعطيني','وين','فين','ايش','ماذا','ما','هي','هو','عن','لي','من','في','هل','قصة','صورة','افتح','اريد','اريدك','لو','سمحت','ممكن','فضلا','رجاء','اخبرني','عرفني','علمني']);
@@ -477,6 +515,22 @@
   function answer(question){
     if(!data)return null;
     const q=norm(question);
+    if(/التقويم الحميري|الشهر الحميري|ذو الحله|ذو المعين|ذو الدثا|ذو الثابه|ذو مبكر|ذو القياظ|ذو المذراء|ذو الخريف|ذو علان|ذو الصراب|ذو المهله|ذو الن|الال/.test(q)){
+      const months=calendarData?.months||[];
+      const requested=months.find(month=>q.includes(norm(month.name))||
+        (month.month===12&&/ذو الن|الال/.test(q)));
+      let currentMonth=0;
+      try{
+        const part=new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Aden',month:'2-digit'}).format(new Date());
+        currentMonth=Number(part);
+      }catch{currentMonth=new Date(Date.now()+3*60*60*1000).getUTCMonth()+1;}
+      const month=requested||months.find(item=>Number(item.month)===currentMonth);
+      if(month){
+        const currentLabel=requested?'الشهر المطلوب':'الشهر الحالي وفق توقيت اليمن';
+        return currentLabel+': '+month.name+' — '+month.gregorianMonth+'\\n'+month.season+'؛ '+month.climate+'\\nتوصية الموسم: '+month.agriculture+'\\n'+(calendarData.note||'');
+      }
+      return 'بيانات التقويم الحميري غير محمّلة حالياً. افتح أداة الطقس لإعادة تحميل التقويم.';
+    }
     if(/162023|162 023|تقدير 2025|سكان 2025|population 2025/.test(q))return'تقدير HNRP/OCHA لعام 2025 هو 162,023 نسمة، ويشمل المقيمين والنازحين داخلياً. هذا تقدير تخطيطي وليس تعداداً جديداً، ويُعرض منفصلاً عن تعداد 2004.';
     if(/105998|105 998|تعداد 2004|سكان 2004/.test(q))return'بلغ عدد السكان 105,998 نسمة وفق تعداد 2004 المنقول عن المركز الوطني للمعلومات اليمني. لا يُجمع هذا الرقم مع تقدير 2025 لأن نوع القياس وسنته مختلفان.';
     if(/سوق|الجمعة|جمعه|السوق الاسبوعي/.test(q))return'يسجل المركز الوطني للمعلومات يوم الجمعة لسوق مديرية حبيش الأسبوعي. يظل موقع السوق الحالي وساعات نشاطه بحاجة إلى تأكيد ميداني.';
@@ -515,8 +569,8 @@
       const dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||''));reader.onerror=()=>reject(new Error('تعذرت قراءة الفيديو.'));reader.readAsDataURL(file)});
       return {name,mimeType,dataUrl};
     }
-    const maxPhotoBytes=type==='photo'?380*1024:300*1024;
-    if(file.size>maxPhotoBytes)throw new Error('الملف بعد التجهيز يجب ألا يتجاوز '+Math.round(maxPhotoBytes/1024)+' كيلوبايت.');
+    const maxPhotoBytes=type==='photo'?10*1024*1024:300*1024;
+    if(file.size>maxPhotoBytes)throw new Error(type==='photo'?'الصورة يجب ألا تتجاوز 10 ميغابايت.':'الملف بعد التجهيز يجب ألا يتجاوز 300 كيلوبايت.');
     const allowed=['application/pdf','text/plain','image/jpeg','image/png','image/webp','application/vnd.openxmlformats-officedocument.wordprocessingml.document'];
     if(!allowed.includes(file.type))throw new Error('نوع الملف غير مدعوم. استخدم PDF أو DOCX أو TXT أو صورة.');
     if(type==='archive'&&file.type.startsWith('image/')){
@@ -545,6 +599,7 @@
     return {name,mimeType,dataUrl};
   }
   async function submit(form,type){
+    await window.HubaishPhotoContributionDraft?.saveNow?.(form);
     await window.HubaishImageCompressor?.waitForForm?.(form);
     const consent=form.querySelector('[name=publishConsent]')?.checked===true;
     if(!consent){throw new Error('يلزم تأكيد حقك في إرسال المادة والموافقة على مراجعتها قبل النشر.')}
@@ -570,16 +625,20 @@
           if(!['video/mp4','video/webm'].includes(mediaFile.type))throw new Error('اختر ملف فيديو MP4 أو WebM.');
           if(mediaFile.size>20*1024*1024)throw new Error('الفيديو يجب ألا يتجاوز 20 ميغابايت.');
           const progress=event=>form.dispatchEvent(new CustomEvent('hubaish:upload-progress',{detail:event.detail||event}));
-          if(!window.HubaishCloud?.submitVisitorVideo)throw new Error('رفع الفيديو غير مهيأ. يحتاج الخادم إلى مخزن R2.');
+          if(!window.HubaishCloud?.submitVisitorVideo)throw new Error('خدمة رفع الفيديو غير مهيأة على هذا الجهاز. أرسل الملف يدوياً عبر واتساب الإدارة وأرفقه بنفسك.');
           const result=await window.HubaishCloud.submitVisitorVideo(mediaFile,payload,progress);
           if(!result?.ok)throw new Error(result?.error||'تعذر إرسال الفيديو إلى المراجعة.');
+          form.reset();
+          form.dispatchEvent(new CustomEvent('hubaish:submission-complete',{bubbles:true}));
           form.dispatchEvent(new CustomEvent('hubaish:upload-complete'));
-          form.reset();return result;
+          return result;
         }else payload.attachment=null;
       }
       const result=await window.HubaishCloud?.submitVisitorMedia?.(payload);
       if(!result?.ok)throw new Error(result?.error||'تعذر إرسال الوسائط إلى قائمة المراجعة.');
-      form.reset();return result;
+      form.reset();
+      form.dispatchEvent(new CustomEvent('hubaish:submission-complete',{bubbles:true}));
+      return result;
     }
     payload.attachment=await filePayload(form,type);
     const result=await window.HubaishCloud?.submitCommunitySubmission?.(payload);
@@ -604,6 +663,21 @@
       finally{if(button)button.disabled=false}
     });
   }
+  function configureVideoFallback(){
+    const form=$('photoContributionForm'),link=form?.querySelector('[data-admin-whatsapp-fallback]');
+    if(!link)return;
+    const update=()=>{
+      const raw=String(window.HubaishLiveAppConfig?.getConfig?.()?.admin_whatsapp||'').trim();
+      const digits=raw.replace(/\D/g,'');
+      if(digits.length<8||digits.length>15){link.hidden=true;link.removeAttribute('href');return;}
+      const note='أرسل ملف الفيديو يدوياً مع العنوان والمكان واسم المصوّر. الملف المرفق عبر واتساب لا يدخل تلقائياً إلى طابور المراجعة.';
+      link.href='https://wa.me/'+digits+'?text='+encodeURIComponent('مرحباً، أرسل فيديو لمراجعته ونشره في دليل حبيش الذكي. '+note);
+      link.hidden=false;
+    };
+    update();
+    window.HubaishLiveAppConfig?.ready?.then(update).catch(()=>{});
+    window.addEventListener('hubaish:live-content-updated',update);
+  }
   async function refreshPublished(){
     if(!navigator.onLine||!window.HubaishCloud?.getPublishedCommunitySubmissions)return;
     try{
@@ -626,6 +700,8 @@
     const cachedReview=readCached(':review',reviewData);
     if(cachedReview&&Array.isArray(cachedReview.records))cachedReview.records=cachedReview.records.filter(row=>row?.id!=='dhuhrah-historical-geographic-review');
     if(!sameContent(reviewData,cachedReview)){reviewData=cachedReview;renderChanged=true;}
+    const cachedCalendar=readCached(':himyar',calendarData);
+    if(cachedCalendar&&Array.isArray(cachedCalendar.months)&&cachedCalendar.months.length===12)calendarData=cachedCalendar;
     let cachedPublished=readCached('',[]);
     if(!Array.isArray(cachedPublished))cachedPublished=[];
     if(!sameContent(published,cachedPublished)){published=cachedPublished;renderChanged=true;}
@@ -633,7 +709,8 @@
     const sources=[
       [DATA_URL,':base','base'],
       ['./data/live-content.json',':live','live'],
-      ['./data/geography-review.json',':review','review']
+      ['./data/geography-review.json',':review','review'],
+      ['./data/himyar-calendar.json',':himyar','himyar']
     ];
     const refreshOne=async ([url,suffix,key])=>{
       const fresh=window.HubaishOffline?.fetchJSON
@@ -649,14 +726,19 @@
         const next=scrubLivePublicData(fresh);
         if(!sameContent(liveData,next)){liveData=next;renderChanged=true;}
       }
-      else {
+      else if(key==='review'){
         const next={...fresh};
         if(Array.isArray(next.records))next.records=next.records.filter(row=>row?.id!=='dhuhrah-historical-geographic-review');
         if(!sameContent(reviewData,next)){reviewData=next;renderChanged=true;}
       }
+      else if(key==='himyar'){
+        if(!Array.isArray(fresh.months)||fresh.months.length!==12)throw new Error('Invalid Himyar calendar data');
+        if(!sameContent(calendarData,fresh)){calendarData=fresh;renderChanged=true;}
+      }
       try{
-        if(window.HubaishOffline?.writeJSON)window.HubaishOffline.writeJSON(CACHE_KEY+suffix,key==='live'?liveData:fresh);
-        else localStorage.setItem(CACHE_KEY+suffix,JSON.stringify(key==='live'?liveData:fresh));
+        const cacheValue=key==='live'?liveData:key==='himyar'?calendarData:fresh;
+        if(window.HubaishOffline?.writeJSON)window.HubaishOffline.writeJSON(CACHE_KEY+suffix,cacheValue);
+        else localStorage.setItem(CACHE_KEY+suffix,JSON.stringify(cacheValue));
       }catch{}
     };
     await Promise.allSettled(sources.map(refreshOne));
@@ -664,7 +746,7 @@
     window.dispatchEvent(new CustomEvent('hubaish:knowledge-ready'));
     if(navigator.onLine)void refreshPublished();
   }
-  window.HubaishKnowledge={search,answer,load,getData:()=>data,getLiveData:()=>liveData,getRecord,allRecords,getReviewRecords:()=>reviewData?.records||[],setPublicPlaceFilter:type=>window.HubaishKnowledgeSetPublicPlaceFilter?.(type),setLocationFilter:village=>window.HubaishKnowledgeSetLocationFilter?.(village)};
+  window.HubaishKnowledge={search,answer,load,getData:()=>data,getLiveData:()=>liveData,getCalendarData:()=>calendarData,getRecord,allRecords,getReviewRecords:()=>reviewData?.records||[],setPublicPlaceFilter:type=>window.HubaishKnowledgeSetPublicPlaceFilter?.(type),setLocationFilter:village=>window.HubaishKnowledgeSetLocationFilter?.(village)};
   document.addEventListener('DOMContentLoaded',()=>{
     load();
     bindForm('authorSubmissionForm','author');
@@ -673,6 +755,7 @@
     bindForm('landmarkContributionForm','landmark');
     bindForm('figureContributionForm','figure');
     bindForm('photoContributionForm','photo');
+    configureVideoFallback();
     bindForm('initiativeContributionForm','initiative');
     window.addEventListener('online',refreshPublished);
     window.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refreshPublished()});

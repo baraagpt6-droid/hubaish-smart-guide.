@@ -40,6 +40,11 @@
 .ug-card-image{width:100%;max-height:190px;object-fit:cover;border-radius:11px}
 .ug-gold-tag{width:max-content;padding:4px 8px;border:1px solid rgba(201,163,72,.6);border-radius:99px;background:var(--ug-gold-soft);color:var(--gold)}
 .ug-empty{grid-column:1/-1;margin:0;padding:15px;border:1px dashed var(--ug-border);border-radius:12px;color:var(--muted);font-size:11px;line-height:1.7;text-align:center}
+.ug-loading{grid-column:1/-1;margin:0;padding:13px;border:1px solid var(--ug-border);border-radius:12px;background:var(--ug-gold-soft);color:var(--sub);font-size:11px;line-height:1.7;text-align:center}
+.ug-error{margin:0;padding:11px 12px;border:1px solid rgba(194,75,67,.58);border-radius:12px;background:rgba(194,75,67,.12);color:#A53A32;font-size:11px;font-weight:800;line-height:1.7;text-align:center}
+html[data-theme=dark] .ug-error{background:rgba(170,55,48,.2);border-color:rgba(244,136,124,.6);color:#FFC1B9}
+.ug-load-error{display:grid;grid-column:1/-1;gap:8px;justify-items:stretch;min-width:0}
+.ug-load-error .ug-secondary{justify-self:center;min-width:140px}
 .ug-country-tabs{display:flex;gap:7px;overflow:auto;padding-bottom:5px;scrollbar-width:thin}
 .ug-country-tab{flex:none;min-height:38px;padding:7px 11px;border:1px solid var(--ug-border);border-radius:99px;background:var(--bg);color:var(--sub);font-size:11px;font-weight:900}
 .ug-country-tab.is-active{border-color:var(--ug-gold);background:var(--ug-gold-soft);color:var(--text)}

@@ -10,7 +10,6 @@
     .replace(/ة/g, 'ه')
     .replace(/ى/g, 'ي')
     .replace(/[ضظ]/g, 'ظ')
-    .replace(/[ؤئ]/g, 'ء')
     .replace(/[^\p{L}\p{N}\s]/gu, ' ')
     .replace(/\s+/g, ' ')
     .trim();
@@ -103,8 +102,8 @@
     "العلاية",
     "شعب النجار",
     "النسائي",
-    "قضاء",
-    "مفارق",
+    "فضاي",
+    "مقارض",
     "مروحة",
     "المحلة",
     "المحجر"
@@ -130,11 +129,16 @@
     "العضادي"
   ],
   "الجعافرة": [
-    "المثاني",
     "العيدان",
-    "الشاقة",
-    "العلوة",
-    "العظيم"
+    "الحنائي",
+    "الشاحة",
+    "الصلوة",
+    "الحطيم",
+    "الجيرة",
+    "القزعة",
+    "المحرق",
+    "المقصوص",
+    "وحفان"
   ],
   "التفادي": [
     "ذي شوح",
@@ -147,7 +151,7 @@
     "ذي دومان",
     "المنزل",
     "الجيرة",
-    "المعاجمة",
+    "المهاجمة",
     "بركة",
     "الريسة",
     "بيت البتول",
@@ -249,8 +253,58 @@
   ],
   "الفراعى": [
     "الفراعي"
+  ],
+  "صائر": [
+    "صاير"
   ]
 });
+
+  const DISTRICT_DETAILS = Object.freeze({
+    "الجعافرة": Object.freeze({
+      population: 3003,
+      elevation: 1517,
+      censusYear: 2004,
+      summary: "إحدى عزل مديرية حبيش بمحافظة إب (نحو 3,003 نسمة، تعداد 2004)، تضم 5 قرى رئيسية وعدداً من المحلات والتجمعات التابعة.",
+      mainVillages: Object.freeze([
+        Object.freeze({name:"العيدان",population:131}),
+        Object.freeze({name:"الحنائي",population:341}),
+        Object.freeze({name:"الشاحة",population:196}),
+        Object.freeze({name:"الصلوة",population:96}),
+        Object.freeze({name:"الحطيم",population:41})
+      ]),
+      localities: Object.freeze([
+        Object.freeze({name:"القزعة",parent:"العيدان"}),
+        Object.freeze({name:"المقصوص",parent:"العيدان",population:23}),
+        Object.freeze({name:"المحرق",parent:"الحنائي"})
+      ]),
+      localNotes: Object.freeze([
+        Object.freeze({
+          name:"الجيرة",
+          label:"إفادة محلية — للمراجعة الحدودية",
+          description:"تُنسب قرية الجيرة في سجلات تعداد 2004 إلى عزلة الناحية، وتُنسب محلة باسم الجيرة إلى عزلة جبل خضراء. ويظهر تجمع قريب شمال نقطة الجعافرة في بعض الخرائط؛ لذلك تبقى النسبة الحدودية قيد المراجعة."
+        }),
+        Object.freeze({
+          name:"وحفان",
+          label:"تجمّع محلي قيد التحقق",
+          description:"اسم تجمع محلي متداول، ولم تتوفر قائمة منشورة مكتملة للمحلات تسمح بحسم تبعيته."
+        }),
+        Object.freeze({
+          name:"جبل المشعب",
+          label:"إفادة محلية",
+          description:"قمة جبلية تُنسب محلياً إلى قرية الجيرة. وتذكر الإفادة المحلية أن الأتراك سكنوا القمة قديماً، وأن آثار بيوت قديمة ما زالت موجودة فيها."
+        })
+      ]),
+      searchTerms: Object.freeze([
+        "الجيرة","الجيره","القزعة","القزعه","الحنائي","الشاحة","الشاحه",
+        "الصلوة","الصلوه","المحرق","المقصوص","وحفان","جبل المشعب"
+      ])
+    })
+  });
+
+  function districtDetails(name) {
+    const details = DISTRICT_DETAILS[name];
+    return details ? JSON.parse(JSON.stringify(details)) : null;
+  }
 
   function districtFromRecord(record, names) {
     const fields = [
@@ -304,7 +358,12 @@
   function buildIndex(names, primaryData, liveData) {
     const output = Object.create(null);
     names.forEach(name => {
-      const row = { villages: [...(KNOWN_VILLAGES[name] || [])], references: 0 };
+      const details = DISTRICT_DETAILS[name];
+      const row = {
+        villages: [...(KNOWN_VILLAGES[name] || [])],
+        searchTerms: details ? [...details.searchTerms] : [],
+        references: 0
+      };
       output[name] = row;
       (DISTRICT_ALIASES[name] || []).forEach(alias => { output[alias] = row; });
     });
@@ -322,6 +381,8 @@
       const places = villageNames(record);
       if (places.length) {
         places.forEach(village => {
+          if (district === 'الجعافرة' &&
+              !output[district].villages.some(existing => normalize(existing) === normalize(village))) return;
           const key = normalize(district) + '|' + normalize(village);
           if (seen.has(key)) return;
           seen.add(key);
@@ -334,6 +395,27 @@
     // Keep the community reference sequence supplied for this edition.
 
     return output;
+  }
+
+  function resolveDistrictName(query, names = Object.keys(KNOWN_VILLAGES)) {
+    const raw = normalize(query);
+    if (!raw) return '';
+    let candidate = '';
+    for (const prefix of ['عزله ', 'ناحيه ']) {
+      const index = raw.lastIndexOf(prefix);
+      if (index >= 0) {
+        candidate = raw.slice(index + prefix.length).trim();
+        break;
+      }
+    }
+    if (!candidate) return '';
+    const canonical = value => normalize(value);
+    const requested = canonical(candidate);
+    for (const name of names) {
+      const variants = [name, ...(DISTRICT_ALIASES[name] || [])].map(canonical);
+      if (variants.includes(requested)) return name;
+    }
+    return '';
   }
 
   function matchesVillage(query, village) {
@@ -385,14 +467,17 @@
       if (favoriteOnly && !item.isFavorite) return false;
       if (type === 'villages' && !item.villages.length) return false;
       if (type === 'heritage' && !item.references) return false;
-      if (query && ![item.name, ...(item.villages || [])].some(value => normalize(value).includes(query))) return false;
+      if (query && ![item.name, ...(item.villages || []), ...(item.searchTerms || [])]
+        .some(value => normalize(value).includes(query))) return false;
       return true;
     });
   }
 
   window.HubaishDistrictVillages = Object.freeze({
     normalize,
+    resolveDistrictName,
     knownVillages: name => [...(KNOWN_VILLAGES[name] || [])],
+    getDistrictDetails: districtDetails,
     buildIndex,
     filterDistricts,
     matchesVillage,

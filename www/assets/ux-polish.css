@@ -69,6 +69,7 @@ button.btn-primary:active,button.wwh-primary-button:active{animation:ux-button-p
 /* Single UX tab system: dark/cream contrast and mobile 2x2 grids. */
 .ux-services-tabs{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;overflow:visible!important;scroll-snap-type:none!important;padding:5px 0}
 .ux-admin-tabs{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;overflow:visible!important;scroll-snap-type:none!important}
+.ux-admin-tabs .ux-tab-button[hidden]{display:none!important}
 .ux-tab-button{display:flex;align-items:center;justify-content:center;gap:7px;min-width:0;white-space:normal!important;line-height:1.35;text-align:center;overflow-wrap:anywhere}
 .ux-tab-icon{display:inline-grid;place-items:center;flex:none;font-size:16px;line-height:1}
 .ux-tab-label{min-width:0}
@@ -260,7 +261,7 @@ html[data-theme="dark"] #view-more .more-preferences{background:#13261d;border-c
 html[data-theme="light"] #view-more .more-preferences{background:#fff;border-color:#BDCEC5}
 
 /* More is a short menu whose destinations open one full-page panel at a time. */
-#view-more .more-progress-entry{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:14px;width:100%;min-height:62px;margin:8px 0 16px;padding:10px 13px;border:1px solid var(--ux-line);border-radius:15px;background:var(--ux-surface);color:var(--ux-ink);text-align:start;box-shadow:0 3px 12px rgba(0,0,0,.045)}
+#view-more .more-progress-entry{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;width:100%;min-width:0;min-height:62px;margin:8px 0 16px;padding:10px 13px;border:1px solid var(--ux-line);border-radius:15px;background:var(--ux-surface);color:var(--ux-ink);text-align:start;overflow:hidden;box-shadow:0 3px 12px rgba(0,0,0,.045)}
 #view-more .more-progress-copy{display:grid;gap:3px;min-width:0}
 #view-more .more-progress-copy>strong{font-size:.88rem;line-height:1.35}
 #view-more .more-progress-meta{display:block;overflow:hidden;color:var(--ux-muted);font-size:.72rem;line-height:1.4;text-overflow:ellipsis;white-space:nowrap}

@@ -8,6 +8,7 @@
   let activeReportMode='lost_found';
   let reportsSearch='';
   let latestLostFound=[],latestServiceFaults=[];
+  let nearbyReturnFocus=null;
   const blockedUserIds=new Set();
   window.addEventListener('hubaish:user-blocked',event=>{const id=String(event.detail?.userId||'');if(id)blockedUserIds.add(id);});
   const weatherLabels={0:['سماء صافية','sun'],1:['غائم غالباً بشكل خفيف','partly'],2:['غائم جزئياً','partly'],3:['غائم','cloud'],45:['ضباب','fog'],48:['ضباب كثيف','fog'],51:['رذاذ خفيف','drizzle'],53:['رذاذ','drizzle'],55:['رذاذ كثيف','rain'],61:['مطر خفيف','rain'],63:['مطر','rain'],65:['مطر غزير','rain'],80:['زخات مطر','drizzle'],81:['زخات مطر','rain'],82:['زخات غزيرة','rain'],95:['عواصف رعدية','storm']};
@@ -323,10 +324,31 @@
       box.append(row);
     });
   }
+  function closeNearby(options={}){
+    const panel=$('communityNearbyPanel');
+    if(!panel||panel.hidden)return false;
+    panel.hidden=true;
+    document.body.classList.remove('nearby-sheet-open');
+    const target=nearbyReturnFocus;
+    nearbyReturnFocus=null;
+    if(options.restoreFocus!==false){
+      const usable=node=>node instanceof HTMLElement&&node.isConnected&&node.getClientRects().length>0&&!node.closest('[hidden]');
+      const fallback=usable(target)?target:document.querySelector('.bottom-nav .nav-btn.active');
+      if(usable(fallback))fallback.focus({preventScroll:true});
+    }
+    return true;
+  }
   async function showNearby(category='health'){
     const panel=$('communityNearbyPanel'),message=$('communityNearbyMessage'),box=$('communityNearbyResults'),title=$('communityNearbyTitle');
     if(!panel||!message||!box)return;
+    const active=document.activeElement;
+    nearbyReturnFocus=active instanceof HTMLElement&&active!==document.body&&active.isConnected&&
+      active.matches('button,a,input,select,textarea,[tabindex]')&&active.getClientRects().length>0&&!active.closest('[hidden]')
+      ?active:document.querySelector('.bottom-nav .nav-btn.active');
     panel.hidden=false;
+    window.requestAnimationFrame(()=>{
+      if(!panel.hidden)$('communityNearbyClose')?.focus({preventScroll:true});
+    });
     document.body.classList.add('nearby-sheet-open');
     if(title)title.textContent=category==='health'?'الخدمات الصحية القريبة':'الخدمات القريبة منك';
     box.replaceChildren(make('p','community-nearby-empty','يجري تحميل السجلات الصحية المنشورة…'));
@@ -360,10 +382,12 @@
     },{enableHighAccuracy:false,timeout:9000,maximumAge:300000});
   }
   function openHubaishMap(){
-    $('communityNearbyPanel').hidden=true;
-    document.body.classList.remove('nearby-sheet-open');
+    closeNearby({restoreFocus:false});
     window.HubaishNavigateToTab?.('services');
-    window.requestAnimationFrame(()=>window.setTimeout(()=>$('hubaishServicesMap')?.scrollIntoView({behavior:'smooth',block:'center'}),100));
+    window.requestAnimationFrame(()=>window.setTimeout(()=>{
+      document.querySelector('.bottom-nav .nav-btn[data-tab="services"]')?.focus({preventScroll:true});
+      $('hubaishServicesMap')?.scrollIntoView({behavior:'smooth',block:'center'});
+    },100));
   }
   function runSearch(query){
     const input=$('globalSearchInput');if(!input)return;
@@ -510,14 +534,11 @@
     setReportMode('lost_found');
     localizeLostFound();
     document.addEventListener('hubaish:languagechange',()=>{localizeLostFound();renderLostFound(latestLostFound)});
-    $('communityNearbyClose')?.addEventListener('click',()=>{$('communityNearbyPanel').hidden=true;document.body.classList.remove('nearby-sheet-open')});
+    $('communityNearbyClose')?.addEventListener('click',()=>closeNearby());
     $('communityNearbyUseLocation')?.addEventListener('click',sortNearbyByLocation);
     $('communityNearbyOpenMap')?.addEventListener('click',openHubaishMap);
     document.addEventListener('keydown',event=>{
-      if(event.key==='Escape'&&!$('communityNearbyPanel')?.hidden){
-        $('communityNearbyPanel').hidden=true;
-        document.body.classList.remove('nearby-sheet-open');
-      }
+      if(event.key==='Escape'&&!$('communityNearbyPanel')?.hidden)closeNearby();
     });
     document.addEventListener('click',event=>{
       const shortcut=event.target.closest('[data-community-action]');

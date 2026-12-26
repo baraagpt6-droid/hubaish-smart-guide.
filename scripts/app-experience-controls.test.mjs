@@ -34,9 +34,10 @@ test('media suggestions preserve local drafts and submit approved-only remote re
 });
 test('media directory lists the verified guide, founder and technical partner social channels with independent filters',()=>{
   for(const url of ['whatsapp.com/channel/0029VbEEnV9DuMRfM2Mn1H1n','youtube.com/@hubaish_district','instagram.com/hubaishguide','facebook.com/share/154riUJN65N/','facebook.com/share/1ZoAGWTdq2/','instagram.com/sadeq_alnahi','facebook.com/share/1Cmq2koW29/','youtube.com/@sntechnologiesai'])assert.ok(media.includes(url),'Missing official social destination: '+url);
-  for(const label of ['دليل حبيش الذكي | نبض حبيش','حساب رسمي للدليل','حساب المؤسس','الشريك التقني','واتساب','فيسبوك','إنستغرام','يوتيوب'])assert.ok(media.includes(label),'Missing social ownership or channel label: '+label);
+  for(const label of ['دليل حبيش الذكي','حساب رسمي للدليل','حساب المؤسس','الشريك التقني','قناة واتساب','فيسبوك','إنستغرام','يوتيوب'])assert.ok(media.includes(label),'Missing social ownership or channel label: '+label);
   for(const filter of ['whatsapp','facebook','instagram','youtube','group','page','local'])assert.ok(media.includes("['"+filter+"'" )||media.includes("'"+filter+"'"),'Missing media filter: '+filter);
-  assert.match(media,/action.target = androidTarget/);
+  assert.match(media,/bindExternalDestination\(action,destination\.url\)/);
+  assert.match(media,/bridge\.open\(url\)/);
   assert.match(media,/noopener noreferrer/);
   assert.match(media,/instagram\.com/);
   assert.match(media,/youtube\.com/);
@@ -44,7 +45,7 @@ test('media directory lists the verified guide, founder and technical partner so
 });
 test('media directory includes the three reviewed founder records with safe actions and complete searchable aliases', () => {
   for (const id of ['page-suwar-min-biladi','creator-dhu-alkalaa-alshahab','craft-soliman-alhaimdi']) assert.ok(media.includes(id), 'Missing record id: '+id);
-  for (const value of ['صور من بلادي من كل جبل وتل ووادي','ذو الكلاع الشهاب','سليمان هاشم رواش المليحي','سليمان راوش','قرية مروحة','عزلة شباع','دهانات','86,383','6.2K','+967 714 526 883','صفحة مجتمعية','صانع محتوى رقمي']) assert.ok(media.includes(value), 'Missing searchable record detail: '+value);
+  for (const value of ['صور من بلادي من كل جبل وتل ووادي','ذو الكلاع الشهاب','ذؤ الكلاع الشهاب','سليمان هاشم راوش المليحي','سليمان هاشم رواش المليحي','سليمان راوش','قرية مروحة','عزلة شباع','تشطيبات راقية','دهانات','86,383','6.2K','+967 714526883','صفحة مجتمعية','صانع محتوى رقمي']) assert.ok(media.includes(value), 'Missing searchable record detail: '+value);
   for (const host of ['tiktok.com/@.soliman75','instagram.com/slymnrwsh','facebook.com/share/1T22KoQ7cy','facebook.com/share/1Fc992pD98']) assert.ok(media.includes(host), 'Missing social destination: '+host);
   assert.match(media, /رابط الصفحة قيد الإضافة/);
   assert.match(media, /phone/);
@@ -80,7 +81,7 @@ test('visual refresh keeps the media preview scoped and caches the static home s
 test('media directory derives every action icon from its own destination URL and uses the requested short artisan description', () => {
   assert.match(media, /function destinationPlatformFor\(destination\)/);
   assert.match(media, /const destinationPlatform=destinationPlatformFor\(destination\)/);
-  assert.match(media, /topic:'دهانات وديكورات حديثة'/);
+  assert.match(media, /topic:'فني دهانات وديكورات حديثة — تشطيبات راقية، ألوان عصرية، وشغل نظيف بإتقان\.'/);
   assert.doesNotMatch(media, /topic:'في دهانات وديكورات حديثة'/);
 });
 

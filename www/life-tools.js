@@ -1041,10 +1041,22 @@
     const sourceTime = payload.current.time || payload.updatedAt || '';
     const updated = sourceTime ? time(sourceTime) : (weatherEnglish()?'Source time unavailable':'وقت المصدر غير متاح');
     $('weatherUpdatedAt') && ($('weatherUpdatedAt').textContent = weatherEnglish()?'Last updated '+updated+(cached||payload.sourceStatus==='stale_cache'?' · Cached copy':''):'آخر تحديث '+updated+(cached||payload.sourceStatus==='stale_cache'?' · نسخة محفوظة':''));
-    $('weatherHigh') && ($('weatherHigh').textContent = (weatherEnglish()?'High ':'العظمى ') + Math.round(Number(payload.daily.temperature_2m_max?.[0] ?? 0)) + '°');
-    $('weatherLow') && ($('weatherLow').textContent = (weatherEnglish()?'Low ':'الصغرى ') + Math.round(Number(payload.daily.temperature_2m_min?.[0] ?? 0)) + '°');
-    $('weatherRainChance') && ($('weatherRainChance').textContent = (weatherEnglish()?'Rain chance ':'احتمال المطر ') + (payload.daily.precipitation_probability_max?.[0] ?? '—') + '%');
-    $('weatherHumidity') && ($('weatherHumidity').textContent = (weatherEnglish()?'Humidity ':'الرطوبة ') + (payload.current.relative_humidity_2m ?? '—') + '%');
+    const setWeatherMetric = (id, label, value, unit) => {
+      const target = $(id);
+      if (!target) return;
+      const labelNode = document.createElement('span');
+      labelNode.className = 'weather-metric-label';
+      labelNode.textContent = label;
+      const valueNode = document.createElement('bdi');
+      valueNode.className = 'weather-value-bidi';
+      valueNode.setAttribute('dir', 'ltr');
+      valueNode.textContent = String(value ?? '—') + unit;
+      target.replaceChildren(labelNode, document.createTextNode(' '), valueNode);
+    };
+    setWeatherMetric('weatherHigh', weatherEnglish()?'High':'العظمى', Math.round(Number(payload.daily.temperature_2m_max?.[0] ?? 0)), '°');
+    setWeatherMetric('weatherLow', weatherEnglish()?'Low':'الصغرى', Math.round(Number(payload.daily.temperature_2m_min?.[0] ?? 0)), '°');
+    setWeatherMetric('weatherRainChance', weatherEnglish()?'Rain chance':'احتمال المطر', payload.daily.precipitation_probability_max?.[0] ?? '—', '%');
+    setWeatherMetric('weatherHumidity', weatherEnglish()?'Humidity':'الرطوبة', payload.current.relative_humidity_2m ?? '—', '%');
     $('weatherSunrise') && ($('weatherSunrise').textContent = (weatherEnglish()?'Sunrise ':'الشروق ') + time(payload.daily.sunrise?.[0]));
     $('weatherSunset') && ($('weatherSunset').textContent = (weatherEnglish()?'Sunset ':'الغروب ') + time(payload.daily.sunset?.[0]));
     return true;

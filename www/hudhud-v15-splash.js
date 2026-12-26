@@ -63,21 +63,26 @@ function scene(t,put){
 
   const canvas = document.createElement('canvas');
   canvas.className = 'hudhud-v15-animation';
-  canvas.width = 1000;
-  canvas.height = 1000;
+  canvas.width = 800;
+  canvas.height = 800;
   canvas.setAttribute('aria-hidden', 'true');
   stage.append(canvas);
   const context = canvas.getContext('2d', { alpha: true });
-  if (context) context.scale(2, 2);
+  if (context) context.scale(1.6, 1.6);
   const atlas = new Image();
   atlas.decoding = 'async';
   const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const sceneDuration = 6.0;
+  const sceneTimeScale = 13.63 / sceneDuration;
+  const frameInterval = 1000 / 30;
   let frame = 0;
   let started = 0;
+  let lastPaintAt = 0;
   let disposed = false;
   let revealStarted = false;
   let sceneFinalized = false;
   let atlasWaitTimer = 0;
+  let sceneWatchdogTimer = 0;
   let finalizeTimer = 0;
   function publishFinalized(imageFailed = false) {
     if (sceneFinalized || disposed) return;
@@ -92,7 +97,9 @@ function scene(t,put){
     if (revealStarted || sceneFinalized) return;
     revealStarted = true;
     if (atlasWaitTimer) window.clearTimeout(atlasWaitTimer);
+    if (sceneWatchdogTimer) window.clearTimeout(sceneWatchdogTimer);
     atlasWaitTimer = 0;
+    sceneWatchdogTimer = 0;
     canvas.classList.add('is-fading');
     logo.classList.add('is-visible');
     if (frame) cancelAnimationFrame(frame);
@@ -103,14 +110,26 @@ function scene(t,put){
   function paint(now) {
     if (disposed || revealStarted || !context) return;
     const elapsed = Math.max(0, (now - started) / 1000);
-    context.clearRect(0, 0, 500, 500);
-    if (atlas.complete && atlas.naturalWidth) {
-      scene(elapsed, (key, x, y, width, height) => {
-        const sprite = M[key];
-        if (sprite) context.drawImage(atlas, ...sprite.slice(0, 4), x, y, width, height);
-      });
+    if (elapsed >= sceneDuration) {
+      revealLogo();
+      return;
     }
-    if (elapsed >= 13.63) { revealLogo(); return; }
+    if (now - lastPaintAt >= frameInterval) {
+      lastPaintAt = now;
+      try {
+        context.clearRect(0, 0, 500, 500);
+        if (atlas.complete && atlas.naturalWidth) {
+          scene(elapsed * sceneTimeScale, (key, x, y, width, height) => {
+            const sprite = M[key];
+            if (sprite) context.drawImage(atlas, ...sprite.slice(0, 4), x, y, width, height);
+          });
+        }
+      } catch (error) {
+        console.error('[HubaishSplash] Hoopoe scene rendering failed; showing the original static logo.', error);
+        revealLogo(true);
+        return;
+      }
+    }
     frame = requestAnimationFrame(paint);
   }
   const startScene = () => {
@@ -118,6 +137,12 @@ function scene(t,put){
     if (atlasWaitTimer) window.clearTimeout(atlasWaitTimer);
     atlasWaitTimer = 0;
     started = performance.now();
+    lastPaintAt = 0;
+    sceneWatchdogTimer = window.setTimeout(() => {
+      if (disposed || revealStarted) return;
+      console.error('[HubaishSplash] Hoopoe animation exceeded its 9.5-second render budget; showing the original static logo.');
+      revealLogo();
+    }, 9500);
     frame = requestAnimationFrame(paint);
   };
   if (reducedMotion || !context) {
@@ -125,7 +150,10 @@ function scene(t,put){
   } else {
     atlas.onload = startScene;
     atlas.onerror = () => revealLogo(true);
-    atlasWaitTimer = window.setTimeout(() => revealLogo(true), 30000);
+    atlasWaitTimer = window.setTimeout(() => {
+      console.error('[HubaishSplash] Hoopoe atlas did not load within 7 seconds; showing the original static logo.');
+      revealLogo(true);
+    }, 7000);
     atlas.src = './assets/images/hudhud-v15-atlas.png';
     if (atlas.complete) {
       if (atlas.naturalWidth) startScene();

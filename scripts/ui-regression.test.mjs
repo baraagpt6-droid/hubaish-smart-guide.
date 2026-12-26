@@ -268,11 +268,11 @@ test("seeded health facilities have source URLs, coordinates and a verified Huba
   assert.match(read("www/services.js"), /service-map-facility-point/);
 });
 
-test("the public app release identity is 1.0.426 / versionCode 444", () => {
-  assert.equal(release, "1.0.426");
-  assert.match(html, /application-release" content="1\.0\.426"/);
-  assert.match(html, /application-version-code" content="444"/);
-  assert.match(html, /data-build="444" data-version-name="1[.]0[.]426"/);
+test("the public app release identity is 1.0.427 / versionCode 445", () => {
+  assert.equal(release, "1.0.427");
+  assert.match(html, /application-release" content="1\.0\.427"/);
+  assert.match(html, /application-version-code" content="445"/);
+  assert.match(html, /data-build="445" data-version-name="1[.]0[.]427"/);
 });
 
 
@@ -488,7 +488,7 @@ test("mobile home branding uses one global castle header and removes duplicate c
   const header = html.slice(headerStart, headerEnd);
   assert.match(header, /data-i18n="appName">دليل حبيش الذكي<\/h1>/);
   assert.match(header, /data-i18n="appSub">خدمات • تراث • مجتمع<\/p>/);
-  assert.match(header, /class="app-header-logo"[^>]+src="\.\/assets\/images\/hudhud-v15-logo-header\.png"/);
+  assert.match(header, /class="app-header-logo"[^>]+src="\.\/assets\/images\/ali-ahmad-qasim\/hubaish-new-logo\.webp"/);
   assert.match(mobileShell, /\.app-header-logo\s*\{[^}]*object-fit:\s*contain/);
   assert.doesNotMatch(html, /class="home-brand-heading"/);
   assert.doesNotMatch(html, /id="appQuickSettings"/);
@@ -791,7 +791,7 @@ test("digital library is a first-class heritage pane with seven reader sections 
   assert.ok(!libraryCss.includes(".library-author-card-official"));
   assert.ok(!library.includes("innerHTML"), "reader must render source text with safe DOM nodes");
   assert.ok(sw.includes("'library.js'") && sw.includes("'library.css'") && sw.includes("'reliefweb.js'"));
-  assert.ok(sw.includes("hubaish-guide-v1.0.426-444-self-healing-v100"));
+  assert.ok(sw.includes("hubaish-guide-v1.0.427-445-self-healing-v144"));
 });
 
 test("home shortcut opens the fourth library sub-tab and daily spotlight prefers verified imagery with a sourced fallback", () => {
@@ -843,14 +843,14 @@ test("market shows official covers, one-touch sale and exchange filters, and wor
   assert.ok(library.includes("addBook({"));
 });
 
-test("splash screen appears at every app entry and the current 1.0.426 / 444 identity is exposed", () => {
+test("splash screen appears at every app entry and the current 1.0.427 / 445 identity is exposed", () => {
   const splash = read("www/splash.js");
   assert.ok(!splash.includes("hubaishIntroSeenSessionV3"));
-  assert.match(splash, /welcomeHoldDuration\s*=\s*3500/);
+  assert.match(splash, /welcomeHoldDuration\s*=\s*420/);
   assert.match(splash, /hubaish:hudhud-finalized/);
   assert.ok(splash.includes("params.has('intro-test')"));
-  assert.equal(release, "1.0.426");
-  assert.match(html, /application-version-code" content="444"/);
+  assert.equal(release, "1.0.427");
+  assert.match(html, /application-version-code" content="445"/);
   assert.ok(!html.includes('versionCode="435"'));
   for (const path of [".publish-418", ".publish-420"]) {
     const marker = read(path);
@@ -1078,7 +1078,7 @@ test("services page uses seven shortcuts including Lost & Found and an isolated 
   assert.match(communityCss, /\.hubaish-expat-category\.is-active/);
   assert.match(communityCss, /\.hubaish-expat-category:focus-visible/);
 
-  assert.ok(serviceWorker.includes("hubaish-guide-v1.0.426-444-self-healing-v100"));
+  assert.ok(serviceWorker.includes("hubaish-guide-v1.0.427-445-self-healing-v144"));
   assert.equal(read("www/ux-polish.js"), read("www/assets/ux-polish.js"));
   assert.equal(read("www/ux-polish.css"), read("www/assets/ux-polish.css"));
 });
@@ -1097,11 +1097,11 @@ test("official dual WhatsApp channels keep the approved order and never mix pers
 test("the expat request form and the 22 reference districts are present without inventing village names", () => {
   assert.equal((communityServices.split("{ name:'").length - 1), 22);
   for (const [name, count] of [
-    ["الناحية",20],["بني شبيب",13],["قحزة",1],["العارضة",10],["المشيرق",7],
+    ["الناحية",20],["بني شبيب",13],["قحزة",2],["العارضة",10],["المشيرق",10],
     ["الصدر",8],["ربع ظلمة",5],["كومان",3],["شباع",8],["الوطئة",3],
-    ["الدارحي",1],["جبل عميقة",10],["الجعافرة",5],["التفادي",4],["بني معين",10],
-    ["صائر",7],["بني الضاحتين",16],["جبل خضراء",13],["السلق",9],["الفراعى",4],
-    ["وادي المعقاب",11],["تقيل العقاب",8]
+    ["الدارحي",1],["جبل عميقة",10],["الجعافرة",10],["التفادي",4],["بني معين",10],
+    ["صائر",7],["بني الضاحتين",16],["جبل خضراء",13],["السلق",9],["الفراعى",5],
+    ["وادي المعقاب",11],["تقيل العقاب",10]
   ]) {
     assert.ok(communityServices.includes("name:'" + name + "', count:" + count), "missing district or reference village count: " + name);
   }
@@ -1255,7 +1255,7 @@ test("unified Hubaish community and Gulf portal stays inside the five-tab servic
   assert.match(portalCss, /@media print/);
   assert.deepEqual([...html.matchAll(/<button class="nav-btn(?: active)?" data-tab="([^"]+)"/g)].map(item=>item[1]),
     ["home","heritage","market","services","more"]);
-  assert.ok(sw.includes("hubaish-guide-v1.0.426-444-self-healing-v100"));
+  assert.ok(sw.includes("hubaish-guide-v1.0.427-445-self-healing-v144"));
 });
 
 test("community support motion respects reduced-motion, 35ms stagger and safe areas", () => {
@@ -1272,13 +1272,14 @@ test("community support motion respects reduced-motion, 35ms stagger and safe ar
 
   assert.ok(communityServices.includes("window.hubayshOfficial22Uzlahs = DISTRICTS"));
   assert.ok(communityServices.includes("const cachedVillages = directoryIndex[row.name] || []"));
-  assert.ok(communityServices.includes("...(KNOWN_VILLAGES[row.name] || []), ...(source.villages || []), ...cachedVillages"));
+  assert.ok(communityServices.includes("window.HubaishDistrictVillages?.knownVillages?.(canonical)"));
+  assert.ok(!communityServices.includes("const KNOWN_VILLAGES = Object.freeze({"));
 
   assert.ok(communityServices.includes("if(node.dataset.snapshot===signature)return"));
   assert.ok(communityServices.includes("#districtAtlasPanel .ha-record-card[data-record-id]"));
   assert.ok(communityServices.includes("Math.min(index,9)*35+'ms'"));
 
-  assert.ok(sw.includes("hubaish-guide-v1.0.426-444-self-healing-v100"));
+  assert.ok(sw.includes("hubaish-guide-v1.0.427-445-self-healing-v144"));
   assert.ok(sw.includes("'assets/community-services.js'"));
   assert.ok(sw.includes("'assets/community-services.css'"));
   assert.ok(html.includes('./assets/community-services.js'));
@@ -1364,13 +1365,13 @@ test("admin, services, gallery, More and market-rate updates are wired to live c
   assert.ok(worker.includes("manualUpdatedAt"));
   assert.ok(life.includes("hubaish:daily-rates-updated"));
   assert.ok(life.includes("refreshLocalMarketRates(refreshKey"));
-  assert.ok(read("www/sw.js").includes("self-healing-v100"));
+  assert.ok(read("www/sw.js").includes("self-healing-v144"));
 });
 
-test("privacy policy matches 1.0.420 and describes optional local-only location use", () => {
+test("privacy policy matches 1.0.427 and describes optional local-only location use", () => {
   const policy = read("www/privacy-policy.html");
   const community = read("www/community.js");
-  assert.ok(policy.includes("v1.0.420"));
+  assert.ok(policy.includes("v1.0.427 (Build 445)"));
   assert.ok(policy.includes("20 December 2026"));
   assert.ok(policy.includes("الموقع التقريبي"));
   assert.ok(policy.includes("رتّب حسب موقعي"));
@@ -1415,18 +1416,19 @@ test("Open-Meteo uses source observation time, separate metric badges and a sing
   assert.match(html,/id="weatherUpdatedAt"/);
   assert.match(html,/id="weatherHigh"/);
   assert.match(html,/id="weatherLow"/);
-  assert.match(html,/ارتفاع تقريبي 2,200 م/);
+  assert.match(html,/class="weather-altitude"[\s\S]*?2,200/);
+  assert.match(html,/class="weather-altitude"[\s\S]*?dir="ltr"/);
   assert.doesNotMatch(community,/خدمة الطقس مؤجلة حتى اعتماد مصدر موثق/);
   assert.match(community,/document\.querySelectorAll\('\.community-weather'\)/);
 });
 
-test("release 1.0.426 / 444 is the only current public build identity", () => {
+test("release 1.0.427 / 445 is the only current public build identity", () => {
   const html = read("www/index.html");
   const version = read("release-version.txt").trim();
-  assert.equal(version, "1.0.426");
-  assert.match(html, /application-release" content="1\.0\.426"/);
-  assert.match(html, /application-version-code" content="444"/);
-  assert.match(html, /data-build="444" data-version-name="1[.]0[.]426"/);
+  assert.equal(version, "1.0.427");
+  assert.match(html, /application-release" content="1\.0\.427"/);
+  assert.match(html, /application-version-code" content="445"/);
+  assert.match(html, /data-build="445" data-version-name="1[.]0[.]427"/);
 });
 
 test("Lost & Found has a dedicated Services tab, dated reports and status filters", () => {
@@ -1482,7 +1484,7 @@ test("removed gallery photo records have no image assets and the upload invitati
     assert.equal(Object.keys(item).some(key => key.startsWith("image_")), false);
   }
   const gallery = read("www/gallery.js");
-  assert.match(gallery, /شاركنا صورك الخاصة من معالم وقُرى مديرية حبيش/);
+  assert.match(gallery, /شاركنا صورك وفيديوهاتك الخاصة من معالم وقرى مديرية حبيش/);
   assert.match(gallery, /أضف صورتك أو فيديوك من حبيش/);
   assert.match(gallery, /photoContributionForm/);
 });
@@ -1557,7 +1559,7 @@ test("legal disclosure actions use readable cream text and a subtle gold border"
 test("welcome splash is presented at every app entry with a full readable duration", () => {
   assert.ok(!splash.includes("sessionStorage.getItem(STORAGE_KEY)"));
   assert.ok(!splash.includes("sessionStorage.setItem(STORAGE_KEY"));
-  assert.match(splash, /welcomeHoldDuration\s*=\s*3500/);
+  assert.match(splash, /welcomeHoldDuration\s*=\s*420/);
   assert.match(splash, /hubaish:hudhud-finalized/);
   assert.ok(splash.includes("params.has('intro-test')"));
   assert.ok(splash.includes("params.has('e2e')"));
@@ -1885,12 +1887,49 @@ test("heritage gallery upload CTA opens the single moderated photo/video contrib
 });
 
 
-test("photo contribution file picker switches accepted formats and video URL field with media type", () => {
+test("photo contribution file picker switches accepted formats, labels and preview by media type", () => {
   const fix = read("www/contribution-form-fix.js");
-  assert.match(fix,/mediaType\?\.value === 'video'/);
-  assert.match(fix,/fileInput\.accept = isVideo \? 'video\/mp4,video\/webm' : 'image\/\*'/);
-  assert.match(fix,/videoField\.hidden = !isVideo/);
-  assert.match(fix,/mediaType\.addEventListener\('change', updateMode\)/);
+  assert.match(fix,/const isVideo = mediaType\?\.value === 'video'/);
+  assert.match(fix,/fileInput\.accept = isVideo \? 'video\/mp4,video\/webm' : 'image\/jpeg,image\/png,image\/webp'/);
+  assert.match(fix,/if \(videoField\) videoField\.hidden = !isVideo/);
+  assert.match(fix,/mediaType\?\.addEventListener\('change'/);
+  assert.match(fix,/أضف فيديو من حبيش/);
+  assert.match(fix,/أضف صورتك من حبيش/);
+  assert.match(fix,/مثال: فيديو توثيقي عن موسم الأمطار في حبيش/);
+});
+
+test("photo contribution draft persists text and attachment, restores without auto-consent and clears only on successful submission or reset", () => {
+  const fix = read("www/contribution-form-fix.js");
+  const knowledge = read("www/knowledge.js");
+  assert.match(fix,/indexedDB\.open\(DRAFT_DB, 1\)/);
+  assert.match(fix,/attachment: selectedFile \|\| null/);
+  assert.match(fix,/new DataTransfer\(\)/);
+  assert.match(fix,/publishConsent\) publishConsent\.checked = false/);
+  assert.match(fix,/hubaish:submission-complete/);
+  assert.match(fix,/form\.dataset\.submissionSucceeded = 'true'/);
+  assert.match(fix,/if \(form\.dataset\.submissionSucceeded === 'true'\)/);
+  const resetStart=fix.indexOf("form.addEventListener('reset'");
+  const resetEnd=fix.indexOf("form.addEventListener('hubaish:submission-complete'",resetStart);
+  const resetHandler=fix.slice(resetStart,resetEnd);
+  const successGuard=resetHandler.indexOf("if (form.dataset.submissionSucceeded === 'true')");
+  const resetPreviewStatus=resetHandler.indexOf("if (status) status.textContent");
+  assert.ok(successGuard>=0&&resetPreviewStatus>successGuard,
+    'a successful form reset must preserve the submission receipt instead of overwriting it with the empty-preview prompt');
+  assert.match(knowledge,/HubaishPhotoContributionDraft\?\.saveNow\?\.\(form\)/);
+  assert.match(knowledge,/hubaish:submission-complete/);
+  assert.match(knowledge,/publishConsent/);
+});
+
+test("video contribution uses the private R2 20 MiB upload ceiling and retains progress feedback", () => {
+  const fix = read("www/contribution-form-fix.js");
+  const knowledge = read("www/knowledge.js");
+  const worker = read("cloudflare-worker/worker.js");
+  const cms = read("www/github-cms.js");
+  assert.match(fix,/const MAX_VIDEO_BYTES = 20 \* 1024 \* 1024/);
+  assert.match(knowledge,/mediaFile\.size>20\*1024\*1024/);
+  assert.match(worker,/const maxBytes=mediaType==="video"\?20\*1024\*1024:10\*1024\*1024/);
+  assert.match(cms,/uploadVisitorMediaToR2/);
+  assert.match(knowledge,/hubaish:upload-progress/);
 });
 
 
@@ -1946,7 +1985,7 @@ test("polished interactions use local palette tokens and respect direction and r
   assert.doesNotMatch(interactionStyles, /\.hubaish-quick-fab-toggle::after\{\s*content:"×"/);
   assert.match(interactionStyles, /body:has\(#view-heritage\.active #heritageRouteScreens \[data-heritage-screen\]:not\(\[hidden\]\)\)[\s\S]*?visibility:hidden!important/);
   assert.match(interactionStyles, /prefers-reduced-motion:reduce/);
-  assert.match(read("www/sw.js"), /self-healing-v100/);
+  assert.match(read("www/sw.js"), /self-healing-v144/);
 });
 
 test("services landing keeps six balanced cards and prevents Arabic word breaking", () => {
@@ -2109,7 +2148,7 @@ test('Win-Win Playwright selects request and partner districts through the visib
   const districts = JSON.parse(read('www/data/district-profile.json')).subDistricts;
   for (const id of ['wwhRequestDistrict', 'wwhGoldDistrict']) {
     assert.doesNotMatch(playwright, new RegExp("page\\.locator\\('#" + id + "'\\)\\.selectOption"));
-    assert.ok(playwright.includes("document.getElementById('" + id + "')?.options.length === 23"));
+    assert.ok(playwright.includes("portal?.querySelector('#" + id + "')?.options.length === 23"));
   }
   assert.match(playwright, /\.custom-select-backdrop:not\(\[hidden\]\) \.custom-select-option/);
   assert.ok(districts.includes('تقيل العقاب'));
