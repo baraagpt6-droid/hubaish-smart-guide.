@@ -1410,7 +1410,7 @@ if (!html.includes('<link rel="stylesheet" href="./mobile-shell.css">') ||
 }
 const regressionSuite = spawnSync(process.execPath, [
   '--test',
-  '--test-concurrency=2',
+  '--test-concurrency=1',
   'scripts/mobile-shell.test.mjs',
   'scripts/media-directory-links.test.mjs',
   'scripts/home-dashboard.test.mjs',
