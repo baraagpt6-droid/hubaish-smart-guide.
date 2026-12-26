@@ -57,7 +57,7 @@ jobs:
         with:
           python-version: '3.12'
 
-      # Google Play preflight is executed separately through the main-branch read-only status monitor.
+      # scripts/preflight-production-445.py documents the full Play edit preflight. The separate main-branch read-only monitor is required before this release-ref artifact build because the Google WIF trust policy currently permits main only.
 
       - name: Set up Node.js 22
         uses: actions/setup-node@v7
