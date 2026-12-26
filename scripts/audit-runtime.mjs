@@ -417,7 +417,7 @@ try {
     }] }
   };
   for (const [path, payload] of Object.entries(workerReadFixtures)) {
-    await page.route(workerUrl + path, async route => {
+    await page.route(workerUrl + path + '**', async route => {
       if (intentionalOffline) return route.abort('internetdisconnected');
       const method = route.request().method();
       if (method === 'OPTIONS') return route.fulfill({ status: 204, headers: workerFixtureHeaders });
