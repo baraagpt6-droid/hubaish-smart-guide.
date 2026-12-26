@@ -1,1 +1,3 @@
 /.github/workflows/verify-pr31-live-endpoints.yml whitespace=cr-at-eol
+
+scripts/verify-build.mjs whitespace=cr-at-eol
