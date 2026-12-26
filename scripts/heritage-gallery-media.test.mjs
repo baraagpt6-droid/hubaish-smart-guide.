@@ -111,6 +111,7 @@ test('approved gallery cards and admin review show photographer and village cred
   const cms = await read('www/github-cms.js');
   const worker = await read('cloudflare-worker/worker.js');
   const html = await read('www/index.html');
+  assert.match(html, /img-src[^\"]+https:\/\/hubaish-cms\.baraagpt6\.workers\.dev/);
   assert.match(html, /img-src[^\"]+https:\/\/\*\.workers\.dev/);
   assert.match(gallery, /photographer/);
   assert.match(gallery, /image_photographer/);
@@ -331,7 +332,7 @@ test("direct HTTPS video previews remain permitted by the page media-src policy"
   assert.ok(match,"Content Security Policy meta tag is present");
   assert.match(match[1],/media-src 'self' blob: https:/);
   assert.match(match[1],/script-src 'self' https:\/\/cdn\.jsdelivr\.net https:\/\/accounts\.google\.com/);
-  assert.match(match[1],/img-src 'self' data: blob: https:\/\/\*\.workers\.dev/);
+  assert.match(match[1],/img-src 'self' data: blob: https:\/\/hubaish-cms\.baraagpt6\.workers\.dev https:\/\/\*\.workers\.dev/);
 });
 
 
