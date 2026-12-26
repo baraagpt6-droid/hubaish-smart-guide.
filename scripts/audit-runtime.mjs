@@ -388,7 +388,7 @@ try {
     });
   });
   let liveContentFixtureRequests = 0;
-  await page.route(workerUrl + '/api/live-content', async route => {
+  await page.route(workerUrl + '/api/live-content**', async route => {
     liveContentFixtureRequests += 1;
     try {
       // Keep gallery browser tests deterministic and isolated from the live KV snapshot.
