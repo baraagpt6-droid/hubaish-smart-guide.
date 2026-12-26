@@ -393,7 +393,11 @@ try {
     try {
       // Keep gallery browser tests deterministic and isolated from the live KV snapshot.
       const live = JSON.parse(await readFile(resolve(root, 'www/data/live-content.json'), 'utf8'));
-      live.landmarks = Array.isArray(live.landmarks) ? live.landmarks.filter(row => row.id !== 'runtime-gallery-video-test') : [];
+      live.landmarks = Array.isArray(live.landmarks)
+        ? live.landmarks.filter(row =>
+          !/^visitor-(?:photo|video)-/i.test(String(row?.id || '')) &&
+          row.id !== 'runtime-gallery-video-test')
+        : [];
       const galleryTestPhoto = await readFile(resolve(root, 'scripts/fixtures/gallery-runtime-photo.png'));
       const galleryTestPhotoUrl = baseUrl + '/assets/images/hudhud-mascot.webp';
       live.landmarks.push({

@@ -417,3 +417,10 @@ test('legacy gallery uploader separates owner and photographer and shows server 
   assert.match(legacy, /status\.textContent=\[message,description\]/);
   assert.doesNotMatch(legacy, /window\.HubaishCloud\?\.recordPublishedUpdate|broadcastConfirmation/);
 });
+
+test('gallery Playwright fixture isolates its QA photo and video from preserved visitor media', async () => {
+  const audit = await read('scripts/audit-runtime.mjs');
+  assert.ok(audit.includes("!/^visitor-(?:photo|video)-/i.test(String(row?.id || ''))"));
+  assert.ok(audit.includes("id: 'runtime-gallery-photo-test'"));
+  assert.ok(audit.includes("id: 'runtime-gallery-video-test'"));
+});
