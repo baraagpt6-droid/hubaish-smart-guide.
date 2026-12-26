@@ -186,7 +186,7 @@ jobs:
           checks = [
               (r'applicationId\s+["\']com\.hubaish\.guide["\']', "applicationId"),
               (r'(?m)^\s*versionCode\s+446\s*$', "versionCode"),
-              (r'(?m)^\s*versionName\s*(?:=\s*)?["\']1\.0\.427["\']\s*$', "versionName"),
+              (r'(?m)^\s*versionName\s*(?:=\s*)?["\']1\.0\.428["\']\s*$', "versionName"),
               (r'signingConfig\s+signingConfigs\.hubaishPlayRelease', "release signing config"),
           ]
           for pattern, label in checks:
