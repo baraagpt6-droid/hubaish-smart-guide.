@@ -1441,9 +1441,17 @@ const regressionSuite = spawnSync(process.execPath, [
   'cloudflare-worker/live-app-config.test.mjs',
   'cloudflare-worker/account-identity.test.mjs',
   'cloudflare-worker/client-error.test.mjs'
-], { cwd: root, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
+], { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
 if (regressionSuite.status !== 0) {
-  throw new Error('UI, Android 15 and favorites regression tests failed:\\n' +
+  const processFailure = JSON.stringify({
+    status: regressionSuite.status,
+    signal: regressionSuite.signal,
+    error: regressionSuite.error ? {
+      code: regressionSuite.error.code,
+      message: regressionSuite.error.message
+    } : null
+  });
+  throw new Error('UI, Android 15 and favorites regression tests failed (' + processFailure + '):\\n' +
     String(regressionSuite.stdout || '') + '\\n' + String(regressionSuite.stderr || ''));
 }
 console.log(regressionSuite.stdout.trim());
