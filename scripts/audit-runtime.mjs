@@ -1181,14 +1181,14 @@ try {
   // Do not weaken account/consent guards or contact the live production identity API.
   await page.route(workerUrl + '/identity/ugc-consent**', async route => {
     const method=route.request().method();
-    if(method==='OPTIONS')return route.fulfill({status:204,headers:workerFixtureHeaders});
-    if(method==='GET')return route.fulfill({status:200,headers:workerFixtureHeaders,body:JSON.stringify({accepted:true,termsVersion:'2026-12-09',acceptedAt:'2026-12-26T00:00:00.000Z'})});
+    if(method==='OPTIONS')return route.fulfill({status:204,headers:versionedApiFixtureHeaders});
+    if(method==='GET')return route.fulfill({status:200,headers:versionedApiFixtureHeaders,body:JSON.stringify({accepted:true,termsVersion:'2026-12-09',acceptedAt:'2026-12-26T00:00:00.000Z'})});
     if(method==='POST'){
       let payload={};try{payload=route.request().postDataJSON()||{}}catch{}
-      if(payload.accept!==true||payload.termsVersion!=='2026-12-09')return route.fulfill({status:400,headers:workerFixtureHeaders,body:JSON.stringify({error:'Invalid QA consent payload.'})});
-      return route.fulfill({status:200,headers:workerFixtureHeaders,body:JSON.stringify({accepted:true,termsVersion:'2026-12-09',acceptedAt:'2026-12-26T00:00:00.000Z'})});
+      if(payload.accept!==true||payload.termsVersion!=='2026-12-09')return route.fulfill({status:400,headers:versionedApiFixtureHeaders,body:JSON.stringify({error:'Invalid QA consent payload.'})});
+      return route.fulfill({status:200,headers:versionedApiFixtureHeaders,body:JSON.stringify({accepted:true,termsVersion:'2026-12-09',acceptedAt:'2026-12-26T00:00:00.000Z'})});
     }
-    return route.fulfill({status:405,headers:workerFixtureHeaders,body:JSON.stringify({error:'Method not allowed.'})});
+    return route.fulfill({status:405,headers:versionedApiFixtureHeaders,body:JSON.stringify({error:'Method not allowed.'})});
   });
   await page.evaluate(() => {
     localStorage.setItem('hubaish_identity_session_v1','runtime-test-session');
