@@ -2264,7 +2264,25 @@ try {
   // Gallery must hide the withdrawn Marwaha image and support a responsive video lightbox.
   await page.locator('#heritageGalleryCount').waitFor({ state: 'visible', timeout: 10000 });
   const galleryCards = page.locator('#heritageGalleryGrid .heritage-gallery-card');
-  await page.waitForFunction(() => Number(document.querySelector('#heritageGalleryCount')?.textContent) === 2, null, { timeout: 10000 });
+  try {
+    await page.waitForFunction(() => Number(document.querySelector('#heritageGalleryCount')?.textContent) === 2, null, { timeout: 10000 });
+  } catch (error) {
+    const diagnostic = await page.evaluate(() => ({
+      countText: document.querySelector('#heritageGalleryCount')?.textContent || '',
+      cards: [...document.querySelectorAll('#heritageGalleryGrid .heritage-gallery-card')].map(card => ({
+        title: card.textContent?.trim() || '',
+        image: card.querySelector('img')?.getAttribute('src') || '',
+        video: card.classList.contains('is-video-card')
+      })),
+      liveRows: (window.HubaishCloud?.exportData?.()?.landmarks || []).filter(row => row?.image_verified === true || row?.media_type === 'video' || row?.video_url).map(row => ({
+        id: row.id, title: row.title_ar, mediaType: row.media_type, imageVerified: row.image_verified,
+        imageUrl: row.image_url, videoUrl: row.video_url, source: row.image_source_url || row.source_url
+      }))
+    }));
+    throw new Error('Expected exactly the two isolated gallery fixtures. ' + JSON.stringify({
+      requests: liveContentFixtureRequests, diagnostic, cause: error.message
+    }));
+  }
   if (await galleryCards.count() !== 2) throw new Error('The local gallery test fixture must show one QA photo and one test video; no unsupported live photo is seeded.');
   if (await galleryCards.filter({ hasText: 'نقش مسجد مروحة الأثري' }).count()) throw new Error('The withdrawn Marwaha inscription image card is still visible.');
   const galleryImages=page.locator('#heritageGalleryGrid .heritage-gallery-card img');
